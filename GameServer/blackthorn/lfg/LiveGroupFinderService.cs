@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -16,16 +16,28 @@ namespace DOL.GS
 
         public static GroupBonusBreakdownDto GetBreakdown(IEnumerable<int> classIds, bool isGrouped)
         {
-            var classes = (classIds ?? Enumerable.Empty<int>())
-                .Where(classId => classId > 0)
-                .ToList();
+            List<int> classes = new();
+            HashSet<int> uniqueClasses = new();
+            if (classIds != null)
+            {
+                foreach (int classId in classIds)
+                {
+                    if (classId <= 0)
+                    {
+                        continue;
+                    }
+
+                    classes.Add(classId);
+                    uniqueClasses.Add(classId);
+                }
+            }
 
             if (!isGrouped || classes.Count <= 1)
             {
                 return new GroupBonusBreakdownDto
                 {
                     memberCount = classes.Count,
-                    uniqueClassCount = classes.Distinct().Count(),
+                    uniqueClassCount = uniqueClasses.Count,
                     groupSizeBonusPercent = 0,
                     uniqueClassBonusPercent = 0,
                     totalBonusPercent = 0
@@ -37,7 +49,7 @@ namespace DOL.GS
                 ? groupSizeBonuses[classes.Count - 1]
                 : 0;
 
-            int uniqueClassCount = classes.Distinct().Count();
+            int uniqueClassCount = uniqueClasses.Count;
             double uniqueClassBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS;
 
             return new GroupBonusBreakdownDto
@@ -54,10 +66,14 @@ namespace DOL.GS
         {
             try
             {
-                return (Properties.GROUP_SIZE_XP_BONUS ?? string.Empty)
-                    .Split(',')
-                    .Select(value => double.Parse(value.Trim(), CultureInfo.InvariantCulture))
-                    .ToArray();
+                string[] values = (Properties.GROUP_SIZE_XP_BONUS ?? string.Empty).Split(',');
+                double[] bonuses = new double[values.Length];
+                for (int index = 0; index < values.Length; index++)
+                {
+                    bonuses[index] = double.Parse(values[index].Trim(), CultureInfo.InvariantCulture);
+                }
+
+                return bonuses;
             }
             catch
             {
@@ -80,49 +96,44 @@ namespace DOL.GS
         {
         }
 
-        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer)
+        public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer, int? minLevel = null, int? maxLevel = null)
         {
             CleanupExpiredFlags();
+            if (currentPlayer?.Group != null)
+                RemoveFlagsForAccount(accountName);
 
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
-            DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? myCharacters
-                .OrderByDescending(character => character.LastPlayed)
-                .FirstOrDefault();
+            DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters);
+            RemoveUnavailableFlags(accountName, myCharacters, currentCharacter);
 
             List<DbLfgFlag> myFlags = GetFlagsForAccount(accountName);
             UpdateBufferAccrual(myFlags);
-            HashSet<string> myFlaggedCharacterIds = myFlags
-                .Select(flag => flag.CharacterId)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            Dictionary<string, DbLfgFlag> myFlagsByCharacterId = myFlags
-                .Where(flag => !string.IsNullOrEmpty(flag.CharacterId))
-                .ToDictionary(flag => flag.CharacterId, StringComparer.OrdinalIgnoreCase);
+            HashSet<string> myFlaggedCharacterIds = BuildFlaggedCharacterIds(myFlags);
+            Dictionary<string, DbLfgFlag> myFlagsByCharacterId = BuildFlagsByCharacterId(myFlags);
 
-            var groupMembers = BuildGroupMembers(currentPlayer, currentCharacter);
+            List<GroupWindowMemberDto> groupMembers = BuildGroupMembers(currentPlayer, currentCharacter);
             GroupBonusBreakdownDto currentBonusBreakdown = GroupBonusCalculator.GetBreakdown(
-                groupMembers.Select(member => member.classId),
+                GetMemberClassIds(groupMembers),
                 groupMembers.Count > 1);
             double currentGroupBonus = currentBonusBreakdown.totalBonusPercent;
 
             foreach (GroupWindowMemberDto member in groupMembers)
             {
-                var withoutMemberClasses = groupMembers
-                    .Where(candidate => !string.Equals(candidate.characterId, member.characterId, StringComparison.OrdinalIgnoreCase))
-                    .Select(candidate => candidate.classId);
-
                 double withoutMemberBonus = GroupBonusCalculator.GetDisplayBonusPercent(
-                    withoutMemberClasses,
+                    GetMemberClassIds(groupMembers, member.characterId),
                     groupMembers.Count - 1 > 1);
 
                 member.bonusContributionPercent = Math.Max(0, currentGroupBonus - withoutMemberBonus);
             }
 
-            var myCharacterDtos = myCharacters
-                .OrderByDescending(character => currentCharacter != null && character.ObjectId == currentCharacter.ObjectId)
-                .ThenByDescending(character => character.Level)
-                .ThenBy(character => character.Name)
-                .Select(character => new GroupWindowCharacterDto
+            myCharacters.Sort((left, right) => CompareAccountCharacters(left, right, currentCharacter));
+            List<GroupWindowCharacterDto> myCharacterDtos = new(myCharacters.Count);
+            foreach (DbCoreCharacter character in myCharacters)
+            {
+                GamePlayer onlinePlayer = ClientService.Instance.GetPlayerByDBID(character.ObjectId);
+                myFlagsByCharacterId.TryGetValue(character.ObjectId, out DbLfgFlag characterFlag);
+                string unavailableReason = GetLfgUnavailableReason(character, currentCharacter, onlinePlayer);
+                myCharacterDtos.Add(new GroupWindowCharacterDto
                 {
                     characterId = character.ObjectId,
                     name = character.Name,
@@ -131,18 +142,21 @@ namespace DOL.GS
                     realm = character.Realm,
                     isCurrent = currentCharacter != null && character.ObjectId == currentCharacter.ObjectId,
                     isFlaggedLfg = myFlaggedCharacterIds.Contains(character.ObjectId),
-                    isOnline = ClientService.Instance.GetPlayerByDBID(character.ObjectId) != null,
-                    isGrouped = ClientService.Instance.GetPlayerByDBID(character.ObjectId)?.Group != null,
-                    lfgBufferPercent = myFlagsByCharacterId.TryGetValue(character.ObjectId, out DbLfgFlag flag)
-                        ? GetBufferPercent(flag)
+                    isOnline = onlinePlayer != null,
+                    isGrouped = onlinePlayer?.Group != null,
+                    canFlagLfg = unavailableReason == null,
+                    lfgUnavailableReason = unavailableReason,
+                    lfgBufferPercent = characterFlag != null
+                        ? GetBufferPercent(characterFlag)
                         : 0,
-                    lfgBufferPausedUntil = myFlagsByCharacterId.TryGetValue(character.ObjectId, out flag)
-                        ? GetBufferPausedUntil(flag)
-                        : null
-                })
-                .ToList();
+                    lfgBufferPausedUntil = characterFlag != null
+                        ? GetBufferPausedUntil(characterFlag)
+                        : null,
+                    lfgNote = characterFlag?.Note
+                });
+            }
 
-            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown);
+            var visibleCandidates = BuildVisibleCandidates(accountName, currentCharacter, groupMembers, currentBonusBreakdown, minLevel, maxLevel);
 
             return new GroupWindowDto
             {
@@ -160,11 +174,15 @@ namespace DOL.GS
                         isFlaggedLfg = myFlaggedCharacterIds.Contains(currentCharacter.ObjectId),
                         isOnline = currentPlayer != null,
                         isGrouped = currentPlayer?.Group != null,
+                        canFlagLfg = true,
                         lfgBufferPercent = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out DbLfgFlag flag)
                             ? GetBufferPercent(flag)
                             : 0,
                         lfgBufferPausedUntil = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
                             ? GetBufferPausedUntil(flag)
+                            : null,
+                        lfgNote = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
+                            ? flag.Note
                             : null
                     },
                 group = new GroupWindowGroupDto
@@ -172,7 +190,7 @@ namespace DOL.GS
                     memberCount = groupMembers.Count,
                     bonusPercent = currentGroupBonus,
                     bonusBreakdown = currentBonusBreakdown,
-                    lfgBufferBonusPercent = GetLfgBufferExperienceBonusPercent(groupMembers.Select(member => member.characterId)),
+                    lfgBufferBonusPercent = GetLfgBufferExperienceBonusPercent(GetMemberCharacterIds(groupMembers)),
                     isFull = groupMembers.Count >= 8,
                     members = groupMembers
                 },
@@ -183,8 +201,14 @@ namespace DOL.GS
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, string note)
         {
+            return ReplaceFlags(accountName, currentPlayer, characterIds, new Dictionary<string, string>(), note);
+        }
+
+        public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, IDictionary<string, string> notesByCharacterId, string fallbackNote = null)
+        {
             if (currentPlayer?.Group != null)
             {
+                RemoveFlagsForAccount(accountName);
                 return new GroupWindowDto
                 {
                     success = false,
@@ -193,16 +217,30 @@ namespace DOL.GS
             }
 
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
-            Dictionary<string, DbCoreCharacter> charactersById = myCharacters
-                .Where(character => !string.IsNullOrEmpty(character.ObjectId))
-                .ToDictionary(character => character.ObjectId, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, DbCoreCharacter> charactersById = BuildCharactersById(myCharacters);
 
-            HashSet<string> requestedIds = (characterIds ?? Enumerable.Empty<string>())
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            if (requestedIds.Any(id => !charactersById.ContainsKey(id)))
+            HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
+            foreach (string requestedId in requestedIds)
             {
+                if (charactersById.TryGetValue(requestedId, out DbCoreCharacter character))
+                {
+                    string unavailableReason = GetLfgUnavailableReason(
+                        character,
+                        currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters),
+                        ClientService.Instance.GetPlayerByDBID(character.ObjectId));
+
+                    if (unavailableReason == null)
+                    {
+                        continue;
+                    }
+
+                    return new GroupWindowDto
+                    {
+                        success = false,
+                        error = unavailableReason
+                    };
+                }
+
                 return new GroupWindowDto
                 {
                     success = false,
@@ -211,21 +249,27 @@ namespace DOL.GS
             }
 
             List<DbLfgFlag> existingFlags = GetFlagsForAccount(accountName);
+            Dictionary<string, DbLfgFlag> existingFlagsByCharacterId = BuildFlagsByCharacterId(existingFlags);
             DateTime now = DateTime.UtcNow;
             string flaggedByCharacterId = currentPlayer?.InternalID;
 
-            foreach (DbLfgFlag flag in existingFlags.Where(flag => !requestedIds.Contains(flag.CharacterId)).ToList())
+            foreach (DbLfgFlag flag in existingFlags)
             {
+                if (flag == null || requestedIds.Contains(flag.CharacterId))
+                {
+                    continue;
+                }
+
                 GameServer.Database.DeleteObject(flag);
             }
 
             foreach (string characterId in requestedIds)
             {
                 DbCoreCharacter character = charactersById[characterId];
-                DbLfgFlag flag = existingFlags.FirstOrDefault(existing =>
-                    string.Equals(existing.CharacterId, characterId, StringComparison.OrdinalIgnoreCase));
+                existingFlagsByCharacterId.TryGetValue(characterId, out DbLfgFlag flag);
+                bool isNewFlag = flag == null;
 
-                if (flag == null)
+                if (isNewFlag)
                 {
                     flag = new DbLfgFlag
                     {
@@ -233,123 +277,319 @@ namespace DOL.GS
                         CharacterId = character.ObjectId,
                         AccountName = accountName
                     };
-                    GameServer.Database.AddObject(flag);
                 }
 
                 flag.CharacterName = character.Name;
                 flag.Level = character.Level;
                 flag.ClassId = character.Class;
                 flag.Realm = character.Realm;
-                    flag.FlaggedByCharacterId = flaggedByCharacterId;
-                    flag.FlaggedAt = now;
-                    flag.ExpiresAt = now.AddHours(FlagExpirationHours);
-                    if (flag.LastBufferTickAt == DateTime.MinValue)
-                        flag.LastBufferTickAt = now;
-                    flag.Note = note;
+                flag.FlaggedByCharacterId = flaggedByCharacterId;
+                flag.FlaggedAt = now;
+                flag.ExpiresAt = now.AddHours(FlagExpirationHours);
+                if (flag.LastBufferTickAt == DateTime.MinValue)
+                    flag.LastBufferTickAt = now;
+                flag.Note = NormalizeNote(GetNoteForCharacter(characterId, notesByCharacterId, fallbackNote));
+
+                if (isNewFlag)
+                    GameServer.Database.AddObject(flag);
+                else
                     GameServer.Database.SaveObject(flag);
-                }
+            }
 
             return BuildWindow(accountName, currentPlayer);
         }
 
-        public GroupWindowDto RemoveFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds)
+        private static void RemoveUnavailableFlags(string accountName, List<DbCoreCharacter> myCharacters, DbCoreCharacter currentCharacter)
         {
-            HashSet<string> requestedIds = (characterIds ?? Enumerable.Empty<string>())
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
+            if (flags.Count == 0)
+                return;
 
-            IEnumerable<DbLfgFlag> flags = GetFlagsForAccount(accountName);
-            if (requestedIds.Count > 0)
+            Dictionary<string, DbCoreCharacter> charactersById = BuildCharactersById(myCharacters);
+            List<DbLfgFlag> flagsToRemove = new();
+
+            foreach (DbLfgFlag flag in flags)
             {
-                flags = flags.Where(flag => requestedIds.Contains(flag.CharacterId));
+                if (flag == null ||
+                    !charactersById.TryGetValue(flag.CharacterId, out DbCoreCharacter character) ||
+                    GetLfgUnavailableReason(character, currentCharacter, ClientService.Instance.GetPlayerByDBID(character.ObjectId)) != null)
+                {
+                    flagsToRemove.Add(flag);
+                }
             }
 
-            foreach (DbLfgFlag flag in flags.ToList())
+            if (flagsToRemove.Count > 0)
+                GameServer.Database.DeleteObject(flagsToRemove);
+        }
+
+        private static string GetLfgUnavailableReason(DbCoreCharacter character, DbCoreCharacter currentCharacter, GamePlayer onlinePlayer)
+        {
+            if (character == null)
+                return "That character was not found on this account.";
+
+            if (currentCharacter != null && character.Realm != currentCharacter.Realm)
+                return $"Only {GetRealmName(currentCharacter.Realm)} characters can be flagged while your active character is {GetRealmName(currentCharacter.Realm)}.";
+
+            if (character.IsPermanentDeathLocked())
+                return $"{character.Name} cannot be flagged for LFG: {character.GetPermanentDeathLockLocation()}.";
+
+            if (onlinePlayer?.Group != null)
+                return $"{character.Name} is already in a group.";
+
+            return null;
+        }
+
+        private static string GetRealmName(int realm)
+        {
+            return ((eRealm)realm) switch
             {
+                eRealm.Albion => "Albion",
+                eRealm.Midgard => "Midgard",
+                eRealm.Hibernia => "Hibernia",
+                _ => "this realm"
+            };
+        }
+
+        public void RemoveFlagsForGroupedPlayer(GamePlayer player)
+        {
+            if (player?.Group == null)
+                return;
+
+            RemoveFlagsForAccount(player.AccountName);
+        }
+
+        public void ClearFlagsForAccount(string accountName)
+        {
+            RemoveFlagsForAccount(accountName);
+        }
+
+        public GroupWindowDto RemoveFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds)
+        {
+            HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
+
+            List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
+            foreach (DbLfgFlag flag in flags)
+            {
+                if (flag == null || (requestedIds.Count > 0 && !requestedIds.Contains(flag.CharacterId)))
+                {
+                    continue;
+                }
+
                 GameServer.Database.DeleteObject(flag);
             }
 
             return BuildWindow(accountName, currentPlayer);
         }
 
+        private static string GetNoteForCharacter(string characterId, IDictionary<string, string> notesByCharacterId, string fallbackNote)
+        {
+            if (!string.IsNullOrWhiteSpace(characterId) &&
+                notesByCharacterId != null &&
+                notesByCharacterId.TryGetValue(characterId, out string note))
+            {
+                return note;
+            }
+
+            return fallbackNote;
+        }
+
+        private static string NormalizeNote(string note)
+        {
+            if (string.IsNullOrWhiteSpace(note))
+                return null;
+
+            note = note.Trim();
+            return note.Length <= 120 ? note : note[..120];
+        }
+
+        public GroupInviteResult InviteCandidate(GamePlayer inviter, string characterId)
+        {
+            if (inviter == null)
+                return GroupInviteResult.Fail("You must be in the realm to invite a player.");
+
+            if (string.IsNullOrWhiteSpace(characterId))
+                return GroupInviteResult.Fail("That LFG flag is no longer available.");
+
+            DbLfgFlag flag = GameServer.Database.SelectObject<DbLfgFlag>(
+                DB.Column(nameof(DbLfgFlag.CharacterId)).IsEqualTo(characterId));
+
+            if (flag == null || flag.ExpiresAt <= DateTime.UtcNow)
+                return GroupInviteResult.Fail("That LFG flag is no longer available.");
+
+            if (string.Equals(flag.AccountName, inviter.AccountName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(flag.CharacterId, inviter.InternalID, StringComparison.OrdinalIgnoreCase))
+            {
+                return GroupInviteResult.Fail("You can't invite yourself.");
+            }
+
+            GamePlayer target = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
+            if (target == null)
+            {
+                GameClient accountClient = ClientService.Instance.GetClientFromAccountName(flag.AccountName);
+                GamePlayer currentCharacter = accountClient?.Player;
+
+                if (currentCharacter != null && !string.IsNullOrWhiteSpace(currentCharacter.Name))
+                {
+                    string message = $"Your runner finds {currentCharacter.Name} in the field, not {flag.CharacterName}. Send word with /send {currentCharacter.Name} if you still wish to parley.";
+                    inviter.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return GroupInviteResult.Fail(message);
+                }
+
+                return GroupInviteResult.Fail($"{flag.CharacterName} is no longer in the realm.");
+            }
+
+            if (inviter.Group != null && inviter.Group.Leader != inviter)
+                return GroupInviteResult.Fail("You are not the leader of your group.");
+
+            if (inviter.Group != null && inviter.Group.MemberCount >= GameServer.ServerRules.GetGroupCap(inviter, target))
+                return GroupInviteResult.Fail("The group is full.");
+
+            if (!GameServer.ServerRules.IsAllowedToGroup(inviter, target, false))
+                return GroupInviteResult.Fail("That player cannot join your group.");
+
+            if (target.Group != null)
+                return GroupInviteResult.Fail("The player is still in a group.");
+
+            inviter.Out.SendMessage($"You have invited {target.Name} to join your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            target.Out.SendGroupInviteCommand(inviter, $"{inviter.Name} has invited you to join\n{inviter.GetPronoun(1, false)} group. Do you wish to join?");
+            target.Out.SendMessage($"{inviter.Name} has invited you to join {inviter.GetPronoun(1, false)} group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            return GroupInviteResult.Success($"Invitation sent to {target.Name}.");
+        }
+
         private List<GroupWindowCandidateDto> BuildVisibleCandidates(
             string accountName,
             DbCoreCharacter currentCharacter,
             List<GroupWindowMemberDto> groupMembers,
-            GroupBonusBreakdownDto currentBonusBreakdown)
+            GroupBonusBreakdownDto currentBonusBreakdown,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
         {
             if (currentCharacter == null)
                 return new List<GroupWindowCandidateDto>();
 
             int realm = currentCharacter.Realm;
-            List<DbLfgFlag> activeFlags = GameServer.Database
-                .SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.Realm)).IsEqualTo(realm))
-                .Where(flag => flag.ExpiresAt > DateTime.UtcNow)
-                .Where(flag => !string.Equals(flag.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            DateTime now = DateTime.UtcNow;
+            List<DbLfgFlag> activeFlags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.Realm)).IsEqualTo(realm)))
+            {
+                if (flag != null &&
+                    flag.ExpiresAt > now &&
+                    !string.Equals(flag.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
+                {
+                    activeFlags.Add(flag);
+                }
+            }
+
             UpdateBufferAccrual(activeFlags);
 
-            HashSet<string> groupedFlagAccounts = activeFlags
-                .GroupBy(flag => flag.AccountName ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-                .Where(group => group.Any(flag => ClientService.Instance.GetPlayerByDBID(flag.CharacterId)?.Group != null))
-                .Select(group => group.Key)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> groupedFlagAccounts = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DbLfgFlag flag in activeFlags)
+            {
+                if (IsFlagAccountGrouped(flag))
+                {
+                    groupedFlagAccounts.Add(flag.AccountName ?? string.Empty);
+                }
+            }
 
-            HashSet<string> currentGroupMemberIds = groupMembers
-                .Select(member => member.characterId)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (string groupedAccountName in groupedFlagAccounts)
+                RemoveFlagsForAccount(groupedAccountName);
 
-            var groupClassIds = groupMembers.Select(member => member.classId).Where(classId => classId > 0).ToList();
+            HashSet<string> currentGroupMemberIds = BuildMemberIdSet(groupMembers);
+
+            List<int> groupClassIds = GetMemberClassIds(groupMembers);
             bool canAddToGroup = groupMembers.Count < 8;
             double currentGroupBonus = currentBonusBreakdown?.totalBonusPercent ?? 0;
+            List<GroupWindowCandidateDto> candidates = new();
 
-            return activeFlags
-                .Where(flag => !groupedFlagAccounts.Contains(flag.AccountName ?? string.Empty))
-                .Where(flag => !currentGroupMemberIds.Contains(flag.CharacterId))
-                .Where(flag => IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers))
-                .OrderByDescending(flag => ClientService.Instance.GetPlayerByDBID(flag.CharacterId) != null)
-                .ThenBy(flag => Math.Abs(flag.Level - currentCharacter.Level))
-                .ThenBy(flag => flag.CharacterName)
-                .Select(flag =>
+            foreach (DbLfgFlag flag in activeFlags)
+            {
+                if (groupedFlagAccounts.Contains(flag.AccountName ?? string.Empty) ||
+                    currentGroupMemberIds.Contains(flag.CharacterId) ||
+                    !IsInLevelRange(flag.Level, currentCharacter.Level, groupMembers, requestedMinLevel, requestedMaxLevel))
                 {
-                    List<int> projectedClassIds = groupClassIds.Concat(new[] { flag.ClassId }).ToList();
-                    GroupBonusBreakdownDto projectedBreakdown = canAddToGroup
-                        ? GroupBonusCalculator.GetBreakdown(projectedClassIds, projectedClassIds.Count > 1)
-                        : currentBonusBreakdown;
-                    double projectedBonus = projectedBreakdown?.totalBonusPercent ?? currentGroupBonus;
+                    continue;
+                }
 
-                    return new GroupWindowCandidateDto
-                    {
-                        characterId = flag.CharacterId,
-                        name = flag.CharacterName,
-                        level = flag.Level,
-                        classId = flag.ClassId,
-                        realm = flag.Realm,
-                        accountContactCharacterName = GetContactCharacterName(flag),
-                        flaggedAt = AsUtc(flag.FlaggedAt),
-                        expiresAt = AsUtc(flag.ExpiresAt),
-                        note = flag.Note,
-                        projectedBonusPercent = projectedBonus,
-                        currentBonusBreakdown = currentBonusBreakdown,
-                        projectedBonusBreakdown = projectedBreakdown,
-                        bonusDeltaPercent = Math.Max(0, projectedBonus - currentGroupBonus),
-                        lfgBufferPercent = GetBufferPercent(flag),
-                        lfgBufferPausedUntil = GetBufferPausedUntil(flag),
-                        isOnline = ClientService.Instance.GetPlayerByDBID(flag.CharacterId) != null,
-                        canInvite = canAddToGroup
-                    };
-                })
-                .ToList();
+                List<int> projectedClassIds = new(groupClassIds);
+                projectedClassIds.Add(flag.ClassId);
+                GroupBonusBreakdownDto projectedBreakdown = canAddToGroup
+                    ? GroupBonusCalculator.GetBreakdown(projectedClassIds, projectedClassIds.Count > 1)
+                    : currentBonusBreakdown;
+                double projectedBonus = projectedBreakdown?.totalBonusPercent ?? currentGroupBonus;
+
+                candidates.Add(new GroupWindowCandidateDto
+                {
+                    characterId = flag.CharacterId,
+                    name = flag.CharacterName,
+                    level = flag.Level,
+                    classId = flag.ClassId,
+                    realm = flag.Realm,
+                    accountContactCharacterName = GetContactCharacterName(flag),
+                    flaggedAt = AsUtc(flag.FlaggedAt),
+                    expiresAt = AsUtc(flag.ExpiresAt),
+                    note = flag.Note,
+                    projectedBonusPercent = projectedBonus,
+                    currentBonusBreakdown = currentBonusBreakdown,
+                    projectedBonusBreakdown = projectedBreakdown,
+                    bonusDeltaPercent = Math.Max(0, projectedBonus - currentGroupBonus),
+                    lfgBufferPercent = GetBufferPercent(flag),
+                    lfgBufferPausedUntil = GetBufferPausedUntil(flag),
+                    isOnline = ClientService.Instance.GetPlayerByDBID(flag.CharacterId) != null,
+                    canInvite = canAddToGroup
+                });
+            }
+
+            candidates.Sort((left, right) => CompareCandidates(left, right, currentCharacter.Level));
+            return candidates;
         }
 
-        private static bool IsInLevelRange(int candidateLevel, int currentLevel, List<GroupWindowMemberDto> groupMembers)
+        private static bool IsFlagAccountGrouped(DbLfgFlag flag)
         {
+            if (flag == null)
+                return false;
+
+            if (ClientService.Instance.GetPlayerByDBID(flag.CharacterId)?.Group != null)
+                return true;
+
+            GameClient client = ClientService.Instance.GetClientFromAccountName(flag.AccountName);
+            return client?.Player?.Group != null;
+        }
+
+        private static bool IsInLevelRange(
+            int candidateLevel,
+            int currentLevel,
+            List<GroupWindowMemberDto> groupMembers,
+            int? requestedMinLevel,
+            int? requestedMaxLevel)
+        {
+            if (requestedMinLevel.HasValue || requestedMaxLevel.HasValue)
+            {
+                int requestedMin = Math.Max(1, Math.Min(50, requestedMinLevel ?? 1));
+                int requestedMax = Math.Max(1, Math.Min(50, requestedMaxLevel ?? 50));
+                int requestedLowerLevel = Math.Min(requestedMin, requestedMax);
+                int requestedUpperLevel = Math.Max(requestedMin, requestedMax);
+                return candidateLevel >= requestedLowerLevel && candidateLevel <= requestedUpperLevel;
+            }
+
             if (groupMembers.Count <= 1)
                 return Math.Abs(candidateLevel - currentLevel) <= LevelRange;
 
-            int minLevel = groupMembers.Min(member => member.level);
-            int maxLevel = groupMembers.Max(member => member.level);
+            int minLevel = int.MaxValue;
+            int maxLevel = int.MinValue;
+            foreach (GroupWindowMemberDto member in groupMembers)
+            {
+                if (member.level < minLevel)
+                {
+                    minLevel = member.level;
+                }
+
+                if (member.level > maxLevel)
+                {
+                    maxLevel = member.level;
+                }
+            }
+
             return candidateLevel >= minLevel - LevelRange && candidateLevel <= maxLevel + LevelRange;
         }
 
@@ -382,30 +622,42 @@ namespace DOL.GS
 
         public double GetLfgBufferExperienceBonusPercent(IEnumerable<string> characterIds)
         {
-            HashSet<string> ids = (characterIds ?? Enumerable.Empty<string>())
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> ids = BuildNonEmptyStringSet(characterIds);
 
             if (ids.Count == 0)
                 return 0;
 
-            List<DbLfgFlag> flags = GameServer.Database
-                .SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsGreaterThan(DateTime.UtcNow))
-                .Where(flag => ids.Contains(flag.CharacterId))
-                .ToList();
+            DateTime now = DateTime.UtcNow;
+            List<DbLfgFlag> flags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsGreaterThan(now)))
+            {
+                if (flag != null && ids.Contains(flag.CharacterId))
+                {
+                    flags.Add(flag);
+                }
+            }
 
             UpdateBufferAccrual(flags);
 
-            return flags.Any(flag => flag.BufferSeconds >= MaxBufferSeconds)
-                ? FullBufferExperienceBonusPercent
-                : 0;
+            foreach (DbLfgFlag flag in flags)
+            {
+                if (flag.BufferSeconds >= MaxBufferSeconds)
+                {
+                    return FullBufferExperienceBonusPercent;
+                }
+            }
+
+            return 0;
         }
 
         private static void UpdateBufferAccrual(IEnumerable<DbLfgFlag> flags)
         {
+            if (flags == null)
+                return;
+
             DateTime now = DateTime.UtcNow;
 
-            foreach (DbLfgFlag flag in flags ?? Enumerable.Empty<DbLfgFlag>())
+            foreach (DbLfgFlag flag in flags)
                 UpdateBufferAccrual(flag, now);
         }
 
@@ -478,9 +730,15 @@ namespace DOL.GS
         {
             if (currentPlayer?.Group != null)
             {
-                return currentPlayer.Group.GetPlayersInTheGroup()
-                    .OfType<GamePlayer>()
-                    .Select(player => new GroupWindowMemberDto
+                List<GroupWindowMemberDto> members = new();
+                foreach (object groupMember in currentPlayer.Group.GetPlayersInTheGroup())
+                {
+                    if (groupMember is not GamePlayer player)
+                    {
+                        continue;
+                    }
+
+                    members.Add(new GroupWindowMemberDto
                     {
                         characterId = player.InternalID,
                         name = player.Name,
@@ -491,11 +749,11 @@ namespace DOL.GS
                         isMe = currentPlayer.InternalID == player.InternalID,
                         isOnline = true,
                         bonusContributionPercent = 0
-                    })
-                    .OrderByDescending(member => member.isLeader)
-                    .ThenByDescending(member => member.isMe)
-                    .ThenBy(member => member.name)
-                    .ToList();
+                    });
+                }
+
+                members.Sort(CompareGroupMembers);
+                return members;
             }
 
             if (currentCharacter == null)
@@ -523,9 +781,16 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(accountName))
                 return new List<DbCoreCharacter>();
 
-            return GameServer.Database
-                .SelectObjects<DbCoreCharacter>(DB.Column(nameof(DbCoreCharacter.AccountName)).IsEqualTo(accountName))
-                .ToList();
+            List<DbCoreCharacter> characters = new();
+            foreach (DbCoreCharacter character in GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column(nameof(DbCoreCharacter.AccountName)).IsEqualTo(accountName)))
+            {
+                if (character != null)
+                {
+                    characters.Add(character);
+                }
+            }
+
+            return characters;
         }
 
         private static List<DbLfgFlag> GetFlagsForAccount(string accountName)
@@ -533,20 +798,249 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(accountName))
                 return new List<DbLfgFlag>();
 
-            return GameServer.Database
-                .SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.AccountName)).IsEqualTo(accountName))
-                .Where(flag => flag.ExpiresAt > DateTime.UtcNow)
-                .ToList();
+            DateTime now = DateTime.UtcNow;
+            List<DbLfgFlag> flags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.AccountName)).IsEqualTo(accountName)))
+            {
+                if (flag != null && flag.ExpiresAt > now)
+                {
+                    flags.Add(flag);
+                }
+            }
+
+            return flags;
+        }
+
+        private static void RemoveFlagsForAccount(string accountName)
+        {
+            List<DbLfgFlag> flags = GetAllFlagsForAccount(accountName);
+            if (flags.Count > 0)
+                GameServer.Database.DeleteObject(flags);
+        }
+
+        private static List<DbLfgFlag> GetAllFlagsForAccount(string accountName)
+        {
+            if (string.IsNullOrWhiteSpace(accountName))
+                return new List<DbLfgFlag>();
+
+            List<DbLfgFlag> flags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.AccountName)).IsEqualTo(accountName)))
+            {
+                if (flag != null)
+                {
+                    flags.Add(flag);
+                }
+            }
+
+            return flags;
         }
 
         private static void CleanupExpiredFlags()
         {
-            List<DbLfgFlag> expiredFlags = GameServer.Database
-                .SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsLessOrEqualTo(DateTime.UtcNow))
-                .ToList();
+            List<DbLfgFlag> expiredFlags = new();
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsLessOrEqualTo(DateTime.UtcNow)))
+            {
+                if (flag != null)
+                {
+                    expiredFlags.Add(flag);
+                }
+            }
 
             if (expiredFlags.Count > 0)
                 GameServer.Database.DeleteObject(expiredFlags);
+        }
+
+        private static DbCoreCharacter GetLastPlayedCharacter(List<DbCoreCharacter> characters)
+        {
+            DbCoreCharacter latest = null;
+            if (characters == null)
+            {
+                return null;
+            }
+
+            foreach (DbCoreCharacter character in characters)
+            {
+                if (character != null && (latest == null || character.LastPlayed > latest.LastPlayed))
+                {
+                    latest = character;
+                }
+            }
+
+            return latest;
+        }
+
+        private static HashSet<string> BuildFlaggedCharacterIds(List<DbLfgFlag> flags)
+        {
+            HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+            if (flags == null)
+            {
+                return ids;
+            }
+
+            foreach (DbLfgFlag flag in flags)
+            {
+                if (!string.IsNullOrEmpty(flag?.CharacterId))
+                {
+                    ids.Add(flag.CharacterId);
+                }
+            }
+
+            return ids;
+        }
+
+        private static Dictionary<string, DbLfgFlag> BuildFlagsByCharacterId(List<DbLfgFlag> flags)
+        {
+            Dictionary<string, DbLfgFlag> flagsByCharacterId = new(StringComparer.OrdinalIgnoreCase);
+            if (flags == null)
+            {
+                return flagsByCharacterId;
+            }
+
+            foreach (DbLfgFlag flag in flags)
+            {
+                if (!string.IsNullOrEmpty(flag?.CharacterId))
+                {
+                    flagsByCharacterId[flag.CharacterId] = flag;
+                }
+            }
+
+            return flagsByCharacterId;
+        }
+
+        private static Dictionary<string, DbCoreCharacter> BuildCharactersById(List<DbCoreCharacter> characters)
+        {
+            Dictionary<string, DbCoreCharacter> charactersById = new(StringComparer.OrdinalIgnoreCase);
+            if (characters == null)
+            {
+                return charactersById;
+            }
+
+            foreach (DbCoreCharacter character in characters)
+            {
+                if (!string.IsNullOrEmpty(character?.ObjectId))
+                {
+                    charactersById[character.ObjectId] = character;
+                }
+            }
+
+            return charactersById;
+        }
+
+        private static HashSet<string> BuildNonEmptyStringSet(IEnumerable<string> values)
+        {
+            HashSet<string> result = new(StringComparer.OrdinalIgnoreCase);
+            if (values == null)
+            {
+                return result;
+            }
+
+            foreach (string value in values)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    result.Add(value);
+                }
+            }
+
+            return result;
+        }
+
+        private static List<int> GetMemberClassIds(List<GroupWindowMemberDto> groupMembers, string excludedCharacterId = null)
+        {
+            List<int> classIds = new(groupMembers?.Count ?? 0);
+            if (groupMembers == null)
+            {
+                return classIds;
+            }
+
+            foreach (GroupWindowMemberDto member in groupMembers)
+            {
+                if (member == null ||
+                    (excludedCharacterId != null && string.Equals(member.characterId, excludedCharacterId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                classIds.Add(member.classId);
+            }
+
+            return classIds;
+        }
+
+        private static List<string> GetMemberCharacterIds(List<GroupWindowMemberDto> groupMembers)
+        {
+            List<string> characterIds = new(groupMembers?.Count ?? 0);
+            if (groupMembers == null)
+            {
+                return characterIds;
+            }
+
+            foreach (GroupWindowMemberDto member in groupMembers)
+            {
+                if (!string.IsNullOrWhiteSpace(member?.characterId))
+                {
+                    characterIds.Add(member.characterId);
+                }
+            }
+
+            return characterIds;
+        }
+
+        private static HashSet<string> BuildMemberIdSet(List<GroupWindowMemberDto> groupMembers)
+        {
+            HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+            if (groupMembers == null)
+            {
+                return ids;
+            }
+
+            foreach (GroupWindowMemberDto member in groupMembers)
+            {
+                if (!string.IsNullOrEmpty(member?.characterId))
+                {
+                    ids.Add(member.characterId);
+                }
+            }
+
+            return ids;
+        }
+
+        private static int CompareAccountCharacters(DbCoreCharacter left, DbCoreCharacter right, DbCoreCharacter currentCharacter)
+        {
+            bool leftIsCurrent = currentCharacter != null && left?.ObjectId == currentCharacter.ObjectId;
+            bool rightIsCurrent = currentCharacter != null && right?.ObjectId == currentCharacter.ObjectId;
+            int currentComparison = rightIsCurrent.CompareTo(leftIsCurrent);
+            if (currentComparison != 0)
+            {
+                return currentComparison;
+            }
+
+            int levelComparison = right.Level.CompareTo(left.Level);
+            return levelComparison != 0 ? levelComparison : Comparer<string>.Default.Compare(left.Name, right.Name);
+        }
+
+        private static int CompareCandidates(GroupWindowCandidateDto left, GroupWindowCandidateDto right, int currentLevel)
+        {
+            int onlineComparison = right.isOnline.CompareTo(left.isOnline);
+            if (onlineComparison != 0)
+            {
+                return onlineComparison;
+            }
+
+            int levelComparison = Math.Abs(left.level - currentLevel).CompareTo(Math.Abs(right.level - currentLevel));
+            return levelComparison != 0 ? levelComparison : Comparer<string>.Default.Compare(left.name, right.name);
+        }
+
+        private static int CompareGroupMembers(GroupWindowMemberDto left, GroupWindowMemberDto right)
+        {
+            int leaderComparison = right.isLeader.CompareTo(left.isLeader);
+            if (leaderComparison != 0)
+            {
+                return leaderComparison;
+            }
+
+            int meComparison = right.isMe.CompareTo(left.isMe);
+            return meComparison != 0 ? meComparison : Comparer<string>.Default.Compare(left.name, right.name);
         }
 
         private static DateTime AsUtc(DateTime value)
@@ -595,8 +1089,11 @@ namespace DOL.GS
         public bool isFlaggedLfg { get; set; }
         public bool isOnline { get; set; }
         public bool isGrouped { get; set; }
+        public bool canFlagLfg { get; set; }
+        public string lfgUnavailableReason { get; set; }
         public double lfgBufferPercent { get; set; }
         public DateTime? lfgBufferPausedUntil { get; set; }
+        public string lfgNote { get; set; }
     }
 
     public class GroupWindowMemberDto : GroupWindowCharacterDto
@@ -617,5 +1114,31 @@ namespace DOL.GS
         public GroupBonusBreakdownDto projectedBonusBreakdown { get; set; }
         public double bonusDeltaPercent { get; set; }
         public bool canInvite { get; set; }
+    }
+
+    public class GroupInviteResult
+    {
+        public bool success { get; set; }
+        public string message { get; set; }
+        public string error { get; set; }
+
+        public static GroupInviteResult Success(string message)
+        {
+            return new GroupInviteResult
+            {
+                success = true,
+                message = message
+            };
+        }
+
+        public static GroupInviteResult Fail(string error)
+        {
+            return new GroupInviteResult
+            {
+                success = false,
+                error = error,
+                message = error
+            };
+        }
     }
 }

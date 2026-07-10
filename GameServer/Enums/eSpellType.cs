@@ -126,6 +126,7 @@ namespace DOL.GS
         EternalPlant,
         PowerHealthEnduranceRegenBuff,
         GatewayPersonalBind,
+        Tinderbox,
         UniPortal,
         FrontalPulseConeDD,
 
@@ -448,5 +449,7 @@ namespace DOL.GS
         WrathOfChampion, // [BT] Wrath of Champion with no distance falloff
 
         ThidrankiRelicXPBuff, // [BT] Thidranki Relic XP Buff
+        TinderboxCampfireBuff, // [BT] Tinderbox campfire aura buff
+        ArcheryReduction, // [BT] Critical Shot follow-up archery damage reduction
     }
 }

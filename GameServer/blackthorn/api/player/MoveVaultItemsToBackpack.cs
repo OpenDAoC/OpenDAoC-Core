@@ -52,18 +52,11 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            await c.Response.WriteAsJsonAsync(new
             {
-                var (context, player, taskCompletionSource, objectIds) = state;
- 
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    success = true, 
-                });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, objectIds));
-
-            await taskCompletionSource.Task;
+                success = true,
+            });
+            taskCompletionSource.SetResult();
         }
     }
 

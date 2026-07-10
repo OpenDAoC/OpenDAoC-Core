@@ -11,13 +11,59 @@ namespace DOL.GS
     /// </summary>
     internal static class CraftOrderHelper
     {
+        private sealed class OrderLockEntry
+        {
+            public readonly SemaphoreSlim Semaphore = new(1, 1);
+            public int RefCount = 1;
+        }
+
         // Per-order application-level locks (equivalent to SELECT ... FOR UPDATE).
-        private static readonly ConcurrentDictionary<string, SemaphoreSlim> _orderLocks = new();
+        private static readonly ConcurrentDictionary<string, OrderLockEntry> _orderLocks = new();
 
         /// <summary>Returns (or creates) the semaphore for the given order ID.</summary>
         public static SemaphoreSlim GetOrderLock(string orderId)
         {
-            return _orderLocks.GetOrAdd(orderId, _ => new SemaphoreSlim(1, 1));
+            while (true)
+            {
+                if (_orderLocks.TryGetValue(orderId, out OrderLockEntry existing))
+                {
+                    while (true)
+                    {
+                        int currentRefCount = Volatile.Read(ref existing.RefCount);
+                        if (currentRefCount == 0)
+                            break;
+
+                        if (Interlocked.CompareExchange(ref existing.RefCount, currentRefCount + 1, currentRefCount) == currentRefCount)
+                            return existing.Semaphore;
+                    }
+
+                    continue;
+                }
+
+                var created = new OrderLockEntry();
+                if (_orderLocks.TryAdd(orderId, created))
+                    return created.Semaphore;
+
+                created.Semaphore.Dispose();
+            }
+        }
+
+        /// <summary>Releases an order lock and removes idle lock entries from the cache.</summary>
+        public static void ReleaseOrderLock(string orderId, SemaphoreSlim orderLock)
+        {
+            orderLock.Release();
+
+            if (!_orderLocks.TryGetValue(orderId, out OrderLockEntry entry))
+                return;
+
+            if (!ReferenceEquals(entry.Semaphore, orderLock))
+                return;
+
+            if (Interlocked.Decrement(ref entry.RefCount) != 0)
+                return;
+
+            if (_orderLocks.TryRemove(new KeyValuePair<string, OrderLockEntry>(orderId, entry)))
+                entry.Semaphore.Dispose();
         }
 
         /// <summary>

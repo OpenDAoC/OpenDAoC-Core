@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,6 +49,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, targetPlayer, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters can only be enhanced by other Race to 50 characters" });
+                return;
+            }
+
             AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(request.CraftSkill);
             DbInventoryItem dbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == request.ItemId);
             if (craftSkill == null || dbItem == null)
@@ -56,42 +63,52 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, completionSource, request, enhancerPlayer, targetPlayer, dbItem, craftSkill) = state;
-                GameInventoryItem item = new GameInventoryItem(dbItem);
-                bool useDarknessFallsSeals = request.UseDarknessFallsSeals;
-                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer, useDarknessFallsSeals);
-                if (!string.IsNullOrEmpty(preview?.Error))
+                var (request, enhancerPlayer, targetPlayer, dbItem, craftSkill, completionSource) = state;
+
+                try
                 {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = preview.Error });
-                    completionSource.SetResult();
-                    return;
-                }
+                    GameInventoryItem item = new GameInventoryItem(dbItem);
+                    bool useDarknessFallsSeals = request.UseDarknessFallsSeals;
+                    EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, targetPlayer, useDarknessFallsSeals);
+                    if (!string.IsNullOrEmpty(preview?.Error))
+                    {
+                        completionSource.SetResult(new EnhancementResult { Success = false, Error = preview.Error });
+                        return;
+                    }
 
-                bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
-                if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(preview, out string materialError, enhancerPlayer.Name))
+                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill.eSkill);
+                    if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(preview, out string materialError, enhancerPlayer.Name))
+                    {
+                        completionSource.SetResult(new EnhancementResult { Success = false, Error = materialError });
+                        return;
+                    }
+
+                    if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
+                    {
+                        completionSource.SetResult(new EnhancementResult { Success = false, Error = "Enhancer is busy with another timed action" });
+                        return;
+                    }
+
+                    enhancerPlayer.Out.SendMessage($"{targetPlayer.Name} accepted your enhancement request for {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", 3);
+                    completionSource.SetResult(EnhanceComplete.ScheduleEnhancement(enhancerPlayer, targetPlayer, item, craftSkill, useDarknessFallsSeals));
+                }
+                catch (Exception e)
                 {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = materialError });
-                    completionSource.SetResult();
-                    return;
+                    completionSource.SetException(e);
                 }
+            }, (request, enhancerPlayer, targetPlayer, dbItem, craftSkill, completionSource));
 
-                if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
-                {
-                    await context.Response.WriteAsJsonAsync(new EnhancementResult { Success = false, Error = "Enhancer is busy with another timed action" });
-                    completionSource.SetResult();
-                    return;
-                }
-
-                enhancerPlayer.Out.SendMessage($"{targetPlayer.Name} accepted your enhancement request for {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", 3);
-                EnhancementResult result = await EnhanceComplete.ScheduleEnhancement(enhancerPlayer, targetPlayer, item, craftSkill, useDarknessFallsSeals);
-                await context.Response.WriteAsJsonAsync(result);
-                completionSource.SetResult();
-            }, (c, taskCompletionSource, request, enhancerPlayer, targetPlayer, dbItem, craftSkill));
-
-            await taskCompletionSource.Task;
+            object completion = await completionSource.Task;
+            EnhancementResult result = completion is Task<EnhancementResult> enhancementTask
+                ? await enhancementTask
+                : (EnhancementResult) completion;
+            await c.Response.WriteAsJsonAsync(result);
+            taskCompletionSource.SetResult();
         }
     }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -222,8 +222,6 @@ public class Player
         var _playerInfoCacheKey = "api_player_info_" + playerName;
 
         if (_cache.TryGetValue(_playerInfoCacheKey, out PlayerInfo playerInfo)) return playerInfo;
-        if (log.IsWarnEnabled)
-            log.WarnFormat("[DBTRACE_CONTEXT] API player info: SelectObject<DbCoreCharacter> by name before building player info DTO. playerName={0}", playerName);
 
         var player = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(playerName));
 
@@ -242,8 +240,6 @@ public class Player
         var _playerSpecsCacheKey = "api_player_specs_" + playerName;
 
         if (_cache.TryGetValue(_playerSpecsCacheKey, out List<PlayerSpec> specs)) return specs;
-        if (log.IsWarnEnabled)
-            log.WarnFormat("[DBTRACE_CONTEXT] API player specs: SelectObject<DbCoreCharacter> by name before building specs DTO. playerName={0}", playerName);
 
         var player = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(playerName));
 
@@ -265,8 +261,6 @@ public class Player
         var _playerTradesCacheKey = "api_player_tradeskills_" + playerName;
 
         if (_cache.TryGetValue(_playerTradesCacheKey, out PlayerTradeSkills tradeskills)) return tradeskills;
-        if (log.IsWarnEnabled)
-            log.WarnFormat("[DBTRACE_CONTEXT] API player tradeskills: SelectObject<DbCoreCharacter> by name before building tradeskills DTO. playerName={0}", playerName);
 
         var player = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(playerName));
 
@@ -283,8 +277,6 @@ public class Player
 
         if (_cache.TryGetValue(_allPlayersCacheKey, out List<PlayerInfo> allPlayers)) return allPlayers;
         var dayLimit = DateTime.Now.Subtract(TimeSpan.FromDays(31));
-        if (log.IsWarnEnabled)
-            log.WarnFormat("[DBTRACE_CONTEXT] API all players: SelectObjects<DbCoreCharacter> for recently played characters. since={0:O}", dayLimit);
 
         var players = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("LastPlayed").IsGreaterThan(dayLimit));
 
@@ -313,8 +305,6 @@ public class Player
         var guildId = guild.GuildID;
         
         allPlayers = new List<PlayerInfo>();
-        if (log.IsWarnEnabled)
-            log.WarnFormat("[DBTRACE_CONTEXT] API players by guild: SelectObjects<DbCoreCharacter> by GuildID before building guild player list. guildName={0} guildId={1}", guildName, guildId);
 
         var players = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(guildId));
 

@@ -248,14 +248,6 @@ namespace DOL.Database
                         // Get the list of bindings for properties that have actually changed.
                         List<ElementBinding> dirtyBindings = dataObject.GetDirtyBindings(tableHandler);
 
-                        // [BT] Temporary logging to track down save issues. Not using debug since it's disabled.
-                        if (dataObject is DbCoreCharacter character && log.IsWarnEnabled)
-                        {
-                            const string LevelColumnName = "Level";
-                            string levelBeingSaved = dirtyBindings.Any(b => b.ColumnName.Equals(LevelColumnName, StringComparison.OrdinalIgnoreCase)) ? character.Level.ToString() : "none";
-                            log.Warn($"{LevelColumnName} being saved for character '{character.Name}': {levelBeingSaved}");
-                        }
-
                         // If nothing changed, just mark it clean and continue.
                         if (dirtyBindings.Count == 0)
                         {
@@ -458,7 +450,7 @@ namespace DOL.Database
         /// <param name="parameters">Parameters for filtering</param>
         /// <param name="isolation">Isolation Level</param>
         /// <returns>Collection of DataObjects Sets matching Parametrized Where Expression</returns>
-        protected override IList<IList<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation)
+        protected override List<List<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation)
         {
             var columns = tableHandler.FieldElementBindings.ToArray();
 
@@ -477,7 +469,7 @@ namespace DOL.Database
             var dataObjects = new List<List<DataObject>>();
             ExecuteSelectImpl(command, parameters, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
-            return dataObjects.ToArray();
+            return dataObjects;
         }
 
         protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
@@ -507,7 +499,7 @@ namespace DOL.Database
             return results;
         }
 
-        protected override IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
+        protected override List<List<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
         {
             long diagnosticsStart = MonotonicTime.NowMs;
             var columns = tableHandler.FieldElementBindings.ToArray();
@@ -521,9 +513,8 @@ namespace DOL.Database
 
             ExecuteSelectImpl(selectFromExpression, whereClauseBatch, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
-            IList<DataObject>[] results = dataObjects.ToArray();
-            DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, results.Sum(result => result.Count));
-            return results;
+            DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, dataObjects.Sum(result => result.Count));
+            return dataObjects;
         }
 
         private void FillQueryResultList(IDataReader reader, DataTableHandler tableHandler, ElementBinding[] columns, ElementBinding primary, List<List<DataObject>> resultList)

@@ -72,12 +72,6 @@ namespace DOL.GS
                 if (_losCheckTarget is GameLiving livingLosCheckTarget)
                     brain.RemoveFromAggroList(livingLosCheckTarget);
 
-                brain.AttackMostWanted(); // This won't immediately start the attack on the new target, but we can use `TargetObject` to start checking it.
-                GameObject nextTarget = _npcOwner.TargetObject;
-
-                if (nextTarget != _losCheckTarget)
-                    _checkLosTimer?.ChangeTarget(nextTarget); // The timer might be already cleaned up if this was the last target.
-
                 return true;
             }
             else if (AttackComponent.AttackState && !_hasLos)
@@ -229,10 +223,7 @@ namespace DOL.GS
                 _hasLos = response is LosCheckResponse.True;
 
             if (!_hasLos)
-            {
                 OnOutOfRangeOrNoLosRangedAttack();
-                return;
-            }
         }
 
         private void SwitchToMeleeAndTick()
@@ -309,12 +300,8 @@ namespace DOL.GS
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                if (_losChecker == null ||
-                    !_npcOwner.attackComponent.AttackState ||
-                    _npcOwner.ObjectState is not eObjectState.Active)
-                {
+                if (_losChecker == null || _npcOwner.ObjectState is not eObjectState.Active)
                     return 0;
-                }
 
                 _losChecker.Out.SendLosCheckRequest(_npcOwner, _target, _attackAction);
                 return LosCheckInterval;

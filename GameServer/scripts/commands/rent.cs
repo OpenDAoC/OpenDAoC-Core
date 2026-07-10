@@ -100,6 +100,9 @@ namespace DOL.GS.Commands
 					} break;
 				case "guild":
 					{
+                        if (!CharacterModeRules.CanUseGuildSystems(client.Player))
+                            return;
+
                         House house = HouseMgr.GetHouse(client.Player.Guild.GuildHouseNumber);
                         
                         if (house == null)

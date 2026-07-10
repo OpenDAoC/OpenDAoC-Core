@@ -185,7 +185,6 @@ namespace Blackthorn.GS
 
             if (chooseCraftArgs.Skill != Player.CraftingPrimarySkill)
                 return;
-            Console.WriteLine($"Woo");
             Quest.AdvanceQuestStep();
         }
 
@@ -243,6 +242,12 @@ namespace Blackthorn.GS
             if (player == null || player.Level < 5)
                 return;
 
+            if (player.Client?.Account?.DiscordID == "BlackthornSimulator")
+                return;
+
+            if (player.QuestList.Keys.OfType<IntroductionToCraftingQuest>().Any())
+                return;
+
             if (player.CraftingPrimarySkill != eCraftingSkill.BasicCrafting)
             {
                 log.Info($"Player {player.Name} already has a primary craft");
@@ -263,7 +268,7 @@ namespace Blackthorn.GS
             }
             if (!questTemplate.CheckQuestQualification(null, player))
             {
-                log.Error($"Player does not quality for introduction to crafting quest"); 
+                log.Debug($"Player {player.Name} does not qualify for introduction to crafting quest");
                 return;
             }
 

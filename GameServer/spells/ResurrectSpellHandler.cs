@@ -165,6 +165,8 @@ namespace DOL.GS.Spells
                 player.TempProperties.SetProperty(GamePlayer.RESURRECT_REZ_SICK_EFFECTIVENESS, rezSickEffectiveness);
 
                 player.Notify(GamePlayerEvent.Revive, player, new RevivedEventArgs(Caster, Spell));
+
+                Services.PvPFightTrackingService.OnGroupPlayerRez(player);
             }
 
 			living.Health = living.MaxHealth * m_spell.ResurrectHealth / 100;
@@ -257,7 +259,6 @@ namespace DOL.GS.Spells
         {
 			if (target == null && Caster.TargetObject != null && Caster.TargetObject is GameLiving)
 			{
-				Console.WriteLine("Resettingt target to caster target");
 				target = Caster.TargetObject as GameLiving;
 			}
             if (!base.CheckBeginCast(target))

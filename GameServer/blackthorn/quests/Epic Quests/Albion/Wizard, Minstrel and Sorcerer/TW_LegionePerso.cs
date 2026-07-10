@@ -186,7 +186,6 @@ namespace Blackthorn.GS
                 if (monasteryStep != null && quest.CurrentGoal != null)
                 {
                     bool canEnter = quest.CurrentGoal.GoalIndex >= monasteryStep.GoalIndex;
-                    Console.WriteLine($"MonasteryArea: Player {player.Name} can enter: {canEnter} (Current step: {quest.CurrentGoal.GoalIndex}, Monastery step: {monasteryStep.GoalIndex})");
                     return canEnter;
                 }
             }
@@ -287,9 +286,8 @@ namespace Blackthorn.GS
                         lunarisInstance.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
                     }
                 }
-                catch (Exception weaponEx)
+                catch (Exception)
                 {
-                    Console.WriteLine($"Error creating weapon for Lunaris: {weaponEx}");
                 }
 
                 // Set brain with null check
@@ -328,14 +326,12 @@ namespace Blackthorn.GS
                         mobBrain.AddToAggroList(player, 100);
                     }
                 }
-                catch (Exception notifyEx)
+                catch (Exception)
                 {
-                    Console.WriteLine($"Error notifying players of Lunaris spawn: {notifyEx}");
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Critical error in SpawnLunaris: {ex}");
                 
                 // Cleanup on error
                 if (lunarisInstance != null)
@@ -359,10 +355,9 @@ namespace Blackthorn.GS
             {
                 CleanupLunaris();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log error but continue with removal
-                Console.WriteLine($"Quest Epic - Error cleaning up Lunaris during area removal: {ex}");
                 success = false;
             }
             
@@ -377,7 +372,6 @@ namespace Blackthorn.GS
             {
                 try
                 {
-                    Console.WriteLine("Quest Epic - MonasteryArea: Cleaning up Lunaris instance");
                     // First try normal removal
                     if (lunarisInstance.ObjectState == GameObject.eObjectState.Active)
                     {
@@ -390,10 +384,9 @@ namespace Blackthorn.GS
                         lunarisInstance.Delete();
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // Log the error but continue
-                    Console.WriteLine($"Quest Epic - Error removing Lunaris instance: {ex}");
                 }
                 finally
                 {
@@ -764,7 +757,6 @@ namespace Blackthorn.GS
 
                 if (!morgana.AddToWorld())
                 {
-                    Console.WriteLine("Step_ConfrontLunaris: Failed to add Morgana to world");
                     return 0;
                 }
                 // Morgana's dramatic entrance

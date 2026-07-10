@@ -1,9 +1,11 @@
 ﻿using DOL.AI.Brain;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.SalvageCalc;
+using DOL.GS.Scripts;
 using log4net;
 using System.Reflection;
 using System.IO;
@@ -61,6 +63,11 @@ namespace DOL.GS
     public class TrashlootLootGen : LootGeneratorBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private const double TrashlootMaterialPriceMultiplier = 1.5;
+        private const double TrashlootDropRateMultiplier = 1.0 / 3.0;
+        private static readonly Dictionary<string, DbItemTemplate> TrashlootById = new Dictionary<string, DbItemTemplate>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<int, List<string>> TrashlootIdsByTier = new Dictionary<int, List<string>>();
+
         public static Dictionary<string, int> TrashlootTier = new Dictionary<string, int>()
         {
             { "dbe_70333", 10 },
@@ -1182,9 +1189,10 @@ namespace DOL.GS
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
-            Trashloot = GameServer.Database
-                .SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("trashloot"))
-                .ToList();
+            List<DbItemTemplate> allItems = StartDbCache.GetItems();
+            SyncTrashlootPrices(allItems);
+            Trashloot = GetTrashlootTemplates(allItems);
+            RebuildTrashlootLookups();
 
             string output = "";
             /*
@@ -1203,6 +1211,141 @@ namespace DOL.GS
                 output += $"{{ \"{item.Id_nb}\", {kvp.Value} }},\n";
             }*/
             File.WriteAllText($"trashlootpls.txt", output);
+        }
+
+        public static int SyncTrashlootPrices(List<DbItemTemplate> allItems)
+        {
+            if (allItems == null || allItems.Count == 0)
+            {
+                return 0;
+            }
+
+            Dictionary<string, DbItemTemplate> itemsById = new Dictionary<string, DbItemTemplate>(StringComparer.OrdinalIgnoreCase);
+            foreach (DbItemTemplate item in allItems)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Id_nb) || itemsById.ContainsKey(item.Id_nb))
+                {
+                    continue;
+                }
+
+                itemsById.Add(item.Id_nb, item);
+            }
+
+            int updatedCount = 0;
+            foreach (DbItemTemplate trashItem in allItems)
+            {
+                if (!IsTrashlootTemplate(trashItem))
+                {
+                    continue;
+                }
+
+                if (!TrashLootSalvageCalculator.TryGetDefaultMaterialIdForLoot(trashItem.Id_nb, out string materialId))
+                {
+                    log.Warn($"No default salvage material found for trashloot item {trashItem.Id_nb} ({trashItem.Name})");
+                    continue;
+                }
+
+                if (!itemsById.TryGetValue(materialId, out DbItemTemplate materialItem))
+                {
+                    log.Warn($"No material template {materialId} found while pricing trashloot item {trashItem.Id_nb} ({trashItem.Name})");
+                    continue;
+                }
+
+                long newPrice = CalculateTrashlootPriceFromMaterial(materialItem);
+                if (newPrice <= 0 || trashItem.Price == newPrice)
+                {
+                    continue;
+                }
+
+                trashItem.AllowUpdate = true;
+                trashItem.Price = newPrice;
+                GameServer.Database.SaveObject(trashItem);
+                updatedCount++;
+            }
+
+            if (updatedCount > 0)
+            {
+                AppInventoryItemDtoCache.InvalidateAll();
+                log.Info($"Updated {updatedCount} trashloot prices from salvage material prices.");
+            }
+
+            return updatedCount;
+        }
+
+        public static long CalculateTrashlootPriceFromMaterial(DbItemTemplate materialItem)
+        {
+            if (materialItem == null || materialItem.Price <= 0)
+            {
+                return 0;
+            }
+
+            return Math.Max(1, (long)Math.Round(materialItem.Price * TrashlootMaterialPriceMultiplier, MidpointRounding.AwayFromZero));
+        }
+
+        public static int ScaleTrashlootDropChance(int chance)
+        {
+            if (chance <= 0)
+            {
+                return 0;
+            }
+
+            return Math.Clamp((int)Math.Round(chance * TrashlootDropRateMultiplier, MidpointRounding.AwayFromZero), 1, 100);
+        }
+
+        private static List<DbItemTemplate> GetTrashlootTemplates(List<DbItemTemplate> allItems)
+        {
+            List<DbItemTemplate> trashloot = new List<DbItemTemplate>();
+            if (allItems == null)
+            {
+                return trashloot;
+            }
+
+            foreach (DbItemTemplate item in allItems)
+            {
+                if (IsTrashlootTemplate(item))
+                {
+                    trashloot.Add(item);
+                }
+            }
+
+            return trashloot;
+        }
+
+        private static bool IsTrashlootTemplate(DbItemTemplate item)
+        {
+            return item?.PackageID?.Equals("trashloot", StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        private static void RebuildTrashlootLookups()
+        {
+            TrashlootById.Clear();
+            TrashlootIdsByTier.Clear();
+
+            foreach (DbItemTemplate item in Trashloot)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Id_nb) || TrashlootById.ContainsKey(item.Id_nb))
+                {
+                    continue;
+                }
+
+                TrashlootById.Add(item.Id_nb, item);
+            }
+
+            foreach (KeyValuePair<string, int> kvp in TrashlootTier)
+            {
+                if (!TrashlootById.ContainsKey(kvp.Key))
+                {
+                    continue;
+                }
+
+                if (!TrashlootIdsByTier.TryGetValue(kvp.Value, out List<string> itemIds))
+                {
+                    itemIds = new List<string>();
+                    TrashlootIdsByTier.Add(kvp.Value, itemIds);
+                }
+
+                itemIds.Add(kvp.Key);
+            }
         }
 
         /// <summary>
@@ -1235,7 +1378,6 @@ namespace DOL.GS
             {
                 
 
-                //Console.WriteLine($"there are {Trashloot.Count} Trashloot items");
                 if (player == null)
                 {
                     return loot;
@@ -1278,8 +1420,8 @@ namespace DOL.GS
                 }
 
                 if (killer.Level > 35) chance = chance / 2;
+                chance = ScaleTrashlootDropChance(chance);
 
-                //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))
                     return loot;
 
@@ -1287,14 +1429,14 @@ namespace DOL.GS
                 int tier = (int)(Math.Floor((double)mob.Level / 5)) + 1;
                 if (tier > 10) tier = 10;
 
-                var kvp = TrashlootTier.Where(A => A.Value == tier).OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-                if (kvp.Key == null)
+                if (!TrashlootIdsByTier.TryGetValue(tier, out List<string> tierItemIds) || tierItemIds.Count == 0)
                 {
                     log.Error($"{mob.BodyType.ToString()} trashloot not setup properly");
                     return loot;
                 }
-                DbItemTemplate item = Trashloot.Where(a => a.Id_nb == kvp.Key).FirstOrDefault();
-                if (item == null)
+
+                string itemId = tierItemIds[Util.Random(0, tierItemIds.Count - 1)];
+                if (!TrashlootById.TryGetValue(itemId, out DbItemTemplate item))
                 {
                     player.Out.SendMessage(
                         $"{mob.BodyType.ToString()} trashloot not setup properly",
@@ -1305,12 +1447,6 @@ namespace DOL.GS
                     return loot;
                 }
 
-                //ItemTemplate item = Trashloot.Where(A => A.Id_nb == idnb).FirstOrDefault();
-                if (item == null)
-                {
-                    log.Error($"Trashloot item null for body type {mob.BodyType}");
-                    return loot;
-                }
                 loot.AddFixed(item, 1);
             }
             catch

@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
+using BlackthornLauncher;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -37,11 +38,17 @@ namespace DOL.GS
 		private static ConcurrentDictionary<Type, Func<AbstractQuest>> _abstractQuestConstructorCache = new();
 		private static ConcurrentDictionary<string, NPCEntityTag[]> _entityTagsByMobId = new(StringComparer.OrdinalIgnoreCase);
 		private readonly HashSet<eInventorySlot> m_suppliedCraftedTownSlots = new();
+		private readonly ConcurrentDictionary<string, TownCraftPromptEligibility> m_townCraftPromptEligibilityByPlayer = new(StringComparer.Ordinal);
+		private readonly ConcurrentDictionary<string, TownCraftOrderCache> m_townCraftOrderCacheByPlayer = new(StringComparer.Ordinal);
+		private List<GuardSupplyService.GuardSupplyEquipmentNeed> m_cachedTownCraftEquipmentNeeds;
+		private bool m_cachedTownCraftEquipmentNeedsLoaded;
 
 		private const int VISIBLE_TO_PLAYER_SPAN = 60000;
 		public const int TownCraftPromptInterval = 15000;
 		public const ushort TownCraftPromptRange = 3000;
 		public const ushort TownCraftNeedEffect = 3422;
+		private const int TownCraftPromptPositiveCacheMilliseconds = 60000;
+		private const int TownCraftOrderCacheMilliseconds = 1800000;
 
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
@@ -741,16 +748,6 @@ namespace DOL.GS
 			set { m_spawnHeading = value; }
 		}
 
-		// Delegate to the movement component for position interpolation and caching.
-		public override int X => movementComponent.X;
-		public override int Y => movementComponent.Y;
-		public override int Z => movementComponent.Z;
-
-		// Only meant to be used by the movement component.
-		public int RealX => m_x;
-		public int RealY => m_y;
-		public int RealZ => m_z;
-
 		/// <summary>
 		/// The stealth state of this NPC
 		/// </summary>
@@ -812,15 +809,14 @@ namespace DOL.GS
 		public GameObject FollowTarget => movementComponent.FollowTarget;
 		public string PathID
 		{
-			get => movementComponent.PathID;
-			set => movementComponent.PathID = value;
+			get => movementComponent.PathId;
+			set => movementComponent.PathId = value;
 		}
 		public PathPoint CurrentPathPoint
 		{
 			get => movementComponent.CurrentPathPoint;
 			set => movementComponent.CurrentPathPoint = value;
 		}
-		public bool IsReturningToSpawnPoint => movementComponent.IsReturningToSpawnPoint;
 		public bool IsImmuneWalkingBack { get; set; }
 		public int RoamingRange
 		{
@@ -882,11 +878,6 @@ namespace DOL.GS
 		public virtual void ReturnToSpawnPoint(short speed)
 		{
 			movementComponent.ReturnToSpawnPoint(speed);
-		}
-
-		public virtual void CancelReturnToSpawnPoint()
-		{
-			movementComponent.CancelReturnToSpawnPoint();
 		}
 
 		public virtual void Roam(short speed)
@@ -1270,6 +1261,10 @@ namespace DOL.GS
 				if (mob != null)
 					GameServer.Database.DeleteObject(mob);
 			}
+
+			// Permanent removal - unlike a normal death/respawn, this mob is never coming back to
+			// self-clean via NpcMgr.AddNPC, so it must be forgotten outright here.
+			NpcMgr.ForceRemoveNPC(this);
 		}
 
         // saves LastKilledTime into db
@@ -1707,13 +1702,13 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds all the quests this npc can give to players
 		/// </summary>
-		protected readonly ArrayList m_questListToGive = new ArrayList();
+		protected readonly List<AbstractQuest> m_questListToGive = new();
 		protected readonly Lock _questListToGiveLock = new();
 
 		/// <summary>
 		/// Gets the questlist of this player
 		/// </summary>
-		public IList QuestListToGive
+		public List<AbstractQuest> QuestListToGive
 		{
 			get { return m_questListToGive; }
 		}
@@ -1913,42 +1908,7 @@ namespace DOL.GS
 		/// <returns>true if this npc is the last step of one quest, false otherwise</returns>
 		public bool CanFinishOneQuest(GamePlayer player)
 		{
-			foreach (var pair in player.QuestList)
-			{
-                // Handle Data Reward Quest here.
-
-
-                if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
-                {
-					if (dqrQuest is AreaQuest)
-					{
-						continue;
-					}
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
-                    {
-                        return true;
-                    }
-
-                    // Check if this is the last goal and has a trigger with AdvanceQuestStep result
-                    if (dqrQuest != null && dqrQuest.CurrentGoal != null)
-                    {
-                        var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
-                        var currentGoalIndex = allGoals.FindIndex(g => g.ID == dqrQuest.CurrentGoal.ID);
-                        
-                        // Check if this is the last goal
-                        if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
-                        {
-                            // Check if the current goal has triggers with AdvanceQuestStep result
-                            if (dqrQuest.CanFinishQuestAtNPC(this, player))
-                            {
-								return true;
-                            }
-                        }
-                    }
-                }
-            }
-
-			return false;
+			return player.HasQuestToFinishAt(this);
 		}
 
 		/// <summary>
@@ -2266,14 +2226,11 @@ namespace DOL.GS
 				if ( this.Inventory is GameNpcInventoryTemplate oldEquipInventory)
 				{
 					currentEquippedSlots = oldEquipInventory.VisibleItems.Select(A => A.SlotPosition).ToList();
-                  //  Console.WriteLine($"{this.Name} has {oldEquipInventory.VisibleItems.Count} oldEquipInventory.VisibleItems");
 
                 } 
-				Console.WriteLine($"{this.Name} has {currentEquippedSlots.Count} currentEquippedSlots");
 
                 foreach (var f in currentEquippedSlots)
 				{
-					//Console.WriteLine($"hmmmm equipped {(eInventorySlot)f}");
 				}*/
 
 				List<NpcTemplateMgr.eBodyType> equipBodyTypes = new List<NpcTemplateMgr.eBodyType>()
@@ -2290,7 +2247,6 @@ namespace DOL.GS
 
                         foreach (var item in this.Inventory.AllItems)
 						{
-							//Console.WriteLine($"Item {item.Item_Type} model {item.Model}  color {item.Color}");
 							//item.Color = 74;
 							newInventory.AddNPCEquipment((eInventorySlot)item.SlotPosition, item.Model, item.Color, item.Effect, item.Extension, objectType: item.Object_Type);
                         }
@@ -2299,7 +2255,6 @@ namespace DOL.GS
                     if (this.Inventory is GameNpcInventoryTemplate == false)
 					{
                         this.Inventory = new GameNpcInventoryTemplate();
-						//Console.WriteLine("Created new!");
                     } 
 					foreach (DbItemTemplate item in drops)
 					{
@@ -2360,8 +2315,8 @@ namespace DOL.GS
 		//[BT]
         public void RefreshBTBodyTypes()
         {
-            m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
-            m_BTBodyTypesRuleCacheVersion = GroupTaskQuestManager.CreatureTypeRuleCacheVersion;
+            m_BTBodyTypes = MobCreatureTypeRuleManager.GetCreatureTypeNames(this);
+            m_BTBodyTypesRuleCacheVersion = MobCreatureTypeRuleManager.CreatureTypeRuleCacheVersion;
         }
 
         //[BT]
@@ -2369,7 +2324,7 @@ namespace DOL.GS
 		{
 			get
 			{
-                if (m_BTBodyTypesRuleCacheVersion != GroupTaskQuestManager.CreatureTypeRuleCacheVersion)
+                if (m_BTBodyTypesRuleCacheVersion != MobCreatureTypeRuleManager.CreatureTypeRuleCacheVersion)
                 {
                     RefreshBTBodyTypes();
                 }
@@ -2691,22 +2646,22 @@ namespace DOL.GS
 
 					switch (Faction.GetStandingToFaction(player))
 					{
-						case Faction.Standing.AGGRESIVE:
+						case Faction.Standing.Aggresive:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Aggressive1";
 							break;
 						}
-						case Faction.Standing.HOSTILE:
+						case Faction.Standing.Hostile:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Hostile1";
 							break;
 						}
-						case Faction.Standing.NEUTRAL:
+						case Faction.Standing.Neutral:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Neutral1";
 							break;
 						}
-						case Faction.Standing.FRIENDLY:
+						case Faction.Standing.Friendly:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Friendly1";
 							break;
@@ -2844,6 +2799,8 @@ namespace DOL.GS
 		/// <returns>list with string messages</returns>
 		public override IList GetExamineMessages(GamePlayer player)
 		{
+			ExplorationProgressService.MarkMobExamined(player, this);
+
 			IList list;
 			string message;
 			string extra = Brain is ScoutMobBrain ? " and is a scout" : null;
@@ -3129,6 +3086,8 @@ namespace DOL.GS
                     measure.Start("this.OnDoAction");
                     this.OnDoAction(EPlayerAction.InteractWithNPC, args);
                     measure.End("this.OnDoAction");
+                    ZoneTaskGen.TrySayObjectiveHintForInteractedNpc(pp, this);
+                    ExplorationProgressService.TryRedeemNamedZoneTome(pp, this);
                     if (pp.FindNPC == this.Name)
 					{
 						pp.FindNPC = "";
@@ -3138,7 +3097,7 @@ namespace DOL.GS
 						}
 					}
 				}
-				if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
+				if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.Hostile)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.DirtyLook",
 						GetName(0, true, player.Client.Account.Language, this)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -3204,6 +3163,9 @@ namespace DOL.GS
 				return false;
 
 			if (source is not GamePlayer player || source.TargetObject is not GameLiving targetLiving)
+				return true;
+
+			if (HandleTownCraftEquipmentNeedsWhisper(player, text))
 				return true;
 
 			if (CanEditNpcTemplateSkills(player) && HandleNpcTemplateSkillWhisper(player, text))
@@ -3479,27 +3441,241 @@ namespace DOL.GS
 			if (!CanUseTownNpcCraftedSupply(player))
 				return;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
 			if (equipmentNeeds.Count == 0)
 				return;
 
-			if (GuardSupplyService.TryGetTownNpcKeepGuardReferral(player, equipmentNeeds, out string keepGuardReferral))
+			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GetTownCraftOrderNeedsForPlayer(player, equipmentNeeds, out bool highCraftReferral, out string keepGuardReferral, 2);
+			if (highCraftReferral)
 			{
 				SayTo(player, keepGuardReferral, false);
 				return;
 			}
 
-			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, 2);
 			if (craftNeeds.Count > 0)
 			{
-				string needText = string.Join(" or ", craftNeeds.Select(need => $"{GuardSupplyService.GetCraftNeedDisplayName(need)} (level {need.MinimumItemLevel}+)"));
-				SayTo(player, $"I could use your craft. Bring me a player-crafted {needText}, like the equipment I already use.", false);
+				SayTo(player, "I have some [equipment needs] a crafter could help with, if you have a moment.", false);
 				return;
 			}
 
 			string equipmentNeedText = GuardSupplyService.GetEquipmentNeedsDisplayText(equipmentNeeds);
 			if (!string.IsNullOrEmpty(equipmentNeedText))
-				SayTo(player, $"I could use a crafter's help with {equipmentNeedText}, like the equipment I already use.", false);
+				SayTo(player, "I have some [equipment needs] a crafter could help with, if you have a moment.", false);
+		}
+
+		private bool HandleTownCraftEquipmentNeedsWhisper(GamePlayer player, string text)
+		{
+			string command = NormalizeNpcTemplateSkillCommand(text).ToLowerInvariant();
+			if (command != "equipment needs" && command != "equipment need")
+				return false;
+
+			if (GetTownCraftOrderSummaryFor(player) == null)
+			{
+				SayTo(player, "I do not have any equipment needs you can help with right now.", false);
+				return true;
+			}
+
+			TryOpenTownOrdersWindow(player);
+			return true;
+		}
+
+		private void TryOpenTownOrdersWindow(GamePlayer player)
+		{
+			TownNpcCraftOrderSummary summary = GetTownCraftOrderSummaryFor(player);
+			if (summary == null)
+				return;
+
+			string token = BlackthornWebSocket.GetPlayerToken(player);
+			if (string.IsNullOrEmpty(token))
+				return;
+
+			BlackthornWebSocket.PushOpenWindow(token, new WebSocketMessageDto_OpenWindow
+			{
+				WindowName = "Craft",
+				Scale = 100
+			}, new
+			{
+				ordersTab = "town",
+				targetNpcId = summary.npcId,
+				npcId = summary.npcId,
+				focusTownNpc = true
+			});
+		}
+
+		public TownNpcCraftOrderSummary GetTownCraftOrderSummaryFor(GamePlayer player)
+		{
+			return GetTownCraftOrderSummaryFor(player, null);
+		}
+
+		public TownNpcCraftOrderSummary GetTownCraftOrderSummaryFor(GamePlayer player, eCraftingSkill? craftSkill)
+		{
+			if (!CanUseTownNpcCraftedSupply(player))
+				return null;
+
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
+			if (!HasUnsuppliedTownCraftEquipmentNeed(equipmentNeeds))
+				return null;
+
+			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GetTownCraftOrderNeedsForPlayer(player, equipmentNeeds, out bool highCraftReferral, out string keepGuardReferral, 4, craftSkill);
+			if (!highCraftReferral && craftNeeds.Count == 0)
+				return null;
+
+			TownNpcCraftOrderSummary summary = new()
+			{
+				npcId = GetTownCraftNpcId(),
+				npcName = Name,
+				guildName = GuildName,
+				level = Level,
+				regionId = CurrentRegionID,
+				x = X,
+				y = Y,
+				z = Z,
+				isHighCraftReferral = highCraftReferral,
+				message = keepGuardReferral
+			};
+
+			foreach (GuardSupplyService.GuardCraftNeed need in craftNeeds)
+			{
+				if (need?.Recipe == null)
+					continue;
+
+				long rewardMoney = GuardSupplyService.GetTownReward(need.Recipe);
+				DbItemTemplate item = need.Item;
+				summary.needs.Add(new TownNpcCraftNeedSummary
+				{
+					orderId = GetTownCraftOrderId(need),
+					recipeId = need.Recipe.Id_nb,
+					displayName = GuardSupplyService.GetCraftNeedDisplayName(need),
+					itemId = item?.Id_nb,
+					itemName = item?.Name ?? GuardSupplyService.GetCraftNeedDisplayName(need),
+					model = item?.Model ?? 0,
+					objectType = item?.Object_Type ?? 0,
+					itemLevel = item?.Level ?? need.MinimumItemLevel,
+					slot = (int)need.Slot,
+					slotName = GetTownNpcSupplySlotName(need.Slot),
+					craftSkill = (int)need.Skill,
+					craftSkillName = GuardSupplyService.GetCraftSkillDisplayName(need.Skill),
+					craftSkillValue = need.SkillValue,
+					recipeCraftLevel = need.Recipe.CraftingLevel,
+					minimumItemLevel = need.MinimumItemLevel,
+					rewardMoney = rewardMoney,
+					rewardText = Money.GetString(rewardMoney),
+					craftPointReward = GuardSupplyService.GetCraftPointReward(need.Recipe)
+				});
+			}
+
+			return summary;
+		}
+
+		private string GetTownCraftNpcId()
+		{
+			if (!string.IsNullOrWhiteSpace(InternalID))
+				return InternalID;
+
+			return $"{CurrentRegionID}:{X}:{Y}:{Z}:{Name}";
+		}
+
+		private string GetTownCraftOrderId(GuardSupplyService.GuardCraftNeed need)
+		{
+			string recipeId = need?.Recipe?.Id_nb ?? need?.Item?.Id_nb ?? "crafted";
+			return $"{GetTownCraftNpcId()}:{(int)(need?.Slot ?? eInventorySlot.Invalid)}:{recipeId}";
+		}
+
+		private string GetTownCraftSpecificNeedText(GuardSupplyService.GuardCraftNeed need)
+		{
+			string itemName = need?.Item?.Name ?? GuardSupplyService.GetCraftNeedDisplayName(need);
+			string craftSkillName = need?.Recipe != null
+				? GuardSupplyService.GetCraftSkillDisplayName((eCraftingSkill)need.Recipe.CraftingSkillType)
+				: GuardSupplyService.GetCraftSkillDisplayName(need.Skill);
+			int craftLevel = need?.Recipe?.CraftingLevel ?? 1;
+			return $"a player-crafted {itemName} ({craftSkillName} {craftLevel}+)";
+		}
+
+		private List<GuardSupplyService.GuardCraftNeed> GetTownCraftOrderNeedsForPlayer(
+			GamePlayer player,
+			IReadOnlyList<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds,
+			out bool highCraftReferral,
+			out string keepGuardReferral,
+			int count,
+			eCraftingSkill? craftSkill = null)
+		{
+			highCraftReferral = false;
+			keepGuardReferral = null;
+			if (player == null || equipmentNeeds == null || equipmentNeeds.Count == 0)
+				return new List<GuardSupplyService.GuardCraftNeed>();
+
+			string playerKey = GetTownCraftPlayerKey(player, craftSkill);
+			int craftProfileHash = GetTownCraftProfileHash(player, craftSkill);
+			long now = GameLoop.GameLoopTime;
+			if (!string.IsNullOrEmpty(playerKey)
+				&& m_townCraftOrderCacheByPlayer.TryGetValue(playerKey, out TownCraftOrderCache cachedOrder)
+				&& cachedOrder.ExpiresAt > now
+				&& cachedOrder.CraftProfileHash == craftProfileHash)
+			{
+				highCraftReferral = cachedOrder.IsHighCraftReferral;
+				keepGuardReferral = cachedOrder.Message;
+				return cachedOrder.Needs.Take(count).ToList();
+			}
+
+			if (craftSkill.HasValue)
+			{
+				int selectedCraftValue = player.GetCraftingSkillValue(craftSkill.Value);
+				if (selectedCraftValue >= GuardSupplyService.KeepCraftRequirement)
+				{
+					highCraftReferral = true;
+					keepGuardReferral = $"Your {GuardSupplyService.GetCraftSkillDisplayName(craftSkill.Value)} is ready for keep work. Town orders are for lower-grade supplies; visit a keep guard for stronger requests.";
+				}
+			}
+			else
+			{
+				highCraftReferral = GuardSupplyService.TryGetTownNpcKeepGuardReferral(player, equipmentNeeds, out keepGuardReferral);
+			}
+
+			List<GuardSupplyService.GuardCraftNeed> needs = highCraftReferral
+				? new List<GuardSupplyService.GuardCraftNeed>()
+				: craftSkill.HasValue
+					? GuardSupplyService.GetCraftNeedsForPlayerCraftSkill(player, craftSkill.Value, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, Math.Max(4, count))
+					: GuardSupplyService.GetCraftNeedsForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, Math.Max(4, count));
+
+			if (!string.IsNullOrEmpty(playerKey))
+			{
+				m_townCraftOrderCacheByPlayer[playerKey] = new TownCraftOrderCache
+				{
+					CraftProfileHash = craftProfileHash,
+					ExpiresAt = now + TownCraftOrderCacheMilliseconds,
+					IsHighCraftReferral = highCraftReferral,
+					Message = keepGuardReferral,
+					Needs = needs
+				};
+			}
+
+			return needs.Take(count).ToList();
+		}
+
+		private string GetTownCraftPlayerKey(GamePlayer player, eCraftingSkill? craftSkill = null)
+		{
+			string playerKey = player?.InternalID ?? player?.Name;
+			if (string.IsNullOrEmpty(playerKey) || !craftSkill.HasValue)
+				return playerKey;
+
+			return $"{playerKey}:{(int)craftSkill.Value}";
+		}
+
+		private int GetTownCraftProfileHash(GamePlayer player, eCraftingSkill? craftSkill = null)
+		{
+			if (player == null)
+				return 0;
+
+			HashCode hash = new();
+			hash.Add(craftSkill.HasValue ? (int)craftSkill.Value : -1);
+			hash.Add((int)player.CraftingPrimarySkill);
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.WeaponCrafting));
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.ArmorCrafting));
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.Fletching));
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.Alchemy));
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.SpellCrafting));
+			hash.Add(player.GetCraftingSkillValue(eCraftingSkill.Tailoring));
+			return hash.ToHashCode();
 		}
 
 		public bool TrySendTownCraftPromptTo(GamePlayer player)
@@ -3510,11 +3686,39 @@ namespace DOL.GS
 			if (player == null || player.ObjectState != eObjectState.Active || !CanUseTownNpcCraftedSupply(player))
 				return false;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
-			if (equipmentNeeds.Count == 0)
+			if (!GuardSupplyService.PlayerHasCraftSkillForNeed(player, GuardSupplyService.KeepCraftRequirement - 1))
 				return false;
 
-			if (!GuardSupplyService.TryGetCraftNeedForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, out GuardSupplyService.GuardCraftNeed craftNeed))
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
+			if (!HasUnsuppliedTownCraftEquipmentNeed(equipmentNeeds))
+				return false;
+
+			long now = GameLoop.GameLoopTime;
+			string playerKey = player.InternalID ?? player.Name;
+			if (!string.IsNullOrEmpty(playerKey)
+				&& m_townCraftPromptEligibilityByPlayer.TryGetValue(playerKey, out TownCraftPromptEligibility cachedEligibility)
+				&& cachedEligibility.ExpiresAt > now)
+			{
+				if (!cachedEligibility.CanPrompt)
+					return false;
+
+				player.Out.SendSpellEffectAnimation(this, this, TownCraftNeedEffect, 0, true, 1);
+				return true;
+			}
+
+			bool canPrompt = GuardSupplyService.TryGetCraftNeedForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, out GuardSupplyService.GuardCraftNeed craftNeed);
+			if (!string.IsNullOrEmpty(playerKey))
+			{
+				m_townCraftPromptEligibilityByPlayer[playerKey] = new TownCraftPromptEligibility
+				{
+					CanPrompt = canPrompt,
+					ExpiresAt = now + (canPrompt ? TownCraftPromptPositiveCacheMilliseconds : TownCraftPromptInterval)
+				};
+
+				TrimTownCraftPromptEligibilityCache(now);
+			}
+
+			if (!canPrompt)
 				return false;
 
 			player.Out.SendSpellEffectAnimation(this, this, TownCraftNeedEffect, 0, true, 1);
@@ -3526,13 +3730,16 @@ namespace DOL.GS
 			if (!CanUseTownNpcCraftedSupply(player))
 				return null;
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
 			if (equipmentNeeds.Count == 0)
 				return null;
 
-			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, GuardSupplyService.KeepCraftRequirement - 1, m_suppliedCraftedTownSlots, equipmentNeeds, 2);
+			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GetTownCraftOrderNeedsForPlayer(player, equipmentNeeds, out bool highCraftReferral, out _, 2);
+			if (highCraftReferral)
+				return null;
+
 			string needText = craftNeeds.Count > 0
-				? string.Join(" or ", craftNeeds.Select(GuardSupplyService.GetCraftNeedDisplayName))
+				? string.Join(" or ", craftNeeds.Select(need => need?.Item?.Name ?? GuardSupplyService.GetCraftNeedDisplayName(need)))
 				: GuardSupplyService.GetEquipmentNeedsDisplayText(equipmentNeeds);
 			if (string.IsNullOrEmpty(needText))
 				return null;
@@ -3555,7 +3762,26 @@ namespace DOL.GS
 				return true;
 			}
 
-			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GetTownCraftEquipmentNeeds();
+			if (!TryGetMatchingTownCraftOrder(player, item, recipe, equipmentNeeds, out _, out bool highCraftReferral, out string keepGuardReferral))
+			{
+				if (highCraftReferral)
+				{
+					SayTo(player, keepGuardReferral ?? "Your craft has grown beyond my small need. Take your work to a keep guard.");
+					return true;
+				}
+
+				string activeOrderText = GetActiveTownCraftOrderText(player, equipmentNeeds);
+				if (!string.IsNullOrEmpty(activeOrderText))
+				{
+					SayTo(player, $"That is good work, but I asked for {activeOrderText}. Bring me that exact crafted item.");
+					return true;
+				}
+
+				SayTo(player, $"I am not looking for {item.Name} right now. Ask me what I need, then bring back that exact crafted item.");
+				return true;
+			}
+
 			if (!GuardSupplyService.MatchesEquipmentNeed(item, equipmentNeeds))
 			{
 				SayTo(player, $"I cannot use {item.Name}. I only need replacements for equipment I already wear or carry.");
@@ -3577,6 +3803,7 @@ namespace DOL.GS
 
 			RemoveTownNpcTurnInItem(player, item);
 			m_suppliedCraftedTownSlots.Add(slot);
+			InvalidateTownCraftPromptCaches();
 			long rewardMoney = GuardSupplyService.GetCraftedItemReward(item, recipe);
 			int craftPointReward = GuardSupplyService.GetCraftPointReward(recipe);
 			player.AddMoney(EMoneySource.QuestReward, rewardMoney);
@@ -3586,12 +3813,185 @@ namespace DOL.GS
 			return true;
 		}
 
+		private bool TryGetMatchingTownCraftOrder(
+			GamePlayer player,
+			DbInventoryItem item,
+			DbCraftedItem recipe,
+			IReadOnlyList<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds,
+			out GuardSupplyService.GuardCraftNeed matchingNeed,
+			out bool highCraftReferral,
+			out string keepGuardReferral)
+		{
+			matchingNeed = null;
+			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GetTownCraftOrderNeedsForPlayer(player, equipmentNeeds, out highCraftReferral, out keepGuardReferral, 4);
+			if (highCraftReferral || craftNeeds.Count == 0)
+				return false;
+
+			foreach (GuardSupplyService.GuardCraftNeed need in craftNeeds)
+			{
+				if (DoesItemMatchTownCraftOrder(item, recipe, need))
+				{
+					matchingNeed = need;
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		private bool DoesItemMatchTownCraftOrder(DbInventoryItem item, DbCraftedItem recipe, GuardSupplyService.GuardCraftNeed need)
+		{
+			if (item == null || recipe == null || need?.Recipe == null)
+				return false;
+
+			if (need.Slot != (eInventorySlot)item.Item_Type)
+				return false;
+
+			string requestedRecipeId = need.Recipe.Id_nb;
+			string requestedItemId = need.Item?.Id_nb;
+			string itemTemplateId = item.ITemplate_Id;
+			string itemId = item.Id_nb;
+			if (!string.IsNullOrEmpty(itemId) && itemId.Contains("#"))
+				itemId = itemId.Split('#')[0];
+
+			return StringEqualsIgnoreCase(requestedRecipeId, recipe.Id_nb)
+				|| StringEqualsIgnoreCase(requestedRecipeId, itemTemplateId)
+				|| StringEqualsIgnoreCase(requestedRecipeId, itemId)
+				|| StringEqualsIgnoreCase(requestedItemId, itemTemplateId)
+				|| StringEqualsIgnoreCase(requestedItemId, itemId);
+		}
+
+		private bool StringEqualsIgnoreCase(string left, string right)
+		{
+			return !string.IsNullOrWhiteSpace(left)
+				&& !string.IsNullOrWhiteSpace(right)
+				&& string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+		}
+
+		private string GetActiveTownCraftOrderText(GamePlayer player, IReadOnlyList<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds)
+		{
+			List<GuardSupplyService.GuardCraftNeed> craftNeeds = GetTownCraftOrderNeedsForPlayer(player, equipmentNeeds, out bool highCraftReferral, out _, 2);
+			if (highCraftReferral || craftNeeds.Count == 0)
+				return null;
+
+			return string.Join(" or ", craftNeeds.Select(need => $"a player-crafted {need?.Item?.Name ?? GuardSupplyService.GetCraftNeedDisplayName(need)}"));
+		}
+
+		public bool HasTownCraftPromptNeed()
+		{
+			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+				return false;
+
+			return HasUnsuppliedTownCraftEquipmentNeed(GetTownCraftEquipmentNeeds());
+		}
+
+		private List<GuardSupplyService.GuardSupplyEquipmentNeed> GetTownCraftEquipmentNeeds()
+		{
+			if (m_cachedTownCraftEquipmentNeedsLoaded)
+				return m_cachedTownCraftEquipmentNeeds;
+
+			m_cachedTownCraftEquipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+			m_cachedTownCraftEquipmentNeedsLoaded = true;
+			return m_cachedTownCraftEquipmentNeeds;
+		}
+
+		private bool HasUnsuppliedTownCraftEquipmentNeed(IReadOnlyList<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds)
+		{
+			if (equipmentNeeds == null || equipmentNeeds.Count == 0)
+				return false;
+
+			foreach (GuardSupplyService.GuardSupplyEquipmentNeed need in equipmentNeeds)
+			{
+				if (need != null && !m_suppliedCraftedTownSlots.Contains(need.Slot))
+					return true;
+			}
+
+			return false;
+		}
+
+		private void InvalidateTownCraftPromptCaches()
+		{
+			m_cachedTownCraftEquipmentNeeds = null;
+			m_cachedTownCraftEquipmentNeedsLoaded = false;
+			m_townCraftPromptEligibilityByPlayer.Clear();
+			m_townCraftOrderCacheByPlayer.Clear();
+		}
+
+		private void TrimTownCraftPromptEligibilityCache(long now)
+		{
+			if (m_townCraftPromptEligibilityByPlayer.Count <= 64)
+				return;
+
+			foreach (KeyValuePair<string, TownCraftPromptEligibility> entry in m_townCraftPromptEligibilityByPlayer)
+			{
+				if (entry.Value.ExpiresAt <= now)
+					m_townCraftPromptEligibilityByPlayer.TryRemove(entry.Key, out _);
+			}
+		}
+
+		private sealed class TownCraftPromptEligibility
+		{
+			public bool CanPrompt { get; init; }
+			public long ExpiresAt { get; init; }
+		}
+
+		private sealed class TownCraftOrderCache
+		{
+			public int CraftProfileHash { get; init; }
+			public long ExpiresAt { get; init; }
+			public bool IsHighCraftReferral { get; init; }
+			public string Message { get; init; }
+			public List<GuardSupplyService.GuardCraftNeed> Needs { get; init; } = new();
+		}
+
+		public sealed class TownNpcCraftOrderSummary
+		{
+			public string npcId { get; set; }
+			public string npcName { get; set; }
+			public string guildName { get; set; }
+			public int level { get; set; }
+			public ushort regionId { get; set; }
+			public int x { get; set; }
+			public int y { get; set; }
+			public int z { get; set; }
+			public int distance { get; set; }
+			public bool isFocused { get; set; }
+			public bool isHighCraftReferral { get; set; }
+			public string message { get; set; }
+			public List<TownNpcCraftNeedSummary> needs { get; set; } = new();
+		}
+
+		public sealed class TownNpcCraftNeedSummary
+		{
+			public string orderId { get; set; }
+			public string recipeId { get; set; }
+			public string displayName { get; set; }
+			public string itemId { get; set; }
+			public string itemName { get; set; }
+			public int model { get; set; }
+			public int objectType { get; set; }
+			public int itemLevel { get; set; }
+			public int slot { get; set; }
+			public string slotName { get; set; }
+			public int craftSkill { get; set; }
+			public string craftSkillName { get; set; }
+			public int craftSkillValue { get; set; }
+			public int recipeCraftLevel { get; set; }
+			public int minimumItemLevel { get; set; }
+			public long rewardMoney { get; set; }
+			public string rewardText { get; set; }
+			public int craftPointReward { get; set; }
+		}
+
 		private bool CanUseTownNpcCraftedSupply(GamePlayer player)
 		{
 			if (player == null || this is GameKeepGuard)
 				return false;
 
 			if (Realm != eRealm.None && player.Realm != Realm)
+				return false;
+
+			if (GameServer.ServerRules.IsAllowedToAttack(player, this, true))
 				return false;
 
 			if (!GameServer.ServerRules.IsSameRealm(this, player, true))
@@ -3950,7 +4350,6 @@ namespace DOL.GS
 			(ControlledBrain as ControlledMobBrain)?.OnRelease();
 		}
 
-		public static int TOTAL_NPC_DEATHS = 0;
 		public bool DeathRealmTaskCalculated
 		{
 			get;
@@ -3962,15 +4361,6 @@ namespace DOL.GS
 		/// </summary>
 		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
 		{
-			// [BT] Stuff
-			TOTAL_NPC_DEATHS += 1;
-			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
-			{
-				List<GameNPC> waypoints = WorldMgr.GetNPCsByGuild("waypoint", eRealm.None);
-				System.Diagnostics.Debug.WriteLine($"{DateTime.UtcNow.ToString()} TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
-				GameNPC waypoint = waypoints.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X + Util.Random(-30, 30), waypoint.Y + Util.Random(-30, 30), waypoint.Z, waypoint.Heading);
-			}
 
 			performanceMeasurer?.Start("Stage1");
 			if (Brain is StandardMobBrain standardMobBrain)
@@ -3990,6 +4380,7 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
+				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
 				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)
@@ -4283,6 +4674,19 @@ namespace DOL.GS
 			}
 		}
 
+		/// <summary>
+		/// Milliseconds remaining until the respawn timer fires, or -1 if no respawn timer is running.
+		/// </summary>
+		public int RespawnTimeRemaining
+		{
+			get
+			{
+				if (m_respawnTimer == null || !m_respawnTimer.IsAlive)
+					return -1;
+				return m_respawnTimer.TimeUntilElapsed;
+			}
+		}
+
 		//RespawningEntity m_respawningEntity = null;
 		/// <summary>
 		/// Starts the Respawn Timer
@@ -4322,7 +4726,7 @@ namespace DOL.GS
                     m_respawnTimer = null;
                 }
             }
-		
+
         }
 		/// <summary>
 		/// The callback that will respawn this mob
@@ -4373,7 +4777,7 @@ namespace DOL.GS
 			// Restore echo camp reference and re-apply all visual effects if the camp is still active.
 			// LoadTemplate (called above) resets Size, Flags, and GuildName from the NPC template,
 			// so we must re-apply the camp's modifications after AddToWorld.
-			if (savedEchoCamp?.NPC?.ObjectState == GameObject.eObjectState.Active && !savedEchoCamp.IsCleared())
+			if (savedEchoCamp?.NPC?.ObjectState == GameObject.eObjectState.Active && savedEchoCamp.CanRespawnMemberAsEcho())
 			{
 				EchoCamp = savedEchoCamp;
 				EchoService.Instance.ReapplyEffectsOnRespawn(this, savedEchoCamp);
@@ -5358,7 +5762,6 @@ namespace DOL.GS
 				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
-					//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel} ({ConLevels.GetConColor(conLevel)}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
 				}
 
 				//return (byte)(player.Level + doo);
@@ -5370,7 +5773,6 @@ namespace DOL.GS
 				//Player lvltouse = 35, this level = 33
 				//diff is 2
                 int diff = (int)player.LevelToUse - (int)this.Level;
-				//Console.WriteLine($"{ player.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{player.LevelToUse}");
 				return (byte)(player.Level - diff);*/
 			}
             return base.GetDisplayLevel(player);

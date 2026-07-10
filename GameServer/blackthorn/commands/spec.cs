@@ -14,7 +14,7 @@ namespace DOL.GS.Commands
         ePrivLevel.Player,
         "Spec command",
         "/spec list | show | info - shows all specs and your active one last.",
-        "/spec swap <id> - swap to a specific spec/swap id (1-5)"
+        "/spec swap <id> - swap to a specific spec/swap id"
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
     {
@@ -52,7 +52,7 @@ namespace DOL.GS.Commands
                 case "swap":
                     if (args.Length < 3 || int.TryParse(args[2], out var targetSpecId) == false)
                     {
-                        DisplayMessage(player, "Usage: /spec swap <id> (id must be between 1 and 5)");
+                        DisplayMessage(player, $"Usage: /spec swap <id> (id must be between 1 and {SpecSwapPolicy.MaximumSpecSlots})");
                         return;
                     }
 
@@ -70,6 +70,8 @@ namespace DOL.GS.Commands
         /// <param name="player">The BTPlayer who sent the command</param>
         private void ShowSpecs(BTPlayer player)
         {
+            SpecSwapService.EnsureUnlockedSpecRows(player);
+            SpecSwapState state = SpecSwapService.GetState(player);
             DBSpec activeSpec = player.Specs.FirstOrDefault(s => s.Active);
             if (activeSpec == null)
             {
@@ -77,13 +79,23 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var otherSpec = player.Specs.FirstOrDefault(s => !s.Active);
-            if (otherSpec == null)
-                DisplayMessage(player, "You haven't unlocked your second spec yet.");
-            else
-                DisplayMessage(player, $"Your non-active spec #{otherSpec.SpecId}:\n{FormatSerializedSpec(player, otherSpec.SerializedSpecs)}");
+            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots available. Paid slots made free: {state.InvestedStoneCount}/{state.MaximumPermanentStoneUnlocks}.");
 
-            DisplayMessage(player, $"Your active spec is #{activeSpec.SpecId}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
+            foreach (DBSpec spec in player.Specs.Where(s => s.SpecId <= state.UnlockedSlots).OrderBy(s => s.SpecId))
+            {
+                long swapCost = SpecSwapService.GetSwapCost(player, spec.SpecId);
+                string status = spec.Active
+                    ? "active"
+                    : swapCost > 0
+                        ? $"available, {Money.GetShortString(swapCost)}"
+                        : "available, free";
+                DisplayMessage(player, $"Spec #{spec.SpecId} ({status}):\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
+            }
+
+            if (!state.ThirdSlotUnlocked)
+            {
+                DisplayMessage(player, "Spec #3 becomes available while you are realm loyal to your current realm.");
+            }
         }
 
         /// <summary>
@@ -93,31 +105,14 @@ namespace DOL.GS.Commands
         /// <param name="targetSpecId">The requested target spec id (1-5)</param>
         private void SwapSpec(BTPlayer player, int targetSpecId)
         {
-            if (targetSpecId < 1 || targetSpecId > 5)
+            if (!SpecSwapService.TryValidateSwap(player, targetSpecId, out string message))
             {
-                DisplayMessage(player, "Spec id must be between 1 and 5.");
-                return;
-            }
-
-            int currentSpecSwapId = NormalizeSpecSwapId(player.DBCharacter.SpecSwapId);
-            if (targetSpecId == currentSpecSwapId)
-            {
-                DisplayMessage(player, $"You are already on spec swap id #{targetSpecId}.");
+                DisplayMessage(player, message);
                 return;
             }
 
             Wrapper wrapper = new(player, targetSpecId);
-            player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(wrapper.OnActivateSpec));
-        }
-
-        private static int NormalizeSpecSwapId(byte specSwapId)
-        {
-            if (specSwapId < 1 || specSwapId > 5)
-            {
-                return 1;
-            }
-
-            return specSwapId;
+            player.Client.Out.SendCustomDialog(SpecSwapService.BuildSwapPrompt(player, targetSpecId), new CustomDialogResponse(wrapper.OnActivateSpec));
         }
 
         /// <summary>
@@ -161,6 +156,7 @@ namespace DOL.GS.Commands
             private int _previousSpecSwapId;
             private readonly int _newSpecSwapId;
             private bool _swapCommitted;
+            private long _chargedSwapCost;
 
             public Wrapper(BTPlayer player, int newSpecId)
             {
@@ -182,6 +178,18 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                if (!SpecSwapService.TryValidateSwap(_player, _newSpecId, out string validationMessage))
+                {
+                    SendSystemMessage(validationMessage);
+                    return;
+                }
+
+                if (!SpecSwapService.TryCollectSwapCost(_player, _newSpecId, out _chargedSwapCost, out string paymentMessage))
+                {
+                    SendSystemMessage(paymentMessage);
+                    return;
+                }
+
                 if (player is BTPlayer btPlayer)
                 {
                     // we need to know what the specId is before they quit, because the save will happen after the specs happen
@@ -194,8 +202,6 @@ namespace DOL.GS.Commands
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
                 _player.DBCharacter.SpecSwapId = (byte)_newSpecSwapId;
                 _player.Client.Account.ActiveSpecId = (byte)_newSpecId;
-                _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
-                Console.WriteLine($"SpecSwap from {_previousActiveSpecId} > {_newSpecSwapId}");
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {
@@ -203,7 +209,13 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                _player.Quit(false);
+                if (!_player.Quit(false))
+                {
+                    _player.GamePlayerQuit -= OnPlayerQuit;
+                    _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
+                    RefundSwapCost();
+                    RollbackSpecSwap();
+                }
             }
 
             /// <summary>
@@ -244,6 +256,8 @@ namespace DOL.GS.Commands
                 // Even if a DBSpec row for this target id does not exist, the spec swap
                 // id and account active id were intentionally updated before quit.
                 _swapCommitted = true;
+                _chargedSwapCost = 0;
+                _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
             }
 
             /// <summary>
@@ -262,10 +276,36 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                RefundSwapCost();
+                RollbackSpecSwap();
+            }
+
+            private void RefundSwapCost()
+            {
+                if (_chargedSwapCost <= 0)
+                    return;
+
+                _player.AddMoney(EMoneySource.Unknown, _chargedSwapCost, "Your failed spec swap refunds {0}.");
+                _chargedSwapCost = 0;
+            }
+
+            private void RollbackSpecSwap()
+            {
                 _player.Client.Account.ActiveSpecId = _previousActiveSpecId;
                 _player.DBCharacter.SpecSwapId = (byte)_previousSpecSwapId;
             }
 
+            private void SendSystemMessage(string message)
+            {
+                if (!string.IsNullOrWhiteSpace(message))
+                    _player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+        }
+
+        private static int NormalizeSpecSwapId(byte specSwapId)
+        {
+            return SpecSwapService.NormalizeSpecSwapId(specSwapId);
         }
     }
 }

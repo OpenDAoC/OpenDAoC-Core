@@ -82,8 +82,7 @@ namespace DOL.GS.API.Routes
                 }
 
                 // Normal username/password login
-                username = request.username;
-                username = username.ToLower();
+                username = NormalizeAccountName(request.username);
                 password = request.password;
 
                 if (string.IsNullOrEmpty(version))
@@ -102,39 +101,13 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+                if (!TryValidateCredentials(username, password, out string validationError))
                 {
-                    log.Info($"API Login Attempt - invalid fields {username}");
+                    log.Info($"API Login Attempt - validation failed for {username}: {validationError}");
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Enter a username & password",
-                    });
-                    return;
-
-                }
-                if (password.Length > 20)
-                {
-                    log.Info($"API Login Attempt - password too long");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is too long for the game to handle!",
-                    });
-                    return;
-                }
-                List<char> invalidCharacters = new List<char>()
-                {
-                    '@', '~', '%'
-                };
-                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-                if (invalidPasswordChar != default(char))
-                {
-                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
+                        error = validationError
                     });
                     return;
                 }
@@ -158,92 +131,100 @@ namespace DOL.GS.API.Routes
 
                 if (playerAccount == null)
                 {
-                    TimeSpan timeSpan;
-                    int totalAccount = 0; 
-                    var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
+                    // Disabled: launcher login should no longer auto-create accounts.
+                    // TimeSpan timeSpan;
+                    // int totalAccount = 0;
+                    // var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
+                    //
+                    // foreach (DbAccount ac in accountsFromSameIp)
+                    // {
+                    //     timeSpan = DateTime.Now - ac.CreationDate;
+                    //
+                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
+                    //     {
+                    //         if (log.IsWarnEnabled)
+                    //             log.Warn($"Account creation: too many from same IP within set minutes - {username}");
+                    //         await c.Response.WriteAsJsonAsync(new
+                    //         {
+                    //             success = false,
+                    //             error = $"You are making accounts too fast. Please contact support if you believe this is an error."
+                    //         });
+                    //     }
+                    //
+                    //     totalAccount++;
+                    // }
+                    //
+                    // if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
+                    // {
+                    //     if (log.IsWarnEnabled)
+                    //         log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
+                    //
+                    //     await c.Response.WriteAsJsonAsync(new
+                    //     {
+                    //         success = false,
+                    //         error = $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error."
+                    //     });
+                    //
+                    //     return;
+                    // }
+                    //
+                    // if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
+                    // {
+                    //     timeSpan = DateTime.Now - _lastAccountCreateTime;
+                    //
+                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
+                    //     {
+                    //         if (log.IsWarnEnabled)
+                    //             log.Warn($"Account creation: time between account creation too small - {username}:{ipAddress}");
+                    //
+                    //         await c.Response.WriteAsJsonAsync(new
+                    //         {
+                    //             success = false
+                    //         });
+                    //         return;
+                    //     }
+                    // }
+                    //
+                    // _lastAccountCreateTime = DateTime.Now;
+                    //
+                    // playerAccount = new DbAccount();
+                    // playerAccount.Name = username;
+                    // playerAccount.Password = LoginRequestHandler.CryptPassword(password);
+                    // playerAccount.Realm = 0;
+                    // playerAccount.CreationDate = DateTime.Now;
+                    // playerAccount.LastLogin = DateTime.Now;
+                    // playerAccount.LastLoginIP = ipAddress;
+                    // playerAccount.LastClientVersion = 1.ToString();
+                    // playerAccount.Language = Properties.SERV_LANGUAGE;
+                    // playerAccount.PrivLevel = 1;
+                    //
+                    // if (log.IsInfoEnabled)
+                    //     log.Info("New account created: " + username);
+                    //
+                    // GameServer.Database.AddObject(playerAccount);
+                    // RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
+                    //
+                    // log.Info($"API Login Attempt - New account {username}");
+                    //
+                    // string newAccessToken = RotateAccessToken(playerAccount, version, "during account creation");
+                    //
+                    // await c.Response.WriteAsJsonAsync(new
+                    // {
+                    //     success = true,
+                    //     newAcccount = true,
+                    //     token = newAccessToken,
+                    //     accessToken = newAccessToken,
+                    //     accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
+                    //     otp = number,
+                    //     queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, newAccessToken)
+                    // });
+                    // return;
 
-                    foreach (DbAccount ac in accountsFromSameIp)
-                    {
-                        timeSpan = DateTime.Now - ac.CreationDate;
-
-                        if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
-                        {
-                            if (log.IsWarnEnabled)
-                                log.Warn($"Account creation: too many from same IP within set minutes - {username}");
-                            await c.Response.WriteAsJsonAsync(new
-                            {
-                                success = false,
-                                error = $"You are making accounts too fast. Please contact support if you believe this is an error."
-                            });
-                        }
-
-                        totalAccount++;
-                    }
-
-                    if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
-                    {
-                        if (log.IsWarnEnabled)
-                            log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
-
-                        await c.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error."
-                        });
-
-                        return;
-                    }
-                    /*
-                    if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
-                    {
-                        timeSpan = DateTime.Now - _lastAccountCreateTime;
-
-                        if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
-                        {
-                            if (log.IsWarnEnabled)
-                                log.Warn($"Account creation: time between account creation too small - {username}:{ipAddress}");
-
-                            await c.Response.WriteAsJsonAsync(new
-                            {
-                                success = false
-                            });
-                            return;
-                        }
-                    }
-
-                    _lastAccountCreateTime = DateTime.Now;*/
-
-                    playerAccount = new DbAccount();
-                    playerAccount.Name = username;
-                    playerAccount.Password = LoginRequestHandler.CryptPassword(password);
-                    playerAccount.Realm = 0;
-                    playerAccount.CreationDate = DateTime.Now;
-                    playerAccount.LastLogin = DateTime.Now;
-                    playerAccount.LastLoginIP = ipAddress;
-                    playerAccount.LastClientVersion = 1.ToString();
-                    playerAccount.Language = Properties.SERV_LANGUAGE;
-                    playerAccount.PrivLevel = 1;
-
-                    if (log.IsInfoEnabled)
-                        log.Info("New account created: " + username);
-
-                    GameServer.Database.AddObject(playerAccount);
-                    RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
-
-
-                    log.Info($"API Login Attempt - New account {username}");
-
-                    string newAccessToken = RotateAccessToken(playerAccount, version, "during account creation");
-                    
+                    log.Info($"API Login Attempt - Account not found {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
-                        success = true,
-                        newAcccount = true,
-                        token = newAccessToken,
-                        accessToken = newAccessToken,
-                        accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
-                        otp = number,
-                        queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, newAccessToken)
+                        success = false,
+                        error = "Wrong username or password."
                     });
                     return;
                 }
@@ -315,7 +296,102 @@ namespace DOL.GS.API.Routes
             }
         }
 
-        private static async Task<bool> TryWriteLauncherErrorAsync(HttpContext context)
+        internal static bool TryValidateCredentials(string username, string password, out string error)
+        {
+            error = null;
+
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+            {
+                error = "Enter a username & password";
+                return false;
+            }
+
+            if (!IsValidAccountName(username))
+            {
+                error = "Account names can only contain letters and numbers.";
+                return false;
+            }
+
+            if (password.Length > 20)
+            {
+                error = "Your password is too long for the game to handle!";
+                return false;
+            }
+
+            List<char> invalidCharacters = new List<char>()
+            {
+                '@', '~', '%'
+            };
+
+            char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
+            if (invalidPasswordChar != default(char))
+            {
+                error = $"Your password contains an invalid character '{invalidPasswordChar}'";
+                return false;
+            }
+
+            return true;
+        }
+
+        internal static bool IsValidAccountName(string username)
+        {
+            return !string.IsNullOrWhiteSpace(username) && username.All(char.IsLetterOrDigit);
+        }
+
+        internal static async Task<(bool Success, string Error)> CheckAccountCreationLimitsAsync(string username, string ipAddress)
+        {
+            TimeSpan timeSpan;
+            int totalAccount = 0;
+            var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
+
+            foreach (DbAccount ac in accountsFromSameIp)
+            {
+                timeSpan = DateTime.Now - ac.CreationDate;
+
+                if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
+                {
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Account creation: too many from same IP within set minutes - {username}");
+
+                    return (false, "You are making accounts too fast. Please contact support if you believe this is an error.");
+                }
+
+                totalAccount++;
+            }
+
+            if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
+
+                return (false, $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error.");
+            }
+
+            return (true, null);
+        }
+
+        internal static DbAccount CreateAccount(string username, string password, string ipAddress, string lastClientVersion)
+        {
+            DbAccount playerAccount = new DbAccount();
+            playerAccount.Name = username;
+            playerAccount.Password = LoginRequestHandler.CryptPassword(password);
+            playerAccount.Realm = 0;
+            playerAccount.CreationDate = DateTime.Now;
+            playerAccount.LastLogin = DateTime.Now;
+            playerAccount.LastLoginIP = ipAddress;
+            playerAccount.LastClientVersion = lastClientVersion;
+            playerAccount.Language = Properties.SERV_LANGUAGE;
+            playerAccount.PrivLevel = 1;
+
+            return playerAccount;
+        }
+
+        internal static string NormalizeAccountName(string username)
+        {
+            return string.IsNullOrWhiteSpace(username) ? null : username.Trim().ToLowerInvariant();
+        }
+
+        internal static async Task<bool> TryWriteLauncherErrorAsync(HttpContext context)
         {
             if (string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
             {
@@ -330,7 +406,7 @@ namespace DOL.GS.API.Routes
             return true;
         }
 
-        private static string GetIpAddress(HttpContext context)
+        internal static string GetIpAddress(HttpContext context)
         {
             return context.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
                 ?? context.Request.Headers["X-Real-IP"].FirstOrDefault()
@@ -488,6 +564,123 @@ namespace DOL.GS.API.Routes
             BlackthornWebSocket.TokenXPlayer.TryRemove(oldToken, out _);
 
             log.Info($"Removed superseded launcher token mapping ({cleanupReason})");
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/account/create", "Creates a new account")]
+    public class CreateAccountRouteHandler : IAPIRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            try
+            {
+                if (await LoginRouteHandler.TryWriteLauncherErrorAsync(c))
+                {
+                    return;
+                }
+
+                string ipAddress = LoginRouteHandler.GetIpAddress(c);
+
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
+                dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
+
+                string username = LoginRouteHandler.NormalizeAccountName(request.username);
+                string password = request.password;
+                string version = "";
+                string hwid = null;
+
+                try
+                {
+                    version = request.version;
+                }
+                catch (Exception e)
+                {
+                    log.Warn($"CreateAccountRouteHandler: failed to read version from request body: {e.Message}. Body was: {body}");
+                }
+
+                try
+                {
+                    hwid = request.hwid;
+                }
+                catch
+                {
+                }
+
+                if (string.IsNullOrEmpty(version))
+                {
+                    version = "0.0.0";
+                }
+
+                if (!LoginRouteHandler.TryValidateCredentials(username, password, out string validationError))
+                {
+                    log.Info($"API Account Create Attempt - validation failed for {username}: {validationError}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = validationError
+                    });
+                    return;
+                }
+
+                DbAccount existingAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
+                if (existingAccount != null)
+                {
+                    log.Info($"API Account Create Attempt - account already exists {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "That account name is already taken."
+                    });
+                    return;
+                }
+
+                // Accounts are always getting created via the homepage
+                /*var limitCheck = await LoginRouteHandler.CheckAccountCreationLimitsAsync(username, ipAddress);
+                if (!limitCheck.Success)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = limitCheck.Error
+                    });
+                    return;
+                }*/
+
+                DbAccount playerAccount = LoginRouteHandler.CreateAccount(username, password, ipAddress, "1");
+
+                if (log.IsInfoEnabled)
+                    log.Info("New account created via API: " + username);
+
+                if (!GameServer.Database.AddObject(playerAccount))
+                {
+                    log.Warn($"API Account Create Attempt - AddObject failed for {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Unable to create account right now. Please try again."
+                    });
+                    return;
+                }
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    newAccount = true
+                });
+            }
+            catch (Exception ex)
+            {
+                log.Error("Error processing create account request", ex);
+                c.Response.StatusCode = 500;
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    message = "An error occurred while processing your request"
+                });
+            }
         }
     }
 }

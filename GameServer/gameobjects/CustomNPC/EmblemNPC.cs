@@ -135,9 +135,9 @@ namespace DOL.GS
 			}
 
 			item.Emblem = player.Guild.Emblem;
-			player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] {item});
+			player.Out.SendInventoryItemsUpdate([item]);
 			if (item.SlotPosition < (int) eInventorySlot.FirstBackpack)
-				player.UpdateEquipmentAppearance();
+				player.BroadcastEquipmentUpdate();
 			SayTo(player, eChatLoc.CL_ChatWindow, "I have put an emblem on your item.");
 			return;
 		}

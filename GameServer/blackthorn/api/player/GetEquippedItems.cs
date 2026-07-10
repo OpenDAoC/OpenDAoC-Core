@@ -45,9 +45,12 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource) = state;
+                var (player, completionSource) = state;
+
                 try
                 {
                     Dictionary<int, AppInventoryItem> equippedBySlot = new Dictionary<int, AppInventoryItem>(MaxIncludedSlotCount);
@@ -65,7 +68,7 @@ namespace DOL.GS
                         equippedBySlot[item.SlotPosition] = appItem;
                     }
 
-                    await context.Response.WriteAsJsonAsync(new
+                    completionSource.SetResult(new
                     {
                         success = true,
                         equippedBySlot
@@ -73,25 +76,19 @@ namespace DOL.GS
                 }
                 catch
                 {
-                    if (!context.Response.HasStarted)
+                    completionSource.SetResult(new
                     {
-                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "Failed to load equipped items"
-                        });
-                    }
-
-                    throw;
+                        success = false,
+                        error = "Failed to load equipped items"
+                    });
                 }
-                finally
-                {
-                    taskCompletionSource.SetResult();
-                }
-            }, (context: c, player, taskCompletionSource));
+            }, (player, completionSource));
 
-            await taskCompletionSource.Task;
+            object response = await completionSource.Task;
+            if (response is not null)
+                await c.Response.WriteAsJsonAsync(response);
+
+            taskCompletionSource.SetResult();
         }
     }
 }

@@ -7,10 +7,10 @@ namespace DOL.GS
         private static readonly RealmLoyaltyTierDefinition[] TierDefinitions =
         {
             new RealmLoyaltyTierDefinition(1, "Loyalist I", 0),
-            new RealmLoyaltyTierDefinition(2, "Loyalist II", 25),
-            new RealmLoyaltyTierDefinition(3, "Loyalist III", 50),
-            new RealmLoyaltyTierDefinition(4, "Loyalist IV", 100),
-            new RealmLoyaltyTierDefinition(5, "Loyalist V", 250)
+            new RealmLoyaltyTierDefinition(2, "Loyalist II", 50),
+            new RealmLoyaltyTierDefinition(3, "Loyalist III", 100),
+            new RealmLoyaltyTierDefinition(4, "Loyalist IV", 250),
+            new RealmLoyaltyTierDefinition(5, "Loyalist V", 500)
         };
 
         public static RealmLoyaltyPolicyResult CanDeclare(RealmLoyaltyDeclarationContext context)
@@ -52,7 +52,15 @@ namespace DOL.GS
             return isStaff || activeLoyaltyRealm == 0 || activeLoyaltyRealm == characterRealm;
         }
 
-        public static RealmLoyaltyTierProgress GetTierProgress(bool isActive, int uniqueSocialContacts)
+        public static eRealm ResolveSelectedRealm(bool isStaff, int activeLoyaltyRealm, eRealm selectedRealm)
+        {
+            if (isStaff || activeLoyaltyRealm == 0)
+                return selectedRealm;
+
+            return (eRealm)activeLoyaltyRealm;
+        }
+
+        public static RealmLoyaltyTierProgress GetTierProgress(bool isActive, int loyaltyPoints)
         {
             if (!isActive)
             {
@@ -60,21 +68,21 @@ namespace DOL.GS
                 {
                     Tier = 0,
                     TierName = "Unsworn",
-                    SocialContactsRequired = 0,
+                    PointsRequired = 0,
                     NextTier = 1,
                     NextTierName = "Loyalist I",
-                    NextTierSocialContactsRequired = 0,
-                    SocialContactsToNextTier = 0
+                    NextTierPointsRequired = 0,
+                    PointsToNextTier = 0
                 };
             }
 
-            uniqueSocialContacts = Math.Max(0, uniqueSocialContacts);
+            loyaltyPoints = Math.Max(0, loyaltyPoints);
             RealmLoyaltyTierDefinition current = TierDefinitions[0];
             RealmLoyaltyTierDefinition next = null;
 
             foreach (RealmLoyaltyTierDefinition tier in TierDefinitions)
             {
-                if (uniqueSocialContacts >= tier.RequiredSocialContacts)
+                if (loyaltyPoints >= tier.RequiredPoints)
                 {
                     current = tier;
                     continue;
@@ -88,11 +96,11 @@ namespace DOL.GS
             {
                 Tier = current.Tier,
                 TierName = current.Name,
-                SocialContactsRequired = current.RequiredSocialContacts,
+                PointsRequired = current.RequiredPoints,
                 NextTier = next?.Tier ?? 0,
                 NextTierName = next?.Name,
-                NextTierSocialContactsRequired = next?.RequiredSocialContacts ?? 0,
-                SocialContactsToNextTier = next == null ? 0 : next.RequiredSocialContacts - uniqueSocialContacts
+                NextTierPointsRequired = next?.RequiredPoints ?? 0,
+                PointsToNextTier = next == null ? 0 : next.RequiredPoints - loyaltyPoints
             };
         }
 
@@ -101,10 +109,18 @@ namespace DOL.GS
             if (deviceAccountCount < 2 || activeRealmCount < 2)
                 return RealmLoyaltyConflictAction.None;
 
-            if (hasOpenWarning && warningExpiresAt <= now)
+            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+        }
+
+        public static RealmLoyaltyConflictAction GetForeignRealmPlayAction(bool hasConflict, bool playCountdownStarted, DateTime warningExpiresAt, DateTime now)
+        {
+            if (!hasConflict)
+                return RealmLoyaltyConflictAction.None;
+
+            if (playCountdownStarted && warningExpiresAt <= now)
                 return RealmLoyaltyConflictAction.Revoke;
 
-            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+            return playCountdownStarted ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
         }
     }
 
@@ -142,25 +158,25 @@ namespace DOL.GS
     {
         public int Tier { get; set; }
         public string TierName { get; set; }
-        public int SocialContactsRequired { get; set; }
+        public int PointsRequired { get; set; }
         public int NextTier { get; set; }
         public string NextTierName { get; set; }
-        public int NextTierSocialContactsRequired { get; set; }
-        public int SocialContactsToNextTier { get; set; }
+        public int NextTierPointsRequired { get; set; }
+        public int PointsToNextTier { get; set; }
     }
 
     internal sealed class RealmLoyaltyTierDefinition
     {
-        public RealmLoyaltyTierDefinition(int tier, string name, int requiredSocialContacts)
+        public RealmLoyaltyTierDefinition(int tier, string name, int requiredPoints)
         {
             Tier = tier;
             Name = name;
-            RequiredSocialContacts = requiredSocialContacts;
+            RequiredPoints = requiredPoints;
         }
 
         public int Tier { get; }
         public string Name { get; }
-        public int RequiredSocialContacts { get; }
+        public int RequiredPoints { get; }
     }
 
     public enum RealmLoyaltyConflictAction

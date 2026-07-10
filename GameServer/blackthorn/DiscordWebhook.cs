@@ -32,7 +32,6 @@ public class DiscordWebhook
         };
 
         var jsonPayload = JsonConvert.SerializeObject(payload);
-        Console.WriteLine(jsonPayload);
         var httpContent = new StringContent(jsonPayload, Encoding.UTF8,
                                              "application/json");
 
@@ -40,8 +39,6 @@ public class DiscordWebhook
         //   response.EnsureSuccessStatusCode(); // Throws an exception if the status code is not 2xx
 
         var responseBody = await response.Content.ReadAsStringAsync();
-        Console.WriteLine("Message sent successfully!");
-        Console.WriteLine("Response: " + responseBody);
     }
 }
 

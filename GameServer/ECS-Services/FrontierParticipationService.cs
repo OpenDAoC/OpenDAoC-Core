@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -78,7 +79,8 @@ namespace DOL.GS
         private static bool ProcessAward(FrontierParticipant part)
         {
             GamePlayer participant = part.Participator;
-            if (participant == null || part.TotalEffort < 1) return false;
+            int totalEffort = part.TotalEffort;
+            if (participant == null || totalEffort < 1) return false;
 
             //recalculate XP to be equal to 5 yellow mob kills
             var baseXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.05 * (1 - participant.Level/100.0));
@@ -86,13 +88,13 @@ namespace DOL.GS
             var baseGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
             var baseBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
 
-            var awardScalar = part.TotalEffort switch
+            var awardScalar = totalEffort switch
             {
                 >= 90 => 1.0,
-                >= 75 => 0.8 + 0.2 * (part.TotalEffort - 75) / 15,
-                >= 50 => 0.65 + 0.15 * (part.TotalEffort - 50) / 25,
-                >= 35 => 0.4 + 0.25 * (part.TotalEffort - 35) / 15,
-                >= 10 => 0.1 + 0.1 * (part.TotalEffort - 10) / 25,
+                >= 75 => 0.8 + 0.2 * (totalEffort - 75) / 15,
+                >= 50 => 0.65 + 0.15 * (totalEffort - 50) / 25,
+                >= 35 => 0.4 + 0.25 * (totalEffort - 35) / 15,
+                >= 10 => 0.1 + 0.1 * (totalEffort - 10) / 25,
                 _ => 0
             };
 
@@ -116,13 +118,13 @@ namespace DOL.GS
             bool anyReward = awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0;
 
             // If player had contribution but received no rewards, provide debug information
-            if (!anyReward && part.TotalEffort >= 10)
+            if (!anyReward && totalEffort >= 10)
             {
                 participant.Out.SendMessage(
-                    $"[BUG] Frontier participation awarded 0 rewards despite {part.TotalEffort} contribution.\n" +
+                    $"[BUG] Frontier participation awarded 0 rewards despite {totalEffort} contribution.\n" +
                     $"Please report this bug with the following details:\n" +
                     $"  Level: {participant.Level} | Realm Level: {participant.RealmLevel}\n" +
-                    $"  Contribution: {part.TotalEffort} | Effectiveness: {awardScalar * 100:F1}%\n" +
+                    $"  Contribution: {totalEffort} | Effectiveness: {awardScalar * 100:F1}%\n" +
                     $"  Base: {baseRP}rp {baseBPs}bp {baseGold}g {baseXP}xp (RP after RL modifier: {realmLevelModifiedRP})\n" +
                     $"  Final: {awardRP}rp {awardBPs}bp {awardGold}g {awardXP}xp",
                     eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
@@ -139,76 +141,63 @@ namespace DOL.GS
 
         private static void AddPlayerParticipation(FrontierParticipant killer, FrontierParticipant victim, eParticipationType partType)
         {
-            int before = 0;
             FrontierParticipant activeParticipant = null;
+            (int gained, int totalEffort) effortResult = (0, 0);
             switch (partType)
             {
                 case eParticipationType.Player:
                     if (victim == null) return;
                     activeParticipant = killer;
                     int awardAmount = CalculateAwardFromParticipation(killer, partType, victim);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
-                    killer.IncrementKill(partType);
+                    effortResult = killer.AddEffortAndIncrementKill(awardAmount, partType);
                     break;
                 case eParticipationType.Lord:
                     activeParticipant = killer;
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
-                    killer.IncrementKill(partType);
+                    effortResult = killer.AddEffortAndIncrementKill(awardAmount, partType);
                     break;
                 case eParticipationType.Guard:
                     activeParticipant = killer;
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
-                    killer.IncrementKill(partType);
+                    effortResult = killer.AddEffortAndIncrementKill(awardAmount, partType);
                     break;
                 case eParticipationType.Mob:
                     activeParticipant = killer;
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
-                    killer.IncrementKill(partType);
+                    effortResult = killer.AddEffortAndIncrementKill(awardAmount, partType);
                     break;
                 case eParticipationType.PlayerDeath:
                     if (victim == null) return;
                     activeParticipant = victim;
                     awardAmount = CalculateAwardFromParticipation(killer, partType, victim);
-                    before = victim.TotalEffort;
-                    victim.AddEffort(awardAmount);
+                    effortResult = victim.AddEffortAndGetTotal(awardAmount);
                     break;
                 case eParticipationType.GuardDeath:
                     if (victim == null) return;
                     activeParticipant = victim;
                     awardAmount = CalculateAwardFromParticipation(victim, partType);
-                    before = victim.TotalEffort;
-                    victim.AddEffort(awardAmount);
+                    effortResult = victim.AddEffortAndGetTotal(awardAmount);
                     break;
                 case eParticipationType.WallRepair:
                     activeParticipant = killer;
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
+                    effortResult = killer.AddEffortAndGetTotal(awardAmount);
                     break;
                 case eParticipationType.KeepSupply:
                     activeParticipant = killer;
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    before = killer.TotalEffort;
-                    killer.AddEffort(awardAmount);
+                    effortResult = killer.AddEffortAndGetTotal(awardAmount);
                     break;
             }
             if(activeParticipant == null) return;
 
-            int gained = activeParticipant.TotalEffort - before;
-            if (gained > 0)
+            if (effortResult.gained > 0)
             {
-                SendContributionUpdateMessage(activeParticipant, gained);
+                SendContributionUpdateMessage(activeParticipant, effortResult.gained, effortResult.totalEffort);
                 
                 if (activeParticipant.Participator is BTPlayer btPlayer && btPlayer.Settings != null)
                 {
-                    btPlayer.Settings.TotalEffort = activeParticipant.TotalEffort;
+                    btPlayer.Settings.TotalEffort = effortResult.totalEffort;
                     btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                     btPlayer.Settings.Dirty = true;
                 }
@@ -216,15 +205,16 @@ namespace DOL.GS
 
         }
 
-        private static void SendContributionUpdateMessage(FrontierParticipant frontierParticipant, int gained)
+        private static void SendContributionUpdateMessage(FrontierParticipant frontierParticipant, int gained, int? totalEffort = null)
         {
+            int currentEffort = totalEffort ?? frontierParticipant.TotalEffort;
             if (gained > 0)
             {
                 frontierParticipant.Participator.Out.SendMessage(
-                    $"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {frontierParticipant.TotalEffort} contribution points.",
+                    $"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {currentEffort} contribution points.",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            else if (gained == 0 && frontierParticipant.TotalEffort >= 100)
+            else if (gained == 0 && currentEffort >= 100)
             {
                 frontierParticipant.Participator.Out.SendMessage(
                     "You are already at maximum contribution (100 points). Your efforts will be rewarded at the next interval.",
@@ -385,17 +375,15 @@ namespace DOL.GS
 
             foreach (BTPlayer recipient in recipients)
             {
-                int before = recipient.FrontierParticipant.TotalEffort;
-                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
-                int gained = recipient.FrontierParticipant.TotalEffort - before;
+                var effortResult = recipient.FrontierParticipant.AddEffortAndGetTotal(amountPerPlayer);
 
-                if (gained > 0)
+                if (effortResult.gained > 0)
                 {
-                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
 
                     if (recipient.Settings != null)
                     {
-                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.TotalEffort = effortResult.totalEffort;
                         recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
                         recipient.Settings.Dirty = true;
                     }
@@ -435,17 +423,15 @@ namespace DOL.GS
 
             foreach (BTPlayer recipient in recipients)
             {
-                int before = recipient.FrontierParticipant.TotalEffort;
-                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
-                int gained = recipient.FrontierParticipant.TotalEffort - before;
+                var effortResult = recipient.FrontierParticipant.AddEffortAndGetTotal(amountPerPlayer);
 
-                if (gained > 0)
+                if (effortResult.gained > 0)
                 {
-                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
 
                     if (recipient.Settings != null)
                     {
-                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.TotalEffort = effortResult.totalEffort;
                         recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
                         recipient.Settings.Dirty = true;
                     }
@@ -489,17 +475,15 @@ namespace DOL.GS
 
             foreach (BTPlayer recipient in recipients)
             {
-                int before = recipient.FrontierParticipant.TotalEffort;
-                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
-                int gained = recipient.FrontierParticipant.TotalEffort - before;
+                var effortResult = recipient.FrontierParticipant.AddEffortAndGetTotal(amountPerPlayer);
 
-                if (gained > 0)
+                if (effortResult.gained > 0)
                 {
-                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
 
                     if (recipient.Settings != null)
                     {
-                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.TotalEffort = effortResult.totalEffort;
                         recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
                         recipient.Settings.Dirty = true;
                     }
@@ -511,14 +495,15 @@ namespace DOL.GS
         {
             if (player == null || amount < 1) return;
             var gained = (int)(amount * 0.1);
-            var actualGained = player.FrontierParticipant.AddEffortAndGetGained(gained);
-            SendContributionUpdateMessage(player.FrontierParticipant, actualGained);
+            var effortResult = player.FrontierParticipant.AddEffortAndGetTotal(gained);
+            SendContributionUpdateMessage(player.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
 
             if (player.Settings != null)
             {
-                player.Settings.PersonalBountyPool = player.FrontierParticipant.PersonalBountyPool;
-                player.Settings.StealableBountyPool = player.FrontierParticipant.StealableBountyPool;
-                player.Settings.TotalEffort = player.FrontierParticipant.TotalEffort;
+                var snapshot = player.FrontierParticipant.GetPersistenceSnapshot();
+                player.Settings.PersonalBountyPool = snapshot.personalBountyPool;
+                player.Settings.StealableBountyPool = snapshot.stealableBountyPool;
+                player.Settings.TotalEffort = snapshot.totalEffort;
                 player.Settings.LastBountyUpdate = DateTime.UtcNow;
                 player.Settings.Dirty = true;
             }
@@ -532,29 +517,26 @@ namespace DOL.GS
             if (btPlayer?.FrontierParticipant == null) return;
 
             // Ensure minimum participation - only increase if the new amount is higher
-            int currentEffort = btPlayer.FrontierParticipant.TotalEffort;
-            int newEffort = Math.Max(currentEffort, amount);
-
-            btPlayer.FrontierParticipant.SetTotalEffort(newEffort);
+            var effortResult = btPlayer.FrontierParticipant.RaiseTotalEffortAtLeast(amount);
 
             if (btPlayer.Settings != null)
             {
-                btPlayer.Settings.TotalEffort = newEffort;
+                btPlayer.Settings.TotalEffort = effortResult.totalEffort;
                 btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                 btPlayer.Settings.Dirty = true;
             }
 
-            string participationTier = newEffort >= 100 ? "maximum" : "high";
-            string changeInfo = newEffort > currentEffort
-                ? $"increased to {newEffort}"
-                : $"already at {currentEffort}";
+            string participationTier = effortResult.totalEffort >= 100 ? "maximum" : "high";
+            string changeInfo = effortResult.totalEffort > effortResult.previousEffort
+                ? $"increased to {effortResult.totalEffort}"
+                : $"already at {effortResult.previousEffort}";
 
             btPlayer.Out.SendMessage(
                 $"Your hunt efforts have earned {participationTier} frontier participation ({changeInfo} points)!",
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
 
-            log.Info($"[FRONTIER-PARTICIPATION] Predator cycle participation for {btPlayer.Name}: {currentEffort} -> {newEffort} points (requested: {amount})");
+            log.Info($"[FRONTIER-PARTICIPATION] Predator cycle participation for {btPlayer.Name}: {effortResult.previousEffort} -> {effortResult.totalEffort} points (requested: {amount})");
         }
 
         public static void AwardTaskmasterParticipation(GamePlayer player, int amount, string messageContext = "taskmaster efforts")
@@ -564,23 +546,23 @@ namespace DOL.GS
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer?.FrontierParticipant == null) return;
 
-            int actualGained = btPlayer.FrontierParticipant.AddEffortAndGetGained(amount);
+            var effortResult = btPlayer.FrontierParticipant.AddEffortAndGetTotal(amount);
 
             if (btPlayer.Settings != null)
             {
-                btPlayer.Settings.TotalEffort = btPlayer.FrontierParticipant.TotalEffort;
+                btPlayer.Settings.TotalEffort = effortResult.totalEffort;
                 btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                 btPlayer.Settings.Dirty = true;
             }
 
-            if (actualGained > 0)
+            if (effortResult.gained > 0)
             {
                 btPlayer.Out.SendMessage(
-                    $"Your {messageContext} have granted you {actualGained} contribution points.\nYou now have a total of {btPlayer.FrontierParticipant.TotalEffort} contribution points.",
+                    $"Your {messageContext} have granted you {effortResult.gained} contribution points.\nYou now have a total of {effortResult.totalEffort} contribution points.",
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
             }
-            else if (btPlayer.FrontierParticipant.TotalEffort >= 100)
+            else if (effortResult.totalEffort >= 100)
             {
                 btPlayer.Out.SendMessage(
                     "You are already at maximum contribution (100 points). Your efforts will be rewarded at the next interval.",
@@ -588,13 +570,13 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[FRONTIER-PARTICIPATION] Taskmaster participation for {btPlayer.Name}: gained {actualGained} points (requested: {amount}), total: {btPlayer.FrontierParticipant.TotalEffort}");
+            log.Info($"[FRONTIER-PARTICIPATION] Taskmaster participation for {btPlayer.Name}: gained {effortResult.gained} points (requested: {amount}), total: {effortResult.totalEffort}");
         }
     }
     
     public class FrontierParticipant
     {
-        private readonly object _lock = new object();
+        private readonly Lock _bountyLock = new();
 
         public GamePlayer Participator { get; private set; }
 
@@ -607,45 +589,56 @@ namespace DOL.GS
         private long _personalBountyPool;
         private long _stealableBountyPool;
 
-        // Thread-safe properties with consistent locking
         public int PlayerKills
         {
-            get { lock (_lock) return _playerKills; }
+            get { return Volatile.Read(ref _playerKills); }
         }
 
         public int LordKills
         {
-            get { lock (_lock) return _lordKills; }
+            get { return Volatile.Read(ref _lordKills); }
         }
 
         public int GuardKills
         {
-            get { lock (_lock) return _guardKills; }
+            get { return Volatile.Read(ref _guardKills); }
         }
 
         public int MobKills
         {
-            get { lock (_lock) return _mobKills; }
+            get { return Volatile.Read(ref _mobKills); }
         }
 
         public int TotalEffort
         {
-            get { lock (_lock) return _totalEffort; }
+            get { return Volatile.Read(ref _totalEffort); }
         }
 
         public int KeepSupplyWithdrawalBalance
         {
-            get { lock (_lock) return _keepSupplyWithdrawalBalance; }
+            get { return Volatile.Read(ref _keepSupplyWithdrawalBalance); }
         }
 
         public long PersonalBountyPool
         {
-            get { lock (_lock) return _personalBountyPool; }
+            get
+            {
+                lock (_bountyLock)
+                {
+                    return _personalBountyPool;
+                }
+            }
         }
 
         public long StealableBountyPool
         {
-            get { lock (_lock) return _stealableBountyPool; }
+            get
+            {
+                lock (_bountyLock)
+                {
+                    return _stealableBountyPool;
+                }
+            }
         }
 
         public FrontierParticipant(GamePlayer participant)
@@ -658,171 +651,225 @@ namespace DOL.GS
             Participator = newParticipator;
         }
 
-        // Thread-safe operations
         public void IncrementKill(eParticipationType type)
         {
-            lock (_lock)
+            switch (type)
             {
-                switch (type)
-                {
-                    case eParticipationType.Player: _playerKills++; break;
-                    case eParticipationType.Lord: _lordKills++; break;
-                    case eParticipationType.Guard: _guardKills++; break;
-                    case eParticipationType.Mob: _mobKills++; break;
-                }
+                case eParticipationType.Player: Interlocked.Increment(ref _playerKills); break;
+                case eParticipationType.Lord: Interlocked.Increment(ref _lordKills); break;
+                case eParticipationType.Guard: Interlocked.Increment(ref _guardKills); break;
+                case eParticipationType.Mob: Interlocked.Increment(ref _mobKills); break;
             }
         }
 
         public void AddEffort(int amount)
         {
-            lock (_lock)
-            {
-                _totalEffort = Math.Min(_totalEffort + amount, 100);
-            }
+            AddEffortAndGetTotal(amount);
+        }
+
+        public (int gained, int totalEffort) AddEffortAndIncrementKill(int amount, eParticipationType type)
+        {
+            var result = AddEffortAndGetTotal(amount);
+            IncrementKill(type);
+            return result;
         }
 
         public void RecordKeepSupplyWithdrawal(int amount)
         {
-            lock (_lock)
-            {
-                if (amount <= 0)
-                    return;
+            if (amount <= 0)
+                return;
 
-                _keepSupplyWithdrawalBalance += amount;
-            }
+            Interlocked.Add(ref _keepSupplyWithdrawalBalance, amount);
         }
 
         public int RecordKeepSupplyDeposit(int amount)
         {
-            lock (_lock)
+            if (amount <= 0)
+                return 0;
+
+            while (true)
             {
-                if (amount <= 0)
-                    return 0;
+                int balance = Volatile.Read(ref _keepSupplyWithdrawalBalance);
+                int amountOffsetByWithdrawals = Math.Min(amount, balance);
+                int updatedBalance = balance - amountOffsetByWithdrawals;
 
-                int amountOffsetByWithdrawals = Math.Min(amount, _keepSupplyWithdrawalBalance);
-                _keepSupplyWithdrawalBalance -= amountOffsetByWithdrawals;
-
-                return amount - amountOffsetByWithdrawals;
+                if (Interlocked.CompareExchange(ref _keepSupplyWithdrawalBalance, updatedBalance, balance) == balance)
+                    return amount - amountOffsetByWithdrawals;
             }
         }
 
         public int AddEffortAndGetGained(int amount)
         {
-            lock (_lock)
+            return AddEffortAndGetTotal(amount).gained;
+        }
+
+        public (int gained, int totalEffort) AddEffortAndGetTotal(int amount)
+        {
+            while (true)
             {
-                int before = _totalEffort;
-                _totalEffort = Math.Min(_totalEffort + amount, 100);
-                return _totalEffort - before;
+                int before = Volatile.Read(ref _totalEffort);
+                int after = Math.Min(before + amount, 100);
+
+                if (Interlocked.CompareExchange(ref _totalEffort, after, before) == before)
+                    return (after - before, after);
             }
         }
 
         public void ApplyDecay(bool notInRvR)
         {
-            lock (_lock)
+            while (true)
             {
-                if (_totalEffort == 100) _totalEffort += 50; // Bonus for max participation
-                _totalEffort = notInRvR ? _totalEffort / 4 : _totalEffort / 2;
-                if (_totalEffort < 3) _totalEffort = 0;
+                int current = Volatile.Read(ref _totalEffort);
+                int decayed = current == 100 ? current + 50 : current; // Bonus for max participation
+                decayed = notInRvR ? decayed / 4 : decayed / 2;
+                if (decayed < 3) decayed = 0;
+
+                if (Interlocked.CompareExchange(ref _totalEffort, decayed, current) == current)
+                    return;
             }
         }
 
         public void ResetParticipation()
         {
-            lock (_lock)
-            {
-                _totalEffort = 0;
-                _playerKills = 0;
-                _lordKills = 0;
-                _guardKills = 0;
-                _mobKills = 0;
-            }
+            Interlocked.Exchange(ref _totalEffort, 0);
+            ResetKills();
         }
 
         public void ResetKills()
         {
-            lock (_lock)
-            {
-                _playerKills = 0;
-                _lordKills = 0;
-                _guardKills = 0;
-                _mobKills = 0;
-            }
+            Interlocked.Exchange(ref _playerKills, 0);
+            Interlocked.Exchange(ref _lordKills, 0);
+            Interlocked.Exchange(ref _guardKills, 0);
+            Interlocked.Exchange(ref _mobKills, 0);
         }
 
-        public void ResetBountyPool()
+        public (long personal, long stealable) ResetBountyPool()
         {
-            lock (_lock)
+            (long personal, long stealable) snapshot;
+            lock (_bountyLock)
             {
                 _personalBountyPool = 0;
                 _stealableBountyPool = 0;
+                snapshot = (_personalBountyPool, _stealableBountyPool);
             }
 
             if (Participator is BTPlayer btPlayer && btPlayer.Settings != null)
             {
-                btPlayer.Settings.PersonalBountyPool = 0;
-                btPlayer.Settings.StealableBountyPool = 0;
+                btPlayer.Settings.PersonalBountyPool = snapshot.personal;
+                btPlayer.Settings.StealableBountyPool = snapshot.stealable;
                 btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                 btPlayer.Settings.Dirty = true;
             }
+
+            return snapshot;
         }
 
-        public void SetBountyPools(long personalPool, long stealablePool)
+        public (long personal, long stealable) SetBountyPools(long personalPool, long stealablePool)
         {
-            lock (_lock)
+            lock (_bountyLock)
             {
                 _personalBountyPool = personalPool;
                 _stealableBountyPool = stealablePool;
+                return (_personalBountyPool, _stealableBountyPool);
             }
         }
 
         public void SetTotalEffort(int effort)
         {
-            lock (_lock)
+            Interlocked.Exchange(ref _totalEffort, effort);
+        }
+
+        public (int previousEffort, int totalEffort) RaiseTotalEffortAtLeast(int effort)
+        {
+            while (true)
             {
-                _totalEffort = effort;
+                int current = Volatile.Read(ref _totalEffort);
+                if (current >= effort)
+                    return (current, current);
+
+                if (Interlocked.CompareExchange(ref _totalEffort, effort, current) == current)
+                    return (current, effort);
             }
         }
 
-        public void AddToBountyPools(long amount)
+        public (long personal, long stealable) AddToBountyPools(long amount)
         {
-            lock (_lock)
+            lock (_bountyLock)
             {
                 _personalBountyPool += amount;
                 _stealableBountyPool += amount;
+                return (_personalBountyPool, _stealableBountyPool);
             }
         }
 
-        public void SubtractFromStealableBounty(long amount)
+        public long SubtractFromStealableBounty(long amount)
         {
-            lock (_lock)
+            lock (_bountyLock)
             {
                 _stealableBountyPool = Math.Max(0, _stealableBountyPool - amount);
+                return _stealableBountyPool;
             }
         }
 
-        public void ClearStealableBounty()
+        public long ClearStealableBounty()
         {
-            lock (_lock)
+            lock (_bountyLock)
             {
                 _stealableBountyPool = 0;
+                return _stealableBountyPool;
             }
         }
 
-        // Compound atomic reads for consistent snapshots
+        public bool TryGetPersonalBountyPool(out long personalPool)
+        {
+            lock (_bountyLock)
+            {
+                personalPool = _personalBountyPool;
+                return personalPool > 0;
+            }
+        }
+
+        public bool TryTakeHalfStealableBounty(out long stolenBountyDividend, out long remainingStealableBounty)
+        {
+            lock (_bountyLock)
+            {
+                stolenBountyDividend = 0;
+                remainingStealableBounty = _stealableBountyPool;
+
+                if (_stealableBountyPool <= 0)
+                    return false;
+
+                stolenBountyDividend = _stealableBountyPool / 2;
+                _stealableBountyPool = Math.Max(0, _stealableBountyPool - stolenBountyDividend);
+                remainingStealableBounty = _stealableBountyPool;
+                return true;
+            }
+        }
+
         public (long personal, long stealable) GetBountyPools()
         {
-            lock (_lock)
+            lock (_bountyLock)
             {
                 return (_personalBountyPool, _stealableBountyPool);
             }
         }
 
+        public (long personalBountyPool, long stealableBountyPool, int totalEffort) GetPersistenceSnapshot()
+        {
+            lock (_bountyLock)
+            {
+                return (_personalBountyPool, _stealableBountyPool, Volatile.Read(ref _totalEffort));
+            }
+        }
+
         public (int effort, int playerKills, int lordKills, int guardKills, int mobKills) GetAllStats()
         {
-            lock (_lock)
-            {
-                return (_totalEffort, _playerKills, _lordKills, _guardKills, _mobKills);
-            }
+            return (
+                Volatile.Read(ref _totalEffort),
+                Volatile.Read(ref _playerKills),
+                Volatile.Read(ref _lordKills),
+                Volatile.Read(ref _guardKills),
+                Volatile.Read(ref _mobKills));
         }
     }
 }

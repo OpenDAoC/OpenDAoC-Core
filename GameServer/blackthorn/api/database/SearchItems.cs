@@ -19,14 +19,11 @@ namespace DOL.GS
     { 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        public override bool RequiresPlayerInGame => false;
        
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSourc)
         {
             await base.HandleRequest(c, taskCompletionSourc);
-            if (Player == null)
-            {
-                return;
-            }
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -36,7 +33,29 @@ namespace DOL.GS
             try
             {
                 MarketSearchDto searchDto = JsonConvert.DeserializeObject<MarketSearchDto>(body) ?? new MarketSearchDto();
+                string requestedAccountName = searchDto.accountName?.Trim();
+                string resolvedAccountName = ResolveRequestedAccountName(requestedAccountName);
+
+                bool hasValidRequestedRealm = HasValidRequestedRealm(searchDto);
+
+                if (Player == null && (string.IsNullOrWhiteSpace(resolvedAccountName) || !hasValidRequestedRealm))
+                {
+                    await WriteNoPlayerFoundResponse(c);
+                    return;
+                }
+
+                if (!string.IsNullOrWhiteSpace(requestedAccountName) && string.IsNullOrWhiteSpace(resolvedAccountName))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Invalid accountName"
+                    });
+                    return;
+                }
+
                 eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
+                HashSet<string> exploreList = GetExploreListForSearch(resolvedAccountName);
 
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
@@ -54,7 +73,7 @@ namespace DOL.GS
                     damageType = 0,
                     levelMin = searchDto.minLevel,
                     levelMax = searchDto.maxLevel,
-                    minQual = searchDto.quality,
+                    minQual = searchDto.quality > 0 ? searchDto.quality : searchDto.minQuality,
                     priceMin = 0,
                     priceMax = (uint)searchDto.maxPrice,
                     playerCrafted = 0,
@@ -86,14 +105,27 @@ namespace DOL.GS
 
                 };
 
-                if (SpellCrafting.HasMobDropVisibilityBonus(Player))
+                if (Player != null && SpellCrafting.HasMobDropVisibilityBonus(Player))
                     searchData.btUsableOnly = true;
+
+                bool filterUnlockedItemsOffline = Player == null && searchData.unlockedItems;
+                if (Player == null)
+                {
+                    searchData.unlockedItems = false;
+                    searchData.btUsableOnly = false;
+                }
 
                 // Use MarketSearch.FindItems to get filtered results
                 ItemDatabaseSearch search = new ItemDatabaseSearch(Player);
                 const int maxPageSize = 100;
                 int toSkip = (searchDto.page - 1) * maxPageSize;
                 var query = search.FindItems(Player, searchData);
+
+                if (filterUnlockedItemsOffline)
+                {
+                    query = query.Where(item => item.MobsThatDrop.Any(mob => exploreList.Contains($"zonedb_{mob.ZoneID}")));
+                }
+
                 IEnumerable<ItemDatabaseItem> sortedQuery;
 
                 string sortCol = (!string.IsNullOrEmpty(searchDto.sortBy) ? searchDto.sortBy : "level").ToLower();
@@ -130,7 +162,9 @@ namespace DOL.GS
                  //List<ItemDatabaseItem> result = dbItems.OrderByDescending(a => a.Level).Skip(toSkip).Take(maxPageSize).ToList();
 
            
-                var appItems = result.Select(A => new AppInventoryItem(A, Player)).ToList();
+                var appItems = result
+                    .Select(item => Player != null ? new AppInventoryItem(item, Player) : new AppInventoryItem(item))
+                    .ToList();
 
                 if (Player != null)
                 {
@@ -162,7 +196,7 @@ namespace DOL.GS
                             id = zone.ID,
                             name = zone.Description,
                             realm = (byte)zoneRealm,
-                            unlocked = Player.ExploreList.Contains(zoneKey)
+                            unlocked = exploreList.Contains(zoneKey)
                         });
                     }
                 }
@@ -188,17 +222,81 @@ namespace DOL.GS
 
         private static eRealm GetEffectiveRealm(MarketSearchDto searchDto, BTPlayer player)
         {
-            if (searchDto?.realm != null)
+            if (HasValidRequestedRealm(searchDto))
             {
                 int requestedRealmValue = searchDto.realm.Value;
-                if (requestedRealmValue >= (int)eRealm._FirstPlayerRealm
-                    && requestedRealmValue <= (int)eRealm._LastPlayerRealm)
-                {
-                    return (eRealm)(byte)requestedRealmValue;
-                }
+                return (eRealm)(byte)requestedRealmValue;
             }
 
             return player?.Realm ?? eRealm.None;
+        }
+
+        private static bool HasValidRequestedRealm(MarketSearchDto searchDto)
+        {
+            if (searchDto?.realm == null)
+                return false;
+
+            int requestedRealmValue = searchDto.realm.Value;
+            return requestedRealmValue >= (int)eRealm._FirstPlayerRealm
+                && requestedRealmValue <= (int)eRealm._LastPlayerRealm;
+        }
+
+        private string ResolveRequestedAccountName(string requestedAccountName)
+        {
+            string authenticatedAccountName = Player?.Client?.Account?.Name ?? AccountName;
+            string normalizedAuthenticated = authenticatedAccountName?.Trim();
+            string normalizedRequested = requestedAccountName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(normalizedAuthenticated))
+                return null;
+
+            if (string.IsNullOrWhiteSpace(normalizedRequested))
+                return normalizedAuthenticated;
+
+            if (!string.Equals(normalizedAuthenticated, normalizedRequested, StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            return normalizedAuthenticated;
+        }
+
+        private HashSet<string> GetExploreListForSearch(string accountName)
+        {
+            if (Player?.ExploreList != null)
+                return new HashSet<string>(Player.ExploreList, StringComparer.Ordinal);
+
+            if (string.IsNullOrWhiteSpace(accountName))
+                return new HashSet<string>(StringComparer.Ordinal);
+
+            return GameServer.Database
+                .SelectObjects<DBPlayerExplored>(DB.Column(nameof(DBPlayerExplored.AccountName)).IsEqualTo(accountName))
+                .Select(entry => entry.EntityID)
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
+        private async Task WriteNoPlayerFoundResponse(HttpContext c)
+        {
+            var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
+            {
+                return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName))
+                    .OrderBy(a => a.LastPlayed)
+                    .Select(character => new AccountCharacterDto()
+                    {
+                        id = character.ObjectId,
+                        name = character.Name,
+                        level = character.Level,
+                        realm = character.Realm,
+                        classId = character.Class
+                    }).ToList();
+
+            }, 600);
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                isValid = true,
+                allCharactersInfo = characters,
+                error = "no player found"
+            });
         }
     }
 }

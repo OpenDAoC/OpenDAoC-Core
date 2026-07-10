@@ -17,14 +17,12 @@ namespace DOL.GS.Commands
     public class WeaponSetCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int MAX_WEAPON_SETS = 10;
-        private const int WEAPON_SWITCH_DELAY = 100; // .1 second delay
+        private const int WEAPON_SWITCH_DELAY = 100;
+        private const int ENDURANCE_COST = 5;
         private const string WEAPON_SETS_PROPERTY = "CachedWeaponSets";
 
         public void OnCommand(GameClient client, string[] args)
         {
-            client.Out.SendMessage("The /wepset command is currently disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            return;
-
             if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 
@@ -50,17 +48,15 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (player.IsCasting)
+            if (!player.IsAlive)
             {
-                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can't switch weapon sets while dead!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Check weapon switch timer
-            long switchTick = player.TempProperties.GetProperty<long>("WeaponSwitchTick");
-            if (switchTick > 0 && switchTick > GameLoop.GameLoopTime)
+            if (player.IsCasting)
             {
-                player.Out.SendMessage($"You must wait {(switchTick - GameLoop.GameLoopTime) / 1000 + 1} more second(s) before switching weapons again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -156,6 +152,12 @@ namespace DOL.GS.Commands
 
         private void LoadWeaponSet(GamePlayer player, WeaponSetData setData, int setNumber)
         {
+            if (IsWeaponSetAlreadyActive(player, setData))
+            {
+                player.Out.SendMessage($"Weapon set {setNumber} is already active.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // Find saved items in inventory
             var savedItems = FindSavedItems(player, setData);
             
@@ -167,20 +169,38 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Perform weapon swaps
+            if (player.Endurance < ENDURANCE_COST)
+            {
+                player.Out.SendMessage("You don't have enough endurance to switch weapon sets!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (!SwapWeapons(player, savedItems))
             {
                 player.Out.SendMessage("Failed to swap weapons. Make sure you have enough inventory space!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Switch to saved active weapon slot
+            player.Endurance -= ENDURANCE_COST;
             player.SwitchWeapon(setData.ActiveSlot);
 
-            // Set weapon switch timer
-            player.TempProperties.SetProperty("WeaponSwitchTick", GameLoop.GameLoopTime + WEAPON_SWITCH_DELAY);
-
             player.Out.SendMessage($"Weapon set {setNumber} loaded: {GetWeaponSetDescription(savedItems.rightHand, savedItems.leftHand, savedItems.twoHand, savedItems.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private bool IsWeaponSetAlreadyActive(GamePlayer player, WeaponSetData setData)
+        {
+            return ItemMatches(player.Inventory.GetItem(eInventorySlot.RightHandWeapon), setData.RightHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.LeftHandWeapon), setData.LeftHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.TwoHandWeapon), setData.TwoHandItemId)
+                && ItemMatches(player.Inventory.GetItem(eInventorySlot.DistanceWeapon), setData.RangedItemId)
+                && player.ActiveWeaponSlot == setData.ActiveSlot;
+        }
+
+        private static bool ItemMatches(DbInventoryItem currentItem, string expectedObjectId)
+        {
+            return string.IsNullOrEmpty(expectedObjectId)
+                ? currentItem == null
+                : currentItem != null && currentItem.ObjectId == expectedObjectId;
         }
 
         private (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) FindSavedItems(GamePlayer player, WeaponSetData setData)
@@ -229,63 +249,205 @@ namespace DOL.GS.Commands
 
         private bool SwapWeapons(GamePlayer player, (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) targetItems)
         {
-            // Get current equipped items
-            var currentRight = player.Inventory.GetItem(eInventorySlot.RightHandWeapon);
-            var currentLeft = player.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-            var currentTwo = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            var currentRanged = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
+            var slotItems = new Dictionary<eInventorySlot, DbInventoryItem>();
+            var itemSlots = new Dictionary<DbInventoryItem, eInventorySlot>();
+            var availableBackpackSlots = new HashSet<eInventorySlot>();
+            var plannedMoves = new List<(eInventorySlot fromSlot, eInventorySlot toSlot)>();
 
-            // Check if switching from non-shield to shield (Task 7.2)
-            // Handled in BTPlayerInventory
+            AddTrackedItem(player.Inventory.GetItem(eInventorySlot.RightHandWeapon));
+            AddTrackedItem(player.Inventory.GetItem(eInventorySlot.LeftHandWeapon));
+            AddTrackedItem(player.Inventory.GetItem(eInventorySlot.TwoHandWeapon));
+            AddTrackedItem(player.Inventory.GetItem(eInventorySlot.DistanceWeapon));
+            AddTrackedItem(targetItems.rightHand);
+            AddTrackedItem(targetItems.leftHand);
+            AddTrackedItem(targetItems.twoHand);
+            AddTrackedItem(targetItems.ranged);
 
-
-            // Count slots needed
-            var slotsNeeded = 0;
-            if (currentRight != null && targetItems.rightHand != currentRight) slotsNeeded++;
-            if (currentLeft != null && targetItems.leftHand != currentLeft) slotsNeeded++;
-            if (currentTwo != null && targetItems.twoHand != currentTwo) slotsNeeded++;
-            if (currentRanged != null && targetItems.ranged != currentRanged) slotsNeeded++;
-
-            // Find empty slots
-            var emptySlots = new List<eInventorySlot>();
-            for (var slot = eInventorySlot.FirstBackpack; slot <= eInventorySlot.LastBackpack && emptySlots.Count < slotsNeeded; slot++)
+            for (var slot = eInventorySlot.FirstBackpack; slot <= eInventorySlot.LastBackpack; slot++)
             {
                 if (player.Inventory.GetItem(slot) == null)
-                    emptySlots.Add(slot);
+                    availableBackpackSlots.Add(slot);
             }
 
-            if (emptySlots.Count < slotsNeeded)
+            if (!PlaceItem(targetItems.rightHand, eInventorySlot.RightHandWeapon))
                 return false;
 
-            var emptySlotIndex = 0;
+            if (!PlaceItem(targetItems.leftHand, eInventorySlot.LeftHandWeapon))
+                return false;
 
-            // Move current items to inventory
-            if (currentRight != null && targetItems.rightHand != currentRight)
-                player.Inventory.MoveItem(eInventorySlot.RightHandWeapon, emptySlots[emptySlotIndex++], 1);
-            
-            if (currentLeft != null && targetItems.leftHand != currentLeft)
-                player.Inventory.MoveItem(eInventorySlot.LeftHandWeapon, emptySlots[emptySlotIndex++], 1);
-            
-            if (currentTwo != null && targetItems.twoHand != currentTwo)
-                player.Inventory.MoveItem(eInventorySlot.TwoHandWeapon, emptySlots[emptySlotIndex++], 1);
-            
-            if (currentRanged != null && targetItems.ranged != currentRanged)
-                player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlots[emptySlotIndex++], 1);
+            if (!PlaceItem(targetItems.twoHand, eInventorySlot.TwoHandWeapon))
+                return false;
 
-            // Move target items to equipment slots
-            if (targetItems.rightHand != null && targetItems.rightHand.SlotPosition != (int)eInventorySlot.RightHandWeapon)
-                player.Inventory.MoveItem((eInventorySlot)targetItems.rightHand.SlotPosition, eInventorySlot.RightHandWeapon, 1);
-            
-            if (targetItems.leftHand != null && targetItems.leftHand.SlotPosition != (int)eInventorySlot.LeftHandWeapon)
-                player.Inventory.MoveItem((eInventorySlot)targetItems.leftHand.SlotPosition, eInventorySlot.LeftHandWeapon, 1);
-            
-            if (targetItems.twoHand != null && targetItems.twoHand.SlotPosition != (int)eInventorySlot.TwoHandWeapon)
-                player.Inventory.MoveItem((eInventorySlot)targetItems.twoHand.SlotPosition, eInventorySlot.TwoHandWeapon, 1);
-            
-            if (targetItems.ranged != null && targetItems.ranged.SlotPosition != (int)eInventorySlot.DistanceWeapon)
-                player.Inventory.MoveItem((eInventorySlot)targetItems.ranged.SlotPosition, eInventorySlot.DistanceWeapon, 1);
+            if (!PlaceItem(targetItems.ranged, eInventorySlot.DistanceWeapon))
+                return false;
+
+            if (!ClearSlotIfNeeded(eInventorySlot.RightHandWeapon, targetItems.rightHand))
+                return false;
+
+            if (!ClearSlotIfNeeded(eInventorySlot.LeftHandWeapon, targetItems.leftHand))
+                return false;
+
+            if (!ClearSlotIfNeeded(eInventorySlot.TwoHandWeapon, targetItems.twoHand))
+                return false;
+
+            if (!ClearSlotIfNeeded(eInventorySlot.DistanceWeapon, targetItems.ranged))
+                return false;
+
+            player.Inventory.BeginChanges();
+
+            try
+            {
+                foreach (var move in plannedMoves)
+                {
+                    if (!player.Inventory.MoveItem(move.fromSlot, move.toSlot, 1))
+                        return false;
+                }
+            }
+            finally
+            {
+                player.Inventory.CommitChanges();
+            }
 
             return true;
+
+            void AddTrackedItem(DbInventoryItem item)
+            {
+                if (item == null || itemSlots.ContainsKey(item))
+                    return;
+
+                var slot = (eInventorySlot)item.SlotPosition;
+                itemSlots[item] = slot;
+                slotItems[slot] = item;
+            }
+
+            bool PlaceItem(DbInventoryItem desiredItem, eInventorySlot targetSlot)
+            {
+                if (desiredItem == null)
+                    return true;
+
+                while (itemSlots[desiredItem] != targetSlot)
+                {
+                    var fromSlot = itemSlots[desiredItem];
+                    slotItems.TryGetValue(targetSlot, out DbInventoryItem displacedItem);
+
+                    if (displacedItem != null && !CanItemOccupySlot(player, displacedItem, fromSlot))
+                    {
+                        if (!TryGetEmptyBackpackSlot(out eInventorySlot tempSlot))
+                            return false;
+
+                        SimulateMove(targetSlot, tempSlot);
+                    }
+
+                    SimulateMove(fromSlot, targetSlot);
+                }
+
+                return true;
+            }
+
+            bool ClearSlotIfNeeded(eInventorySlot slot, DbInventoryItem expectedItem)
+            {
+                if (expectedItem != null)
+                    return true;
+
+                if (!slotItems.TryGetValue(slot, out DbInventoryItem currentItem) || currentItem == null)
+                    return true;
+
+                if (!TryGetEmptyBackpackSlot(out eInventorySlot emptyBackpackSlot))
+                    return false;
+
+                SimulateMove(slot, emptyBackpackSlot);
+                return true;
+            }
+
+            bool TryGetEmptyBackpackSlot(out eInventorySlot emptySlot)
+            {
+                for (var slot = eInventorySlot.FirstBackpack; slot <= eInventorySlot.LastBackpack; slot++)
+                {
+                    if (availableBackpackSlots.Contains(slot))
+                    {
+                        emptySlot = slot;
+                        availableBackpackSlots.Remove(slot);
+                        return true;
+                    }
+                }
+
+                emptySlot = eInventorySlot.Invalid;
+                return false;
+            }
+
+            void SimulateMove(eInventorySlot fromSlot, eInventorySlot toSlot)
+            {
+                plannedMoves.Add((fromSlot, toSlot));
+
+                slotItems.TryGetValue(fromSlot, out DbInventoryItem fromItem);
+                slotItems.TryGetValue(toSlot, out DbInventoryItem toItem);
+
+                if (toItem != null)
+                {
+                    slotItems[fromSlot] = toItem;
+                    itemSlots[toItem] = fromSlot;
+                }
+                else
+                {
+                    slotItems.Remove(fromSlot);
+                }
+
+                if (fromItem != null)
+                {
+                    slotItems[toSlot] = fromItem;
+                    itemSlots[fromItem] = toSlot;
+                }
+                else
+                {
+                    slotItems.Remove(toSlot);
+                }
+
+                if (fromSlot >= eInventorySlot.FirstBackpack && fromSlot <= eInventorySlot.LastBackpack)
+                {
+                    if (!slotItems.ContainsKey(fromSlot))
+                        availableBackpackSlots.Add(fromSlot);
+                }
+
+                if (toSlot >= eInventorySlot.FirstBackpack && toSlot <= eInventorySlot.LastBackpack)
+                {
+                    if (slotItems.ContainsKey(toSlot))
+                        availableBackpackSlots.Remove(toSlot);
+                    else
+                        availableBackpackSlots.Add(toSlot);
+                }
+            }
+        }
+
+        private static bool CanItemOccupySlot(GamePlayer player, DbInventoryItem item, eInventorySlot slot)
+        {
+            if (item == null)
+                return true;
+
+            if (slot >= eInventorySlot.FirstBackpack && slot <= eInventorySlot.LastBackpack)
+                return true;
+
+            switch (slot)
+            {
+                case eInventorySlot.RightHandWeapon:
+                    return (eObjectType)item.Object_Type is not eObjectType.Shield
+                        && ((eInventorySlot)item.Item_Type is eInventorySlot.RightHandWeapon or eInventorySlot.LeftHandWeapon);
+
+                case eInventorySlot.LeftHandWeapon:
+                    return (eInventorySlot)item.Item_Type == eInventorySlot.LeftHandWeapon
+                        && ((eObjectType)item.Object_Type == eObjectType.Shield || player.CharacterClass.CanUseLefthandedWeapon);
+
+                case eInventorySlot.TwoHandWeapon:
+                    return (eObjectType)item.Object_Type is not eObjectType.Shield
+                        && ((eInventorySlot)item.Item_Type is eInventorySlot.RightHandWeapon or eInventorySlot.LeftHandWeapon or eInventorySlot.TwoHandWeapon
+                            || (eObjectType)item.Object_Type == eObjectType.Instrument);
+
+                case eInventorySlot.DistanceWeapon:
+                    return (eInventorySlot)item.Item_Type == eInventorySlot.DistanceWeapon
+                        || (eObjectType)item.Object_Type == eObjectType.Instrument;
+
+                default:
+                    return false;
+            }
         }
 
         private void ShowWeaponSets(GamePlayer player)

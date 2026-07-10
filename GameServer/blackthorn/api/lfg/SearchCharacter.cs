@@ -38,9 +38,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, query) = state;
+                var (player, responseCompletionSource, query) = state;
 
                 try
                 {
@@ -54,8 +55,6 @@ namespace DOL.GS
                          .And(DB.Column("Realm").IsEqualTo(player.Realm))
                      ).Take(10).ToList();*/
 
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG character search: SelectObjects<DbCoreCharacter> by name LIKE before taking 10 results. account={0} query={1}", player.Client?.Account?.Name, query);
 
                     var characters = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("Name").IsLike($"%{query}%")).Take(10);
 
@@ -69,7 +68,7 @@ namespace DOL.GS
                         className = ScriptMgr.FindCharacterClass(c.Class)?.Name ?? "Unknown"
                     });
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         results = results
@@ -78,16 +77,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error searching for character: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while searching"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, query: nameQuery));
+            }, (Player, responseCompletionSource, query: nameQuery));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

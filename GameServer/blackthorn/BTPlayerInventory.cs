@@ -17,17 +17,30 @@ namespace DOL.GS
             m_items.TryGetValue(fromSlot, out DbInventoryItem itemBeingEquipped);
             m_items.TryGetValue(toSlot, out DbInventoryItem itemBeingReplaced);
 
-            // After we know the swap will work, we can do things in preparation to that swap
             if (!CanSwapItems(itemBeingEquipped, itemBeingReplaced))
                 return false;
 
-            // If they are swapping to a shield from a non-shield, apply the endurance cost if in combat
-            if (toSlot == eInventorySlot.LeftHandWeapon && itemBeingEquipped?.Object_Type == (int)eObjectType.Shield && owner.InCombat && IsSwappingToShield(itemBeingReplaced, itemBeingEquipped))
-            {
-                ShieldEquipEnduranceCost();
-            }
+            base.SwapItems(fromSlot, toSlot);
 
-            return base.SwapItems(fromSlot, toSlot);
+            if (IsWeaponSlot(toSlot))
+                ClearPoison(itemBeingEquipped);
+            if (IsWeaponSlot(fromSlot))
+                ClearPoison(itemBeingReplaced);
+
+            return true;
+        }
+
+        private static bool IsWeaponSlot(eInventorySlot slot)
+        {
+            return slot >= eInventorySlot.RightHandWeapon && slot <= eInventorySlot.DistanceWeapon;
+        }
+
+        private static void ClearPoison(DbInventoryItem item)
+        {
+            if (item == null) return;
+            item.PoisonSpellID = 0;
+            item.PoisonCharges = 0;
+            item.PoisonMaxCharges = 0;
         }
 
         private bool IsSwappingToShield(DbInventoryItem currentLeftHand, DbInventoryItem targetLeftHand)

@@ -54,14 +54,17 @@ namespace DOL.GS.Keeps
 
 		protected long m_lastAttackedByEnemyTick = 0;
 		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
+		private ECSGameTimer _mapMarkerCombatClearTimer;
 
 		public long LastAttackedByEnemyTick
 		{
 			get { return m_lastAttackedByEnemyTick; }
 			set
 			{
+				bool wasInCombat = InCombat;
+
 				// if we aren't currently in combat then treat this attack as the beginning of combat
-				if (!InCombat)
+				if (!wasInCombat)
 				{
 					bool underAttack = false;
 					foreach (GameKeepDoor door in this.Doors.Values)
@@ -78,6 +81,7 @@ namespace DOL.GS.Keeps
 				}
 
 				m_lastAttackedByEnemyTick = value;
+				HandleMapMarkerCombatStateChange(wasInCombat);
 			}
 		}
 
@@ -100,6 +104,60 @@ namespace DOL.GS.Keeps
 				LastAttackedByEnemyTick = currentTick;
 
 			return thresholdMet;
+		}
+
+		private void HandleMapMarkerCombatStateChange(bool wasInCombat)
+		{
+			bool isInCombat = InCombat;
+			if (isInCombat)
+			{
+				ScheduleMapMarkerCombatClearUpdate();
+			}
+			else
+			{
+				StopMapMarkerCombatClearUpdate();
+			}
+
+			if (wasInCombat != isInCombat)
+			{
+				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			}
+		}
+
+		private void ScheduleMapMarkerCombatClearUpdate()
+		{
+			if (_mapMarkerCombatClearTimer == null)
+			{
+				_mapMarkerCombatClearTimer = new ECSGameTimer(new GameNPC(), MapMarkerCombatClearTimerCallback);
+			}
+
+			_mapMarkerCombatClearTimer.Start(GetMapMarkerCombatClearDelay());
+		}
+
+		private void StopMapMarkerCombatClearUpdate()
+		{
+			if (_mapMarkerCombatClearTimer == null)
+				return;
+
+			_mapMarkerCombatClearTimer.Stop();
+			_mapMarkerCombatClearTimer = null;
+		}
+
+		private int MapMarkerCombatClearTimerCallback(ECSGameTimer timer)
+		{
+			if (InCombat)
+			{
+				return GetMapMarkerCombatClearDelay();
+			}
+
+			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			_mapMarkerCombatClearTimer = null;
+			return 0;
+		}
+
+		private static int GetMapMarkerCombatClearDelay()
+		{
+			return Math.Max(1000, (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000) + 1000);
 		}
 
 		protected long m_startCombatTick = 0;
@@ -772,6 +830,7 @@ namespace DOL.GS.Keeps
 		{
 			m_changeLevelTimer.Stop();
 			m_changeLevelTimer = null;
+			StopMapMarkerCombatClearUpdate();
 			// m_claimTimer.Stop();
 			// m_claimTimer = null;
 		}
@@ -1118,17 +1177,21 @@ namespace DOL.GS.Keeps
 				return;
 			}
 
-			LastAttackedByEnemyTick = 0;
+			bool wasInCombat = InCombat;
+			eRealm previousRealm = Realm;
+
+			m_lastAttackedByEnemyTick = 0;
 			_combatDamageWindow.Clear();
 			StartCombatTick = 0;
+			StopMapMarkerCombatClearUpdate();
 
-			Realm = realm;
-			
 			// Set capture time when realm changes
 			if (realm != eRealm.None)
 			{
 				CapturedTime = DateTime.UtcNow;
 			}
+
+			Realm = realm;
 
 			PlayerMgr.BroadcastCapture(this);
 			_pendingRelicDoorReset = HasRelicInsideKeepArea();
@@ -1205,6 +1268,9 @@ namespace DOL.GS.Keeps
 				KeepBonusMgr.UpdateCounts();
 
 			SaveIntoDatabase();
+
+			if (wasInCombat || previousRealm != realm)
+				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
 
 			RelicGateMgr.CheckKeep(this);
 

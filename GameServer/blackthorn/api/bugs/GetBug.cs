@@ -136,7 +136,6 @@ namespace DOL.GS
             if (ownerIds.ToArray().Length > 0)
             {
                 string sql = $"DOLCharacters_ID IN ({string.Join(",", ownerIds.Select(o => "\"" + o + "\"").ToList())})";
-                Console.WriteLine(sql);
                 List<DbCoreCharacter> characters = GameServer.Database.SelectObjectsRaw<DbCoreCharacter>(sql).ToList();
                 foreach (var comment in comments)
                 {

@@ -2,12 +2,12 @@ using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Scripts;
 using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace DOL.GS
 {
@@ -92,6 +92,8 @@ namespace DOL.GS
         public const int InactiveReforgeHours = 16;
         public const int ReforgeHours = ActiveReforgeHours;
         public const int CrafterBountyReward = 500;
+        public const int CrafterSkillReward = 5;
+        public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
         public const int RealmResourcesPerSet = 5;
@@ -109,6 +111,9 @@ namespace DOL.GS
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
+        private const string KeepReforgeBreadcrumb = "Keep Reforged";
+        private const string KeepReforgeCreatorPrefix = "Reforged at ";
+        private const string KeepReforgeDescriptionPrefix = "Reforged in ";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -243,10 +248,16 @@ namespace DOL.GS
             if (player?.Inventory == null)
                 return 0;
 
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(IsFrontierResource)
-                .Sum(item => Math.Max(1, item.Count));
+            int count = 0;
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item))
+                {
+                    count += Math.Max(1, item.Count);
+                }
+            }
+
+            return count;
         }
 
         public static FrontierResourceCounts GetCarriedResourceCounts(GamePlayer player)
@@ -255,8 +266,13 @@ namespace DOL.GS
             if (player?.Inventory == null)
                 return counts;
 
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(IsFrontierResource))
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
+                if (!IsFrontierResource(item))
+                {
+                    continue;
+                }
+
                 int count = Math.Max(1, item.Count);
                 switch (GetFrontierResourceRealm(item))
                 {
@@ -329,18 +345,29 @@ namespace DOL.GS
         public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
         {
             if (player?.Inventory == null)
-                return Enumerable.Empty<DbInventoryItem>();
+                return Array.Empty<DbInventoryItem>();
 
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => item != null
-                    && item.Template != null
-                    && item.Template.DropsInGame
-                    && !IsFrontierResource(item)
-                    && !IsEligibleItem(item, out _)
-                    && item.Object_Type != (int)eObjectType.GenericItem)
-                .OrderBy(item => item.Name)
-                .ThenBy(item => item.SlotPosition);
+            List<DbInventoryItem> items = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item != null &&
+                    item.Template != null &&
+                    item.Template.DropsInGame &&
+                    !IsFrontierResource(item) &&
+                    !IsEligibleItem(item, out _) &&
+                    item.Object_Type != (int)eObjectType.GenericItem)
+                {
+                    items.Add(item);
+                }
+            }
+
+            items.Sort((left, right) =>
+            {
+                int nameComparison = Comparer<string>.Default.Compare(left.Name, right.Name);
+                return nameComparison != 0 ? nameComparison : left.SlotPosition.CompareTo(right.SlotPosition);
+            });
+
+            return items;
         }
 
         public static bool TryGiveFrontierResource(GamePlayer player, int amount, out int given)
@@ -390,10 +417,16 @@ namespace DOL.GS
             if (player?.Inventory == null)
                 return 0;
 
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
-                .Sum(item => Math.Max(1, item.Count));
+            int count = 0;
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
+                {
+                    count += Math.Max(1, item.Count);
+                }
+            }
+
+            return count;
         }
 
         public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
@@ -446,8 +479,13 @@ namespace DOL.GS
             if (counts == null || items == null)
                 return;
 
-            foreach (DbInventoryItem item in items.Where(IsFrontierResource))
+            foreach (DbInventoryItem item in items)
             {
+                if (!IsFrontierResource(item))
+                {
+                    continue;
+                }
+
                 int count = Math.Max(1, item.Count) * multiplier;
                 switch (GetFrontierResourceRealm(item))
                 {
@@ -472,6 +510,17 @@ namespace DOL.GS
             return string.IsNullOrWhiteSpace(order.CrafterName)
                 ? $"Reforged at {order.KeepName}"
                 : $"Reforged at {order.KeepName} by {order.CrafterName}";
+        }
+
+        public static byte GetUpgradedReforgeProcChance(byte procChance)
+        {
+            int baseProcChance = procChance > 0 ? procChance : 10;
+            return (byte)Math.Min(byte.MaxValue, baseProcChance + 1);
+        }
+
+        public static int GetUpgradedReforgeMaxCharges(int maxCharges)
+        {
+            return maxCharges > 0 ? maxCharges + 5 : maxCharges;
         }
 
         public static AbstractGameKeep GetNearbyFriendlyKeep(GamePlayer player)
@@ -519,6 +568,23 @@ namespace DOL.GS
                 camp.GenerateSupplies(turnedIn);
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
+                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    deliveryTarget = "camp",
+                    camp = new
+                    {
+                        id = camp.CampID,
+                        name = camp.CampName,
+                        realm = camp.Realm.ToString(),
+                        regionId = camp.CurrentRegionID,
+                        x = camp.X,
+                        y = camp.Y,
+                        z = camp.Z,
+                    },
+                    resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                    totalTurnedIn = turnedIn,
+                });
                 player.Out.SendMessage($"You turn in {turnedIn} frontier resources to {camp.CampName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
@@ -530,12 +596,18 @@ namespace DOL.GS
             if (keep == null)
                 return false;
 
-            return GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
-                .Any(order => order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID)))
+            {
+                if (order?.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials
                     or (int)KeepReforgeOrderStatus.ReadyForCrafter
                     or (int)KeepReforgeOrderStatus.Initiating
-                    or (int)KeepReforgeOrderStatus.InProgress);
+                    or (int)KeepReforgeOrderStatus.InProgress)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsActiveReforgeKeep(AbstractGameKeep keep)
@@ -640,12 +712,19 @@ namespace DOL.GS
         public static IEnumerable<DbInventoryItem> GetEligibleInventoryItems(GamePlayer player)
         {
             if (player?.Inventory == null)
-                return Enumerable.Empty<DbInventoryItem>();
+                return Array.Empty<DbInventoryItem>();
 
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => item != null && IsEligibleItem(item, out _))
-                .OrderBy(item => item.SlotPosition);
+            List<DbInventoryItem> items = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item != null && IsEligibleItem(item, out _))
+                {
+                    items.Add(item);
+                }
+            }
+
+            items.Sort((left, right) => left.SlotPosition.CompareTo(right.SlotPosition));
+            return items;
         }
 
         public static bool IsEligibleItem(DbInventoryItem item, out string error)
@@ -665,8 +744,7 @@ namespace DOL.GS
 
             if (!(GlobalConstants.IsWeapon(item.Object_Type)
                 || GlobalConstants.IsArmor(item.Object_Type)
-                || GlobalConstants.IsInstrument(item.Object_Type)
-                || IsJewelry(item)))
+                || GlobalConstants.IsInstrument(item.Object_Type)))
             {
                 error = "That item type cannot be reforged";
                 return false;
@@ -686,26 +764,45 @@ namespace DOL.GS
             if (!IsEligibleItem(item, out string itemError))
                 return Error(itemError);
 
-            Dictionary<int, int> currentStatsByProperty = GetCurrentStatLines(item)
-                .GroupBy(line => line.property)
-                .ToDictionary(group => group.Key, group => group.Sum(line => Math.Max(0, line.value)));
-
-            List<KeepReforgeStatLine> stats = (requestedStats ?? Enumerable.Empty<KeepReforgeStatLine>())
-                .Where(line => line != null && line.property > 0 && line.value > 0)
-                .GroupBy(line => line.property)
-                .Select(group =>
+            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item);
+            Dictionary<int, int> currentStatsByProperty = new();
+            foreach (KeepReforgeStatLine line in currentStats)
+            {
+                if (line == null)
                 {
-                    int value = group.Sum(line => Math.Max(0, line.value));
-                    bool locked = group.Any(line => line.locked);
-                    return new KeepReforgeStatLine
+                    continue;
+                }
+
+                currentStatsByProperty.TryGetValue(line.property, out int currentValue);
+                currentStatsByProperty[line.property] = currentValue + Math.Max(0, line.value);
+            }
+
+            Dictionary<int, KeepReforgeStatLine> statsByProperty = new();
+            if (requestedStats != null)
+            {
+                foreach (KeepReforgeStatLine line in requestedStats)
+                {
+                    if (line == null || line.property <= 0 || line.value <= 0)
                     {
-                        property = group.Key,
-                        value = value,
-                        locked = locked,
-                    };
-                })
-                .OrderBy(line => line.property)
-                .ToList();
+                        continue;
+                    }
+
+                    if (!statsByProperty.TryGetValue(line.property, out KeepReforgeStatLine statLine))
+                    {
+                        statLine = new KeepReforgeStatLine
+                        {
+                            property = line.property,
+                        };
+                        statsByProperty[line.property] = statLine;
+                    }
+
+                    statLine.value += Math.Max(0, line.value);
+                    statLine.locked |= line.locked;
+                }
+            }
+
+            List<KeepReforgeStatLine> stats = new(statsByProperty.Values);
+            stats.Sort((left, right) => left.property.CompareTo(right.property));
 
             if (stats.Count == 0)
                 return Error("Choose at least one stat line");
@@ -741,8 +838,17 @@ namespace DOL.GS
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} is capped at {cap} on this item");
             }
 
+            int originalSlotCount = currentStats.Count;
+            if (stats.Count > originalSlotCount)
+                return Error($"This item can only be reforged with {originalSlotCount} stat line{(originalSlotCount == 1 ? string.Empty : "s")}, matching its original slots");
+
             double originalUtility = GetReforgeUtilityBudget(item);
-            double finalUtility = stats.Sum(line => GetUtility((eProperty)line.property, line.value));
+            double finalUtility = 0;
+            foreach (KeepReforgeStatLine line in stats)
+            {
+                finalUtility += GetUtility(line.property, line.value);
+            }
+
             if (finalUtility > originalUtility + 0.01)
                 return Error($"The requested stats use {finalUtility:0.00} utility, but the item only has {originalUtility:0.00}");
 
@@ -771,17 +877,14 @@ namespace DOL.GS
                 return null;
             }
 
-            DbInventoryItem item = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .FirstOrDefault(inventoryItem => inventoryItem?.ObjectId == itemObjectId);
+            DbInventoryItem item = FindBackpackItem(player, itemObjectId);
             if (item == null)
             {
                 error = "The selected item must be in your backpack";
                 return null;
             }
 
-            List<KeepReforgeStatLine> requestedStats = (stats ?? Enumerable.Empty<KeepReforgeStatLine>()).Any()
-                ? stats.ToList()
-                : GetCurrentStatLines(item).Take(MaxLines).ToList();
+            List<KeepReforgeStatLine> requestedStats = CopyStatsOrCurrent(stats, item);
             KeepReforgeValidationResult statValidation = ValidateStats(item, requestedStats);
             if (!statValidation.success)
             {
@@ -790,16 +893,10 @@ namespace DOL.GS
             }
 
             eCraftingSkill craftSkill = GetRequiredCraftSkill(item);
-            SalvageReturn salvage = new SalvageCalculator().GetSalvage(player, item, true);
-            DbItemTemplate material = string.IsNullOrWhiteSpace(salvage?.ID) ? null : StartDbCache.GetItemTemplate(salvage.ID);
-            if (material == null)
-            {
-                error = "This item does not produce a valid salvage material for reforge initiation";
-                return null;
-            }
 
             string orderId = Guid.NewGuid().ToString("N");
             int originalSlot = item.SlotPosition;
+            object placedItemSnapshot = AuditLogService.SnapshotItem(item);
 
             if (!player.Inventory.RemoveItemWithoutDbDeletion(item))
             {
@@ -831,10 +928,10 @@ namespace DOL.GS
                 OriginalUtility = Math.Round(GetReforgeUtilityBudget(item), 2),
                 FinalUtility = statValidation.finalUtility,
                 RequiredCraftSkill = (int)craftSkill,
-                RequiredMaterialId = material.Id_nb,
-                RequiredMaterialName = material.Name,
-                MaterialsRequired = Math.Max(1, salvage.Count),
-                MaterialsDeposited = 0,
+                RequiredMaterialId = string.Empty,
+                RequiredMaterialName = string.Empty,
+                MaterialsRequired = CrafterMaterialCost,
+                MaterialsDeposited = CrafterMaterialCost,
                 AlbionResourcesRequired = RealmResourcesPerSet,
                 MidgardResourcesRequired = RealmResourcesPerSet,
                 HiberniaResourcesRequired = RealmResourcesPerSet,
@@ -851,8 +948,23 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(order);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeItemPlaced, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                item = placedItemSnapshot,
+                originalSlot,
+                requestedStats = SnapshotStats(statValidation.stats),
+                requiredMaterial = new
+                {
+                    id = order.RequiredMaterialId,
+                    name = order.RequiredMaterialName,
+                    count = CrafterMaterialCost,
+                },
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+            });
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -877,9 +989,7 @@ namespace DOL.GS
                 return null;
             }
 
-            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item)
-                .Take(MaxLines)
-                .ToList();
+            List<KeepReforgeStatLine> currentStats = CopyFirstStats(GetCurrentStatLines(item), MaxLines);
 
             return CreateOrder(player, item.ObjectId, currentStats, out error);
         }
@@ -917,6 +1027,18 @@ namespace DOL.GS
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeKeep, order.KeepId);
                 int reduced = ApplyInProgressResourceReduction(order, turnedIn);
+                AbstractGameKeep keep = GetNearbyFriendlyKeep(player);
+                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    order = SnapshotOrder(order),
+                    deliveryTarget = "keepLord",
+                    keep = SnapshotKeep(keep),
+                    phase = "timer",
+                    resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                    totalDeposited = turnedIn,
+                    timerReductionMinutes = reduced * 15,
+                });
                 player.Out.SendMessage($"You deposit {turnedIn} frontier resources into {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"{order.ItemName} timer reduced by {reduced * 15} minutes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return true;
@@ -932,16 +1054,27 @@ namespace DOL.GS
                 return false;
             }
 
-            AwardResourceContribution(player, deposited);
-            AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
+            AbstractGameKeep currentKeep = GetNearbyFriendlyKeep(player);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                deliveryTarget = "keepLord",
+                keep = SnapshotKeep(currentKeep),
+                phase = "initial",
+                resources = SnapshotResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited),
+                totalDeposited = deposited,
+                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+            });
             player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (OrderHasInitialResources(order))
             {
                 order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it with {order.MaterialsRequired} {order.RequiredMaterialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}. Required material: {order.MaterialsRequired} {order.RequiredMaterialName}.", player.ObjectId);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}.", player.ObjectId);
                 return true;
             }
 
@@ -1044,18 +1177,6 @@ namespace DOL.GS
             if (!EnsureCapacityForStart(player, keep, order, out error))
                 return false;
 
-            if (!HasCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
-            if (!ConsumeCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
             if (pveDrop != null)
             {
                 order.PveDropItemId = pveDrop.Id_nb;
@@ -1068,7 +1189,10 @@ namespace DOL.GS
             order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
-            order.MaterialsDeposited = order.MaterialsRequired;
+            order.RequiredMaterialId = string.Empty;
+            order.RequiredMaterialName = string.Empty;
+            order.MaterialsRequired = CrafterMaterialCost;
+            order.MaterialsDeposited = CrafterMaterialCost;
             GameServer.Database.SaveObject(order);
 
             player.Out.SendMessage($"You begin the 10 second initiation craft for {order.ItemName}. Stand still and keep the forge work steady.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1081,12 +1205,6 @@ namespace DOL.GS
             timer.Properties.SetProperty("startY", player.Y);
             timer.Properties.SetProperty("startZ", player.Z);
             player.TempProperties.SetProperty(InitiationTimerProperty, timer);
-
-            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
-            {
-                player.GainBountyPoints(CrafterBountyReward, false, false, true);
-                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
 
             return true;
         }
@@ -1125,11 +1243,14 @@ namespace DOL.GS
                 return false;
             }
 
-            List<KeepReforgeStatLine> requestedStats = (stats ?? Enumerable.Empty<KeepReforgeStatLine>()).Any()
-                ? stats.ToList()
-                : string.IsNullOrWhiteSpace(order.RequestedStatsJson)
-                    ? GetCurrentStatLines(item).Take(MaxLines).ToList()
+            List<KeepReforgeStatLine> requestedStats = CopyStats(stats);
+            if (requestedStats.Count == 0)
+            {
+                requestedStats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
+                    ? CopyFirstStats(GetCurrentStatLines(item), MaxLines)
                     : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
+            }
+
             KeepReforgeValidationResult validation = ValidateStats(item, requestedStats);
             if (!validation.success)
             {
@@ -1137,6 +1258,7 @@ namespace DOL.GS
                 return false;
             }
 
+            object originalItemSnapshot = AuditLogService.SnapshotItem(item);
             GameInventoryItem reforgedItem = CreateUniqueReforgeItem(item, order, validation.stats);
 
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, reforgedItem))
@@ -1153,6 +1275,18 @@ namespace DOL.GS
             order.FinalUtility = validation.finalUtility;
             order.Status = (int)KeepReforgeOrderStatus.Claimed;
             GameServer.Database.SaveObject(order);
+            AuditLogService.Record(player, AuditLogService.KeepReforgeItemClaimed, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                originalItem = originalItemSnapshot,
+                reforgedItem = AuditLogService.SnapshotItem(reforgedItem),
+                stats = SnapshotStats(validation.stats),
+                originalUtility = order.OriginalUtility,
+                finalUtility = order.FinalUtility,
+                crafterSignature = reforgedItem.Creator,
+                pveTargetKey = order.PveTargetKey,
+            });
             player.Out.SendMessage($"{reforgedItem.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
                 player.Out.SendMessage($"{reforgedItem.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -1174,39 +1308,68 @@ namespace DOL.GS
                 (int)KeepReforgeOrderStatus.Captured,
             ];
 
-            List<DbKeepReforgeOrder> orders = GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
-                .Where(order => order.Realm == (int)keep.Realm && intelStatuses.Contains(order.Status))
-                .ToList();
+            List<DbKeepReforgeOrder> orders = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID)))
+            {
+                if (order != null && order.Realm == (int)keep.Realm && intelStatuses.Contains(order.Status))
+                {
+                    orders.Add(order);
+                }
+            }
 
             foreach (DbKeepReforgeOrder order in orders)
                 RefreshOrderStatus(order);
 
             DateTime now = DateTime.UtcNow;
             DateTime soonCutoff = now.AddMinutes(30);
-            List<DbKeepReforgeOrder> inProgress = orders
-                .Where(order => order.Status == (int)KeepReforgeOrderStatus.InProgress)
-                .ToList();
-
-            DateTime nextCompletion = inProgress
-                .Where(order => order.CompletesAt > now)
-                .Select(order => order.CompletesAt)
-                .DefaultIfEmpty(DateTime.MinValue)
-                .Min();
-
-            return new KeepReforgeIntel
+            KeepReforgeIntel intel = new()
             {
                 activeOrderCount = orders.Count,
-                awaitingMaterialCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.AwaitingMaterials),
-                awaitingCrafterCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter),
-                inProgressCount = inProgress.Count + orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Initiating),
-                completeCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Complete),
-                capturedCount = orders.Count(order => order.Status == (int)KeepReforgeOrderStatus.Captured),
-                completionSoonCount = inProgress.Count(order => order.CompletesAt > now && order.CompletesAt <= soonCutoff),
-                nextCompletionSeconds = nextCompletion == DateTime.MinValue ? 0 : Math.Max(0, (int)(nextCompletion - now).TotalSeconds),
                 enemyRelicEmpowered = RelicMgr.KeepHoldsEnemyRelic(keep),
                 speedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep),
             };
+
+            DateTime nextCompletion = DateTime.MinValue;
+            foreach (DbKeepReforgeOrder order in orders)
+            {
+                switch (order.Status)
+                {
+                    case (int)KeepReforgeOrderStatus.AwaitingMaterials:
+                        intel.awaitingMaterialCount++;
+                        break;
+                    case (int)KeepReforgeOrderStatus.ReadyForCrafter:
+                        intel.awaitingCrafterCount++;
+                        break;
+                    case (int)KeepReforgeOrderStatus.Initiating:
+                        intel.inProgressCount++;
+                        break;
+                    case (int)KeepReforgeOrderStatus.InProgress:
+                        intel.inProgressCount++;
+                        if (order.CompletesAt > now)
+                        {
+                            if (nextCompletion == DateTime.MinValue || order.CompletesAt < nextCompletion)
+                            {
+                                nextCompletion = order.CompletesAt;
+                            }
+
+                            if (order.CompletesAt <= soonCutoff)
+                            {
+                                intel.completionSoonCount++;
+                            }
+                        }
+
+                        break;
+                    case (int)KeepReforgeOrderStatus.Complete:
+                        intel.completeCount++;
+                        break;
+                    case (int)KeepReforgeOrderStatus.Captured:
+                        intel.capturedCount++;
+                        break;
+                }
+            }
+
+            intel.nextCompletionSeconds = nextCompletion == DateTime.MinValue ? 0 : Math.Max(0, (int)(nextCompletion - now).TotalSeconds);
+            return intel;
         }
 
         public static bool Cancel(BTPlayer player, string orderId, out string error)
@@ -1267,13 +1430,17 @@ namespace DOL.GS
             if (!IsEnabled || keep == null)
                 return;
 
-            List<DbKeepReforgeOrder> orders = GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
-                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating
+            List<DbKeepReforgeOrder> orders = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID)))
+            {
+                if (order?.Status is (int)KeepReforgeOrderStatus.Initiating
                     or (int)KeepReforgeOrderStatus.InProgress
                     or (int)KeepReforgeOrderStatus.Captured
                     or (int)KeepReforgeOrderStatus.Complete)
-                .ToList();
+                {
+                    orders.Add(order);
+                }
+            }
 
             SpawnCaptureSpoilsChest(keep, capturedByRealm, orders);
 
@@ -1331,12 +1498,21 @@ namespace DOL.GS
                 (int)KeepReforgeOrderStatus.Captured,
             ];
 
-            List<DbKeepReforgeOrder> orders = GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.Status)).IsIn(activeStatuses))
-                .Where(order => order.OwnerPlayerId == player.ObjectId || (keepId > 0 && order.KeepId == keepId && order.Realm == (int)player.Realm))
-                .OrderByDescending(order => order.CreatedAt)
-                .Take(40)
-                .ToList();
+            List<DbKeepReforgeOrder> orders = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.Status)).IsIn(activeStatuses)))
+            {
+                if (order != null &&
+                    (order.OwnerPlayerId == player.ObjectId || (keepId > 0 && order.KeepId == keepId && order.Realm == (int)player.Realm)))
+                {
+                    orders.Add(order);
+                }
+            }
+
+            orders.Sort((left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
+            if (orders.Count > 40)
+            {
+                orders.RemoveRange(40, orders.Count - 40);
+            }
 
             foreach (DbKeepReforgeOrder order in orders)
                 RefreshOrderStatus(order);
@@ -1360,11 +1536,17 @@ namespace DOL.GS
                 (int)KeepReforgeOrderStatus.Spoiled,
             ];
 
-            return GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.OwnerPlayerId)).IsEqualTo(player.ObjectId))
-                .Where(order => statuses.Contains(order.Status))
-                .OrderByDescending(order => order.CreatedAt)
-                .ToList();
+            List<DbKeepReforgeOrder> orders = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.OwnerPlayerId)).IsEqualTo(player.ObjectId)))
+            {
+                if (order != null && statuses.Contains(order.Status))
+                {
+                    orders.Add(order);
+                }
+            }
+
+            orders.Sort((left, right) => right.CreatedAt.CompareTo(left.CreatedAt));
+            return orders;
         }
 
         public static bool DebugGiveFrontierResources(BTPlayer player, eRealm resourceRealm, int count, out string error)
@@ -1512,17 +1694,26 @@ namespace DOL.GS
                 (int)KeepReforgeOrderStatus.InProgress,
             ];
 
-            IEnumerable<DbKeepReforgeOrder> query = GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.Status)).IsIn(cookingStatuses));
+            List<DbKeepReforgeOrder> orders = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.Status)).IsIn(cookingStatuses)))
+            {
+                if (order != null && (string.IsNullOrWhiteSpace(ownerPlayerId) || order.OwnerPlayerId == ownerPlayerId))
+                {
+                    orders.Add(order);
+                }
+            }
 
-            if (!string.IsNullOrWhiteSpace(ownerPlayerId))
-                query = query.Where(order => order.OwnerPlayerId == ownerPlayerId);
+            orders.Sort((left, right) =>
+            {
+                int keepComparison = string.Compare(left.KeepName, right.KeepName, StringComparison.OrdinalIgnoreCase);
+                if (keepComparison != 0)
+                {
+                    return keepComparison;
+                }
 
-            List<DbKeepReforgeOrder> orders = query
-                .OrderBy(order => order.KeepName)
-                .ThenBy(order => order.OwnerName)
-                .ThenBy(order => order.ItemName)
-                .ToList();
+                int ownerComparison = string.Compare(left.OwnerName, right.OwnerName, StringComparison.OrdinalIgnoreCase);
+                return ownerComparison != 0 ? ownerComparison : string.Compare(left.ItemName, right.ItemName, StringComparison.OrdinalIgnoreCase);
+            });
 
             DateTime now = DateTime.UtcNow;
             List<string> completed = new();
@@ -1571,32 +1762,15 @@ namespace DOL.GS
             }
         }
 
-        public static double GetUtility(eProperty property, int value)
+        public static double GetUtility(int property, int value)
         {
-            if (property is eProperty.Undefined || value <= 0)
-                return 0;
-
-            if (property is (>= eProperty.Stat_First and <= eProperty.Stat_Last) or eProperty.Acuity)
-                return value * 0.6667;
-
-            if (property is >= eProperty.Resist_First and <= eProperty.Resist_Last)
-                return value * 2.0;
-
-            if (property is >= eProperty.Skill_First and <= eProperty.Skill_Last)
-                return value * 5.0;
-
-            return property switch
-            {
-                eProperty.MaxMana => value * 2.0,
-                eProperty.MaxHealth => value * 0.25,
-                _ when IsAllSkillsProperty(property) => value * 5.0,
-                _ => 0,
-            };
+            return GameInventoryItem.GetSingleUtility(property, value);
         }
 
         private static bool IsAllSkillsProperty(eProperty property)
         {
-            return property is eProperty.AllMagicSkills
+            return property is eProperty.AllSkills
+                or eProperty.AllMagicSkills
                 or eProperty.AllMeleeWeaponSkills
                 or eProperty.AllDualWieldingSkills
                 or eProperty.AllArcherySkills;
@@ -1604,7 +1778,8 @@ namespace DOL.GS
 
         private static bool IsCappedToOriginalAllSkillProperty(eProperty property)
         {
-            return property is eProperty.AllMagicSkills
+            return property is eProperty.AllSkills
+                or eProperty.AllMagicSkills
                 or eProperty.AllMeleeWeaponSkills
                 or eProperty.AllArcherySkills;
         }
@@ -1612,6 +1787,52 @@ namespace DOL.GS
         private static KeepReforgeValidationResult Error(string error)
         {
             return new KeepReforgeValidationResult { success = false, error = error };
+        }
+
+        private static List<KeepReforgeStatLine> CopyStatsOrCurrent(IEnumerable<KeepReforgeStatLine> stats, DbInventoryItem item)
+        {
+            List<KeepReforgeStatLine> copiedStats = CopyStats(stats);
+            return copiedStats.Count > 0 ? copiedStats : CopyFirstStats(GetCurrentStatLines(item), MaxLines);
+        }
+
+        private static List<KeepReforgeStatLine> CopyStats(IEnumerable<KeepReforgeStatLine> stats)
+        {
+            List<KeepReforgeStatLine> copiedStats = new();
+            if (stats == null)
+            {
+                return copiedStats;
+            }
+
+            foreach (KeepReforgeStatLine stat in stats)
+            {
+                if (stat != null)
+                {
+                    copiedStats.Add(stat);
+                }
+            }
+
+            return copiedStats;
+        }
+
+        private static List<KeepReforgeStatLine> CopyFirstStats(List<KeepReforgeStatLine> stats, int count)
+        {
+            List<KeepReforgeStatLine> copiedStats = new();
+            if (stats == null || count <= 0)
+            {
+                return copiedStats;
+            }
+
+            int statCount = Math.Min(count, stats.Count);
+            for (int i = 0; i < statCount; i++)
+            {
+                KeepReforgeStatLine stat = stats[i];
+                if (stat != null)
+                {
+                    copiedStats.Add(stat);
+                }
+            }
+
+            return copiedStats;
         }
 
         private static bool CanDebugUseOwnerOrder(BTPlayer player, DbKeepReforgeOrder order, out string error)
@@ -1649,11 +1870,17 @@ namespace DOL.GS
                 return null;
 
             eRealm realm = (eRealm)order.Realm;
-            return ClientService.Instance.GetPlayersOfRealm(realm)
-                .OfType<BTPlayer>()
-                .FirstOrDefault(player =>
-                    string.Equals(player.ObjectId, order.OwnerPlayerId, StringComparison.Ordinal)
-                    || string.Equals(player.Name, order.OwnerName, StringComparison.OrdinalIgnoreCase));
+            foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
+            {
+                if (player is BTPlayer btPlayer &&
+                    (string.Equals(btPlayer.ObjectId, order.OwnerPlayerId, StringComparison.Ordinal)
+                        || string.Equals(btPlayer.Name, order.OwnerName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return btPlayer;
+                }
+            }
+
+            return null;
         }
 
         private static void NotifyOwner(DbKeepReforgeOrder order, string message, eChatType chatType = eChatType.CT_Important)
@@ -1696,16 +1923,13 @@ namespace DOL.GS
                 return 0;
 
             double storedUtility = GetItemUtility(item);
-            double currentStatUtility = GetCurrentStatLines(item)
-                .Sum(line => GetUtility((eProperty)line.property, line.value));
+            double currentStatUtility = 0;
+            foreach (KeepReforgeStatLine line in GetCurrentStatLines(item))
+            {
+                currentStatUtility += GetUtility(line.property, line.value);
+            }
 
             return Math.Max(storedUtility, currentStatUtility);
-        }
-
-        private static bool IsJewelry(DbInventoryItem item)
-        {
-            return item.Object_Type == (int)eObjectType.Magical
-                || item.Item_Type is >= 23 and <= 26;
         }
 
         private static bool IsAllowedProperty(eProperty property)
@@ -1719,7 +1943,8 @@ namespace DOL.GS
                 or eProperty.MaxHealth
                 || property is >= eProperty.Resist_First and <= eProperty.Resist_Last
                 || property is >= eProperty.Skill_First and <= eProperty.Skill_Last
-                || property is eProperty.AllMagicSkills
+                || property is eProperty.AllSkills
+                    or eProperty.AllMagicSkills
                     or eProperty.AllMeleeWeaponSkills
                     or eProperty.AllDualWieldingSkills
                     or eProperty.AllArcherySkills;
@@ -1780,10 +2005,15 @@ namespace DOL.GS
             };
 
             int tier = Math.Clamp((itemLevel - 1) / 5, 0, 9);
-            string id = EnhancementManager.SALVAGE_MATERIALS
-                .Where(material => material.Realm == realm && material.Type == materialType && material.Tier == tier)
-                .Select(material => material.Id_nb)
-                .FirstOrDefault();
+            string id = null;
+            foreach (var material in EnhancementManager.SALVAGE_MATERIALS)
+            {
+                if (material.Realm == realm && material.Type == materialType && material.Tier == tier)
+                {
+                    id = material.Id_nb;
+                    break;
+                }
+            }
 
             return string.IsNullOrEmpty(id) ? null : StartDbCache.GetItemTemplate(id);
         }
@@ -1819,10 +2049,14 @@ namespace DOL.GS
             if (player?.Inventory == null || storage == null)
                 return 0;
 
-            List<DbInventoryItem> resources = player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(IsFrontierResource)
-                .ToList();
+            List<DbInventoryItem> resources = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item))
+                {
+                    resources.Add(item);
+                }
+            }
 
             foreach (DbInventoryItem item in resources)
             {
@@ -1864,10 +2098,16 @@ namespace DOL.GS
             if (player?.Inventory == null || order == null)
                 return 0;
 
-            foreach (DbInventoryItem item in player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(IsFrontierResource)
-                .ToList())
+            List<DbInventoryItem> resources = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item))
+                {
+                    resources.Add(item);
+                }
+            }
+
+            foreach (DbInventoryItem item in resources)
             {
                 int count = Math.Max(1, item.Count);
                 int take = 0;
@@ -1946,10 +2186,13 @@ namespace DOL.GS
                 }
 
                 int remaining = count;
-                foreach (DbInventoryItem item in player.Inventory
-                    .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .Where(item => item != null && string.Equals(item.Id_nb, info.templateId, StringComparison.Ordinal)))
+                foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
+                    if (item == null || !string.Equals(item.Id_nb, info.templateId, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
                     remaining -= Math.Max(0, Math.Max(1, item.MaxCount) - Math.Max(1, item.Count));
                     if (remaining <= 0)
                         break;
@@ -2010,10 +2253,16 @@ namespace DOL.GS
             if (player?.Inventory == null)
                 return 0;
 
-            foreach (DbInventoryItem item in player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(IsFrontierResource)
-                .ToList())
+            List<DbInventoryItem> resources = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item))
+                {
+                    resources.Add(item);
+                }
+            }
+
+            foreach (DbInventoryItem item in resources)
             {
                 int count = Math.Max(1, item.Count);
                 switch (GetFrontierResourceRealm(item))
@@ -2048,11 +2297,9 @@ namespace DOL.GS
             if (player?.FrontierParticipant == null || resourceCount <= 0)
                 return;
 
-            int before = player.FrontierParticipant.TotalEffort;
-            player.FrontierParticipant.AddEffort(resourceCount * ResourceContributionPoints);
-            int gained = player.FrontierParticipant.TotalEffort - before;
-            if (gained > 0)
-                player.Out.SendMessage($"You gain {gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            var effortResult = player.FrontierParticipant.AddEffortAndGetTotal(resourceCount * ResourceContributionPoints);
+            if (effortResult.gained > 0)
+                player.Out.SendMessage($"You gain {effortResult.gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
@@ -2092,9 +2339,15 @@ namespace DOL.GS
             if (player == null)
                 return null;
 
-            DbCharacterXTaskProgress progress = GameServer.Database
-                .SelectObjects<DbCharacterXTaskProgress>(DB.Column(nameof(DbCharacterXTaskProgress.Character_ID)).IsEqualTo(player.InternalID))
-                .FirstOrDefault(item => string.Equals(item.Task, ResourceTaskProgressKey, StringComparison.Ordinal));
+            DbCharacterXTaskProgress progress = null;
+            foreach (DbCharacterXTaskProgress item in GameServer.Database.SelectObjects<DbCharacterXTaskProgress>(DB.Column(nameof(DbCharacterXTaskProgress.Character_ID)).IsEqualTo(player.InternalID)))
+            {
+                if (string.Equals(item.Task, ResourceTaskProgressKey, StringComparison.Ordinal))
+                {
+                    progress = item;
+                    break;
+                }
+            }
 
             if (progress != null || !create)
                 return progress;
@@ -2145,57 +2398,6 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
-        private static bool HasCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(materialId) || count <= 0)
-                return false;
-
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => item != null && string.Equals(item.Id_nb, materialId, StringComparison.Ordinal))
-                .Sum(item => Math.Max(1, item.Count)) >= count;
-        }
-
-        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            return ConsumeItems(player, materialId, count);
-        }
-
-        private static bool ConsumeItems(GamePlayer player, string itemId, int count)
-        {
-            if (count <= 0)
-                return true;
-
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemId))
-                return false;
-
-            List<DbInventoryItem> matching = player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(item => item != null && string.Equals(item.Id_nb, itemId, StringComparison.Ordinal))
-                .ToList();
-
-            if (matching.Sum(item => Math.Max(1, item.Count)) < count)
-                return false;
-
-            int remaining = count;
-            foreach (DbInventoryItem item in matching)
-            {
-                if (remaining <= 0)
-                    break;
-
-                int itemCount = Math.Max(1, item.Count);
-                int take = Math.Min(itemCount, remaining);
-                if (take >= itemCount)
-                    player.Inventory.RemoveItem(item);
-                else
-                    player.Inventory.RemoveCountFromStack(item, take);
-
-                remaining -= take;
-            }
-
-            return true;
-        }
-
         public static bool BuyPriorityContract(BTPlayer player, string orderId, out string error)
         {
             error = null;
@@ -2239,14 +2441,21 @@ namespace DOL.GS
             if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemObjectId))
                 return null;
 
-            return player.Inventory
-                .GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .FirstOrDefault(item => item?.ObjectId == itemObjectId);
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item?.ObjectId == itemObjectId)
+                {
+                    return item;
+                }
+            }
+
+            return null;
         }
 
         private static string BuildPveTargetKey(DbInventoryItem pveDrop)
         {
-            return BuildPveTargetTokens(pveDrop).FirstOrDefault() ?? pveDrop?.Name?.Trim() ?? string.Empty;
+            List<string> tokens = BuildPveTargetTokens(pveDrop);
+            return tokens.Count > 0 ? tokens[0] : pveDrop?.Name?.Trim() ?? string.Empty;
         }
 
         private static List<string> BuildPveTargetTokens(DbInventoryItem pveDrop)
@@ -2258,14 +2467,7 @@ namespace DOL.GS
                 pveDrop?.Name,
             ];
 
-            return rawValues
-                .Where(value => !string.IsNullOrWhiteSpace(value) && !string.Equals(value, "Items", StringComparison.OrdinalIgnoreCase))
-                .SelectMany(value => value.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries))
-                .Select(value => value.Trim())
-                .Where(value => value.Length >= 4 && !int.TryParse(value, out _))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(8)
-                .ToList();
+            return BuildPveTargetTokens(rawValues, skipItemsToken: true);
         }
 
         private static void ApplyPveReforgeBonus(DbKeepReforgeOrder order, DbInventoryItem item)
@@ -2273,9 +2475,15 @@ namespace DOL.GS
             if (order == null || item == null || string.IsNullOrWhiteSpace(order.PveTargetKey))
                 return;
 
-            DbKeepReforgePveBonus existing = GameServer.Database
-                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(item.ObjectId))
-                .FirstOrDefault(bonus => string.Equals(bonus.TargetKey, order.PveTargetKey, StringComparison.OrdinalIgnoreCase));
+            DbKeepReforgePveBonus existing = null;
+            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(item.ObjectId)))
+            {
+                if (bonus != null && string.Equals(bonus.TargetKey, order.PveTargetKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = bonus;
+                    break;
+                }
+            }
 
             if (existing == null)
             {
@@ -2304,9 +2512,14 @@ namespace DOL.GS
             if (ad?.Attacker is not GamePlayer || ad.Target is not GameNPC npc || ad.Weapon == null || ad.Damage <= 0)
                 return;
 
-            List<DbKeepReforgePveBonus> bonuses = GameServer.Database
-                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(ad.Weapon.ObjectId))
-                .ToList();
+            List<DbKeepReforgePveBonus> bonuses = new();
+            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(ad.Weapon.ObjectId)))
+            {
+                if (bonus != null)
+                {
+                    bonuses.Add(bonus);
+                }
+            }
 
             if (bonuses.Count == 0)
                 return;
@@ -2342,14 +2555,44 @@ namespace DOL.GS
                 order?.PveDropItemName,
             ];
 
-            return rawValues
-                .Where(value => !string.IsNullOrWhiteSpace(value))
-                .SelectMany(value => value.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries))
-                .Select(value => value.Trim())
-                .Where(value => value.Length >= 4 && !int.TryParse(value, out _))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(8)
-                .ToList();
+            return BuildPveTargetTokens(rawValues, skipItemsToken: false);
+        }
+
+        private static List<string> BuildPveTargetTokens(List<string> rawValues, bool skipItemsToken)
+        {
+            List<string> tokens = new();
+            HashSet<string> seenTokens = new(StringComparer.OrdinalIgnoreCase);
+            if (rawValues == null)
+            {
+                return tokens;
+            }
+
+            foreach (string rawValue in rawValues)
+            {
+                if (string.IsNullOrWhiteSpace(rawValue) ||
+                    (skipItemsToken && string.Equals(rawValue, "Items", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                string[] parts = rawValue.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+                foreach (string part in parts)
+                {
+                    string token = part.Trim();
+                    if (token.Length < 4 || int.TryParse(token, out _) || !seenTokens.Add(token))
+                    {
+                        continue;
+                    }
+
+                    tokens.Add(token);
+                    if (tokens.Count == 8)
+                    {
+                        return tokens;
+                    }
+                }
+            }
+
+            return tokens;
         }
 
         private static bool PveBonusMatchesTarget(DbKeepReforgePveBonus bonus, GameNPC npc)
@@ -2371,10 +2614,18 @@ namespace DOL.GS
             }
 
             tokens ??= [bonus.TargetKey];
-            return tokens.Any(token => !string.IsNullOrWhiteSpace(token)
-                && (npc.Name?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                    || npc.GuildName?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                    || npc.PackageID?.Contains(token, StringComparison.OrdinalIgnoreCase) == true));
+            foreach (string token in tokens)
+            {
+                if (!string.IsNullOrWhiteSpace(token) &&
+                    (npc.Name?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
+                        || npc.GuildName?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
+                        || npc.PackageID?.Contains(token, StringComparison.OrdinalIgnoreCase) == true))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static List<DbKeepReforgePveBonus> GetPveBonuses(string itemObjectId)
@@ -2382,10 +2633,17 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(itemObjectId))
                 return new List<DbKeepReforgePveBonus>();
 
-            return GameServer.Database
-                .SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(itemObjectId))
-                .OrderByDescending(bonus => bonus.Power)
-                .ToList();
+            List<DbKeepReforgePveBonus> bonuses = new();
+            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(itemObjectId)))
+            {
+                if (bonus != null)
+                {
+                    bonuses.Add(bonus);
+                }
+            }
+
+            bonuses.Sort((left, right) => right.Power.CompareTo(left.Power));
+            return bonuses;
         }
 
         public static int GetPveBonusDamagePercent(int power)
@@ -2400,10 +2658,14 @@ namespace DOL.GS
                 return true;
 
             int capacity = Math.Clamp((int)keep.Level, 1, 10);
-            List<DbKeepReforgeOrder> running = GameServer.Database
-                .SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID))
-                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating or (int)KeepReforgeOrderStatus.InProgress)
-                .ToList();
+            List<DbKeepReforgeOrder> running = new();
+            foreach (DbKeepReforgeOrder order in GameServer.Database.SelectObjects<DbKeepReforgeOrder>(DB.Column(nameof(DbKeepReforgeOrder.KeepId)).IsEqualTo((int)keep.KeepID)))
+            {
+                if (order?.Status is (int)KeepReforgeOrderStatus.Initiating or (int)KeepReforgeOrderStatus.InProgress)
+                {
+                    running.Add(order);
+                }
+            }
 
             if (running.Count < capacity)
                 return true;
@@ -2417,10 +2679,19 @@ namespace DOL.GS
                 return false;
             }
 
-            DbKeepReforgeOrder displaced = running
-                .OrderBy(order => GetPriorityScore(order, keep))
-                .ThenBy(order => order.CreatedAt)
-                .FirstOrDefault();
+            DbKeepReforgeOrder displaced = null;
+            int displacedScore = int.MaxValue;
+            DateTime displacedCreatedAt = DateTime.MaxValue;
+            foreach (DbKeepReforgeOrder order in running)
+            {
+                int score = GetPriorityScore(order, keep);
+                if (displaced == null || score < displacedScore || (score == displacedScore && order.CreatedAt < displacedCreatedAt))
+                {
+                    displaced = order;
+                    displacedScore = score;
+                    displacedCreatedAt = order.CreatedAt;
+                }
+            }
 
             if (displaced == null)
                 return true;
@@ -2464,8 +2735,13 @@ namespace DOL.GS
                 return;
 
             DbFrontierResourceStorage keepStorage = GetKeepResourceStorage(keep);
-            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(keep.CurrentRegion.ID).Where(camp => camp.Realm == keep.Realm))
+            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(keep.CurrentRegion.ID))
             {
+                if (camp.Realm != keep.Realm)
+                {
+                    continue;
+                }
+
                 DbFrontierResourceStorage campStorage = GetCampResourceStorage(camp);
                 if (campStorage == null)
                     continue;
@@ -2584,13 +2860,25 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(storage);
             }
 
-            DbKeepReforgeOrder sourceOrder = orders?
-                .Where(order => order.Status is (int)KeepReforgeOrderStatus.Initiating
-                    or (int)KeepReforgeOrderStatus.InProgress
-                    or (int)KeepReforgeOrderStatus.Captured
-                    or (int)KeepReforgeOrderStatus.Complete)
-                .OrderByDescending(order => order.OriginalUtility)
-                .FirstOrDefault();
+            DbKeepReforgeOrder sourceOrder = null;
+            if (orders != null)
+            {
+                foreach (DbKeepReforgeOrder order in orders)
+                {
+                    if (order?.Status is not ((int)KeepReforgeOrderStatus.Initiating
+                        or (int)KeepReforgeOrderStatus.InProgress
+                        or (int)KeepReforgeOrderStatus.Captured
+                        or (int)KeepReforgeOrderStatus.Complete))
+                    {
+                        continue;
+                    }
+
+                    if (sourceOrder == null || order.OriginalUtility > sourceOrder.OriginalUtility)
+                    {
+                        sourceOrder = order;
+                    }
+                }
+            }
 
             string rewardTemplateId = sourceOrder == null ? null : FindMatchingRewardTemplate(sourceOrder);
             if (string.IsNullOrWhiteSpace(rewardTemplateId))
@@ -2624,22 +2912,43 @@ namespace DOL.GS
 
             DbInventoryItem original = GetStoredItem(order);
             HashSet<int> originalSkillProps = GetSkillProperties(original);
-            List<DbItemTemplate> candidates = GameServer.Database
-                .SelectAllObjects<DbItemTemplate>()
-                .Where(item => item != null
-                    && !string.IsNullOrWhiteSpace(item.Id_nb)
-                    && item.Object_Type == order.ItemObjectType
-                    && item.Item_Type == order.ItemType
-                    && !GameMoney.IsItemMoney(item.Name)
-                    && HasAllowedClassOverlap(original?.AllowedClasses, item.AllowedClasses)
-                    && Math.Abs(GetTemplateUtility(item) - order.OriginalUtility) <= 5.0)
-                .OrderByDescending(item => GetSkillPropertyOverlap(originalSkillProps, GetSkillProperties(item)))
-                .ThenBy(item => Math.Abs(GetTemplateUtility(item) - order.OriginalUtility))
-                .ThenBy(_ => Util.Random(100000))
-                .Take(25)
-                .ToList();
+            DbItemTemplate bestCandidate = null;
+            int bestOverlap = int.MinValue;
+            double bestUtilityDelta = double.MaxValue;
+            int bestRandom = int.MaxValue;
+            foreach (DbItemTemplate item in GameServer.Database.SelectAllObjects<DbItemTemplate>())
+            {
+                if (item == null ||
+                    string.IsNullOrWhiteSpace(item.Id_nb) ||
+                    item.Object_Type != order.ItemObjectType ||
+                    item.Item_Type != order.ItemType ||
+                    GameMoney.IsItemMoney(item.Name) ||
+                    !HasAllowedClassOverlap(original?.AllowedClasses, item.AllowedClasses))
+                {
+                    continue;
+                }
 
-            return candidates.FirstOrDefault()?.Id_nb;
+                double utilityDelta = Math.Abs(GetTemplateUtility(item) - order.OriginalUtility);
+                if (utilityDelta > 5.0)
+                {
+                    continue;
+                }
+
+                int overlap = GetSkillPropertyOverlap(originalSkillProps, GetSkillProperties(item));
+                int randomTieBreaker = Util.Random(100000);
+                if (bestCandidate == null ||
+                    overlap > bestOverlap ||
+                    (overlap == bestOverlap && utilityDelta < bestUtilityDelta) ||
+                    (overlap == bestOverlap && Math.Abs(utilityDelta - bestUtilityDelta) < 0.001 && randomTieBreaker < bestRandom))
+                {
+                    bestCandidate = item;
+                    bestOverlap = overlap;
+                    bestUtilityDelta = utilityDelta;
+                    bestRandom = randomTieBreaker;
+                }
+            }
+
+            return bestCandidate?.Id_nb;
         }
 
         private static bool HasAllowedClassOverlap(string originalAllowedClasses, string candidateAllowedClasses)
@@ -2658,9 +2967,16 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(allowedClasses))
                 return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            return Util.SplitCSV(allowedClasses, true)
-                .Where(value => !string.IsNullOrWhiteSpace(value))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> classes = new(StringComparer.OrdinalIgnoreCase);
+            foreach (string value in Util.SplitCSV(allowedClasses, true))
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    classes.Add(value);
+                }
+            }
+
+            return classes;
         }
 
         private static int GetSkillPropertyOverlap(HashSet<int> original, HashSet<int> candidate)
@@ -2668,7 +2984,16 @@ namespace DOL.GS
             if (original == null || candidate == null || original.Count == 0 || candidate.Count == 0)
                 return 0;
 
-            return original.Count(candidate.Contains);
+            int overlap = 0;
+            foreach (int property in original)
+            {
+                if (candidate.Contains(property))
+                {
+                    overlap++;
+                }
+            }
+
+            return overlap;
         }
 
         private static HashSet<int> GetSkillProperties(DbInventoryItem item)
@@ -2741,7 +3066,7 @@ namespace DOL.GS
 
             try
             {
-                return item.GetTotalUtility();
+                return ItemUtilityCalculator.GetTotalUtility(item);
             }
             catch
             {
@@ -2770,7 +3095,7 @@ namespace DOL.GS
                 order.CrafterPlayerId = null;
                 order.CrafterName = null;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage("The initiation craft was interrupted. The consumed crafting materials are lost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("The initiation craft was interrupted. The reforge is ready for another attempt.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 NotifyOwnerExcept(order, $"{player.Name}'s initiation craft for your {order.ItemName} was interrupted. The reforge is ready for another attempt at {order.KeepName}.", player.ObjectId);
                 return 0;
             }
@@ -2785,6 +3110,14 @@ namespace DOL.GS
             int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
+
+            eCraftingSkill requiredSkill = (eCraftingSkill)order.RequiredCraftSkill;
+            player.GainCraftingSkill(requiredSkill, CrafterSkillReward);
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                player.GainBountyPoints(CrafterBountyReward, false, false, true);
+                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for successfully starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
@@ -2831,9 +3164,88 @@ namespace DOL.GS
             return item;
         }
 
+        private static object SnapshotOrder(DbKeepReforgeOrder order)
+        {
+            if (order == null)
+                return null;
+
+            return new
+            {
+                id = order.OrderId,
+                keepId = order.KeepId,
+                keepName = order.KeepName,
+                realm = ((eRealm)order.Realm).ToString(),
+                ownerPlayerId = order.OwnerPlayerId,
+                ownerName = order.OwnerName,
+                itemObjectId = order.ItemObjectId,
+                itemName = order.ItemName,
+                status = order.Status,
+                statusName = Enum.IsDefined(typeof(KeepReforgeOrderStatus), order.Status)
+                    ? GetOrderStatusDisplayName((KeepReforgeOrderStatus)order.Status)
+                    : order.Status.ToString(),
+            };
+        }
+
+        private static object SnapshotKeep(AbstractGameKeep keep)
+        {
+            if (keep == null)
+                return null;
+
+            return new
+            {
+                id = keep.KeepID,
+                name = keep.Name,
+                realm = keep.Realm.ToString(),
+                regionId = keep.CurrentRegion?.ID ?? 0,
+                x = keep.X,
+                y = keep.Y,
+                z = keep.Z,
+            };
+        }
+
+        private static object SnapshotResourceCounts(int albion, int midgard, int hibernia)
+        {
+            return new
+            {
+                albion,
+                midgard,
+                hibernia,
+                total = albion + midgard + hibernia,
+            };
+        }
+
+        private static List<object> SnapshotStats(IEnumerable<KeepReforgeStatLine> stats)
+        {
+            List<object> snapshots = new();
+            if (stats == null)
+            {
+                return snapshots;
+            }
+
+            foreach (KeepReforgeStatLine line in stats)
+            {
+                if (line == null)
+                {
+                    continue;
+                }
+
+                snapshots.Add(new
+                {
+                    property = line.property,
+                    propertyName = SkillBase.GetPropertyName((eProperty)line.property),
+                    value = line.value,
+                    locked = line.locked,
+                });
+            }
+
+            return snapshots;
+        }
+
         private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
         {
+            bool reforgeProcUpgradeAlreadyApplied = HasReforgeProcUpgradeApplied(sourceItem);
             DbItemUnique unique = new(sourceItem.Template);
+            unique.Name = GetReforgedItemName(sourceItem.Name);
             GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
             reforgedItem.Count = Math.Max(1, sourceItem.Count);
             reforgedItem.Color = sourceItem.Color;
@@ -2842,21 +3254,28 @@ namespace DOL.GS
             reforgedItem.SalvageExtension = sourceItem.SalvageExtension;
             reforgedItem.Condition = sourceItem.Condition;
             reforgedItem.Durability = sourceItem.Durability;
-            reforgedItem.Charges = sourceItem.Charges;
-            reforgedItem.Charges1 = sourceItem.Charges1;
-            reforgedItem.PoisonCharges = sourceItem.PoisonCharges;
-            reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
-            reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
+            CopyReforgeEffectState(sourceItem, reforgedItem);
             reforgedItem.Experience = sourceItem.Experience;
             reforgedItem.IsTradable = false;
             PrependReforgeDescription(reforgedItem, order);
             reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
-            reforgedItem.AddBreadcrumb("Keep Reforged");
+            reforgedItem.AddBreadcrumb(KeepReforgeBreadcrumb);
 
             ApplyStats(reforgedItem, stats);
-            ApplyReforgeProcUpgrade(reforgedItem);
+            ApplyReforgeProcUpgrade(reforgedItem, reforgeProcUpgradeAlreadyApplied);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
+        }
+
+        private static string GetReforgedItemName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return "Reforged Item";
+
+            string trimmedName = name.Trim();
+            return trimmedName.StartsWith("Reforged ", StringComparison.OrdinalIgnoreCase)
+                ? trimmedName
+                : $"Reforged {trimmedName}";
         }
 
         private static void PrependReforgeDescription(DbInventoryItem item, DbKeepReforgeOrder order)
@@ -2864,7 +3283,7 @@ namespace DOL.GS
             if (item == null || order == null || string.IsNullOrWhiteSpace(order.KeepName))
                 return;
 
-            string line = $"Reforged in {order.KeepName}.";
+            string line = $"{KeepReforgeDescriptionPrefix}{order.KeepName}.";
             if (string.IsNullOrWhiteSpace(item.Description))
             {
                 item.Description = line;
@@ -2877,7 +3296,30 @@ namespace DOL.GS
             item.Description = $"{line}\n{item.Description}";
         }
 
+        private static void CopyReforgeEffectState(DbInventoryItem sourceItem, DbInventoryItem reforgedItem)
+        {
+            reforgedItem.Charges = sourceItem.Charges;
+            reforgedItem.MaxCharges = sourceItem.MaxCharges;
+            reforgedItem.SpellID = sourceItem.SpellID;
+            reforgedItem.Charges1 = sourceItem.Charges1;
+            reforgedItem.MaxCharges1 = sourceItem.MaxCharges1;
+            reforgedItem.SpellID1 = sourceItem.SpellID1;
+            reforgedItem.ProcSpellID = sourceItem.ProcSpellID;
+            reforgedItem.ProcSpellID1 = sourceItem.ProcSpellID1;
+            reforgedItem.ProcChance = sourceItem.ProcChance;
+            reforgedItem.PoisonCharges = sourceItem.PoisonCharges;
+            reforgedItem.PoisonMaxCharges = sourceItem.PoisonMaxCharges;
+            reforgedItem.PoisonSpellID = sourceItem.PoisonSpellID;
+        }
+
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
+        {
+            AssignStats(item, stats);
+            item.Dirty = true;
+            GameServer.Database.SaveObject(item);
+        }
+
+        private static void AssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
         {
             int[] properties = new int[10];
             int[] values = new int[10];
@@ -2897,9 +3339,14 @@ namespace DOL.GS
             item.Bonus8Type = properties[7]; item.Bonus8 = values[7];
             item.Bonus9Type = properties[8]; item.Bonus9 = values[8];
             item.Bonus10Type = properties[9]; item.Bonus10 = values[9];
-            item.Utility = Math.Round(stats.Sum(line => GetUtility((eProperty)line.property, line.value)), 2);
-            item.Dirty = true;
-            GameServer.Database.SaveObject(item);
+            item.ExtraBonusType = 0; item.ExtraBonus = 0;
+            double utility = 0;
+            foreach (KeepReforgeStatLine line in stats)
+            {
+                utility += GetUtility(line.property, line.value);
+            }
+
+            item.Utility = Math.Round(utility, 2);
         }
 
         private static void RefreshOrderStatus(DbKeepReforgeOrder order)
@@ -2920,23 +3367,76 @@ namespace DOL.GS
             }
         }
 
-        private static void ApplyReforgeProcUpgrade(DbInventoryItem item)
+        private static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
             if (item == null)
+                return false;
+
+            foreach (ItemBreadcrumb breadcrumb in item.GetBreadcrumbs())
+            {
+                if (string.Equals(breadcrumb?.message, KeepReforgeBreadcrumb, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.Creator)
+                && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return !string.IsNullOrWhiteSpace(item.Description)
+                && item.Description.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)
+        {
+            if (item == null || alreadyApplied)
                 return;
 
-            if (item.MaxCharges > 0 || item.Charges > 0)
+            ApplyReforgeAmplificationValue(item);
+
+            if (item.MaxCharges > 0 || item.Charges > 0 || item.MaxCharges1 > 0 || item.Charges1 > 0)
             {
-                item.MaxCharges += 5;
-                item.Charges += 5;
+                item.MaxCharges = GetUpgradedReforgeMaxCharges(item.MaxCharges);
+                item.MaxCharges1 = GetUpgradedReforgeMaxCharges(item.MaxCharges1);
             }
-            else if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
+
+            if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
             {
-                item.ProcChance = (byte)Math.Min(byte.MaxValue, item.ProcChance + 1);
+                item.ProcChance = GetUpgradedReforgeProcChance(item.ProcChance);
             }
 
             item.Dirty = true;
             GameServer.Database.SaveObject(item);
+        }
+
+        private static void ApplyReforgeAmplificationValue(DbInventoryItem item)
+        {
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, item.ProcSpellID, out int procSpellId))
+                item.ProcSpellID = procSpellId;
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc1, item.ProcSpellID1, out int procSpellId1))
+                item.ProcSpellID1 = procSpellId1;
+            if ((item.MaxCharges > 0 || item.Charges > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge, item.SpellID, out int spellId))
+                item.SpellID = spellId;
+            if ((item.MaxCharges1 > 0 || item.Charges1 > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge1, item.SpellID1, out int spellId1))
+                item.SpellID1 = spellId1;
+        }
+
+        private static bool TryGetCookedSpellId(DbInventoryItem item, BlackthornPatternHelper.AmplificationEffectSlot slot, int spellId, out int cookedSpellId)
+        {
+            cookedSpellId = 0;
+            if (spellId <= 0)
+                return false;
+
+            Spell spell = SkillBase.GetSpellByID(spellId);
+            if (!BlackthornPatternHelper.TryGetCookingAmplificationValue(item, slot, spell, out double cookedValue, out double addedValue))
+                return false;
+
+            Spell cookedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cookedValue);
+            if (cookedSpell == null)
+                return false;
+
+            cookedSpellId = cookedSpell.ID;
+            BlackthornPatternHelper.MarkAmplificationContribution(item, slot, spell, BlackthornPatternHelper.AmplificationMechanic.KeepReforge, addedValue);
+            return true;
         }
     }
 }

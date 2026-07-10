@@ -9,7 +9,6 @@ namespace DOL.GS
     public static class DarknessFallsSealEnhancementService
     {
         public const int DarknessFallsRegionId = 249;
-        public const int BasicWeaponGlowEffect = 184;
         public const string RewardMultiplierMetadataKey = "darknessFallsSealRewardMultiplier";
         public const string BonusRewardsClaimedMetadataKey = "darknessFallsSealBonusRewardsClaimed";
 
@@ -122,23 +121,6 @@ namespace DOL.GS
         {
             ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
             return Math.Max(1, metadata?.AdditionalData?.DarknessFallsSealRewardMultiplier ?? 1);
-        }
-
-        public static void ApplyVisuals(GamePlayer player, DbInventoryItem item)
-        {
-            if (item == null)
-                return;
-
-            if (CanApplyVisualGlow(item))
-            {
-                item.Effect = BasicWeaponGlowEffect;
-                player?.Out.SendInventoryItemsUpdate(new[] { item });
-            }
-        }
-
-        public static bool CanApplyVisualGlow(DbInventoryItem item)
-        {
-            return item != null && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type));
         }
 
         public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)

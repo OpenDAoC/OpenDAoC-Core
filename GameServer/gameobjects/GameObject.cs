@@ -802,7 +802,6 @@ namespace DOL.GS
 				}
 
                 List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => IsStepForQuest(step, quest)).ToList();
-				//Console.WriteLine($"FillDataQuestCache 1");
 
 				if (string.IsNullOrEmpty(quest.ClassType))
 				{
@@ -844,7 +843,6 @@ namespace DOL.GS
 
 			log.Info($"Loading static Blackthorn Quests");
             TaskmasterQuest.InitializeTaskmasterQuest();
-            GroupTaskQuest.InitializeGroupTaskQuest();
 			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
 			log.Info($"Loading crafting quests	");
             EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
@@ -1101,7 +1099,6 @@ namespace DOL.GS
 				else
                 {
 
-                    //  Console.WriteLine($"Loading quest nahh");
 
                 }
 			}
@@ -1591,34 +1588,17 @@ namespace DOL.GS
 		}
 
 		public virtual void OnUpdateOrCreateForPlayer() { }
-        
+
 		public virtual void OnZoneChanged(Zone oldZone, Zone newZone) { }
 
-		public virtual bool Chance(RandomDeckEvent deckEvent, int chancePercent)
-		{
-			return Util.Chance(chancePercent);
-		}
+		public virtual IRandomProvider RandomProvider => RandomProviderFactory.GetDefaultRandomProvider();
 
-		public virtual bool Chance(RandomDeckEvent deckEvent, double chancePercent)
+		public void ClearChat(GamePlayer player)
 		{
-			return Util.Chance(chancePercent);
+			GameObject obj = player.TargetObject;
+			player.Out.SendChangeTarget(player);
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+			player.Out.SendChangeTarget(obj);
 		}
-
-		public virtual double GetPseudoDouble(RandomDeckEvent deckEvent)
-		{
-			return Util.RandomDouble();
-		}
-
-		public virtual double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
-		{
-			return Util.RandomDoubleIncl();
-        }
-        public void ClearChat(GamePlayer player)
-        {
-            GameObject obj = player.TargetObject;
-            player.Out.SendChangeTarget(player);
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-            player.Out.SendChangeTarget(obj);
-        }
-    }
+	}
 }

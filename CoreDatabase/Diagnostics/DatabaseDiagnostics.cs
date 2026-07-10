@@ -51,15 +51,10 @@ namespace DOL.Database.Diagnostics
             rows = Math.Max(0, rows);
 
             var key = new DiagnosticKey(tableName, operation);
-            DiagnosticStats stats = Stats.GetOrAdd(key, _ => new DiagnosticStats());
+            DiagnosticStats stats = Stats.GetOrAdd(key, static key => new DiagnosticStats(key.TableName, key.Operation));
             stats.Record(elapsedMs, rows);
 
-            KeyValuePair<string, object>[] tags =
-            [
-                new("table", tableName),
-                new("operation", operation)
-            ];
-
+            KeyValuePair<string, object>[] tags = stats.Tags;
             OperationCounter.Add(1, tags);
             OperationDuration.Record(elapsedMs, tags);
             OperationRows.Record(rows, tags);
@@ -83,6 +78,17 @@ namespace DOL.Database.Diagnostics
 
         private sealed class DiagnosticStats
         {
+            public DiagnosticStats(string tableName, string operation)
+            {
+                Tags =
+                [
+                    new("table", tableName),
+                    new("operation", operation)
+                ];
+            }
+
+            public KeyValuePair<string, object>[] Tags { get; }
+
             private long _count;
             private long _rows;
             private long _totalElapsedMs;

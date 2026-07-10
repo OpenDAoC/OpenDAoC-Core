@@ -71,6 +71,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, playerWithItemBeingEnhanced, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
             bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
@@ -173,139 +183,184 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<BulkEnhancePreparationResult> preparationCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, completionSource, enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals) = state;
+                var (enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals, preparationCompletion) = state;
 
-                if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
+                try
                 {
-                    await context.Response.WriteAsJsonAsync(new
+                    if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
                     {
-                        success = false,
-                        error = "You are already busy with another timed action"
+                        preparationCompletion.SetResult(new BulkEnhancePreparationResult
+                        {
+                            ImmediateResponse = new
+                            {
+                                success = false,
+                                error = "You are already busy with another timed action"
+                            }
+                        });
+                        return;
+                    }
+
+                    List<BulkEnhanceItemResult> results = new();
+                    List<QueuedBulkEnhancement> queuedEnhancements = new();
+
+                    foreach (string itemId in equippedItemIds)
+                    {
+                        DbInventoryItem dbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == itemId);
+                        if (dbItem == null)
+                        {
+                            results.Add(new BulkEnhanceItemResult
+                            {
+                                itemId = itemId,
+                                success = false,
+                                error = "Item no longer found"
+                            });
+                            continue;
+                        }
+
+                        EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, useDarknessFallsSeals);
+                        if (choice == null)
+                        {
+                            results.Add(new BulkEnhanceItemResult
+                            {
+                                itemId = dbItem.ObjectId,
+                                itemName = dbItem.Name,
+                                slot = dbItem.SlotPosition,
+                                success = false,
+                                error = "No eligible enhancement available"
+                            });
+                            continue;
+                        }
+
+                        if (!string.IsNullOrEmpty(choice.Preview?.Error))
+                        {
+                            results.Add(new BulkEnhanceItemResult
+                            {
+                                itemId = dbItem.ObjectId,
+                                itemName = dbItem.Name,
+                                slot = dbItem.SlotPosition,
+                                skill = choice.CraftSkill.eSkill,
+                                success = false,
+                                error = choice.Preview.Error
+                            });
+                            continue;
+                        }
+
+                        bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
+                        if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
+                        {
+                            results.Add(new BulkEnhanceItemResult
+                            {
+                                itemId = dbItem.ObjectId,
+                                itemName = dbItem.Name,
+                                slot = dbItem.SlotPosition,
+                                skill = choice.CraftSkill.eSkill,
+                                success = false,
+                                error = materialError
+                            });
+                            continue;
+                        }
+
+                        queuedEnhancements.Add(new QueuedBulkEnhancement(targetPlayer, new GameInventoryItem(dbItem), choice.CraftSkill));
+                    }
+
+                    preparationCompletion.SetResult(new BulkEnhancePreparationResult
+                    {
+                        Results = results,
+                        QueuedEnhancements = queuedEnhancements
                     });
-                    completionSource.SetResult();
-                    return;
                 }
-
-                List<BulkEnhanceItemResult> results = new();
-                int successCount = 0;
-                int queuedCount = 0;
-                bool interrupted = false;
-                List<(BTPlayer targetPlayer, GameInventoryItem item, AbstractCraftingSkill craftSkill)> queuedEnhancements = new();
-
-                foreach (string itemId in equippedItemIds)
+                catch (Exception e)
                 {
-                    DbInventoryItem dbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == itemId);
-                    if (dbItem == null)
-                    {
-                        results.Add(new BulkEnhanceItemResult
-                        {
-                            itemId = itemId,
-                            success = false,
-                            error = "Item no longer found"
-                        });
-                        continue;
-                    }
-
-                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, useDarknessFallsSeals);
-                    if (choice == null)
-                    {
-                        results.Add(new BulkEnhanceItemResult
-                        {
-                            itemId = dbItem.ObjectId,
-                            itemName = dbItem.Name,
-                            slot = dbItem.SlotPosition,
-                            success = false,
-                            error = "No eligible enhancement available"
-                        });
-                        continue;
-                    }
-
-                    if (!string.IsNullOrEmpty(choice.Preview?.Error))
-                    {
-                        results.Add(new BulkEnhanceItemResult
-                        {
-                            itemId = dbItem.ObjectId,
-                            itemName = dbItem.Name,
-                            slot = dbItem.SlotPosition,
-                            skill = choice.CraftSkill.eSkill,
-                            success = false,
-                            error = choice.Preview.Error
-                        });
-                        continue;
-                    }
-
-                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
-                    if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
-                    {
-                        results.Add(new BulkEnhanceItemResult
-                        {
-                            itemId = dbItem.ObjectId,
-                            itemName = dbItem.Name,
-                            slot = dbItem.SlotPosition,
-                            skill = choice.CraftSkill.eSkill,
-                            success = false,
-                            error = materialError
-                        });
-                        continue;
-                    }
-
-                    queuedEnhancements.Add((targetPlayer, new GameInventoryItem(dbItem), choice.CraftSkill));
-                    queuedCount++;
+                    preparationCompletion.SetException(e);
                 }
+            }, (enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals, preparationCompletion));
 
-                foreach (var queuedEnhancement in queuedEnhancements)
+            BulkEnhancePreparationResult preparation = await preparationCompletion.Task;
+            if (preparation.ImmediateResponse != null)
+            {
+                await c.Response.WriteAsJsonAsync(preparation.ImmediateResponse);
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            List<BulkEnhanceItemResult> results = preparation.Results;
+            int successCount = 0;
+            bool interrupted = false;
+
+            foreach (QueuedBulkEnhancement queuedEnhancement in preparation.QueuedEnhancements)
+            {
+                EnhancementResult result = await StartQueuedEnhancement(enhancerPlayer, queuedEnhancement, useDarknessFallsSeals);
+
+                if (result?.Success == true)
+                    successCount++;
+
+                results.Add(new BulkEnhanceItemResult
                 {
-                    enhancerPlayer.Out.SendTimerWindow($"Enhancing {queuedEnhancement.item.Name}", EnhancementDurationSeconds);
-                    EnhancementResult result = await EnhanceComplete.ScheduleEnhancement(
-                        enhancerPlayer,
-                        queuedEnhancement.targetPlayer,
-                        queuedEnhancement.item,
-                        queuedEnhancement.craftSkill,
-                        useDarknessFallsSeals);
-
-                    if (result?.Success == true)
-                        successCount++;
-
-                    results.Add(new BulkEnhanceItemResult
-                    {
-                        itemId = queuedEnhancement.item.ObjectId,
-                        itemName = queuedEnhancement.item.Name,
-                        slot = queuedEnhancement.item.SlotPosition,
-                        skill = queuedEnhancement.craftSkill.eSkill,
-                        success = result?.Success == true,
-                        error = result?.Error
-                    });
-
-                    if (EnhanceComplete.IsInterruptedResult(result))
-                    {
-                        interrupted = true;
-                        break;
-                    }
-                }
-
-                int failureCount = results.Count(result => !result.success);
-                string message = interrupted
-                    ? EnhanceComplete.EnhancementInterruptedError
-                    : successCount > 0
-                    ? $"Enhanced {successCount} item{(successCount == 1 ? string.Empty : "s")} for {targetPlayer.Name}."
-                    : $"No items were enhanced for {targetPlayer.Name}.";
-
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    success = successCount > 0,
-                    successCount,
-                    failureCount,
-                    totalCount = queuedCount,
-                    message,
-                    results
+                    itemId = queuedEnhancement.Item.ObjectId,
+                    itemName = queuedEnhancement.Item.Name,
+                    slot = queuedEnhancement.Item.SlotPosition,
+                    skill = queuedEnhancement.CraftSkill.eSkill,
+                    success = result?.Success == true,
+                    error = result?.Error
                 });
 
-                completionSource.SetResult();
-            }, (c, taskCompletionSource, enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals));
+                if (EnhanceComplete.IsInterruptedResult(result))
+                {
+                    interrupted = true;
+                    break;
+                }
+            }
 
-            await taskCompletionSource.Task;
+            int queuedCount = preparation.QueuedEnhancements.Count;
+            int failureCount = results.Count(result => !result.success);
+            string message = interrupted
+                ? EnhanceComplete.EnhancementInterruptedError
+                : successCount > 0
+                ? $"Enhanced {successCount} item{(successCount == 1 ? string.Empty : "s")} for {playerWithItemBeingEnhanced.Name}."
+                : $"No items were enhanced for {playerWithItemBeingEnhanced.Name}.";
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = successCount > 0,
+                successCount,
+                failureCount,
+                totalCount = queuedCount,
+                message,
+                results
+            });
+
+            taskCompletionSource.SetResult();
+        }
+
+        private static async Task<EnhancementResult> StartQueuedEnhancement(BTPlayer enhancerPlayer, QueuedBulkEnhancement queuedEnhancement, bool useDarknessFallsSeals)
+        {
+            TaskCompletionSource<Task<EnhancementResult>> startCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (enhancerPlayer, queuedEnhancement, useDarknessFallsSeals, startCompletion) = state;
+
+                try
+                {
+                    enhancerPlayer.Out.SendTimerWindow($"Enhancing {queuedEnhancement.Item.Name}", EnhancementDurationSeconds);
+                    startCompletion.SetResult(EnhanceComplete.ScheduleEnhancement(
+                        enhancerPlayer,
+                        queuedEnhancement.TargetPlayer,
+                        queuedEnhancement.Item,
+                        queuedEnhancement.CraftSkill,
+                        useDarknessFallsSeals));
+                }
+                catch (Exception e)
+                {
+                    startCompletion.SetException(e);
+                }
+            }, (enhancerPlayer, queuedEnhancement, useDarknessFallsSeals, startCompletion));
+
+            return await await startCompletion.Task;
         }
 
         private static EnhancementChoice ResolvePreferredEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, AbstractCraftingSkill selectedCraftSkill, bool useDarknessFallsSeals)
@@ -343,6 +398,27 @@ namespace DOL.GS
 
             public AbstractCraftingSkill CraftSkill { get; }
             public EnhancementPreviewResponse Preview { get; }
+        }
+
+        private sealed class QueuedBulkEnhancement
+        {
+            public QueuedBulkEnhancement(BTPlayer targetPlayer, GameInventoryItem item, AbstractCraftingSkill craftSkill)
+            {
+                TargetPlayer = targetPlayer;
+                Item = item;
+                CraftSkill = craftSkill;
+            }
+
+            public BTPlayer TargetPlayer { get; }
+            public GameInventoryItem Item { get; }
+            public AbstractCraftingSkill CraftSkill { get; }
+        }
+
+        private sealed class BulkEnhancePreparationResult
+        {
+            public object ImmediateResponse { get; set; }
+            public List<BulkEnhanceItemResult> Results { get; set; } = new();
+            public List<QueuedBulkEnhancement> QueuedEnhancements { get; set; } = new();
         }
     }
 

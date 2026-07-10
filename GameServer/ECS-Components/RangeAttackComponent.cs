@@ -7,7 +7,6 @@ namespace DOL.GS
 {
     public class RangeAttackComponent
     {
-        private const string CRITICAL_SHOT_RESERVATION_PROPERTY = "CRITICAL_SHOT_RESERVATION";
         private GameLiving _owner;
 
         public RangeAttackComponent(GameLiving owner)
@@ -35,31 +34,8 @@ namespace DOL.GS
             if (target == null)
                 return false;
 
-            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+            if (EffectListService.GetEffectOnTarget(target, eEffect.ArcheryReduction) is ArcheryReductionECSGameEffect)
                 return false;
-
-            if (Math.Abs(target.CurrentSpeed) > 180)
-                return false;
-
-            if (target.InCombat && !target.IsStunned)
-                return false;
-
-            return true;
-        }
-
-        internal static bool TryReserveCriticalShotTarget(GameLiving target, int durationMs)
-        {
-            if (!CanCriticalShotTarget(target))
-                return false;
-
-            if (!target.TempProperties.TrySetProperty(CRITICAL_SHOT_RESERVATION_PROPERTY, true))
-                return false;
-
-            _ = new ECSGameTimer(target, timer =>
-            {
-                target.TempProperties.RemoveProperty(CRITICAL_SHOT_RESERVATION_PROPERTY);
-                return 0;
-            }, Math.Max(1, durationMs));
 
             return true;
         }
@@ -177,7 +153,7 @@ namespace DOL.GS
                              * less effective against large weapon wielders (who have longer weapon
                              * delays) than against fast piercing/thrusting weapon wielders.
                              */
-                            if (!TryReserveCriticalShotTarget(living, _owner.GetDistanceTo(living) * 1000 / PROJECTILE_FLIGHT_SPEED))
+                            if (!CanCriticalShotTarget(living))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;

@@ -43,7 +43,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBEntityInfluence));
 
-            Console.WriteLine("DBEntityInfluence DB registered!");
         }
     }
 }

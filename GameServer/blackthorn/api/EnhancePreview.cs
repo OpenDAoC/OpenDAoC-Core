@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -73,17 +74,38 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (!CharacterModeRules.CanInteract(player, playerToEnhance, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             GameInventoryItem item = new GameInventoryItem(dbItem);
 
-            GameLoopService.Instance.Post(static async state =>
-            {
-                var (context, taskCompletionSource, item, craftSkill, enhancerPlayer, playerToEnhance) = state;
+            TaskCompletionSource<EnhancementPreviewResponse> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-                EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerToEnhance);
-                await context.Response.WriteAsJsonAsync(response);
-                taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, item, craftSkill, player, playerToEnhance));
-            await taskCompletionSource.Task;
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (item, craftSkill, enhancerPlayer, playerToEnhance, completionSource) = state;
+
+                try
+                {
+                    EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerToEnhance);
+                    completionSource.SetResult(response);
+                }
+                catch (Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+            }, (item, craftSkill, player, playerToEnhance, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
     public class EnhancePreviewDto

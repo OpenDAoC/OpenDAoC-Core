@@ -75,9 +75,6 @@ namespace DOL.GS
                     npc.LootListID = npc.Name.ToLower();
                 }
             }
-            Console.WriteLine($"{allNpcs.Count} npcs");
-            Console.WriteLine($"{allItems.Count} allItems");
-            Console.WriteLine($"{allLootTemplates.Count} allLootTemplates");
 
             List<Initial> allInitials = new List<Initial>();
             /*
@@ -95,7 +92,6 @@ namespace DOL.GS
                     ObjectType = a.Object_Type,
                     ItemType = a.Item_Type
                 }).ToList();
-                //Console.WriteLine($"Got {items.Count} items, {initials.Count} initials");
 
                 allInitials.AddRange(initials);
                 foreach (var template in templates)
@@ -137,7 +133,6 @@ namespace DOL.GS
 
 
                 /*
-                Console.WriteLine($"{item.Level} - {item.Name}");
 
                 foreach (GameNPC npc in npcs)
                 {
@@ -155,11 +150,9 @@ namespace DOL.GS
                 allInitials.Add(initial);
                 if (allInitials.Count % 2000 == 0)
                 {
-                    Console.WriteLine($"Now got {allInitials.Count} allInitials");
                 }
 
             }
-            Console.WriteLine($"Got {allInitials.Count} initials");
 
 
             object cacheit = allInitials.GroupBy(a => new { a.ObjectType, a.ZoneId, a.ItemType }).Select(a =>

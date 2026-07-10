@@ -50,6 +50,26 @@ namespace DOL.GS.Keeps
 
         public bool IsRelic => Component.Keep.IsRelic;
 
+        public bool IsGatehouseDoor => Position?.IsGatehouseDoor == true;
+
+        public override bool IsPostern
+        {
+            get
+            {
+                if (Position != null)
+                    return Position.IsPosternDoor;
+
+                return base.IsPostern;
+            }
+            set
+            {
+                if (Position != null)
+                    Position.IsPostern = value ? 1 : 0;
+                else
+                    base.IsPostern = value;
+            }
+        }
+
         public void UpdateLevel()
         {
             if (MaxHealth != _oldMaxHealth)
@@ -104,7 +124,9 @@ namespace DOL.GS.Keeps
             {
                 string name;
 
-                if (IsAttackableDoor)
+                if (IsGatehouseDoor)
+                    name = "Gatehouse Door";
+                else if (IsAttackableDoor)
                     name = IsRelic ? "Relic Gate" : "Keep Door";
                 else
                     name = "Postern Door";

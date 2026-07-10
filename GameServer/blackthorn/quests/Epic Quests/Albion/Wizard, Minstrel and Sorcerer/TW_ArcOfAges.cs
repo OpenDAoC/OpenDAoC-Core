@@ -629,7 +629,6 @@ namespace Blackthorn.GS
             }
             catch (System.Exception ex)
             {
-                Console.WriteLine($"Error in KillCenturions: {ex.Message}");
             }
         }
 

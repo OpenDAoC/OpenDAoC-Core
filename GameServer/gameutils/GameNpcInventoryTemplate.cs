@@ -44,7 +44,6 @@ namespace DOL.GS
 			EmptyTemplate = temp;
 		}
 
-		public override ICollection<DbInventoryItem> AllItems => m_items.Values;
 		/// <summary>
 		/// Create the hash table
 		/// </summary>
@@ -95,10 +94,7 @@ namespace DOL.GS
 		/// <returns>the slot if it's valid or eInventorySlot.Invalid if not</returns>
 		protected override eInventorySlot GetValidInventorySlot(eInventorySlot slot)
 		{
-			foreach (eInventorySlot visibleSlot in VISIBLE_SLOTS)
-				if (visibleSlot == slot)
-					return slot;
-			return eInventorySlot.Invalid;
+			return VisibleSlots.Contains(slot) ? slot : eInventorySlot.Invalid;
 		}
 
 		#region AddNPCEquipment/RemoveNPCEquipment/CloseTemplate/CloneTemplate
@@ -349,7 +345,6 @@ namespace DOL.GS
 				
 				foreach (DbNpcEquipment npcItem in npcEquip)
 				{
-					//Console.WriteLine("Doood adding to " + npcItem.Slot)
 					if (!AddNPCEquipment((eInventorySlot)npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
 					{
 						//if (log.IsWarnEnabled)

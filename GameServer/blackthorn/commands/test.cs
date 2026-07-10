@@ -61,7 +61,7 @@ namespace DOL.GS.Commands
 
             if (args.Length < 2)
             {
-                player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Usage: /test namedport", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -571,6 +571,9 @@ namespace DOL.GS.Commands
                     string txt = args[2];
                     player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                     break;
+                case "namedport":
+                    TeleportToFirstUnkilledNamed(player);
+                    break;
                 case "named":
                     {
                         int count = 0;
@@ -688,6 +691,27 @@ namespace DOL.GS.Commands
                     player.Out.SendMessage($"You would gain +{result.value} to {result.propertyName} to your {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
             }
+        }
+
+        private static void TeleportToFirstUnkilledNamed(BTPlayer player)
+        {
+            if (player?.CurrentZone == null)
+            {
+                player?.Out.SendMessage("You are not currently in a zone.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            GameNPC named = ExplorationProgressService.GetFirstUnkilledNamed(player, player.CurrentZone.ID);
+            if (named == null)
+            {
+                var progress = ExplorationProgressService.GetNamedProgress(player, player.CurrentZone.ID);
+                player.Out.SendMessage($"No unkilled named monsters found in {player.CurrentZone.Description}. Named Tome progress: {progress.current}/{progress.max}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.MoveTo(named.CurrentRegionID, named.X, named.Y, named.Z, named.Heading);
+            var namedProgress = ExplorationProgressService.GetNamedProgress(player, player.CurrentZone.ID);
+            player.Out.SendMessage($"Teleported to unkilled named: {named.Name}. Named Tome progress in {player.CurrentZone.Description}: {namedProgress.current}/{namedProgress.max}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
     } 
 }

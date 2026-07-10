@@ -131,6 +131,14 @@ namespace DOL.Database
 			get { return m_salvageextension; }
 			set { Dirty = true; m_salvageextension = value; }
 		}
+
+		protected byte m_salvagewornpercent;
+		[DataElement(AllowDbNull = false)]
+		public virtual byte SalvageWornPercent
+		{
+			get { return m_salvagewornpercent; }
+			set { Dirty = true; m_salvagewornpercent = value; }
+		}
 		
 		protected byte m_extension;
 		[DataElement(AllowDbNull = false)]
@@ -337,9 +345,10 @@ namespace DOL.Database
 			m_item = template;
 			m_color = template.Color;
 			m_emblem = template.Emblem;
-			m_count = template.PackSize;
+			m_count = template.PackSize < 1 ? 1 : template.PackSize;
 			m_extension = template.Extension;
 			m_salvageextension = template.SalvageExtension;
+			m_salvagewornpercent = 0;
 			m_condition = template.MaxCondition;
 			m_durability = template.MaxDurability;
 			m_charges = template.Charges > 0 ? template.Charges : template.MaxCharges;
@@ -362,6 +371,7 @@ namespace DOL.Database
 			m_color = dbInventoryItem.Color;
 			m_extension = dbInventoryItem.Extension;
 			m_salvageextension = dbInventoryItem.SalvageExtension;
+			m_salvagewornpercent = dbInventoryItem.SalvageWornPercent;
 			m_slot_pos = dbInventoryItem.SlotPosition;
 			m_count = dbInventoryItem.Count;
 			m_creator = dbInventoryItem.Creator;

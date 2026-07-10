@@ -6,12 +6,14 @@ using System.Threading.Tasks;
 using System.Linq;
 using Blackthorn.GS;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.API.Realtime
 {
     public sealed class LauncherHub : Hub<ILauncherHubClient>
     {
+        private const string MiniMenuToggleHiddenMessage = "To re-open Blackthorn's Mini Menu at any time, use the /bto command";
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public override async Task OnConnectedAsync()
@@ -155,6 +157,21 @@ namespace DOL.GS.API.Realtime
 
             log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
             LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
+            return Task.CompletedTask;
+        }
+
+        public Task NotifyMiniMenuToggleHidden()
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null)
+            {
+                log.Warn($"SignalR mini menu hide reminder rejected because token/player resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            player.Out.SendMessage(MiniMenuToggleHiddenMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return Task.CompletedTask;
         }
 

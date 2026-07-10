@@ -165,7 +165,7 @@ namespace DOL.GS
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
-            item.Utility = Math.Round(item.GetTotalUtility(), 1);
+            item.Utility = Math.Round(ItemUtilityCalculator.GetTotalUtility(item), 1);
             ItemDatabaseItem dbItem = new ItemDatabaseItem(item);
              
 

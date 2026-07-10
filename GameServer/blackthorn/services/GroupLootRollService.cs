@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
@@ -35,12 +35,26 @@ namespace DOL.GS
             if (source == null || worldItem?.Item == null || worldItem.IsPlayerDiscarded || GetUtility(worldItem.Item) < MinimumUtility)
                 return false;
 
-            List<BTPlayer> players = eligiblePlayers?
-                .OfType<BTPlayer>()
-                .Where(player => player.ObjectState is eObjectState.Active && player.Client?.Account != null)
-                .GroupBy(player => player.DBCharacter?.ObjectId ?? player.Name)
-                .Select(group => group.First())
-                .ToList() ?? new List<BTPlayer>();
+            List<BTPlayer> players = new();
+            HashSet<string> seenCharacterIds = new(StringComparer.OrdinalIgnoreCase);
+            if (eligiblePlayers != null)
+            {
+                foreach (GamePlayer eligiblePlayer in eligiblePlayers)
+                {
+                    if (eligiblePlayer is not BTPlayer player ||
+                        player.ObjectState is not eObjectState.Active ||
+                        player.Client?.Account == null)
+                    {
+                        continue;
+                    }
+
+                    string characterId = GetCharacterId(player);
+                    if (seenCharacterIds.Add(characterId))
+                    {
+                        players.Add(player);
+                    }
+                }
+            }
 
             if (players.Count <= 1)
                 return false;
@@ -144,14 +158,21 @@ namespace DOL.GS
             string characterId = GetCharacterId(player);
             lock (Sync)
             {
-                return Sessions.Values
-                    .Where(session => !session.Resolved && session.Players.ContainsKey(characterId))
-                    .Select(session =>
+                List<LootRollPlayerState> activeRolls = new();
+                foreach (LootRollSession session in Sessions.Values)
+                {
+                    if (session.Resolved || !session.Players.ContainsKey(characterId))
                     {
-                        lock (session.Sync)
-                            return BuildPlayerState(session, session.Players[characterId]);
-                    })
-                    .ToList();
+                        continue;
+                    }
+
+                    lock (session.Sync)
+                    {
+                        activeRolls.Add(BuildPlayerState(session, session.Players[characterId]));
+                    }
+                }
+
+                return activeRolls;
             }
         }
 
@@ -204,14 +225,21 @@ namespace DOL.GS
                     return;
 
                 session.Resolved = true;
-                rollers = session.Players.Values.Where(player => player.Choice == LootRollChoice.Roll).ToList();
+                rollers = new();
+                foreach (LootRollParticipant participant in session.Players.Values)
+                {
+                    if (participant.Choice == LootRollChoice.Roll)
+                    {
+                        rollers.Add(participant);
+                    }
+                }
             }
 
             if (rollers.Count == 0)
             {
                 session.ResultText = $"No one rolled for {session.ItemName}.";
                 BroadcastUpdate(session);
-                SendGroupMessage(session.Players.Values.Select(p => p.Player), session.ResultText);
+                SendGroupMessageToParticipants(session.Players.Values, session.ResultText);
                 RecordLootRollOutcome(session, delivered: false);
                 Cleanup(session, removeWorldItem: false);
                 return;
@@ -242,10 +270,14 @@ namespace DOL.GS
                     best = Math.Max(best, total);
                 }
 
-                tied = round.Results
-                    .Where(result => result.Total == best)
-                    .Select(result => session.Players[result.CharacterId])
-                    .ToList();
+                tied = new List<LootRollParticipant>();
+                foreach (LootRollResult result in round.Results)
+                {
+                    if (result.Total == best && session.Players.TryGetValue(result.CharacterId, out LootRollParticipant participant))
+                    {
+                        tied.Add(participant);
+                    }
+                }
 
                 rounds.Add(round);
                 if (tied.Count == 1)
@@ -367,17 +399,58 @@ namespace DOL.GS
             foreach (LootRollRound round in session.Rounds)
             {
                 string prefix = round.Round == 1 ? "Rolls" : $"Tie reroll {round.Round - 1}";
-                lines.Add($"{prefix}: " + string.Join(", ", round.Results.Select(result => $"{result.Name} {result.Total} ({result.RawRoll}+{result.Bonus})")));
+                lines.Add($"{prefix}: {FormatRollResults(round.Results)}");
             }
 
             foreach (string line in lines)
-                SendGroupMessage(session.Players.Values.Select(p => p.Player), line);
+                SendGroupMessageToParticipants(session.Players.Values, line);
+        }
+
+        private static string FormatRollResults(List<LootRollResult> results)
+        {
+            if (results == null || results.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            StringBuilder builder = new();
+            for (int i = 0; i < results.Count; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                LootRollResult result = results[i];
+                builder.Append(result.Name);
+                builder.Append(' ');
+                builder.Append(result.Total);
+                builder.Append(" (");
+                builder.Append(result.RawRoll);
+                builder.Append('+');
+                builder.Append(result.Bonus);
+                builder.Append(')');
+            }
+
+            return builder.ToString();
         }
 
         private static void RecordLootRollOutcome(LootRollSession session, bool delivered)
         {
             if (session == null)
                 return;
+
+            List<object> participants = new();
+            foreach (LootRollParticipant participant in session.Players.Values)
+            {
+                participants.Add(new
+                {
+                    participant.CharacterId,
+                    participant.Name,
+                    choice = participant.Choice.ToString(),
+                    participant.PityBonus
+                });
+            }
 
             var details = new
             {
@@ -389,24 +462,44 @@ namespace DOL.GS
                 delivered,
                 winnerName = session.WinnerName,
                 resultText = session.ResultText,
-                participants = session.Players.Values.Select(participant => new
-                {
-                    participant.CharacterId,
-                    participant.Name,
-                    choice = participant.Choice.ToString(),
-                    participant.PityBonus
-                }).ToList(),
+                participants,
                 rounds = session.Rounds
             };
 
-            foreach (BTPlayer player in session.Players.Values.Select(participant => participant.Player).Where(player => player != null).Distinct())
-                AuditLogService.Record(player, AuditLogService.LootRollResolved, details);
+            HashSet<BTPlayer> seenPlayers = new();
+            foreach (LootRollParticipant participant in session.Players.Values)
+            {
+                BTPlayer player = participant.Player;
+                if (player != null && seenPlayers.Add(player))
+                {
+                    AuditLogService.Record(player, AuditLogService.LootRollResolved, details);
+                }
+            }
         }
 
         private static void SendGroupMessage(IEnumerable<BTPlayer> players, string message)
         {
-            foreach (BTPlayer player in players.Where(p => p?.Out != null).Distinct())
-                player.Out.SendMessage(message, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            HashSet<BTPlayer> seenPlayers = new();
+            foreach (BTPlayer player in players)
+            {
+                if (player?.Out != null && seenPlayers.Add(player))
+                {
+                    player.Out.SendMessage(message, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
+        }
+
+        private static void SendGroupMessageToParticipants(IEnumerable<LootRollParticipant> participants, string message)
+        {
+            HashSet<BTPlayer> seenPlayers = new();
+            foreach (LootRollParticipant participant in participants)
+            {
+                BTPlayer player = participant.Player;
+                if (player?.Out != null && seenPlayers.Add(player))
+                {
+                    player.Out.SendMessage(message, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
         }
 
         private static double GetUtility(DbInventoryItem item)
@@ -436,11 +529,19 @@ namespace DOL.GS
 
         private static Dictionary<string, int> LoadPityBonuses(IEnumerable<BTPlayer> players, string itemPityKey)
         {
-            List<string> characterIds = players?
-                .Select(GetCharacterId)
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .Distinct()
-                .ToList() ?? new List<string>();
+            List<string> characterIds = new();
+            HashSet<string> seenCharacterIds = new(StringComparer.OrdinalIgnoreCase);
+            if (players != null)
+            {
+                foreach (BTPlayer player in players)
+                {
+                    string characterId = GetCharacterId(player);
+                    if (!string.IsNullOrWhiteSpace(characterId) && seenCharacterIds.Add(characterId))
+                    {
+                        characterIds.Add(characterId);
+                    }
+                }
+            }
 
             if (characterIds.Count == 0 || string.IsNullOrWhiteSpace(itemPityKey))
                 return new Dictionary<string, int>();
@@ -449,9 +550,16 @@ namespace DOL.GS
                 DB.Column("ItemPityKey").IsEqualTo(itemPityKey)
                     .And(DB.Column("CharacterID").IsIn(characterIds)));
 
-            return pities
-                .GroupBy(pity => pity.CharacterID)
-                .ToDictionary(group => group.Key, group => Math.Max(0, group.First().PityBonus));
+            Dictionary<string, int> pityBonuses = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DbCharacterXLootRollPity pity in pities)
+            {
+                if (pity != null && !string.IsNullOrWhiteSpace(pity.CharacterID) && !pityBonuses.ContainsKey(pity.CharacterID))
+                {
+                    pityBonuses[pity.CharacterID] = Math.Max(0, pity.PityBonus);
+                }
+            }
+
+            return pityBonuses;
         }
 
         private static void PersistPityBonus(BTPlayer player, string itemPityKey, int pityBonus)
@@ -568,7 +676,15 @@ namespace DOL.GS
                 ItemName = worldItem.Item.GetName(1, true);
                 ItemPityKey = GetItemPityKey(worldItem.Item);
                 Dictionary<string, int> pityBonuses = LoadPityBonuses(players, ItemPityKey);
-                Players = players.ToDictionary(GetCharacterId, player => new LootRollParticipant(player, pityBonuses));
+                Players = new Dictionary<string, LootRollParticipant>(StringComparer.OrdinalIgnoreCase);
+                foreach (BTPlayer player in players)
+                {
+                    string characterId = GetCharacterId(player);
+                    if (!string.IsNullOrWhiteSpace(characterId) && !Players.ContainsKey(characterId))
+                    {
+                        Players[characterId] = new LootRollParticipant(player, pityBonuses);
+                    }
+                }
             }
 
             public string RollId { get; }

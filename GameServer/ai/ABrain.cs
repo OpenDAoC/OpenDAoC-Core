@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Movement;
 
 namespace DOL.AI
 {
@@ -14,7 +15,21 @@ namespace DOL.AI
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Brain);
         public virtual GameNPC Body { get; set; }
         public virtual int ThinkInterval { get; set; } = 2500;
-        public bool IsActive => Body != null && Body.IsAlive && Body.ObjectState is GameObject.eObjectState.Active && Body.IsVisibleToPlayers;
+        public bool IsActive
+        {
+            get
+            {
+                if (Body == null || !Body.IsAlive || Body.ObjectState is not GameObject.eObjectState.Active)
+                    return false;
+
+                return NpcBrainRegionOverrides.GetMode(Body) switch
+                {
+                    NpcBrainRegionMode.ForcedOn => true,
+                    NpcBrainRegionMode.ForcedOff => false,
+                    _ => Body.IsVisibleToPlayers
+                };
+            }
+        }
         public long NextThinkTick { get; set; }
         protected virtual int ThinkOffsetOnStart => Util.Random(750, 3000);
 
@@ -38,6 +53,9 @@ namespace DOL.AI
         /// <returns>true if started</returns>
         public virtual bool Start()
         {
+            if (NpcBrainRegionOverrides.IsForcedOff(Body))
+                return false;
+
             if (ServiceObjectStore.Add(this))
             {
                 // Offset the first think tick by a random amount so that not too many are grouped in one server tick.
@@ -59,12 +77,20 @@ namespace DOL.AI
                 return false; // Prevents overrides from doing any redundant work. Maybe counter intuitive.
 
             // Without `IsActive` check, charming a NPC that's returning to spawn would teleport it.
-            if (!Body.IsNearSpawn && !IsActive)
+            // Region-forced-off brains should stop thinking without moving every mob back home.
+            if (!NpcBrainRegionOverrides.IsForcedOff(Body) && !Body.IsNearSpawn && !IsActive)
                 Body.MoveTo(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
 
             Body.ClearObjectsInRadiusCache();
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
             return ServiceObjectStore.Remove(this);
+        }
+
+        public virtual bool OnPathPointReached(PathPoint pathPoint)
+        {
+            // Returns true if the NPC should stop moving.
+            // The path won't be resumed automatically.
+            return false;
         }
 
         /// <summary>
@@ -85,11 +111,14 @@ namespace DOL.AI
         /// <param name="args">The event arguments</param>
         public virtual void Notify(DOLEvent e, object sender, EventArgs args) { }
 
+        public virtual void KillFSM()
+        {
+            FSM?.KillFSM();
+        }
+
         /// <summary>
         /// This method is called whenever the brain does some thinking
         /// </summary>
         public abstract void Think();
-
-        public abstract void KillFSM();
     }
 }

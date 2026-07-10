@@ -141,6 +141,7 @@ namespace DOL.GS
         Shade,
         DirtyTricks,
         DirtyTricksDetrimental,
+        ArcheryReduction,
         Charge,
         NPCStunImmunity,
         NPCMezImmunity,
@@ -175,6 +176,7 @@ namespace DOL.GS
         LoadTest,
         LoadTestHeal,
         BattleYellTaunt,
+        StealthPrevention,
 
 
         HeatColdMatterDebuff,

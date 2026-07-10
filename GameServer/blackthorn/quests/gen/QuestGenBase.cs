@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.Keeps;
 using DOL.GS.Quests;
+using DOL.GS.Scripts;
 using DOL.GS.Services;
 using Microsoft.CodeAnalysis;
 using System;
@@ -10,6 +11,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -402,7 +404,7 @@ namespace Blackthorn.GS
             var lootItems = new List<DbItemTemplate>();
             if (lootList != null && lootList.Values.Count > 0)
             {
-                lootItems.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
+                AddQuestRewardLootItems(lootList.Values, lootItems, killTarget.Level);
             }
             List<string> lootListsAdded = new List<string>()
             {
@@ -417,7 +419,7 @@ namespace Blackthorn.GS
                 var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
                 if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
                 {
-                    lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
+                    AddQuestRewardLootItems(otherNpcLootlist.Values, lootItems, killTarget.Level);
                     lootListsAdded.Add(npc.LootListID.ToLower());
                   //  if (lootItems.Count > 10) break;
                 }
@@ -430,7 +432,15 @@ namespace Blackthorn.GS
                 if (addedItems.Exists(b => b.Id_nb == item.Id_nb)) continue;
                 if (GlobalConstants.IsArmor(item.Object_Type))
                 {
-                    int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;
+                    int currentArmorCount = 0;
+                    foreach (DbItemTemplate addedItem in addedItems)
+                    {
+                        if (GlobalConstants.IsArmor(addedItem.Object_Type))
+                        {
+                            currentArmorCount++;
+                        }
+                    }
+
                     if (currentArmorCount < 2)
                     {
                         addedItems.Add(item);
@@ -439,7 +449,15 @@ namespace Blackthorn.GS
                 else if (GlobalConstants.IsWeapon(item.Object_Type))
                 {
 
-                    int currentWeaponCount = addedItems.Where(a => GlobalConstants.IsWeapon(item.Object_Type)).ToList().Count;
+                    int currentWeaponCount = 0;
+                    foreach (DbItemTemplate addedItem in addedItems)
+                    {
+                        if (GlobalConstants.IsWeapon(addedItem.Object_Type))
+                        {
+                            currentWeaponCount++;
+                        }
+                    }
+
                     if (currentWeaponCount < 2)
                     {
                         addedItems.Add(item);
@@ -447,7 +465,15 @@ namespace Blackthorn.GS
                 }
                 else if (item.Object_Type == (int)eObjectType.Magical)
                 {
-                    int currentJewelryCount = addedItems.Where(a => a.Object_Type == (int)eObjectType.Magical).ToList().Count;
+                    int currentJewelryCount = 0;
+                    foreach (DbItemTemplate addedItem in addedItems)
+                    {
+                        if (addedItem.Object_Type == (int)eObjectType.Magical)
+                        {
+                            currentJewelryCount++;
+                        }
+                    }
+
                     if (currentJewelryCount < 2)
                     {
                         addedItems.Add(item);
@@ -459,11 +485,26 @@ namespace Blackthorn.GS
                 if (Util.Chance(20))
                 {
                     alchemyIngredients.Shuffle();
-                    addedItems.Add(alchemyIngredients.FirstOrDefault());
+                    if (alchemyIngredients.Count > 0)
+                    {
+                        addedItems.Add(alchemyIngredients[0]);
+                    }
                 }
             }
-            addedItems = addedItems.OrderBy(a => a.Object_Type).ToList();
+            addedItems.Sort((left, right) => left.Object_Type.CompareTo(right.Object_Type));
             return addedItems;
+        }
+
+        private static void AddQuestRewardLootItems(IEnumerable<DbLootTemplate> lootTemplates, List<DbItemTemplate> lootItems, int targetLevel)
+        {
+            foreach (DbLootTemplate lootTemplate in lootTemplates)
+            {
+                DbItemTemplate item = StartDbCache.GetItemTemplate(lootTemplate.ItemTemplateID);
+                if (item != null && Math.Abs(item.Level - targetLevel) <= 3)
+                {
+                    lootItems.Add(item);
+                }
+            }
         }
 
         private static List<DbItemTemplate> GetRealmSafeQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm, List<DbItemTemplate> candidateRewards)
@@ -473,9 +514,18 @@ namespace Blackthorn.GS
                 return candidateRewards ?? new List<DbItemTemplate>();
             }
 
-            List<DbItemTemplate> realmRewards = (candidateRewards ?? new List<DbItemTemplate>())
-                .Where(item => item != null && (item.Realm == 0 || item.Realm == (int)realm))
-                .ToList();
+            List<DbItemTemplate> realmRewards = new();
+            if (candidateRewards != null)
+            {
+                int realmId = (int)realm;
+                foreach (DbItemTemplate item in candidateRewards)
+                {
+                    if (item != null && (item.Realm == 0 || item.Realm == realmId))
+                    {
+                        realmRewards.Add(item);
+                    }
+                }
+            }
 
             return realmRewards.Count > 0
                 ? realmRewards
@@ -629,6 +679,7 @@ namespace Blackthorn.GS
                 _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
             }
 
+            LogOpenAiCall();
             var response = await _httpClient.PostAsync(OPENAI_API_URL, content);
             var responseContent = await response.Content.ReadAsStringAsync();
 
@@ -661,6 +712,11 @@ namespace Blackthorn.GS
                 // If JSON parsing fails, try to extract name and story from text
                 return ParseTextResponse(aiResponse);
             }
+        }
+
+        private static void LogOpenAiCall([CallerMemberName] string caller = null)
+        {
+            log.Info($"OpenAI API call from {nameof(QuestGenBase)}.{caller}");
         }
 
         private static string ExtractJsonFromMarkdown(string response)

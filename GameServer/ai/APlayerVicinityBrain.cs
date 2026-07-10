@@ -32,7 +32,7 @@ namespace DOL.AI
 
         public override bool Start()
         {
-            if (!Body.IsVisibleToPlayers)
+            if (!NpcBrainRegionOverrides.IsForcedOn(Body) && !Body.IsVisibleToPlayers)
                 return false;
 
             return base.Start();

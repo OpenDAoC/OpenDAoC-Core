@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&template",
+        new[] { "&bttemplate" },
         ePrivLevel.Player,
-        "template.",
-        "template"
+        "Open the BTUI template window.",
+        "template",
+        "bttemplate"
         )]
     public class templateCommandHandler : AbstractCommandHandler, ICommandHandler
     {

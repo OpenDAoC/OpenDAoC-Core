@@ -21,69 +21,82 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			SetCharacterPageDto dto = JsonConvert.DeserializeObject<SetCharacterPageDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
+			if (dto == null || dto.page < 1 || dto.page > 2)
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				if (dto == null || dto.page < 1 || dto.page > 2)
+				await c.Response.WriteAsJsonAsync(new
 				{
-					await context.Response.WriteAsJsonAsync(new
-					{
-						success = false,
-						error = "Invalid page number. Must be 1 or 2."
-					});
-					taskCompletionSource.SetResult();
-					return;
-				}
-
-				// Try to get the in-memory GameClient first (player is connected / at char select).
-				// If not connected, fall back to a DB load — this is the only case where a DB
-				// call is needed and it's unavoidable since the data isn't cached offline.
-				GameClient client = ClientService.Instance.GetClientFromAccountName(accountName);
-
-				DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(accountName);
-				if (account == null)
-				{
-					await context.Response.WriteAsJsonAsync(new
-					{
-						success = false,
-						error = "Account not found."
-					});
-					taskCompletionSource.SetResult();
-					return;
-				}
-
-				if (client != null)
-					client.CharacterPage = dto.page;
-
-				// Update in-memory and save the single row immediately.
-				// Deferring to disconnect is unsafe: the player could reconnect before the save runs.
-				DbAccountXCustomParam existing = System.Array.Find(account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
-				if (existing != null)
-				{
-					existing.Value = dto.page.ToString();
-					GameServer.Database.SaveObject(existing);
-				}
-				else
-				{
-					var newParam = new DbAccountXCustomParam(account.Name, "CharacterPage", dto.page.ToString());
-					GameServer.Database.AddObject(newParam);
-					var current = account.CustomParams ?? [];
-					var extended = new DbAccountXCustomParam[current.Length + 1];
-					System.Array.Copy(current, extended, current.Length);
-					extended[current.Length] = newParam;
-					account.CustomParams = extended;
-				}
-
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success = true,
-					error = string.Empty,
-					characterPage = dto.page
+					success = false,
+					error = "Invalid page number. Must be 1 or 2."
 				});
 				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+				return;
+			}
 
-			await taskCompletionSource.Task;
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, page, completionSource) = state;
+
+				try
+				{
+					// Try to get the in-memory GameClient first. If not connected, fall back to DB.
+					GameClient client = ClientService.Instance.GetClientFromAccountName(accountName);
+
+					DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+					if (account == null)
+					{
+						completionSource.SetResult(new AccountApiResult
+						{
+							Success = false,
+							Error = "Account not found."
+						});
+						return;
+					}
+
+					if (client != null)
+						client.CharacterPage = page;
+
+					// Save immediately; deferring to disconnect can lose ordering across reconnects.
+					DbAccountXCustomParam existing = System.Array.Find(account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
+					if (existing != null)
+					{
+						existing.Value = page.ToString();
+						GameServer.Database.SaveObject(existing);
+					}
+					else
+					{
+						var newParam = new DbAccountXCustomParam(account.Name, "CharacterPage", page.ToString());
+						GameServer.Database.AddObject(newParam);
+						var current = account.CustomParams ?? [];
+						var extended = new DbAccountXCustomParam[current.Length + 1];
+						System.Array.Copy(current, extended, current.Length);
+						extended[current.Length] = newParam;
+						account.CustomParams = extended;
+					}
+
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = true,
+						Error = string.Empty,
+						CharacterPage = page
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto.page, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				error = response.Error,
+				characterPage = response.CharacterPage
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 

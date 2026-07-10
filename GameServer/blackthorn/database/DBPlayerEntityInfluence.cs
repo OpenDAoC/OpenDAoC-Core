@@ -55,7 +55,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBPlayerEntityInfluence));
 
-            Console.WriteLine("DBPlayerEntityInfluence DB registered!");
         }
     }
 }

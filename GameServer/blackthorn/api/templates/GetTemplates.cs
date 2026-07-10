@@ -11,17 +11,21 @@ using Newtonsoft.Json.Linq;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.GET, "/templates/get", "Get player gear templates")]
-    public class GetTemplates : InGameRouteHandler
+    public class GetTemplates : TemplateRouteHandler
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            base.HandleRequest(c, taskCompletionSource);
-
-            if (Player == null) return;
+            await base.HandleRequest(c, taskCompletionSource);
 
             try
             {
                 var q = c.Request.Query;
+                string requestedAccountName = q.TryGetValue("accountName", out var accountNameVal)
+                    ? accountNameVal.ToString()
+                    : null;
+                string myAccountName = ResolveRequestedAccountName(requestedAccountName);
+                if (!await EnsureResolvedAccountName(c, myAccountName))
+                    return;
 
                 // type: optional, defaults to "mine"
                 var type = q.TryGetValue("type", out var typeVal)
@@ -59,9 +63,6 @@ namespace DOL.GS
                         return;
                     }
                 }
-
-                
-                var myAccountName = Player.Client.Account.Name;
                 var favourites = GameServer.Database.SelectObjects<DBTemplateFavourite>(DB.Column(nameof(DBTemplateFavourite.AccountName)).IsEqualTo(myAccountName));
                 var favouriteIds = new HashSet<string>();
                 foreach (var fav in favourites) favouriteIds.Add(fav.TemplateId);
@@ -214,7 +215,7 @@ namespace DOL.GS
                         level = t.Level,
                         accountName = t.AccountName,
                         displayName = t.DisplayName,
-                        isOwner = string.Equals(t.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase),
+                        isOwner = string.Equals(t.AccountName, myAccountName, StringComparison.OrdinalIgnoreCase),
                         isFavourite = favouriteIds.Contains(t.ObjectId),
                         lastTimeRowUpdated = t.LastTimeRowUpdated.ToString("o"),
                         items = loadedItems

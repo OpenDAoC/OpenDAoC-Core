@@ -6,7 +6,6 @@ using DOL.GS.PacketHandler;
 using DOL.Language;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
@@ -34,6 +33,11 @@ namespace Blackthorn.GS
                 return !string.IsNullOrEmpty(PackageID) ? PackageID : Name ;
             }
         }
+
+        protected virtual bool ShouldDisplayAreaMessage(BTPlayer player)
+        {
+            return true;
+        }
         public override void OnAfterAddToWorld()
         {
             base.OnAfterAddToWorld();
@@ -45,7 +49,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnEnterArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Entered", DisplayMessage),
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -60,7 +64,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnLeaveArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Left", DisplayMessage),
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
@@ -131,13 +135,30 @@ namespace Blackthorn.GS
             {
                 return;
             }
-            IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange, true).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
-            
-            foreach (BTPlayer player in newEntitiesInArea)
+            foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange, true))
             {
+                if (nearbyPlayer is not BTPlayer player || !npcAreaBody.CanEnterArea(player))
+                {
+                    continue;
+                }
+
                 if (entitiesInArea.Add(player))
                 {
                     npcAreaBody.OnEnterArea(player);
+                }
+
+                if (this.Body is NPCArea area)
+                {
+                    foreach (var quest in player.CurrentQuests)
+                    {
+                        foreach (var step in quest.Goals)
+                        {
+                            if (step is BlackthornQuestStep bts)
+                            {
+                                bts.OnStayInsideArea(area);
+                            }
+                        }
+                    }
                 }
             }
 
@@ -151,24 +172,6 @@ namespace Blackthorn.GS
 
                 return false;
             });
-
-            if (this.Body is NPCArea)
-            {
-                foreach (BTPlayer player in newEntitiesInArea)
-                {
-                    foreach (var quest in player.CurrentQuests)
-                    {
-                        foreach (var step in quest.Goals)
-                        {
-                            if (step is BlackthornQuestStep bts)
-                            {
-                                bts.OnStayInsideArea(this.Body as NPCArea);
-
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

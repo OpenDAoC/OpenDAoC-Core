@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
+using ECS.Debug;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
 using log4net;
@@ -122,43 +124,53 @@ namespace DOL.GS.API
         {
             Func<HttpContext, Task> handlerFunc = async (context) =>
             {
-                // Check authentication if required
-                if (routeInfo.RequiresAuth)
-                {
-                    // TODO: Implement authentication check
-                    // For now, just using a placeholder
-                    bool isAuthenticated = context.User?.Identity?.IsAuthenticated ?? false;
-                    if (!isAuthenticated)
-                    {
-                        context.Response.StatusCode = 401; // Unauthorized
-                        await context.Response.WriteAsJsonAsync(new { error = "Authentication required" });
-                        return;
-                    }
-                }
+                long diagnosticsStartTimestamp = Diagnostics.IsPerfCountersEnabled ? Stopwatch.GetTimestamp() : 0;
 
                 try
                 {
-                    var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    var handler = routeInfo.HandlerFactory();
-                    await handler.HandleRequest(context, tcs);
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Error handling API request to {routeInfo.Method} {routeInfo.Route}", ex);
-                    if (context.Response.HasStarted)
+                    // Check authentication if required
+                    if (routeInfo.RequiresAuth)
                     {
-                        return;
+                        // TODO: Implement authentication check
+                        // For now, just using a placeholder
+                        bool isAuthenticated = context.User?.Identity?.IsAuthenticated ?? false;
+                        if (!isAuthenticated)
+                        {
+                            context.Response.StatusCode = 401; // Unauthorized
+                            await context.Response.WriteAsJsonAsync(new { error = "Authentication required" });
+                            return;
+                        }
                     }
 
                     try
                     {
-                        context.Response.StatusCode = 500;
-                        await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+                        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        var handler = routeInfo.HandlerFactory();
+                        await handler.HandleRequest(context, tcs);
                     }
-                    catch (Exception e)
+                    catch (Exception ex)
                     {
+                        log.Error($"Error handling API request to {routeInfo.Method} {routeInfo.Route}", ex);
+                        if (context.Response.HasStarted)
+                        {
+                            return;
+                        }
 
+                        try
+                        {
+                            context.Response.StatusCode = 500;
+                            await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+                        }
+                        catch (Exception e)
+                        {
+
+                        }
                     }
+                }
+                finally
+                {
+                    if (diagnosticsStartTimestamp != 0)
+                        Diagnostics.RecordApiRequest(routeInfo.Route, Stopwatch.GetElapsedTime(diagnosticsStartTimestamp).TotalMilliseconds);
                 }
             };
 

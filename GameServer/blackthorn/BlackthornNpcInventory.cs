@@ -39,24 +39,6 @@ namespace DOL.GS
         {
         }
 
-        public override ICollection<DbInventoryItem> AllItems => m_items.Values;
-
-
-
-
-        /// <summary>
-        /// Check if the slot is valid in the inventory
-        /// </summary>
-        /// <param name="slot">SlotPosition to check</param>
-        /// <returns>the slot if it's valid or eInventorySlot.Invalid if not</returns>
-        protected override eInventorySlot GetValidInventorySlot(eInventorySlot slot)
-        {
-            foreach (eInventorySlot visibleSlot in VISIBLE_SLOTS)
-                if (visibleSlot == slot)
-                    return slot;
-            return eInventorySlot.Invalid;
-        }
-
         #region AddNPCEquipment/RemoveNPCEquipment/CloseTemplate/CloneTemplate
 
         /// <summary>

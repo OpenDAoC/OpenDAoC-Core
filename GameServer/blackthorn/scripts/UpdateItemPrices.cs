@@ -57,7 +57,8 @@ namespace DOL.GS.GameEvents
 
             List<string> packageIdIgnoreList = new List<string>()
             {
-                "darknessfallsmerchants"
+                "darknessfallsmerchants",
+                "trashloot"
             };
             // Create a dictionary for fast lookup of ingredients by crafted item ID
             var ingredientLookup = allCraftedXItems

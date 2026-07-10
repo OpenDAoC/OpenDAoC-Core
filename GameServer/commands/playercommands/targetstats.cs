@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -77,8 +77,9 @@ namespace DOL.GS.Commands
             {
                 DbInventoryItem mainWeapon = target.ActiveWeapon;
                 DbInventoryItem leftWeapon = target.ActiveLeftWeapon;
-                bool isDualWieldAttack = WeaponAction.IsDualWieldAttack(mainWeapon, leftWeapon, target);
-                AttackData.eAttackType attackType = AttackData.GetAttackType(mainWeapon, isDualWieldAttack, target);
+                WeaponAction weaponAction = new(client.Player, target, mainWeapon, leftWeapon, 1.0, 0, null, 0);
+                weaponAction.DetermineDualWieldMechanic(); // Must be called manually since the attack is not actually being executed.
+                AttackData.eAttackType attackType = AttackData.GetAttackType(mainWeapon, weaponAction, client.Player);
 
                 if (target is GameNPC || mainWeapon != null)
                     AddMainHandInfo(info, client, target, mainWeapon, attackType);
@@ -95,9 +96,11 @@ namespace DOL.GS.Commands
                     info.Add(header);
                     info.Add($"Weapon damage:  {weaponDamage:0}  |  {weaponDamageCap:0} (cap)");
 
-                    _ = target.attackComponent.CalculateWeaponSkill(weapon, client.Player, out _, out (double lowerLimit, double upperLimit) varianceRange, out _, out double baseWeaponSkill);
+                    _ = target.attackComponent.CalculateWeaponSkill(weapon, 0, out double baseWeaponSkill);
+                    int spec = target.attackComponent.CalculateSpec(weapon);
+                    (double lowerVariance, double upperVariance) = target.attackComponent.CalculateVarianceRange(client.Player, spec);
                     info.Add($"Weapon skill:  {baseWeaponSkill:0.00}");
-                    info.Add($"Variance range:  {varianceRange.lowerLimit:0.00}~{varianceRange.upperLimit:0.00}");
+                    info.Add($"Variance range:  {lowerVariance:0.00}~{upperVariance:0.00}");
                     info.Add($"Attack speed:  {target.AttackSpeed(weapon) / 1000.0:0.00#}");
 
                     double defensePenetration = target.attackComponent.CalculateDefensePenetration(weapon, client.Player.LevelToUse);
@@ -121,12 +124,12 @@ namespace DOL.GS.Commands
                     info.Add(defensePenetrationString);
                 }
 
-                static void AddMainHandInfo(List<string> info, GameClient client, GameLiving target, DbInventoryItem weapon, AttackData.eAttackType attackType)
+                static void AddMainHandInfo(List<string> info, GameClient client, GameLiving target, DbInventoryItem rightWeapon, AttackData.eAttackType attackType)
                 {
-                    AddWeaponInfo(info, "+ Attack (main hand):", client, target, weapon, attackType);
+                    AddWeaponInfo(info, "+ Attack (main hand):", client, target, rightWeapon, attackType);
                 }
 
-                static void AddOffHandInfo(List<string> info, GameClient client, GameLiving target, DbInventoryItem weapon, AttackData.eAttackType attackType)
+                static void AddOffHandInfo(List<string> info, GameClient client, GameLiving target, DbInventoryItem leftWeapon, AttackData.eAttackType attackType)
                 {
                     if (target is GameNPC npcTarget)
                     {
@@ -137,22 +140,34 @@ namespace DOL.GS.Commands
                     }
                     else if (target is GamePlayer)
                     {
-                        AddWeaponInfo(info, "+ Attack (offhand):", client, target, weapon, attackType);
-                        double leftHandSwingChance = target.attackComponent.CalculateDwCdLeftHandSwingChance();
+                        AddWeaponInfo(info, "+ Attack (offhand):", client, target, leftWeapon, attackType);
 
-                        if (target.ActiveLeftWeapon != null && target.GetBaseSpecLevel(Specs.Left_Axe) > 0)
+                        switch (attackType)
                         {
-                            double leftAxeModifier = target.attackComponent.CalculateLeftAxeModifier();
-                            info.Add($"Left Axe modifier (both hands):  {leftAxeModifier * 100:0.00}%");
-                        }
-                        else if (leftHandSwingChance > 0)
-                            info.Add($"Swing:  {leftHandSwingChance * 100:0.00}%");
-                        else
-                        {
-                            (double doubleChance, double tripleChance, double quadChance) = target.attackComponent.CalculateHthSwingChances(weapon);
+                            case AttackData.eAttackType.MeleeDualWield:
+                            {
+                                if (target.GetBaseSpecLevel(Specs.Left_Axe) > 0)
+                                {
+                                    double leftAxeModifier = target.attackComponent.CalculateLeftAxeModifier();
+                                    info.Add($"Left Axe modifier (both hands):  {leftAxeModifier * 100:0.00}%");
+                                }
+                                else
+                                {
+                                    double leftHandSwingChance = target.attackComponent.CalculateDwCdLeftHandSwingChance();
+                                    info.Add($"Swing:  {leftHandSwingChance * 100:0.00}%");
+                                }
 
-                            if (doubleChance > 0)
-                                info.Add($"Double swing:  {doubleChance * 100:0.00}%  |  Triple swing:  {tripleChance * 100:0.00}%  |  Quad swing:  {quadChance * 100:0.00}%");
+                                break;
+                            }
+                            case AttackData.eAttackType.MeleeHandToHand:
+                            {
+                                (double doubleChance, double tripleChance, double quadChance) = target.attackComponent.CalculateHthSwingChances();
+
+                                if (doubleChance > 0)
+                                    info.Add($"Double swing:  {doubleChance * 100:0.00}%  |  Triple swing:  {tripleChance * 100:0.00}%  |  Quad swing:  {quadChance * 100:0.00}%");
+
+                                break;
+                            }
                         }
                     }
                 }
@@ -205,7 +220,7 @@ namespace DOL.GS.Commands
                     dummyAttackData.AttackType = attackTypes[i - 1];
                     evades[i] = target.TryEvade(dummyAttackData, lastAttackData, meleeAttackerCount);
                     parries[i] = target.TryParry(dummyAttackData, lastAttackData, meleeAttackerCount);
-                    blocks[i] = target.TryBlock(dummyAttackData, out _);
+                    blocks[i] = target.TryBlock(dummyAttackData, false, out _);
                 }
 
                 info.Add("");

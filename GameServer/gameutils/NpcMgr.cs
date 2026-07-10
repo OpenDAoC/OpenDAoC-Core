@@ -10,61 +10,95 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        static readonly object m_sync = new();
-        static readonly List<GameNPC> m_frontiersNPCs = new();
-        static readonly List<GameNPC> m_npcs = new();
+        const byte Present = 0;
+        static readonly System.Threading.Lock m_updateLock = new();
+        static readonly ConcurrentDictionary<GameNPC, byte> m_frontiersNPCs = new();
+        static readonly ConcurrentDictionary<GameNPC, byte> m_npcs = new();
         static readonly ConcurrentDictionary<string, GameNPC> m_internalIdXNpcs = new();
-        static readonly ConcurrentDictionary<string, List<GameNPC>> m_nameXNpcs = new();
+        static readonly ConcurrentDictionary<string, ConcurrentDictionary<GameNPC, byte>> m_nameXNpcs = new();
 
-		static ConcurrentDictionary<ushort, List<GameNPC>> zoneXNPCs = new ConcurrentDictionary<ushort, List<GameNPC>>();
+		static readonly ConcurrentDictionary<ushort, ConcurrentDictionary<GameNPC, byte>> zoneXNPCs = new();
 
 		public static void AddNPC(GameNPC npc)
 		{
 			if (npc == null)
 				return;
 
-			lock (m_sync)
-			{
-				if (m_npcs.Contains(npc))
-					return;
+            lock (m_updateLock)
+            {
+                // TryAdd (not an early-return guard) because a mob expected to respawn (see RemoveNPC)
+                // is left in m_npcs while dead, so it'll already be present when it comes back to life.
+                // The indexes below still need to be repopulated in that case since RemoveNPC always
+                // clears them.
+                m_npcs.TryAdd(npc, Present);
 
-				m_npcs.Add(npc);
-				AddToNameIndex(npc);
+                AddToNameIndex(npc);
 
-				if (!string.IsNullOrWhiteSpace(npc.InternalID))
-					m_internalIdXNpcs[npc.InternalID] = npc;
+                if (!string.IsNullOrWhiteSpace(npc.InternalID))
+                    m_internalIdXNpcs[npc.InternalID] = npc;
 
-				if (npc.CurrentZone != null)
-				{
-					//log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
-					if (!zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
-						zoneXNPCs.TryAdd(npc.CurrentZone.ID, new List<GameNPC>());
+                if (npc.CurrentZone != null)
+                {
+                    //log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
+                    GetNPCsForZone(npc.CurrentZone.ID).TryAdd(npc, Present);
 
-					zoneXNPCs[npc.CurrentZone.ID].Add(npc);
-
-					if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
-						m_frontiersNPCs.Add(npc);
-				}
-			}
+                    if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+                        m_frontiersNPCs.TryAdd(npc, Present);
+                }
+            }
         }
 
+		/// <summary>
+		/// Removes an NPC that's left the world. Mobs expected to respawn (RespawnInterval > 0) are kept in
+		/// m_npcs (and thus GetNPCs()) while dead so GM tooling (e.g. /mob respawncheck) can find and
+		/// diagnose them; they're re-registered normally via AddNPC once they respawn. Everything else
+		/// (name/zone/frontier/internalId indexes) is always cleared, since those feed live gameplay systems
+		/// (quest generation, map markers, town invasion AI) that must not see dead NPCs as valid candidates.
+		/// Use ForceRemoveNPC for permanent deletion.
+		/// </summary>
 		public static void RemoveNPC(GameNPC npc)
 		{
 			if (npc == null)
 				return;
 
-			lock (m_sync)
-			{
-				m_npcs.Remove(npc);
-				m_frontiersNPCs.Remove(npc);
-				RemoveFromNameIndex(npc);
+            lock (m_updateLock)
+            {
+                if (npc.RespawnInterval <= 0)
+                    m_npcs.TryRemove(npc, out _);
 
-				if (!string.IsNullOrWhiteSpace(npc.InternalID))
-					m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
+                m_frontiersNPCs.TryRemove(npc, out _);
+                RemoveFromNameIndex(npc);
 
-				if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out List<GameNPC> npcs))
-					npcs.Remove(npc);
-			}
+                if (!string.IsNullOrWhiteSpace(npc.InternalID))
+                    m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
+
+                if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<GameNPC, byte> npcs))
+                    npcs.TryRemove(npc, out _);
+            }
+        }
+
+		/// <summary>
+		/// Fully forgets an NPC regardless of its RespawnInterval. Call this on permanent removal
+		/// (e.g. GameNPC.DeleteFromDatabase), otherwise a permanently-deleted mob that had a respawn
+		/// interval would linger in GetNPCs() forever since it'll never come back to clear itself out.
+		/// </summary>
+		public static void ForceRemoveNPC(GameNPC npc)
+		{
+			if (npc == null)
+				return;
+
+            lock (m_updateLock)
+            {
+                m_npcs.TryRemove(npc, out _);
+                m_frontiersNPCs.TryRemove(npc, out _);
+                RemoveFromNameIndex(npc);
+
+                if (!string.IsNullOrWhiteSpace(npc.InternalID))
+                    m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
+
+                if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<GameNPC, byte> npcs))
+                    npcs.TryRemove(npc, out _);
+            }
         }
 
         public static void UpdateNPCInternalID(GameNPC npc, string oldInternalId, string newInternalId)
@@ -72,9 +106,9 @@ namespace DOL.GS
             if (npc == null)
                 return;
 
-            lock (m_sync)
+            lock (m_updateLock)
             {
-                if (!m_npcs.Contains(npc))
+                if (!m_npcs.ContainsKey(npc))
                     return;
 
                 if (!string.IsNullOrWhiteSpace(oldInternalId))
@@ -95,20 +129,17 @@ namespace DOL.GS
 
 		public static List<GameNPC> GetNPCs()
         {
-            lock (m_sync)
-                return m_npcs.ToList();
+            return m_npcs.Keys.ToList();
         }
 
         public static List<GameNPC> GetFrontiersNPCs()
         {
-            lock (m_sync)
-                return m_frontiersNPCs.ToList();
+            return m_frontiersNPCs.Keys.ToList();
         }
 
         public static List<GameNPC> GetNPCOfZoneID(ushort zoneId)
         {
-            lock (m_sync)
-                return zoneXNPCs.TryGetValue(zoneId, out List<GameNPC> npcs) ? npcs.ToList() : new List<GameNPC>();
+            return zoneXNPCs.TryGetValue(zoneId, out ConcurrentDictionary<GameNPC, byte> npcs) ? npcs.Keys.ToList() : new List<GameNPC>();
         }
 
         public static GameNPC[] GetNPCsByName(string name)
@@ -116,8 +147,7 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(name))
                 return System.Array.Empty<GameNPC>();
 
-            lock (m_sync)
-                return m_nameXNpcs.TryGetValue(name, out List<GameNPC> npcs) ? npcs.ToArray() : System.Array.Empty<GameNPC>();
+            return m_nameXNpcs.TryGetValue(name, out ConcurrentDictionary<GameNPC, byte> npcs) ? npcs.Keys.ToArray() : System.Array.Empty<GameNPC>();
         }
 
         public static GameNPC[] GetNPCsByName(string name, eRealm realm)
@@ -127,26 +157,22 @@ namespace DOL.GS
 
         public static List<GameNPC> GetNPCsByType(System.Type type)
         {
-            lock (m_sync)
-                return m_npcs.Where(npc => type.IsInstanceOfType(npc)).ToList();
+            return m_npcs.Keys.Where(npc => type.IsInstanceOfType(npc)).ToList();
         }
 
         public static List<GameNPC> GetNPCsByType(System.Type type, eRealm realm)
         {
-            lock (m_sync)
-                return m_npcs.Where(npc => npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
+            return m_npcs.Keys.Where(npc => npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
         }
 
         public static List<GameNPC> GetNPCsByType(System.Type type, ushort region)
         {
-            lock (m_sync)
-                return m_npcs.Where(npc => npc.CurrentRegionID == region && type.IsInstanceOfType(npc)).ToList();
+            return m_npcs.Keys.Where(npc => npc.CurrentRegionID == region && type.IsInstanceOfType(npc)).ToList();
         }
 
         public static List<GameNPC> GetNPCsByType(System.Type type, eRealm realm, ushort region)
         {
-            lock (m_sync)
-                return m_npcs.Where(npc => npc.CurrentRegionID == region && npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
+            return m_npcs.Keys.Where(npc => npc.CurrentRegionID == region && npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
         }
 
         private static void AddToNameIndex(GameNPC npc)
@@ -154,13 +180,7 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(npc.Name))
                 return;
 
-            if (!m_nameXNpcs.TryGetValue(npc.Name, out List<GameNPC> npcs))
-            {
-                npcs = new List<GameNPC>();
-                m_nameXNpcs.TryAdd(npc.Name, npcs);
-            }
-
-            npcs.Add(npc);
+            m_nameXNpcs.GetOrAdd(npc.Name, _ => new ConcurrentDictionary<GameNPC, byte>()).TryAdd(npc, Present);
         }
 
         private static void RemoveFromNameIndex(GameNPC npc)
@@ -168,8 +188,13 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(npc.Name))
                 return;
 
-            if (m_nameXNpcs.TryGetValue(npc.Name, out List<GameNPC> npcs))
-                npcs.Remove(npc);
+            if (m_nameXNpcs.TryGetValue(npc.Name, out ConcurrentDictionary<GameNPC, byte> npcs))
+                npcs.TryRemove(npc, out _);
+        }
+
+        private static ConcurrentDictionary<GameNPC, byte> GetNPCsForZone(ushort zoneId)
+        {
+            return zoneXNPCs.GetOrAdd(zoneId, _ => new ConcurrentDictionary<GameNPC, byte>());
         }
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025

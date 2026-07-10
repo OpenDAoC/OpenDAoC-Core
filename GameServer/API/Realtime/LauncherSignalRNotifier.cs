@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.ServerProperties;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace DOL.GS.API.Realtime
@@ -45,18 +47,36 @@ namespace DOL.GS.API.Realtime
             return LauncherHubConnectionStore.HasOpenWindowForToken(token, windowName);
         }
 
-        public static async Task<bool> SendTokenMessageAsync(string token, string messageJson)
+        public static async Task<bool> SendTokenMessageAsync(string token, string messageJson, int maxConnections = 0 /* 0 means no limit on connections */)
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR ServerMessage skipped because no active launcher connections were found for the token: recipient={DescribeTokenRecipient(token)}, message={DescribeServerMessage(messageJson)}");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR ServerMessage skipped because no active launcher connections were found for the token: recipient={DescribeTokenRecipient(token)}, message={DescribeServerMessage(messageJson)}");
+                }
+
                 return false;
             }
 
-            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
-                connectionId,
-                "ServerMessage",
-                () => _hubContext.Clients.Client(connectionId).ServerMessage(messageJson))));
+            var tasks = new List<Task>(maxConnections == 0
+                ? connectionIds.Count
+                : Math.Min(connectionIds.Count, maxConnections));
+
+            int count = 0;
+            foreach (var connectionId in connectionIds)
+            {
+                if (maxConnections != 0 && count++ >= maxConnections)
+                    break;
+
+                tasks.Add(SendToConnection(
+                    connectionId,
+                    "ServerMessage",
+                    () => _hubContext.Clients.Client(connectionId).ServerMessage(messageJson)));
+            }
+
+            await Task.WhenAll(tasks);
+
             return true;
         }
 
@@ -66,6 +86,16 @@ namespace DOL.GS.API.Realtime
             {
                 State = state,
             }));
+        }
+
+        public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
+        {
+            if (message == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            return SendToTokenConnections(token, "FloatingUiEventReceived", client => client.FloatingUiEventReceived(message));
         }
 
         public static Task<bool> NotifySpecSwapAsync(string token, string characterName, int previousSpecSwapId, int newSpecSwapId)
@@ -81,6 +111,12 @@ namespace DOL.GS.API.Realtime
         public static Task<bool> NotifyRefetchQuestsAsync(string token)
         {
             return SendToTokenConnections(token, "RefetchQuests", client => client.RefetchQuests());
+        }
+
+        public static Task<bool> NotifyRefetchExplorationPolygonsAsync(string token, int zoneId)
+        {
+            return SendToTokenConnections(token, "RefetchExplorationPolygons",
+                client => client.RefetchExplorationPolygons(new RefetchExplorationPolygonsMessage { ZoneId = zoneId }));
         }
 
         public static Task<bool> NotifyAccountHomeUpdatedAsync(string token)
@@ -101,9 +137,92 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "AccountVaultUpdated", client => client.AccountVaultUpdated(new AccountVaultUpdateMessage
+            {
+                VaultType = vaultType,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "HouseVaultUpdated", client => client.HouseVaultUpdated(new HouseVaultUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
+        {
+            return SendToTokenConnections(token, "HouseVaultSelected", client => client.HouseVaultSelected(new HouseVaultSelectedMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantUpdated", client => client.ConsignmentMerchantUpdated(new ConsignmentMerchantUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantSelected", client => client.ConsignmentMerchantSelected(new ConsignmentMerchantSelectedMessage
+            {
+                HouseNumber = houseNumber,
+            }));
+        }
+
+        public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            Lazy<MapObjectsUpdateMessage> message = new Lazy<MapObjectsUpdateMessage>(() => MapObjectsUpdateMessage.From(mapMarkers));
+            bool legacySent = false;
+
+            if (messageType == BTWebSocketMessageType.UpdateMapObjects)
+            {
+                // Released launchers still consume live player-marker updates through the legacy ServerMessage envelope.
+                legacySent = await SendLegacyMapObjectsAsync(token, messageType, mapMarkers);
+            }
+
+            switch (messageType)
+            {
+                case BTWebSocketMessageType.AllMapObjects:
+                    return await SendToTokenConnections(token, "AllMapObjectsUpdated", client => client.AllMapObjectsUpdated(message.Value));
+                case BTWebSocketMessageType.UpdateMapObjects:
+                    bool typedSent = await SendToTokenConnections(token, "MapObjectsUpdated", client => client.MapObjectsUpdated(message.Value));
+                    return legacySent || typedSent;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(messageType), messageType, "Unsupported map object message type.");
+            }
+        }
+
+        private static Task<bool> SendLegacyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            var legacyMessage = new
+            {
+                Type = messageType,
+                Data = mapMarkers ?? new List<BTUIMapMarker>()
+            };
+
+            return SendTokenMessageAsync(token, JsonConvert.SerializeObject(legacyMessage));
+        }
+
         public static Task<bool> NotifyOpenWindowAsync(string token, string windowName, int scale = 100, string extraDataJson = null)
         {
-            log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}, connections={DescribeConnectionLookup(token)}");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR OpenWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', scale={scale}, extraDataLength={extraDataJson?.Length ?? 0}, connections={DescribeConnectionLookup(token)}");
+            }
+
             return SendToTokenOrAccountConnections(token, "OpenWindowRequested", client => client.OpenWindowRequested(new OpenWindowUpdateMessage
             {
                 WindowName = windowName,
@@ -177,11 +296,19 @@ namespace DOL.GS.API.Realtime
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token");
+                }
+
                 return false;
             }
 
-            log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
+            }
+
             await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
                 connectionId,
                 methodName,
@@ -193,11 +320,19 @@ namespace DOL.GS.API.Realtime
         {
             if (!TryGetConnectionsForTokenOrAccount(token, out IReadOnlyCollection<string> connectionIds))
             {
-                log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token or account: recipient={DescribeTokenRecipient(token)}, connections={DescribeConnectionLookup(token)}");
+                if (Properties.LAUNCHER_DEBUG_LOGGING)
+                {
+                    log.Warn($"SignalR {methodName} skipped because no active launcher connections were found for the token or account: recipient={DescribeTokenRecipient(token)}, connections={DescribeConnectionLookup(token)}");
+                }
+
                 return false;
             }
 
-            log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR {methodName} sending to {connectionIds.Count} token/account connection(s): recipient={DescribeTokenRecipient(token)}, connectionIds=[{string.Join(",", connectionIds)}]");
+            }
+
             await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
                 connectionId,
                 methodName,

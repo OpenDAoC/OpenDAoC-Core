@@ -133,6 +133,12 @@ namespace DOL.GS
                             
                     return area.Description;
                 }
+
+                string explorationAreaDescription = ExplorationAreaControllerNPC.GetAreaDescriptionAtSpot(reg, x, y, z);
+                if (!string.IsNullOrEmpty(explorationAreaDescription))
+                {
+                    return explorationAreaDescription;
+                }
                 
                 var zone = reg.GetZone(x, y);
                 
@@ -239,7 +245,7 @@ namespace DOL.GS
                 }
             }
 
-            List<Tuple<Skill, int>> result = new List<Tuple<Skill, int>>();
+            List<(Skill, int)> result = new();
             foreach (var sk in skills)
             {
                 if (sk is Ability ability && newAbilities != null && newAbilities.Contains(ability))
@@ -249,7 +255,7 @@ namespace DOL.GS
                 }
 
                 int duration = player.GetSkillDisabledDuration(sk);
-                result.Add(new Tuple<Skill, int>(sk, duration));
+                result.Add(new(sk, duration));
             }
 
             player.Out.SendDisableSkill(result);

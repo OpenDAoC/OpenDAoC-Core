@@ -22,6 +22,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
@@ -126,9 +127,10 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return DBDataQuest?.Creator == "InFieldQuestGen"
+                return this is AreaQuest;// DBDataQuest?.ClassType == "Blackthorn.GS.AreaQuest";
+               /* return DBDataQuest?.Creator == "InFieldQuestGen"
                     || DBDataQuest?.Creator == "ZoneQuestGen"
-                    || DBDataQuest?.Creator == "ZoneTaskGen"; 
+                    || DBDataQuest?.Creator == "ZoneTaskGen"; */
             }
         }
 
@@ -255,6 +257,9 @@ namespace DOL.GS.Quests
         }
         private static readonly List<BTUIMapMarker> s_emptyMarkers = new List<BTUIMapMarker>(0);
         private List<BTUIMapMarker> m_markers;
+        private readonly object m_btuiQuestTemplateLock = new();
+        private DOL.GS.BTUIQuest m_btuiQuestTemplate;
+        private long m_btuiQuestTemplateVersion;
 
         public List<BTUIMapMarker> Markers
         {
@@ -263,6 +268,39 @@ namespace DOL.GS.Quests
         }
 
         internal IReadOnlyList<BTUIMapMarker> MarkersForRead => m_markers ?? s_emptyMarkers;
+
+        internal DOL.GS.BTUIQuest GetOrBuildBTUIQuestTemplate()
+        {
+            long templateVersion = AppInventoryItemDtoCache.TemplateVersion;
+            DOL.GS.BTUIQuest template = Volatile.Read(ref m_btuiQuestTemplate);
+            if (template != null && Volatile.Read(ref m_btuiQuestTemplateVersion) == templateVersion)
+            {
+                return template;
+            }
+
+            lock (m_btuiQuestTemplateLock)
+            {
+                template = m_btuiQuestTemplate;
+                if (template != null && m_btuiQuestTemplateVersion == templateVersion)
+                {
+                    return template;
+                }
+
+                template = DOL.GS.BTUIQuest.CreateCatalogTemplate(this);
+                m_btuiQuestTemplateVersion = templateVersion;
+                Volatile.Write(ref m_btuiQuestTemplate, template);
+                return template;
+            }
+        }
+
+        internal void InvalidateBTUIQuestTemplate()
+        {
+            lock (m_btuiQuestTemplateLock)
+            {
+                m_btuiQuestTemplate = null;
+                m_btuiQuestTemplateVersion = 0;
+            }
+        }
 
         public string MessageOnReceive
         {
@@ -367,7 +405,6 @@ namespace DOL.GS.Quests
             watch.Start();
             ParseQuestData(null, steps);
             watch.Stop();
-            // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
 
             if (Goals.Count > 0)
             {
@@ -634,7 +671,7 @@ namespace DOL.GS.Quests
                         var inner = JsonConvert.DeserializeObject<string>(dataQuest.StartObject.ToString());
                         StartObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(inner);
                     }
-                    catch (Exception ex2)
+                    catch (Exception)
                     {
                         log.Error($"Inner also failed - Failed to load quest startobject {dataQuest.ID}");
                         StartObject = new Dictionary<string, object>();
@@ -852,7 +889,6 @@ namespace DOL.GS.Quests
                         List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                         if (cachedMarkers == null)
                         {
-                            //Console.WriteLine($"null cachedmarkers");
                             //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
                             var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
                             if (npcs.Count == 0)
@@ -862,7 +898,6 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
-                                //Console.WriteLine($"Got {npcs.Count} npcs");
                                 foreach (GameNPC npc in npcs)
                                 {
                                     npc.AddQuestPartOf(this);
@@ -1619,13 +1654,8 @@ namespace DOL.GS.Quests
                 }
             }(/*/
 
-            foreach (AbstractQuest q in player.QuestList.Keys)
-            {
-                if (q is DQRewardQ rewardQuest && IsSameQuestIdentity(rewardQuest, this))
-                { 
-                    return false;  // player is currently doing this quest
-                }
-            } 
+            if (player.IsDoingQuest(this) != null)
+                return false;  // player is currently doing this quest
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -2303,8 +2333,6 @@ namespace DOL.GS.Quests
         }
         public void PrintCustomProperties()
         {
-            Console.WriteLine(" ");
-            Console.WriteLine($"GetDQCustomProperty {m_DQcustomProperties.Keys.Count} keys");
 
             var builder = new StringBuilder();
             foreach (string hKey in m_DQcustomProperties.Keys)
@@ -2314,7 +2342,6 @@ namespace DOL.GS.Quests
                 builder.Append(m_DQcustomProperties[hKey]);
                 builder.Append(";");
             }
-            Console.WriteLine($"builder {builder.ToString()}");
         }
         /// <summary>
         /// This method clears the custom property string to remove problems with repeatable quests
@@ -2727,7 +2754,7 @@ namespace DOL.GS.Quests
         public virtual bool FinishQuest(GameObject obj)
         {
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
-            if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.QuestList.ContainsKey(this)) return false;
+            if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.IsQuestActive(this)) return false;
 
             isFinished = true;
 
@@ -2857,10 +2884,7 @@ namespace DOL.GS.Quests
             }
             // Remove this quest from the players active quest list and either
             // Add or update the quest in the players finished list
-            if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
-            {
-                m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
-            }
+            m_questPlayer.RemoveQuest(this, notifyPlayer: false);
             m_questPlayer.Out.SendQuestListUpdate();
             (m_questPlayer as BTPlayer)?.OnQuestsChanged();
 
@@ -2977,13 +3001,7 @@ namespace DOL.GS.Quests
             m_questPlayer.Out.SendMessage(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.AbortQuest"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
          
-            if (m_questPlayer.QuestList.ContainsKey(this))
-            {
-                if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
-                {
-                    m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
-                }
-            }
+            m_questPlayer.RemoveQuest(this, notifyPlayer: false);
 
             if (m_charQuest.Count == 0)
             {

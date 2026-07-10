@@ -439,7 +439,7 @@ namespace DOL.GS
 						region.LoadFromDatabase(data.Mobs, ref mobs, ref merchants, ref items, ref bindpoints);
 				}
 
-				global::Blackthorn.GS.GroupTaskQuestManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
+				global::Blackthorn.GS.MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				if (log.IsInfoEnabled)
 				{

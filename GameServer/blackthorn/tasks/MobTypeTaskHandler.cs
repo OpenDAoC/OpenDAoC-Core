@@ -107,7 +107,6 @@ namespace Blackthorn.GS.Tasks
             ProcessWorldTask(killer, victim);
             ProcessNamedTask(killer, victim);
             ProcessGuardTask(killer, victim);
-            ProcessGroupTask(killer, victim);
         }
 
         public static void GrantTutorialContract(GamePlayer player)
@@ -322,38 +321,6 @@ namespace Blackthorn.GS.Tasks
                 {
                     CompleteTier(player, item);
                 }
-            }
-
-            player.MarkMobTypeTaskProgressDirty();
-        }
-
-
-        public static void ProcessGroupTask(GamePlayer player, GameNPC victim)
-        {
-            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
-            if (player.Group == null) return;
-
-            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "monsters whilst in a group");
-
-            if (item == null)
-            {
-                item = new TaskCurrentTypeProgressItem
-                {
-                    Type = "monsters whilst in a group",
-                    Current = 0,
-                    Max = CalculateTargetForTier(1),
-                    Tier = 1,
-                    Category = EBlackthornDailyTaskCategory.group
-                };
-                player.MobTypeTaskProgressItems.Add(item);
-            }
-
-            item.Current++;
-            player.Out.SendMessage($"Slay monsters whilst in a group Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            if (item.Current >= item.Max)
-            {
-                CompleteTier(player, item);
             }
 
             player.MarkMobTypeTaskProgressDirty();

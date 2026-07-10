@@ -54,15 +54,16 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, dto) = state;
+                var (player, responseCompletionSource, dto) = state;
 
                 try
                 {
                     if (LFGPostingService.Instance.TransferOwnership(player, dto.PostingId, dto.NewOwnerCharacterId, out var error))
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = true
                         });
@@ -70,7 +71,7 @@ namespace DOL.GS
                     }
                     else
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = error
@@ -80,16 +81,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error transferring LFG posting ownership: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while transferring ownership"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto));
+            }, (Player, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

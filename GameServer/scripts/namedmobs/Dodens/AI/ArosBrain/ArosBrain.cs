@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Reflection;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Effects;
@@ -10,11 +9,6 @@ namespace DOL.AI.Brain
 {
     public class ArosBrain : StandardMobBrain
     {
-        /// <summary>
-        /// Defines a logger for this class.
-        /// </summary>
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-
         /// <summary>
         /// Create a new ArosBrain.
         /// </summary>
@@ -26,9 +20,9 @@ namespace DOL.AI.Brain
 
             FSM.ClearStates();
             FSM.Add(new StandardMobState_WAKING_UP(this));
+            FSM.Add(new StandardMobState_RETURN_TO_SPAWN(this));
             FSM.Add(new ArosState_IDLE(this));
             FSM.Add(new ArosState_AGGRO(this));
-            FSM.Add(new ArosState_RETURN_TO_SPAWN(this));
         }
 
         /// <summary>
@@ -40,7 +34,7 @@ namespace DOL.AI.Brain
         {
             Resists();
             ResistsTwo();
-            FSM.Think();
+            base.Think();
         }
 
         public void Resists()
@@ -130,12 +124,13 @@ namespace DOL.AI.Brain
                 Body.AbilityBonus[eProperty.StyleAbsorb] = 10;
             }
         }
+
         protected override void CheckNpcAggro()
         {
             if (Body.attackComponent.AttackState)
                 return;
 
-            foreach (GameNPC npc in Body.GetNPCsInRadius((ushort)AggroRange))
+            foreach (var npc in BuildNpcAggroCandidateLoop())
             {
                 if (!npc.IsAlive || npc.ObjectState != GameObject.eObjectState.Active)
                     continue;
@@ -155,7 +150,7 @@ namespace DOL.AI.Brain
                 }
             }
         }
-        
+
         /// <summary>
         /// Called whenever Aros the Spiritmaster's body sends something to its brain.
         /// </summary>

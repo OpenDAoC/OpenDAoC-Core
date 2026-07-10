@@ -18,6 +18,10 @@ namespace DOL.GS
 		internal const string OpenAccess = "Open";
 		internal const string PrivateAccess = "Private";
 
+		internal static readonly string[] RvrStyles = { "Small Man", "8v8", "Zerg", "All" };
+		internal static readonly string[] Timezones = { "NA", "EU", "Asia" };
+		internal static readonly string[] Archetypes = { "Tank", "Support", "Caster", "Stealther", "All" };
+
 		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName)
 		{
 			var guild = GuildMgr.GetGuildByGuildID(listing.GuildId);
@@ -39,6 +43,11 @@ namespace DOL.GS
 				emblemTone = GetEmblemTone((int)(guild?.Realm ?? (eRealm)0)),
 				bio = listing.Bio,
 				tags = SplitTags(listing.Tags),
+				rvrStyle = listing.RvrStyle,
+				timezone = listing.Timezone,
+				archetype = listing.Archetype,
+				createdAt = new DateTimeOffset(listing.CreatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
+				updatedAt = new DateTimeOffset(listing.UpdatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				isOwnGuild = isOwnGuild,
 				hasApplied = hasApplied,
 				pendingApplicants = isOwnGuild
@@ -127,6 +136,24 @@ namespace DOL.GS
 				: OpenAccess;
 		}
 
+		internal static string NormalizeRvrStyle(string rvrStyle)
+		{
+			return RvrStyles.FirstOrDefault(style => string.Equals(style, rvrStyle, StringComparison.OrdinalIgnoreCase))
+				?? "All";
+		}
+
+		internal static string NormalizeTimezone(string timezone)
+		{
+			return Timezones.FirstOrDefault(tz => string.Equals(tz, timezone, StringComparison.OrdinalIgnoreCase))
+				?? "NA";
+		}
+
+		internal static string NormalizeArchetype(string archetype)
+		{
+			return Archetypes.FirstOrDefault(a => string.Equals(a, archetype, StringComparison.OrdinalIgnoreCase))
+				?? "All";
+		}
+
 		internal static async Task<T> ReadDto<T>(HttpContext c)
 		{
 			using var reader = new StreamReader(c.Request.Body);
@@ -155,25 +182,26 @@ namespace DOL.GS
 			await base.HandleRequest(c, taskCompletionSource);
 			if (c.Response.HasStarted) return;
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, accountName, taskCompletionSource) = state;
+				var (accountName, completionSource) = state;
 				var listings = StartDbCache.GetGuildFinderListings()
 					.Select(l => GuildFinderApi.ToDto(l, accountName))
 					.OrderBy(l => l.name)
 					.ToList();
 
-				await context.Response.WriteAsJsonAsync(new
+				completionSource.SetResult(new
 				{
 					success = true,
 					guilds = listings,
 					count = listings.Count
 				});
+			}, (AccountName, completionSource));
 
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, taskCompletionSource));
-
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -193,21 +221,21 @@ namespace DOL.GS
 				return;
 			}
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, player, accountName, dto, taskCompletionSource) = state;
+				var (player, accountName, dto, completionSource) = state;
 				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
 				if (character == null || character.AccountName != accountName)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Character not found" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Character not found" });
 					return;
 				}
 
 				if (!GuildFinderApi.TryGetOwnedGuild(character, out var guild))
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Only guild leaders can add their guild" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Only guild leaders can add their guild" });
 					return;
 				}
 
@@ -229,6 +257,9 @@ namespace DOL.GS
 				listing.Bio = dto.bio.Trim();
 				listing.Access = GuildFinderApi.NormalizeAccess(dto.access);
 				listing.Tags = GuildFinderApi.NormalizeTags(dto.tags);
+				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(dto.rvrStyle);
+				listing.Timezone = GuildFinderApi.NormalizeTimezone(dto.timezone);
+				listing.Archetype = GuildFinderApi.NormalizeArchetype(dto.archetype);
 				listing.UpdatedAt = now;
 				if (string.IsNullOrEmpty(listing.ObjectId))
 				{
@@ -240,15 +271,15 @@ namespace DOL.GS
 				}
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
-				await context.Response.WriteAsJsonAsync(new
+				completionSource.SetResult(new
 				{
 					success = true,
 					guild = GuildFinderApi.ToDto(listing, accountName)
 				});
-				taskCompletionSource.SetResult();
-			}, (context: c, Player, AccountName, dto, taskCompletionSource));
+			}, (Player, AccountName, dto, completionSource));
 
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -268,15 +299,16 @@ namespace DOL.GS
 				return;
 			}
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
+				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "You are not the leader of this guild listing" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
 					return;
 				}
 
@@ -290,11 +322,11 @@ namespace DOL.GS
 				StartDbCache.RemoveGuildFinderApplicationsForGuild(listing.GuildId);
 				StartDbCache.RemoveGuildFinderListing(listing.GuildId);
 
-				await context.Response.WriteAsJsonAsync(new { success = true });
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+				completionSource.SetResult(new { success = true });
+			}, (AccountName, dto, completionSource));
 
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -314,38 +346,37 @@ namespace DOL.GS
 				return;
 			}
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, player, accountName, dto, taskCompletionSource) = state;
+				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var guild = GuildMgr.GetGuildByGuildID(dto.guildId);
 				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
 				if (listing == null || guild == null || listing.Access != GuildFinderApi.OpenAccess)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Guild is not open to all" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Guild is not open to all" });
 					return;
 				}
 
 				if (character == null || character.AccountName != accountName)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Character not found" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Character not found" });
 					return;
 				}
 
 				if (!GuildFinderApi.TryAddCharacterToGuild(character, guild, player))
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Character cannot join this guild" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Character cannot join this guild" });
 					return;
 				}
 
-				await context.Response.WriteAsJsonAsync(new { success = true, guildId = guild.GuildID });
-				taskCompletionSource.SetResult();
-			}, (context: c, Player, AccountName, dto, taskCompletionSource));
+				completionSource.SetResult(new { success = true, guildId = guild.GuildID });
+			}, (Player, AccountName, dto, completionSource));
 
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -365,30 +396,29 @@ namespace DOL.GS
 				return;
 			}
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
+				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
 				if (listing == null || listing.Access != GuildFinderApi.PrivateAccess)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Guild is not private" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Guild is not private" });
 					return;
 				}
 
 				if (character == null || character.AccountName != accountName || !string.IsNullOrEmpty(character.GuildID))
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Character cannot apply" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Character cannot apply" });
 					return;
 				}
 
 				var existing = StartDbCache.GetPendingGuildFinderApplication(dto.guildId, dto.characterId);
 				if (existing != null)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = true, applicationId = existing.ObjectId });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = true, applicationId = existing.ObjectId });
 					return;
 				}
 
@@ -404,11 +434,11 @@ namespace DOL.GS
 				GameServer.Database.AddObject(application);
 				StartDbCache.AddOrUpdateGuildFinderApplication(application);
 
-				await context.Response.WriteAsJsonAsync(new { success = true, applicationId = application.ObjectId });
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+				completionSource.SetResult(new { success = true, applicationId = application.ObjectId });
+			}, (AccountName, dto, completionSource));
 
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -428,15 +458,16 @@ namespace DOL.GS
 				return;
 			}
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, player, accountName, dto, taskCompletionSource) = state;
+				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "You are not the leader of this guild listing" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
 					return;
 				}
 
@@ -445,8 +476,7 @@ namespace DOL.GS
 				var character = application == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
 				if (application == null || guild == null || character == null || !application.IsPending)
 				{
-					await context.Response.WriteAsJsonAsync(new { success = false, error = "Application not found" });
-					taskCompletionSource.SetResult();
+					completionSource.SetResult(new { success = false, error = "Application not found" });
 					return;
 				}
 
@@ -454,8 +484,7 @@ namespace DOL.GS
 				{
 					if (!GuildFinderApi.TryAddCharacterToGuild(character, guild, player))
 					{
-						await context.Response.WriteAsJsonAsync(new { success = false, error = "Character cannot join this guild" });
-						taskCompletionSource.SetResult();
+						completionSource.SetResult(new { success = false, error = "Character cannot join this guild" });
 						return;
 					}
 
@@ -468,11 +497,11 @@ namespace DOL.GS
 
 				GameServer.Database.SaveObject(application);
 				StartDbCache.AddOrUpdateGuildFinderApplication(application);
-				await context.Response.WriteAsJsonAsync(new { success = true });
-				taskCompletionSource.SetResult();
-			}, (context: c, Player, AccountName, dto, taskCompletionSource));
+				completionSource.SetResult(new { success = true });
+			}, (Player, AccountName, dto, completionSource));
 
-			await taskCompletionSource.Task;
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+			taskCompletionSource.SetResult();
 		}
 	}
 
@@ -488,6 +517,11 @@ namespace DOL.GS
 		public string emblemTone { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
+		public string archetype { get; set; }
+		public long createdAt { get; set; }
+		public long updatedAt { get; set; }
 		public bool isOwnGuild { get; set; }
 		public bool hasApplied { get; set; }
 		public List<GuildFinderApplicantDto> pendingApplicants { get; set; }
@@ -508,6 +542,9 @@ namespace DOL.GS
 		public string access { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
+		public string archetype { get; set; }
 	}
 
 	public class GuildFinderRemoveListingDto

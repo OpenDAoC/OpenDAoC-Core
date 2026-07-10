@@ -198,7 +198,6 @@ namespace Blackthorn.GS
             EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
             if (action == EPlayerAction.None)
             {
-                Console.WriteLine($"Cant add trigger, no type found {trigger.DBTrigger.ObjectId}");
                 return;
             }
 

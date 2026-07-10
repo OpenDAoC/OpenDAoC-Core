@@ -29,7 +29,6 @@ using DOL.Database;
 using DOL.GS.API;
 using System.Collections.Generic;
 using DOL.GS.ServerProperties;
-using System.Linq;
 using log4net;
 using System.Reflection;
 using System;
@@ -47,7 +46,7 @@ namespace DOL.GS.SalvageCalc
     {
 
 
-        static List<(int, string, string)> StaticSalvageData = new List<(int, string, string)>()
+        private static readonly List<(int CraftSkill, string MaterialName, string ItemId)> StaticSalvageData = new List<(int CraftSkill, string MaterialName, string ItemId)>()
         {
             { (8, "dried dandelion", "dbe_727928") },
             { (8, "forget-me-not", "dbe_567398") },
@@ -237,16 +236,80 @@ namespace DOL.GS.SalvageCalc
             { (6, "water opal", "dbe_904567") },
 
         };
+        private static readonly Dictionary<string, (eCraftingSkill CraftSkill, string MaterialName)> StaticSalvageDataByItemId = BuildStaticSalvageDataByItemId();
+
+        private static Dictionary<string, (eCraftingSkill CraftSkill, string MaterialName)> BuildStaticSalvageDataByItemId()
+        {
+            Dictionary<string, (eCraftingSkill CraftSkill, string MaterialName)> lookup = new Dictionary<string, (eCraftingSkill CraftSkill, string MaterialName)>(StringComparer.OrdinalIgnoreCase);
+
+            foreach ((int craftSkill, string materialName, string itemId) in StaticSalvageData)
+            {
+                if (string.IsNullOrWhiteSpace(itemId) || lookup.ContainsKey(itemId))
+                {
+                    continue;
+                }
+
+                lookup.Add(itemId, ((eCraftingSkill)craftSkill, materialName));
+            }
+
+            return lookup;
+        }
+
+        public static bool TryGetCraftSkillForLootId(string itemId, out eCraftingSkill craftSkill)
+        {
+            craftSkill = eCraftingSkill.BasicCrafting;
+
+            if (string.IsNullOrWhiteSpace(itemId))
+            {
+                return false;
+            }
+
+            if (!StaticSalvageDataByItemId.TryGetValue(itemId, out (eCraftingSkill CraftSkill, string MaterialName) data))
+            {
+                return false;
+            }
+
+            craftSkill = data.CraftSkill;
+            return true;
+        }
+
+        public static bool TryGetDefaultMaterialIdForLoot(string itemId, out string materialId)
+        {
+            materialId = string.Empty;
+
+            if (!TryGetCraftSkillForLootId(itemId, out eCraftingSkill craftSkill))
+            {
+                return false;
+            }
+
+            if (!TrashlootLootGen.TrashlootTier.TryGetValue(itemId, out int trashlootTier))
+            {
+                return false;
+            }
+
+            SalvageCalculator.Init();
+
+            int tier = Math.Clamp(trashlootTier - 1, 0, 9);
+            materialId = craftSkill switch
+            {
+                eCraftingSkill.ClothWorking => SalvageCalculator.ClothSalvageList[tier],
+                eCraftingSkill.LeatherCrafting => SalvageCalculator.LeatherSalvageList[tier],
+                eCraftingSkill.MetalWorking => SalvageCalculator.MetalSalvageList[tier],
+                eCraftingSkill.WoodWorking => SalvageCalculator.WoodSalvageList[tier],
+                _ => string.Empty
+            };
+
+            return !string.IsNullOrWhiteSpace(materialId);
+        }
+
         public static eCraftingSkill GetCraftSkillForLoot(DbInventoryItem item)
         {
-            var data = StaticSalvageData.Where(a => a.Item3 == item.Id_nb).FirstOrDefault();
-
-            if (data.Item1 == 0)
+            if (item == null || !TryGetCraftSkillForLootId(item.Id_nb, out eCraftingSkill craftSkill))
             {
                 //log.Info("TrasHLootSalvageCalculator - nothing for " + item.Name);
                 return eCraftingSkill.BasicCrafting;
             }
-            return (eCraftingSkill)data.Item1;
+            return craftSkill;
             /*
             switch (data.Item1)
             {
@@ -288,17 +351,19 @@ namespace DOL.GS.SalvageCalc
             //For cloth, AF = level.
             //For other armors, AF/2 = level.
 
+            if (!TryGetCraftSkillForLootId(Item.Id_nb, out eCraftingSkill craftSkill))
+            {
+                log.Error($"Can not find static salvage data for {Item.Id_nb}");
+                return new SalvageReturn() { Count = 0, };
+            }
 
-            var data = StaticSalvageData.Where(a => a.Item3 == Item.Id_nb).FirstOrDefault();
-            if (!TrashlootLootGen.TrashlootTier.ContainsKey(Item.Id_nb))
+            if (!TrashlootLootGen.TrashlootTier.TryGetValue(Item.Id_nb, out int trashlootTier))
             {
                 log.Error($"Can not salvage {Item.Id_nb}");
                 return new SalvageReturn() { Count = 0, };
             }
-            int tier = TrashlootLootGen.TrashlootTier[Item.Id_nb] - 1;
-            int trashTier = TrashlootLootGen.TrashlootTier[Item.Id_nb] - 1;
-
-            eCraftingSkill craftSkill = (eCraftingSkill)data.Item1;
+            int tier = trashlootTier - 1;
+            int trashTier = trashlootTier - 1;
 
             //TrashlootLootGen
 
@@ -322,7 +387,6 @@ namespace DOL.GS.SalvageCalc
 
             if (itemLevelToBaseOn > 51)
                 itemLevelToBaseOn = 51;
-           // Console.WriteLine("Looking for Item3 " + craftSkill + " and Item1 " + itemLevelToBaseOn);
 
 
             eObjectType armorType = eObjectType.HouseNPC;
@@ -375,7 +439,6 @@ namespace DOL.GS.SalvageCalc
                  return new SalvageReturn() { Count = 0, };
              }*/
 
-           // Console.WriteLine("Using calc");
             SalvageCalculator calc = new SalvageCalculator();
             var  normalCalc = calc.GetSalvage(Player, item, false, tier);
             normalCalc.Count = normalCalc.Count / 3;

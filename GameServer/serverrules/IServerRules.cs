@@ -443,6 +443,7 @@ namespace DOL.GS.ServerRules
 			public int Count { get; set; } = count;
 			public double Damage { get; set; } = damage;
 			public GamePlayer HighestLevelPlayer { get; set; } = highestLevelPlayer;
+			public int DownlevelXpPenaltyPercent { get; set; }
 		}
 	}
 }

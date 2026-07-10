@@ -61,7 +61,6 @@ namespace DOL.GS
 
         static ReportBug()
         {
-            Console.WriteLine($"Handle ReportBug");
             log.Error($"REportBug create");
             log.Error($"REportBug done");
         }
@@ -212,24 +211,30 @@ namespace DOL.GS
         {
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
-            Console.WriteLine($"Handle requesteeesse");   
 
             string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
+            string btApiKey = c.Request.Headers["BTAPI_KEY"];
+            BTPlayer player = null;
+            bool isAgentRequest = string.IsNullOrEmpty(btToken);
+
+            if (!string.IsNullOrEmpty(btToken))
+            {
+                player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(
+                        new { success = false, error = "no player found" }
+                    );
+                    return;
+                }
+            }
+            else if (string.IsNullOrEmpty(btApiKey) || btApiKey != ServerProperties.Properties.BTAPI_KEY)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
                     error = "no auth"
                 });
-                return;
-            }
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
-            {
-                await c.Response.WriteAsJsonAsync(
-                    new { success = false, error = "no player found" }
-                );
                 return;
             }
 
@@ -248,29 +253,34 @@ namespace DOL.GS
                     });
                     return;
                 }
-                Console.WriteLine($"Handle request 2");
 
 
                 string ticketId = Guid.NewGuid().ToString().Replace("-", "");
 
                 // Create metadata with player information
-                var metadata = new DBTicketMetadata(player);
+                var metadata = player != null
+                    ? new DBTicketMetadata(player)
+                    : new DBTicketMetadata { Name = Safe(bugReport.reporterName, "Discord") };
                 metadata.Screenshots = await StoreScreenshotsAsync(bugReport.screenshots, ticketId);
                 
                 // Create the DBTicket object
                 var dbTicket = new DBTicket
                 {
                     ID = ticketId,
-                    OwnerID = player.InternalID,
-                    OwnerName = player.Name,
-                    OwnerType = "game",
+                    OwnerID = player?.InternalID ?? Safe(bugReport.reporterId, "discord-agent"),
+                    OwnerName = player?.Name ?? Safe(bugReport.reporterName, "Discord"),
+                    OwnerType = player != null ? "game" : "discord",
                     Title = bugReport.title,
                     Description = bugReport.description,
                     Type = 1,
                     Status = "Unset",
                     CreatedAt = DateTime.UtcNow,
                     Metadata = JsonConvert.SerializeObject(metadata),
-                    Category = bugReport.category
+                    Category = bugReport.category,
+                    Priority = Math.Clamp(bugReport.priority, 0, 3),
+                    DiscordThreadID = string.IsNullOrWhiteSpace(bugReport.discordThreadId)
+                        ? null
+                        : bugReport.discordThreadId.Trim()
                 };
 
                 // Convert the ticket to a Typesense document using the generic method
@@ -281,9 +291,21 @@ namespace DOL.GS
                 log.Info($"Bug report '{bugReport.title}' inserted into Typesense");
 
                 // Get the Discord thread ID for the ticket
-                string threadId = await DiscordService.CreateThreadForTicket(dbTicket);
-                dbTicket.DiscordThreadID = threadId;
+                if (string.IsNullOrWhiteSpace(dbTicket.DiscordThreadID))
+                {
+                    string threadId = await DiscordService.CreateThreadForTicket(dbTicket);
+                    dbTicket.DiscordThreadID = threadId;
+                }
+                else if (isAgentRequest)
+                {
+                    await DiscordService.SendMessageToThread(
+                        dbTicket.DiscordThreadID,
+                        $"**Bug ticket created**\n**Title:** {dbTicket.Title}\n**ID:** {dbTicket.ID}"
+                    );
+                }
+
                 bool inserted = GameServer.Database.AddObject(dbTicket);
+                await TicketNotificationService.NotifyCreated(dbTicket);
                 
                 // Clone the character and their inventory for bug investigation
               //  CloneCharacterForBugReport(player, ticketId);
@@ -294,6 +316,15 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
+                    bug = new
+                    {
+                        id = dbTicket.ID,
+                        title = dbTicket.Title,
+                        description = dbTicket.Description,
+                        priority = dbTicket.Priority,
+                        discordThreadId = dbTicket.DiscordThreadID,
+                        createdAt = new DateTimeOffset(dbTicket.CreatedAt).ToUnixTimeSeconds()
+                    }
                 });
             }
             catch (Exception ex)
@@ -305,6 +336,11 @@ namespace DOL.GS
                     error = "Failed to process bug report"
                 });
             }
+        }
+
+        private static string Safe(string value, string fallback)
+        {
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
         }
 
         private static async Task<List<string>> StoreScreenshotsAsync(List<string> screenshots, string ticketId)
@@ -534,6 +570,30 @@ namespace DOL.GS
             set;
         }
         public int category
+        {
+            get;
+            set;
+        }
+
+        public int priority
+        {
+            get;
+            set;
+        }
+
+        public string reporterId
+        {
+            get;
+            set;
+        }
+
+        public string reporterName
+        {
+            get;
+            set;
+        }
+
+        public string discordThreadId
         {
             get;
             set;

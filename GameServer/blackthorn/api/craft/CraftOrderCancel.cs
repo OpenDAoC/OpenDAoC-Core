@@ -2,6 +2,8 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
@@ -10,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/craft/order/cancel", "Cancel an open craft order and receive refund")]
+    [APIRoute(APIMethod.POST, "/craft/order/cancel", "Cancel an open or assigned craft order and receive refund")]
     public class CraftOrderCancel : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -59,23 +61,25 @@ namespace DOL.GS
                     return;
                 }
 
+                string assignedCrafterName = null;
+                string assignedCrafterObjectId = null;
+                long refundAmount = order.TotalEscrowed;
+
                 if (order.Status == "assigned")
                 {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Order is assigned to a crafter; cannot cancel now"
-                    });
-                    return;
-                }
+                    assignedCrafterName = order.AssignedTo;
 
-                if (order.Status != "open")
+                    if (!string.IsNullOrWhiteSpace(assignedCrafterName))
+                    {
+                        assignedCrafterObjectId = GameServer.Database.SelectObject<DbCoreCharacter>(
+                            DB.Column("Name").IsEqualTo(assignedCrafterName))?.ObjectId;
+                    }
+                }
+                else if (order.Status != "open")
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "Order cannot be cancelled" });
                     return;
                 }
-
-                long refundAmount = order.TotalEscrowed;
 
                 // Mark cancelled first (before game-loop refund) to prevent double-cancel races.
                 order.Status = "cancelled";
@@ -83,9 +87,10 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(order);
 
                 // Refund money via game loop (player must be online — InGameRouteHandler guarantees this).
-                GameLoopService.Instance.Post(static async state =>
+                var responseCompletionSource = new TaskCompletionSource<object>();
+                GameLoopService.Instance.Post(static state =>
                 {
-                    var (context, p, tcs2, refund) = state;
+                    var (p, responseCompletionSource, refund, crafterName, crafterObjectId, itemName) = state;
                     try
                     {
                         if (refund > 0)
@@ -93,20 +98,40 @@ namespace DOL.GS
                             p.AddMoney(EMoneySource.Trade, refund);
                             InventoryLogging.LogInventoryAction(p, p, eInventoryActionType.Other, refund);
                         }
-                        await context.Response.WriteAsJsonAsync(new { success = true, copperRefunded = refund });
+
+                        if (!string.IsNullOrWhiteSpace(crafterName))
+                        {
+                            try
+                            {
+                                string crafterMsg = $"[Craft Orders] {p.Name} cancelled the assigned order for '{itemName}'." +
+                                    (refund > 0 ? $" Escrow of {Money.GetString(refund)} was returned to the buyer." : "");
+                                GamePlayer crafterPlayer = ClientService.Instance.GetPlayerByExactName(crafterName);
+                                if (crafterPlayer != null)
+                                {
+                                    crafterPlayer.Out.SendMessage(crafterMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                                else if (!string.IsNullOrEmpty(crafterObjectId))
+                                {
+                                    PendingIngameMessageService.QueueSystemMessage(crafterObjectId, "craft_order", crafterMsg);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                log.Error("CraftOrderCancel notification error", ex);
+                            }
+                        }
+
+                        responseCompletionSource.SetResult(new { success = true, copperRefunded = refund });
                     }
                     catch (Exception ex)
                     {
                         log.Error("CraftOrderCancel game-loop error", ex);
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                        responseCompletionSource.SetResult(new { success = false, error = "Internal server error" });
                     }
-                    finally
-                    {
-                        tcs2.SetResult();
-                    }
-                }, (context: c, player, taskCompletionSource, refundAmount));
+                }, (player, responseCompletionSource, refundAmount, assignedCrafterName, assignedCrafterObjectId, order.ItemName));
 
-                await taskCompletionSource.Task;
+                await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+                taskCompletionSource.SetResult();
             }
             catch (Exception ex)
             {
@@ -115,7 +140,7 @@ namespace DOL.GS
             }
             finally
             {
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
             }
         }
 

@@ -300,7 +300,7 @@ namespace DOL.GS.Commands
                     item.Count = Convert.ToInt32(args[2]);
                 }
 
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 client.Player.UpdateEncumbrance();
                 return;
 
@@ -433,9 +433,9 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Model = Convert.ToUInt16(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -478,9 +478,9 @@ namespace DOL.GS.Commands
                     item.Template.Extension = item.Extension;
                 }
 
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -523,9 +523,9 @@ namespace DOL.GS.Commands
                     item.Template.Color = item.Color;
                 }
 
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -562,9 +562,9 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Effect = Convert.ToUInt16(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -601,7 +601,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Item_Type = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -638,7 +638,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Object_Type = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -675,7 +675,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Hand = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -712,7 +712,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Type_Damage = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -751,7 +751,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.Name = name;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -790,7 +790,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.Description = desc;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -828,7 +828,7 @@ namespace DOL.GS.Commands
                 }
                 item.IsCrafted = true;
                 item.Creator = args[2];
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -871,9 +871,9 @@ namespace DOL.GS.Commands
                     item.Template.Emblem = item.Emblem;
                 }
 
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 if (item.SlotPosition < (int)eInventorySlot.FirstBackpack)
-                    client.Player.UpdateEquipmentAppearance();
+                    client.Player.BroadcastEquipmentUpdate();
                 return;
 
             }
@@ -910,7 +910,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Level = Convert.ToUInt16(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -947,7 +947,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Price = Money.GetMoney(0, (int)(Convert.ToInt16(args[2]) % 1000), (int)(Convert.ToInt16(args[3]) % 1000), (int)(Convert.ToByte(args[4]) % 100), (int)(Convert.ToByte(args[5]) % 100));
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -993,7 +993,7 @@ namespace DOL.GS.Commands
                 {
                     item.Template.Condition = item.Condition;
                 }
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1039,7 +1039,7 @@ namespace DOL.GS.Commands
                     item.Template.Durability = item.Durability;
                 }
                 item.MaxDurability = MaxDur;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1077,7 +1077,7 @@ namespace DOL.GS.Commands
                 }
                 int Qua = Convert.ToInt32(args[2]);
                 item.Quality = Qua;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1115,7 +1115,7 @@ namespace DOL.GS.Commands
                 }
                 int Bonus = Convert.ToInt32(args[2]);
                 item.Bonus = Bonus;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1296,7 +1296,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.Weight = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1333,7 +1333,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.DPS_AF = Convert.ToByte(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1370,7 +1370,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.SPD_ABS = Convert.ToByte(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1633,7 +1633,7 @@ namespace DOL.GS.Commands
                     item.Template.MaxCharges = item.MaxCharges;
                 }
                 item.SpellID = SpellID;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1680,7 +1680,7 @@ namespace DOL.GS.Commands
                     item.Template.MaxCharges1 = item.MaxCharges1;
                 }
                 item.SpellID1 = SpellID1;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1717,7 +1717,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.ProcSpellID = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1754,7 +1754,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.ProcSpellID1 = Convert.ToInt32(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1791,7 +1791,7 @@ namespace DOL.GS.Commands
                     return;
                 }
                 item.ProcChance = Convert.ToByte(args[2]);
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1838,7 +1838,7 @@ namespace DOL.GS.Commands
                     item.Template.PoisonMaxCharges = item.PoisonMaxCharges;
                 }
                 item.PoisonSpellID = SpellID;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1912,7 +1912,7 @@ namespace DOL.GS.Commands
                 }
                 int setting = Convert.ToInt32(args[2]);
                 item.LevelRequirement = setting;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1950,7 +1950,7 @@ namespace DOL.GS.Commands
                 }
                 int setting = Convert.ToInt32(args[2]);
                 item.BonusLevel = setting;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -1984,7 +1984,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.ClassType = classType;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -2018,7 +2018,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.PackageID = packageID;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -2052,7 +2052,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.Flags = flags;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -2086,7 +2086,7 @@ namespace DOL.GS.Commands
                 }
 
                 item.SalvageYieldID = salvageID;
-                client.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                client.Out.SendInventoryItemsUpdate([item]);
                 return;
 
             }
@@ -2737,7 +2737,6 @@ namespace DOL.GS.Commands
             }
 
             player.TargetObject = player;
-            //   Console.WriteLine($"{lines.Count} line s");
             player.Out.SendMessage(string.Join("\n", lines), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             player.TempProperties.SetProperty("currentmenu", actions);
         }

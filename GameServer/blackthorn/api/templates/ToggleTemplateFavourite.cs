@@ -9,33 +9,32 @@ using Newtonsoft.Json;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.POST, "/templates/favourite/toggle", "Toggle template favourite status")]
-    public class ToggleTemplateFavourite : InGameRouteHandler
+    public class ToggleTemplateFavourite : TemplateRouteHandler
     {
         public class ToggleRequest
         {
             public string TemplateId { get; set; }
+            public string AccountName { get; set; }
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            base.HandleRequest(c, taskCompletionSource);
-
-            if (Player == null) return;
+            await base.HandleRequest(c, taskCompletionSource);
 
             try
             {
                 using var reader = new System.IO.StreamReader(c.Request.Body);
                 string text = await reader.ReadToEndAsync();
                 var request = JsonConvert.DeserializeObject<ToggleRequest>(text);
+                string accountName = ResolveRequestedAccountName(request?.AccountName);
+                if (!await EnsureResolvedAccountName(c, accountName))
+                    return;
 
                 if (string.IsNullOrEmpty(request.TemplateId))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "TemplateId is required" });
                     return;
                 }
-
-                var accountName = Player.Client.Account.Name;
-
                 // Check if already favourite
                 var fav = GameServer.Database.SelectObject<DBTemplateFavourite>(
                     DB.Column(nameof(DBTemplateFavourite.AccountName)).IsEqualTo(accountName).And(

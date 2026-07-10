@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
+using DOL.GS.Scripts;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -556,7 +557,7 @@ namespace Blackthorn.GS
                 return null;
             }
             GameNPC targetMob = levelSpacedDungeonTargets[Util.Random(0, levelSpacedDungeonTargets.Count - 1)];
-            var creatureTypes = GroupTaskQuestManager.GetCreatureTypeNames(targetMob)
+            var creatureTypes = MobCreatureTypeRuleManager.GetCreatureTypeNames(targetMob)
                 .Where(a => !string.IsNullOrWhiteSpace(a))
                 .Select(a => a.Trim().ToLower())
                 .Distinct()
@@ -1174,15 +1175,22 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            var possibleItems = lootTemplates.Values
-                .Select(template => GameServer.Database.FindObjectByKey<DbItemTemplate>(template.ItemTemplateID))
-                .Where(item =>
-                    item != null &&
-                    !string.IsNullOrWhiteSpace(item.Id_nb) &&
-                    !string.IsNullOrWhiteSpace(item.Name) &&
-                    Math.Abs(item.Level - mob.Level) <= 10)
-                .Distinct()
-                .ToList();
+            List<DbItemTemplate> possibleItems = new();
+            HashSet<string> seenItemIds = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DbLootTemplate template in lootTemplates.Values)
+            {
+                DbItemTemplate item = StartDbCache.GetItemTemplate(template.ItemTemplateID);
+                if (item == null ||
+                    string.IsNullOrWhiteSpace(item.Id_nb) ||
+                    string.IsNullOrWhiteSpace(item.Name) ||
+                    Math.Abs(item.Level - mob.Level) > 10 ||
+                    !seenItemIds.Add(item.Id_nb))
+                {
+                    continue;
+                }
+
+                possibleItems.Add(item);
+            }
 
             if (possibleItems.Count == 0)
             {
@@ -1200,7 +1208,7 @@ namespace Blackthorn.GS
             }
 
             string targetType = creatureType.Trim().ToLower();
-            return GroupTaskQuestManager.GetCreatureTypeNames(mob)
+            return MobCreatureTypeRuleManager.GetCreatureTypeNames(mob)
                 .Any(name => string.Equals(name?.Trim(), targetType, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -1559,9 +1567,14 @@ namespace Blackthorn.GS
                 return new List<DbItemTemplate>();
             }
 
-            List<GameNPC> potentialStepEnemies = draft.FirstTarget.GetNPCsInRadius(60000)
-                .Where(IsValidQuestTarget)
-                .ToList();
+            List<GameNPC> potentialStepEnemies = new();
+            foreach (GameNPC enemy in draft.FirstTarget.GetNPCsInRadius(60000))
+            {
+                if (IsValidQuestTarget(enemy))
+                {
+                    potentialStepEnemies.Add(enemy);
+                }
+            }
 
             List<string> alchemyIngredientIds = new()
             {
@@ -1572,17 +1585,30 @@ namespace Blackthorn.GS
                 "ancient_pure_mercury"
             };
 
-            List<DbItemTemplate> alchemyIngredients = alchemyIngredientIds
-                .Select(id => GameServer.Database.FindObjectByKey<DbItemTemplate>(id))
-                .Where(item => item != null)
-                .ToList();
+            List<DbItemTemplate> alchemyIngredients = new();
+            foreach (string id in alchemyIngredientIds)
+            {
+                DbItemTemplate item = StartDbCache.GetItemTemplate(id);
+                if (item != null)
+                {
+                    alchemyIngredients.Add(item);
+                }
+            }
 
             List<DbItemTemplate> rewards = QuestGenBase.GetQuestRewards(draft.FirstTarget, potentialStepEnemies, alchemyIngredients);
-            return rewards
-                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))
-                .GroupBy(item => item.Id_nb)
-                .Select(group => group.First())
-                .ToList();
+            List<DbItemTemplate> uniqueRewards = new();
+            HashSet<string> rewardIds = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DbItemTemplate item in rewards)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Id_nb) || !rewardIds.Add(item.Id_nb))
+                {
+                    continue;
+                }
+
+                uniqueRewards.Add(item);
+            }
+
+            return uniqueRewards;
         }
 
         private static double GetInFieldXpTuningMultiplier(int questLevel)

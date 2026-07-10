@@ -77,6 +77,9 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
+        public bool QuestRumorsDisabled { get; set; }
+
+        [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt
         {
             get { return m_creationDate; }
@@ -92,7 +95,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBAccountSettings));
 
-            Console.WriteLine("DBAccountSettings DB registered!");
         }
     }
 }

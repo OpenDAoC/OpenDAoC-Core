@@ -52,35 +52,32 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, accountName, taskCompletionSource, dto) = state;
+                var (player, accountName, responseCompletionSource, dto) = state;
 
                 try
                 {
                     // Get the character data from database
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for requesting character. account={0} postingId={1} roleId={2} characterId={3}", accountName, dto.PostingId, dto.RoleId, dto.CharacterId);
 
                     var character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(dto.CharacterId);
                     if (character == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Character not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
                     if (character.AccountName != accountName)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Character not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -88,27 +85,23 @@ namespace DOL.GS
                     var posting = LFGPostingService.Instance.GetPostingById(dto.PostingId);
                     if (posting == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Posting not found or has expired"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} characterId={2}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId);
 
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     
                     if (posting.DBPosting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "You cannot request to join your own posting"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -118,26 +111,24 @@ namespace DOL.GS
                         {
                             if (request.AccountName == accountName && (request.IsPending || request.IsAccepted))
                             {
-                                await context.Response.WriteAsJsonAsync(new
+                                responseCompletionSource.SetResult(new
                                 {
                                     success = false,
                                     error = request.IsAccepted
                                         ? $"You have already been accepted into this posting on {request.CharacterName}!"
                                         : $"You already have a pending request for this posting on {request.CharacterName}!"
                                 });
-                                taskCompletionSource.SetResult();
                                 return;
                             }
 
                             if (role.DBRole.ObjectId == dto.RoleId && request.CharacterId == dto.CharacterId && request.IsPending)
                             {
 
-                                await context.Response.WriteAsJsonAsync(new
+                                responseCompletionSource.SetResult(new
                                 {
                                     success = false,
                                     error = "You already have a pending request for this posting"
                                 });
-                                taskCompletionSource.SetResult();
                                 return;
                             }
                         }
@@ -145,12 +136,11 @@ namespace DOL.GS
                     var postingRole = posting.Roles.FirstOrDefault(A => A.DBRole?.ObjectId == dto.RoleId);
                     if (postingRole == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Role not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
                  
@@ -167,7 +157,7 @@ namespace DOL.GS
 
                     //   var existingAcceptedRequest = GameServer.Database.SelectObjects<DbLfgJoinRequest>(DB.Column("PostingId").IsEqualTo(dto.PostingId).And(DB.Column("PostingRoleId").IsEqualTo(dto.RoleId)));
 
-                    await postingRole.semaphore.WaitAsync();
+                    postingRole.semaphore.Wait();
                     try
                     {
                         int acceptedRequestsForRole = 0;
@@ -176,23 +166,21 @@ namespace DOL.GS
                             if (rr.IsAccepted) acceptedRequestsForRole += 1;
                             if (rr.IsAccepted && rr.AccountName == accountName)
                             {
-                                await context.Response.WriteAsJsonAsync(new
+                                responseCompletionSource.SetResult(new
                                 {
                                     success = false,
                                     error = $"You have already been accepted into this role on {rr.CharacterName}!"
                                 });
-                                taskCompletionSource.SetResult();
                                 return;
                             }
                         }
                         if (acceptedRequestsForRole >= postingRole.DBRole.CountNeeded)
                         {
-                            await context.Response.WriteAsJsonAsync(new
+                            responseCompletionSource.SetResult(new
                             {
                                 success = false,
                                 error = $"This role does not need any more players!"
                             });
-                            taskCompletionSource.SetResult();
                             return;
                         }
                         /*
@@ -223,35 +211,32 @@ namespace DOL.GS
                         // Check level requirements
                         if (posting.DBPosting.MinLevel > 0 && character.Level < posting.DBPosting.MinLevel)
                         {
-                            await context.Response.WriteAsJsonAsync(new
+                            responseCompletionSource.SetResult(new
                             {
                                 success = false,
                                 error = $"Your level ({character.Level}) is below the minimum requirement ({posting.DBPosting.MinLevel})"
                             });
-                            taskCompletionSource.SetResult();
                             return;
                         }
 
                         if (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel)
                         {
-                            await context.Response.WriteAsJsonAsync(new
+                            responseCompletionSource.SetResult(new
                             {
                                 success = false,
                                 error = $"Your level ({character.Level}) is above the maximum requirement ({posting.DBPosting.MaxLevel})"
                             });
-                            taskCompletionSource.SetResult();
                             return;
                         }
 
                         // Check if posting is full
                         if (posting.IsFull())
                         {
-                            await context.Response.WriteAsJsonAsync(new
+                            responseCompletionSource.SetResult(new
                             {
                                 success = false,
                                 error = "This group is already full"
                             });
-                            taskCompletionSource.SetResult();
                             return;
                         }
 
@@ -315,8 +300,10 @@ namespace DOL.GS
                             NotifyLeaderOfJoinRequest(posting, character, postingRole);
                         }
 
+                        LFGPostingService.Instance.RebuildPostingSnapshots();
+
                         // Send success response
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = true,
                             message = isOpenInstantJoin
@@ -344,16 +331,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error requesting to join role: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while processing your request"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, AccountName, taskCompletionSource, dto));
+            }, (Player, AccountName, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
 

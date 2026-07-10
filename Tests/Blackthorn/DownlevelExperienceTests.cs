@@ -57,6 +57,59 @@ namespace DOL.GS
             ClassicAssert.IsFalse(AbstractServerRules.UsesBolsteredFallbackProtection(downleveledPlayer));
         }
 
+        [Test]
+        public void RepeatKillPenaltyStartsAfterFiftyKillsAndCapsAtEightyPercent()
+        {
+            ClassicAssert.AreEqual(0, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(50));
+            ClassicAssert.AreEqual(1, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(51));
+            ClassicAssert.AreEqual(79, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(129));
+            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(130));
+            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(500));
+        }
+
+        [Test]
+        public void RepeatKillTrackerCountsEachMonsterTypeSeparately()
+        {
+            var tracker = new DownlevelMobKillTracker();
+
+            for (int i = 0; i < 50; i++)
+                ClassicAssert.AreEqual(0, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
+
+            ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
+            ClassicAssert.AreEqual(0, tracker.RecordKillAndGetPenaltyPercent("werewolf"));
+        }
+
+        [Test]
+        public void RepeatKillTrackerUsesCaseInsensitiveMonsterKeys()
+        {
+            var tracker = new DownlevelMobKillTracker();
+
+            for (int i = 0; i < 50; i++)
+                tracker.RecordKillAndGetPenaltyPercent("Drakulv");
+
+            ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
+        }
+
+        [Test]
+        public void RepeatKillPenaltyReducesExperienceByPenaltyPercent()
+        {
+            ClassicAssert.AreEqual(990, DownlevelMobKillTracker.ApplyPenalty(1000, 1));
+            ClassicAssert.AreEqual(200, DownlevelMobKillTracker.ApplyPenalty(1000, 80));
+            ClassicAssert.AreEqual(200, DownlevelMobKillTracker.ApplyPenalty(1000, 95));
+        }
+
+        [Test]
+        public void ActiveDownlevelRequiresTemporaryLevelBelowRealLevel()
+        {
+            var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
+            var normalPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.None, levelToUse: 40);
+            var staleDownlevelPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 40);
+
+            ClassicAssert.IsTrue(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(downleveledPlayer));
+            ClassicAssert.IsFalse(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(normalPlayer));
+            ClassicAssert.IsFalse(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(staleDownlevelPlayer));
+        }
+
         private sealed class ExperienceTestPlayer : GamePlayer
         {
             private readonly EBolsterType _bolsterType;
@@ -68,6 +121,7 @@ namespace DOL.GS
                 _bolsterType = bolsterType;
                 _levelToUse = levelToUse;
                 Level = realLevel;
+                DownLevelTo = bolsterType is EBolsterType.DownLevel ? levelToUse : (byte)0;
                 Name = $"Level {realLevel} {bolsterType}";
             }
 

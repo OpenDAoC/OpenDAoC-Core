@@ -2328,6 +2328,9 @@ namespace DOL.GS.Commands
 							return;
 						}
 
+						if (!CharacterModeRules.CanUseGuildSystems(client.Player))
+							return;
+
 						if (args.Length < 4)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2360,6 +2363,9 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
+
+						if (!CharacterModeRules.CanUseGuildSystems(client.Player))
+							return;
 
 						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Withdraw))
 						{

@@ -17,6 +17,7 @@ namespace DOL.GS
         public string itemId { get; set; }
         public string orderId { get; set; }
         public string pveDropItemId { get; set; }
+        public int? requiredCraftSkill { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
     }
 
@@ -78,10 +79,10 @@ namespace DOL.GS
             finalUtility = order.FinalUtility;
             requiredCraftSkill = order.RequiredCraftSkill;
             requiredCraftSkillName = CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill);
-            requiredMaterialId = order.RequiredMaterialId;
-            requiredMaterialName = order.RequiredMaterialName;
-            materialsRequired = order.MaterialsRequired;
-            materialsDeposited = System.Math.Max(0, order.MaterialsDeposited);
+            requiredMaterialId = string.Empty;
+            requiredMaterialName = string.Empty;
+            materialsRequired = KeepReforgeService.CrafterMaterialCost;
+            materialsDeposited = KeepReforgeService.CrafterMaterialCost;
             albionResourcesRequired = order.AlbionResourcesRequired;
             midgardResourcesRequired = order.MidgardResourcesRequired;
             hiberniaResourcesRequired = order.HiberniaResourcesRequired;
@@ -164,6 +165,47 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/keep-reforge/crafter-orders", "Get keep reforge orders ready for a realm crafter")]
+    public class KeepReforgeCrafterOrdersRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            string btToken = c.Request.Headers["BT"];
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "no player found" });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            AbstractGameKeep currentKeep = KeepReforgeService.GetNearbyFriendlyKeep(player);
+
+            List<DbKeepReforgeOrder> orders = GameServer.Database
+                .SelectObjects<DbKeepReforgeOrder>(
+                    DB.Column(nameof(DbKeepReforgeOrder.Status)).IsEqualTo((int)KeepReforgeOrderStatus.ReadyForCrafter)
+                    .And(DB.Column(nameof(DbKeepReforgeOrder.Realm)).IsEqualTo((int)player.Realm)))
+                .Where(order => !dto.requiredCraftSkill.HasValue || order.RequiredCraftSkill == dto.requiredCraftSkill.Value)
+                .OrderByDescending(order => order.CreatedAt)
+                .Take(80)
+                .ToList();
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                crafterBountyReward = KeepReforgeService.CrafterBountyReward,
+                crafterSkillReward = KeepReforgeService.CrafterSkillReward,
+                orders = orders.Select(order => new KeepReforgeOrderDto(order, player, currentKeep)).ToList(),
+            });
+        }
+    }
+
     [APIRoute(APIMethod.GET, "/keep-reforge/state", "Get keep reforge state")]
     public class KeepReforgeStateRoute : InGameRouteHandler
     {
@@ -207,6 +249,7 @@ namespace DOL.GS
                 initiationSeconds = KeepReforgeService.InitiationSeconds,
                 frontierResourceCarryCap = KeepReforgeService.FrontierResourceCarryCap,
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,
+                crafterSkillReward = KeepReforgeService.CrafterSkillReward,
                 priorityContractCostBp = KeepReforgeService.PriorityContractCostBp,
                 priorityContractHours = KeepReforgeService.PriorityContractHours,
                 carriedResources,

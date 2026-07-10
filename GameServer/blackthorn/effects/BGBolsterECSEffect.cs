@@ -493,11 +493,9 @@ namespace DOL.GS
 
             //   eaf += BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base buff before cap
             int eafcap = (int)(10 * level * (1 + abs * 0.01));
-            Console.WriteLine("uhhh");
             if (eaf > eafcap)
             {
                 eaf = eafcap;
-                Console.WriteLine($"Capped to {eafcap}");
                 OwnerPlayer.Say($"Calling af to {eafcap}");
             }
 

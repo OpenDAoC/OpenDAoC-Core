@@ -122,6 +122,52 @@ namespace DOL.GS
             return charactersById;
         }
 
+        internal static Dictionary<string, DbCoreCharacter> LoadCharactersById(IEnumerable<LfgPostingSnapshot> postings)
+        {
+            var characterIds = postings
+                .Where(posting => posting != null)
+                .Select(posting => posting.CreatorCharacterId)
+                .Concat(postings
+                    .Where(posting => posting?.Roles != null)
+                    .SelectMany(posting => posting.Roles)
+                    .Where(role => role?.JoinRequests != null)
+                    .SelectMany(role => role.JoinRequests)
+                    .Select(request => request.CharacterId))
+                .Where(characterId => !string.IsNullOrEmpty(characterId))
+                .Distinct()
+                .ToList();
+
+            var charactersById = new Dictionary<string, DbCoreCharacter>();
+            var missingCharacterIds = new List<string>();
+
+            foreach (string characterId in characterIds)
+            {
+                DbCoreCharacter cachedCharacter = BTCache.Get<DbCoreCharacter>(GetCharacterCacheKey(characterId));
+                if (cachedCharacter != null)
+                {
+                    charactersById[characterId] = cachedCharacter;
+                }
+                else
+                {
+                    missingCharacterIds.Add(characterId);
+                }
+            }
+
+            if (missingCharacterIds.Count == 0)
+            {
+                return charactersById;
+            }
+
+            foreach (DbCoreCharacter character in GameServer.Database
+                .SelectObjects<DbCoreCharacter>(DB.Column("DOLCharacters_ID").IsIn(missingCharacterIds)))
+            {
+                charactersById[character.ObjectId] = character;
+                BTCache.Set(GetCharacterCacheKey(character.ObjectId), () => character, CharacterCacheSeconds);
+            }
+
+            return charactersById;
+        }
+
         private static string GetCharacterCacheKey(string characterId)
         {
             return $"{CharacterCacheKeyPrefix}{characterId}";
@@ -146,6 +192,76 @@ namespace DOL.GS
                 ? value
                 : DateTime.SpecifyKind(value, DateTimeKind.Utc);
         }
+
+        internal static int GetAgeInMinutes(LfgPostingSnapshot posting)
+        {
+            return (int)(DateTime.UtcNow - posting.CreatedAt).TotalMinutes;
+        }
+
+        internal static int GetMinutesUntilExpiration(LfgPostingSnapshot posting)
+        {
+            return (int)(posting.ExpiresAt - DateTime.UtcNow).TotalMinutes;
+        }
+
+        internal static string GetFormattedAge(LfgPostingSnapshot posting)
+        {
+            int age = GetAgeInMinutes(posting);
+            if (age < 1)
+                return "just now";
+            if (age == 1)
+                return "1 minute ago";
+            if (age < 60)
+                return $"{age} minutes ago";
+
+            int hours = age / 60;
+            int minutes = age % 60;
+            if (hours == 1)
+                return minutes == 0 ? "1 hour ago" : $"1 hour {minutes} min ago";
+
+            return minutes == 0 ? $"{hours} hours ago" : $"{hours} hours {minutes} min ago";
+        }
+
+        internal static string GetFormattedTimeUntil(LfgPostingSnapshot posting)
+        {
+            int until = (int)(posting.StartTime - DateTime.UtcNow).TotalMinutes;
+            if (until < 0)
+                return "expired";
+            if (until < 60)
+                return $"{until} minutes";
+
+            int totalHours = until / 60;
+            int minutes = until % 60;
+
+            if (totalHours < 24)
+            {
+                if (totalHours == 1)
+                    return minutes == 0 ? "1 hour" : $"1 hour {minutes} mins";
+
+                return minutes == 0 ? $"{totalHours} hours" : $"{totalHours} hours {minutes} mins";
+            }
+
+            int days = totalHours / 24;
+            int hours = totalHours % 24;
+
+            if (days == 1)
+                return hours == 0 ? "1 day" : $"1 day {hours} hours";
+
+            return hours == 0 ? $"{days} days" : $"{days} days {hours} hours";
+        }
+
+        internal static string GetAgeColor(LfgPostingSnapshot posting)
+        {
+            int age = GetAgeInMinutes(posting);
+            int remaining = GetMinutesUntilExpiration(posting);
+
+            if (remaining <= 15 || age > 90)
+                return "red";
+
+            if (age >= 30 && age <= 90)
+                return "yellow";
+
+            return "green";
+        }
     }
 
     [APIRoute(APIMethod.GET, "/lfg/active-postings", "Get all active LFG postings for pl ayer's realm")]
@@ -168,54 +284,27 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
-            {
-            var (context, accountName, taskCompletionSource) = state;
-
+            var idsParam = c.Request.Query["ids"].ToString();
+            var accountName = AccountName;
             try
             {
-                    // Get all postings for the player's realm
-                var postings = LFGPostingService.Instance.GetAllPostings();
-
-                if (postings == null)
+                var postings = LFGPostingService.Instance.GetAllPostingSnapshots() ?? new List<LfgPostingSnapshot>();
+                if (!string.IsNullOrEmpty(idsParam))
                 {
-                    postings = new List<LFGPosting>();
+                    var ids = idsParam.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+                    postings = postings.Where(p => ids.Contains(p.PostingId)).ToList();
                 }
 
-                // Check for 'ids' query parameter
-                if (context.Request.Query.ContainsKey("ids"))
-                {
-                    var idsParam = context.Request.Query["ids"].ToString();
-                    if (!string.IsNullOrEmpty(idsParam))
-                    {
-                        var ids = idsParam.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-                        postings = postings.Where(p => ids.Contains(p.DBPosting.ObjectId)).ToList();
-                    }
-                } 
-
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
-                if (log.IsWarnEnabled)
-                    log.WarnFormat("[DBTRACE_CONTEXT] LFG active postings: resolved characters via batched SelectObjects<DbCoreCharacter>. account={0} postings={1} characters={2}", accountName, postings.Count, charactersById.Count);
 
-                // Convert postings to API response format
                 List<object> postingList = new List<object>();
                 foreach (var p in postings)
                 {
-                    /*
-                     *   groupMembers = p.GetOnlineGroupMembers().Select(gm => new
-                        {
-                            name = gm.Name,
-                            level = gm.Level,
-                            className = gm.CharacterClass?.Name ?? "Unknown",
-                            realmLevel = gm.RealmLevel
-                        })#
-                    */
                     var groupMembers = new List<object>();
                     DbCoreCharacter ownerCharacter = null;
-                    // Add owner
-                    if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
+                    if (!string.IsNullOrEmpty(p.CreatorCharacterId))
                     {
-                        charactersById.TryGetValue(p.DBPosting.CreatorCharacterId, out ownerCharacter);
+                        charactersById.TryGetValue(p.CreatorCharacterId, out ownerCharacter);
                         if (ownerCharacter != null)
                         {
                             groupMembers.Add(new PostingCharacterDto()
@@ -245,143 +334,110 @@ namespace DOL.GS
                                 id = character.ObjectId,
                                 name = character.Name,
                                 level = character.Level,
-                                classId = character.Class
-                                ,
+                                classId = character.Class,
                                 realm = character.Realm
                             });
                         }
                     }
-                        /*
-                            var pendingRequests = p.PendingRequests.Select(a =>
+
+                    var ownsPosting = ownerCharacter?.AccountName == accountName;
+                    var postingDto = new
+                    {
+                        isOwnPosting = ownsPosting,
+                        postingId = p.PostingId,
+                        creatorCharacterId = p.CreatorCharacterId,
+                        creatorName = p.CreatorName,
+                        activityType = p.ActivityType,
+                        groupingMode = p.GroupingMode,
+                        groupSize = p.GroupSize,
+                        timeType = p.TimeType,
+                        objective = p.Objective,
+                        neededRoles = p.Roles.Select(a => new
+                        {
+                            dbRole = new
                             {
-                                var character = pendingRequestCharacters.FirstOrDefault(c => c.ObjectId == a.Value.CharacterId);
-                                var role = p.Roles.FirstOrDefault(b => b.DBRole?.Id == a.Value.PostingRoleId);
-                                return new PostingRequestDto()
+                                id = a.Id,
+                                role = a.Role,
+                                countNeeded = a.CountNeeded,
+                                postingId = a.PostingId,
+
+                            },
+                            joinRequests = a.JoinRequests.Select(b =>
+                            {
+                                charactersById.TryGetValue(b.CharacterId, out DbCoreCharacter character);
+                                if (character == null)
                                 {
-                                    id = a.Value.Id,
-                                    isMe = player?.Client.Account.Name == a.Value.AccountName,
-                                    role = role?.DBRole?.Role,
+                                    return new
+                                    {
+                                        id = b.Id,
+                                        isPending = b.IsPending,
+                                        isAccepted = b.IsAccepted,
+                                        character = LfgPostingApiMapper.CreateDeletedCharacterDto(b.CharacterId)
+                                    };
+
+                                }
+                                return new
+                                {
+                                    id = b.Id,
+                                    isPending = b.IsPending,
+                                    isAccepted = b.IsAccepted,
                                     character = new PostingCharacterDto()
                                     {
                                         id = character.ObjectId,
                                         name = character.Name,
                                         level = character.Level,
                                         classId = character.Class,
-                                        isMe = character.AccountName == AccountName
+                                        isMe = character.AccountName == accountName,
+                                        realm = character.Realm
                                     }
                                 };
-                            }).ToList();*/
-                        var ownsPosting = ownerCharacter?.AccountName == accountName;
-                        if (!ownsPosting)
-                        {
-                            //pendingRequests = pendingRequests.Where(r => r.isMe).ToList();
-                        }
 
-                        //should be changed to acc based=
-                        var postingDto = new
-                        {
-                            isOwnPosting = ownsPosting,
-                            postingId = p.DBPosting.ObjectId,
-                            creatorCharacterId = p.DBPosting.CreatorCharacterId,
-                            creatorName = p.DBPosting.CreatorName,
-                            activityType = p.ActivityType.ToString(),
-                            groupingMode = p.DBPosting.GroupingMode,
-                            groupSize = LfgPostingApiMapper.BuildGroupSizeLabel(p),
-                            timeType = p.TimeType.ToString(),
-                            objective = p.DBPosting.Objective,
-                            neededRoles = p.Roles.Select(a => new //migth be allocation issue? No idea tbh, shouldn't be getting called that often.. a few times a minute? could also cache..
-                            {
-                                dbRole = new
-                                {
-                                    id = a.DBRole.ObjectId,
-                                    role = a.DBRole.Role,
-                                    countNeeded = a.DBRole.CountNeeded,
-                                    postingId = a.DBRole.PostingId,
+                            })
+                        }),
+                        minLevel = p.MinLevel,
+                        maxLevel = p.MaxLevel,
+                        autosplitCoins = p.AutosplitCoins,
+                        autosplitLoot = p.AutosplitLoot,
+                        createdAt = LfgPostingApiMapper.AsUtcTimestamp(p.CreatedAt),
+                        expiresAt = LfgPostingApiMapper.AsUtcTimestamp(p.ExpiresAt),
+                        startTime = LfgPostingApiMapper.AsUtcTimestamp(p.StartTime),
+                        realm =  p.Realm,
+                        currentSize = p.CurrentSize,
+                        isFull = p.IsFull,
+                        isOnline = p.IsOnline,
+                        ageInMinutes = LfgPostingApiMapper.GetAgeInMinutes(p),
+                        minutesUntilExpiration = LfgPostingApiMapper.GetMinutesUntilExpiration(p),
+                        formattedAge = LfgPostingApiMapper.GetFormattedAge(p),
+                        formattedTimeUntil = LfgPostingApiMapper.GetFormattedTimeUntil(p),
+                        ageColor = LfgPostingApiMapper.GetAgeColor(p),
+                        pendingRequestCount = p.PendingRequestCount,
+                        externalCode = p.ExternalCode,
+                        promoteMessage = p.PromoteMessage,
+                        groupMembers =  groupMembers
+                    };
+                    postingList.Add(postingDto);
+                } 
 
-                                },
-                            joinRequests = a.JoinRequests.Select(b =>
-                            {
-                                    charactersById.TryGetValue(b.CharacterId, out DbCoreCharacter character);
-                                    if (character == null)
-                                    {
-                                        return new
-                                        {
-                                            id = b.ObjectId,
-                                            isPending = b.IsPending,
-                                            isAccepted = b.IsAccepted,
-                                            character = LfgPostingApiMapper.CreateDeletedCharacterDto(b.CharacterId)
-                                        };
-
-                                    }
-                                    return new
-                                    {
-                                        id = b.ObjectId,
-                                        isPending = b.IsPending,
-                                        isAccepted = b.IsAccepted,
-                                        character = new PostingCharacterDto()
-                                        {
-                                            id = character.ObjectId,
-                                            name = character.Name,
-                                            level = character.Level,
-                                            classId = character.Class,
-                                            isMe = character.AccountName == accountName,
-                                            realm = character.Realm
-                                        }
-                                    };
-
-                                })
-                            }),
-                            minLevel = p.DBPosting.MinLevel,
-                            maxLevel = p.DBPosting.MaxLevel,
-                            autosplitCoins = p.DBPosting.AutosplitCoins,
-                            autosplitLoot = p.DBPosting.AutosplitLoot,
-                            createdAt = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.CreatedAt),
-                            expiresAt = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.ExpiresAt),
-                            startTime = LfgPostingApiMapper.AsUtcTimestamp(p.DBPosting.StartTime),
-                            realm =  p.DBPosting.Realm,
-                            currentSize = p.CurrentSize, 
-                            isFull = p.IsFull(),
-                            isOnline = p.IsOnline(),
-                            ageInMinutes = p.AgeInMinutes,
-                            minutesUntilExpiration = p.MinutesUntilExpiration,
-                            formattedAge = p.GetFormattedAge(),
-                            formattedTimeUntil = p.GetFormattedTimeUntil(),
-                            ageColor = p.GetAgeColor(),
-                            pendingRequestCount = LfgPostingApiMapper.CountPendingRequests(p),
-                            externalCode = p.DBPosting.ExternalCode,
-                            promoteMessage = p.DBPosting.PromoteMessage,
-                            // Include group member info
-                            groupMembers =  groupMembers
-                        };
-                        postingList.Add(postingDto);
-                    } 
-
-                    await context.Response.WriteAsJsonAsync(new
-                    {
-                        success = true,
-                        count = postingList.Count,
-                        //realm = (byte)player.Realm,
-                        postings = postingList
-                    });
-
-                    log.Debug($"[API] Retrieved {postingList.Count} active LFG postings  ");
-                }
-                catch (Exception ex)
+                await c.Response.WriteAsJsonAsync(new
                 {
-                    log.Error($"[API] Error retrieving active LFG postings: {ex.Message}", ex);
-                    if (!context.Response.HasStarted)
-                    {
-                        await context.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "An error occurred while retrieving postings"
-                        });
-                    }
-                }
+                    success = true,
+                    count = postingList.Count,
+                    postings = postingList
+                });
 
-                taskCompletionSource.SetResult();
-            }, (context: c, AccountName, taskCompletionSource));
+                log.Debug($"[API] Retrieved {postingList.Count} active LFG postings  ");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Error retrieving active LFG postings: {ex.Message}", ex);
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "An error occurred while retrieving postings"
+                });
+            }
 
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

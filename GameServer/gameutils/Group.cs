@@ -25,7 +25,7 @@ namespace DOL.GS
         private readonly Dictionary<string, DateTime> _realmLoyaltyMemberJoinedAt;
         private readonly Lock _groupMembersLock = new();
         private AbstractMission _mission;
-        private GroupTaskQuest _groupTaskQuest;
+        private DownlevelMobKillTracker _downlevelMobKillTracker;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
@@ -50,6 +50,7 @@ namespace DOL.GS
         public bool AutosplitLoot { get; set; } = true;
         public bool AutosplitCoins { get; set; } = true;
         public byte Status { get; set; } = 0x0A;
+        public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 
         public AbstractMission Mission
         {
@@ -105,6 +106,20 @@ namespace DOL.GS
             return temp;
         }
 
+        public bool HasActiveDownlevelMember()
+        {
+            lock (_groupMembersLock)
+            {
+                foreach (GameLiving groupMember in _groupMembers)
+                {
+                    if (groupMember is GamePlayer player && DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool AddMember(GameLiving living)
         {
             int memberCount;
@@ -119,6 +134,18 @@ namespace DOL.GS
             {
                 predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
+            }
+
+            if (living is GamePlayer joiningPlayer)
+            {
+                lock (_groupMembersLock)
+                {
+                    foreach (GameLiving member in _groupMembers)
+                    {
+                        if (member is GamePlayer groupPlayer && !CharacterModeRules.CanInteract(joiningPlayer, groupPlayer))
+                            return false;
+                    }
+                }
             }
 
             // // Hardcore check: HC players can only group with other HC players
@@ -175,8 +202,17 @@ namespace DOL.GS
 
             if (living is GamePlayer player)
             {
+                LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
                 player.Out.SendGroupMembersUpdate(true, true);
+                AbstractMission groupMission = Mission;
+
+                if (groupMission != null)
+                {
+                    // Quest list updates also carry task/mission text for newer clients.
+                    player.Out.SendQuestListUpdate();
+                    player.Out.SendMessage(groupMission.Description, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
 
                 // Part of the hack to make friendly pets untargetable (or targetable again) with TAB on a PvP server.
                 // We could also check for non controlled pets (turrets for example) around the player, but it isn't very important.
@@ -224,7 +260,7 @@ namespace DOL.GS
             }
 
             // Groups that contain a downleveled player cannot keep XP off enabled.
-            if (GetPlayersInTheGroup().Any(groupMember => EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null))
+            if (HasActiveDownlevelMember())
             {
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
@@ -240,9 +276,6 @@ namespace DOL.GS
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
-            // Handle group task quest creation/updating
-            GroupTaskQuestManager.HandleMemberJoin(this, living);
-
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
@@ -255,14 +288,14 @@ namespace DOL.GS
         public bool RemoveMember(GameLiving living)
         {
             List<GamePlayer> recentGroupMembers;
+            AbstractMission groupMission;
 
-            // Handle group task quest removal/updating
-            GroupTaskQuestManager.HandleMemberLeave(this, living);
             lock (_groupMembersLock)
             {
                 if (!_groupMembers.Remove(living))
                     return false;
 
+                groupMission = Mission;
                 living.Group = null;
                 living.GroupIndex = 0xFF;
 
@@ -293,7 +326,12 @@ namespace DOL.GS
             if (living is GamePlayer player)
             {
                 player.Out.SendGroupWindowUpdate();
-                player.Out.SendQuestListUpdate();
+
+                if (groupMission != null)
+                {
+                    // Quest list updates also carry task/mission text for newer clients.
+                    player.Out.SendQuestListUpdate();
+                }
 
                 List<ECSGameAbilityEffect> abilityEffects = player.effectListComponent.GetAbilityEffects();
 
@@ -800,37 +838,5 @@ namespace DOL.GS
             return text.ToString();
         }
 
-        #region Group Task Quest Methods
-
-        /// <summary>
-        /// Gets the current group task quest
-        /// </summary>
-        public GroupTaskQuest GroupTaskQuest
-        {
-            get
-            {
-                return _groupTaskQuest;
-            }
-            set
-            {
-                _groupTaskQuest = value;
-            }
-        }
-        public long LastGotGroupTaskQuestTime
-        {
-            get;
-            set;
-        }
-
-        /*
-        /// <summary>
-        /// Reroll the group task quest objectives
-        /// </summary>
-        public bool RerollGroupTaskQuest()
-        {
-            return GroupTaskQuestManager.RerollGroupQuest(this);
-        }*/
-
-        #endregion
     }
 }

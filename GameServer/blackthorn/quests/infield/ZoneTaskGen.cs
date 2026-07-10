@@ -32,28 +32,9 @@ namespace Blackthorn.GS
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
         private const int AreaQuestMaxLevelOffset = 10;
-        private const int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * 2;
-        private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
-
-        public static bool TryReserveObjectiveAlert(GamePlayer player)
-        {
-            if (player == null)
-            {
-                return false;
-            }
-
-            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            if (lastMessageTime != 0 && GameLoop.GameLoopTime - lastMessageTime <= ObjectiveAlertGlobalCooldownMilliseconds)
-            {
-                return false;
-            }
-
-            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, GameLoop.GameLoopTime);
-            return true;
-        }
 
         public static void Tick()
         {
@@ -185,7 +166,12 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            return BTUtils.IsRegionInGame(zone.ZoneRegion.ID);
+            if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID))
+            {
+                return false;
+            }
+
+            return ResolveZoneGenerationRealm(zone) != eRealm.None;
         }
 
         private static int CountActiveGeneratedZoneQuests(ushort zoneId)
@@ -200,7 +186,7 @@ namespace Blackthorn.GS
                 return Array.Empty<DQRewardQ>();
             }
 
-            return quests.Where(IsActiveGeneratedZoneQuest).ToArray();
+            return quests;
         }
 
         private static void ReconcileZoneQuestIndex()
@@ -232,9 +218,12 @@ namespace Blackthorn.GS
                 _questsByZone[pair.Key] = pair.Value.ToArray();
             }
 
-            foreach (ushort staleZoneId in _questsByZone.Keys.Where(zoneId => !activeQuestsByZone.ContainsKey(zoneId)).ToList())
+            foreach (ushort staleZoneId in _questsByZone.Keys)
             {
-                _questsByZone.TryRemove(staleZoneId, out _);
+                if (!activeQuestsByZone.ContainsKey(staleZoneId))
+                {
+                    _questsByZone.TryRemove(staleZoneId, out _);
+                }
             }
         }
 
@@ -250,7 +239,15 @@ namespace Blackthorn.GS
                 _ => new[] { quest },
                 (_, existing) =>
                 {
-                    if (existing.Any(existingQuest => existingQuest?.ID == quest.ID))
+                    for (int i = 0; i < existing.Length; i++)
+                    {
+                        if (existing[i]?.ID == quest.ID)
+                        {
+                            return existing;
+                        }
+                    }
+
+                    if (!IsActiveGeneratedZoneQuest(quest))
                     {
                         return existing;
                     }
@@ -264,18 +261,37 @@ namespace Blackthorn.GS
 
         private static bool IsActiveGeneratedZoneQuest(DQRewardQ quest)
         {
-            return quest != null
-                && quest.DBDataQuest != null
-                && quest.IsActive
-                && CreatorNames.Contains(quest.DBDataQuest.Creator);
+            if (quest == null || quest.DBDataQuest == null || !quest.IsActive)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < CreatorNames.Length; i++)
+            {
+                if (CreatorNames[i] == quest.DBDataQuest.Creator)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
         {
-            return GetActiveGeneratedZoneQuests(zoneId)
-                .Where(quest => quest.DBDataQuest.RecommendedLevel > 0)
-                .Select(quest => (int)quest.DBDataQuest.RecommendedLevel)
-                .ToHashSet();
+            DQRewardQ[] quests = GetActiveGeneratedZoneQuests(zoneId);
+            HashSet<int> levels = new();
+
+            for (int i = 0; i < quests.Length; i++)
+            {
+                DQRewardQ quest = quests[i];
+                if (quest?.DBDataQuest != null && quest.DBDataQuest.RecommendedLevel > 0)
+                {
+                    levels.Add(quest.DBDataQuest.RecommendedLevel);
+                }
+            }
+
+            return levels;
         }
 
         private static bool IsRecommendedLevelAllowed(int candidateLevel, HashSet<int> usedLevels)
@@ -987,13 +1003,18 @@ namespace Blackthorn.GS
 
         private static eRealm ResolveQuestRealm(Zone zone, GameNPC target)
         {
-            eRealm realm = BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
+            eRealm realm = ResolveZoneGenerationRealm(zone);
             if (realm != eRealm.None)
             {
                 return realm;
             }
 
             return BTUtils.GetRealmFromRegionId(target?.CurrentRegionID ?? 0);
+        }
+
+        private static eRealm ResolveZoneGenerationRealm(Zone zone)
+        {
+            return BTUtils.GetRealmFromRegionId(zone?.ZoneRegion?.ID ?? 0);
         }
 
         private static DBRewardQuestStep BuildKillStep(ZoneQuestObjective objective)
@@ -1247,112 +1268,238 @@ namespace Blackthorn.GS
             public string Name { get; }
             public string Story { get; }
         }
-        public static void SendNPCDialog(GameNPC npc)
+
+        public static bool TrySayObjectiveHintForInteractedNpc(BTPlayer player, GameNPC npc)
         {
-            if (npc.Brain is ControlledMobBrain) return; 
-            if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
+            if (!CanScanObjectiveAlerts(player) || npc == null)
             {
-                foreach (BTPlayer player in npc.GetPlayersInRadius(300))
+                return false;
+            }
+
+            if (TrySayDirectQuestObjectiveHint(player, npc))
+            {
+                return true;
+            }
+
+            return TrySayGeneratedObjectiveRumor(player, npc);
+        }
+
+        private static bool CanScanObjectiveAlerts(BTPlayer player)
+        {
+            return player != null
+                && player.Level != 50
+                && player.ObjectState == GameObject.eObjectState.Active
+                && player.CurrentZone != null
+                && QuestRumorSettingsService.AreQuestRumorsEnabled(player);
+        }
+
+        private static bool TrySayDirectQuestObjectiveHint(BTPlayer player, GameNPC npc)
+        {
+            ushort zoneId = player.CurrentZone.ID;
+            if (npc == null
+                || npc is EchoCampNPC
+                || npc.Brain is not StandardMobBrain
+                || npc.CurrentZone == null
+                || npc.CurrentZone.ID != zoneId
+                || npc.QuestsPartOf.Count == 0)
+            {
+                return false;
+            }
+
+            ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(npc));
+            if (conDifference < ConColor.GREEN || (conDifference >= ConColor.PURPLE && player.Group == null))
+            {
+                return false;
+            }
+
+            DQRewardQ[] playerRewardQuests = null;
+            foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+            {
+                if (questTemplate == null || !questTemplate.IsActive || questTemplate is not AreaQuest)
                 {
-                    if (player.Level == 50) continue;
-                    if (player.Realm != npc.Realm) continue;
-                    if (!npc.IsVisibleTo(player)) continue;
-                    if (npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) continue;
-                    if (npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME)) continue;
-                    if (npc is GameKeepGuard) continue;
-                    bool sentToPlayer = false;
+                    continue;
+                }
 
-                    foreach (DQRewardQ quest in ZoneTaskGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
-                    {
-                        if (!(quest is AreaQuest)) continue;
+                playerRewardQuests ??= GetPlayerRewardQuestSnapshot(player);
+                DQRewardQ existingQuest = FindPlayerQuestByIdentity(playerRewardQuests, questTemplate);
+                if (existingQuest is AreaQuest)
+                {
+                    continue;
+                }
 
-                        if (sentToPlayer) break;
-                        // this.Body.Say($"checking {quest.Name}");
-                        if (!quest.CheckQuestQualification(npc, player))
-                        {
-                            continue;
-                        }
+                if (!questTemplate.CheckQuestQualification(npc, player))
+                {
+                    continue;
+                }
 
-                        var questObjective = quest.NPCsPartOf.Where(a => a.CurrentZone.ID == npc.CurrentZone.ID).FirstOrDefault();
-                        if (questObjective == null)
-                        {
-                            questObjective = quest.NPCsPartOf.FirstOrDefault();
-                        }
-                        if (questObjective != null)
-                        {
-                            var tempPropKey = $"last_quest_alert_{questObjective.Name}";
-                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                            var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
-                            if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE) continue;
-                            // Console.WriteLine($"We can send");
-                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 3))
-                            {
+                ushort heading = player.GetHeading(npc);
+                string msg = $"There may be work nearby involving {conDifference.ToString().ToLower()} {npc.Name} to the {EchoService.Instance.GetDirectionFromHeading(heading).ToLower()}. Check the area on your map for what to look for.";
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
+                return true;
+            }
 
-                                if (questObjective.LocalTownController == null)
-                                {
+            return false;
+        }
 
-                                    questObjective.LocalTownController = QuestGenTimer.FindNearestTownInfluenceController(questObjective.CurrentRegionID, questObjective.X, questObjective.Y, questObjective.Z);
-                                }
-                                if (questObjective.LocalTownController == null)
-                                {
-                                    continue;
-                                }
+        private static DQRewardQ[] GetPlayerRewardQuestSnapshot(BTPlayer player)
+        {
+            return player.QuestList.Keys.OfType<DQRewardQ>().ToArray();
+        }
 
-                                ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
-                                string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading);
-                                if (!TryReserveObjectiveAlert(player))
-                                {
-                                    break;
-                                }
+        private static DQRewardQ FindPlayerQuestByIdentity(DQRewardQ[] playerRewardQuests, DQRewardQ questTemplate)
+        {
+            if (playerRewardQuests == null || playerRewardQuests.Length == 0)
+            {
+                return null;
+            }
 
-                                player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
-                                sentToPlayer = true;
-                            }
-                        }
-                        else
-                        {
-
-                            //Body.Say($"missing objective for {quest.Name} TriggersLoaded:{quest.TriggersLoaded} .. NPCsPartOf:{quest.NPCsPartOf.Count}");
-                            //quest.LoadTriggers();
-                        }
-
-                    }
+            foreach (DQRewardQ rewardQuest in playerRewardQuests)
+            {
+                if (DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                {
+                    return rewardQuest;
                 }
             }
+
+            return null;
         }
+
+        private static bool CanNpcSendObjectiveRumor(GameNPC npc, BTPlayer player)
+        {
+            if (player == null
+                || npc == null
+                || npc is EchoCampNPC
+                || npc.Brain is not StandardMobBrain
+                || npc.Brain is ControlledMobBrain
+                || npc.Realm == eRealm.None
+                || npc.Level <= 0
+                || npc.Name == "horse"
+                || player.Realm != npc.Realm
+                || !npc.IsVisibleTo(player)
+                || npc is GameKeepGuard)
+            {
+                return false;
+            }
+
+            GameNPC.eFlags flags = npc.Flags;
+            return (flags & GameNPC.eFlags.INVISIBLETOPLAYERS) == 0
+                && (flags & GameNPC.eFlags.DONTSHOWNAME) == 0;
+        }
+
+        private static bool TrySayGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
+        {
+            if (!CanScanObjectiveAlerts(player) || !CanNpcSendObjectiveRumor(npc, player))
+            {
+                return false;
+            }
+
+            ushort zoneId = player.CurrentZone.ID;
+            DQRewardQ[] activeQuests = GetActiveGeneratedZoneQuests(zoneId);
+            if (activeQuests.Length == 0)
+            {
+                return false;
+            }
+
+            return TrySayNpcRumor(npc, player, activeQuests, zoneId);
+        }
+
+        private static bool TrySayNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
+        {
+            for (int i = 0; i < activeQuests.Length; i++)
+            {
+                DQRewardQ quest = activeQuests[i];
+                if (quest == null || !quest.IsActive || quest is not AreaQuest)
+                {
+                    continue;
+                }
+
+                GameNPC questObjective = FindQuestObjectiveForZone(quest, zoneId);
+                if (questObjective == null)
+                {
+                    continue;
+                }
+
+                if (!quest.CheckQuestQualification(npc, player))
+                {
+                    continue;
+                }
+
+                ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
+                if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE)
+                {
+                    continue;
+                }
+
+                if (questObjective.LocalTownController == null)
+                {
+                    questObjective.LocalTownController = QuestGenTimer.FindNearestTownInfluenceController(questObjective.CurrentRegionID, questObjective.X, questObjective.Y, questObjective.Z);
+                }
+
+                if (questObjective.LocalTownController == null)
+                {
+                    continue;
+                }
+
+                ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
+                string msg = BuildQuestObjectiveRumorMessage(player, questObjective, conDifference, heading);
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static GameNPC FindQuestObjectiveForZone(DQRewardQ quest, ushort zoneId)
+        {
+            GameNPC fallback = null;
+            foreach (GameNPC questNpc in quest.NPCsPartOf)
+            {
+                if (questNpc == null)
+                {
+                    continue;
+                }
+
+                fallback ??= questNpc;
+                if (questNpc.CurrentZone != null && questNpc.CurrentZone.ID == zoneId)
+                {
+                    return questNpc;
+                }
+            }
+
+            return fallback;
+        }
+
         private static readonly string[] QuestObjectiveRumorTemplates =
         {
-            "{0} says, \"Greetings, {1}, I have heard faint rumours there is a quest objective to kill {2} {3} {4} of {5}. If you are looking for adventure, perhaps you should look around.\"",
-            "{0} says, \"Well met, {1}. Word is spreading about {2} {3} lurking {4} of {5}. If you seek adventure, that may be worth your time.\"",
-            "{0} says, \"Hail, {1}. I've heard talk of {2} {3} troubling folk {4} of {5}. There may be coin and glory in dealing with them.\"",
-            "{0} says, \"Greetings, {1}. Travelers whisper of {2} {3} roaming {4} of {5}. If you have the stomach for it, you may find what you seek there.\"",
-            "{0} says, \"Ah, {1}, a rumor reached me of {2} {3} sighted {4} of {5}. Sounds like the sort of trouble an adventurer handles.\"",
-            "{0} says, \"Good day, {1}. I have heard that {2} {3} have been seen {4} of {5}. If you mean to prove yourself, you could start there.\"",
-            "{0} says, \"Greetings, {1}. Some say there is work to be done with {2} {3} found {4} of {5}. It may be the opportunity you are after.\"",
-            "{0} says, \"Listen well, {1}. I have heard reports of {2} {3} gathering {4} of {5}. Someone should put an end to it.\"",
-            "{0} says, \"{1}, if rumors are true, {2} {3} can be found {4} of {5}. That sounds close enough for an enterprising soul to investigate.\"",
-            "{0} says, \"A whisper for you, {1}: {2} {3} have drawn attention {4} of {5}. If adventure calls, follow that trail.\"",
-            "{0} says, \"I heard from passersby, {1}, that {2} {3} were spotted {4} of {5}. You might find purpose in that direction.\"",
-            "{0} says, \"Take this as tavern talk, {1}, but folk are speaking of {2} {3} somewhere {4} of {5}. If you are hunting excitement, start there.\"",
-            "{0} says, \"Mind this rumor, {1}: people have been muttering about {2} {3} wandering {4} of {5}. You may find your next task there.\"",
-            "{0} says, \"{1}, I've heard uneasy stories of {2} {3} keeping to the lands {4} of {5}. If you're seeking a worthy fight, look that way.\"",
-            "{0} says, \"There is talk in the streets, {1}, of {2} {3} making a nuisance of themselves {4} of {5}. Perhaps you should investigate.\"",
-            "{0} says, \"I would not ignore this, {1}. Rumor says {2} {3} have been causing trouble {4} of {5}. That sounds like adventurer's work to me.\"",
-            "{0} says, \"Hear me, {1}. More than one traveler has mentioned {2} {3} lingering {4} of {5}. There may be danger, and reward, in that direction.\"",
-            "{0} says, \"A few locals were speaking of {2} {3} not far {4} of {5}, {1}. If you're in search of a cause, that may serve.\"",
-            "{0} says, \"{1}, I keep hearing the same tale: {2} {3} somewhere {4} of {5}. Repeated rumors usually mean there is truth in them.\"",
-            "{0} says, \"If you care for gossip with teeth, {1}, folk claim {2} {3} have turned up {4} of {5}. You could do worse than follow that lead.\""
+            "Greetings, {0}, I have heard faint rumours there is work involving {1} {2} {3} of {4}. Check the area on your map for what to look for.",
+            "Well met, {0}. Word is spreading about {1} {2} lurking {3} of {4}. Your map should help you narrow the area.",
+            "Hail, {0}. I've heard talk of {1} {2} troubling folk {3} of {4}. Look over that area on your map if you want the trail.",
+            "Greetings, {0}. Travelers whisper of {1} {2} roaming {3} of {4}. Your map may tell you what to watch for there.",
+            "Ah, {0}, a rumor reached me of {1} {2} sighted {3} of {4}. The map should make the right area clear enough.",
+            "Good day, {0}. I have heard that {1} {2} have been seen {3} of {4}. If you mean to prove yourself, check that area on your map.",
+            "Greetings, {0}. Some say there is work to be done with {1} {2} found {3} of {4}. The area on your map may offer a better clue.",
+            "Listen well, {0}. I have heard reports of {1} {2} gathering {3} of {4}. Your map should help you recognize the place.",
+            "{0}, if rumors are true, {1} {2} can be found {3} of {4}. Look at that area on your map and mind the details.",
+            "A whisper for you, {0}: {1} {2} have drawn attention {3} of {4}. If adventure calls, your map should show the hint.",
+            "I heard from passersby, {0}, that {1} {2} were spotted {3} of {4}. You might find purpose by studying that area on your map.",
+            "Take this as tavern talk, {0}, but folk are speaking of {1} {2} somewhere {3} of {4}. The map may tell you what to seek.",
+            "Mind this rumor, {0}: people have been muttering about {1} {2} wandering {3} of {4}. Your map should now give you a usable hint.",
+            "{0}, I've heard uneasy stories of {1} {2} keeping to the lands {3} of {4}. Check that area on your map before you set out.",
+            "There is talk in the streets, {0}, of {1} {2} making a nuisance of themselves {3} of {4}. The map should help you identify the area.",
+            "I would not ignore this, {0}. Rumor says {1} {2} have been causing trouble {3} of {4}. Your map may show what to look for.",
+            "Hear me, {0}. More than one traveler has mentioned {1} {2} lingering {3} of {4}. Look over that area on your map.",
+            "A few locals were speaking of {1} {2} not far {3} of {4}, {0}. The map may give you the rest of the clue.",
+            "{0}, I keep hearing the same tale: {1} {2} somewhere {3} of {4}. Repeated rumors usually mean the map is worth checking.",
+            "If you care for gossip with teeth, {0}, folk claim {1} {2} have turned up {3} of {4}. You could do worse than study that area on your map."
         };
 
-        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC npc, GameNPC questObjective, ConColor conDifference, ushort heading)
+        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC questObjective, ConColor conDifference, ushort heading)
         {
             string direction = EchoService.Instance.GetDirectionFromHeading(heading).ToLower();
             string objectiveName = questObjective.IsNamed ? questObjective.Name : $"{questObjective.Name}s";
             string conColor = conDifference.ToString().ToLower();
             string template = QuestObjectiveRumorTemplates[Util.Random(0, QuestObjectiveRumorTemplates.Length - 1)];
-
-            return string.Format(template, npc.Name, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
+            return string.Format(template, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
         }
     }
 }

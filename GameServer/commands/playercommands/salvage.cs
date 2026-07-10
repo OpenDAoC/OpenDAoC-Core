@@ -9,7 +9,7 @@ namespace DOL.GS.Commands
 		"&salvage",
 		ePrivLevel.Player,
 		"You can salvage one or multiple item(s) when you are a crafter",
-		"/salvage", "/salvage all", "/salvage <bag>", "/salvage <bag-bag>", "Add 'Qxx' to specify the minimum quality of the items to salvage (Q98)")]
+		"/salvage", "/salvage all", "/salvage <bag>", "/salvage <bag-bag>", "Add 'Qxx' to specify the minimum quality of the items to salvage (Q98)", "You can use /salvage to stop salvaging.")]
 	public class SalvageCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -22,7 +22,8 @@ namespace DOL.GS.Commands
 			if (Salvage.IsSalvaging(client.Player))
 			{
 				Salvage.StopWork(client.Player);
-				return;
+                client.Player.Out.SendMessage("You have stopped salvaging.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
 			}
 			if (args.Length >= 2)
 			{
@@ -119,7 +120,7 @@ namespace DOL.GS.Commands
 					}
 				}
 
-				IList<DbInventoryItem> items = new List<DbInventoryItem>();
+				List<DbInventoryItem> items = new List<DbInventoryItem>();
 				firstItem += (uint)eInventorySlot.FirstBackpack - 1;
 				lastItem += (uint)eInventorySlot.FirstBackpack - 1;
 
@@ -168,7 +169,10 @@ namespace DOL.GS.Commands
 			else
 			{
 				if (client.Player.TargetObject is not WorldInventoryItem item)
-					return;
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
 
 				client.Player.SalvageItem(item.Item);
 			}

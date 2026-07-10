@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -17,6 +16,11 @@ namespace DOL.GS
         public static List<DbItemTemplate> RarePatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> ExceptionalPatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> LegendaryPatterns = new List<DbItemTemplate>();
+        private static readonly eRealm[] PatternRealms = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
+        private static Dictionary<int, List<DbItemTemplate>> CommonPatternsByRealm = new();
+        private static Dictionary<int, List<DbItemTemplate>> RarePatternsByRealm = new();
+        private static Dictionary<int, List<DbItemTemplate>> ExceptionalPatternsByRealm = new();
+        private static Dictionary<int, List<DbItemTemplate>> LegendaryPatternsByRealm = new();
 
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -26,32 +30,169 @@ namespace DOL.GS
 
         public static DbItemTemplate GetRandomPattern(ePatternLootRarity rarity, string keyword, eRealm realm)
         {
-            List<DbItemTemplate> patterns = rarity switch
+            Dictionary<int, List<DbItemTemplate>> patternsByRealm = GetRealmPatternCache(rarity);
+            if (patternsByRealm == null || patternsByRealm.Count == 0)
             {
-                ePatternLootRarity.Common => CommonPatterns,
-                ePatternLootRarity.Rare => RarePatterns,
-                ePatternLootRarity.Exceptional => ExceptionalPatterns,
-                ePatternLootRarity.Legendary => LegendaryPatterns,
-                _ => throw new NotImplementedException("Get random pattern for unknown pattern rarity: " + rarity + " and keyword: " + keyword)
-            };
-
-            if (patterns == null || patterns.Count == 0)
                 FillPatternCache();
+                patternsByRealm = GetRealmPatternCache(rarity);
+            }
 
-            var filteredPatterns = patterns?.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) && (x.Realm == 0 || x.Realm == (int)realm)).ToList();
-            if (filteredPatterns?.Count == 0)
+            List<DbItemTemplate> patterns = GetRealmPatterns(patternsByRealm, realm);
+            if (patterns == null || patterns.Count == 0)
+            {
                 return null;
+            }
 
-            return filteredPatterns?[Util.Random(0, filteredPatterns.Count-1)];
+            if (string.IsNullOrEmpty(keyword))
+            {
+                return GetRandomPattern(patterns);
+            }
+
+            DbItemTemplate selected = null;
+            int matches = 0;
+            foreach (DbItemTemplate pattern in patterns)
+            {
+                if (pattern?.Name == null || !pattern.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase))
+                {
+                    continue;
+                }
+
+                matches++;
+                if (Util.Random(0, matches - 1) == 0)
+                {
+                    selected = pattern;
+                }
+            }
+
+            return selected;
         }
 
         private static void FillPatternCache()
         {
-            var patterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns")).ToList();
-            CommonPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("common_")).ToList();
-            RarePatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("rare_")).ToList();
-            ExceptionalPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("exceptional_")).ToList();
-            LegendaryPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("legendary_")).ToList();
+            IList<DbItemTemplate> patterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns"));
+            List<DbItemTemplate> commonPatterns = new();
+            List<DbItemTemplate> rarePatterns = new();
+            List<DbItemTemplate> exceptionalPatterns = new();
+            List<DbItemTemplate> legendaryPatterns = new();
+
+            foreach (DbItemTemplate pattern in patterns)
+            {
+                string id = pattern?.Id_nb;
+                if (string.IsNullOrEmpty(id))
+                {
+                    continue;
+                }
+
+                if (id.StartsWith("common_", StringComparison.OrdinalIgnoreCase))
+                {
+                    commonPatterns.Add(pattern);
+                }
+                else if (id.StartsWith("rare_", StringComparison.OrdinalIgnoreCase))
+                {
+                    rarePatterns.Add(pattern);
+                }
+                else if (id.StartsWith("exceptional_", StringComparison.OrdinalIgnoreCase))
+                {
+                    exceptionalPatterns.Add(pattern);
+                }
+                else if (id.StartsWith("legendary_", StringComparison.OrdinalIgnoreCase))
+                {
+                    legendaryPatterns.Add(pattern);
+                }
+            }
+
+            CommonPatterns = commonPatterns;
+            RarePatterns = rarePatterns;
+            ExceptionalPatterns = exceptionalPatterns;
+            LegendaryPatterns = legendaryPatterns;
+            CommonPatternsByRealm = BuildRealmPatternCache(commonPatterns);
+            RarePatternsByRealm = BuildRealmPatternCache(rarePatterns);
+            ExceptionalPatternsByRealm = BuildRealmPatternCache(exceptionalPatterns);
+            LegendaryPatternsByRealm = BuildRealmPatternCache(legendaryPatterns);
+        }
+
+        private static Dictionary<int, List<DbItemTemplate>> GetRealmPatternCache(ePatternLootRarity rarity)
+        {
+            return rarity switch
+            {
+                ePatternLootRarity.Common => CommonPatternsByRealm,
+                ePatternLootRarity.Rare => RarePatternsByRealm,
+                ePatternLootRarity.Exceptional => ExceptionalPatternsByRealm,
+                ePatternLootRarity.Legendary => LegendaryPatternsByRealm,
+                _ => throw new NotImplementedException("Get random pattern for unknown pattern rarity: " + rarity)
+            };
+        }
+
+        private static Dictionary<int, List<DbItemTemplate>> BuildRealmPatternCache(List<DbItemTemplate> patterns)
+        {
+            Dictionary<int, List<DbItemTemplate>> patternsByRealm = new();
+            foreach (eRealm realm in PatternRealms)
+            {
+                List<DbItemTemplate> realmPatterns = new();
+                int realmId = (int)realm;
+                foreach (DbItemTemplate pattern in patterns)
+                {
+                    if (pattern == null)
+                    {
+                        continue;
+                    }
+
+                    if (pattern.Realm == 0 || pattern.Realm == realmId)
+                    {
+                        realmPatterns.Add(pattern);
+                    }
+                }
+
+                patternsByRealm[realmId] = realmPatterns;
+            }
+
+            return patternsByRealm;
+        }
+
+        private static List<DbItemTemplate> GetRealmPatterns(Dictionary<int, List<DbItemTemplate>> patternsByRealm, eRealm realm)
+        {
+            if (patternsByRealm == null)
+            {
+                return null;
+            }
+
+            if (patternsByRealm.TryGetValue((int)realm, out List<DbItemTemplate> patterns))
+            {
+                return patterns;
+            }
+
+            return null;
+        }
+
+        private static DbItemTemplate GetRandomPattern(ePatternLootRarity rarity, eRealm realm)
+        {
+            List<DbItemTemplate> patterns = GetRealmPatterns(GetRealmPatternCache(rarity), realm);
+            if (patterns == null || patterns.Count == 0)
+            {
+                FillPatternCache();
+                patterns = GetRealmPatterns(GetRealmPatternCache(rarity), realm);
+            }
+
+            return GetRandomPattern(patterns);
+        }
+
+        private static DbItemTemplate GetRandomPattern(List<DbItemTemplate> patterns)
+        {
+            if (patterns == null || patterns.Count == 0)
+            {
+                return null;
+            }
+
+            return patterns[Util.Random(0, patterns.Count - 1)];
+        }
+
+        private static void AddRandomPattern(LootList loot, ePatternLootRarity rarity, eRealm realm)
+        {
+            DbItemTemplate pattern = GetRandomPattern(rarity, realm);
+            if (pattern != null)
+            {
+                loot.AddFixed(pattern, 1);
+            }
         }
 
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
@@ -90,44 +231,34 @@ namespace DOL.GS
 
             if (mobLevel is >= 50 and <= 54 && Util.Chance(isRvR ? 10 : 2))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 55 and <= 59 && Util.Chance(isRvR ? 20 : 5))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 60 and <= 64 && Util.Chance(isRvR ? 30 : 10))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 65 and <= 69 && Util.Chance(isRvR ? 40 : 15))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel >= 70)
             {
                 if (isRvR)
                 {
-                    var realmRarePatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (realmRarePatterns.Count > 0)
-                    {
-                        loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
-                        if (Util.Chance(35)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
-                        if (Util.Chance(10)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
-                    }
+                    AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
+                    if (Util.Chance(35)) AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
+                    if (Util.Chance(10)) AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                     if (Util.Chance(1)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
                     
                 }
                 else
                 {
-                    var realmCommonPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    var realmRarePatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (Util.Chance(25) && realmCommonPatterns.Count > 0) loot.AddFixed(realmCommonPatterns[Util.Random(0, realmCommonPatterns.Count-1)], 1);
-                    if (Util.Chance(5) && realmRarePatterns.Count > 0) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
+                    if (Util.Chance(25)) AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
+                    if (Util.Chance(5)) AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                 }
             }
         }
@@ -145,18 +276,15 @@ namespace DOL.GS
 
             if (roll == 1) 
             {
-                var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Exceptional, killer.Realm);
             }
             else if (roll >= 2 && roll <= 6) 
             {
-                var realmPatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
             }
             else if (roll >= 7 && roll <= 21) 
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
         }
 
@@ -178,39 +306,33 @@ namespace DOL.GS
             
             if (mobLevel is >= 50 and <= 54 && Util.Chance(1))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 55 and <= 59 && Util.Chance(3))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 60 and <= 64 && Util.Chance(5))
             {
-                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
             }
             else if (mobLevel is >= 65 and <= 69)
             {
                 if (Util.Chance(7))
                 {
-                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                    AddRandomPattern(loot, ePatternLootRarity.Common, killer.Realm);
                 }
 
                 if (Util.Chance(1))
                 {
-                    var realmPatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                    AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                 }
             }
             else if (mobLevel >= 70)
             {
                 if (Util.Chance(2))
                 {
-                    var realmPatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                    AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                 }
             }
         }
@@ -224,8 +346,7 @@ namespace DOL.GS
             {
                 if (Util.Chance(1))
                 {
-                    var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+                    AddRandomPattern(loot, ePatternLootRarity.Exceptional, killer.Realm);
                 }
             }
 

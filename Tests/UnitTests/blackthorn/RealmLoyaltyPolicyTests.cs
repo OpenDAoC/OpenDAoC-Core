@@ -109,6 +109,31 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData("launcher-hwid", true)]
+    [InlineData(" blackthorn-website ", false)]
+    [InlineData("BLACKTHORN-WEBSITE", false)]
+    [InlineData("HWID Error", false)]
+    [InlineData("", false)]
+    public void IsRealmLoyaltyLauncherDevice_BlocksWebsiteHwid(string hwidHash, bool expected)
+    {
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsRealmLoyaltyLauncherDevice_BlocksNullHwid()
+    {
+        string hwidHash = null;
+
+        bool actual = RealmLoyaltyService.IsRealmLoyaltyLauncherDevice(hwidHash);
+
+        Assert.False(actual);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(true, true, 60, 60)]
     [InlineData(false, false, 60, 60)]
     [InlineData(false, true, 60, 30)]
@@ -135,29 +160,42 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(true, 1, eRealm.Midgard, eRealm.Midgard)]
+    [InlineData(false, 0, eRealm.Midgard, eRealm.Midgard)]
+    [InlineData(false, 1, eRealm.Midgard, eRealm.Albion)]
+    [InlineData(false, 2, eRealm.Albion, eRealm.Midgard)]
+    public void ResolveSelectedRealm_UsesActiveLoyaltyRealmForPlayers(bool isStaff, int activeLoyaltyRealm, eRealm selectedRealm, eRealm expected)
+    {
+        eRealm actual = RealmLoyaltyPolicy.ResolveSelectedRealm(isStaff, activeLoyaltyRealm, selectedRealm);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
     [InlineData(false, 0, 0, "Unsworn", 1, "Loyalist I", 0)]
-    [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 25)]
-    [InlineData(true, 24, 1, "Loyalist I", 2, "Loyalist II", 1)]
-    [InlineData(true, 25, 2, "Loyalist II", 3, "Loyalist III", 25)]
-    [InlineData(true, 50, 3, "Loyalist III", 4, "Loyalist IV", 50)]
-    [InlineData(true, 100, 4, "Loyalist IV", 5, "Loyalist V", 150)]
-    [InlineData(true, 250, 5, "Loyalist V", 0, "", 0)]
-    public void GetTierProgress_UsesSocialiseThresholds(
+    [InlineData(true, 0, 1, "Loyalist I", 2, "Loyalist II", 50)]
+    [InlineData(true, 49, 1, "Loyalist I", 2, "Loyalist II", 1)]
+    [InlineData(true, 50, 2, "Loyalist II", 3, "Loyalist III", 50)]
+    [InlineData(true, 100, 3, "Loyalist III", 4, "Loyalist IV", 150)]
+    [InlineData(true, 250, 4, "Loyalist IV", 5, "Loyalist V", 250)]
+    [InlineData(true, 500, 5, "Loyalist V", 0, "", 0)]
+    public void GetTierProgress_UsesPointThresholds(
         bool isActive,
-        int uniqueSocialContacts,
+        int loyaltyPoints,
         int expectedTier,
         string expectedTierName,
         int expectedNextTier,
         string expectedNextTierName,
-        int expectedContactsToNextTier)
+        int expectedPointsToNextTier)
     {
-        RealmLoyaltyTierProgress progress = RealmLoyaltyPolicy.GetTierProgress(isActive, uniqueSocialContacts);
+        RealmLoyaltyTierProgress progress = RealmLoyaltyPolicy.GetTierProgress(isActive, loyaltyPoints);
 
         Assert.Equal(expectedTier, progress.Tier);
         Assert.Equal(expectedTierName, progress.TierName);
         Assert.Equal(expectedNextTier, progress.NextTier);
         Assert.Equal(expectedNextTierName, progress.NextTierName ?? string.Empty);
-        Assert.Equal(expectedContactsToNextTier, progress.SocialContactsToNextTier);
+        Assert.Equal(expectedPointsToNextTier, progress.PointsToNextTier);
     }
 
     [Theory]
@@ -182,11 +220,33 @@ public sealed class RealmLoyaltyPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void GetConflictAction_RevokesExpiredWarning()
+    public void GetConflictAction_DoesNotRevokeExpiredPassiveWarning()
     {
         DateTime now = DateTime.UtcNow;
 
         RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetConflictAction(2, 2, true, now.AddMinutes(-1), now);
+
+        Assert.Equal(RealmLoyaltyConflictAction.UpdateWarning, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetForeignRealmPlayAction_StartsWarningWhenCountdownHasNotStarted()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetForeignRealmPlayAction(true, false, DateTime.MaxValue, now);
+
+        Assert.Equal(RealmLoyaltyConflictAction.CreateWarning, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetForeignRealmPlayAction_RevokesExpiredPlayCountdown()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        RealmLoyaltyConflictAction actual = RealmLoyaltyPolicy.GetForeignRealmPlayAction(true, true, now.AddMinutes(-1), now);
 
         Assert.Equal(RealmLoyaltyConflictAction.Revoke, actual);
     }

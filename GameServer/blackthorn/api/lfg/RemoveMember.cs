@@ -51,9 +51,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, accountName, taskCompletionSource, dto) = state;
+                var (player, accountName, responseCompletionSource, dto) = state;
 
                 try
                 {
@@ -61,40 +62,35 @@ namespace DOL.GS
                     var posting = LFGPostingService.Instance.GetPostingById(dto.PostingId);
                     if (posting == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Posting not found"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     // Verify ownership
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG remove member: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} ownerCharacterId={2} removeCharacterId={3}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId, dto.CharacterId);
 
                     var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     if (postingOwner == null || postingOwner.AccountName != accountName)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "You are not the owner of this posting"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
                     // Cannot remove self
                     if (dto.CharacterId == posting.DBPosting.CreatorCharacterId)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "You cannot remove yourself from the group"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -118,12 +114,11 @@ namespace DOL.GS
 
                     if (targetRequest == null)
                     {
-                        await context.Response.WriteAsJsonAsync(new
+                        responseCompletionSource.SetResult(new
                         {
                             success = false,
                             error = "Member not found in this group"
                         });
-                        taskCompletionSource.SetResult();
                         return;
                     }
 
@@ -132,6 +127,7 @@ namespace DOL.GS
                     targetRequest.RejectedAt = DateTime.UtcNow;
                     targetRequest.Dirty = true;
                     GameServer.Database.SaveObject(targetRequest);
+                    LFGPostingService.Instance.RebuildPostingSnapshots();
 
                     // Notify the removed player if online
                     var removedPlayer = ClientService.Instance.GetPlayerByID(dto.CharacterId);
@@ -140,7 +136,7 @@ namespace DOL.GS
                         removedPlayer.Out.SendMessage($"You have been removed from {posting.DBPosting.CreatorName}'s group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
 
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = true,
                         message = "Member removed successfully"
@@ -151,16 +147,17 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error removing member: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    responseCompletionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while processing your request"
                     });
                 }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, AccountName, taskCompletionSource, dto));
+            }, (Player, AccountName, responseCompletionSource, dto));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

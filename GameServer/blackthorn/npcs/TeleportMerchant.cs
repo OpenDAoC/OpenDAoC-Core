@@ -181,12 +181,10 @@ namespace DOL.GS
         {
             if (cachedPageData != null) return cachedPageData;
 
-            Console.WriteLine($"CAlculating itemsinpage");
             Dictionary<int, MerchantRow> itemsInPage = new Dictionary<int, MerchantRow>(MAX_ITEM_IN_TRADEWINDOWS);
             cachedMobData = new Dictionary<string, DbMob>();
             List<DbMob> teleportPoints = GameServer.Database.SelectObjects<DbMob>(DB.Column("ClassType").IsEqualTo("DOL.GS.TeleportPoint")).ToList();
             int index = 0;
-            Console.WriteLine($"teleportPoints {teleportPoints.Count}");
             foreach (DbMob mob in teleportPoints)
             {
                 if (string.IsNullOrEmpty(mob.Guild)) continue;
@@ -202,7 +200,6 @@ namespace DOL.GS
 
                 if (!validLists.Contains(this.m_itemsListID))
                 {
-                    Console.WriteLine($"validLists does not contain {this.m_itemsListID}");
                     continue;
                 }
                 DbItemTemplate teleportTicket = GameServer.Database.FindObjectByKey<DbItemTemplate>($"teleport_ticket_{mob.Name}");
@@ -225,7 +222,6 @@ namespace DOL.GS
                 {
                     cachedMobData.Add(mob.Name, mob);
                 }
-                Console.WriteLine($"added {mob.Name}");
                 itemsInPage.Add(index, new MerchantRow()
                 {
                      DbItemTemplate = teleportTicket,
@@ -252,7 +248,6 @@ namespace DOL.GS
             if (slot == eMerchantWindowSlot.Invalid) return null;
             if (cachedPageData == null)
             {
-                Console.WriteLine($"nothing cached");
                 return null;
             }
             int sll = (int)slot + (page * MAX_ITEM_IN_TRADEWINDOWS);

@@ -33,6 +33,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -88,7 +94,7 @@ namespace DOL.GS
                 // Resolve orderer ObjectId on the API thread so the game-loop lambda needs no DB call.
                 string ordererObjectId = GameServer.Database.SelectObject<DbCoreCharacter>(
                     DB.Column("Name").IsEqualTo(ordererName))?.ObjectId;
-                GameLoopService.Instance.Post(static async state =>
+                GameLoopService.Instance.Post(static state =>
                 {
                     var (orderer, crafter, item, tmplName, price, ordererObjId) = state;
                     try
@@ -103,7 +109,7 @@ namespace DOL.GS
                         }
                         else if (!string.IsNullOrEmpty(ordererObjId))
                         {
-                            BugCommentNotificationService.QueueOfflineNotification(ordererObjId, ordererMsg);
+                            PendingIngameMessageService.QueueSystemMessage(ordererObjId, "craft_order", ordererMsg);
                         }
 
                         // Confirm to the crafter that their quote was sent
@@ -130,7 +136,7 @@ namespace DOL.GS
             }
             finally
             {
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
             }
         }
 

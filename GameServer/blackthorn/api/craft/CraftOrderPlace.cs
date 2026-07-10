@@ -32,6 +32,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -60,9 +66,10 @@ namespace DOL.GS
             string templateName = string.IsNullOrWhiteSpace(dto.templateName) ? null : dto.templateName.Trim();
             int realmId = (int)player.Realm;
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, p, tcs, idNb, name, statsJson, tmplName, realmId2) = state;
+                var (p, responseCompletionSource, idNb, name, statsJson, tmplName, realmId2) = state;
                 try
                 {
                     // Count open + assigned orders for this player.
@@ -73,8 +80,7 @@ namespace DOL.GS
 
                     if (activeOrders.Count >= 20)
                     {
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Order limit reached (max 20)" });
-                        tcs.SetResult();
+                        responseCompletionSource.SetResult(new { success = false, error = "Order limit reached (max 20)" });
                         return;
                     }
 
@@ -99,19 +105,17 @@ namespace DOL.GS
 
                     GameServer.Database.AddObject(order);
 
-                    await context.Response.WriteAsJsonAsync(new { success = true, orderId = order.ObjectId });
+                    responseCompletionSource.SetResult(new { success = true, orderId = order.ObjectId });
                 }
                 catch (Exception ex)
                 {
                     log.Error("CraftOrderPlace error", ex);
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                    responseCompletionSource.SetResult(new { success = false, error = "Internal server error" });
                 }
-                finally
-                {
-                    tcs.SetResult();
-                }
-            }, (context: c, player, taskCompletionSource, trimmedIdNb, trimmedName, itemStatsJson, templateName, realmId));
+            }, (player, responseCompletionSource, trimmedIdNb, trimmedName, itemStatsJson, templateName, realmId));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
 

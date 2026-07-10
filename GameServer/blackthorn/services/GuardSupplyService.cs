@@ -4,7 +4,7 @@ using DOL.Database;
 using DOL.GS.Finance;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts;
-using System.Linq;
+using System.Text;
 
 namespace DOL.GS.Keeps
 {
@@ -56,10 +56,18 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
-            List<GameKeepGuard> guards = keep.Guards.Values
-                .Where(guard => guard != null && guard.ObjectState == GameObject.eObjectState.Active)
-                .Take(12)
-                .ToList();
+            List<GameKeepGuard> guards = new();
+            foreach (GameKeepGuard guard in keep.Guards.Values)
+            {
+                if (guard != null && guard.ObjectState == GameObject.eObjectState.Active)
+                {
+                    guards.Add(guard);
+                    if (guards.Count == 12)
+                    {
+                        break;
+                    }
+                }
+            }
 
             if (guards.Count == 0)
             {
@@ -209,10 +217,27 @@ namespace DOL.GS.Keeps
             if (secondarySkill != eCraftingSkill.NoCrafting && !skills.Contains(secondarySkill))
                 skills.Add(secondarySkill);
 
-            return skills
-                .Where(skill => skill != eCraftingSkill.NoCrafting && skill != eCraftingSkill.BasicCrafting)
-                .Distinct()
-                .ToList();
+            for (int i = skills.Count - 1; i >= 0; i--)
+            {
+                eCraftingSkill skill = skills[i];
+                if (skill == eCraftingSkill.NoCrafting || skill == eCraftingSkill.BasicCrafting)
+                {
+                    skills.RemoveAt(i);
+                }
+            }
+
+            for (int i = 0; i < skills.Count; i++)
+            {
+                for (int j = skills.Count - 1; j > i; j--)
+                {
+                    if (skills[j] == skills[i])
+                    {
+                        skills.RemoveAt(j);
+                    }
+                }
+            }
+
+            return skills;
         }
 
         public static long GetKeepReward(DbCraftedItem recipe)
@@ -239,12 +264,17 @@ namespace DOL.GS.Keeps
         public static bool TryGetCraftNeedForPlayer(GamePlayer player, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, out GuardCraftNeed need)
         {
             need = null;
-            if (player == null)
+            if (!PlayerHasCraftSkillForNeed(player, maxCraftLevel, minCraftLevel))
                 return false;
 
-            List<GuardCraftSkillCandidate> candidates = GetCraftSkillCandidates(player)
-                .Where(candidate => candidate.SkillValue > 0)
-                .ToList();
+            List<GuardCraftSkillCandidate> candidates = GetCraftSkillCandidates(player);
+            for (int i = candidates.Count - 1; i >= 0; i--)
+            {
+                if (candidates[i].SkillValue <= 0)
+                {
+                    candidates.RemoveAt(i);
+                }
+            }
 
             if (candidates.Count == 0)
                 return false;
@@ -253,12 +283,29 @@ namespace DOL.GS.Keeps
             if (TryBuildCraftNeed(selectedCandidate, maxCraftLevel, minCraftLevel, suppliedSlots, equipmentNeeds, out need))
                 return true;
 
-            foreach (GuardCraftSkillCandidate candidate in candidates
-                .Where(candidate => candidate.Skill != selectedCandidate.Skill)
-                .OrderByDescending(candidate => candidate.IsPrimaryCraft)
-                .ThenByDescending(candidate => candidate.SkillValue))
+            foreach (GuardCraftSkillCandidate candidate in candidates)
             {
+                if (candidate.Skill == selectedCandidate.Skill)
+                {
+                    continue;
+                }
+
                 if (TryBuildCraftNeed(candidate, maxCraftLevel, minCraftLevel, suppliedSlots, equipmentNeeds, out need))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public static bool PlayerHasCraftSkillForNeed(GamePlayer player, int maxCraftLevel, int minCraftLevel = 0)
+        {
+            if (player == null)
+                return false;
+
+            int minimumSkill = Math.Max(1, minCraftLevel);
+            foreach (eCraftingSkill skill in MainCraftSkills)
+            {
+                if (Math.Min(player.GetCraftingSkillValue(skill), maxCraftLevel) >= minimumSkill)
                     return true;
             }
 
@@ -286,7 +333,69 @@ namespace DOL.GS.Keeps
                     break;
 
                 string displayName = GetCraftNeedDisplayName(need);
-                if (needs.Any(existingNeed => string.Equals(GetCraftNeedDisplayName(existingNeed), displayName, StringComparison.OrdinalIgnoreCase)))
+                bool hasExistingNeed = false;
+                foreach (GuardCraftNeed existingNeed in needs)
+                {
+                    if (string.Equals(GetCraftNeedDisplayName(existingNeed), displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasExistingNeed = true;
+                        break;
+                    }
+                }
+
+                if (hasExistingNeed)
+                {
+                    excludedSlots.Add(need.Slot);
+                    i--;
+                    continue;
+                }
+
+                needs.Add(need);
+                excludedSlots.Add(need.Slot);
+            }
+
+            return needs;
+        }
+
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            return GetCraftNeedsForPlayerCraftSkill(player, craftSkill, maxCraftLevel, 0, suppliedSlots, equipmentNeeds, count);
+        }
+
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            List<GuardCraftNeed> needs = new();
+            if (player == null || count <= 0)
+                return needs;
+
+            GuardCraftSkillCandidate candidate = new()
+            {
+                Skill = craftSkill,
+                SkillValue = player.GetCraftingSkillValue(craftSkill),
+                IsPrimaryCraft = craftSkill == player.CraftingPrimarySkill
+            };
+
+            HashSet<eInventorySlot> excludedSlots = suppliedSlots != null
+                ? new HashSet<eInventorySlot>(suppliedSlots)
+                : new HashSet<eInventorySlot>();
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!TryBuildCraftNeed(candidate, maxCraftLevel, minCraftLevel, excludedSlots, equipmentNeeds, out GuardCraftNeed need))
+                    break;
+
+                string displayName = GetCraftNeedDisplayName(need);
+                bool hasExistingNeed = false;
+                foreach (GuardCraftNeed existingNeed in needs)
+                {
+                    if (string.Equals(GetCraftNeedDisplayName(existingNeed), displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasExistingNeed = true;
+                        break;
+                    }
+                }
+
+                if (hasExistingNeed)
                 {
                     excludedSlots.Add(need.Slot);
                     i--;
@@ -311,14 +420,29 @@ namespace DOL.GS.Keeps
             if (player == null || equipmentNeeds == null || equipmentNeeds.Count == 0)
                 return false;
 
-            if (MainCraftSkills.Any(skill => player.GetCraftingSkillValue(skill) >= KeepCraftRequirement))
-                return false;
+            foreach (eCraftingSkill skill in MainCraftSkills)
+            {
+                if (player.GetCraftingSkillValue(skill) >= KeepCraftRequirement)
+                {
+                    return false;
+                }
+            }
 
-            List<string> lowCraftNames = KeepCraftSkillsForLowSkillMessage
-                .Where(skill => player.GetCraftingSkillValue(skill) < KeepCraftRequirement)
-                .Select(GetCraftSkillDisplayName)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            List<string> lowCraftNames = new();
+            HashSet<string> seenCraftNames = new(StringComparer.OrdinalIgnoreCase);
+            foreach (eCraftingSkill skill in KeepCraftSkillsForLowSkillMessage)
+            {
+                if (player.GetCraftingSkillValue(skill) >= KeepCraftRequirement)
+                {
+                    continue;
+                }
+
+                string craftName = GetCraftSkillDisplayName(skill);
+                if (seenCraftNames.Add(craftName))
+                {
+                    lowCraftNames.Add(craftName);
+                }
+            }
 
             if (lowCraftNames.Count == 0)
                 return false;
@@ -333,16 +457,30 @@ namespace DOL.GS.Keeps
             if (player == null || equipmentNeeds == null || equipmentNeeds.Count == 0)
                 return false;
 
-            List<eCraftingSkill> matchingHighCrafts = TownNpcKeepReferralCrafts
-                .Where(skill => player.GetCraftingSkillValue(skill) >= KeepCraftRequirement && equipmentNeeds.Any(need => EquipmentNeedMatchesCraftSkill(need, skill)))
-                .Distinct()
-                .ToList();
+            List<eCraftingSkill> matchingHighCrafts = new();
+            foreach (eCraftingSkill candidateSkill in TownNpcKeepReferralCrafts)
+            {
+                if (player.GetCraftingSkillValue(candidateSkill) < KeepCraftRequirement ||
+                    matchingHighCrafts.Contains(candidateSkill))
+                {
+                    continue;
+                }
+
+                foreach (GuardSupplyEquipmentNeed need in equipmentNeeds)
+                {
+                    if (EquipmentNeedMatchesCraftSkill(need, candidateSkill))
+                    {
+                        matchingHighCrafts.Add(candidateSkill);
+                        break;
+                    }
+                }
+            }
 
             if (matchingHighCrafts.Count == 0)
                 return false;
 
-            eCraftingSkill skill = matchingHighCrafts[Util.Random(matchingHighCrafts.Count - 1)];
-            message = GetTownNpcKeepGuardReferralMessage(skill);
+            eCraftingSkill selectedSkill = matchingHighCrafts[Util.Random(matchingHighCrafts.Count - 1)];
+            message = GetTownNpcKeepGuardReferralMessage(selectedSkill);
             return true;
         }
 
@@ -365,24 +503,32 @@ namespace DOL.GS.Keeps
                     (int)eObjectType.Scale,
                     (int)eObjectType.Shield),
 
-                eCraftingSkill.WeaponCrafting => need.AllowedObjectTypes.Any(type =>
+                eCraftingSkill.WeaponCrafting => HasAllowedObjectType(need, type =>
                     GlobalConstants.IsWeapon(type)
                     && !IsBowObjectType(type)
                     && type != (int)eObjectType.Instrument),
 
-                eCraftingSkill.Fletching => need.AllowedObjectTypes.Any(type =>
+                eCraftingSkill.Fletching => HasAllowedObjectType(need, type =>
                     IsBowObjectType(type)
                     || type == (int)eObjectType.Instrument),
 
-                eCraftingSkill.Alchemy => need.AllowedObjectTypes.Any(GlobalConstants.IsWeapon),
-                eCraftingSkill.SpellCrafting => need.AllowedObjectTypes.Any(type => GlobalConstants.IsArmor(type) || GlobalConstants.IsWeapon(type) || type == (int)eObjectType.Shield),
+                eCraftingSkill.Alchemy => HasAllowedObjectType(need, GlobalConstants.IsWeapon),
+                eCraftingSkill.SpellCrafting => HasAllowedObjectType(need, type => GlobalConstants.IsArmor(type) || GlobalConstants.IsWeapon(type) || type == (int)eObjectType.Shield),
                 _ => false
             };
         }
 
         private static bool NeedAllowsAnyObjectType(GuardSupplyEquipmentNeed need, params int[] objectTypes)
         {
-            return objectTypes.Any(objectType => NeedAllowsObjectType(need, objectType));
+            foreach (int objectType in objectTypes)
+            {
+                if (NeedAllowsObjectType(need, objectType))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsBowObjectType(int objectType)
@@ -409,8 +555,38 @@ namespace DOL.GS.Keeps
 
         private static bool NeedAllowsObjectType(GuardSupplyEquipmentNeed need, int objectType)
         {
-            return need?.AllowedObjectTypes != null
-                && need.AllowedObjectTypes.Any(allowedType => IsCompatibleObjectType(objectType, allowedType));
+            if (need?.AllowedObjectTypes == null)
+            {
+                return false;
+            }
+
+            foreach (int allowedType in need.AllowedObjectTypes)
+            {
+                if (IsCompatibleObjectType(objectType, allowedType))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasAllowedObjectType(GuardSupplyEquipmentNeed need, Func<int, bool> predicate)
+        {
+            if (need?.AllowedObjectTypes == null || predicate == null)
+            {
+                return false;
+            }
+
+            foreach (int allowedType in need.AllowedObjectTypes)
+            {
+                if (predicate(allowedType))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static string FormatList(IReadOnlyList<string> values)
@@ -424,10 +600,23 @@ namespace DOL.GS.Keeps
             if (values.Count == 2)
                 return $"{values[0]} and {values[1]}";
 
-            return $"{string.Join(", ", values.Take(values.Count - 1))}, and {values[^1]}";
+            StringBuilder builder = new();
+            for (int i = 0; i < values.Count - 1; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                builder.Append(values[i]);
+            }
+
+            builder.Append(", and ");
+            builder.Append(values[^1]);
+            return builder.ToString();
         }
 
-        private static string GetCraftSkillDisplayName(eCraftingSkill skill)
+        public static string GetCraftSkillDisplayName(eCraftingSkill skill)
         {
             return skill switch
             {
@@ -443,7 +632,16 @@ namespace DOL.GS.Keeps
 
         private static GuardCraftSkillCandidate SelectCraftSkillCandidate(GamePlayer player, List<GuardCraftSkillCandidate> candidates)
         {
-            GuardCraftSkillCandidate primaryCandidate = candidates.FirstOrDefault(candidate => candidate.IsPrimaryCraft);
+            GuardCraftSkillCandidate primaryCandidate = null;
+            foreach (GuardCraftSkillCandidate candidate in candidates)
+            {
+                if (candidate.IsPrimaryCraft)
+                {
+                    primaryCandidate = candidate;
+                    break;
+                }
+            }
+
             if (primaryCandidate != null && Util.Chance(75))
                 return primaryCandidate;
 
@@ -454,16 +652,29 @@ namespace DOL.GS.Keeps
         {
             eCraftingSkill primarySkill = player.CraftingPrimarySkill;
 
-            return MainCraftSkills
-                .Select(skill => new GuardCraftSkillCandidate
+            List<GuardCraftSkillCandidate> candidates = new(MainCraftSkills.Length);
+            foreach (eCraftingSkill skill in MainCraftSkills)
+            {
+                candidates.Add(new GuardCraftSkillCandidate
                 {
                     Skill = skill,
                     SkillValue = player.GetCraftingSkillValue(skill),
                     IsPrimaryCraft = skill == primarySkill
-                })
-                .OrderByDescending(candidate => candidate.IsPrimaryCraft)
-                .ThenByDescending(candidate => candidate.SkillValue)
-                .ToList();
+                });
+            }
+
+            candidates.Sort((left, right) =>
+            {
+                int primaryComparison = right.IsPrimaryCraft.CompareTo(left.IsPrimaryCraft);
+                if (primaryComparison != 0)
+                {
+                    return primaryComparison;
+                }
+
+                return right.SkillValue.CompareTo(left.SkillValue);
+            });
+
+            return candidates;
         }
 
         private static bool TryBuildCraftNeed(GuardCraftSkillCandidate candidate, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, out GuardCraftNeed need)
@@ -489,11 +700,11 @@ namespace DOL.GS.Keeps
                 if (slot != eInventorySlot.Invalid && candidateItem.Item_Type != (int)slot)
                     continue;
 
-                if (equipmentNeed != null && equipmentNeed.AllowedObjectTypes.Count > 0 && !equipmentNeed.AllowedObjectTypes.Any(allowedType => IsCompatibleObjectType(candidateItem.Object_Type, allowedType)))
+                if (equipmentNeed != null && equipmentNeed.AllowedObjectTypes.Count > 0 && !NeedAllowsObjectType(equipmentNeed, candidateItem.Object_Type))
                     continue;
 
                 GuardSupplyCategory candidateCategory = GetGuardSupplyCategory(candidateItem);
-                if (suppliedSlots != null && suppliedSlots.Contains((eInventorySlot)candidateItem.Item_Type))
+                if (ContainsSlot(suppliedSlots, (eInventorySlot)candidateItem.Item_Type))
                     continue;
 
                 recipe = candidateRecipe;
@@ -524,14 +735,23 @@ namespace DOL.GS.Keeps
             if (equipmentNeeds == null || equipmentNeeds.Count == 0)
                 return null;
 
-            List<GuardSupplyEquipmentNeed> availableNeeds = equipmentNeeds
-                .Where(need => need != null && (suppliedSlots == null || !suppliedSlots.Contains(need.Slot)))
-                .ToList();
+            GuardSupplyEquipmentNeed selectedNeed = null;
+            int availableCount = 0;
+            foreach (GuardSupplyEquipmentNeed need in equipmentNeeds)
+            {
+                if (need == null || ContainsSlot(suppliedSlots, need.Slot))
+                {
+                    continue;
+                }
 
-            if (availableNeeds.Count == 0)
-                return null;
+                availableCount++;
+                if (Util.Random(availableCount - 1) == 0)
+                {
+                    selectedNeed = need;
+                }
+            }
 
-            return availableNeeds[Util.Random(availableNeeds.Count - 1)];
+            return selectedNeed;
         }
 
         public static List<GuardSupplyEquipmentNeed> GetEquipmentNeedsForNpc(GameNPC npc)
@@ -566,9 +786,8 @@ namespace DOL.GS.Keeps
             if (needs.Count == 0 && CanUseDefaultTownNpcEquipmentNeeds(npc))
                 needs.AddRange(GetDefaultTownNpcEquipmentNeeds());
 
-            return needs
-                .OrderBy(need => Array.IndexOf(TownNpcSupplySlots, need.Slot))
-                .ToList();
+            needs.Sort((left, right) => Array.IndexOf(TownNpcSupplySlots, left.Slot).CompareTo(Array.IndexOf(TownNpcSupplySlots, right.Slot)));
+            return needs;
         }
 
         private static bool CanUseDefaultTownNpcEquipmentNeeds(GameNPC npc)
@@ -619,8 +838,17 @@ namespace DOL.GS.Keeps
                 return false;
 
             eInventorySlot slot = (eInventorySlot)item.Item_Type;
-            GuardSupplyEquipmentNeed need = needs.FirstOrDefault(n => n.Slot == slot);
-            return need != null && (need.AllowedObjectTypes.Count == 0 || need.AllowedObjectTypes.Any(allowedType => IsCompatibleObjectType(item.Object_Type, allowedType)));
+            GuardSupplyEquipmentNeed need = null;
+            foreach (GuardSupplyEquipmentNeed candidate in needs)
+            {
+                if (candidate?.Slot == slot)
+                {
+                    need = candidate;
+                    break;
+                }
+            }
+
+            return need != null && (need.AllowedObjectTypes.Count == 0 || NeedAllowsObjectType(need, item.Object_Type));
         }
 
         private static bool IsCompatibleObjectType(int itemObjectType, int allowedObjectType)
@@ -674,7 +902,7 @@ namespace DOL.GS.Keeps
             if (need == null)
                 return "crafted item";
 
-            int objectType = need.AllowedObjectTypes.FirstOrDefault();
+            int objectType = need.AllowedObjectTypes.Count > 0 ? need.AllowedObjectTypes[0] : 0;
             if (objectType > 0 && GlobalConstants.IsArmor(objectType))
                 return $"{GetObjectTypeDisplayName((eObjectType)objectType)} {GetArmorSlotDisplayName(need.Slot)}";
 
@@ -692,23 +920,50 @@ namespace DOL.GS.Keeps
             if (needs == null || needs.Count == 0 || count <= 0)
                 return null;
 
-            List<string> names = needs
-                .Where(need => need != null)
-                .OrderBy(_ => Util.Random(1000000))
-                .Select(GetEquipmentNeedDisplayName)
-                .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(count)
-                .ToList();
+            List<string> names = new();
+            HashSet<string> seenNames = new(StringComparer.OrdinalIgnoreCase);
+            foreach (GuardSupplyEquipmentNeed need in needs)
+            {
+                if (need == null)
+                {
+                    continue;
+                }
+
+                string name = GetEquipmentNeedDisplayName(need);
+                if (!string.IsNullOrWhiteSpace(name) && seenNames.Add(name))
+                {
+                    names.Add(name);
+                }
+            }
+
+            Shuffle(names);
+            if (names.Count > count)
+            {
+                names.RemoveRange(count, names.Count - count);
+            }
 
             return names.Count == 0 ? null : string.Join(" or ", names);
         }
 
         private static List<int> FilterAmbiguousArmorObjectTypes(DbInventoryItem equippedItem, List<int> objectTypes)
         {
-            List<int> armorTypes = objectTypes.Where(GlobalConstants.IsArmor).Distinct().ToList();
-            if (armorTypes.Count <= 1 || armorTypes.Count != objectTypes.Distinct().Count())
-                return objectTypes.Distinct().ToList();
+            List<int> armorTypes = new();
+            List<int> distinctObjectTypes = new();
+            foreach (int objectType in objectTypes)
+            {
+                if (!distinctObjectTypes.Contains(objectType))
+                {
+                    distinctObjectTypes.Add(objectType);
+                }
+
+                if (GlobalConstants.IsArmor(objectType) && !armorTypes.Contains(objectType))
+                {
+                    armorTypes.Add(objectType);
+                }
+            }
+
+            if (armorTypes.Count <= 1 || armorTypes.Count != distinctObjectTypes.Count)
+                return distinctObjectTypes;
 
             eObjectType? hintedType = GetArmorObjectTypeHint(equippedItem);
             if (hintedType.HasValue && armorTypes.Contains((int)hintedType.Value))
@@ -718,6 +973,15 @@ namespace DOL.GS.Keeps
                 return [(int)eObjectType.Leather];
 
             return [armorTypes[Util.Random(armorTypes.Count - 1)]];
+        }
+
+        private static void Shuffle<T>(List<T> values)
+        {
+            for (int i = values.Count - 1; i > 0; i--)
+            {
+                int swapIndex = Util.Random(i);
+                (values[i], values[swapIndex]) = (values[swapIndex], values[i]);
+            }
         }
 
         private static eObjectType? GetArmorObjectTypeHint(DbInventoryItem equippedItem)
@@ -801,18 +1065,36 @@ namespace DOL.GS.Keeps
 
         private static bool IsTownNpcSupplySlot(eInventorySlot slot)
         {
-            return TownNpcSupplySlots.Contains(slot);
+            return ContainsSlot(TownNpcSupplySlots, slot);
         }
 
         private static eInventorySlot GetNextDesiredSlot(IReadOnlyCollection<eInventorySlot> suppliedSlots)
         {
             foreach (eInventorySlot slot in GuardSupplySlots)
             {
-                if (suppliedSlots == null || !suppliedSlots.Contains(slot))
+                if (!ContainsSlot(suppliedSlots, slot))
                     return slot;
             }
 
             return eInventorySlot.Invalid;
+        }
+
+        private static bool ContainsSlot(IReadOnlyCollection<eInventorySlot> slots, eInventorySlot slot)
+        {
+            if (slots == null)
+            {
+                return false;
+            }
+
+            foreach (eInventorySlot candidate in slots)
+            {
+                if (candidate == slot)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static GuardSupplyCategory GetGuardSupplyCategory(DbInventoryItem item)
@@ -897,10 +1179,16 @@ namespace DOL.GS.Keeps
         {
             KeepSupplyStates.Remove(keepId);
 
-            foreach (GameKeepGuard guard in GuardStates.Keys.ToList())
+            List<GameKeepGuard> guardsToRestore = new();
+            foreach (GameKeepGuard guard in GuardStates.Keys)
             {
                 if (guard?.Component?.Keep?.KeepID == keepId)
-                    RestoreGuardState(guard);
+                    guardsToRestore.Add(guard);
+            }
+
+            foreach (GameKeepGuard guard in guardsToRestore)
+            {
+                RestoreGuardState(guard);
             }
         }
 

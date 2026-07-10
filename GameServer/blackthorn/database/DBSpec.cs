@@ -31,7 +31,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBSpec));
 
-            Console.WriteLine("DBSpec DB registered!");
         }
     }
 }

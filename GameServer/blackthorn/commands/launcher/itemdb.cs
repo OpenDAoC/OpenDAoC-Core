@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&items",
+        new[] { "&btitems" },
         ePrivLevel.Player,
-        "items.",
-        "items"
+        "Open the item database browser.",
+        "items",
+        "btitems"
         )]
     public class ItemWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -73,7 +75,6 @@ namespace DOL.GS.Commands
                 WindowName = "Items",
                 Scale = scale,
             };
-            Console.WriteLine($"Sending Map Window: {JsonConvert.SerializeObject(iii)}");
             BlackthornWebSocket.PushOpenWindow(token, iii);
 
 

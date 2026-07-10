@@ -9,7 +9,8 @@ namespace DOL.Database
         Hardcore = 1,
         Permadeath = 2,
         Nightmare = 4,
-        I50 = 8
+        I50 = 8,
+        RaceTo50 = 16
     }
 
     public static class CharacterModeExtensions

@@ -61,7 +61,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBTicketComment));
 
-            Console.WriteLine("DBTicketComment DB registered!");
         }
     }
 }

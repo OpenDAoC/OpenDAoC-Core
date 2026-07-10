@@ -19,6 +19,7 @@ namespace DOL.GS
         private readonly ConcurrentDictionary<string, LFGPosting> _postingsByCharacter;
         private readonly ConcurrentDictionary<string, LFGPosting> _postingsById;
         private readonly ConcurrentDictionary<string, byte> _sentStartReminders;
+        private volatile List<LfgPostingSnapshot> _postingSnapshots;
 
         private int _expirationHours;
         private long _lastCleanup;
@@ -29,6 +30,7 @@ namespace DOL.GS
             _postingsByCharacter = new ConcurrentDictionary<string, LFGPosting>();
             _postingsById = new ConcurrentDictionary<string, LFGPosting>();
             _sentStartReminders = new ConcurrentDictionary<string, byte>();
+            _postingSnapshots = new List<LfgPostingSnapshot>();
             _expirationHours = Properties.LFG_POSTING_EXPIRATION_HOURS;
             _lastCleanup = GameLoop.GameLoopTime;
             _lastStartReminderCheck = GameLoop.GameLoopTime;
@@ -47,6 +49,7 @@ namespace DOL.GS
             if (GameLoop.GameLoopTime - _lastStartReminderCheck > 30000)
             {
                 SendUpcomingStartReminders();
+                RebuildPostingSnapshots();
                 _lastStartReminderCheck = GameLoop.GameLoopTime;
             }
 
@@ -182,7 +185,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,
@@ -192,6 +194,7 @@ namespace DOL.GS
 
             _postingsById[dbPosting.ObjectId] = posting;
             _postingsByCharacter[creator.ObjectId] = posting;
+            RebuildPostingSnapshots();
              
 
             return posting;
@@ -234,6 +237,104 @@ namespace DOL.GS
         {
             var postings = _postingsById.Values;
             return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
+        }
+
+        public List<LfgPostingSnapshot> GetAllPostingSnapshots()
+        {
+            return _postingSnapshots;
+        }
+
+        public void RebuildPostingSnapshots()
+        {
+            _postingSnapshots = _postingsById.Values
+                .Select(CreateSnapshot)
+                .Where(snapshot => snapshot != null)
+                .OrderByDescending(snapshot => snapshot.CreatedAt)
+                .ToList();
+        }
+
+        private static LfgPostingSnapshot CreateSnapshot(LFGPosting posting)
+        {
+            if (posting?.DBPosting == null)
+                return null;
+
+            var roles = posting.Roles?
+                .Where(role => role?.DBRole != null)
+                .Select(role => new LfgPostingRoleSnapshot
+                {
+                    Id = role.DBRole.ObjectId,
+                    Role = role.DBRole.Role,
+                    CountNeeded = role.DBRole.CountNeeded,
+                    PostingId = role.DBRole.PostingId,
+                    JoinRequests = (role.JoinRequests ?? new ConcurrentBag<DbLfgJoinRequest>())
+                        .Select(request => new LfgJoinRequestSnapshot
+                        {
+                            Id = request.ObjectId,
+                            CharacterId = request.CharacterId,
+                            AccountName = request.AccountName,
+                            IsPending = request.IsPending,
+                            IsAccepted = request.IsAccepted
+                        })
+                        .ToList()
+                })
+                .ToList() ?? new List<LfgPostingRoleSnapshot>();
+
+            var groupMemberIds = posting.GroupMemberIds?.ToList() ?? new List<string>();
+            var now = DateTime.UtcNow;
+
+            return new LfgPostingSnapshot
+            {
+                PostingId = posting.DBPosting.ObjectId,
+                CreatorCharacterId = posting.DBPosting.CreatorCharacterId,
+                CreatorName = posting.DBPosting.CreatorName,
+                ActivityType = posting.ActivityType.ToString(),
+                GroupingMode = posting.DBPosting.GroupingMode,
+                GroupSize = BuildGroupSizeLabel(posting, roles),
+                TimeType = posting.TimeType.ToString(),
+                Objective = posting.DBPosting.Objective,
+                MinLevel = posting.DBPosting.MinLevel,
+                MaxLevel = posting.DBPosting.MaxLevel,
+                AutosplitCoins = posting.DBPosting.AutosplitCoins,
+                AutosplitLoot = posting.DBPosting.AutosplitLoot,
+                CreatedAt = posting.DBPosting.CreatedAt,
+                ExpiresAt = posting.DBPosting.ExpiresAt,
+                StartTime = posting.DBPosting.StartTime,
+                Realm = posting.DBPosting.Realm,
+                CurrentSize = groupMemberIds.Count == 0 ? 1 : groupMemberIds.Count,
+                IsFull = (groupMemberIds.Count == 0 ? 1 : groupMemberIds.Count) >= 8,
+                IsOnline = posting.GetCreator()?.Client?.IsPlaying ?? false,
+                PendingRequestCount = roles.Sum(role => role.JoinRequests.Count(request => request.IsPending)),
+                ExternalCode = posting.DBPosting.ExternalCode,
+                PromoteMessage = posting.DBPosting.PromoteMessage,
+                Roles = roles,
+                SnapshotAt = now
+            };
+        }
+
+        private static string BuildGroupSizeLabel(LFGPosting posting, List<LfgPostingRoleSnapshot> roles)
+        {
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.RealmGathering)
+                return "Realm Gathering";
+
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.ServerGathering)
+                return "Server Gathering";
+
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.Raid)
+                return "Raid";
+
+            var neededCount = roles?.Sum(role => role.CountNeeded) ?? 0;
+            var totalPartySize = Math.Max(1, neededCount + 1);
+
+            if (totalPartySize >= 8)
+                return "8-Man";
+
+            if (totalPartySize >= 6)
+                return "Full Group";
+
+            if (totalPartySize >= 4)
+                return "XP Group";
+
+            return totalPartySize <= 1 ? "Solo" : "Small Group";
         }
         /*
         /// <summary>
@@ -556,6 +657,7 @@ namespace DOL.GS
                 
                 // Update in database
                 UpdatePostingInDatabase(posting);
+                RebuildPostingSnapshots();
                 
                 /*
                 if (posting.IsFull())
@@ -660,6 +762,7 @@ namespace DOL.GS
             
             // Update in database
             UpdatePostingInDatabase(posting);
+            RebuildPostingSnapshots();
             
             return true;
         }
@@ -677,6 +780,7 @@ namespace DOL.GS
             
             // Update in database
             UpdatePostingInDatabase(posting);
+            RebuildPostingSnapshots();
             
             return true;
         }
@@ -711,6 +815,7 @@ namespace DOL.GS
             
             // Update in database
             UpdatePostingInDatabase(posting);
+            RebuildPostingSnapshots();
             
             return true;
         }
@@ -787,7 +892,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,
@@ -796,6 +900,7 @@ namespace DOL.GS
             */ 
             // Update in database
             UpdatePostingInDatabase(posting);
+            RebuildPostingSnapshots();
 
             return true;
         }
@@ -881,6 +986,8 @@ namespace DOL.GS
                 newOwnerPlayer.Out.SendMessage($"{requestor.Name} has transferred ownership of their LFG posting to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
+            RebuildPostingSnapshots();
+
             return true;
         }
 
@@ -919,6 +1026,8 @@ namespace DOL.GS
                         loaded++;
                     }
                 }
+
+                _instance.RebuildPostingSnapshots();
 
                 log.Info($"[LFG] Loaded {loaded} active postings from database ({expired} expired postings removed)");
             }
@@ -996,5 +1105,51 @@ namespace DOL.GS
 
         #endregion
 
+    }
+
+    public class LfgPostingSnapshot
+    {
+        public string PostingId { get; set; }
+        public string CreatorCharacterId { get; set; }
+        public string CreatorName { get; set; }
+        public string ActivityType { get; set; }
+        public string GroupingMode { get; set; }
+        public string GroupSize { get; set; }
+        public string TimeType { get; set; }
+        public string Objective { get; set; }
+        public int MinLevel { get; set; }
+        public int MaxLevel { get; set; }
+        public bool AutosplitCoins { get; set; }
+        public bool AutosplitLoot { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public DateTime StartTime { get; set; }
+        public int Realm { get; set; }
+        public int CurrentSize { get; set; }
+        public bool IsFull { get; set; }
+        public bool IsOnline { get; set; }
+        public int PendingRequestCount { get; set; }
+        public string ExternalCode { get; set; }
+        public string PromoteMessage { get; set; }
+        public List<LfgPostingRoleSnapshot> Roles { get; set; }
+        public DateTime SnapshotAt { get; set; }
+    }
+
+    public class LfgPostingRoleSnapshot
+    {
+        public string Id { get; set; }
+        public string Role { get; set; }
+        public int CountNeeded { get; set; }
+        public string PostingId { get; set; }
+        public List<LfgJoinRequestSnapshot> JoinRequests { get; set; }
+    }
+
+    public class LfgJoinRequestSnapshot
+    {
+        public string Id { get; set; }
+        public string CharacterId { get; set; }
+        public string AccountName { get; set; }
+        public bool IsPending { get; set; }
+        public bool IsAccepted { get; set; }
     }
 }

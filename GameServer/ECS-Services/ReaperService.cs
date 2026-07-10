@@ -51,8 +51,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {livingBeingKilled} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("reaper", livingBeingKilled.Killed?.GetType().Name, elapsedMs, livingBeingKilled.ToString());
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {livingBeingKilled} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {

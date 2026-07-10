@@ -23,6 +23,9 @@ namespace DOL.GS
                 player.ActiveInventoryObject = null;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (ServerProperties.Properties.MARKET_ENABLE)
             {
                 player.ActiveInventoryObject = this;
@@ -99,6 +102,9 @@ namespace DOL.GS
         /// </summary>
         public virtual bool SearchInventory(GamePlayer player, MarketSearch.SearchData searchData)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             MarketSearch marketSearch = new(player);
             List<DbInventoryItem> items = marketSearch.FindItems(player as BTPlayer, searchData);
 
@@ -177,6 +183,9 @@ namespace DOL.GS
         /// </summary>
         public virtual bool MoveItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, ushort count)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             // this move represents a buy item request
             if (fromClientSlot >= eInventorySlot.MarketExplorerFirst &&
                 GameInventoryObjectExtensions.IsBackpackSlot(toClientSlot) &&
@@ -220,6 +229,9 @@ namespace DOL.GS
 
         public virtual void BuyItem(DbInventoryItem item, GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
             GameConsignmentMerchant consignmentMerchant = HouseMgr.GetConsignmentByHouseNumber(item.OwnerLot);
 
             if (consignmentMerchant == null)

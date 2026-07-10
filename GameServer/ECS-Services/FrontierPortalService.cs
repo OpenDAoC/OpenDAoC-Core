@@ -24,6 +24,13 @@ namespace DOL.GS
         public static bool MidSecondaryActive = true;
         public static bool HibPrimaryActive = true;
         public static bool HibSecondaryActive = true;
+
+        private static readonly HashSet<int> AlbPrimaryZoneIds = new() { 15, 178 };
+        private static readonly HashSet<int> AlbSecondaryZoneIds = new() { 14, 177 };
+        private static readonly HashSet<int> MidPrimaryZoneIds = new() { 115, 167 };
+        private static readonly HashSet<int> MidSecondaryZoneIds = new() { 113, 168 };
+        private static readonly HashSet<int> HibPrimaryZoneIds = new() { 171, 214 };
+        private static readonly HashSet<int> HibSecondaryZoneIds = new() { 172, 212 };
         
         public static readonly GameLocation MidPrimaryLocation = new ("Midgard Primary Portal Area", 240, 658190, 634791, 8618, 1870);
         public static readonly GameLocation MidSecondaryLocation = new ("Midgard Secondary Portal Area", 240, 718557 , 667638, 8501  , 1608 );
@@ -115,7 +122,15 @@ namespace DOL.GS
         {
             // Get all frontier players in one pass
             var frontierPlayers = ClientService.Instance.GetPlayers()
-                .Where(p => p.CurrentRegion.ID is 239 or 240 or 241 && p.CurrentZone.IsOF && p.LevelToUse == 50);
+                .Where(p =>
+                {
+                    var region = p.CurrentRegion;
+                    var zone = p.CurrentZone;
+
+                    return region?.ID is 239 or 240 or 241
+                        && zone?.IsOF == true
+                        && p.LevelToUse == 50;
+                });
 
             // Group players by zone
             var playersByZone = new Dictionary<int, List<GamePlayer>>();
@@ -274,7 +289,20 @@ namespace DOL.GS
             if (oldStatus == newStatus) return;
 
             var message = newStatus ? activatedMessage : deactivatedMessage;
-            foreach (var player in ClientService.Instance.GetPlayers().Where(p => p.Realm == realm || (p.CurrentZone.IsRvR && !p.CurrentZone.IsBG && p.CurrentRegion.ID == GetPrimaryLocation(realm).RegionID)))
+            var primaryLocation = GetPrimaryLocation(realm);
+            foreach (var player in ClientService.Instance.GetPlayers().Where(p =>
+            {
+                if (p.Realm == realm)
+                    return true;
+
+                var region = p.CurrentRegion;
+                var zone = p.CurrentZone;
+
+                return primaryLocation != null
+                    && region?.ID == primaryLocation.RegionID
+                    && zone?.IsRvR == true
+                    && !zone.IsBG;
+            }))
                 player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
         }
@@ -292,12 +320,38 @@ namespace DOL.GS
 
         public static bool IsPrimaryZone(Zone zone)
         {
-            return (zone.ID == 15 && AlbPrimaryActive) || (zone.ID == 171 && HibPrimaryActive) || (zone.ID == 115 && MidPrimaryActive);
+            if (zone == null)
+                return false;
+
+            int zoneId = zone.ID;
+            return (AlbPrimaryZoneIds.Contains(zoneId) && AlbPrimaryActive)
+                || (HibPrimaryZoneIds.Contains(zoneId) && HibPrimaryActive)
+                || (MidPrimaryZoneIds.Contains(zoneId) && MidPrimaryActive);
         }
 
         public static bool IsSecondaryZone(Zone zone)
         {
-            return (zone.ID is 15 or 14 && AlbSecondaryActive) || (zone.ID is 171 or 172 && HibSecondaryActive) || (zone.ID is 113 or 115 && MidSecondaryActive);
+            if (zone == null)
+                return false;
+
+            int zoneId = zone.ID;
+            return ((AlbPrimaryZoneIds.Contains(zoneId) || AlbSecondaryZoneIds.Contains(zoneId)) && AlbSecondaryActive)
+                || ((HibPrimaryZoneIds.Contains(zoneId) || HibSecondaryZoneIds.Contains(zoneId)) && HibSecondaryActive)
+                || ((MidPrimaryZoneIds.Contains(zoneId) || MidSecondaryZoneIds.Contains(zoneId)) && MidSecondaryActive);
+        }
+
+        public static bool IsPortalGuardActiveZone(int zoneId, eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => (AlbPrimaryZoneIds.Contains(zoneId) && AlbPrimaryActive)
+                    || (AlbSecondaryZoneIds.Contains(zoneId) && AlbSecondaryActive && !AlbPrimaryActive),
+                eRealm.Hibernia => (HibPrimaryZoneIds.Contains(zoneId) && HibPrimaryActive)
+                    || (HibSecondaryZoneIds.Contains(zoneId) && HibSecondaryActive && !HibPrimaryActive),
+                eRealm.Midgard => (MidPrimaryZoneIds.Contains(zoneId) && MidPrimaryActive)
+                    || (MidSecondaryZoneIds.Contains(zoneId) && MidSecondaryActive && !MidPrimaryActive),
+                _ => false,
+            };
         }
         
         private static int GetAverageEnemyCount(int zoneId, eRealm realm)

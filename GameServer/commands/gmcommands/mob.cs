@@ -66,6 +66,7 @@ namespace DOL.GS.Commands
 	     "'/mob autostats' auto adjust the mobs stats according to level.",
 	     "'/mob brain <ClassName>' set the mob's brain.",
 	     "'/mob respawn <duration>' set the mob's respawn time (in ms).",
+	     "'/mob respawncheck' check all NPCs within 1000 radius for dead mobs whose respawn timer isn't running.",
 	     "'/mob questinfo' show mob's quest info.",
 	     "'/mob refreshquests' Update this mobs list of data quests.",
 	     "'/mob equipinfo' show mob's inventory info.",
@@ -247,6 +248,7 @@ namespace DOL.GS.Commands
 						case "trigger": trigger(client, targetMob, args); break;
 						case "tag": tag(client, targetMob, args); break;
 					case "respawnarea": respawnarea(client, targetMob, args); break;
+					case "respawncheck": respawncheck(client, targetMob, args); break;
                     default:
 						DisplaySyntax(client);
 						return;
@@ -325,7 +327,6 @@ namespace DOL.GS.Commands
 					{
 						if (test.FullName.Contains("Trainer"))
 						{
-							//Console.WriteLine($"Found {test.FullName}");
 						}
 					}
 					if (mob != null)
@@ -1507,7 +1508,6 @@ namespace DOL.GS.Commands
 
 			if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
 			{
-				Console.WriteLine($"huh");
 				string oldValue = targetMob.NPCTemplate.Level;
 				targetMob.NPCTemplate.Level = args[2];
                 var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
@@ -1522,7 +1522,6 @@ namespace DOL.GS.Commands
             } 
 			else {
 
-                Console.WriteLine($"hsaduh");
                 byte level;
 
                 if (args.Length > 2 && byte.TryParse(args[2], out level))
@@ -3505,12 +3504,6 @@ namespace DOL.GS.Commands
 				text.Add("");
 			}
 
-			if (targetMob.IsReturningToSpawnPoint)
-			{
-				text.Add("IsReturningToSpawnPoint: " + targetMob.IsReturningToSpawnPoint);
-				text.Add("");
-			}
-
 			text.Add("InCombat: " + targetMob.InCombat);
 			text.Add("AttackState: " + targetMob.attackComponent.AttackState);
 			text.Add("LastCombatPVE: " + targetMob.LastCombatTickPvE);
@@ -3677,6 +3670,35 @@ namespace DOL.GS.Commands
             }
             client.Player.Out.SendMessage($"Respawned {count} monsters.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
         }
+
+		private void respawncheck(GameClient client, GameNPC targetMob, string[] args)
+        {
+            // NpcMgr keeps mobs that are expected to respawn (RespawnInterval > 0) in GetNPCs() even
+            // while dead, so we can find and diagnose them here instead of only seeing what's alive.
+            client.Player.Out.SendMessage($"Checking mobs nearby for respawn issues...", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            int deadCount = 0;
+            int stuckCount = 0;
+
+            foreach (GameNPC npc in NpcMgr.GetNPCs().Where(a => a.CurrentZone?.ID == client.Player?.CurrentZone?.ID && a.GetDistanceTo(client.Player) < 1000))
+            {
+                if (npc.IsAlive) continue;
+
+                deadCount++;
+
+                if (npc.IsRespawning)
+                {
+                    client.Player.Out.SendMessage($"{npc.Name} ({npc.InternalID}) is dead, respawn timer running, {npc.RespawnTimeRemaining / 1000}s remaining.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                }
+                else
+                {
+                    stuckCount++;
+                    client.Player.Out.SendMessage($"{npc.Name} ({npc.InternalID}) is dead but respawn timer is NOT running! Stuck mob - use '/mob load {npc.InternalID}' or similar to investigate.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+            }
+
+            client.Player.Out.SendMessage($"Respawn check complete: {deadCount} dead mob(s) found nearby, {stuckCount} stuck without a running respawn timer.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+        }
+
 		private void trigger_help(GameClient client)
 		{
 			client.Out.SendMessage("The trigger command lets you add sentences for the mob to say when he spawns, aggros, fights or dies.", eChatType.CT_System, eChatLoc.CL_PopupWindow);

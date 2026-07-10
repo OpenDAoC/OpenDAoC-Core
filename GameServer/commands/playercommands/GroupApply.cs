@@ -94,6 +94,7 @@ namespace DOL.GS.Commands
                 };
                 GameServer.Database.AddObject(request);
                 role.JoinRequests.Add(request);
+                LFGPostingService.Instance.RebuildPostingSnapshots();
 
                 // Notify the leader (reusing the logic we added to RequestToJoinRole)
                 // Since NotifyLeaderOfJoinRequest is private in RequestToJoinRole, 

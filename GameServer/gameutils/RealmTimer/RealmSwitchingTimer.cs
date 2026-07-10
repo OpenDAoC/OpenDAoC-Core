@@ -1,19 +1,24 @@
 using System;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Linq;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
     /// <summary>
-    /// Utility class for handling realm switching with timer restrictions
+    /// Utility class for handling realm switching with timer restrictions.
     /// </summary>
     public static class RealmSwitchingTimer
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType); 
-         
+        private const long SlowQueryWarningMilliseconds = 100;
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ConcurrentDictionary<string, DeviceTimerCacheEntry> DeviceTimersByHwid = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Save player's realm information in memory without any database calls
+        /// Save player's realm timer information.
         /// </summary>
         /// <param name="player">The player</param>
         /// <param name="targetRealm">The realm to record (uses current realm if None)</param>
@@ -38,49 +43,33 @@ namespace DOL.GS
                 return false;
             }
 
-            // Level requirement check
             if (player.Level < Properties.REALM_SWITCH_MINIMUM_LEVEL)
             {
                 player.Out.SendMessage($"You need to reach level {Properties.REALM_SWITCH_MINIMUM_LEVEL} before you can explore other realms!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            // Use current realm if targetRealm is not specified
-            eRealm realmToRecord = (targetRealm == eRealm.None) ? player.Realm : targetRealm;
-            string realmString = GetRealmName(realmToRecord);
-           
- 
-            // Store the recorded realm information
-            player.Client.Account.Realm_Timer_Realm = (byte)targetRealm;
-            player.Client.Account.Realm_Timer_Last_Combat = DateTime.UtcNow;  
+            eRealm realmToRecord = targetRealm == eRealm.None ? player.Realm : targetRealm;
+            if (!StartTimer(player, realmToRecord))
+                return false;
 
+            string realmString = GetRealmName(realmToRecord);
             if (Properties.LOG_REALM_SWITCHING)
             {
-                log.Info($"Player {player.Name} recorded non-main realm {realmString} in memory, starting penalty timer");
-            } 
+                log.Info($"Player {player.Name} recorded non-main realm {realmString}, starting penalty timer");
+            }
 
             player.Out.SendMessage($"You're now playing in {realmString}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            /*
-            string timeString;
-            if (hours > 0)
-            {
-                timeString = remainingMinutes > 0 ?
-                    $"{hours} hour{(hours > 1 ? "s" : "")} and {remainingMinutes} minute{(remainingMinutes > 1 ? "s" : "")}" :
-                    $"{hours} hour{(hours > 1 ? "s" : "")}";
-            }
-            else
-            {
-                timeString = $"{remainingMinutes} minute{(remainingMinutes > 1 ? "s" : "")}";
-            }
-
-                player.Out.SendMessage($"RvR access will be available in {timeString}.", eChatType.CT_System, eChatLoc.CL_SystemWindow); 
-            }*/  
-
             return true;
         }
 
+        public static bool StartTimer(GamePlayer player)
+        {
+            return StartTimer(player, player?.Realm ?? eRealm.None);
+        }
+
         /// <summary>
-        /// Get time remaining on realm switching timer
+        /// Get time remaining on realm switching timer.
         /// </summary>
         /// <param name="player">The player</param>
         /// <returns>Minutes remaining on timer</returns>
@@ -88,14 +77,13 @@ namespace DOL.GS
         {
             if (player?.Client?.Account == null)
                 return 0;
-            if (player.Client.Account.Realm_Timer_Realm == 0 || player.Client.Account.Realm_Timer_Last_Combat == null)
-                return 0;
 
-            return player.Client.Account.Realm_Timer_Last_Combat.AddMinutes(ServerProperties.Properties.REALM_SWITCH_RVR_TIMER_MINUTES).Subtract(DateTime.UtcNow).TotalMinutes;
+            RealmTimerSnapshot timer = GetEffectiveTimer(player);
+            return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
         }
 
         /// <summary>
-        /// Check if player is in their main realm
+        /// Check if player is in their main realm.
         /// </summary>
         /// <param name="player">The player</param>
         /// <returns>True if in main realm</returns>
@@ -104,36 +92,26 @@ namespace DOL.GS
             if (player?.Client?.Account == null)
                 return true;
 
-            return player.Client.Account.Realm_Timer_Realm == (byte)player.Realm; 
-        } 
+            RealmTimerSnapshot timer = GetEffectiveTimer(player);
+            return RealmSwitchingPolicy.IsMainRealm(timer, player.Realm);
+        }
 
         /// <summary>
-        /// Cleans up old entries from memory to prevent unbounded growth
+        /// Cleans up old entries from memory to prevent unbounded growth.
         /// </summary>
         /// <param name="olderThanHours">Entrys older than this many hours will be removed</param>
         public static void CleanupOldEntries(int olderThanHours = 24)
         {
-            // Realm switching data is now stored on BTPlayer and cleaned up with player lifecycle.
-            // Method kept for backwards compatibility with callers.
-        }
-
-        private static string GetRealmName(eRealm realm)
-        {
-            switch (realm)
+            DateTime cutoff = DateTime.UtcNow.AddHours(-olderThanHours);
+            foreach (var entry in DeviceTimersByHwid)
             {
-                case eRealm.Albion:
-                    return "Albion";
-                case eRealm.Midgard:
-                    return "Midgard";
-                case eRealm.Hibernia:
-                    return "Hibernia";
-                default:
-                    return "None";
+                if (entry.Value.LastCachedAt < cutoff)
+                    DeviceTimersByHwid.TryRemove(entry.Key, out _);
             }
         }
 
         /// <summary>
-        /// Check if player can access RvR zones based on realm switching timer
+        /// Check if player can access RvR zones based on realm switching timer.
         /// </summary>
         /// <param name="player">The player to check</param>
         /// <returns>True if player can access RvR, false otherwise</returns>
@@ -157,42 +135,38 @@ namespace DOL.GS
                 return false;
             }
 
-            if (player.Client.Account.PrivLevel > 1)
+            DbAccount account = player.Client?.Account;
+            if (account == null)
             {
                 if (Properties.LOG_REALM_SWITCHING)
                 {
-                    log.Debug($"CanAccessRvR: Player {player.Name} has GM privileges (PrivLevel: {player.Client.Account.PrivLevel})");
+                    log.Debug($"CanAccessRvR: Account is null for player {player.Name}");
                 }
-                return true;
-            }
-            if (player.Client.Account.Realm_Timer_Realm == 0)
-            {
-                return true;
+                return false;
             }
 
-            // Check if player is in their main realm first
-            bool isMainRealm = IsMainRealm(player);
- 
-
-            // Get time left on timer (this will auto-clear expired timers)
-            double timeLeft = GetTimeLeftOnTimer(player);
+            bool isStaff = account.PrivLevel > 1;
+            RealmTimerSnapshot timer = GetEffectiveTimer(player);
+            DateTime now = DateTime.UtcNow;
+            double timeLeft = RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            bool isMainRealm = RealmSwitchingPolicy.IsMainRealm(timer, player.Realm);
+            bool canAccess = RealmSwitchingPolicy.CanAccessRvR(Properties.REALM_SWITCHING_ENABLED, isStaff, player.Realm, timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
 
             if (Properties.LOG_REALM_SWITCHING)
             {
-                log.Debug($"CanAccessRvR: Player {player.Name}, Current Realm: {player.Realm},  Time Left: {timeLeft} minutes");
+                log.Debug($"CanAccessRvR: Player {player.Name}, Current Realm: {player.Realm}, Timer Realm: {(eRealm)timer.Realm}, Time Left: {timeLeft} minutes");
             }
 
-            // If no time left or player is in main realm, allow access
-            if (timeLeft <= 0 || isMainRealm)
+            if (canAccess)
             {
                 if (Properties.LOG_REALM_SWITCHING)
                 {
-                    log.Debug($"CanAccessRvR: Allowing access for player {player.Name} - Timer expired or in main realm");
+                    string reason = isStaff ? "staff" : !timer.HasTimer ? "no timer" : timeLeft <= 0 ? "timer expired" : isMainRealm ? "in main realm" : "allowed";
+                    log.Debug($"CanAccessRvR: Allowing access for player {player.Name} - {reason}");
                 }
                 return true;
             }
 
-            // Timer is still active and player is not in main realm, deny access
             if (Properties.LOG_REALM_SWITCHING)
             {
                 log.Debug($"CanAccessRvR: DENYING access for player {player.Name} - not in main realm and timer active ({timeLeft:F1} minutes remaining)");
@@ -201,7 +175,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Check if player is trying to enter an RvR zone and handle accordingly
+        /// Check if player is trying to enter an RvR zone and handle accordingly.
         /// </summary>
         /// <param name="player">The player</param>
         /// <param name="targetZone">The zone being entered</param>
@@ -212,10 +186,13 @@ namespace DOL.GS
             {
                 if (Properties.LOG_REALM_SWITCHING)
                 {
-                    log.Debug($"CheckRvRZoneAccess: REALM_SWITCHING_ENABLED is false for player {player.Name}");
+                    log.Debug($"CheckRvRZoneAccess: REALM_SWITCHING_ENABLED is false for player {player?.Name}");
                 }
                 return true;
             }
+
+            if (player == null)
+                return false;
 
             if (targetZone == null || !IsRvRZone(targetZone))
             {
@@ -248,9 +225,9 @@ namespace DOL.GS
             string friendlyTimeLeft;
             if (hoursLeft > 0)
             {
-                friendlyTimeLeft = remainingMins > 0 ?
-                    $"{hoursLeft}h {remainingMins}m" :
-                    $"{hoursLeft}h";
+                friendlyTimeLeft = remainingMins > 0
+                    ? $"{hoursLeft}h {remainingMins}m"
+                    : $"{hoursLeft}h";
             }
             else
             {
@@ -275,8 +252,134 @@ namespace DOL.GS
             return false;
         }
 
+        private static bool StartTimer(GamePlayer player, eRealm realmToRecord)
+        {
+            if (player?.Client?.Account == null || realmToRecord == eRealm.None)
+                return false;
+
+            if (!Properties.REALM_SWITCHING_ENABLED)
+                return false;
+
+            DbAccount account = player.Client.Account;
+            DateTime now = DateTime.UtcNow;
+            RealmTimerSnapshot timer = new RealmTimerSnapshot((int)realmToRecord, now);
+
+            account.Realm_Timer_Realm = timer.Realm;
+            account.Realm_Timer_Last_Combat = timer.LastCombatAt;
+            GameServer.Database.SaveObject(account);
+
+            if (AccountDeviceIdentityService.TryGetLatestHwid(account.Name, out string hwidHash))
+                SaveDeviceTimer(hwidHash, account.Name, timer, now);
+
+            return true;
+        }
+
+        private static RealmTimerSnapshot GetEffectiveTimer(GamePlayer player)
+        {
+            DbAccount account = player?.Client?.Account;
+            if (account == null)
+                return RealmTimerSnapshot.Empty;
+
+            RealmTimerSnapshot accountTimer = GetAccountTimer(account);
+            RealmTimerSnapshot deviceTimer = GetDeviceTimer(account);
+            return RealmSwitchingPolicy.GetEffectiveTimer(accountTimer, deviceTimer);
+        }
+
+        private static RealmTimerSnapshot GetAccountTimer(DbAccount account)
+        {
+            if (account == null || account.Realm_Timer_Realm == 0 || account.Realm_Timer_Last_Combat == DateTime.MinValue)
+                return RealmTimerSnapshot.Empty;
+
+            return new RealmTimerSnapshot(account.Realm_Timer_Realm, account.Realm_Timer_Last_Combat);
+        }
+
+        private static RealmTimerSnapshot GetDeviceTimer(DbAccount account)
+        {
+            if (account == null || !AccountDeviceIdentityService.TryGetLatestHwid(account.Name, out string hwidHash))
+                return RealmTimerSnapshot.Empty;
+
+            return GetDeviceTimer(hwidHash);
+        }
+
+        private static RealmTimerSnapshot GetDeviceTimer(string hwidHash)
+        {
+            if (!AccountDeviceIdentityService.IsLauncherDevice(hwidHash))
+                return RealmTimerSnapshot.Empty;
+
+            string normalizedHwid = hwidHash.Trim();
+            if (DeviceTimersByHwid.TryGetValue(normalizedHwid, out DeviceTimerCacheEntry cached))
+                return cached.HasTimer ? cached.Timer : RealmTimerSnapshot.Empty;
+
+            DbRealmSwitchDeviceTimer dbTimer = TraceSlowQuery(
+                nameof(GetDeviceTimer),
+                "hwidHashPresent=true",
+                () => DOLDB<DbRealmSwitchDeviceTimer>.SelectObjects(
+                        DB.Column(nameof(DbRealmSwitchDeviceTimer.HwidHash)).IsEqualTo(normalizedHwid))
+                    .OrderByDescending(x => x.LastCombatAt)
+                    .FirstOrDefault());
+
+            RealmTimerSnapshot timer = dbTimer == null
+                ? RealmTimerSnapshot.Empty
+                : new RealmTimerSnapshot(dbTimer.Realm, dbTimer.LastCombatAt);
+
+            CacheDeviceTimer(normalizedHwid, timer);
+            return timer;
+        }
+
+        private static void SaveDeviceTimer(string hwidHash, string accountName, RealmTimerSnapshot timer, DateTime now)
+        {
+            if (!AccountDeviceIdentityService.IsLauncherDevice(hwidHash) || !timer.HasTimer)
+                return;
+
+            string normalizedHwid = hwidHash.Trim();
+            string normalizedAccount = string.IsNullOrWhiteSpace(accountName) ? null : accountName.Trim().ToLowerInvariant();
+            DbRealmSwitchDeviceTimer dbTimer = TraceSlowQuery(
+                nameof(SaveDeviceTimer) + ".SelectDeviceTimer",
+                "hwidHashPresent=true",
+                () => GameServer.Database.SelectObject<DbRealmSwitchDeviceTimer>(
+                    DB.Column(nameof(DbRealmSwitchDeviceTimer.HwidHash)).IsEqualTo(normalizedHwid)));
+
+            if (dbTimer == null)
+            {
+                dbTimer = new DbRealmSwitchDeviceTimer
+                {
+                    HwidHash = normalizedHwid
+                };
+                GameServer.Database.AddObject(dbTimer);
+            }
+
+            dbTimer.Realm = timer.Realm;
+            dbTimer.LastCombatAt = timer.LastCombatAt;
+            dbTimer.UpdatedAt = now;
+            dbTimer.LastAccountName = normalizedAccount;
+            GameServer.Database.SaveObject(dbTimer);
+            CacheDeviceTimer(normalizedHwid, timer);
+        }
+
+        private static void CacheDeviceTimer(string hwidHash, RealmTimerSnapshot timer)
+        {
+            DeviceTimersByHwid[hwidHash] = timer.HasTimer
+                ? DeviceTimerCacheEntry.ForTimer(timer)
+                : DeviceTimerCacheEntry.Missing;
+        }
+
+        private static string GetRealmName(eRealm realm)
+        {
+            switch (realm)
+            {
+                case eRealm.Albion:
+                    return "Albion";
+                case eRealm.Midgard:
+                    return "Midgard";
+                case eRealm.Hibernia:
+                    return "Hibernia";
+                default:
+                    return "None";
+            }
+        }
+
         /// <summary>
-        /// Check if a zone is an RvR zone
+        /// Check if a zone is an RvR zone.
         /// </summary>
         /// <param name="zone">The zone to check</param>
         /// <returns>True if zone is RvR</returns>
@@ -287,7 +390,47 @@ namespace DOL.GS
 
             return zone.IsRvR;
         }
-         
-         
+
+        private static T TraceSlowQuery<T>(string operation, string context, Func<T> query)
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            try
+            {
+                return query();
+            }
+            finally
+            {
+                long elapsedMs = watch.ElapsedMilliseconds;
+                if (elapsedMs >= SlowQueryWarningMilliseconds)
+                {
+                    log.WarnFormat(
+                        "[REALM_SWITCH_TIMER_SLOW_DB] {0} took {1}ms. {2}",
+                        operation,
+                        elapsedMs,
+                        context);
+                }
+            }
+        }
+
+        private sealed class DeviceTimerCacheEntry
+        {
+            public static readonly DeviceTimerCacheEntry Missing = new DeviceTimerCacheEntry(false, RealmTimerSnapshot.Empty);
+
+            private DeviceTimerCacheEntry(bool hasTimer, RealmTimerSnapshot timer)
+            {
+                HasTimer = hasTimer;
+                Timer = timer;
+                LastCachedAt = DateTime.UtcNow;
+            }
+
+            public bool HasTimer { get; }
+            public RealmTimerSnapshot Timer { get; }
+            public DateTime LastCachedAt { get; }
+
+            public static DeviceTimerCacheEntry ForTimer(RealmTimerSnapshot timer)
+            {
+                return new DeviceTimerCacheEntry(true, timer);
+            }
+        }
     }
 }

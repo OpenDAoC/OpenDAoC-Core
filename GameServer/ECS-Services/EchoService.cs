@@ -113,6 +113,10 @@ namespace DOL.GS
                 log.Info("ExplorationManager: Initialized.");
                 return;
             }
+            if (!ServerProperties.Properties.FEATURE_ECHOES)
+            {
+                return;
+            }
             long currentTime = GameLoop.GameLoopTime;
 
             // tick every 60 seconds instead of every tick
@@ -287,29 +291,7 @@ namespace DOL.GS
             {
                 if (mob == null) continue;
 
-                mob.EchoCamp = null;
-
-                if (camp.OriginalMobState.TryGetValue(mob, out var orig))
-                {
-                    mob.Size = orig.Size;               // Size setter broadcasts SendModelAndSizeChange to clients
-                    mob.RoamingRange = orig.RoamingRange;
-                    mob.GuildName = orig.GuildName;     // GuildName setter calls ClientService.CreateObjectForPlayers
-                }
-                else
-                {
-                    mob.GuildName = string.Empty;
-                }
-
-                if (camp.Effect == EchoCampEffect.Ghost)
-                    mob.Flags &= ~GameNPC.eFlags.GHOST; // Flags setter calls ClientService.CreateObjectForPlayers
-
-                // Restore standard ROAMING FSM state so mob resumes normal behaviour
-                if (mob.Brain is StandardMobBrain smb)
-                {
-                    smb.FSM.Add(new StandardMobState_ROAMING(smb));
-                    smb.FSM.SetCurrentState(eFSMStateType.IDLE);
-                    mob.StopMoving();
-                }
+                RestoreCampMobState(camp, mob);
             }
 
             // Remove the Lost Soul NPC
@@ -697,7 +679,7 @@ namespace DOL.GS
                 }
 
                 // Always create a fresh instance — never reuse the template from _zoneCamps.
-                // Reusing the template carries stale state (KillCount, ClearedBroadcastSent, etc.)
+                // Reusing the template carries stale state (ClearedBroadcastSent, completion flags, etc.)
                 // across spawn cycles, causing the "Lost Soul immediately despawns" bug.
                 var camp = new EchoCamp(sourceCamp.Name, activeMembers, sourceCamp.Type);
                 camp.SourceCampId = sourceCamp.Id;
@@ -728,27 +710,27 @@ namespace DOL.GS
                 switch (camp.NPC.Realm)
                 {
                     case eRealm.Albion:
-                        camp.NPC.Model = 822;
-                        camp.NPC.AliveModel = 48;
-                        camp.NPC.Name = "Lost Soul";
-                        break;
+                    camp.NPC.Model = 822;
+                    camp.NPC.AliveModel = 48;
+                    camp.NPC.Name = "Lost Soul";
+                    break;
                     case eRealm.Midgard:
-                        camp.NPC.Model = 822;
-                        camp.NPC.AliveModel = 153;
-                        camp.NPC.Name = "Lost Soul";
-                        break;
+                    camp.NPC.Model = 822;
+                    camp.NPC.AliveModel = 153;
+                    camp.NPC.Name = "Lost Soul";
+                    break;
                     case eRealm.Hibernia:
-                        camp.NPC.Model = 822;
-                        camp.NPC.AliveModel = 360;
-                        camp.NPC.Name = "Lost Soul";
-                        break;
+                    camp.NPC.Model = 822;
+                    camp.NPC.AliveModel = 360;
+                    camp.NPC.Name = "Lost Soul";
+                    break;
                     default:
-                        // FIXED: Handle invalid realm
-                        log.Warn($"ExplorationManager: Camp '{camp.Name}' has invalid realm {camp.NPC.Realm}, defaulting to Albion");
-                        camp.NPC.Model = 822;
-                        camp.NPC.AliveModel = 48;
-                        camp.NPC.Name = "Lost Soul";
-                        break;
+                    // FIXED: Handle invalid realm
+                    log.Warn($"ExplorationManager: Camp '{camp.Name}' has invalid realm {camp.NPC.Realm}, defaulting to Albion");
+                    camp.NPC.Model = 822;
+                    camp.NPC.AliveModel = 48;
+                    camp.NPC.Name = "Lost Soul";
+                    break;
                 }
 
                 if (!camp.NPC.AddToWorld())
@@ -938,8 +920,7 @@ namespace DOL.GS
             {
                 var camp = mob.EchoCamp;
                 if (camp != null)
-                    lock (camp.ContributorsLock)
-                        camp.Contributors.Add(contributingPlayer.InternalID);
+                    camp.AddContributor(contributingPlayer.InternalID);
             }
         }
 
@@ -956,32 +937,22 @@ namespace DOL.GS
             if (log.IsDebugEnabled)
                 log.Debug($"NotifyCampMobDying: {mob.Name}");
 
-            // Atomically record the kill and claim the clear sequence. The lock prevents two
-            // simultaneous mob deaths from both triggering camp completion.
-            bool wasNewKill;
-            bool weShouldHandleClear;
-            lock (camp.ProgressLock)
-            {
-                // Early-exit if another thread already handled camp completion.
-                if (camp.CompletedAndAwaitingRemoval)
-                    return;
+            // Atomically record the death and claim the clear sequence. EchoCamp uses
+            // System.Threading.Lock here to avoid Monitor contention on combat callbacks.
+            bool wasCampMember = camp.TryRecordDeathAndClaimClear(
+                mob,
+                killer,
+                out bool weShouldHandleClear,
+                out int progress,
+                out int total);
 
-                wasNewKill = camp.RecordKill(mob, killer);
-                weShouldHandleClear = wasNewKill && camp.IsCleared();
-                if (weShouldHandleClear)
-                    camp.CompletedAndAwaitingRemoval = true;
-            }
-
-            if (!wasNewKill)
+            if (!wasCampMember)
                 return;
 
             if (camp.NPC != null)
             {
-                int progress = camp.GetKillProgress();
-                int total = camp.Members.Count;
-
                 foreach (GamePlayer player in camp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    player.Out.SendMessage($"{progress}/{total} cursed creatures slain", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"The curse weakens: {progress}/{total} cursed creatures are down.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
 
             if (weShouldHandleClear)
@@ -993,6 +964,7 @@ namespace DOL.GS
                 camp.ClearedBroadcastSent = true;
                 BroadcastCampCleared(zoneId, camp);
                 RemoveEchoCampMarkerForClearedCamp(zoneId, camp);
+                SuppressCampMemberRespawnsAfterClear(camp);
 
                 RewardExplorationItemsForCamp(camp);
                 camp.NPC?.NotifyItsOver(camp.LastKiller);
@@ -1017,6 +989,48 @@ namespace DOL.GS
             }
 
             RemoveEchoCampMapMarker(zoneId, camp);
+        }
+
+        private static void SuppressCampMemberRespawnsAfterClear(EchoCamp camp)
+        {
+            if (camp?.Members == null)
+                return;
+
+            foreach (GameNPC mob in camp.Members)
+            {
+                if (mob == null)
+                    continue;
+
+                mob.StopRespawnTimer();
+                RestoreCampMobState(camp, mob);
+            }
+        }
+
+        private static void RestoreCampMobState(EchoCamp camp, GameNPC mob)
+        {
+            mob.EchoCamp = null;
+
+            if (camp.OriginalMobState.TryGetValue(mob, out var orig))
+            {
+                mob.Size = orig.Size;               // Size setter broadcasts SendModelAndSizeChange to clients
+                mob.RoamingRange = orig.RoamingRange;
+                mob.GuildName = orig.GuildName;     // GuildName setter calls ClientService.CreateObjectForPlayers
+            }
+            else
+            {
+                mob.GuildName = string.Empty;
+            }
+
+            if (camp.Effect == EchoCampEffect.Ghost)
+                mob.Flags &= ~GameNPC.eFlags.GHOST; // Flags setter calls ClientService.CreateObjectForPlayers
+
+            // Restore standard ROAMING FSM state so mob resumes normal behaviour.
+            if (mob.Brain is StandardMobBrain smb)
+            {
+                smb.FSM.Add(new StandardMobState_ROAMING(smb));
+                smb.FSM.SetCurrentState(eFSMStateType.IDLE);
+                mob.StopMoving();
+            }
         }
 
         private static ushort GetCampZoneId(GameNPC mob, EchoCamp camp)
@@ -1122,16 +1136,16 @@ namespace DOL.GS
             switch (lostSoul.Realm)
             {
                 case eRealm.Albion:
-                    model = 1947;
-                    break;
+                model = 1947;
+                break;
                 case eRealm.Midgard:
-                    model = 1948;
-                    break;
+                model = 1948;
+                break;
                 case eRealm.Hibernia:
-                    model = 1952;
-                    break;
+                model = 1952;
+                break;
                 default:
-                    return;
+                return;
             }
 
             var visual = new GameNPC
@@ -1163,12 +1177,8 @@ namespace DOL.GS
                 return false;
             }
 
-            // Snapshot contributors under the lock so we don't race with concurrent TakeDamage calls.
-            HashSet<string> contributors;
-            lock (camp.ContributorsLock)
-            {
-                contributors = new HashSet<string>(camp.Contributors);
-            }
+            // Snapshot contributors so we don't race with concurrent TakeDamage calls.
+            HashSet<string> contributors = camp.GetContributorsSnapshot();
 
             if (contributors.Contains(player.InternalID))
                 return true;
@@ -1261,6 +1271,28 @@ namespace DOL.GS
                 smb.FSM.SetCurrentState(eFSMStateType.ROAMING);
                 smb.Start();
             }
+
+            BroadcastCampMobRespawned(mob, camp);
+        }
+
+        private void BroadcastCampMobRespawned(GameNPC mob, EchoCamp camp)
+        {
+            if (mob == null || camp?.Members == null || camp.Members.Count == 0)
+                return;
+
+            int progress = camp.GetKillProgress();
+            int total = camp.Members.Count;
+
+            foreach (GamePlayer player in mob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player.TempProperties.GetProperty<bool>("LostSoulsBroadcastDisabled", false))
+                    continue;
+
+                player.Out.SendMessage(
+                    $"A cursed {mob.Name} rises again. The curse regains its hold: {progress}/{total} cursed creatures are down.",
+                    eChatType.CT_Broadcast,
+                    eChatLoc.CL_SystemWindow);
+            }
         }
 
         public void BroadcastEchoedCamps(ushort zoneId, List<EchoCamp> camps)
@@ -1309,8 +1341,7 @@ namespace DOL.GS
                     }
                     else if (distance >= VERY_FAR_DISTANCE)
                     {
-                        // Very far - faint and distant
-                        msg = $"A faint echo of a Lost Soul [{campLevel}] drifts very far from the {direction}...";
+                        continue;
                     }
                     else
                     {
@@ -1518,28 +1549,59 @@ namespace DOL.GS
             public int CenterY { get; }
             public int CenterZ { get; }
             public GameStaticItem CenterObject { get; set; } = null;
-            public int KillCount { get; set; } = 0;
+            private bool _completedAndAwaitingRemoval = false;
+            private bool _clearedBroadcastSent = false;
+            private GameObject _lastKiller = null;
             public string SourceCampId { get; set; } = null; // Id of the template camp in _zoneCamps this was spawned from
             public long LastActivityTime { get; set; }
             public long SpawnTime { get; set; }
-            public bool CompletedAndAwaitingRemoval { get; set; } = false;
-            public bool ClearedBroadcastSent { get; set; } = false;
+
+            public bool CompletedAndAwaitingRemoval
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _completedAndAwaitingRemoval;
+                }
+            }
+
+            public bool ClearedBroadcastSent
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _clearedBroadcastSent;
+                }
+                set
+                {
+                    lock (_progressLock)
+                        _clearedBroadcastSent = value;
+                }
+            }
+
             public long LastLoggedExtension { get; set; } = 0;
-            public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
+            public GameObject LastKiller // Track the player who got the last kill
+            {
+                get
+                {
+                    lock (_progressLock)
+                        return _lastKiller;
+                }
+            }
+
             public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
-            public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
-            private readonly HashSet<GameNPC> KilledMembers = new HashSet<GameNPC>(); // Track counted kills so repeated death notifications cannot inflate progress
+            private readonly HashSet<string> Contributors = new HashSet<string>(); // Track players who participated in killing camp mobs
 
             // Set to true once all members have reached their home position on the circle.
             // Written via Interlocked + volatile to be safe across concurrent brain ticks.
             public int MobsAtHome;       // incremented atomically per mob
             public volatile bool OrbitReady;
 
-            /// <summary>Guards KillCount, CompletedAndAwaitingRemoval, and ClearedBroadcastSent against concurrent mob deaths.</summary>
-            public readonly object ProgressLock = new object();
+            /// <summary>Guards completion state and LastKiller against concurrent mob deaths.</summary>
+            private readonly Lock _progressLock = new Lock();
 
             /// <summary>Guards Contributors against concurrent TakeDamage calls from different threads.</summary>
-            public readonly object ContributorsLock = new object();
+            private readonly Lock _contributorsLock = new Lock();
 
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
@@ -1575,40 +1637,99 @@ namespace DOL.GS
             }
 
             /// <summary>
-            /// Records a kill. Must be called under <see cref="ProgressLock"/>.
-            /// Returns true if this was a new (counted) kill; false if the mob is not a member or the cap was already reached.
+            /// Records a camp member death and claims completion for exactly one death callback.
+            /// Returns true when the mob belongs to this camp; false if the mob is not a member
+            /// or camp completion was already claimed.
             /// </summary>
-            public bool RecordKill(GameNPC mob, GameObject killer)
+            public bool TryRecordDeathAndClaimClear(
+                GameNPC mob,
+                GameObject killer,
+                out bool claimedClear,
+                out int progress,
+                out int total)
             {
-                if (mob != null && Members.Contains(mob) && !KilledMembers.Contains(mob) && KillCount < Members.Count)
+                lock (_progressLock)
                 {
-                    KilledMembers.Add(mob);
-                    KillCount = KilledMembers.Count;
+                    claimedClear = false;
+                    progress = GetKillProgress();
+                    total = Members.Count;
+
+                    if (_completedAndAwaitingRemoval ||
+                        mob == null ||
+                        !Members.Contains(mob))
+                    {
+                        return false;
+                    }
+
                     LastActivityTime = GameLoop.GameLoopTime;
-                    LastKiller = killer;
+                    _lastKiller = killer;
+                    progress = GetKillProgress();
+
+                    claimedClear = Members.Count > 0 && GetAliveCount() == 0;
+                    if (claimedClear)
+                        _completedAndAwaitingRemoval = true;
+
                     return true;
                 }
-                return false;
             }
 
             public void ResetProgress()
             {
-                KilledMembers.Clear();
-                KillCount = 0;
-                CompletedAndAwaitingRemoval = false;
-                ClearedBroadcastSent = false;
-                LastKiller = null;
+                lock (_progressLock)
+                {
+                    _completedAndAwaitingRemoval = false;
+                    _clearedBroadcastSent = false;
+                    _lastKiller = null;
+                }
+
                 UpdateActivityTime();
             }
 
             public int GetKillProgress()
             {
-                return KillCount;
+                return Members.Count - GetAliveCount();
+            }
+
+            public int GetAliveCount()
+            {
+                return Members.Count(member => member != null && member.IsAlive);
             }
 
             public bool IsCleared()
             {
-                return KillCount >= Members.Count;
+                lock (_progressLock)
+                {
+                    return _completedAndAwaitingRemoval || (Members.Count > 0 && GetAliveCount() == 0);
+                }
+            }
+
+            public bool CanRespawnMemberAsEcho()
+            {
+                lock (_progressLock)
+                {
+                    return !_completedAndAwaitingRemoval && !_clearedBroadcastSent;
+                }
+            }
+
+            public void AddContributor(string playerInternalId)
+            {
+                if (string.IsNullOrEmpty(playerInternalId))
+                    return;
+
+                lock (_contributorsLock)
+                    Contributors.Add(playerInternalId);
+            }
+
+            public HashSet<string> GetContributorsSnapshot()
+            {
+                lock (_contributorsLock)
+                    return new HashSet<string>(Contributors);
+            }
+
+            public void MarkCompletedAwaitingRemoval()
+            {
+                lock (_progressLock)
+                    _completedAndAwaitingRemoval = true;
             }
 
             public void UpdateActivityTime()
@@ -1633,13 +1754,13 @@ namespace DOL.GS
         private bool _onCircle;
         private double _currentAngle;
 
+        public override eFSMStateType StateType => eFSMStateType.ROAMING;
         public bool HasArrived => _onCircle;
 
         public EchoCampCircleState(StandardMobBrain brain, EchoService.EchoCamp camp,
             double startAngleFraction, bool hasSpellEffect)
             : base(brain)
         {
-            StateType = eFSMStateType.ROAMING;
             _camp = camp;
             _startAngleFraction = startAngleFraction;
             _hasSpellEffect = hasSpellEffect;

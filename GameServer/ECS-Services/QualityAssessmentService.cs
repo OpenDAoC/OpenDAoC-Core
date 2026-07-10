@@ -511,7 +511,7 @@ namespace DOL.GS
             }
 
             // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+            player.Out.SendInventoryItemsUpdate([item]);
         }
 
 
@@ -690,7 +690,7 @@ namespace DOL.GS
             // This can be used for any effects that should only happen at completion rather than gradually
             
             // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+            player.Out.SendInventoryItemsUpdate([item]);
         }
 
         /*
@@ -904,12 +904,21 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(itemData.SpellcraftEnhancedBy))
                 playersToReward.Add(itemData.SpellcraftEnhancedBy);
 
-            if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                playersToReward.Clear();
+                playersToReward.Add(player.Name);
+            }
+
+            if (CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            }
 
             // Award XP to each unique player
             foreach (string playerName in playersToReward)
@@ -987,7 +996,6 @@ namespace DOL.GS
             }
 
             DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
-            DarknessFallsSealEnhancementService.ApplyVisuals(player, item);
             player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
@@ -1017,7 +1025,7 @@ namespace DOL.GS
             if (item.Condition < item.MaxCondition)
             {
                 item.Condition = item.MaxCondition;
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                player.Out.SendInventoryItemsUpdate([item]);
                 player.Out.SendMessage($"Your {item.Name} has been automatically repaired!", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -1032,7 +1040,7 @@ namespace DOL.GS
             if (IsWeapon(item) && item.Color == 0)
             {
                 item.Color = 17; // Gray color (Iron color ID)
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
+                player.Out.SendInventoryItemsUpdate([item]);
                 player.Out.SendMessage($"Your {item.Name} has gained a gray metallic finish!", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }

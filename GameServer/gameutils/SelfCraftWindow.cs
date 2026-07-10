@@ -177,7 +177,6 @@ namespace DOL.GS
 					TradeUpdate();
 					return false;
 				}
-				Console.WriteLine("Added TradeItems " + itemForTrade.Name);
 
                 TradeItems.Add(itemForTrade);
 				TradeUpdate();
@@ -358,7 +357,6 @@ namespace DOL.GS
 								m_owner.Out.SendMessage($"{i.Name} has already been upgraded!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								continue;
 							}*/
-							Console.WriteLine($"Partner item {i.Name}");
 							//eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
 							eCraftingSkill craftskill = m_owner.CraftingPrimarySkill;
 
@@ -370,7 +368,6 @@ namespace DOL.GS
 							}
 							else
 							{
-								Console.WriteLine($"Doesn't have {craftskill} sad face its {skillValue}");
 								m_owner.Out.SendMessage($"You don't have the required skill to upgrade {i.Name}.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 							}
 						}

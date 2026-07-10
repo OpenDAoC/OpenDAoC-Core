@@ -24,6 +24,13 @@ namespace DOL.GS.Services
 		public const string MarketMailClaimed = "MarketMailClaimed";
 		public const string HighUtilityItemSalvaged = "HighUtilityItemSalvaged";
 		public const string LootRollResolved = "LootRollResolved";
+		public const string KeepReforgeItemPlaced = "KeepReforgeItemPlaced";
+		public const string KeepReforgeResourcesGathered = "KeepReforgeResourcesGathered";
+		public const string KeepReforgeResourcesTurnedIn = "KeepReforgeResourcesTurnedIn";
+		public const string KeepReforgeResourcesDeposited = "KeepReforgeResourcesDeposited";
+		public const string KeepReforgeItemClaimed = "KeepReforgeItemClaimed";
+		public const string DarknessFallsSealConverted = "DarknessFallsSealConverted";
+		public const string PatternUsedViaApi = "PatternUsedViaApi";
 
 		public const double HighUtilityThreshold = 50;
 
@@ -113,7 +120,7 @@ namespace DOL.GS.Services
 
 			try
 			{
-				return item.GetTotalUtility();
+				return ItemUtilityCalculator.GetTotalUtility(item);
 			}
 			catch
 			{

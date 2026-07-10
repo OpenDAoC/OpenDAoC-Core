@@ -73,7 +73,6 @@ namespace DOL.GS
                 return;
             }
             
-            Console.WriteLine("Trying to buy " + dto.objectId);
 
             DbInventoryItem item = player.Inventory.AllItems.Where(a => a.ObjectId == dto.objectId).FirstOrDefault();
             if (item == null)
@@ -121,7 +120,6 @@ namespace DOL.GS
             item.ListedTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             item.Dirty = true;
             item.SellPrice = dto.price;
-            Console.WriteLine($"Listed item for sale {item.ObjectId}");
 
             MarketCache.AddItem(item);
             player.Inventory.SaveIntoDatabase(player.InternalID);

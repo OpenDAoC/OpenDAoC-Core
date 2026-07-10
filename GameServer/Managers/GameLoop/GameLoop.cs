@@ -20,13 +20,16 @@ namespace DOL.GS
         private static GameLoopThreadPool _threadPool;
         private static GameLoopTickPacer _tickPacer;
         private static bool _running;
-        private static List<TickStep> _tickSequence;
+        private static List<TickState> _tickSequence;
 
         public static int DegreeOfParallelism { get; } = Environment.ProcessorCount;
         public static double TickDuration { get; private set; }
         public static long GameLoopTime { get; private set; }
-        public static string ActiveService { get; set; }
-        public static int BusyWaitThreshold => _tickPacer?.BusyWaitThreshold ?? 0;
+        public static IGameService ActiveService { get; private set; }
+        public static bool IsCurrentThread => Thread.CurrentThread == _gameLoopThread;
+
+        // [BT]
+        public static int BusyWaitThresholdMs => _tickPacer?.BusyWaitThreshold ?? 0;
         public static bool LogWaitTiming
         {
             get => _tickPacer?.LogWaitTiming ?? false;
@@ -70,7 +73,7 @@ namespace DOL.GS
 
         public static List<(int, double)> GetAverageTps()
         {
-            return _tickPacer.Stats.GetAverageTicks();
+            return _tickPacer?.Stats?.GetAverageTicks() ?? [];
         }
 
         public static void ExecuteForEach<T>(List<T> items, int toExclusive, Action<T> action)
@@ -130,18 +133,12 @@ namespace DOL.GS
 
             for (int i = 0; i < _tickSequence.Count; i++)
             {
-                TickStep tickStep = _tickSequence[i];
-                ExecutionContext.Run(tickStep.Context, TickCallback, tickStep.State);
-            }
-
-            Diagnostics.StopPerfCounter(THREAD_NAME);
-            Diagnostics.Tick();
-
-            static void TickCallback(object state)
-            {
-                TickState tickState = (TickState) state;
-                ActiveService = tickState.ProfileKey;
-                Diagnostics.StartPerfCounter(ActiveService);
+                TickState tickState = _tickSequence[i];
+                SynchronizationContext prevCtx = SynchronizationContext.Current;
+                GameServiceSynchronizationContext newCtx = tickState.ServiceContext;
+                SynchronizationContext.SetSynchronizationContext(newCtx);
+                ActiveService = newCtx.TargetService;
+                Diagnostics.StartPerfCounter(tickState.ProfileKey);
 
                 try
                 {
@@ -149,10 +146,14 @@ namespace DOL.GS
                 }
                 finally
                 {
-                    Diagnostics.StopPerfCounter(ActiveService);
-                    ActiveService = string.Empty;
+                    SynchronizationContext.SetSynchronizationContext(prevCtx);
+                    Diagnostics.StopPerfCounter(tickState.ProfileKey);
+                    ActiveService = null;
                 }
             }
+
+            Diagnostics.StopPerfCounter(THREAD_NAME);
+            Diagnostics.Tick();
         }
 
         private static void BuildTickSequence()
@@ -171,6 +172,7 @@ namespace DOL.GS
             AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
+            AddStep(CampfireExpiryService.Instance, CampfireExpiryService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
             AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
 
@@ -204,26 +206,12 @@ namespace DOL.GS
             HouseRentService.Initialize();
             GravestoneService.Initialize();
 
-            GameServiceContext.Current.Value = null;
-
             static void AddStep(IGameService service, Action action)
             {
                 string methodName = action.Method.Name;
                 string profileKey = methodName == nameof(IGameService.Tick) ? service.ServiceName : $"{service.ServiceName}.{methodName}";
-                GameServiceContext.Current.Value = service;
-                _tickSequence.Add(new(new(action, profileKey), ExecutionContext.Capture()));
-            }
-        }
-
-        private sealed class TickStep
-        {
-            public readonly TickState State;
-            public readonly ExecutionContext Context;
-
-            public TickStep(TickState state, ExecutionContext context)
-            {
-                State = state;
-                Context = context;
+                GameServiceSynchronizationContext serviceContext = GameServiceContext.GetContextFor(service);
+                _tickSequence.Add(new(action, profileKey, serviceContext));
             }
         }
 
@@ -231,11 +219,13 @@ namespace DOL.GS
         {
             public readonly Action TickAction;
             public readonly string ProfileKey;
+            public readonly GameServiceSynchronizationContext ServiceContext;
 
-            public TickState(Action tickAction, string profileKey)
+            public TickState(Action tickAction, string profileKey, GameServiceSynchronizationContext serviceContext)
             {
                 TickAction = tickAction;
                 ProfileKey = profileKey;
+                ServiceContext = serviceContext;
             }
         }
     }

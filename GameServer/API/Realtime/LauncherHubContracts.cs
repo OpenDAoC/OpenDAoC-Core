@@ -1,5 +1,12 @@
+using Blackthorn.GS;
 using DOL.GS.API;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace DOL.GS.API.Realtime
@@ -7,11 +14,18 @@ namespace DOL.GS.API.Realtime
     public interface ILauncherHubClient
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
+        Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
         Task AccountHomeUpdated();
         Task InventoryUpdated();
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
+        Task AccountVaultUpdated(AccountVaultUpdateMessage message);
+        Task HouseVaultUpdated(HouseVaultUpdateMessage message);
+        Task HouseVaultSelected(HouseVaultSelectedMessage message);
+        Task ConsignmentMerchantUpdated(ConsignmentMerchantUpdateMessage message);
+        Task ConsignmentMerchantSelected(ConsignmentMerchantSelectedMessage message);
         Task OpenWindowRequested(OpenWindowUpdateMessage message);
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
         Task QueueStateUpdated(QueueStateUpdateMessage message);
@@ -19,12 +33,52 @@ namespace DOL.GS.API.Realtime
         Task ChatMessageReceived(LauncherChatMessage message);
         Task CommandCenterMessageReceived(CommandCenterMessage message);
         Task BTChatTabOverwritten(BTChatTabUpdateMessage message);
+        Task AllMapObjectsUpdated(MapObjectsUpdateMessage message);
+        Task MapObjectsUpdated(MapObjectsUpdateMessage message);
         Task ServerMessage(string messageJson);
+    }
+
+    public sealed class RefetchExplorationPolygonsMessage
+    {
+        public int ZoneId { get; set; }
     }
 
     public sealed class ClientStateUpdateMessage
     {
         public int State { get; set; }
+    }
+
+    public enum FloatingUiEventType
+    {
+        DamageDone = 1,
+        DamageTaken = 2,
+        SpellResisted = 3,
+        RealmPointsGained = 4,
+        ExperienceGained = 5,
+        HealingDone = 6,
+        Parried = 7,
+        Evaded = 8,
+        QuestStepProgress = 9,
+        Blocked = 10,
+        Missed = 11,
+        Fumbled = 12,
+        YouParried = 13,
+        YouEvaded = 14,
+        YouBlocked = 15,
+        YouMissed = 16,
+        YouFumbled = 17,
+    }
+
+    public sealed class FloatingUiEventMessage
+    {
+        public FloatingUiEventType Type { get; set; }
+        public long Amount { get; set; }
+        public bool Crit { get; set; }
+        public int GoalType { get; set; }
+        public int Current { get; set; }
+        public int Target { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
     }
 
     public sealed class SpecSwapUpdateMessage
@@ -40,6 +94,8 @@ namespace DOL.GS.API.Realtime
         public int Current { get; set; }
         public int Max { get; set; }
         public bool IsActive { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
     }
 
     public sealed class QuestProgressUpdateMessage
@@ -60,6 +116,49 @@ namespace DOL.GS.API.Realtime
     public sealed class PartialInventoryUpdateMessage
     {
         public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class AccountVaultUpdateMessage
+    {
+        // "account1" or "account2" — identifies which vault type these slots belong to.
+        public string VaultType { get; set; }
+
+        // Slots are the account vault's DB slot positions (2500-2699), matching the /inventory/vault fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class HouseVaultUpdateMessage
+    {
+        // House number + vault index (0-7) identify which house vault these slots belong to.
+        public int HouseNumber { get; set; }
+        public int VaultIndex { get; set; }
+
+        // Slots are the house vault's DB slot positions (1000-1799), matching the house vault fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class HouseVaultSelectedMessage
+    {
+        // Fired when the player targets a house vault they can view. The client can (re)fetch the
+        // targeted vault's contents if its window is open.
+        public int HouseNumber { get; set; }
+        public int VaultIndex { get; set; }
+    }
+
+    public sealed class ConsignmentMerchantUpdateMessage
+    {
+        // House number identifies the consignment merchant (one per house).
+        public int HouseNumber { get; set; }
+
+        // Slots are the merchant's DB slot positions (2000-2099), matching the consignment fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class ConsignmentMerchantSelectedMessage
+    {
+        // Fired when the player targets a consignment merchant they can manage. The client can (re)fetch
+        // the merchant's contents if its window is open.
+        public int HouseNumber { get; set; }
     }
 
     public sealed class OpenWindowUpdateMessage
@@ -101,5 +200,178 @@ namespace DOL.GS.API.Realtime
         public string ChatLocation { get; set; }
         public string Severity { get; set; }
         public System.DateTimeOffset Timestamp { get; set; }
+    }
+
+    public sealed class MapObjectsUpdateMessage
+    {
+        public List<MapObjectMessageMarker> markers { get; set; }
+
+        public static MapObjectsUpdateMessage From(IReadOnlyCollection<BTUIMapMarker> mapMarkers)
+        {
+            List<MapObjectMessageMarker> markers = new List<MapObjectMessageMarker>(mapMarkers?.Count ?? 0);
+            if (mapMarkers != null)
+            {
+                foreach (BTUIMapMarker marker in mapMarkers)
+                {
+                    if (marker != null)
+                    {
+                        markers.Add(MapObjectMessageMarker.From(marker));
+                    }
+                }
+            }
+
+            return new MapObjectsUpdateMessage
+            {
+                markers = markers
+            };
+        }
+    }
+
+    public sealed class MapObjectMessageMarker
+    {
+        private static readonly ConcurrentDictionary<Type, PropertyInfo[]> MetadataPropertyCache = new ConcurrentDictionary<Type, PropertyInfo[]>();
+        private const int MaxMetadataDepth = 8;
+
+        public string id { get; set; }
+        public string name { get; set; }
+        public string type { get; set; }
+        public int x { get; set; }
+        public int y { get; set; }
+        public int z { get; set; }
+        public int heading { get; set; }
+        public int? zoneId { get; set; }
+        public string objectId { get; set; }
+        public Dictionary<string, object> metadata { get; set; }
+        public int questId { get; set; }
+        public int questStepId { get; set; }
+
+        public static MapObjectMessageMarker From(BTUIMapMarker marker)
+        {
+            return new MapObjectMessageMarker
+            {
+                id = marker.id,
+                name = marker.name,
+                type = marker.type,
+                x = marker.x,
+                y = marker.y,
+                z = marker.z,
+                heading = marker.heading,
+                zoneId = marker.zoneId.HasValue ? (int?)marker.zoneId.Value : null,
+                objectId = marker.objectId,
+                metadata = NormalizeMetadata(marker.metadata),
+                questId = marker.questId,
+                questStepId = marker.questStepId
+            };
+        }
+
+        private static Dictionary<string, object> NormalizeMetadata(object value)
+        {
+            object normalized = NormalizeMetadataValue(value, 0);
+            if (normalized == null)
+            {
+                return null;
+            }
+
+            if (normalized is Dictionary<string, object> metadata)
+            {
+                return metadata;
+            }
+
+            return new Dictionary<string, object>
+            {
+                ["value"] = normalized
+            };
+        }
+
+        private static object NormalizeMetadataValue(object value, int depth)
+        {
+            if (value == null)
+            {
+                return null;
+            }
+
+            if (depth > MaxMetadataDepth)
+            {
+                return value.ToString();
+            }
+
+            Type valueType = value.GetType();
+            Type underlyingType = Nullable.GetUnderlyingType(valueType) ?? valueType;
+
+            if (underlyingType.IsEnum)
+            {
+                return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+            }
+
+            switch (Type.GetTypeCode(underlyingType))
+            {
+                case TypeCode.Boolean:
+                case TypeCode.String:
+                    return value;
+                case TypeCode.Char:
+                    return value.ToString();
+                case TypeCode.Byte:
+                case TypeCode.SByte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                    return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                    return Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                    return Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                case TypeCode.DateTime:
+                    return ((DateTime)value).ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (value is DateTimeOffset dateTimeOffset)
+            {
+                return dateTimeOffset.ToString("O", CultureInfo.InvariantCulture);
+            }
+
+            if (value is IDictionary dictionary)
+            {
+                Dictionary<string, object> normalizedDictionary = new Dictionary<string, object>(dictionary.Count);
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    if (entry.Key == null)
+                    {
+                        continue;
+                    }
+
+                    normalizedDictionary[entry.Key.ToString()] = NormalizeMetadataValue(entry.Value, depth + 1);
+                }
+
+                return normalizedDictionary;
+            }
+
+            if (value is IEnumerable enumerable && value is not string)
+            {
+                List<object> normalizedList = new List<object>();
+                foreach (object item in enumerable)
+                {
+                    normalizedList.Add(NormalizeMetadataValue(item, depth + 1));
+                }
+
+                return normalizedList;
+            }
+
+            PropertyInfo[] properties = MetadataPropertyCache.GetOrAdd(valueType, type =>
+                type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                    .Where(property => property.GetIndexParameters().Length == 0)
+                    .ToArray());
+
+            Dictionary<string, object> normalizedObject = new Dictionary<string, object>(properties.Length);
+            foreach (PropertyInfo property in properties)
+            {
+                normalizedObject[property.Name] = NormalizeMetadataValue(property.GetValue(value), depth + 1);
+            }
+
+            return normalizedObject;
+        }
     }
 }

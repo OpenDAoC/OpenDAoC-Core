@@ -58,7 +58,7 @@ namespace DOL.GS.PacketHandler
 		{
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.EquipmentUpdate)))
 			{
-				ICollection<DbInventoryItem> items = null;
+				List<DbInventoryItem> items = null;
 				if (living.Inventory != null)
 					items = living.Inventory.VisibleItems;
 
@@ -75,6 +75,8 @@ namespace DOL.GS.PacketHandler
 					{
 						ushort model = (ushort)(item.Model & 0x1FFF);
 						int slot = item.SlotPosition;
+						if (slot == (int)eInventorySlot.DistanceWeapon && item.Object_Type == (int)eObjectType.Instrument)
+							slot = (int)eInventorySlot.TwoHandWeapon;
 						//model = GetModifiedModel(model);
 						int texture = item.Emblem != 0 ? item.Emblem : item.Color;
 						if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield

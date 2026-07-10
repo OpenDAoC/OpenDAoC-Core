@@ -1,4 +1,3 @@
-﻿using System;
 using System.Collections.Generic;
 using DOL.GS;
 
@@ -6,46 +5,88 @@ namespace DOL.AI
 {
     public class FSM
     {
-        protected Dictionary<eFSMStateType, FSMState> _states = [];
-        protected FSMState _state;
+        private Dictionary<eFSMStateType, FSMState> _states = new();
+        private Dictionary<eFSMStateType, long> _stateLastThinkTimes = new();
+        private FSMState _currentState;
+        private bool _wasStateChanged;
 
-        public FSM() { }
-
-        public virtual void Add(FSMState state)
+        public FSM()
         {
-            _states[state.StateType] = state;
+            Initialize();
         }
 
-        public virtual void ClearStates()
+        public void Add(FSMState state)
+        {
+            if (state == null)
+                return;
+
+            _states[state.StateType] = state;
+            _stateLastThinkTimes[state.StateType] = 0;
+        }
+
+        public void ClearStates()
         {
             _states.Clear();
+            _stateLastThinkTimes.Clear();
+            Initialize();
         }
 
-        public virtual FSMState GetState(eFSMStateType stateType)
+        public FSMState GetState(eFSMStateType stateType)
         {
             _states.TryGetValue(stateType, out FSMState state);
             return state;
         }
 
-        public virtual void SetCurrentState(eFSMStateType stateType)
+        public void SetCurrentState(eFSMStateType stateType)
         {
+            if (_currentState.StateType == stateType)
+                return;
 
-            //Console.WriteLine($"Set state {stateType} {DateTime.Now.Hour}:{DateTime.Now.Minute}:{DateTime.Now.Second}:{DateTime.Now.Millisecond}");
-            _state?.Exit();
-            _states.TryGetValue(stateType, out _state);
-            _state?.Enter();
+            _currentState.Exit();
+
+            if (!_states.TryGetValue(stateType, out _currentState))
+                _currentState = NullState.Instance;
+
+            _currentState.Enter();
+            _wasStateChanged = true;
         }
 
-        public virtual FSMState GetCurrentState()
+        public FSMState GetCurrentState()
         {
-            return _state;
+            return _currentState;
         }
 
-        public virtual void Think()
+        public void Think()
         {
-            _state?.Think();
+            long now = GameLoop.GameLoopTime;
+
+            do
+            {
+                _stateLastThinkTimes[_currentState.StateType] = now;
+                _wasStateChanged = false;
+                _currentState.Think();
+            } while (_wasStateChanged && _stateLastThinkTimes[_currentState.StateType] != now);
         }
 
         public virtual void KillFSM() { }
+
+        private void Initialize()
+        {
+            FSMState nullState = NullState.Instance;
+            Add(nullState);
+            _currentState = nullState;
+        }
+
+        private class NullState : FSMState
+        {
+            public override eFSMStateType StateType => eFSMStateType.NULL;
+            public static NullState Instance { get; } = new();
+
+            private NullState() { }
+
+            public override void Enter() { }
+            public override void Exit() { }
+            public override void Think() { }
+        }
     }
 }

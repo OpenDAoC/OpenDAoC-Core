@@ -91,8 +91,13 @@ namespace DOL.Events
                         log.Error($"Error in {nameof(Invoke)}. Event: {e?.Name ?? "null"}", ex);
                 }
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"{nameof(Invoke)} took {elapsedMs}ms. Target: {current}");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("event", e?.Name, elapsedMs, current.ToString());
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"{nameof(Invoke)} took {elapsedMs}ms. Target: {current}");
+                }
 
                 current = current._next;
             }

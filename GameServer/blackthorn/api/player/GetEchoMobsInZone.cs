@@ -25,7 +25,6 @@ namespace DOL.GS
         
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            Console.WriteLine($"GetEchos 0");
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -40,7 +39,6 @@ namespace DOL.GS
                 return;
             }
 
-            Console.WriteLine($"GetEchos 1");
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (player == null)
             {
@@ -61,43 +59,51 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<GetEchoMobsInZoneResponse> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, taskCompletionSource, zoneId, player) = state;
+                var (zoneId, player, completionSource) = state;
 
-
-                var rareMobsList = MobDeathTrackingService.GetRareMobsInZone(zoneId);
-                Dictionary<string, List<(int x, int y)>> dict = new Dictionary<string, List<(int x, int y)>>();
-                foreach (GameNPC npc in player.GetNPCsInRadius(60000))
+                try
                 {
-                    if (npc.CurrentZone == null) continue;
-                    if (npc.CurrentZone?.ID != zoneId) continue;
-                    if (!rareMobsList.Contains(npc.Name)) continue;
-                    if (!dict.ContainsKey(npc.Name)) dict.Add(npc.Name, new List<(int x, int y)>());
-
-                    //dict[npc.Name].Add((npc.X - npc.CurrentZone.XOffset, npc.Y - npc.CurrentZone.YOffset));
-                    dict[npc.Name].Add((0, 0));
-                }
-                List<GetEchoMobsInZoneResponseItem> items = new List<GetEchoMobsInZoneResponseItem>();
-                foreach (var kvp in dict)
-                {
-                    items.Add(new GetEchoMobsInZoneResponseItem()
+                    var rareMobsList = MobDeathTrackingService.GetRareMobsInZone(zoneId);
+                    Dictionary<string, List<(int x, int y)>> dict = new Dictionary<string, List<(int x, int y)>>();
+                    foreach (GameNPC npc in player.GetNPCsInRadius(60000))
                     {
-                        mobName = kvp.Key,
-                        coords = kvp.Value,
-                    });
+                        if (npc.CurrentZone == null) continue;
+                        if (npc.CurrentZone?.ID != zoneId) continue;
+                        if (!rareMobsList.Contains(npc.Name)) continue;
+                        if (!dict.ContainsKey(npc.Name)) dict.Add(npc.Name, new List<(int x, int y)>());
+
+                        //dict[npc.Name].Add((npc.X - npc.CurrentZone.XOffset, npc.Y - npc.CurrentZone.YOffset));
+                        dict[npc.Name].Add((0, 0));
+                    }
+                    List<GetEchoMobsInZoneResponseItem> items = new List<GetEchoMobsInZoneResponseItem>();
+                    foreach (var kvp in dict)
+                    {
+                        items.Add(new GetEchoMobsInZoneResponseItem()
+                        {
+                            mobName = kvp.Key,
+                            coords = kvp.Value,
+                        });
+                    }
+                    GetEchoMobsInZoneResponse response = new GetEchoMobsInZoneResponse()
+                    {
+                        items = items
+                    };
+                    BTCache.Set($"get_echo_mobs_{zoneId}", () => response, 600);
+
+                    completionSource.SetResult(response);
                 }
-                GetEchoMobsInZoneResponse response = new GetEchoMobsInZoneResponse()
+                catch (Exception e)
                 {
-                    items = items
-                };
-                BTCache.Set($"get_echo_mobs_{zoneId}", () => response, 600);
+                    completionSource.SetException(e);
+                }
+            }, (dto.zoneId, player, completionSource));
 
-                await context.Response.WriteAsJsonAsync(response);
-                taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dto.zoneId, player));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
 
         }
     }

@@ -13,6 +13,8 @@ namespace DOL.GS
 {
     public class DownLevelECSEffect : ECSGameAbilityEffect
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public DownLevelECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
@@ -61,6 +63,11 @@ namespace DOL.GS
         Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();
         Dictionary<eProperty, int> givenBuffBonus4Bonuses = new Dictionary<eProperty, int>();
 
+        // Per-line "grace period" so a spell line's downgrade cap never regresses purely from leveling
+        // up without retraining -- see DownLevelSpellMappingPolicy.ApplyHighWaterMark. Reset whenever
+        // the effect freshly (re)activates so a new downlevel session reflects current reality.
+        private readonly Dictionary<string, int> _maxSpellLevelHighWaterMarks = new();
+
         public void AddGivenAbilityBonus(eProperty property, int amount)
         {
             if (givenAbilityBonuses.ContainsKey(property))
@@ -92,12 +99,8 @@ namespace DOL.GS
                 return;
             }
 
-            givenAbilityBonuses.Clear();
-            givenBuffBonus4Bonuses.Clear();
             if (OwnerPlayer != null)
             {
-
-                System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been downgraded to a level lower than your own. You can cancel the effect at any time.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 if (OwnerPlayer is BTPlayer btp)
                 {
@@ -114,158 +117,10 @@ namespace DOL.GS
                     OwnerPlayer.CommandNpcRelease(true);
                 }
 
-                ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
-
-                foreach (var spellLine in OwnerPlayer.GetSpellLines()) 
-                {
-                    double mult = 0;
-                    if (spellLine.IsBaseLine)
-                    {
-                        mult = 1;
-                    } else
-                    {
-                        mult = (double)((double)spellLine.Level / (double)OwnerPlayer.Level);
-                        //mult = (double)(spellLine.Level / OwnerPlayer.Level);
-                    }
-
-                    double maxSpellLevel = mult * OwnerPlayer.DownLevelTo;
-
-
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).ToList();
-                    List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
-                    List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
-
-                 
-                    var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    int index = 0;
-
-
-                    //OwnerPlayer.Say($"{spellLine.KeyName} - Level {spellLine.Level} - {mult} - {OwnerPlayer.DownLevelTo} currentSpellGrps {currentSpellGrps.ToList().Count}, availableSpellGrps {availableSpellGrps.ToList().Count}  ");
-                    foreach (var grp in availableSpellGrps)
-                    {
-                        var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
-                        var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.Group == grp.Key.Group && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
-
-                        for (int i = 0; i < grpCurrentSpells.Count; i++)
-                        {
-                            var spell = grpCurrentSpells[i];
-                            
-                            //available = 5
-                            //current = 3
-
-                            //current 0 should become [2]
-                            //current 1 should be [3]
-                            //current 2 should become [4]
-                            //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
-                            int sindex = (grpAvailableSpells.Count - grpCurrentSpells.Count) + i;
-                            //Console.WriteLine($"Index {sindex} length {grpAvailableSpells.Count}");
-                            if (sindex > grpAvailableSpells.Count)
-                            {
-                                //OwnerPlayer.Say($"{spell.Name} cant be downgraded {sindex}");
-                                continue;
-                            }
-                            if (sindex < 0)
-                            {
-
-                                //OwnerPlayer.Say($"{spell.Name} stage 2 cant be downgraded {sindex}");
-                                continue;
-                            }
-                            var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
-                            //OwnerPlayer.Say($"{spell.Name} downgraded to {upgradedSpell.Name}");
-                            //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
-                            spellMapping.TryAdd(spell.ID, upgradedSpell);
-                        }
-                        
-
-                        index += 1;
-                    }/*
-                    for (int i = 0; i < currentSpellGrps.Count(); i++)
-                    {
-                        var currentGrp = currentSpellGrps[i];
-                        var availableGrp = availableSpellGrps[i];
-
-                    }*/
-                }
-                OwnerPlayer.BolsterSpellMap = spellMapping;
-
-
-
-                //OwnerPlayer.Say($"Receiving {toGive} to stats");
-                List<eProperty> classStats = new List<eProperty>()
-                {
-                    (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
-                    (eProperty)OwnerPlayer.CharacterClass.SecondaryStat,
-                    (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
-                    eProperty.Constitution
-                };
-
-                double bolsterLevel = (double)OwnerPlayer.BolsterLevel;
-                foreach (eProperty property in statProperties)
-                {
-
-                    int maxItemBonus = (int)((double)bolsterLevel * 1.5);
-                    //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
-
-                    
-                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
-                    if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
-
-                    double currentPercentage = (double)currentItemBonus / (double)(OwnerPlayer.Level * 1.5);
-                    if (classStats.Contains(property) && currentPercentage < 0.3)
-                    {
-                        currentPercentage = 0.3;
-                    } 
-
-                    int targetItemBonus = (int)(currentPercentage * maxItemBonus);
-
-                    int toGive = (targetItemBonus - currentItemBonus);
-                    //OwnerPlayer.Say($"{SkillBase.GetPropertyName(property)}: currentItemBonus {currentItemBonus}, Currently got {currentPercentage}% , targetItemBonus: {targetItemBonus}");
-                    //OwnerPlayer.Say($"Giving {toGive}");
-
-                    //OwnerPlayer.Say($"Receiving {toGive} to {property} (bolstering to {OwnerPlayer.BolsterLevel})");
-                    OwnerPlayer.BlackthornCategory[property] += toGive;
-                    //OwnerPlayer.Out.SendMessage($"adding {toGive} {GlobalConstants.PropertyToName(property)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    AddGivenAbilityBonus(property, toGive);
-                }
-
-
-                int prim = 0;
-                for (int i = Math.Max((int)OwnerPlayer.LevelToUse, (int)5); i <  OwnerPlayer.Level; i++)
-                {
-                    if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
-                    {
-                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.PrimaryStat] -= 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, -1);
-                        prim += 1;
-                    }
-                    if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
-                    {
-                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.SecondaryStat] -= 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, -1);
-                    }
-                    if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
-                    {
-                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.TertiaryStat] -= 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, -1);
-                    }
-                }
-
-
-
-                /*
-                int afBuff = (OwnerPlayer.LevelToUse - OwnerPlayer.Level) * 6;
-
-                OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBonus(eProperty.ArmorFactor, afBuff);
-                OwnerPlayer.Say($"aff buff +{afBuff}");*/
-
-                /*
-                int lvlToUse = OwnerPlayer.LevelToUse - 5;
-                int afBuff = GetLevelAFCap(OwnerPlayer, lvlToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
-                Console.WriteLine($"ahhh Giving {afBuff} AF");
-                OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);*/
+                givenAbilityBonuses.Clear();
+                givenBuffBonus4Bonuses.Clear();
+                _maxSpellLevelHighWaterMarks.Clear();
+                ApplyDownLevelBonuses();
 
                 if (!OwnerPlayer.InCombatInLast(1000 * 60 * 2))
                 {
@@ -275,11 +130,126 @@ namespace DOL.GS
                 OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
-
-
-
             }
-        } 
+        }
+
+        /// <summary>
+        /// Recalculates spell downgrades and stat penalties in place, without stopping/restarting the effect.
+        /// Called when the player levels up while downlevel is active (mirrors how bolster refreshes),
+        /// since stopping and restarting the effect races with the deferred OnStopEffect/OnStartEffect
+        /// callbacks and can leave DownLevelTo zeroed out until the player relogs.
+        /// </summary>
+        public void RecalculateBonuses()
+        {
+            if (OwnerPlayer == null || OwnerPlayer.DownLevelTo <= 0)
+                return;
+
+            RemoveAllGivenBonuses();
+            ApplyDownLevelBonuses();
+
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.Out.SendCharResistsUpdate();
+            OwnerPlayer.Out.SendUpdatePlayer();
+            OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+            OwnerPlayer.PlayerObjectCache.Clear();
+        }
+
+        private void RemoveAllGivenBonuses()
+        {
+            foreach (var kvp in givenAbilityBonuses)
+            {
+                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
+            }
+            givenAbilityBonuses.Clear();
+
+            foreach (var kvp in givenBuffBonus4Bonuses)
+            {
+                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
+            }
+            givenBuffBonus4Bonuses.Clear();
+        }
+
+        private void ApplyDownLevelBonuses()
+        {
+            ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
+
+            foreach (var spellLine in OwnerPlayer.GetSpellLines())
+            {
+                double mult = DownLevelSpellMappingPolicy.GetSpecLineMultiplier(spellLine.IsBaseLine, spellLine.Level, OwnerPlayer.Level);
+                int naturalMaxSpellLevel = DownLevelSpellMappingPolicy.GetMaxSpellLevel(mult, OwnerPlayer.DownLevelTo);
+
+                int? previousHighWaterMark = _maxSpellLevelHighWaterMarks.TryGetValue(spellLine.KeyName, out int mark) ? mark : null;
+                int maxSpellLevel = DownLevelSpellMappingPolicy.ApplyHighWaterMark(naturalMaxSpellLevel, previousHighWaterMark);
+                _maxSpellLevelHighWaterMarks[spellLine.KeyName] = maxSpellLevel;
+
+                List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName);
+                foreach (var kvp in DownLevelSpellMappingPolicy.BuildSpellMapping(allSpells, spellLine.Level, maxSpellLevel))
+                {
+                    spellMapping.TryAdd(kvp.Key, kvp.Value);
+                }
+
+                // Per-line diagnostics: lets us tell, after the fact, whether a spell that ends up
+                // unmapped (and therefore blocked from casting) genuinely has no tier at or below
+                // maxSpellLevel, versus its line being excluded/miscalculated for some other reason.
+                if (log.IsInfoEnabled && allSpells.Count > 0)
+                {
+                    List<int> tierLevels = allSpells.Select(s => s.Level).Distinct().OrderBy(l => l).ToList();
+                    log.Info($"[DownLevel] {OwnerPlayer.Name}: line '{spellLine.KeyName}' (baseline={spellLine.IsBaseLine}, specLevel={spellLine.Level}, " +
+                             $"playerLevel={OwnerPlayer.Level}, downLevelTo={OwnerPlayer.DownLevelTo}) mult={mult:F3} naturalMaxSpellLevel={naturalMaxSpellLevel} " +
+                             $"maxSpellLevel={maxSpellLevel} (grace={maxSpellLevel != naturalMaxSpellLevel}) tiers=[{string.Join(",", tierLevels)}]");
+                }
+            }
+            OwnerPlayer.BolsterSpellMap = spellMapping;
+
+            List<eProperty> classStats = new List<eProperty>()
+            {
+                (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
+                (eProperty)OwnerPlayer.CharacterClass.SecondaryStat,
+                (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
+                eProperty.Constitution
+            };
+
+            double bolsterLevel = (double)OwnerPlayer.BolsterLevel;
+            foreach (eProperty property in statProperties)
+            {
+                int maxItemBonus = (int)((double)bolsterLevel * 1.5);
+
+                int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
+                if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
+
+                double currentPercentage = (double)currentItemBonus / (double)(OwnerPlayer.Level * 1.5);
+                if (classStats.Contains(property) && currentPercentage < 0.3)
+                {
+                    currentPercentage = 0.3;
+                }
+
+                int targetItemBonus = (int)(currentPercentage * maxItemBonus);
+
+                int toGive = (targetItemBonus - currentItemBonus);
+                OwnerPlayer.BlackthornCategory[property] += toGive;
+                AddGivenAbilityBonus(property, toGive);
+            }
+
+            for (int i = Math.Max((int)OwnerPlayer.LevelToUse, (int)5); i <  OwnerPlayer.Level; i++)
+            {
+                if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
+                {
+                    OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.PrimaryStat] -= 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, -1);
+                }
+                if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
+                {
+                    OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.SecondaryStat] -= 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, -1);
+                }
+                if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
+                {
+                    OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.TertiaryStat] -= 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, -1);
+                }
+            }
+        }
+
         public override void OnStopEffect()
         {
             OwnerPlayer.DownLevelTo = 0;
@@ -287,36 +257,12 @@ namespace DOL.GS
             // Cancel buff barrels and item charge buffs when downlevel ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
 
-            foreach (var kvp in givenAbilityBonuses)
-            {
-                //OwnerPlayer.Out.SendMessage($"REmoving {kvp.Value} {GlobalConstants.PropertyToName(kvp.Key)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
-            }
-            foreach (var kvp in givenBuffBonus4Bonuses)
-            {
-                //OwnerPlayer.Out.SendMessage($"REmoving buffbonus {kvp.Value} {GlobalConstants.PropertyToName(kvp.Key)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
-            }
-            /*
-            int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);
-            int currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
-            int toGive = maxItemBonus - currentItemBonus;
-            OwnerPlayer.Say("Woah " + toGive);
-            foreach (eProperty property in statProperties)
-            {
-                OwnerPlayer.AbilityBonus[(int)property] -= toGive;
-            }
-            int toaToGive = (GamePlayer.BOLSTER_LEVEL - OwnerPlayer.Level) * toaMult;
-            foreach (eProperty property in toaProperties)
-            {
-                OwnerPlayer.AbilityBonus[(int)property] -= toaToGive;
-            }*/
+            RemoveAllGivenBonuses();
 
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
-            //     OwnerPlayer.DownLevelTo = 0; //need to set this to 0 so we don't refresh downlevel effects after a player ends them
             OwnerPlayer.PlayerObjectCache.Clear();
             OwnerPlayer.Out.SendMessage($"Your level has been restored to {OwnerPlayer.Level}. Your stats and abilities have returned to normal.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 

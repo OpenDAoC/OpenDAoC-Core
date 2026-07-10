@@ -1336,6 +1336,35 @@ namespace DOL.GS
 
             long totalCost = number * template.Price;
 
+            if (totalCost == 0)
+            {
+                lock (player.Inventory.Lock)
+                {
+                    var item = GameInventoryItem.Create(template);
+                    if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                    {
+                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                            "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    player.Out.SendInventoryItemsUpdate(items);
+
+                    string message = LanguageMgr.TryTranslateOrDefault(
+                        player,
+                        "You just bought {0}.",
+                        "GameMerchant.OnPlayerBuy.BoughtFree",
+                        template.GetName(1, false));
+                    player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+
+                    if (player is BTPlayer btPlayer)
+                        btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                }
+
+                return;
+            }
+
             string[] currencyKeys = GetMoneyKeys();
 
             lock (player.Inventory.Lock)
@@ -1356,7 +1385,8 @@ namespace DOL.GS
                     return;
                 }
 
-                if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                var boughtItem = GameInventoryItem.Create(template);
+                if (!player.Inventory.AddTemplate(boughtItem, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
                     player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
                         "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1394,6 +1424,9 @@ namespace DOL.GS
                 player.Out.SendInventoryItemsUpdate(items);
                 string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought3", template.GetName(1, false), totalCost, formattedCurrencyName);
                 player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+
+                if (player is BTPlayer btPlayer)
+                    btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(boughtItem));
             }
         }
 

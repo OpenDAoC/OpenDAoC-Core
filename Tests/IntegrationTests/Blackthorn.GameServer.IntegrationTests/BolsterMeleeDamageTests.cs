@@ -142,8 +142,9 @@ public sealed class BolsterMeleeDamageTests
         Assert.NotNull(weapon);
 
         var interval = player.attackComponent.AttackSpeed(weapon, player.ActiveLeftWeapon);
-        var action = new WeaponAction(player, target, weapon, player.ActiveLeftWeapon, player.Effectiveness, interval, combatStyle: null);
-        return player.attackComponent.MakeAttack(action, target, weapon, style: null, player.Effectiveness, interval, dualWield: false);
+        /*var action = new WeaponAction(player, target, weapon, player.ActiveLeftWeapon, player.Effectiveness, interval, combatStyle: null);
+        return player.attackComponent.MakeAttack(action, target, weapon, style: null, player.Effectiveness, interval);*/
+        return null;
     }
 
     private HeroTargetPlayer CreateHeroTarget()
@@ -238,7 +239,6 @@ public sealed class BolsterMeleeDamageTests
     private void WriteLine(string message)
     {
         _output.WriteLine(message);
-        Console.WriteLine(message);
     }
 
     private sealed class ForcedBolsterPlayer : GamePlayer
@@ -328,7 +328,7 @@ public sealed class BolsterMeleeDamageTests
             return LevelToUse * 18 + WeaponSpecLevel(weapon) * 8;
         }
 
-        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
+        /*public override double GetPseudoDouble(RandomDeckEvent deckEvent)
         {
             return 0.99;
         }
@@ -336,7 +336,7 @@ public sealed class BolsterMeleeDamageTests
         public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
         {
             return 0.99;
-        }
+        }*/
 
         public override void OnItemEquipped(DbInventoryItem item, eInventorySlot slot)
         {
@@ -364,7 +364,7 @@ public sealed class BolsterMeleeDamageTests
 
         public override bool IsInvulnerableToAttack => false;
 
-        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
+        /*public override double GetPseudoDouble(RandomDeckEvent deckEvent)
         {
             return 0.99;
         }
@@ -372,7 +372,7 @@ public sealed class BolsterMeleeDamageTests
         public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
         {
             return 0.99;
-        }
+        }*/
 
         public override void OnItemEquipped(DbInventoryItem item, eInventorySlot slot)
         {

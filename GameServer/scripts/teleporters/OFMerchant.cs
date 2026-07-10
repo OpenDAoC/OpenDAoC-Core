@@ -9,7 +9,7 @@ using DOL.AI.Brain;
 
 namespace DOL.GS.Scripts
 {
-    public class OFMerchant : GameMerchant
+    public class OFMerchant : GameDiamondSealsMerchant
     {
         #region Constructor
 
@@ -85,6 +85,11 @@ namespace DOL.GS.Scripts
 
             if (boughtItem != null)
                 player.Inventory.MoveItem((eInventorySlot)boughtItem.SlotPosition, eInventorySlot.Mythical, 1);
+        }
+
+        protected override void SendInteractMessage(GamePlayer player)
+        {
+            player.Out.SendMessage($"Greetings, {player.CharacterClass.Name}. Our portal ceremony affects only those bearing the proper medallion. Choose your destination.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
         }
 
         #endregion OnPlayerBuy
@@ -187,10 +192,11 @@ namespace DOL.GS.Scripts
         {
             if (!base.Interact(player))
                 return false;
+
             player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
+            player.Out.SendMessage($"Greetings, {player.CharacterClass.Name}. Our portal ceremony affects only those bearing the proper medallion. Choose your destination.", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             player.Out.SendMerchantWindow(TradeItems, eMerchantWindowType.Normal);
             return true;
         }
     }  
  }
-

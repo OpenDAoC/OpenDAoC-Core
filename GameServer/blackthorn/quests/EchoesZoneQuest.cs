@@ -48,7 +48,6 @@ namespace Blackthorn.GS.Quests
         }
         public override bool CanObjectStartQuest(GameObject obj)
         {
-            Console.WriteLine($"Echos quest start {startInternalID}");
             return obj.InternalID == startInternalID;
         }
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)

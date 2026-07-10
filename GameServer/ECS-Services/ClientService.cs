@@ -59,7 +59,6 @@ namespace DOL.GS
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
                     {
-                        Console.WriteLine($"Gameserver isnt open yet, can't create fakeplayers");
                     }
                     else
                     {
@@ -187,8 +186,13 @@ namespace DOL.GS
             TickMonitor monitor = new();
             client.Receive();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.receive", client.GetType().Name, elapsedMs, $"{client.Account?.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void Send(GameClient client)
@@ -200,8 +204,13 @@ namespace DOL.GS
             TickMonitor monitor = new();
             client.PacketProcessor.SendPendingPackets();
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.send", client.GetType().Name, elapsedMs, $"{client.Account.Name}({client.SessionID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {elapsedMs}ms");
+            }
         }
 
         public void OnClientConnect(GameClient client)
@@ -259,6 +268,31 @@ namespace DOL.GS
 
             // Save predator progression on logout
             PredatorService.SaveProgression(player);
+
+            string accountName = player.AccountName;
+            if (!HasInGamePlayerForAccount(accountName))
+                LiveGroupFinderService.Instance.ClearFlagsForAccount(accountName);
+        }
+
+        private bool HasInGamePlayerForAccount(string accountName)
+        {
+            if (string.IsNullOrWhiteSpace(accountName))
+                return false;
+
+            foreach (GameClient client in _clientsBySessionId)
+            {
+                if (client?.Account == null ||
+                    client.Player == null ||
+                    client.Player.ObjectState is not GameObject.eObjectState.Active ||
+                    !string.Equals(client.Account.Name, accountName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         public GamePlayer GetPlayer<T>(CheckPlayerAction<T> action)
@@ -899,15 +933,19 @@ namespace DOL.GS
                 UpdateHouses(player);
             }
 
-            if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            if (monitor.IsLongTick(out long elapsedMs))
+            {
+                Diagnostics.RecordLongOperation("client.updateWorld", player.GetType().Name, elapsedMs, $"{player.Name}({player.ObjectID})");
+
+                if (log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {elapsedMs}ms");
+            }
         }
 
         private static void UpdateNpcs(GamePlayer player)
         {
             HashSet<GameNPC> inRangeSet = player.PlayerObjectCache.NpcInRangeCache;
             Dictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.PlayerObjectCache.NpcUpdateCache;
-            log.Info($"player.PlayerObjectCache.NpcUpdateCache has {player.PlayerObjectCache.NpcUpdateCache.Count}");
 
             foreach (GameNPC npc in player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE))
             {

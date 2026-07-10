@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -26,7 +26,7 @@ namespace DOL.GS
         private long _walkingToEstimatedArrivalTime;
         private readonly MovementRequest _movementRequest = new();
         private readonly Pathfinder _pathfinder;
-        private ResetHeadingAction _resetHeadingAction;
+        private ResetHeadingTimer _resetHeadingTimer;
         private Vector3 _destinationForClient;
         private long _positionForClientTick;
         private Vector3 _positionForClient;
@@ -34,6 +34,8 @@ namespace DOL.GS
         private short _currentMovementDesiredSpeed;
         private PathVisualization _pathVisualization;
         private long _lastPositionUpdateTick = -1;
+        private Path _path = Path.None;
+        private AntiExploitImmunityTimer _antiExploitImmunity;
 
         public new GameNPC Owner { get; }
         public ref Vector3 Velocity => ref _velocity;
@@ -41,9 +43,6 @@ namespace DOL.GS
         public GameLiving FollowTarget { get; private set; }
         public int MinFollowDistance { get; private set; }
         public int MaxFollowDistance { get; private set; }
-        public string PathID { get; set; }
-        public PathPoint CurrentPathPoint { get; set; }
-        public bool IsReturningToSpawnPoint { get; private set; }
         public int RoamingRange { get; set; }
         public long MovementStartTick { get; set; }
         public long MovementElapsedTicks => IsMoving ? GameLoop.GameLoopTime - MovementStartTick : 0;
@@ -54,12 +53,24 @@ namespace DOL.GS
         public bool IsDestinationValid { get; private set; }
         public bool IsAtDestination => !IsDestinationValid || (_destination - _ownerPosition).LengthSquared() < 1.0f;
         public bool CanRoam => Properties.ALLOW_ROAM && RoamingRange > 0 && !CanMoveOnPath;
-        public bool CanMoveOnPath => !string.IsNullOrEmpty(PathID);
+        public bool CanMoveOnPath => !_path.IsNone;
         public double HorizontalVelocityForClient { get; private set; }
-        public bool HasActiveResetHeadingAction => _resetHeadingAction != null && _resetHeadingAction.IsAlive;
+        public bool HasActiveResetHeadingTimer => _resetHeadingTimer?.IsAlive == true;
         public bool IsPathVisualizationActive => _pathVisualization != null;
         public ref Vector3 DestinationForClient => ref _destinationForClient;
         public ref Vector3 PositionForClient => ref _positionForClientTick == GameLoop.GameLoopTime ? ref _positionForClient : ref _ownerPosition;
+
+        public string PathId
+        {
+            get => _path.Id;
+            set => _path = Path.WithPathId(_path, value);
+        }
+
+        public PathPoint CurrentPathPoint
+        {
+            get => _path.Point;
+            set => _path = Path.WithPathPoint(_path, value);
+        }
 
         public int X => (int) Math.Round(_ownerPosition.X);
         public int Y => (int) Math.Round(_ownerPosition.Y);
@@ -85,8 +96,8 @@ namespace DOL.GS
                 }
 
                 UnsetFlag(MovementState.TurnTo);
-                _resetHeadingAction.Stop();
-                _resetHeadingAction = null;
+                _resetHeadingTimer?.Stop();
+                _resetHeadingTimer = null;
             }
 
             if (IsFlagSet(MovementState.Request))
@@ -133,10 +144,14 @@ namespace DOL.GS
         {
             base.TickInternal();
 
+            Owner.X = (int) _ownerPosition.X;
+            Owner.Y = (int) _ownerPosition.Y;
+            Owner.Z = (int) _ownerPosition.Z;
+
             if (_needsBroadcastUpdate)
             {
                 _needsBroadcastUpdate = false;
-                OnPositionUpdate();
+                UpdateLastMovementTick();
                 ClientService.UpdateNpcForPlayers(Owner);
             }
 
@@ -163,7 +178,6 @@ namespace DOL.GS
             _movementState = MovementState.None;
             StopFollowing();
             StopMovingOnPath();
-            CancelReturnToSpawnPoint();
 
             if (IsMoving)
                 UpdateMovement(0);
@@ -199,20 +213,20 @@ namespace DOL.GS
             // Otherwise and if we're not currently moving on path, move to the previous one (current path point if none).
             if (CurrentPathPoint == null)
             {
-                if (PathID == null)
+                if (string.IsNullOrEmpty(PathId))
                 {
                     if (log.IsErrorEnabled)
-                        log.Error($"Called {nameof(MoveOnPath)} but PathID is null (NPC: {Owner})");
+                        log.Error($"Called {nameof(MoveOnPath)} but {nameof(PathId)} is null or empty and {nameof(CurrentPathPoint)} is null (NPC: {Owner})");
 
                     return;
                 }
 
-                CurrentPathPoint = MovementMgr.LoadPath(PathID);
+                CurrentPathPoint = MovementMgr.LoadPath(PathId);
 
                 if (CurrentPathPoint == null)
                 {
                     if (log.IsErrorEnabled)
-                        log.Error($"Called {nameof(MoveOnPath)} but LoadPath returned null (PathID: {PathID}) (NPC: {Owner})");
+                        log.Error($"Called {nameof(MoveOnPath)} but {nameof(MovementMgr.LoadPath)} returned null ({nameof(PathId)}: {PathId}) (NPC: {Owner})");
 
                     return;
                 }
@@ -221,28 +235,30 @@ namespace DOL.GS
                 PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), Math.Min(_moveOnPathSpeed, CurrentPathPoint.MaxSpeed));
                 return;
             }
-            else if (!IsFlagSet(MovementState.OnPath))
+
+            if (IsFlagSet(MovementState.OnPath))
             {
-                SetFlag(MovementState.OnPath);
+                if (log.IsWarnEnabled)
+                    log.Warn($"Called {nameof(MoveOnPath)} but {nameof(MovementState.OnPath)} is already set (NPC: {Owner})");
 
-                if (Owner.IsWithinRadius(CurrentPathPoint, 25))
-                {
-                    MoveToNextPathPoint();
-                    return;
-                }
-
-                if (CurrentPathPoint.Type == EPathType.Path_Reverse && CurrentPathPoint.FiredFlag)
-                {
-                    if (CurrentPathPoint.Next != null)
-                        CurrentPathPoint = CurrentPathPoint.Next;
-                }
-                else if (CurrentPathPoint.Prev != null)
-                    CurrentPathPoint = CurrentPathPoint.Prev;
-
-                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), Owner.MaxSpeed);
+                return;
             }
-            else if (log.IsErrorEnabled)
-                log.Error($"Called {nameof(MoveOnPath)} but both {nameof(CurrentPathPoint)} and {nameof(MovementState.OnPath)} are already set. (NPC: {Owner})");
+
+            SetFlag(MovementState.OnPath);
+
+            // Ignore the first path point if it's very close.
+            // If the distance is 0 and we don't skip it, WalkToInternal will stop any movement.
+            if (Owner.IsWithinRadius(CurrentPathPoint, 10))
+            {
+                MoveToNextPathPoint();
+                return;
+            }
+
+            CurrentPathPoint = _path.IsReversing ?
+                CurrentPathPoint.Next ?? CurrentPathPoint :
+                CurrentPathPoint.Prev ?? CurrentPathPoint;
+            Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
+            PathTo(destination, Owner.MaxSpeed);
         }
 
         public void StopMovingOnPath()
@@ -269,13 +285,7 @@ namespace DOL.GS
             Owner.TargetObject = null;
             Owner.attackComponent.StopAttack();
             (Owner.Brain as StandardMobBrain)?.ClearAggroList();
-            IsReturningToSpawnPoint = true;
             PathTo(new(Owner.SpawnPoint.X, Owner.SpawnPoint.Y, Owner.SpawnPoint.Z), speed);
-        }
-
-        public void CancelReturnToSpawnPoint()
-        {
-            IsReturningToSpawnPoint = false;
         }
 
         public void Roam(short speed)
@@ -332,20 +342,20 @@ namespace DOL.GS
             {
                 SetFlag(MovementState.TurnTo);
 
-                if (_resetHeadingAction == null)
+                if (_resetHeadingTimer == null)
                 {
-                    _resetHeadingAction = CreateResetHeadingAction();
-                    _resetHeadingAction.Start(duration);
+                    _resetHeadingTimer = CreateResetHeadingTimer();
+                    _resetHeadingTimer.Start(duration);
                 }
                 else
                 {
                     // Attempt to extend the duration of our existing `ResetHeadingAction`.
-                    _resetHeadingAction.Start(duration);
+                    _resetHeadingTimer.Start(duration);
 
-                    if (!_resetHeadingAction.IsAlive)
+                    if (!_resetHeadingTimer.IsAlive)
                     {
-                        _resetHeadingAction = CreateResetHeadingAction();
-                        _resetHeadingAction.Start(duration);
+                        _resetHeadingTimer = CreateResetHeadingTimer();
+                        _resetHeadingTimer.Start(duration);
                     }
                 }
             }
@@ -383,15 +393,20 @@ namespace DOL.GS
                 _pathVisualization.Visualize(MovementMgr.FindFirstPathPoint(CurrentPathPoint), Owner.CurrentRegion);
         }
 
-        public void ForceUpdatePosition()
+        public override void ForceUpdatePosition()
         {
-            // Must be called every time the NPC is teleported or moved by other means than this component.
-            _ownerPosition = new(Owner.RealX, Owner.RealY, Owner.RealZ);
+            base.ForceUpdatePosition();
             _positionForClient = _ownerPosition;
             _lastPositionUpdateTick = GameLoop.GameLoopTime;
         }
 
-        protected override void UpdatePosition()
+        protected override void RemoveFromServiceObjectStore()
+        {
+            base.RemoveFromServiceObjectStore();
+            ClearAntiExploitImmunity();
+        }
+
+        private void UpdatePosition()
         {
             if (_lastPositionUpdateTick == GameLoop.GameLoopTime)
                 return;
@@ -413,19 +428,11 @@ namespace DOL.GS
                 return;
             }
 
-            Vector3 absToDestination = Vector3.Abs(_destination - _ownerPosition);
-            Vector3 absMovementDelta = Vector3.Abs(movementDelta);
+            float distSqr = (_destination - _ownerPosition).LengthSquared();
+            float moveSqr = movementDelta.LengthSquared();
 
-            // Create a "mask" vector (1.0f or 0.0f) for each axis.
-            // 1.0f means we use the potential position.
-            // 0.0f means we have overshot and should clamp to destination.
-            Vector3 usePotential = new(
-                absToDestination.X >= absMovementDelta.X ? 1.0f : 0.0f,
-                absToDestination.Y >= absMovementDelta.Y ? 1.0f : 0.0f,
-                absToDestination.Z >= absMovementDelta.Z ? 1.0f : 0.0f
-            );
-
-            _ownerPosition = potentialPosition * usePotential + _destination * (Vector3.One - usePotential);
+            // If the distance we are about to move is greater than the distance to the target, we have arrived.
+            _ownerPosition = moveSqr >= distSqr ? _destination : potentialPosition;
             _lastPositionUpdateTick = GameLoop.GameLoopTime;
         }
 
@@ -466,6 +473,8 @@ namespace DOL.GS
 
         private void WalkToInternal(Vector3 destination, short speed)
         {
+            ClearAntiExploitImmunity();
+
             if (IsTurningDisabled)
                 return;
 
@@ -479,13 +488,6 @@ namespace DOL.GS
                 if (CurrentSpeed > 0)
                     UpdateMovement(0);
 
-                return;
-            }
-
-            // Prevent network broadcast spam if the exact same destination / speed is passed.
-            if (CurrentSpeed == speed && IsDestinationValid && _destination == destination)
-            {
-                SetFlag(MovementState.WalkTo);
                 return;
             }
 
@@ -506,21 +508,30 @@ namespace DOL.GS
                 return;
             }
 
-            // Assume either the destination or speed has changed.
-            UpdateMovement(destination, distanceToTarget, speed);
+            // Only call UpdateMovement (which broadcasts to clients) if something actually changed.
+            if (CurrentSpeed != speed || !IsDestinationValid || _destination != destination)
+                UpdateMovement(destination, distanceToTarget, speed);
+
             SetFlag(MovementState.WalkTo);
 
             if (IsFlagSet(MovementState.Pathfinding) || (IsFlagSet(MovementState.OnPath) && CurrentPathPoint?.WaitTime == 0))
-                distanceToTarget -= NODE_REACHED_DISTANCE;
+                distanceToTarget = Math.Max(0, distanceToTarget - NODE_REACHED_DISTANCE);
 
-            _walkingToEstimatedArrivalTime = distanceToTarget <= 0 ? 0 : GameLoop.GameLoopTime + (long) (distanceToTarget * 1000f / speed);
+            _walkingToEstimatedArrivalTime = GameLoop.GameLoopTime + (long) (distanceToTarget * 1000 / speed);
         }
 
         private void PathToInternal(Vector3 destination, short speed)
         {
-            Zone zone = Owner.CurrentZone;
+            if (!_pathfinder.ShouldPath)
+            {
+                FallbackToWalk(this, destination, speed);
+                return;
+            }
 
-            if (!_pathfinder.ShouldPath(zone, destination))
+            // Don't substitute this with CurrentZone.
+            Zone zone = Owner.CurrentRegion.GetZone((int) _ownerPosition.X, (int) _ownerPosition.Y);
+
+            if (zone?.IsPathfindingEnabled != true)
             {
                 FallbackToWalk(this, destination, speed);
                 return;
@@ -567,7 +578,7 @@ namespace DOL.GS
                 case PathfindingStatus.BufferTooSmall:
                 case PathfindingStatus.NoPathFound: // Happens when either the current position or the destination isn't on a mesh.
                 {
-                    HandleIncompletePath(this, destination);
+                    HandleUnreachableDestination(destination);
                     break;
                 }
                 case PathfindingStatus.NotSet:
@@ -596,66 +607,6 @@ namespace DOL.GS
 
                 if (component.IsMoving)
                     component.UpdateMovement(0);
-            }
-
-            static void HandleIncompletePath(NpcMovementComponent component, Vector3 destination)
-            {
-                // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
-                // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
-                // This helps against exploits and misplaced NPCs.
-
-                // Pets following their owner are teleported at their feet if both are out of combat.
-                // This allows them to keep up if they jump down a ledge or bridge.
-                // This can theoretically be exploited by players in combat, but it requires both the pet and the owner to leave combat.
-
-                if (component.Owner.Brain is not ControlledMobBrain petBrain)
-                {
-                    if (JumpToClosestReachableNode(component, destination))
-                        return;
-                }
-                else if (!component.Owner.InCombat && !petBrain.Owner.InCombat && 
-                         component.FollowTarget != null && petBrain.Owner == component.FollowTarget)
-                {
-                    if (TeleportPetToFloorBeneathOwner(component, petBrain))
-                        return;
-                }
-
-                PauseMovement(component, destination);
-            }
-
-            static bool JumpToClosestReachableNode(NpcMovementComponent component, Vector3 destination)
-            {
-                if (!component._pathfinder.TryGetClosestReachableNode(component.Owner.CurrentZone, destination, component._ownerPosition, out Vector3? node) || !node.HasValue)
-                    return false;
-
-                component._ownerPosition = node.Value;
-                component.UpdateMovement(0);
-                component._pathfinder.ForceReplot = true;
-                return true;
-            }
-
-            static bool TeleportPetToFloorBeneathOwner(NpcMovementComponent component, ControlledMobBrain petBrain)
-            {
-                const int MAX_TELEPORT_TRIGGER_RANGE = 1024;
-                const int MAX_FLOOR_SEARCH_DEPTH = 1024;
-                const int MIN_TELEPORT_DISTANCE = 128;
-
-                GamePlayer playerOwner = petBrain.GetPlayerOwner();
-
-                if (!component.Owner.IsWithinRadius(playerOwner, MAX_TELEPORT_TRIGGER_RANGE))
-                    return false;
-
-                Vector3 playerOwnerPos = new(playerOwner.X, playerOwner.Y, playerOwner.Z);
-                EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
-                Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(playerOwner.CurrentZone, playerOwnerPos, MAX_FLOOR_SEARCH_DEPTH, filters);
-
-                if (!floor.HasValue || component.Owner.IsWithinRadius(floor.Value, MIN_TELEPORT_DISTANCE))
-                    return false;
-
-                component._ownerPosition = floor.Value;
-                component.UpdateMovement(0);
-                component._pathfinder.ForceReplot = true;
-                return true;
             }
         }
 
@@ -698,7 +649,10 @@ namespace DOL.GS
                 const float MAX_SNAP_DISTANCE = 128f;
 
                 if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref targetPos, MAX_SNAP_DISTANCE))
+                {
+                    HandleUnreachableDestination(targetPos);
                     return Properties.GAMENPC_FOLLOWCHECK_TIME;
+                }
             }
 
             Vector3 relative = targetPos - _ownerPosition;
@@ -713,6 +667,7 @@ namespace DOL.GS
             // The way position is updated ensures that we never move past the destination, so we need to take potential small inaccuracies into account.
             if (distanceSquared <= (MinFollowDistance + 1) * (MinFollowDistance + 1))
             {
+                ClearAntiExploitImmunity();
                 TurnTo(FollowTarget);
 
                 if (IsMoving)
@@ -735,6 +690,91 @@ namespace DOL.GS
             return Properties.GAMENPC_FOLLOWCHECK_TIME;
         }
 
+        private void HandleUnreachableDestination(Vector3 destination)
+        {
+            // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
+            // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
+            // NPCs that are in combat and can't be teleported receive a damage immunity ability and start regenerating HP.
+            // This helps against exploits and misplaced NPCs.
+
+            // Pets following their owner are teleported at their feet if both are out of combat.
+            // This allows them to keep up if they jump down a ledge or bridge.
+            // This can theoretically be exploited by players in combat, but it requires both the pet and the owner to leave combat.
+
+            if (Owner.Brain is not ControlledMobBrain petBrain)
+            {
+                if (JumpToClosestReachableNode(this, destination))
+                    return;
+
+                if (Owner.InCombat || Owner.Brain is StandardMobBrain { HasAggro: true })
+                    StartAntiExploitImmunity();
+            }
+            else if (!Owner.InCombat &&
+                !petBrain.Owner.InCombat &&
+                FollowTarget != null &&
+                petBrain.Owner == FollowTarget)
+            {
+                if (TeleportPetToFloorBeneathOwner(this, petBrain))
+                    return;
+            }
+
+            TurnTo((int) destination.X, (int) destination.Y);
+            UnsetFlag(MovementState.Pathfinding);
+
+            if (IsMoving)
+                UpdateMovement(0);
+
+            static bool JumpToClosestReachableNode(NpcMovementComponent component, Vector3 destination)
+            {
+                Zone zone = component.Owner.CurrentRegion.GetZone((int) destination.X, (int) destination.Y);
+
+                if (!component._pathfinder.TryGetClosestReachableNode(zone, destination, component._ownerPosition, out Vector3? node) || !node.HasValue)
+                    return false;
+
+                component._ownerPosition = node.Value;
+                component.UpdateMovement(0);
+                component._pathfinder.ForceReplot = true;
+                return true;
+            }
+
+            static bool TeleportPetToFloorBeneathOwner(NpcMovementComponent component, ControlledMobBrain petBrain)
+            {
+                const int MAX_TELEPORT_TRIGGER_RANGE = 1024;
+                const int MAX_FLOOR_SEARCH_DEPTH = 1024;
+                const int MIN_TELEPORT_DISTANCE = 128;
+
+                GamePlayer playerOwner = petBrain.GetPlayerOwner();
+
+                if (!component.Owner.IsWithinRadius(playerOwner, MAX_TELEPORT_TRIGGER_RANGE))
+                    return false;
+
+                Vector3 playerOwnerPos = new(playerOwner.X, playerOwner.Y, playerOwner.Z);
+                EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+                Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(playerOwner.CurrentZone, playerOwnerPos, MAX_FLOOR_SEARCH_DEPTH, filters);
+
+                if (!floor.HasValue || component.Owner.IsWithinRadius(floor.Value, MIN_TELEPORT_DISTANCE))
+                    return false;
+
+                component._ownerPosition = floor.Value;
+                component.UpdateMovement(0);
+                component._pathfinder.ForceReplot = true;
+                return true;
+            }
+        }
+
+        private void StartAntiExploitImmunity()
+        {
+            _antiExploitImmunity ??= new(this);
+        }
+
+        private void ClearAntiExploitImmunity()
+        {
+            if (_antiExploitImmunity?.IsAlive != true)
+                return;
+
+            _antiExploitImmunity.Stop();
+            _antiExploitImmunity = null;
+        }
 
         private void OnArrival()
         {
@@ -749,18 +789,9 @@ namespace DOL.GS
             if (IsFlagSet(MovementState.Follow))
                 return;
 
-            if (IsReturningToSpawnPoint)
-            {
-                _ownerPosition = _destination;
-                UpdateMovement(0);
-                CancelReturnToSpawnPoint();
-                TurnTo(Owner.SpawnHeading);
-                return;
-            }
-
             if (IsFlagSet(MovementState.OnPath))
             {
-                if (CurrentPathPoint != null)
+                if (CurrentPathPoint != null && !Owner.Brain.OnPathPointReached(CurrentPathPoint))
                 {
                     if (CurrentPathPoint.WaitTime == 0)
                     {
@@ -784,13 +815,9 @@ namespace DOL.GS
 
         private void MoveToNextPathPoint()
         {
-            PathPoint oldPathPoint = CurrentPathPoint;
-            PathPoint nextPathPoint = CurrentPathPoint.Next;
+            PathPoint next = _path.IsReversing ? CurrentPathPoint.Prev : CurrentPathPoint.Next;
 
-            if ((CurrentPathPoint.Type is EPathType.Path_Reverse) && CurrentPathPoint.FiredFlag)
-                nextPathPoint = CurrentPathPoint.Prev;
-
-            if (nextPathPoint == null)
+            if (next == null)
             {
                 switch (CurrentPathPoint.Type)
                 {
@@ -801,24 +828,34 @@ namespace DOL.GS
                     }
                     case EPathType.Once:
                     {
-                        CurrentPathPoint = null;
-                        PathID = null; // Unset the path ID, otherwise the brain will re-enter patrolling state and restart it.
-                        break;
+                        // Clear fully so CanMoveOnPath returns false and the brain doesn't restart.
+                        _path = Path.None;
+                        StopMovingOnPath();
+                        return;
                     }
                     case EPathType.Path_Reverse:
                     {
-                        CurrentPathPoint = oldPathPoint.FiredFlag ? CurrentPathPoint.Next : CurrentPathPoint.Prev;
+                        _path.IsReversing = !_path.IsReversing;
+                        next = _path.IsReversing ? CurrentPathPoint.Prev : CurrentPathPoint.Next;
+                        _path.Point = next;
                         break;
                     }
                 }
             }
             else
-                CurrentPathPoint = CurrentPathPoint.Type is EPathType.Path_Reverse && CurrentPathPoint.FiredFlag ? CurrentPathPoint.Prev : CurrentPathPoint.Next;
+                _path.Point = next;
 
-            oldPathPoint.FiredFlag = !oldPathPoint.FiredFlag;
+            if (_path.Point != null)
+            {
+                Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
+                short speed = Math.Min(_moveOnPathSpeed, _path.Point.MaxSpeed);
 
-            if (CurrentPathPoint != null)
-                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), Math.Min(_moveOnPathSpeed, CurrentPathPoint.MaxSpeed));
+                // Minor optimization allowing faster transitions if this is called from Tick.
+                if (ServiceObjectId.IsRunning)
+                    PathToInternal(destination, speed);
+                else
+                    PathTo(destination, speed);
+            }
             else
                 StopMovingOnPath();
         }
@@ -844,23 +881,18 @@ namespace DOL.GS
                 _positionForClient = _ownerPosition;
             else
             {
-                magic = (float) (CurrentSpeed * 0.15);
+                magic = CurrentSpeed * 0.15f;
                 ratio = (float) ((distanceToTarget + magic) / distanceToTarget);
                 _positionForClient = Vector3.Lerp(_destination, _ownerPosition, ratio);
             }
 
-            magic = (float) Math.Max(15, CurrentSpeed * 0.15);
+            magic = Math.Max(15, CurrentSpeed * 0.15f);
             ratio = (float) ((distanceToTarget + magic) / distanceToTarget);
             _destinationForClient = Vector3.Lerp(_ownerPosition, _destination, ratio);
         }
 
         private void UpdateMovement(short speed)
         {
-            // Save current position.
-            Owner.X = (int) Math.Round(_ownerPosition.X);
-            Owner.Y = (int) Math.Round(_ownerPosition.Y);
-            Owner.Z = (int) Math.Round(_ownerPosition.Z);
-
             _needsBroadcastUpdate = true;
             IsDestinationValid = false;
             bool wasMoving = IsMoving;
@@ -886,12 +918,12 @@ namespace DOL.GS
             PrepareValuesForClient(wasMoving, distanceToTarget);
         }
 
-        private ResetHeadingAction CreateResetHeadingAction()
+        private ResetHeadingTimer CreateResetHeadingTimer()
         {
-            return new(Owner, this, () =>
+            return new(this, () =>
             {
                 UnsetFlag(MovementState.TurnTo);
-                _resetHeadingAction = null;
+                _resetHeadingTimer = null;
             });
         }
 
@@ -932,17 +964,17 @@ namespace DOL.GS
             }
         }
 
-        private class ResetHeadingAction : ECSGameTimerWrapperBase
+        private class ResetHeadingTimer : ECSGameTimerWrapperBase
         {
             private NpcMovementComponent _movementComponent;
             private ushort _oldHeading;
             private long _oldMovementStartTick;
             private Action _onCompletion;
 
-            public ResetHeadingAction(GameObject actionSource, NpcMovementComponent movementComponent, Action onCompletion) : base(actionSource)
+            public ResetHeadingTimer(NpcMovementComponent movementComponent, Action onCompletion) : base(movementComponent.Owner)
             {
                 _movementComponent = movementComponent;
-                _oldHeading = actionSource.Heading;
+                _oldHeading = _movementComponent.Owner.Heading;
                 _oldMovementStartTick = movementComponent.MovementStartTick;
                 _onCompletion = onCompletion;
             }
@@ -962,6 +994,47 @@ namespace DOL.GS
 
                 _onCompletion();
                 return 0;
+            }
+        }
+
+        private class AntiExploitImmunityTimer : ECSGameTimerWrapperBase
+        {
+            const int INTERVAL = 1000;
+            const int INITIAL_INTERVAL = 3000;
+            const double PERCENT_PER_TICK = 0.05;
+
+            private NpcMovementComponent _movementComponent;
+            private GameNPC _owner;
+            private bool _wasAbilityGiven;
+
+            public AntiExploitImmunityTimer(NpcMovementComponent movementComponent) : base(movementComponent.Owner)
+            {
+                _movementComponent = movementComponent;
+                _owner = _movementComponent.Owner;
+
+                Start(INITIAL_INTERVAL);
+
+                // Don't add the ability if the NPC is naturally immune to damage.
+                if (_owner.HasAbility(Abilities.DamageImmunity))
+                    return;
+
+                _owner.AddAbility(SkillBase.GetAbility(Abilities.DamageImmunity));
+                _wasAbilityGiven = true;
+            }
+
+            public new void Stop()
+            {
+                if (_wasAbilityGiven)
+                    _owner.RemoveAbility(Abilities.DamageImmunity);
+
+                base.Stop();
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                GameNPC owner = _movementComponent.Owner;
+                owner.ChangeHealth(owner, eHealthChangeType.Regenerate, (int) Math.Ceiling(owner.MaxHealth * PERCENT_PER_TICK));
+                return INTERVAL;
             }
         }
 

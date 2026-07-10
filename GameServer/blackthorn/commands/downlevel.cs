@@ -71,12 +71,6 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (client.Player.Group == null)
-            {
-                client.Player.Out.SendMessage("You must be in a group to use /downlevel.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return;
-            }
-
             if (args.Length >= 2 && args[1].Equals("stop", StringComparison.OrdinalIgnoreCase))
             {
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
@@ -88,29 +82,15 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            GamePlayer targetPlayer = player.TargetObject as GamePlayer;
-            if (targetPlayer == null)
+            if (args.Length < 2 || !byte.TryParse(args[1], out byte level))
             {
-                client.Player.Out.SendMessage("You must target a group member to use /downlevel.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("Usage: /downlevel <level> or /downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
-            if (targetPlayer == player)
-            {
-                client.Player.Out.SendMessage("Target another group member to match their level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return;
-            }
-
-            if (targetPlayer.Group != player.Group)
-            {
-                client.Player.Out.SendMessage("Your target must be in your group.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return;
-            }
-
-            byte level = targetPlayer.Level;
             if (level >= client.Player.Level || level <= 0)
             {
-                client.Player.Out.SendMessage("Your target must be a lower level than you.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("You must downlevel to a lower level than your current level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
@@ -143,16 +123,24 @@ namespace DOL.GS.Commands
             player.DownLevelTo = level;
             player.StartDownLevelEffect();
 
-            foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
+            if (player.Group != null)
             {
-                if (!groupMember.GainXP)
+                foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
                 {
-                    groupMember.GainXP = true;
-                    groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    if (!groupMember.GainXP)
+                    {
+                        groupMember.GainXP = true;
+                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    }
                 }
             }
+            else if (!player.GainXP)
+            {
+                player.GainXP = true;
+                player.Out.SendMessage("XP gain has been enabled because you are using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
 
-            client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level} (matching {targetPlayer.Name}).", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
     }
 }

@@ -137,8 +137,15 @@ namespace DOL.GS
             {
                 bool bothHarmful = entry.Spell1.IsHarmful && spell.IsHarmful;
                 bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
+                bool bothInstant = entry.Spell1.IsInstantCast && spell.IsInstantCast;
 
-                if ((bothHarmful || bothHelpful) && !(entry.Spell1.IsInstantCast && spell.IsInstantCast))
+                if (bothInstant && !bothHelpful)
+                {
+                    player.Out.SendMessage("Two instant spells can only be doublebound if both are defensive.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if ((bothHarmful || bothHelpful) && !bothInstant)
                 {
                     string type = bothHarmful ? "offensive" : "defensive";
                     player.Out.SendMessage($"You cannot bind two {type} spells unless both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -206,6 +213,18 @@ namespace DOL.GS
                     if (player.Bolstered && player.BolsterType == EBolsterType.DownLevel && spell.Level > player.DownLevelTo)
                     {
                         player.Out.SendMessage($"{spell.Name} is too high level for you to cast, cancel your Level Downgrade effect first.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        if (log.IsInfoEnabled)
+                        {
+                            string mapDump = player.BolsterSpellMap == null
+                                ? "<null>"
+                                : string.Join(", ", player.BolsterSpellMap.Select(kvp => $"{kvp.Key}->{kvp.Value?.ID}:{kvp.Value?.Name}(L{kvp.Value?.Level})"));
+
+                            log.Info($"[DownLevel] Blocked cast of '{spell.Name}' (ID {spell.ID}, Level {spell.Level}) for {player.Name} " +
+                                     $"(real level {player.Level}, DownLevelTo {player.DownLevelTo}). " +
+                                     $"BolsterSpellMap has {player.BolsterSpellMap?.Count ?? 0} entries: {mapDump}");
+                        }
+
                         return false;
                     }
                 }
@@ -284,14 +303,20 @@ namespace DOL.GS
             {
                 SpellHandler currentHandler = SpellHandler;
 
-                // Only focus spells may be interrupted by a doublebind.
                 if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
-                    InterruptCasting(false);
-                else
                 {
-                    player?.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    InterruptCasting(false);
+                }
+                else if (player != null
+                         && entry.Spell1 != null && entry.Spell2 != null
+                         && !entry.Spell1.IsInstantCast && !entry.Spell2.IsInstantCast)
+                {
+                    // Both spells have cast times — only one can be queued without clipping the other.
+                    QueueAppropriateDoublebindSpell(player, entry);
                     return;
                 }
+                // At least one spell is instant or only one spell is bound — safe to fall through.
+                // Instants fire immediately during casting; at most one cast-time spell gets queued.
             }
 
             if (entry.Spell1 != null)
@@ -303,6 +328,32 @@ namespace DOL.GS
                 _pendingDoublebindTick = GameLoop.GameLoopTime + 1;
                 ServiceObjectStore.Add(this);
             }
+        }
+
+        private void QueueAppropriateDoublebindSpell(GamePlayer player, DoublebindEntry entry)
+        {
+            GameLiving target = player.TargetObject as GameLiving;
+            bool targetIsEnemy = target != null && GameServer.ServerRules.IsAllowedToAttack(player, target, true);
+
+            Spell spell;
+            SpellLine line;
+
+            if (targetIsEnemy)
+            {
+                if (entry.Spell1.IsHarmful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+            else
+            {
+                if (entry.Spell1.IsHelpful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+
+            RequestCastSpell(spell, line);
         }
 
         public void ClearSequencesOnRespec()
@@ -332,7 +383,7 @@ namespace DOL.GS
                     ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
                     : binding.Value.Spell1.Name;
 
-                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, 1, binding.Key);
+                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, binding.Key, binding.Key);
                 if (spell.InternalID == internalId)
                     return spell;
             }
@@ -614,6 +665,13 @@ namespace DOL.GS
             return !Owner.IsCrowdControlled && !Owner.IsSilenced;
         }
 
+        private static bool IsMatchingInstrument(DbInventoryItem item, int instrumentRequirement)
+        {
+            return item != null
+                && item.Object_Type == (int)eObjectType.Instrument
+                && (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement);
+        }
+
         /// <summary>
         /// Attempts to auto-equip the proper instrument for a song in the ranged slot.
         /// Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
@@ -623,11 +681,13 @@ namespace DOL.GS
         /// <returns>True if the correct instrument is equipped or successfully auto-equipped</returns>
         private bool TryAutoEquipInstrument(GamePlayer player, int instrumentRequirement)
         {
+            // Respect the instrument the player is already actively holding.
+            if (IsMatchingInstrument(player.ActiveWeapon, instrumentRequirement))
+                return true;
+
             // Check if the player already has the correct instrument equipped in ranged slot
             var currentRangedWeapon = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-            if (currentRangedWeapon != null && 
-                currentRangedWeapon.Object_Type == (int)eObjectType.Instrument &&
-                (currentRangedWeapon.DPS_AF == 4 || currentRangedWeapon.DPS_AF == instrumentRequirement))
+            if (IsMatchingInstrument(currentRangedWeapon, instrumentRequirement))
             {
                 if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
                     return true; // Already have the correct instrument equipped and active
@@ -641,9 +701,7 @@ namespace DOL.GS
 
             // Check if the player already has the correct instrument equipped in twohanded slot
             var currentTwoHandedItem = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            if (currentTwoHandedItem != null &&
-                currentTwoHandedItem.Object_Type == (int)eObjectType.Instrument &&
-                (currentTwoHandedItem.DPS_AF == 4 || currentTwoHandedItem.DPS_AF == instrumentRequirement))
+            if (IsMatchingInstrument(currentTwoHandedItem, instrumentRequirement))
             {
                 if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
                     return true; // Already have the correct instrument equipped and active
@@ -659,12 +717,7 @@ namespace DOL.GS
             DbInventoryItem matchingInstrument = null;
             foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (item == null || item.Object_Type != (int)eObjectType.Instrument)
-                    continue;
-
-                // Check if this instrument matches the requirement
-                // DPS_AF = 4 means universal instrument (harp), otherwise must match exactly
-                if (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement)
+                if (IsMatchingInstrument(item, instrumentRequirement))
                 {
                     matchingInstrument = item;
                     break; // Take the first matching instrument found

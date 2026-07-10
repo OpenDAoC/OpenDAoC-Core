@@ -25,7 +25,7 @@ namespace DOL.GS.GameEvents
             {
                 if (item.MobsThatDrop.Count == 0) continue;
 
-                item.Utility = item.GetTotalUtility();
+                item.Utility = ItemUtilityCalculator.GetTotalUtility(item);
                 if (item.Utility < 60) continue;
 
                 DbItemTemplate newItem = new DbItemTemplate(item)

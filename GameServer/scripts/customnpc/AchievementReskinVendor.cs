@@ -341,20 +341,8 @@ public class AchievementReskinVendor : GameNPC
 
             player.Inventory.RemoveItem(item);
             DbItemUnique unique = new DbItemUnique(item.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(item, unique);
             unique.Model = number;
-            unique.Color = item.Color;
-            unique.Effect = item.Effect;
-            unique.Charges = item.Charges;
-            unique.MaxCharges = item.MaxCharges;
-            unique.SpellID = item.SpellID;
-            unique.ProcSpellID = item.ProcSpellID;
-            unique.ProcChance = item.ProcChance;
-            unique.Quality = item.Quality;
-            unique.Level = item.Level;
-            unique.SPD_ABS = item.SPD_ABS;
-            unique.Flags = item.Flags;
-            unique.Extension = item.Extension;
-            unique.DPS_AF = item.DPS_AF;
             //item.IsTradable = false;
             //item.IsDropable = false;
             
@@ -375,9 +363,10 @@ public class AchievementReskinVendor : GameNPC
             if (item.Creator != string.Empty)
                 newInventoryItem.Creator = item.Creator;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             // player.RemoveBountyPoints(300);
             //player.RealmPoints -= price;
             //player.RespecRealm();
@@ -456,8 +445,7 @@ public class AchievementReskinVendor : GameNPC
             newInventoryItem.Color = item.Color;
             newInventoryItem.Count = 1;
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
-            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             // player.RemoveBountyPoints(300);
             //player.RealmPoints -= price;
             //player.RespecRealm();

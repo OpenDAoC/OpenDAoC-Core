@@ -59,7 +59,6 @@ namespace DOL.GS
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Debug($"ParticipationService trying to reward");
-                //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
 
                 List<BTPlayer> list = ClientService.Instance.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
@@ -183,7 +182,6 @@ namespace DOL.GS
 
         private static void AddPlayerParticipation(ThidParticipant part, eParticipationType partType)
         {
-            //Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
             int before = part.TotalEffort;
             switch (partType)
             {
@@ -272,7 +270,6 @@ namespace DOL.GS
                     break;
             }
             
-            //Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
 
             return Math.Max(0, value);
         }

@@ -50,7 +50,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 var cmdList = ScriptMgr.GetCommands(cmdName, client.Account.PrivLevel);
 
                 foreach (var cmd in cmdList.OrderBy(a => a.m_cmd))
-                    client.Out.SendMessage($"{cmd.m_cmd.Replace("&", "/")} -  {cmd.m_desc}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage($"{ScriptMgr.GetCommandDisplayName(cmd, cmdName)} -  {cmd.m_desc}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 

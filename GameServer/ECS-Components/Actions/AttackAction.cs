@@ -23,10 +23,9 @@ namespace DOL.GS
         private long _nextMeleeTick;
         private long _nextRangedTick;
         private bool _firstTick = true;
+        private byte _styleChainStage; // Used to track the current stage of a style chain (0 = first style).
 
-        // Set to current time when a round doesn't result in an attack.
-        // Used to prevent combat log spam and kept until reset by AttackComponent.SendAttackingCombatMessages.
-        public long RoundWithNoAttackTime { get; set; }
+        public long RoundWithNoAttackTime { get; set; } // Used to prevent combat log spam and kept until reset by AttackComponent.SendAttackingCombatMessages.
 
         public AttackData LastAttackData { get; set; }
         protected AttackComponent AttackComponent => _owner.attackComponent;
@@ -225,9 +224,9 @@ namespace DOL.GS
             {
                 // Cancel the styles if they were registered too long ago.
                 // Nature's Shield stays active forever and falls back to a non-backup style.
-                if (StyleComponent.NextCombatBackupStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault() != null)
+                if (StyleComponent.NextCombatBackupStyle?.Procs.FirstOrDefault(x => x.Spell.SpellType is eSpellType.NaturesShield) != null)
                     StyleComponent.NextCombatStyle = StyleComponent.NextCombatBackupStyle;
-                else if (StyleComponent.NextCombatStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault() == null)
+                else if (StyleComponent.NextCombatStyle?.Procs.FirstOrDefault(x => x.Spell.SpellType is eSpellType.NaturesShield) == null)
                     StyleComponent.NextCombatStyle = null;
 
                 StyleComponent.NextCombatBackupStyle = null;
@@ -252,7 +251,7 @@ namespace DOL.GS
         {
             int attackSpeed = _owner.attackComponent.AttackSpeed(_weapon);
 
-            if (_owner.rangeAttackComponent.RangedAttackState == eRangedAttackState.None)
+            if (_owner.rangeAttackComponent.RangedAttackState is eRangedAttackState.None)
             {
                 _owner.rangeAttackComponent.RangedAttackState = eRangedAttackState.Aim;
 
@@ -270,12 +269,12 @@ namespace DOL.GS
 
             eCheckRangeAttackStateResult rangeCheckResult = _owner.rangeAttackComponent.CheckRangeAttackState(_target);
 
-            if (rangeCheckResult == eCheckRangeAttackStateResult.Hold)
+            if (rangeCheckResult is eCheckRangeAttackStateResult.Hold)
             {
                 _interval = TICK_INTERVAL_FOR_NON_ATTACK;
                 return false;
             }
-            else if (rangeCheckResult == eCheckRangeAttackStateResult.Stop || _target == null)
+            else if (rangeCheckResult is eCheckRangeAttackStateResult.Stop || _target == null)
             {
                 AttackComponent.StopAttack();
                 return false;
@@ -285,8 +284,8 @@ namespace DOL.GS
             _attackInterval = _interval;
             _ticksToTarget = _owner.GetDistanceTo(_target) * 1000 / RangeAttackComponent.PROJECTILE_FLIGHT_SPEED;
             int model = _weapon == null ? 0 : _weapon.Model;
-            byte flightDuration = (byte)(_ticksToTarget > 350 ? 1 + (_ticksToTarget - 350) / 75 : 1);
-            bool cancelPrepareAnimation = _owner.ActiveWeapon.Object_Type == (int)eObjectType.Thrown;
+            byte flightDuration = (byte) (_ticksToTarget > 350 ? 1 + (_ticksToTarget - 350) / 75 : 1);
+            bool cancelPrepareAnimation = (eObjectType) _weapon.Object_Type is eObjectType.Thrown;
 
             foreach (GamePlayer player in _owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -352,6 +351,23 @@ namespace DOL.GS
 
         protected virtual void PerformMeleeAttack()
         {
+            AttackData lastAttackData = LastAttackData;
+
+            // If we've succesfully used a style during the previous attack, check if the next style is a follow-up.
+            // Reset or increment StyleChainStage based on the result.
+            if (LastAttackData != null &&
+                LastAttackData.AttackResult is eAttackResult.HitStyle &&
+                _combatStyle != null &&
+               _combatStyle.OpeningRequirementType is Style.eOpening.Offensive)
+            {
+                Style lastStyle = lastAttackData.Style;
+
+                if (lastStyle != null && lastStyle.ID == _combatStyle.OpeningRequirementValue)
+                    _styleChainStage++;
+            }
+            else
+                _styleChainStage = 0;
+
             // AttackAction ticks in a way that prevent drifting,
             // but we must pass the real interval to WeaponAction to ensure correct interrupt / block round durations.
             AttackComponent.weaponAction = new(
@@ -361,7 +377,8 @@ namespace DOL.GS
                 _leftWeapon,
                 _effectiveness,
                 (int) (_nextMeleeTick - GameLoop.GameLoopTime + _attackInterval),
-                _combatStyle);
+                _combatStyle,
+                _styleChainStage);
             AttackComponent.weaponAction.Execute();
         }
 
@@ -457,6 +474,7 @@ namespace DOL.GS
             LastAttackData = null;
             _target = null;
             _firstTick = true;
+            _styleChainStage = 0;
         }
     }
 }

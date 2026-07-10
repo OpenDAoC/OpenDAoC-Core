@@ -16,6 +16,7 @@ GameMerchant.OnPlayerAppraise.Offers:			{0} offers you {1} for {2}.
 GameMerchant.OnPlayerBuy.Bought:			You just bought {0} for {1}.
 GameMerchant.OnPlayerBuy.Bought2:			You just bought {0} for {1} {2}.
 GameMerchant.OnPlayerBuy.Bought3:			You just bought {0} for a total of {1} {2}.
+GameMerchant.OnPlayerBuy.BoughtFree:			You just bought {0}.
 GameMerchant.OnPlayerBuy.BoughtBP:			You just bought {0} for {1} BPs.
 GameMerchant.OnPlayerBuy.BoughtPieces:			You just bought {0} pieces of {1} for {2}.
 GameMerchant.OnPlayerBuy.BoughtPieces2:			You just bought {0} pieces of {1} for {2} {3}.

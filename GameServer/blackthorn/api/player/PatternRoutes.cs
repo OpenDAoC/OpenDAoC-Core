@@ -7,6 +7,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -75,6 +76,13 @@ namespace DOL.GS
                 ? (eInventorySlot)targetItem.SlotPosition
                 : eInventorySlot.FirstEmptyBackpack;
         }
+
+        internal static eInventorySlot GetVisualPreviewSlot(DbInventoryItem targetItem)
+        {
+            return IsEquippedItem(targetItem)
+                ? (eInventorySlot)targetItem.SlotPosition
+                : (eInventorySlot)targetItem.Item_Type;
+        }
     }
 
     [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible items")]
@@ -106,13 +114,90 @@ namespace DOL.GS
             if (pattern is BlackthornPattern_Amplification)
             {
                 Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+                bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
                 if (patternSpell != null)
-                    return $"Improves a matching {patternSpell.SpellType} proc or charge on a compatible item.";
+                {
+                    return isRare
+                        ? $"Improves a matching {patternSpell.SpellType} proc or charge by at least +1 value, with a chance at +2 or +3 value and a one-time proc/charge bonus."
+                        : $"Improves a matching {patternSpell.SpellType} proc or charge by +1 value, up to one tier from that item's original value.";
+                }
 
                 return "Improves a matching proc or charge on a compatible item.";
             }
 
             return "Applies this pattern's modification to a compatible item.";
+        }
+
+        private static string GetUpgradePreviewDescription(BlackthornPattern pattern, DbInventoryItem selectedTarget)
+        {
+            if (pattern is not BlackthornPattern_Amplification || selectedTarget == null)
+                return null;
+
+            Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+            if (patternSpell == null || !pattern.CanApplyToItem(selectedTarget, out _))
+                return null;
+
+            bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
+            Spell procSpell = selectedTarget.ProcSpellID != 0 ? SkillBase.GetSpellByID(selectedTarget.ProcSpellID) : null;
+            Spell chargeSpell = selectedTarget.SpellID != 0 && selectedTarget.MaxCharges > 0 ? SkillBase.GetSpellByID(selectedTarget.SpellID) : null;
+            List<string> parts = new List<string>();
+
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Proc, "Proc", procSpell, patternSpell.SpellType, isRare);
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Charge, "Charge", chargeSpell, patternSpell.SpellType, isRare);
+
+            if (isRare && procSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(selectedTarget))
+            {
+                byte oldProcChance = selectedTarget.ProcChance > 0 ? selectedTarget.ProcChance : (byte)10;
+                byte newProcChance = BlackthornPatternHelper.GetRareAmplificationProcChance(selectedTarget.ProcChance);
+                parts.Add($"proc chance {oldProcChance}% -> {newProcChance}%");
+            }
+
+            if (isRare && chargeSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationChargeBonus(selectedTarget))
+            {
+                int newMaxCharges = BlackthornPatternHelper.GetRareAmplificationMaxCharges(selectedTarget.MaxCharges);
+                parts.Add($"charges {selectedTarget.MaxCharges} -> {newMaxCharges}");
+            }
+
+            return parts.Count > 0
+                ? $"Selected item: {string.Join("; ", parts)}."
+                : null;
+        }
+
+        private static void AddAmplificationPreviewPart(
+            List<string> parts,
+            DbInventoryItem selectedTarget,
+            BlackthornPatternHelper.AmplificationEffectSlot slot,
+            string effectName,
+            Spell spell,
+            eSpellType patternSpellType,
+            bool isRare)
+        {
+            if (spell == null || spell.SpellType != patternSpellType)
+                return;
+
+            if (!BlackthornPatternHelper.TryGetAmplificationPreviewValues(
+                    selectedTarget,
+                    slot,
+                    spell,
+                    isRare,
+                    out double currentValue,
+                    out double guaranteedValue,
+                    out double rarePlusTwoValue,
+                    out double rarePlusThreeValue))
+            {
+                return;
+            }
+
+            string valueText = $"{effectName.ToLowerInvariant()} value {BlackthornPatternHelper.FormatAmplificationValue(currentValue)} -> {BlackthornPatternHelper.FormatAmplificationValue(guaranteedValue)}";
+            List<string> luckyValues = new List<string>();
+            if (rarePlusTwoValue > 0)
+                luckyValues.Add($"25%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusTwoValue)}");
+            if (rarePlusThreeValue > 0)
+                luckyValues.Add($"10%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusThreeValue)}");
+            if (luckyValues.Count > 0)
+                valueText += $" ({string.Join(", ", luckyValues)})";
+
+            parts.Add(valueText);
         }
 
         private static bool IsAllowedSkinRarity(string patternName, int vendorPrice)
@@ -448,9 +533,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
+                var (player, responseCompletionSource, patternObjectId, patternRequestTargetObjectId) = state;
                 List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
                 List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
@@ -459,8 +545,7 @@ namespace DOL.GS
 
                 if (pattern == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "pattern not found" });
                     return;
                 }
 
@@ -505,7 +590,7 @@ namespace DOL.GS
                     ? GetGlowOptions(glowPattern, selectedTarget)
                     : null;
 
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = true,
                     pattern = new AppInventoryItem(pattern)
@@ -513,6 +598,7 @@ namespace DOL.GS
                         slot = pattern.SlotPosition
                     },
                     effectDescription = GetEffectDescription(pattern),
+                    upgradePreviewDescription = GetUpgradePreviewDescription(pattern, selectedTarget),
                     compatibilityDescription = pattern.GetCompatibilityDescription(),
                     successChance = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _)
                         ? pattern.GetSuccessChance(selectedTarget)
@@ -526,10 +612,10 @@ namespace DOL.GS
                         item.failureReason
                     })
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));
+            }, (Player, responseCompletionSource, dto.patternObjectId, patternRequestTargetObjectId: dto.targetObjectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -538,57 +624,31 @@ namespace DOL.GS
     {
         private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Model = modelId,
-                Color = sourceItem.Color,
-                Effect = sourceItem.Effect,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Model = modelId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
         private static DbInventoryItem CreateGlowingItem(DbInventoryItem sourceItem, int effectId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Effect = effectId,
-                Model = sourceItem.Model,
-                Color = sourceItem.Color,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Effect = effectId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
@@ -628,7 +688,7 @@ namespace DOL.GS
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.SaveIntoDatabase();
             return true;
         }
@@ -669,7 +729,7 @@ namespace DOL.GS
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.SaveIntoDatabase();
             return true;
         }
@@ -689,9 +749,10 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
+                var (player, responseCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
                 List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
                 List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
@@ -701,18 +762,18 @@ namespace DOL.GS
 
                 if (pattern == null || targetItem == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "pattern or target item not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "pattern or target item not found" });
                     return;
                 }
 
                 if (!pattern.CanApplyToItem(targetItem, out string failureReason))
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = failureReason });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = failureReason });
                     return;
                 }
 
+                object patternSnapshot = AuditLogService.SnapshotItem(pattern);
+                object targetItemSnapshot = AuditLogService.SnapshotItem(targetItem);
                 bool applied;
                 string error = null;
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
@@ -740,17 +801,37 @@ namespace DOL.GS
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
 
-                await context.Response.WriteAsJsonAsync(new
+                string message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null);
+                string responseError = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied.";
+
+                if (applied)
+                {
+                    AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
+                    {
+                        player = AuditLogService.SnapshotPlayer(player),
+                        pattern = patternSnapshot,
+                        targetItem = targetItemSnapshot,
+                        patternType = pattern.GetType().Name,
+                        selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
+                        selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
+                        apiSuccess,
+                        patternConsumed = applied,
+                        message,
+                        error = responseError
+                    });
+                }
+
+                responseCompletionSource.SetResult(new
                 {
                     success = apiSuccess,
                     patternConsumed = applied,
-                    message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null),
-                    error = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied."
+                    message,
+                    error = responseError
                 });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
+            }, (Player, responseCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -772,34 +853,34 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, targetObjectId, modelId, effectId) = state;
+                var (player, responseCompletionSource, targetObjectId, modelId, effectId) = state;
                 DbInventoryItem targetItem = PatternInventoryHelper.GetPatternTargetItems(player)
                     .FirstOrDefault(item => item.ObjectId == targetObjectId);
 
                 if (targetItem == null)
                 {
-                    await context.Response.WriteAsJsonAsync(new { success = false, error = "target item not found" });
-                    taskCompletionSource.SetResult();
+                    responseCompletionSource.SetResult(new { success = false, error = "target item not found" });
                     return;
                 }
 
-                eInventorySlot visualSlot = (eInventorySlot)targetItem.Item_Type;
+                eInventorySlot visualSlot = PatternInventoryHelper.GetVisualPreviewSlot(targetItem);
                 player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", new PatternVisualOverride
                 {
                     ModelId = modelId,
                     EffectId = effectId,
                 });
-                player.Out.SendInventorySlotsUpdate(new[] { visualSlot });
+                player.Out.SendInventorySlotsUpdate([visualSlot]);
                 player.Out.SendUpdateWeaponAndArmorStats();
                 player.BroadcastLivingEquipmentUpdate();
 
-                await context.Response.WriteAsJsonAsync(new { success = true });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
+                responseCompletionSource.SetResult(new { success = true });
+            }, (Player, responseCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 
@@ -811,9 +892,10 @@ namespace DOL.GS
             await base.HandleRequest(c, taskCompletionSource);
             if (Player == null) return;
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource) = state;
+                var (player, responseCompletionSource) = state;
                 List<eInventorySlot> slots = new List<eInventorySlot>();
 
                 for (int slot = (int)eInventorySlot.MinEquipable; slot <= (int)eInventorySlot.MaxEquipable; slot++)
@@ -833,11 +915,11 @@ namespace DOL.GS
                     player.BroadcastLivingEquipmentUpdate();
                 }
 
-                await context.Response.WriteAsJsonAsync(new { success = true });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource));
+                responseCompletionSource.SetResult(new { success = true });
+            }, (Player, responseCompletionSource));
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 }

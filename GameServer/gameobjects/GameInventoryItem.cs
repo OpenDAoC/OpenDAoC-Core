@@ -16,6 +16,8 @@ namespace DOL.GS
     /// </summary>
     public class GameInventoryItem : DbInventoryItem, IGameInventoryItem, ITranslatableObject {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const int SalvageWearPercentPerMobKill = 2;
+        public const int SalvageWearCapPercent = 100;
 
         protected GamePlayer m_owner = null;
 
@@ -212,6 +214,62 @@ namespace DOL.GS
         public virtual void OnLose(GamePlayer player)
         {
             m_owner = null;
+        }
+
+        public static int GetSalvageWornPercent(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0;
+
+            return Math.Clamp((int)item.SalvageWornPercent, 0, SalvageWearCapPercent);
+        }
+
+        public static int GetSalvageUseBonusPercent(DbInventoryItem item)
+        {
+            return GetSalvageWornPercent(item);
+        }
+
+        public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
+        {
+            if (delve == null || item == null)
+                return;
+
+            int bonusPercent = GetSalvageUseBonusPercent(item);
+            if (bonusPercent <= 0)
+                return;
+
+            delve.Add($"- Salvage Use Bonus: +{bonusPercent}%");
+        }
+
+        public static bool ApplyMobKillSalvageWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
+        {
+            if (item == null || item.Count > 1 || !IsSalvageWearEligible(item.Object_Type))
+                return false;
+
+            int clampedWearPercent = Math.Clamp(wearPercent, 0, SalvageWearCapPercent);
+            if (clampedWearPercent <= 0 || item.SalvageWornPercent >= SalvageWearCapPercent)
+                return false;
+
+            int oldWornPercent = item.SalvageWornPercent;
+            item.SalvageWornPercent = (byte)Math.Min(SalvageWearCapPercent, oldWornPercent + clampedWearPercent);
+
+            return item.SalvageWornPercent != oldWornPercent;
+        }
+
+        public static int ApplyMobKillSalvageWear(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            int changedCount = 0;
+
+            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+            {
+                if (ApplyMobKillSalvageWear(item))
+                    changedCount++;
+            }
+
+            return changedCount;
         }
 
         /// <summary>
@@ -509,6 +567,11 @@ namespace DOL.GS
                 WriteUsableClasses(delve, player.Client);
                 WriteMagicalBonuses(delve, player.Client, false);
                 DelveShieldStats(delve, player);
+            }
+
+            if (!UsesClassicEquipmentDelveStats())
+            {
+                WriteSalvageYieldInfo(delve, this);
             }
 
             // Display applied patterns
@@ -1072,46 +1135,12 @@ namespace DOL.GS
 
         public double GetTotalUtility()
         {
-            double totalUti = 0;
-            totalUti += GetSingleUtility((eProperty) Bonus1Type, Bonus1);
-            totalUti += GetSingleUtility((eProperty) Bonus2Type, Bonus2);
-            totalUti += GetSingleUtility((eProperty) Bonus3Type, Bonus3);
-            totalUti += GetSingleUtility((eProperty) Bonus4Type, Bonus4);
-            totalUti += GetSingleUtility((eProperty) Bonus5Type, Bonus5);
-            totalUti += GetSingleUtility((eProperty) Bonus6Type, Bonus6);
-            totalUti += GetSingleUtility((eProperty) Bonus7Type, Bonus7);
-            totalUti += GetSingleUtility((eProperty) Bonus8Type, Bonus8);
-            totalUti += GetSingleUtility((eProperty) Bonus9Type, Bonus9);
-            totalUti += GetSingleUtility((eProperty) Bonus10Type, Bonus10);
-            totalUti += GetSingleUtility((eProperty) ExtraBonusType, ExtraBonus);
-            return totalUti;
+            return ItemUtilityCalculator.GetTotalUtility(this);
         }
 
-        private static double GetSingleUtility(eProperty bonusType, int bonus)
+        public static double GetSingleUtility(int bonusType, int bonus)
         {
-            if (bonusType is eProperty.Undefined || bonus == 0)
-                return 0;
-
-            if (bonusType is (>= eProperty.Stat_First and <= eProperty.Stat_Last) or eProperty.Acuity)
-                return bonus * 0.6667;
-
-            if (bonusType is >= eProperty.Resist_First and <= eProperty.Resist_Last)
-                return bonus * 2.0;
-
-            if (bonusType is >= eProperty.Skill_First and <= eProperty.Skill_Last)
-                return bonus * 5.0;
-
-            return bonusType switch
-            {
-                eProperty.MaxMana => bonus * 2.0,
-                eProperty.MaxHealth => bonus * 0.25,
-                eProperty.AllMagicSkills or
-                eProperty.AllMeleeWeaponSkills or
-                eProperty.AllDualWieldingSkills or
-                eProperty.AllArcherySkills or
-                eProperty.AllSkills => bonus * 5.0,
-                _ => 0,
-            };
+            return ItemUtilityCalculator.GetSingleUtility(bonusType, bonus);
         }
 
         protected virtual void WriteBonusLine(List<string> list, GameClient client, int bonusCat, int bonusValue)
@@ -1125,7 +1154,7 @@ namespace DOL.GS
                 }
                 else
                 {
-                    string singleUti = String.Format("{0:0.00}", GetSingleUtility((eProperty) bonusCat, bonusValue));
+                    string singleUti = String.Format("{0:0.00}", GetSingleUtility(bonusCat, bonusValue));
                     //- Axe: 5 pts
                     //- Strength: 15 pts
                     //- Constitution: 15 pts
@@ -1431,6 +1460,8 @@ namespace DOL.GS
                 output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSPD.ToString("0.0")));
             }
 
+            WriteSalvageYieldInfo(output, this);
+
             output.Add(" ");
 
             switch (Type_Damage)
@@ -1474,6 +1505,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
                                                  "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType",
@@ -1525,6 +1558,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(" ");
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
@@ -1662,6 +1697,19 @@ namespace DOL.GS
             delve.Add("     SalvageYieldID: " + SalvageYieldID);
             delve.Add("          PackageID: " + PackageID);
             delve.Add("Requested ClassType: " + ClassType);
+        }
+
+        private bool UsesClassicEquipmentDelveStats()
+        {
+            return IsSalvageWearEligible(Object_Type);
+        }
+
+        private static bool IsSalvageWearEligible(int objectType)
+        {
+            return (objectType >= (int)eObjectType.GenericWeapon && objectType <= (int)eObjectType._LastWeapon) ||
+                   objectType == (int)eObjectType.Instrument ||
+                   (objectType >= (int)eObjectType.Cloth && objectType <= (int)eObjectType.Scale) ||
+                   objectType == (int)eObjectType.Shield;
         }
     }
 }

@@ -388,6 +388,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
 		public static string DISCORD_WEBHOOK_ID;
+
+		/// <summary>
+		/// Ticket notifications webhook URL
+		/// </summary>
+		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
+		public static string TICKET_NOTIFICATIONS_WEBHOOK_URL;
 		
 		/// <summary>
 		/// RvRWebhook ID
@@ -737,6 +743,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "world_item_decay_time", "How long (milliseconds) will an item dropped on the ground stay in the world.", (uint) 180000)]
 		public static uint WORLD_ITEM_DECAY_TIME;
+
+		[ServerProperty("world", "campfire_duration_minutes", "How many minutes a Tinderbox campfire remains in the world before vanishing.", 10)]
+		public static int CAMPFIRE_DURATION_MINUTES;
 
 		[ServerProperty("world", "world_pickup_distance", "How far before you can no longer pick up an object (loot for example).", 256)]
 		public static int WORLD_PICKUP_DISTANCE;
@@ -1493,6 +1502,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("pvp", "enable_elo_rating_system", "Enable ELO rating calculation for 1v1 PvP fights", true)]
 		public static bool ENABLE_ELO_RATING_SYSTEM;
+
+		[ServerProperty("pvp", "enable_group_fight_tracking", "Enable tracking of group PvP fight metrics to database", true)]
+		public static bool ENABLE_GROUP_FIGHT_TRACKING;
 
 		#endregion
 
@@ -3107,7 +3119,10 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "of_teleport_interval", "The seconds between OF porting ceremonies", 120)]
 		public static int OF_REPORT_INTERVAL;
 
-        [ServerProperty("atlas", "patch_notes_url", "The URL of the remote patch notes .txt to display with /sn", "")]
+        [ServerProperty("atlas", "patch_notes_file", "The local Markdown file to display as server news with /sn. Relative paths are resolved from the server root directory.", "patch-notes.md")]
+        public static string PATCH_NOTES_FILE;
+
+        [ServerProperty("atlas", "patch_notes_url", "The fallback URL of the remote patch notes .txt to display with /sn when patch_notes_file is empty or unavailable", "")]
         public static string PATCH_NOTES_URL;
         
         [ServerProperty("atlas", "alt_currency_id", "The id_nb of the item to use as alternative currency (i.e. Orbs)", "")]
@@ -3219,17 +3234,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
         public static bool REALM_TASK_ENABLED;
 
-        [ServerProperty("blackthorn", "group_task_quest_enabled_accounts", "GROUP_TASK_QUEST_ENABLED_ACCOUNTS", "geshi;zyfrig;nyn;fen;endoria")]
-        public static string GROUP_TASK_QUEST_ENABLED_ACCOUNTS;
-
-        [ServerProperty("blackthorn", "group_task_quest_enabled", "group_task_quest_enabled", false)]
-        public static bool GROUP_TASK_QUEST_ENABLED;
-
-        [ServerProperty("blackthorn", "group_task_quest_reward_yellows_worth", "group_task_quest_reward_yellows_worth", 10)]
-        public static int GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
-
-        [ServerProperty("blackthorn", "GROUP_TASK_QUEST_MOB_COUNT", "How many monsters do groups need to kill?", 16)]
-        public static int GROUP_TASK_QUEST_MOB_COUNT;
+        [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
+        public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
@@ -3278,6 +3284,12 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
         public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
+
+        [ServerProperty("blackthorn", "discourse_connect_secret", "Shared DiscourseConnect secret from the forum SSO settings", "")]
+        public static string DISCOURSE_CONNECT_SECRET;
+
+        [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
+        public static string DISCOURSE_FORUM_URL;
 
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
@@ -3458,6 +3470,19 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
+        // Server property for Discord patch notes sync
+        [ServerProperty("blackthorn", "discord_patch_notes_enabled", "Enable reading /notes text from Discord", true)]
+        public static bool DISCORD_PATCH_NOTES_ENABLED;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_id", "Discord channel ID to read patch notes from. If empty, the server will look for discord_patch_notes_channel_name in discord_guild_id.", "")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_ID;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_name", "Discord channel name to read patch notes from when discord_patch_notes_channel_id is empty.", "patch-notes")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_NAME;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_message_limit", "Number of recent Discord patch note messages to read. Discord allows 1 to 100.", 100)]
+        public static int DISCORD_PATCH_NOTES_MESSAGE_LIMIT;
+
         // Server property for Blackthorn Charplaner Link
         [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
         public static string BLACKTHORN_CHARPLANER_LINK;
@@ -3510,6 +3535,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
         public static bool ENABLE_BTCHAT;
 
+        [ServerProperty("blackthorn", "launcher_debug_logging", "Enable verbose launcher command and SignalR routing debug logging.", false)]
+        public static bool LAUNCHER_DEBUG_LOGGING;
+
         [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
         public static bool ENABLE_KEEP_REFORGE;
 
@@ -3536,6 +3564,13 @@ namespace DOL.GS.ServerProperties
         // Number of milliseconds between power regen ticks, in combat
         [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
+
+        [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
+        public static bool FEATURE_ECHOES;
+
+        [ServerProperty("blackthorn", "objective_alert_global_cooldown_seconds", "How often should mobs tell the player about quests in the zone.", 30)]
+        public static int OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
+
 
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]

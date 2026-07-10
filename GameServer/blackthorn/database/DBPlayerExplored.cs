@@ -97,7 +97,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBPlayerExplored));
 
-            Console.WriteLine("exploredentity DB registered!");
         }
 
     }

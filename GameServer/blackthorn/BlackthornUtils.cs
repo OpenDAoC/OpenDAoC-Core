@@ -67,9 +67,8 @@ namespace DOL.GS
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error getting missing items for merchant {merchantNpc?.Name}: {ex.Message}");
             }*/
 
             return missingItems;

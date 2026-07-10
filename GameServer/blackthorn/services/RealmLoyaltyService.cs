@@ -20,10 +20,12 @@ namespace DOL.GS
         public const string StatusRevoked = "Revoked";
         public const string ConflictStatusWarning = "Warning";
         public const string ConflictStatusRevoked = "Revoked";
+        public const string WebsiteHwidHash = AccountDeviceIdentityService.WebsiteHwidHash;
 
         private static readonly TimeSpan SameRealmCooldown = TimeSpan.FromDays(30);
         private static readonly TimeSpan OtherRealmCooldown = TimeSpan.FromDays(14);
-        private static readonly TimeSpan DeviceConflictWarning = TimeSpan.FromHours(24);
+        private static readonly TimeSpan DeviceConflictPlayGrace = TimeSpan.FromMinutes(15);
+        private static readonly DateTime DeviceConflictCountdownNotStarted = new DateTime(9999, 12, 31);
         public static readonly TimeSpan MinimumSocialContactDuration = TimeSpan.FromMinutes(15);
 
         public static Func<DateTime> UtcNow = () => DateTime.UtcNow;
@@ -47,38 +49,49 @@ namespace DOL.GS
                 return RealmLoyaltyState.Empty();
 
             DbAccountRealmLoyalty loyalty = GetLatestLoyalty(accountName);
-            DbAccountDeviceIdentity device = GetLatestDevice(accountName);
-            DbRealmLoyaltyDeviceConflict conflict = device == null ? null : GetOpenConflict(device.HwidHash);
+            bool hasLoyaltyDevice = AccountDeviceIdentityService.TryGetLatestHwid(accountName, out string hwidHash);
+            DbRealmLoyaltyDeviceConflict conflict = hasLoyaltyDevice ? GetOpenConflict(hwidHash) : null;
             bool isActive = loyalty?.Status == StatusActive;
             int loyaltyRealm = isActive ? loyalty.Realm : 0;
             int uniqueSocialContacts = isActive ? GetSocialContactCount(accountName, loyaltyRealm) : 0;
-            RealmLoyaltyTierProgress tierProgress = RealmLoyaltyPolicy.GetTierProgress(isActive, uniqueSocialContacts);
+            int loyaltyPoints = isActive ? GetLoyaltyPointTotal(accountName, loyaltyRealm) : 0;
+            RealmLoyaltyTierProgress tierProgress = RealmLoyaltyPolicy.GetTierProgress(isActive, loyaltyPoints);
+            RealmLoyaltyDailyPointState dailyPointState = isActive
+                ? GetDailyPointState(accountName, loyaltyRealm, UtcNow().Date)
+                : RealmLoyaltyDailyPointState.Empty();
 
             return new RealmLoyaltyState
             {
                 AccountName = accountName,
                 CharacterRealm = player == null ? 0 : (int)player.Realm,
                 CharacterLevel = player == null ? 0 : player.Level,
-                HasDevice = device != null && !string.IsNullOrWhiteSpace(device.HwidHash),
+                HasDevice = hasLoyaltyDevice,
                 IsActive = isActive,
                 Realm = loyaltyRealm,
                 Status = loyalty?.Status ?? "None",
                 DeclaredAt = loyalty?.DeclaredAt,
                 CanRedeclareSameRealmAt = loyalty?.CanRedeclareSameRealmAt,
                 CanDeclareOtherRealmAt = loyalty?.CanDeclareOtherRealmAt,
-                WarningExpiresAt = conflict?.WarningExpiresAt,
+                WarningExpiresAt = IsDeviceConflictCountdownStarted(conflict) ? conflict.WarningExpiresAt : null,
                 ConflictStatus = conflict?.Status,
                 ConflictSummary = conflict?.ConflictSummary,
                 CanDeclare = CanDeclare(accountName, player, out string reason),
                 DeclareBlockedReason = reason,
+                LoyaltyPoints = loyaltyPoints,
+                TodayPlayedPoint = dailyPointState.Played,
+                TodayGroupedPoint = dailyPointState.Grouped,
+                TodayNewContactPoint = dailyPointState.NewContact,
                 UniqueSocialContacts = uniqueSocialContacts,
                 Tier = tierProgress.Tier,
                 TierName = tierProgress.TierName,
-                SocialContactsRequired = tierProgress.SocialContactsRequired,
+                PointsRequired = tierProgress.PointsRequired,
+                SocialContactsRequired = tierProgress.PointsRequired,
                 NextTier = tierProgress.NextTier,
                 NextTierName = tierProgress.NextTierName,
-                NextTierSocialContactsRequired = tierProgress.NextTierSocialContactsRequired,
-                SocialContactsToNextTier = tierProgress.SocialContactsToNextTier,
+                NextTierPointsRequired = tierProgress.NextTierPointsRequired,
+                NextTierSocialContactsRequired = tierProgress.NextTierPointsRequired,
+                PointsToNextTier = tierProgress.PointsToNextTier,
+                SocialContactsToNextTier = tierProgress.PointsToNextTier,
                 Perks = GetPerks(tierProgress.Tier)
             };
         }
@@ -128,27 +141,24 @@ namespace DOL.GS
                 return activeLoyalties.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             List<string> candidateAccounts = activeLoyalties.Keys.ToList();
-            Dictionary<string, int> socialContactCounts = TraceSlowQuery(
-                nameof(GetLoyalAccountNamesAtOrAboveTier) + ".SocialContactCounts",
+            Dictionary<string, int> loyaltyPointTotals = TraceSlowQuery(
+                nameof(GetLoyalAccountNamesAtOrAboveTier) + ".LoyaltyPointTotals",
                 $"realm={(int)realm} candidateAccounts={candidateAccounts.Count} minimumTier={minimumTier}",
-                () => DOLDB<DbAccountRealmLoyaltyContact>.SelectObjects(
-                        DB.Column(nameof(DbAccountRealmLoyaltyContact.AccountName)).IsIn(candidateAccounts)
-                            .And(DB.Column(nameof(DbAccountRealmLoyaltyContact.Realm)).IsEqualTo((int)realm)))
-                    .GroupBy(contact => NormalizeAccountName(contact.AccountName), StringComparer.OrdinalIgnoreCase)
+                () => DOLDB<DbAccountRealmLoyaltyDailyPoint>.SelectObjects(
+                        DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.AccountName)).IsIn(candidateAccounts)
+                            .And(DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.Realm)).IsEqualTo((int)realm)))
+                    .GroupBy(point => NormalizeAccountName(point.AccountName), StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(
                         group => group.Key,
                         group => group
-                            .Select(contact => NormalizeAccountName(contact.ContactAccountName))
-                            .Where(contactAccountName => !string.IsNullOrWhiteSpace(contactAccountName))
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .Count(),
+                            .Sum(point => GetDailyPointValue(point)),
                         StringComparer.OrdinalIgnoreCase));
 
             return candidateAccounts
                 .Where(accountName =>
                 {
-                    socialContactCounts.TryGetValue(accountName, out int socialContactCount);
-                    return RealmLoyaltyPolicy.GetTierProgress(true, socialContactCount).Tier >= minimumTier;
+                    loyaltyPointTotals.TryGetValue(accountName, out int loyaltyPoints);
+                    return RealmLoyaltyPolicy.GetTierProgress(true, loyaltyPoints).Tier >= minimumTier;
                 })
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
@@ -174,14 +184,14 @@ namespace DOL.GS
             }
 
             reason = null;
-            DbAccountDeviceIdentity device = GetLatestDevice(accountName);
+            AccountDeviceIdentityService.TryGetLatestHwid(accountName, out string hwidHash);
             DbAccountRealmLoyalty latest = GetLatestLoyalty(accountName);
             RealmLoyaltyPolicyResult result = RealmLoyaltyPolicy.CanDeclare(new RealmLoyaltyDeclarationContext
             {
                 HasPlayer = player != null,
                 PlayerLevel = player?.Level ?? 0,
                 PlayerRealm = player == null ? (int)eRealm.None : (int)player.Realm,
-                HasLauncherDevice = device != null && !string.IsNullOrWhiteSpace(device.HwidHash),
+                HasLauncherDevice = IsRealmLoyaltyLauncherDevice(hwidHash),
                 HasLatestLoyalty = latest != null,
                 LatestRealm = latest?.Realm ?? 0,
                 LatestStatus = latest?.Status,
@@ -215,9 +225,30 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(loyalty);
+            AwardDailyPoint(client.Account.Name, (int)client.Player.Realm, RealmLoyaltyPointKind.Played);
             CheckDeviceConflicts(client.Account.Name);
 
             return RealmLoyaltyActionResult.Ok($"You have declared loyalty to {GlobalConstants.RealmToName(client.Player.Realm)}.");
+        }
+
+        public static void RecordDailyPlay(GamePlayer player)
+        {
+            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
+                return;
+
+            DbAccountRealmLoyalty loyalty = GetActiveLoyalty(player.Client.Account.Name);
+            if (loyalty == null || loyalty.Realm != (int)player.Realm)
+                return;
+
+            AwardDailyPoint(player.Client.Account.Name, (int)player.Realm, RealmLoyaltyPointKind.Played);
+        }
+
+        public static void RecordWorldEntry(GamePlayer player)
+        {
+            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
+                return;
+
+            RecordForeignRealmConflictPlay(player.Client.Account.Name, player.Realm, player);
         }
 
         public static RealmLoyaltyActionResult Break(GameClient client)
@@ -244,39 +275,15 @@ namespace DOL.GS
 
         public static void RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion)
         {
-            if (!IsEnabled)
-                return;
+            DbAccountDeviceIdentity device = AccountDeviceIdentityService.RecordDevice(accountName, hwidHash, ipAddress, launcherVersion);
 
-            if (string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(hwidHash) || hwidHash == "HWID Error")
-                return;
+            if (IsEnabled && device != null)
+                CheckDeviceConflicts(device.AccountName);
+        }
 
-            string normalizedAccount = accountName.Trim().ToLowerInvariant();
-            string normalizedHwid = hwidHash.Trim();
-            DbAccountDeviceIdentity device = TraceSlowQuery(
-                nameof(RecordDevice) + ".SelectDevice",
-                $"account={normalizedAccount}",
-                () => GameServer.Database.SelectObject<DbAccountDeviceIdentity>(
-                    DB.Column(nameof(DbAccountDeviceIdentity.AccountName)).IsEqualTo(normalizedAccount)
-                        .And(DB.Column(nameof(DbAccountDeviceIdentity.HwidHash)).IsEqualTo(normalizedHwid))));
-
-            DateTime now = UtcNow();
-            if (device == null)
-            {
-                device = new DbAccountDeviceIdentity
-                {
-                    AccountName = normalizedAccount,
-                    HwidHash = normalizedHwid,
-                    FirstSeenAt = now
-                };
-                GameServer.Database.AddObject(device);
-            }
-
-            device.LastSeenAt = now;
-            device.LastIp = ipAddress;
-            device.LauncherVersion = launcherVersion;
-            GameServer.Database.SaveObject(device);
-
-            CheckDeviceConflicts(normalizedAccount);
+        public static bool IsRealmLoyaltyLauncherDevice(string hwidHash)
+        {
+            return AccountDeviceIdentityService.IsLauncherDevice(hwidHash);
         }
 
         public static bool IsCharacterAllowed(GameClient client, DbCoreCharacter character, out string reason)
@@ -342,6 +349,8 @@ namespace DOL.GS
             if (loyalMembers.Count < 1)
                 return;
 
+            AwardDailyGroupedPoints(loyalMembers, groupMembers, now);
+
             List<string> eligibleAccounts = loyalMembers
                 .Select(member => member.AccountName)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -391,7 +400,22 @@ namespace DOL.GS
                     };
                     GameServer.Database.AddObject(contact);
                     existingByKey[contactKey] = contact;
+                    AwardDailyPoint(member.AccountName, member.Realm, RealmLoyaltyPointKind.NewContact);
                 }
+            }
+        }
+
+        private static void AwardDailyGroupedPoints(List<RealmLoyaltyGroupMember> loyalMembers, List<RealmLoyaltyGroupMember> groupMembers, DateTime now)
+        {
+            foreach (RealmLoyaltyGroupMember member in loyalMembers)
+            {
+                int qualifyingRealmMates = groupMembers.Count(contactMember =>
+                    !string.Equals(member.AccountName, contactMember.AccountName, StringComparison.OrdinalIgnoreCase)
+                    && member.Realm == contactMember.Realm
+                    && HasEnoughSharedGroupTime(member, contactMember, now));
+
+                if (qualifyingRealmMates >= 2)
+                    AwardDailyPoint(member.AccountName, member.Realm, RealmLoyaltyPointKind.Grouped);
             }
         }
 
@@ -427,17 +451,6 @@ namespace DOL.GS
                 () => DOLDB<DbAccountRealmLoyalty>.SelectObjects(
                         DB.Column(nameof(DbAccountRealmLoyalty.AccountName)).IsEqualTo(accountName))
                     .OrderByDescending(x => x.DeclaredAt)
-                    .FirstOrDefault());
-        }
-
-        private static DbAccountDeviceIdentity GetLatestDevice(string accountName)
-        {
-            return TraceSlowQuery(
-                nameof(GetLatestDevice),
-                $"account={NormalizeAccountName(accountName)}",
-                () => DOLDB<DbAccountDeviceIdentity>.SelectObjects(
-                        DB.Column(nameof(DbAccountDeviceIdentity.AccountName)).IsEqualTo(accountName))
-                    .OrderByDescending(x => x.LastSeenAt)
                     .FirstOrDefault());
         }
 
@@ -527,8 +540,103 @@ namespace DOL.GS
                     Description = "Speak with Loyalist II+ realm-mates in your realm.",
                     Command = "/loyalist <message>",
                     IsUnlocked = tier >= 2
+                },
+                new RealmLoyaltyPerk
+                {
+                    Tier = 1,
+                    TierName = "Loyalist I",
+                    Name = "Third Spec Swap",
+                    Description = "Enables the third specialization page while loyal. It costs 25 gold until your second invested respec stone.",
+                    Command = "/spec swap 3",
+                    IsUnlocked = tier >= 1
                 }
             };
+        }
+
+        private static int GetLoyaltyPointTotal(string accountName, int realm)
+        {
+            string normalizedAccountName = NormalizeAccountName(accountName);
+            if (string.IsNullOrWhiteSpace(normalizedAccountName) || realm == 0)
+                return 0;
+
+            return TraceSlowQuery(
+                nameof(GetLoyaltyPointTotal),
+                $"account={normalizedAccountName} realm={realm}",
+                () => DOLDB<DbAccountRealmLoyaltyDailyPoint>.SelectObjects(
+                        DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.AccountName)).IsEqualTo(normalizedAccountName)
+                            .And(DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.Realm)).IsEqualTo(realm)))
+                    .Sum(GetDailyPointValue));
+        }
+
+        private static RealmLoyaltyDailyPointState GetDailyPointState(string accountName, int realm, DateTime earnedDate)
+        {
+            DbAccountRealmLoyaltyDailyPoint point = GetDailyPoint(accountName, realm, earnedDate);
+            if (point == null)
+                return RealmLoyaltyDailyPointState.Empty();
+
+            return new RealmLoyaltyDailyPointState
+            {
+                Played = point.Played,
+                Grouped = point.Grouped,
+                NewContact = point.NewContact
+            };
+        }
+
+        private static void AwardDailyPoint(string accountName, int realm, RealmLoyaltyPointKind kind)
+        {
+            string normalizedAccountName = NormalizeAccountName(accountName);
+            if (string.IsNullOrWhiteSpace(normalizedAccountName) || realm == 0)
+                return;
+
+            DateTime now = UtcNow();
+            DbAccountRealmLoyaltyDailyPoint point = GetDailyPoint(normalizedAccountName, realm, now.Date);
+            if (point == null)
+            {
+                point = new DbAccountRealmLoyaltyDailyPoint
+                {
+                    AccountName = normalizedAccountName,
+                    Realm = realm,
+                    EarnedDate = now.Date
+                };
+                GameServer.Database.AddObject(point);
+            }
+
+            bool changed = kind switch
+            {
+                RealmLoyaltyPointKind.Played when !point.Played => point.Played = true,
+                RealmLoyaltyPointKind.Grouped when !point.Grouped => point.Grouped = true,
+                RealmLoyaltyPointKind.NewContact when !point.NewContact => point.NewContact = true,
+                _ => false
+            };
+
+            if (!changed)
+                return;
+
+            point.UpdatedAt = now;
+            GameServer.Database.SaveObject(point);
+        }
+
+        private static DbAccountRealmLoyaltyDailyPoint GetDailyPoint(string accountName, int realm, DateTime earnedDate)
+        {
+            string normalizedAccountName = NormalizeAccountName(accountName);
+            if (string.IsNullOrWhiteSpace(normalizedAccountName) || realm == 0)
+                return null;
+
+            return TraceSlowQuery(
+                nameof(GetDailyPoint),
+                $"account={normalizedAccountName} realm={realm} earnedDate={earnedDate:yyyy-MM-dd}",
+                () => GameServer.Database.SelectObject<DbAccountRealmLoyaltyDailyPoint>(
+                    DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.AccountName)).IsEqualTo(normalizedAccountName)
+                        .And(DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.Realm)).IsEqualTo(realm))
+                        .And(DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.EarnedDate)).IsEqualTo(earnedDate.Date))));
+        }
+
+        private static int GetDailyPointValue(DbAccountRealmLoyaltyDailyPoint point)
+        {
+            if (point == null)
+                return 0;
+
+            return (point.Played ? 1 : 0) + (point.Grouped ? 1 : 0) + (point.NewContact ? 1 : 0);
         }
 
         private static DateTime? GetCurrentGroupJoinedAt(IReadOnlyDictionary<string, DateTime> currentGroupJoinedAtByAccount, string accountName)
@@ -545,15 +653,14 @@ namespace DOL.GS
 
         private static void CheckDeviceConflicts(string accountName)
         {
-            DbAccountDeviceIdentity device = GetLatestDevice(accountName);
-            if (device == null)
+            if (!AccountDeviceIdentityService.TryGetLatestHwid(accountName, out string hwidHash))
                 return;
 
             List<string> accountNames = TraceSlowQuery(
                 nameof(CheckDeviceConflicts) + ".DeviceAccounts",
-                $"account={NormalizeAccountName(accountName)} hwidHashPresent={!string.IsNullOrWhiteSpace(device.HwidHash)}",
+                $"account={NormalizeAccountName(accountName)} hwidHashPresent={!string.IsNullOrWhiteSpace(hwidHash)}",
                 () => DOLDB<DbAccountDeviceIdentity>.SelectObjects(
-                        DB.Column(nameof(DbAccountDeviceIdentity.HwidHash)).IsEqualTo(device.HwidHash))
+                        DB.Column(nameof(DbAccountDeviceIdentity.HwidHash)).IsEqualTo(hwidHash))
                     .Select(x => x.AccountName)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList());
@@ -569,7 +676,7 @@ namespace DOL.GS
                     .Where(x => accountNames.Contains(x.AccountName, StringComparer.OrdinalIgnoreCase))
                     .ToList());
 
-            DbRealmLoyaltyDeviceConflict conflict = GetOpenConflict(device.HwidHash);
+            DbRealmLoyaltyDeviceConflict conflict = GetOpenConflict(hwidHash);
             DateTime now = UtcNow();
             RealmLoyaltyConflictAction action = RealmLoyaltyPolicy.GetConflictAction(
                 accountNames.Count,
@@ -582,19 +689,13 @@ namespace DOL.GS
                 return;
 
             string summary = string.Join(", ", loyalties.Select(x => $"{x.AccountName}:{GlobalConstants.RealmToName((eRealm)x.Realm)}"));
-            if (action == RealmLoyaltyConflictAction.Revoke)
-            {
-                RevokeConflictingLoyalties(conflict, loyalties, summary);
-                return;
-            }
-
             if (conflict == null)
             {
                 conflict = new DbRealmLoyaltyDeviceConflict
                 {
-                    HwidHash = device.HwidHash,
+                    HwidHash = hwidHash,
                     FirstDetectedAt = now,
-                    WarningExpiresAt = now.Add(DeviceConflictWarning),
+                    WarningExpiresAt = DeviceConflictCountdownNotStarted,
                     Status = ConflictStatusWarning
                 };
                 GameServer.Database.AddObject(conflict);
@@ -602,6 +703,118 @@ namespace DOL.GS
 
             conflict.ConflictSummary = summary;
             GameServer.Database.SaveObject(conflict);
+        }
+
+        private static void RecordForeignRealmConflictPlay(string accountName, eRealm playingRealm, GamePlayer player)
+        {
+            if (!AccountDeviceIdentityService.TryGetLatestHwid(accountName, out string hwidHash))
+                return;
+
+            List<string> accountNames = GetDeviceAccountNames(hwidHash, accountName);
+            if (accountNames.Count < 1)
+                return;
+
+            List<DbAccountRealmLoyalty> loyalties = GetActiveDeviceLoyalties(accountNames);
+            List<DbAccountRealmLoyalty> foreignLoyalties = loyalties
+                .Where(loyalty => loyalty.Realm != (int)playingRealm)
+                .ToList();
+
+            if (foreignLoyalties.Count == 0)
+                return;
+
+            DateTime now = UtcNow();
+            DbRealmLoyaltyDeviceConflict conflict = GetOpenConflict(hwidHash);
+            string summary = BuildConflictSummary(loyalties, accountName, playingRealm);
+            bool countdownStarted = IsDeviceConflictCountdownStarted(conflict);
+            RealmLoyaltyConflictAction action = RealmLoyaltyPolicy.GetForeignRealmPlayAction(
+                true,
+                countdownStarted,
+                conflict?.WarningExpiresAt ?? DeviceConflictCountdownNotStarted,
+                now);
+
+            if (action == RealmLoyaltyConflictAction.Revoke)
+            {
+                RevokeConflictingLoyalties(conflict, foreignLoyalties, summary);
+                return;
+            }
+
+            if (conflict == null)
+            {
+                conflict = new DbRealmLoyaltyDeviceConflict
+                {
+                    HwidHash = hwidHash,
+                    FirstDetectedAt = now,
+                    Status = ConflictStatusWarning
+                };
+                GameServer.Database.AddObject(conflict);
+            }
+
+            if (!countdownStarted)
+            {
+                conflict.FirstDetectedAt = now;
+                conflict.WarningExpiresAt = now.Add(DeviceConflictPlayGrace);
+            }
+
+            conflict.ConflictSummary = summary;
+            GameServer.Database.SaveObject(conflict);
+
+            TimeSpan remaining = conflict.WarningExpiresAt - now;
+            if (remaining < TimeSpan.Zero)
+                remaining = TimeSpan.Zero;
+
+            player.Out.SendMessage(
+                $"Realm loyalty warning: this device has active loyalty to another realm. Playing {GlobalConstants.RealmToName(playingRealm)} for {Math.Ceiling(remaining.TotalMinutes)} more minute(s) may revoke that loyalty.",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+        }
+
+        private static List<string> GetDeviceAccountNames(string hwidHash, string accountName)
+        {
+            List<string> accountNames = TraceSlowQuery(
+                nameof(GetDeviceAccountNames),
+                $"account={NormalizeAccountName(accountName)} hwidHashPresent={!string.IsNullOrWhiteSpace(hwidHash)}",
+                () => DOLDB<DbAccountDeviceIdentity>.SelectObjects(
+                        DB.Column(nameof(DbAccountDeviceIdentity.HwidHash)).IsEqualTo(hwidHash))
+                    .Select(x => x.AccountName)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList());
+
+            if (!string.IsNullOrWhiteSpace(accountName)
+                && !accountNames.Contains(accountName, StringComparer.OrdinalIgnoreCase))
+            {
+                accountNames.Add(accountName);
+            }
+
+            return accountNames;
+        }
+
+        private static List<DbAccountRealmLoyalty> GetActiveDeviceLoyalties(List<string> accountNames)
+        {
+            if (accountNames == null || accountNames.Count == 0)
+                return new List<DbAccountRealmLoyalty>();
+
+            return TraceSlowQuery(
+                nameof(GetActiveDeviceLoyalties),
+                $"deviceAccounts={accountNames.Count}",
+                () => DOLDB<DbAccountRealmLoyalty>.SelectObjects(
+                        DB.Column(nameof(DbAccountRealmLoyalty.Status)).IsEqualTo(StatusActive))
+                    .Where(x => accountNames.Contains(x.AccountName, StringComparer.OrdinalIgnoreCase))
+                    .ToList());
+        }
+
+        private static string BuildConflictSummary(List<DbAccountRealmLoyalty> loyalties, string playingAccountName, eRealm playingRealm)
+        {
+            string loyaltySummary = string.Join(", ", loyalties.Select(x => $"{x.AccountName}:{GlobalConstants.RealmToName((eRealm)x.Realm)}"));
+            string playingSummary = $"{playingAccountName}:{GlobalConstants.RealmToName(playingRealm)} playing";
+            return string.IsNullOrWhiteSpace(loyaltySummary) ? playingSummary : $"{loyaltySummary}; {playingSummary}";
+        }
+
+        private static bool IsDeviceConflictCountdownStarted(DbRealmLoyaltyDeviceConflict conflict)
+        {
+            if (conflict == null || conflict.WarningExpiresAt == default || conflict.WarningExpiresAt == DeviceConflictCountdownNotStarted)
+                return false;
+
+            return conflict.WarningExpiresAt - conflict.FirstDetectedAt <= DeviceConflictPlayGrace.Add(TimeSpan.FromMinutes(1));
         }
 
         private static void RevokeConflictingLoyalties(DbRealmLoyaltyDeviceConflict conflict, List<DbAccountRealmLoyalty> loyalties, string summary)
@@ -641,13 +854,20 @@ namespace DOL.GS
         public string ConflictSummary { get; set; }
         public bool CanDeclare { get; set; }
         public string DeclareBlockedReason { get; set; }
+        public int LoyaltyPoints { get; set; }
+        public bool TodayPlayedPoint { get; set; }
+        public bool TodayGroupedPoint { get; set; }
+        public bool TodayNewContactPoint { get; set; }
         public int UniqueSocialContacts { get; set; }
         public int Tier { get; set; }
         public string TierName { get; set; }
+        public int PointsRequired { get; set; }
         public int SocialContactsRequired { get; set; }
         public int NextTier { get; set; }
         public string NextTierName { get; set; }
+        public int NextTierPointsRequired { get; set; }
         public int NextTierSocialContactsRequired { get; set; }
+        public int PointsToNextTier { get; set; }
         public int SocialContactsToNextTier { get; set; }
         public List<RealmLoyaltyPerk> Perks { get; set; } = new();
 
@@ -690,6 +910,25 @@ namespace DOL.GS
         public string RawAccountName { get; set; }
         public int Realm { get; set; }
         public DateTime? CurrentGroupJoinedAt { get; set; }
+    }
+
+    internal sealed class RealmLoyaltyDailyPointState
+    {
+        public bool Played { get; set; }
+        public bool Grouped { get; set; }
+        public bool NewContact { get; set; }
+
+        public static RealmLoyaltyDailyPointState Empty()
+        {
+            return new RealmLoyaltyDailyPointState();
+        }
+    }
+
+    internal enum RealmLoyaltyPointKind
+    {
+        Played,
+        Grouped,
+        NewContact
     }
 
     public class RealmLoyaltyActionResult

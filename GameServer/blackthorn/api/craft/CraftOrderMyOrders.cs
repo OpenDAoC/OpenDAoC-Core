@@ -74,6 +74,7 @@ namespace DOL.GS
                         quantity = o.Quantity,
                         status = o.Status,
                         assignedTo = o.AssignedTo,
+                        assignedAt = o.AssignedAt == DateTime.MinValue ? null : o.AssignedAt.ToString("o"),
                         createdAt = o.CreatedAt.ToString("o"),
                         pendingPrice = o.PendingPrice > 0 ? (long?)o.PendingPrice : null,
                         pendingPriceCrafterName = o.PendingPrice > 0 ? o.PendingPriceCrafterName : null,

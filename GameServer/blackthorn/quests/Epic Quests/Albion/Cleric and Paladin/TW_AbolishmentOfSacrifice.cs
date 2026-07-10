@@ -510,7 +510,6 @@ namespace Blackthorn.GS
             }
             catch (System.Exception ex)
             {
-                Console.WriteLine($"ERROR killing filidhs: {ex.Message}");
             }
         }
 

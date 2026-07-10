@@ -43,7 +43,6 @@ namespace DOL.Database
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
             GameServer.Database.RegisterDataObject(typeof(DBFeedback));
-            Console.WriteLine("DBFeedback DB registered!");
         }
     }
 }

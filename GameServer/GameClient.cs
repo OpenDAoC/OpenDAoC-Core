@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -130,6 +131,7 @@ namespace DOL.GS
         public long LinkDeathTime { get; set; }
         public int ActiveCharIndex { get; set; } = -1;
         public int CharacterPage { get; set; } = 1;
+        public int[] CharacterSelectSlotMap { get; } = new int[30];
         public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
         public string LocalIP { get; set; } = string.Empty;
         public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
@@ -146,6 +148,29 @@ namespace DOL.GS
         public eEffectFilter EffectFilter { get; set; }
 
         public GameClient(Socket socket) : base(socket) { }
+
+        public void ClearCharacterSelectSlotMap()
+        {
+            Array.Clear(CharacterSelectSlotMap, 0, CharacterSelectSlotMap.Length);
+        }
+
+        public void SetCharacterSelectSlot(int clientSlot, int accountSlot)
+        {
+            if ((uint) clientSlot < (uint) CharacterSelectSlotMap.Length)
+                CharacterSelectSlotMap[clientSlot] = accountSlot;
+        }
+
+        public bool TryGetCharacterSelectSlot(int clientSlot, out int accountSlot)
+        {
+            if ((uint) clientSlot < (uint) CharacterSelectSlotMap.Length)
+            {
+                accountSlot = CharacterSelectSlotMap[clientSlot];
+                return accountSlot != 0;
+            }
+
+            accountSlot = 0;
+            return false;
+        }
 
         public bool CanSendTooltip(int type, int id)
         {
@@ -177,6 +202,7 @@ namespace DOL.GS
 
         public async Task LoadPlayer(int accountIndex)
         {
+            Stopwatch loadWatch = Stopwatch.StartNew();
             DbCoreCharacter dolChar = Account.Characters[accountIndex];
             ActiveCharIndex = 0;
 
@@ -186,9 +212,6 @@ namespace DOL.GS
                     break;
                 ActiveCharIndex++;
             }
-
-            if (log.IsWarnEnabled)
-                log.WarnFormat("[DBTRACE_CONTEXT] Character enter-world load: FillObjectRelations<DbCoreCharacter> for character={0} account={1}; this loads DOLCharactersXCustomParam and other character relations.", dolChar.Name, Account?.Name);
 
             await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
@@ -235,6 +258,10 @@ namespace DOL.GS
 
             await player.LoadFromDatabaseAsync(dolChar);
             Player = player;
+
+            long elapsedMs = loadWatch.ElapsedMilliseconds;
+            if (elapsedMs > 100)
+                log.WarnFormat("Slow player load: player={0} account={1} took {2}ms", dolChar.Name, Account?.Name, elapsedMs);
         }
 
         public void SavePlayer()

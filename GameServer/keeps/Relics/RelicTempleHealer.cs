@@ -214,7 +214,6 @@ namespace DOL.GS
             }
 
             _pendingHealTarget = target;
-            CancelReturnToSpawnPoint();
             LeaveReturnStateIfNeeded();
 
             if (CurrentSpellHandler != null)
@@ -423,7 +422,6 @@ namespace DOL.GS
 
                     if (healer.TryHealNearbyAlly())
                     {
-                        healer.CancelReturnToSpawnPoint();
                         return;
                     }
                 }
@@ -434,7 +432,6 @@ namespace DOL.GS
 
                 if (HasAggro && FSM.GetCurrentState()?.StateType == eFSMStateType.RETURN_TO_SPAWN)
                 {
-                    healer.CancelReturnToSpawnPoint();
                     FSM.SetCurrentState(eFSMStateType.AGGRO);
                 }
                 else if (!HasAggro && !healer.IsNearSpawn &&

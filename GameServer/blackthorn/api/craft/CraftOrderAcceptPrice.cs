@@ -33,6 +33,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -52,28 +58,29 @@ namespace DOL.GS
             await orderLock.WaitAsync();
             try
             {
-                GameLoopService.Instance.Post(static async state =>
+                var responseCompletionSource = new TaskCompletionSource<object>();
+                GameLoopService.Instance.Post(static state =>
                 {
-                    var (context, owner, tcs, orderId2, orderLock2) = state;
+                    var (owner, responseCompletionSource, orderId2, orderLock2) = state;
                     try
                     {
                         DbCraftOrder order = GameServer.Database.FindObjectByKey<DbCraftOrder>(orderId2);
 
                         if (order == null || !string.Equals(order.OrdererName, owner.Name, StringComparison.OrdinalIgnoreCase))
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Order not found" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Order not found" });
                             return;
                         }
 
                         if (order.Status != "open")
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Order is not open" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Order is not open" });
                             return;
                         }
 
                         if (order.PendingPrice <= 0)
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "No pending price quote on this order" });
+                            responseCompletionSource.SetResult(new { success = false, error = "No pending price quote on this order" });
                             return;
                         }
 
@@ -83,13 +90,13 @@ namespace DOL.GS
 
                         if (owner.GetCurrentMoney() < price)
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Insufficient funds" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Insufficient funds" });
                             return;
                         }
 
                         if (!owner.RemoveMoney(price))
                         {
-                            await context.Response.WriteAsJsonAsync(new { success = false, error = "Insufficient funds" });
+                            responseCompletionSource.SetResult(new { success = false, error = "Insufficient funds" });
                             return;
                         }
 
@@ -115,7 +122,7 @@ namespace DOL.GS
                         }
                         else if (!string.IsNullOrEmpty(crafterObjectId))
                         {
-                            BugCommentNotificationService.QueueOfflineNotification(crafterObjectId, crafterMsg);
+                            PendingIngameMessageService.QueueSystemMessage(crafterObjectId, "craft_order", crafterMsg);
                         }
 
                         // Confirm to the orderer that their acceptance went through
@@ -123,26 +130,26 @@ namespace DOL.GS
                             $"[Craft Orders] You accepted {crafterName}'s quote of {Money.GetString(price)} for '{order.ItemName}'. {crafterName} will now craft and deliver the item.",
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                        await context.Response.WriteAsJsonAsync(new { success = true });
+                        responseCompletionSource.SetResult(new { success = true });
                     }
                     catch (Exception ex)
                     {
                         log.Error("CraftOrderAcceptPrice error", ex);
-                        await context.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
+                        responseCompletionSource.SetResult(new { success = false, error = "Internal server error" });
                     }
                     finally
                     {
-                        tcs.SetResult();
-                        orderLock2.Release();
+                        CraftOrderHelper.ReleaseOrderLock(orderId2, orderLock2);
                     }
-                }, (context: c, player, taskCompletionSource, orderId, orderLock));
+                }, (player, responseCompletionSource, orderId, orderLock));
 
-                await taskCompletionSource.Task;
+                await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+                taskCompletionSource.SetResult();
             }
             catch (Exception ex)
             {
                 log.Error("CraftOrderAcceptPrice outer error", ex);
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
             }
         }

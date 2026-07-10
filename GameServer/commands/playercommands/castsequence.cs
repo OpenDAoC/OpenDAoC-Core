@@ -5,7 +5,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&doublebind", ePrivLevel.Player,
+    [CmdAttribute("&doublebind", new[] { "&db" }, ePrivLevel.Player,
         "Manage spell doublebinds.",
         "/doublebind set # - Bind the next two spells you cast to a slot.",
         "/doublebind # - Fire a doublebind.",
@@ -95,20 +95,6 @@ namespace DOL.GS.Commands
                         int sequenceNumber = Convert.ToInt32(args[1]);
                         if (IsSpammingCommand(client.Player, $"doublebind{sequenceNumber}", 200))
                             return;
-
-                        if (client.Player.castingComponent.IsCasting)
-                        {
-                            var currentHandler = client.Player.castingComponent.SpellHandler;
-                            if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
-                            {
-                                // Allow doublebinds to interrupt focus spells
-                            }
-                            else
-                            {
-                                client.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                                return;
-                            }
-                        }
 
                         if (!client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber))
                         {

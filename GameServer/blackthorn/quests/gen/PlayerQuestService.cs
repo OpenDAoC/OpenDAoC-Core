@@ -181,8 +181,6 @@ namespace Blackthorn.GS
                     if (dungeonEnemies.Count >= 22250)
                         break;
                 }
-                Console.WriteLine($"----------- done");
-                Console.WriteLine(" ");
             }
             catch (Exception ex)
             {

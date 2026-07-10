@@ -159,7 +159,6 @@ namespace DOL.GS.Commands
             {
                 OnRez(null);
                 
-               // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
                 return true;
             }
             return false;
@@ -194,7 +193,7 @@ namespace DOL.GS.Commands
             }
 
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-            OnPositionUpdateFromPacket();
+            OnPositionUpdateFromPacket(new(X, Y, Z));
         }
          
         public static void Create(GameLiving living)
@@ -202,7 +201,6 @@ namespace DOL.GS.Commands
             return;
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>("geshi");
-            Console.WriteLine(account.Name);
             // DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>("bc551aef-5c8b-4cd1-8400-5d2a79724271");
             DbCoreCharacter character = new DbCoreCharacter()
             {
@@ -218,7 +216,6 @@ namespace DOL.GS.Commands
             //character.Name = living.Name;
             character.Level = living.Level;
 
-            Console.WriteLine(character.Name);
             FakeClient fakeClient = new FakeClient();
             SessionId sessionId = GameServer.Instance.GetNewSessionId();
             fakeClient.Version = GameClient.eClientVersion.Version1127;
@@ -1253,7 +1250,6 @@ namespace DOL.GS.Commands
                     currentQuest.LoadTriggers();
                     foreach (var goal in currentQuest.Goals)
                     {
-                        Console.WriteLine($"Goal has {goal.MapMarkers.Count} markers");
                     }
                 }
                 foreach (var marker in currentQuest.CurrentGoal.MapMarkers)

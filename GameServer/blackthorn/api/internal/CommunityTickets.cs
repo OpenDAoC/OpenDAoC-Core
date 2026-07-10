@@ -282,6 +282,7 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(ticket);
+            await TicketNotificationService.NotifyCreated(ticket);
 
             if (type == CommunityTicketTypes.Bug)
             {
@@ -368,6 +369,8 @@ namespace DOL.GS
             ticket.Description = description;
             ticket.Dirty = true;
             GameServer.Database.SaveObject(ticket);
+            var displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
+            await TicketNotificationService.NotifyUpdated(ticket, displayName, "Title or description changed.");
 
             if (ticket.Type == CommunityTicketTypes.Bug)
             {
@@ -393,7 +396,6 @@ namespace DOL.GS
                 }
             }
 
-            var displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
@@ -478,9 +480,11 @@ namespace DOL.GS
                 .Select(v => v.Value == 0 ? 1 : v.Value)
                 .LastOrDefault();
 
+            int oldVoteScore = ticket.Votes;
             ticket.Votes = voteScore;
             ticket.Dirty = true;
             GameServer.Database.SaveObject(ticket);
+            await TicketNotificationService.NotifyVotesChanged(ticket, account, oldVoteScore, voteScore);
 
             await c.Response.WriteAsJsonAsync(new { success = true, voteScore, voteCount = voteScore, userVote });
         }
@@ -533,6 +537,7 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(comment);
+            await TicketNotificationService.NotifyComment(ticket, comment);
             var displayNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 [account] = comment.OwnerName

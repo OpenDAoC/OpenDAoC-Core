@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using DOL.AI.Brain;
+﻿using DOL.AI.Brain;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -55,8 +54,14 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            foreach (ECSGameSpellEffect immunityEffect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity && e is ECSImmunityEffect))
-                immunityEffect.End();
+            foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects())
+            {
+                if (effect.EffectType is eEffect.Stun)
+                    continue;
+
+                if (effect.TriggersImmunity || effect is ECSImmunityEffect)
+                    effect.End();
+            }
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);

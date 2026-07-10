@@ -114,6 +114,8 @@ namespace DOL.GS
                 if (near.Name == player.Name) continue;
                 if (near is not BTPlayer nearBtPlayer)
                     continue;
+                if (!CharacterModeRules.CanInteract(player, nearBtPlayer, true))
+                    continue;
 
                 List<DbInventoryItem> nearItems = GetEnhanceableInventoryItems(nearBtPlayer).ToList();
                 EnhancePlayer nearByEnhance = new EnhancePlayer()
@@ -155,6 +157,8 @@ namespace DOL.GS
         private static EnhancementPreviewResponse BuildEnhancementPreview(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, eCraftingSkill craftSkill, bool useDarknessFallsSeals)
         {
             if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
+                return null;
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, targetPlayer, true))
                 return null;
 
             AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(craftSkill);
@@ -199,7 +203,6 @@ namespace DOL.GS
             response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
             response.SealCostCount = sealCost;
             response.SealCount = sealCount;
-            response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
             if (!DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill, out string availabilityError))
                 response.Error = availabilityError;
@@ -220,6 +223,19 @@ namespace DOL.GS
                 return eCraftingSkill.NoCrafting;
 
             return itemCraftSkill;
+        }
+
+        private static bool ShouldBuildBaseMaterialPreview(DbInventoryItem item)
+        {
+            if (item?.ItemData?.BaseEnhancementType > 0)
+                return false;
+
+            return GetBaseEnhancementSkill(item) != eCraftingSkill.NoCrafting;
+        }
+
+        private static bool ShouldBuildSpecialMaterialPreview(DbItemData itemData)
+        {
+            return !QualityAssessmentService.HasSpecialEffectEnhancement(itemData);
         }
 
         public EnhancementPreviewResponse baseEnhancementPreview
@@ -279,14 +295,22 @@ namespace DOL.GS
                 spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
             }
 
-            if (!QualityAssessmentService.HasAnyEnhancement(itemData))
-            {
-                eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
-                if (baseSkill != eCraftingSkill.NoCrafting)
-                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+            bool hasAnyEnhancement = QualityAssessmentService.HasAnyEnhancement(itemData);
+            bool shouldBuildMaterialPreviews = !useDarknessFallsSeals || !hasAnyEnhancement;
 
-                spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
-                alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+            if (shouldBuildMaterialPreviews)
+            {
+                if (ShouldBuildBaseMaterialPreview(item))
+                {
+                    eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
+                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+                }
+
+                if (ShouldBuildSpecialMaterialPreview(itemData))
+                {
+                    spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
+                    alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+                }
             }
             else if (useDarknessFallsSeals && DarknessFallsSealEnhancementService.CanApplySealRewards(item))
             {

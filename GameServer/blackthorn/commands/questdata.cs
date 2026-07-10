@@ -68,7 +68,6 @@ namespace DOL.GS.Commands
                 }
                 txt.Add(" ");
             }
-            Console.WriteLine(txt);
             player.Out.SendCustomTextWindow("Quest Data", txt);
 
 

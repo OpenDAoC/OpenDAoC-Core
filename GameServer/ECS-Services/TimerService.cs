@@ -54,8 +54,14 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 timer.Tick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    string callback = $"{timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}";
+                    Diagnostics.RecordLongOperation("timer", callback, elapsedMs, timer.Owner?.Name);
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {callback}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {

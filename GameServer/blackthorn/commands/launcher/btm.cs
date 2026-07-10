@@ -23,10 +23,11 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&btm",
+        "&bto",
+        new[] { "&btm" },
         ePrivLevel.Player,
-        "Open or close the Blackthorn mini menu.",
-        "btm"
+        "Toggle the Blackthorn mini menu.",
+        "bto"
         )]
     public class BTMiniMenuCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -41,7 +42,28 @@ namespace DOL.GS.Commands
             }
             WebSocketMessageDto_OpenWindow dto = new()
             {
-                WindowName = "MiniMenu",
+                WindowName = "MiniMenuToggle",
+                Scale = 100,
+            };
+
+            BlackthornWebSocket.PushOpenWindow(token, dto);
+        }
+
+        public static void OpenMiniMenu(GamePlayer gamePlayer)
+        {
+            if (gamePlayer is not BTPlayer player)
+                return;
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            WebSocketMessageDto_OpenWindow dto = new WebSocketMessageDto_OpenWindow()
+            {
+                WindowName = "MiniMenuToggle",
                 Scale = 100,
             };
 

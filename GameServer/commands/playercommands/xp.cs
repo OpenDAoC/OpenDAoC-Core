@@ -1,5 +1,4 @@
 using DOL.GS.PacketHandler;
-using DOL.GS.Effects;
 
 namespace DOL.GS.Commands
 {
@@ -15,13 +14,7 @@ namespace DOL.GS.Commands
 			if (player?.Group == null)
 				return false;
 
-			foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
-			{
-				if (EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null)
-					return true;
-			}
-
-			return false;
+			return player.Group.HasActiveDownlevelMember();
 		}
 
 		public void OnCommand(GameClient client, string[] args)
@@ -42,10 +35,10 @@ namespace DOL.GS.Commands
 			}
 			else if (args[1].ToLower().Equals("off"))
 			{
-				if (GroupHasActiveDownLevel(client.Player))
+				if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(client.Player) || GroupHasActiveDownLevel(client.Player))
 				{
 					client.Player.GainXP = true;
-					client.Out.SendMessage("You cannot use '/xp off' while someone in your group is using /downlevel.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					client.Out.SendMessage("You cannot use '/xp off' while you or someone in your group is using /downlevel.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 					return;
 				}
 

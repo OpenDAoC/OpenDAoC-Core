@@ -13,7 +13,7 @@ using static DOL.Database.DbArtifactBonus;
 namespace DOL.GS
 {
     [APIRoute(APIMethod.POST, "/templates/save", "Save a gear template")]
-    public class SaveTemplate : InGameRouteHandler
+    public class SaveTemplate : TemplateRouteHandler
     {
         public class SaveTemplateRequest
         {
@@ -24,6 +24,7 @@ namespace DOL.GS
 
             }
             public string Name { get; set; }
+            public string AccountName { get; set; }
             public int ClassId { get; set; }
             public int Level { get; set; }
             public object Items { get; set; }
@@ -31,13 +32,14 @@ namespace DOL.GS
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            base.HandleRequest(c, taskCompletionSource);
+            await base.HandleRequest(c, taskCompletionSource);
             
             using var reader = new StreamReader(c.Request.Body);
             string text = await reader.ReadToEndAsync();
             var request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
-
-            if (Player == null) return;
+            string accountName = ResolveRequestedAccountName(request?.AccountName);
+            if (!await EnsureResolvedAccountName(c, accountName))
+                return;
              
 
             try
@@ -122,7 +124,12 @@ namespace DOL.GS
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
                 var now = DateTime.UtcNow;
-                var displayName = Player.Client?.Account?.DisplayName?.Trim();
+                var displayName = Player?.Client?.Account?.DisplayName?.Trim();
+                if (string.IsNullOrWhiteSpace(displayName))
+                {
+                    var account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+                    displayName = account?.DisplayName?.Trim();
+                }
 
                 DBTemplate template = null;
                 if (!string.IsNullOrEmpty(request.id))
@@ -130,7 +137,7 @@ namespace DOL.GS
                     template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
                     if (template != null)
                     {
-                        if (!string.Equals(template.AccountName, Player.Client.Account.Name, StringComparison.OrdinalIgnoreCase))
+                        if (!string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
                         {
                             await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
                             return;
@@ -150,7 +157,7 @@ namespace DOL.GS
                     template = new DBTemplate
                     {
                         Name = request.Name,
-                        AccountName = AccountName,
+                        AccountName = accountName,
                         DisplayName = displayName,
                         ClassID = request.ClassId,
                         Level = request.Level,

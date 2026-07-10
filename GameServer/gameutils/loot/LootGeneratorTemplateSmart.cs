@@ -261,7 +261,6 @@ namespace DOL.GS
         {
             if (player == null) return 0;
             int con = player.GetCharacterConLevel(mob);
-            Console.WriteLine($"{player.Level} highestLevelKiller con is {con}");
             double chanceMult = 1.0;
       
             switch (con)
@@ -414,10 +413,8 @@ namespace DOL.GS
                     // select * from LootTemplate where templatename = 'mob name';
                     // It is possible to have TemplateName != MobName but this works only if there is an entry in MobXLootTemplate for the MobName.
 
-                    //Console.WriteLine("GenerateLoot 1");
                     if (true || killedMobXLootTemplates == null)
                     {
-                        //Console.WriteLine("GenerateLoot 2a");
                         //Boss mob
                         if (mob.IsNamed)
                         {
@@ -444,7 +441,6 @@ namespace DOL.GS
                         }
                         if (lootTemplatesToDrop != null)
                         {
-                            //Console.WriteLine("GenerateLoot lootTemplatesDrop 1");
                             List<DbLootTemplate> timedDrops = new List<DbLootTemplate>();
 
                             if (lootTemplatesToDrop != null)
@@ -574,7 +570,6 @@ namespace DOL.GS
                         // Because we are restricting the max number of items to drop we need to traverse the list
                         // and add every 100% chance items to the loots Fixed list and add the rest to the Random list
                         // due to the fact that 100% items always drop regardless of the drop limit
-                        //Console.WriteLine("GenerateLoot D");
                         List<DbLootTemplate> lootTemplatesToDrop = new List<DbLootTemplate>();
 
                         long dropChan = 0;

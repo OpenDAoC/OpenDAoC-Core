@@ -1,24 +1,31 @@
-﻿using System;
-
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&servernews",
-         new string[] { "&sn" },
+         new string[] { "&sn", "&patch", "&notes" },
         ePrivLevel.Player,
         "Shows the current Server News",
-        "Usage: /servernews")]
+        "Usage: /servernews",
+        "Usage: /patch",
+        "Usage: /notes")]
     public class ServerNewsCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Account.PrivLevel > 1 && args.Length > 1 && args[1] == "update")
+            if (client.Account.PrivLevel > 1)
             {
-                GameServer.Instance.GetPatchNotes();
-                return;
+                bool loadLocalFile = args.Length > 1 && args[1].Equals("local", System.StringComparison.OrdinalIgnoreCase);
+                string message;
+
+                if (loadLocalFile)
+                    GameServer.Instance.ReloadPatchNotesFile(out message);
+                else
+                    GameServer.Instance.ReloadPatchNotesFromDiscord(out message);
+
+                DisplayMessage(client, message);
             }
 
-            client.Out.SendCustomTextWindow($"Server News {DateTime.Today:d}", GameServer.Instance.PatchNotes);
+            GameServer.Instance.SendPatchNotesWindow(client);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -38,9 +39,10 @@ namespace DOL.Database
 		private string m_friendStatusText;
 		private DateTime m_friendStatusUpdatedAt;
 		private bool m_friendPrivacyMode;
+		private bool m_tipsVeteran;
 
-        // Lock object for thread-safe access to achievements and badges
-        private readonly object m_achievementsLock = new object();
+        // Lock for thread-safe access to achievement and badge arrays.
+        private readonly Lock m_achievementsLock = new();
 		
 		/// <summary>
 		/// Create account row in DB
@@ -382,6 +384,16 @@ namespace DOL.Database
 			set { Dirty = true; m_friendPrivacyMode = value; }
 		}
 
+		/// <summary>
+		/// Whether tips are tailored for veteran DAoC players (true) or new players (false)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool TipsVeteran
+		{
+			get { return m_tipsVeteran; }
+			set { Dirty = true; m_tipsVeteran = value; }
+		}
+
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
         public DbCoreCharacter[] Characters;
 
@@ -463,33 +475,44 @@ namespace DOL.Database
 		{
 			lock (m_achievementsLock)
 			{
-				var achievement = Achievements?.FirstOrDefault(a => a != null &&
-					a.AccountId == accountId &&
-					a.Realm == realm &&
-					a.AchievementName == achievementName);
+				return FindOrCreateAchievementNoLock(accountId, realm, achievementName, initialCount);
+			}
+		}
 
-				if (achievement == null)
-				{
-					achievement = new DbAchievement
-					{
-						AccountId = accountId,
-						AchievementName = achievementName,
-						Realm = realm,
-						Count = initialCount
-					};
+		public (int PreviousCount, int NewCount, IReadOnlyDictionary<string, int> ProgressByName) AddAchievementProgressAndSnapshot(
+			string accountId,
+			int realm,
+			string achievementName,
+			int count)
+		{
+			lock (m_achievementsLock)
+			{
+				DbAchievement achievement = FindOrCreateAchievementNoLock(accountId, realm, achievementName);
+				int previousCount = achievement.Count;
+				achievement.Count = previousCount + count;
 
-					if (Achievements == null)
-						Achievements = new DbAchievement[1] { achievement };
-					else
-					{
-						var newArray = new DbAchievement[Achievements.Length + 1];
-						Array.Copy(Achievements, newArray, Achievements.Length);
-						newArray[Achievements.Length] = achievement;
-						Achievements = newArray;
-					}
-				}
+				return (
+					previousCount,
+					achievement.Count,
+					BuildAchievementProgressSnapshotNoLock(accountId, realm));
+			}
+		}
 
-				return achievement;
+		public void SetAchievementCount(string accountId, int realm, string achievementName, int value)
+		{
+			lock (m_achievementsLock)
+			{
+				DbAchievement achievement = FindOrCreateAchievementNoLock(accountId, realm, achievementName);
+				achievement.Count = value;
+			}
+		}
+
+		public int GetAchievementProgress(string accountId, int realm, string achievementName)
+		{
+			lock (m_achievementsLock)
+			{
+				DbAchievement achievement = FindAchievementNoLock(accountId, realm, achievementName);
+				return achievement?.Count ?? 0;
 			}
 		}
 
@@ -544,6 +567,73 @@ namespace DOL.Database
 					Badges = newArray;
 				}
 			}
+		}
+
+		private DbAchievement FindAchievementNoLock(string accountId, int realm, string achievementName)
+		{
+			if (Achievements == null)
+				return null;
+
+			for (int i = 0; i < Achievements.Length; i++)
+			{
+				DbAchievement achievement = Achievements[i];
+				if (achievement != null &&
+					achievement.AccountId == accountId &&
+					achievement.Realm == realm &&
+					achievement.AchievementName == achievementName)
+					return achievement;
+			}
+
+			return null;
+		}
+
+		private DbAchievement FindOrCreateAchievementNoLock(string accountId, int realm, string achievementName, int initialCount = 0)
+		{
+			DbAchievement achievement = FindAchievementNoLock(accountId, realm, achievementName);
+			if (achievement != null)
+				return achievement;
+
+			achievement = new DbAchievement
+			{
+				AccountId = accountId,
+				AchievementName = achievementName,
+				Realm = realm,
+				Count = initialCount
+			};
+
+			if (Achievements == null)
+				Achievements = new DbAchievement[1] { achievement };
+			else
+			{
+				var newArray = new DbAchievement[Achievements.Length + 1];
+				Array.Copy(Achievements, newArray, Achievements.Length);
+				newArray[Achievements.Length] = achievement;
+				Achievements = newArray;
+			}
+
+			return achievement;
+		}
+
+		private IReadOnlyDictionary<string, int> BuildAchievementProgressSnapshotNoLock(string accountId, int realm)
+		{
+			var progressByName = new Dictionary<string, int>(StringComparer.Ordinal);
+			if (Achievements == null)
+				return progressByName;
+
+			for (int i = 0; i < Achievements.Length; i++)
+			{
+				DbAchievement achievement = Achievements[i];
+				if (achievement == null ||
+					achievement.AccountId != accountId ||
+					achievement.Realm != realm ||
+					achievement.AchievementName == null)
+					continue;
+
+				progressByName.TryGetValue(achievement.AchievementName, out int currentCount);
+				progressByName[achievement.AchievementName] = currentCount + achievement.Count;
+			}
+
+			return progressByName;
 		}
     }
 }

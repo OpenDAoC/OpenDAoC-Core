@@ -121,15 +121,17 @@ namespace DOL.AI.Brain
             return true;
         }
 
-        public override void KillFSM()
-        {
-            FSM.KillFSM();
-        }
-
         #region AI
 
+        protected const int MAX_LOS_CHECK_PER_TICK = 5;
+        protected int _aggroLosChecksThisTick;
+        protected int _playerAggroIndex;
+        protected int _npcAggroIndex;
+
+        // [BT]
         long m_nextTownCraftPromptTick = 0;
         long m_totalThinks = 0;
+
         public override void Think()
         {
             m_totalThinks += 1;
@@ -139,6 +141,7 @@ namespace DOL.AI.Brain
 
             _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
+            _aggroLosChecksThisTick = 0;
             FSM.Think();
             ThinkTownCraftPrompt();
 
@@ -173,60 +176,7 @@ namespace DOL.AI.Brain
                 }
             } */
 
-            if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
-            {
-                foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
-                {
-                    if (player.Level == 50) continue;
-
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
-                    {
-                        foreach (DQRewardQ questTemplate in this.Body.QuestsPartOf)
-                        {
-                            if (!questTemplate.IsActive) continue;
-                            if (!(questTemplate is AreaQuest)) continue;
-                            var tempPropKey = $"objectivee_{questTemplate.Name}";
-
-                            DQRewardQ existingQuest = player.QuestList.Keys
-                                .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
-
-                            if (existingQuest is AreaQuest existingAreaQuest)
-                            {
-                                continue;
-                            }
-
-                            if (!questTemplate.CheckQuestQualification(this.Body, player))
-                            {
-                                continue;
-                            }
-                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 30))
-                            {
-                                ushort heading = player.GetHeading(this.Body);
-                                //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                if (!ZoneTaskGen.TryReserveObjectiveAlert(player))
-                                {
-                                    continue;
-                                }
-
-                                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
-                            }
-                        }
-                    }
-                }
-            }
-
-            //NPCs should tell players where nearby quest objectives are
-
-
-            if (m_totalThinks % 2 == 0)
-            {
-                ZoneTaskGen.SendNPCDialog(this.Body);
-            }
+            // Quest objective alerts are sent when the NPC is added to a player's object cache.
             #endregion Blackthorn Stuff
         }
 
@@ -246,12 +196,15 @@ namespace DOL.AI.Brain
 
             m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
 
-            if (!Body.IsAlive)
-                return;
+			if (!Body.IsAlive)
+				return;
 
-            foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
-                Body.TrySendTownCraftPromptTo(player);
-        }
+			if (!Body.HasTownCraftPromptNeed())
+				return;
+
+			foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+				Body.TrySendTownCraftPromptTo(player);
+		}
 
         public virtual bool CheckProximityAggro()
         {
@@ -510,14 +463,10 @@ namespace DOL.AI.Brain
 
             return true;
         }
-         
 
-        /// <summary>
-        /// Check for aggro against players
-        /// </summary>
         protected virtual void CheckPlayerAggro()
         {
-            foreach (GamePlayer player in Body.GetPlayersInRadius((ushort) AggroRange))
+            foreach (var player in BuildPlayerAggroCandidateLoop())
             {
                 if (player.IsStealthed)
                     continue;
@@ -534,21 +483,21 @@ namespace DOL.AI.Brain
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
                     SendAggroLosCheck(player, player);
                 else
-                {
                     AddToAggroList(player);
-                    return;
-                }
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
         }
 
-        /// <summary>
-        /// Check for aggro against close NPCs
-        /// </summary>
+        protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
+        {
+            var players = Body.GetPlayersInRadius((ushort) AggroRange);
+            return new(players, MAX_LOS_CHECK_PER_TICK, ref _aggroLosChecksThisTick, ref _playerAggroIndex);
+        }
+
         protected virtual void CheckNpcAggro()
         {
-            foreach (GameNPC npc in Body.GetNPCsInRadius((ushort) AggroRange))
+            foreach (var npc in BuildNpcAggroCandidateLoop())
             {
                 if (!CanAggroTarget(npc))
                     continue;
@@ -580,10 +529,19 @@ namespace DOL.AI.Brain
             }
         }
 
+        protected AggroCandidateLoop<GameNPC> BuildNpcAggroCandidateLoop()
+        {
+            var npcs = Body.GetNPCsInRadius((ushort) AggroRange);
+            return new(npcs, MAX_LOS_CHECK_PER_TICK, ref _aggroLosChecksThisTick, ref _npcAggroIndex);
+        }
+
         protected void SendAggroLosCheck(GamePlayer losChecker, GameObject target)
         {
-            if (losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
-                _aggroLosCheckListener.OnLosCheckStarted();
+            if (!losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
+                return;
+
+            _aggroLosCheckListener.OnLosCheckStarted();
+            _aggroLosChecksThisTick++;
         }
 
         public virtual void FireAmbientSentence()
@@ -1104,7 +1062,7 @@ namespace DOL.AI.Brain
             if (Body.Faction != null)
             {
                 if (realTarget is GamePlayer realTargetPlayer)
-                    return Body.Faction.GetStandingToFaction(realTargetPlayer) is Faction.Standing.AGGRESIVE;
+                    return Body.Faction.GetStandingToFaction(realTargetPlayer) is Faction.Standing.Aggresive;
                 else if (realTarget is GameNPC realTargetNpc && Body.Faction.EnemyFactions.Contains(realTargetNpc.Faction))
                     return true;
             }

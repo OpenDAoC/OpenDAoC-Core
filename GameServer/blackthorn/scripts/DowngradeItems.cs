@@ -39,7 +39,7 @@ namespace DOL.GS.GameEvents
             List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             foreach (DbItemTemplate item in items)
             {
-                double startUtil = item.GetTotalUtility();
+                double startUtil = ItemUtilityCalculator.GetTotalUtility(item);
                 if (startUtil == 0) continue;
 
            
@@ -53,7 +53,7 @@ namespace DOL.GS.GameEvents
 
                     edited.SetBonusAmount2(randomBonusType, bonusNow - toRemove);
 
-                    double endUtil = edited.GetTotalUtility();
+                    double endUtil = ItemUtilityCalculator.GetTotalUtility(edited);
 
                     if (endUtil >= startUtil * downgradeMultLower && endUtil <= startUtil * downgradeMult)
                     {

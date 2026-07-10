@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +12,7 @@ namespace DOL.GS
 	{
 		private static readonly Logging.Logger Log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-		public static readonly eInventorySlot[] EQUIP_SLOTS =
+		public static FrozenSet<eInventorySlot> EquipmentSlots { get; } = new HashSet<eInventorySlot>()
 		{
 			eInventorySlot.Horse,
 			eInventorySlot.HorseArmor,
@@ -39,10 +40,9 @@ namespace DOL.GS
 			eInventorySlot.LeftRing,
 			eInventorySlot.RightRing,
 			eInventorySlot.Mythical,
-		};
+		}.ToFrozenSet();
 
-		//Defines the visible slots that will be displayed to players
-		protected static readonly eInventorySlot[] VISIBLE_SLOTS =
+		public static FrozenSet<eInventorySlot> VisibleSlots { get; } = new HashSet<eInventorySlot>()
 		{
 			eInventorySlot.RightHandWeapon,
 			eInventorySlot.LeftHandWeapon,
@@ -55,7 +55,7 @@ namespace DOL.GS
 			eInventorySlot.Cloak,
 			eInventorySlot.LegsArmor,
 			eInventorySlot.ArmsArmor
-		};
+		}.ToFrozenSet();
 
 		private readonly Lock _inventoryLock = new();
 		public Lock Lock => _inventoryLock;
@@ -376,7 +376,7 @@ namespace DOL.GS
 		/// <param name="minSlot">Slot Position where begin the search</param>
 		/// <param name="maxSlot">Slot Position where stop the search</param>
 		/// <returns>all items found</returns>
-		public virtual ICollection<DbInventoryItem> GetItemRange(eInventorySlot minSlot, eInventorySlot maxSlot)
+		public virtual List<DbInventoryItem> GetItemRange(eInventorySlot minSlot, eInventorySlot maxSlot)
 		{
 			minSlot = GetValidInventorySlot(minSlot);
 			maxSlot = GetValidInventorySlot(maxSlot);
@@ -777,22 +777,18 @@ namespace DOL.GS
 		/// <summary>
 		/// Get the list of all visible items
 		/// </summary>
-		public virtual ICollection<DbInventoryItem> VisibleItems
+		public virtual List<DbInventoryItem> VisibleItems
 		{
 			get
 			{
-				var items = new List<DbInventoryItem>(VISIBLE_SLOTS.Length);
+				List<DbInventoryItem> items = new(VisibleSlots.Count);
 
 				lock (Lock)
 				{
-					foreach (eInventorySlot slot in VISIBLE_SLOTS)
+					foreach (eInventorySlot slot in VisibleSlots)
 					{
-						DbInventoryItem item;
-
-						if (m_items.TryGetValue(slot, out item))
-						{
+						if (m_items.TryGetValue(slot, out DbInventoryItem item))
 							items.Add(item);
-						}
 					}
 				}
 
@@ -803,22 +799,18 @@ namespace DOL.GS
 		/// <summary>
 		/// Get the list of all equipped items
 		/// </summary>
-		public virtual ICollection<DbInventoryItem> EquippedItems
+		public virtual List<DbInventoryItem> EquippedItems
 		{
 			get
 			{
-				var items = new List<DbInventoryItem>(EQUIP_SLOTS.Length);
+				List<DbInventoryItem> items = new(EquipmentSlots.Count);
 
 				lock (Lock)
 				{
-					foreach (eInventorySlot slot in EQUIP_SLOTS)
+					foreach (eInventorySlot slot in EquipmentSlots)
 					{
-						DbInventoryItem item;
-
-						if (m_items.TryGetValue(slot, out item))
-						{
+						if (m_items.TryGetValue(slot, out DbInventoryItem item))
 							items.Add(item);
-						}
 					}
 				}
 
@@ -829,9 +821,15 @@ namespace DOL.GS
 		/// <summary>
 		/// Get the list of all items in the inventory
 		/// </summary>
-		public virtual ICollection<DbInventoryItem> AllItems
+		public virtual List<DbInventoryItem> AllItems
 		{
-			get { return m_items.Values; }
+			get
+			{
+				lock (Lock)
+				{
+					return [.. m_items.Values];
+				}
+			}
 		}
 
 		#endregion

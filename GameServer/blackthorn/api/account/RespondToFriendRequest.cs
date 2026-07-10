@@ -19,45 +19,62 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			RespondToFriendRequestDto dto = JsonConvert.DeserializeObject<RespondToFriendRequestDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
+			if (dto == null || string.IsNullOrWhiteSpace(dto.requestId) || string.IsNullOrWhiteSpace(dto.action))
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				if (dto == null || string.IsNullOrWhiteSpace(dto.requestId) || string.IsNullOrWhiteSpace(dto.action))
+				await c.Response.WriteAsJsonAsync(new
 				{
-					await context.Response.WriteAsJsonAsync(new
-					{
-						success = false,
-						error = "Missing required fields."
-					});
-					taskCompletionSource.SetResult();
-					return;
-				}
-
-				bool accept = string.Equals(dto.action, "accept", System.StringComparison.OrdinalIgnoreCase);
-				if (!accept && !string.Equals(dto.action, "decline", System.StringComparison.OrdinalIgnoreCase))
-				{
-					await context.Response.WriteAsJsonAsync(new
-					{
-						success = false,
-						error = "Action must be 'accept' or 'decline'."
-					});
-					taskCompletionSource.SetResult();
-					return;
-				}
-
-				string message;
-				bool success = AccountFriendService.TryRespondToFriendRequest(accountName, dto.requestId, accept, out message);
-				await context.Response.WriteAsJsonAsync(new
-				{
-					success,
-					message,
-					error = success ? string.Empty : message,
-					accountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
+					success = false,
+					error = "Missing required fields."
 				});
 				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+				return;
+			}
 
-			await taskCompletionSource.Task;
+			bool accept = string.Equals(dto.action, "accept", System.StringComparison.OrdinalIgnoreCase);
+			if (!accept && !string.Equals(dto.action, "decline", System.StringComparison.OrdinalIgnoreCase))
+			{
+				await c.Response.WriteAsJsonAsync(new
+				{
+					success = false,
+					error = "Action must be 'accept' or 'decline'."
+				});
+				taskCompletionSource.SetResult();
+				return;
+			}
+
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (accountName, requestId, accept, completionSource) = state;
+
+				try
+				{
+					bool success = AccountFriendService.TryRespondToFriendRequest(accountName, requestId, accept, out string message);
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = success,
+						Message = message,
+						Error = success ? string.Empty : message
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto.requestId, accept, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				message = response.Message,
+				error = response.Error,
+				accountHome = response.AccountHome
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 

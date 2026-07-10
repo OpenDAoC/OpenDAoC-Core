@@ -1,23 +1,19 @@
-import { Agent } from "@cursor/sdk";
+import OpenAI from "openai";
 import "dotenv/config";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const toolRoot = path.resolve(__dirname, "..");
 
 const config = {
   apiBaseUrl: env("BLACKTHORN_API_BASE_URL", "http://localhost:5000").replace(/\/+$/, ""),
   btApiKey: env("BLACKTHORN_BTAPI_KEY", ""),
-  cursorApiKey: env("CURSOR_API_KEY", ""),
-  cursorModel: env("CURSOR_MODEL", "composer-2"),
+  openAiApiKey: env("OPENAI_API_KEY", ""),
+  openAiModel: env("OPENAI_MODEL", "gpt-5.5"),
   limit: clampNumber(Number(env("BUG_TRIAGE_LIMIT", "3")), 1, 25),
   ownerId: env("BUG_TRIAGE_OWNER_ID", "agent-bug-triage"),
   ownerName: env("BUG_TRIAGE_OWNER_NAME", "Bug Triage Agent"),
   includeTriaged: envBool("BUG_TRIAGE_INCLUDE_TRIAGED", false),
   dryRun: envBool("BUG_TRIAGE_DRY_RUN", false),
-  repoRoot: path.resolve(toolRoot, env("BUG_TRIAGE_REPO_ROOT", "../..")),
 };
+
+const log = console;
 
 main().catch((error) => {
   console.error(error);
@@ -33,17 +29,15 @@ async function main() {
     return;
   }
 
-  console.log(`Triaging ${queue.length} bug report(s) with ${config.cursorModel}.`);
+  console.log(`Triaging ${queue.length} bug report(s) with ${config.openAiModel}.`);
 
-  const agent = await Agent.create({
-    apiKey: config.cursorApiKey,
-    model: { id: config.cursorModel },
-    local: { cwd: config.repoRoot },
+  const client = new OpenAI({
+    apiKey: config.openAiApiKey,
   });
 
   for (const bug of queue) {
     console.log(`\n[${bug.id}] ${bug.title}`);
-    const triage = await triageBug(agent, bug);
+    const triage = await triageBug(client, bug);
     const comment = formatComment(triage);
 
     if (config.dryRun) {
@@ -61,8 +55,8 @@ function validateConfig() {
   if (!config.btApiKey) {
     missing.push("BLACKTHORN_BTAPI_KEY");
   }
-  if (!config.cursorApiKey) {
-    missing.push("CURSOR_API_KEY");
+  if (!config.openAiApiKey) {
+    missing.push("OPENAI_API_KEY");
   }
 
   if (missing.length > 0) {
@@ -92,34 +86,25 @@ async function fetchPendingBugs() {
   return Array.isArray(body.bugs) ? body.bugs : [];
 }
 
-async function triageBug(agent, bug) {
-  const prompt = buildPrompt(bug);
-  const run = await agent.send(prompt);
-  const chunks = [];
+async function triageBug(client, bug) {
+  log.info(`OpenAI API call from ${triageBug.name}`);
+  const response = await client.responses.create({
+    model: config.openAiModel,
+    instructions: buildInstructions(),
+    input: buildPrompt(bug),
+  });
 
-  for await (const event of run.stream()) {
-    const text = extractText(event);
-    if (text) {
-      chunks.push(text);
-      process.stdout.write(text);
-    }
-  }
-
-  process.stdout.write("\n");
-
-  const result = chunks.join("").trim();
+  const result = response.output_text?.trim();
   if (!result) {
     return "I could not produce a triage summary from this run. A human should inspect this report manually.";
   }
 
+  console.log(result);
   return result;
 }
 
-function buildPrompt(bug) {
-  return `You are the Blackthorn bug triage agent for a Dark Age of Camelot server codebase.
-
-Analyze this bug report against the local repository. Do not edit files. Do not run destructive commands.
-
+function buildInstructions() {
+  return `You are the Blackthorn bug triage agent for a Dark Age of Camelot server.
 Return a concise Markdown comment for developers and staff with exactly these sections:
 
 **Triage**
@@ -128,7 +113,7 @@ Return a concise Markdown comment for developers and staff with exactly these se
 - Confidence: Low, Medium, or High.
 
 **Likely Cause**
-2-4 bullets. Mention concrete files, classes, or APIs when you find them.
+2-4 bullets. Mention likely systems, classes, APIs, or data paths only when the ticket evidence supports them.
 
 **Next Steps**
 2-5 actionable bullets. Include reproduction checks, logs to inspect, and code paths to verify.
@@ -139,15 +124,17 @@ Return a concise Markdown comment for developers and staff with exactly these se
 Rules:
 - Be honest about uncertainty.
 - Do not claim a fix exists unless you found strong evidence.
+- You cannot directly inspect the repository in this run, so do not imply that you searched code.
 - If this looks like a duplicate or needs more context, say so.
 - Keep the whole response under 900 words.
-- Do not include private secrets or API keys.
+- Do not include private secrets or API keys.`;
+}
 
-Bug report JSON:
+function buildPrompt(bug) {
+  return `Bug report JSON:
 \`\`\`json
 ${JSON.stringify(bug, null, 2)}
-\`\`\`
-`;
+\`\`\``;
 }
 
 function formatComment(triage) {
@@ -170,42 +157,6 @@ async function postComment(ticketId, text) {
   if (!response.ok || body?.success === false) {
     throw new Error(`Failed to post comment for ${ticketId} (${response.status}): ${JSON.stringify(body)}`);
   }
-}
-
-function extractText(event) {
-  if (!event) {
-    return "";
-  }
-
-  if (typeof event === "string") {
-    return event;
-  }
-
-  if (typeof event.text === "string") {
-    return event.text;
-  }
-
-  if (typeof event.delta === "string") {
-    return event.delta;
-  }
-
-  if (typeof event.content === "string") {
-    return event.content;
-  }
-
-  if (Array.isArray(event.items)) {
-    return event.items.map(extractText).join("");
-  }
-
-  if (event.type === "message" && typeof event.message?.content === "string") {
-    return event.message.content;
-  }
-
-  if (event.type === "text" && typeof event.value === "string") {
-    return event.value;
-  }
-
-  return "";
 }
 
 function env(name, fallback) {

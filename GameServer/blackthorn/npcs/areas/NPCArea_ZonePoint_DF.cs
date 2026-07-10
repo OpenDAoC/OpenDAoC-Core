@@ -20,6 +20,8 @@ namespace Blackthorn.GS
 {
     public class NPCArea_ZonePoint_DF : NPCArea_ZonePoint
     {
+        private const string DFOwnerCacheKey = "DF_OWNER_REALM";
+
         public static eRealm DarknessFallOwner = eRealm.None;
         public static eRealm PreviousOwner = eRealm.None;
 
@@ -33,50 +35,54 @@ namespace Blackthorn.GS
         }
         public static void CheckDFOwner()
         {
+            DarknessFallOwner = CalculateDarknessFallsOwner(DarknessFallOwner);
+            BTCache.Remove(DFOwnerCacheKey);
+        }
+
+        private static eRealm CalculateDarknessFallsOwner(eRealm fallbackOwner)
+        {
             int albcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Albion);
             int midcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Midgard);
             int hibcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Hibernia);
 
             if (albcount > midcount && albcount > hibcount)
             {
-                DarknessFallOwner = eRealm.Albion;
+                return eRealm.Albion;
             }
             if (midcount > albcount && midcount > hibcount)
             {
-                DarknessFallOwner = eRealm.Midgard;
+                return eRealm.Midgard;
             }
             if (hibcount > midcount && hibcount > albcount)
             {
-                DarknessFallOwner = eRealm.Hibernia;
+                return eRealm.Hibernia;
             }
+
+            return fallbackOwner;
         }
+
         public static void OnKeepTaken(DOLEvent e, object sender, EventArgs arguments)
         {
             KeepEventArgs args = arguments as KeepEventArgs;
-            eRealm realm = (eRealm)args.Keep.Realm;
-            if (realm != DarknessFallOwner)
-            {
-                // TODO send message to chat and discord web hook
-                string oldDFOwner = GlobalConstants.RealmToName(DarknessFallOwner);
-                int currentDFOwnerTowerCount = GameServer.KeepManager.GetKeepCountByRealm(DarknessFallOwner);
-                int challengerOwnerTowerCount = GameServer.KeepManager.GetKeepCountByRealm(realm);
-                if (currentDFOwnerTowerCount < challengerOwnerTowerCount)
-                {
-                    PreviousOwner = DarknessFallOwner;
-                    LastRealmSwapTick = GameLoop.GameLoopTime;
-                    DarknessFallOwner = realm;
-                }
+            if (args?.Keep == null)
+                return;
 
-                string messageDFGetControl = string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(realm));
-                string messageDFLostControl = string.Format("{0} will lose access to Darkness Falls in 15 minutes!", oldDFOwner);
+            eRealm previousOwner = DarknessFallOwner;
+            eRealm newOwner = CalculateDarknessFallsOwner(previousOwner);
+            if (newOwner == previousOwner)
+                return;
 
-                if (oldDFOwner != GlobalConstants.RealmToName(DarknessFallOwner))
-                {
-                    BroadcastMessage(GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner), eRealm.None);
-                    BroadcastMessage(messageDFLostControl, eRealm.None);
-                    BroadcastMessage(messageDFGetControl, eRealm.None);
-                }
-            }
+            PreviousOwner = previousOwner;
+            LastRealmSwapTick = GameLoop.GameLoopTime;
+            DarknessFallOwner = newOwner;
+            BTCache.Remove(DFOwnerCacheKey);
+
+            BroadcastMessage(GetDarknessFallsOwnershipMessage(PreviousOwner, DarknessFallOwner), eRealm.None);
+
+            if (previousOwner != eRealm.None)
+                BroadcastMessage(string.Format("{0} will lose access to Darkness Falls in 15 minutes!", GlobalConstants.RealmToName(previousOwner)), eRealm.None);
+
+            BroadcastMessage(string.Format("The forces of {0} have gained access to Darkness Falls!", GlobalConstants.RealmToName(newOwner)), eRealm.None);
         }
 
         private static string GetDarknessFallsOwnershipMessage(eRealm previousOwner, eRealm newOwner)
@@ -177,31 +183,13 @@ namespace Blackthorn.GS
         }
         public static eRealm GetOwnerRealm()
         {
-            return BTCache.GetOrUpdate($"DF_OWNER_REALM", () =>
-            {
-                int albcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Albion);
-                int midcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Midgard);
-                int hibcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Hibernia);
-
-                if (albcount > midcount && albcount > hibcount)
-                {
-                    return eRealm.Albion;
-                }
-                if (midcount > albcount && midcount > hibcount)
-                {
-                    return eRealm.Midgard;
-                }
-                if (hibcount > midcount && hibcount > albcount)
-                {
-                    return eRealm.Hibernia;
-                }
-                return eRealm.None;
-            }, 60);
+            return BTCache.GetOrUpdate(DFOwnerCacheKey, () => CalculateDarknessFallsOwner(DarknessFallOwner), 60);
         }
         public bool IsAllowedToJump(NPCArea_ZonePoint_DF targetPoint, GamePlayer player)
         {
             if (DOL.GS.ServerProperties.Properties.ALLOW_ALL_REALMS_DF)
                 return true;
+            CheckDFOwner();
             if (player.Realm == PreviousOwner && LastRealmSwapTick + GracePeriod >= GameLoop.GameLoopTime)
                 return true;
             return player.Realm == DarknessFallOwner;

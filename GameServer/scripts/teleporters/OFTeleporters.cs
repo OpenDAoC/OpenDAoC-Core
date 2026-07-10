@@ -97,6 +97,7 @@ namespace DOL.GS.Scripts
         private const string PersonalHouseID = "personal_house_necklace";
         private const string BattlegroundsID = "battlegrounds_necklace";
         private const string DarknessFallsID = "df_necklace";
+        private const string DarknessSealsPortID = "darkness_seals_port";
 
         private IList<OFAssistant> _assistants;
         private IList<OFAssistant> Assistants
@@ -111,7 +112,6 @@ namespace DOL.GS.Scripts
                         if (assistant is OFAssistant ofAssistant)
                         {
                             _assistants.Add(ofAssistant);
-                            Console.WriteLine($"Adding assistant {assistant}");
                         }
                     }
                 }
@@ -310,6 +310,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Alb", 249, 31670, 27908, 22893);
                                     break;
                                 case AlbionHousingEntID:
@@ -439,6 +440,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Mid", 249, 18584, 18887, 22892);
                                     break;
                                 case MidgardHousingEntID:
@@ -569,6 +571,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Hib", 249, 46385, 40298, 21357);
                                     break;
                                 case HiberniaHousingEntID:
@@ -645,7 +648,7 @@ namespace DOL.GS.Scripts
                     if (Properties.REALM_SWITCHING_ENABLED)
                     {
                         // Get the target zone
-                        Zone targetZone = WorldMgr.GetZone(PortLocation.RegionID);
+                        Zone targetZone = WorldMgr.GetRegion(PortLocation.RegionID)?.GetZone(PortLocation.X, PortLocation.Y);
 
                         // Check if target is RvR zone and player cannot access it
                         if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))

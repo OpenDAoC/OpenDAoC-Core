@@ -121,8 +121,6 @@ namespace DOL.GS.GameEvents
 					}
                 case 50:
                     {
-                        player.RespecAmountAllSkill = 1;
-                        player.RespecAmountRealmSkill = 1;
                         break;
                     }
 			}

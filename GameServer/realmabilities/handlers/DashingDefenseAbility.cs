@@ -33,6 +33,8 @@ namespace DOL.GS.RealmAbilities
             foreach (GamePlayer target in player.Group.GetPlayersInTheGroup())
             {
                 if (!target.IsAlive || !target.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE)) continue;
+                foreach (GamePlayer visPlayer in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    visPlayer.Out.SendSpellEffectAnimation(player, target, 3601, 0, false, 1);
                 ECSGameEffectFactory.Create(new(target, m_duration, 1), player, static (in i, source) => new DashingDefenseECSEffect(i, source));
             }
             player.Out.SendMessage($"You dash to the defense of your group members!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);

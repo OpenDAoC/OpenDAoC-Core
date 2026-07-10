@@ -82,7 +82,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBMacro));
 
-            Console.WriteLine("DBMacro DB registered!");
         }
 
     }

@@ -49,7 +49,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            List<AbstractQuest> activeQuests = client.Player.QuestList.Keys.ToList();
+            List<AbstractQuest> activeQuests = client.Player.GetActiveQuests();
             List<AbstractQuest> finishedQuests = client.Player.GetFinishedQuests();
             string message = string.Empty;
 

@@ -97,30 +97,10 @@ namespace DOL.GS
 				return 0;
 			}
 
-            // Calculate a penalty based on players secondary crafting skill level
-            eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis);
-            var tiersBelow = Math.Max((CraftingMgr.GetItemCraftLevel(salvageBasis) - player.GetCraftingSkillValue(skill)) / 100.0f, 0);
-
-            salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, skill, salvageBasis, salvageYield.Count, tiersBelow);
-            
-			/* empty commented out 20th sept, we now do this check in IsAllowedToSalvage
-			 * if (salvageYield.Count < 1)
-            {
-                player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return 0;
-            }*/
-
-            if (tiersBelow > 0)
-            {
-                player.Out.SendMessage($"Your {skill} is too low to salvage {item.Template.Name} efficiently and so you will obtain fewer materials.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
-
 			player.Stealth(false);
             player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.BeginSalvage", item.Template.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            // Increase the time it takes to salvage based on how many tiers below the player is from the item they are salvaging
-            // Plus a base time of 200ms per item in the salvage yield
-            double ms = (double)salvageYield.Count * 200 + 1000 * tiersBelow * Properties.CRAFTING_SALVAGE_EXTRA_TIME_SECONDS;
+            double ms = (double)salvageYield.Count * 200;
 			if (ms < 1000)
 				ms = 1000;
 
@@ -139,44 +119,7 @@ namespace DOL.GS
 			return 1;
 		}
 		
-        private static int GetYieldPenalty(GamePlayer player, eCraftingSkill skill, DbInventoryItem item, int salvageCount, float tiersBelowItemSkill)
-        {
-			if (skill == eCraftingSkill.GemCutting)
-			{
-				return 1; //For now, gemcutting always gives 1 mat
-			}
-            int returnCount = salvageCount;
-
-            if (tiersBelowItemSkill > 0)
-            {
-                // for every 1 tier below the item skill, reduce the salvage yield by 30%
-                float penalizedAmount = returnCount * (1 - tiersBelowItemSkill * Properties.CRAFTING_SALVAGE_TIER_PENALTY_PERCENT);
-                returnCount = (int)Math.Floor(penalizedAmount);
-                if (salvageCount > 0 && penalizedAmount > 0)
-                {
-                    // Keep a non-zero salvage result when the player is still eligible and the penalty
-                    // only rounded a fractional remainder below 1.
-                    returnCount = Math.Max(returnCount, 1);
-                }
-                returnCount = Math.Max(returnCount, 0);
-
-                if (player.Client.Account.PrivLevel != 1)
-                {
-                    player.Out.SendDebugMessage($"SkillBelow = true - Returning only {returnCount} out of {salvageCount} due to {tiersBelowItemSkill} tiers below item skill and a {Properties.CRAFTING_SALVAGE_TIER_PENALTY_PERCENT}% penalty per lower tier.");
-                }
-            }
-            else
-            {
-                if (player.Client.Account.PrivLevel != 1)
-                {
-                    player.Out.SendDebugMessage($"SkillBelow = false - Returning full amount: {returnCount}" );
-                }
-            }
-            
-            return returnCount;
-        }
-		
-		public static int BeginWorkList(GamePlayer player, IList<DbInventoryItem> itemList)
+		public static int BeginWorkList(GamePlayer player, List<DbInventoryItem> itemList)
 		{
 			player.TempProperties.SetProperty(SALVAGE_QUEUE,itemList);
 			EnhanceComplete.TryCancelScheduledEnhancement(player);
@@ -262,7 +205,7 @@ namespace DOL.GS
 			BTPlayer player = timer.Properties.GetProperty<BTPlayer>(AbstractCraftingSkill.PLAYER_CRAFTER);
 			DbInventoryItem itemToSalvage = timer.Properties.GetProperty<DbInventoryItem>(SALVAGED_ITEM);
 			DbSalvageYield yield = timer.Properties.GetProperty<DbSalvageYield>(SALVAGE_YIELD);
-			IList<DbInventoryItem> itemList = player.TempProperties.GetProperty<IList<DbInventoryItem>>(SALVAGE_QUEUE);
+			List<DbInventoryItem> itemList = player.TempProperties.GetProperty<List<DbInventoryItem>>(SALVAGE_QUEUE);
 			int materialCount = yield.Count;
 
 			if (player == null || itemToSalvage == null || yield == null || materialCount == 0)
@@ -525,17 +468,6 @@ namespace DOL.GS
             // Original logic, commented out for new logic below
             //if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)) && item.PackageID != "trashloot"
 
-            // https://linear.app/blackthorn/issue/BLA-533/
-            // Items 4 or more tiers below the player's crafting skill level will not be salvageable.
-            // Example: level 50 = 1000 - 100 = 900... 900 - 400 = 500, so player must have at least 500 crafting skill to salvage item of level 50
-            if (item.PackageID != "trashloot" && CraftingMgr.GetItemCraftLevel(salvageBasis) - Properties.CRAFTING_SKILL_DIFFERENCE_TO_SALVAGE > player.GetCraftingSkillValue(skill) && skill != eCraftingSkill.GemCutting)
-            {
-				if (!mute)
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.NotEnoughSkill", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
-
-
 			//I hate having to make a new calc just to check if we can salvage
             var sCalc = new SalvageCalculator();
 
@@ -554,13 +486,9 @@ namespace DOL.GS
 				return false;
             }
 
-            // Calculate a penalty based on players secondary crafting skill level
-            var tiersBelow = Math.Max((CraftingMgr.GetItemCraftLevel(salvageBasis) - player.GetCraftingSkillValue(skill)) / 100.0f, 0);
-
-            salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, skill, salvageBasis, salvageYield.Count, tiersBelow);
             if (salvageYield.Count < 1)
             {
-               	player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"You wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
             }
 				
@@ -742,14 +670,10 @@ namespace DOL.GS
 
             #endregion SpecialFix MerchantList
 
-            if (item.Condition != item.MaxCondition && item.Condition < item.MaxCondition)
-            {
-                long usureoverall = (maxCount * ((item.Condition / 5) / 1000)) / 100; // assume that all items have 50000 base con
-                maxCount = usureoverall;
-            }
-
             if (item.Description.Contains("Atlas ROG"))
 	            maxCount = 2;
+
+            maxCount = SalvageCalculator.ApplyWornSalvageBonus((int)maxCount, GameInventoryItem.GetSalvageWornPercent(item));
 
             if (maxCount < 1)
                 maxCount = 1;
@@ -787,20 +711,7 @@ namespace DOL.GS
 				
 			}
 
-			int playerPercent = player.GetCraftingSkillValue(CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item)) * 100 / CraftingMgr.GetItemCraftLevel(item);
-
-			if (playerPercent > 100)
-			{
-				playerPercent = 100;
-			}
-			else if (playerPercent < 75)
-			{
-				playerPercent = 75;
-			}
-
-			int minCount = (int)(((maxCount - 1) / 25f) * playerPercent) - ((3 * maxCount) - 4); //75% => min = 1; 100% => min = maxCount;
-
-			salvageYield.Count = Util.Random(minCount, maxCount);
+			salvageYield.Count = maxCount;
 			return salvageYield.Count;
 		}
 

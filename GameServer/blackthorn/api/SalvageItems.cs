@@ -43,21 +43,31 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, player, taskCompletionSource, objectIds) = state;
-                var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => a.OwnerID != null && a.OwnerID == player.InternalID && objectIds.Contains(a.ObjectId)).ToList();
-                player.SalvageItemList(items);
+                var (player, objectIds, completionSource) = state;
 
-                await context.Response.WriteAsJsonAsync(new
+                try
                 {
-                    success = true,
-                });
-                taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, objectIds: dto.objectIds));
+                    var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => a.OwnerID != null && a.OwnerID == player.InternalID && objectIds.Contains(a.ObjectId)).ToList();
+                    player.SalvageItemList(items);
+
+                    completionSource.SetResult(new
+                    {
+                        success = true,
+                    });
+                }
+                catch (Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+            }, (Player, objectIds: dto.objectIds, completionSource));
 
 
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
     public class SalvageItemsDto

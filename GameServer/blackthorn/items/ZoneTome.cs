@@ -78,6 +78,7 @@ namespace DOL.GS
 
             // Add zone to player's ExploreList
             btPlayer.ExploreList.Add(zoneKey);
+            btPlayer.OnExplorationChanged();
 
             // Save to database
             DBPlayerExplored dbEntity = new DBPlayerExplored

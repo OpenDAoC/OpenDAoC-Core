@@ -32,7 +32,6 @@ namespace DOL.GS
         {  
             try
             {
-                Console.WriteLine($"commenting on ticket 1");
 
                 // Ensure the ticketcomments collection exists in Typesense
                 await EnsureTicketCommentsCollectionExists();
@@ -173,6 +172,7 @@ namespace DOL.GS
                 }
 
                 BugCommentNotificationService.NotifyTicketOwner(ticket, comment);
+                await TicketNotificationService.NotifyComment(ticket, comment);
 
                 // Return success response
                 await c.Response.WriteAsJsonAsync(

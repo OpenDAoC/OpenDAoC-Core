@@ -60,36 +60,45 @@ namespace DOL.GS
                 return;
             } 
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<GetLootRecommendationsResponse> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, taskCompletionSource, zoneId, player, cacheKey) = state;
+                var (player, cacheKey, completionSource) = state;
 
-                var upgrades = RoamingScoutNPC.AnalyzePlayerEquipmentInternal(player);
-                var items = new List<GetLootRecommendationsResponseItem>();
-                foreach (var upgrade in upgrades)
+                try
                 {
-                    if (upgrade.Item != null && upgrade.Monster?.CurrentZone != null)
+                    var upgrades = RoamingScoutNPC.AnalyzePlayerEquipmentInternal(player);
+                    var items = new List<GetLootRecommendationsResponseItem>();
+                    foreach (var upgrade in upgrades)
                     {
-                        items.Add(new GetLootRecommendationsResponseItem()
+                        if (upgrade.Item != null && upgrade.Monster?.CurrentZone != null)
                         {
-                            item = new AppInventoryItem(upgrade.Item),
-                            mobName = upgrade.Monster.Name,
-                            x = upgrade.Monster.X - upgrade.Monster.CurrentZone.XOffset,
-                            y = upgrade.Monster.Y - upgrade.Monster.CurrentZone.YOffset
-                        });
+                            items.Add(new GetLootRecommendationsResponseItem()
+                            {
+                                item = new AppInventoryItem(upgrade.Item),
+                                mobName = upgrade.Monster.Name,
+                                x = upgrade.Monster.X - upgrade.Monster.CurrentZone.XOffset,
+                                y = upgrade.Monster.Y - upgrade.Monster.CurrentZone.YOffset
+                            });
+                        }
                     }
+                    GetLootRecommendationsResponse response = new GetLootRecommendationsResponse()
+                    {
+                        items = items
+                    };
+                    BTCache.Set(cacheKey, () => response, 600);
+
+                    completionSource.SetResult(response);
                 }
-                GetLootRecommendationsResponse response = new GetLootRecommendationsResponse()
+                catch (Exception e)
                 {
-                    items = items
-                };
-                BTCache.Set(cacheKey, () => response, 600);
+                    completionSource.SetException(e);
+                }
+            }, (player, cacheKey, completionSource));
 
-                await context.Response.WriteAsJsonAsync(response);
-                taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dto.zoneId, player, cacheKey));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
 
         }
     } 

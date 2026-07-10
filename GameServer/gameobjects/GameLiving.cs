@@ -1,17 +1,3 @@
-using DOL.AI.Brain;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.Effects;
-using DOL.GS.Keeps;
-using DOL.GS.PacketHandler;
-using DOL.GS.PropertyCalc;
-using DOL.GS.RealmAbilities;
-using DOL.GS.ServerProperties;
-using DOL.GS.SkillHandler;
-using DOL.GS.Spells;
-using DOL.Language;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using NLog.Targets;
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -19,6 +5,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.Effects;
+using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
+using DOL.GS.API.Realtime;
+using DOL.GS.PropertyCalc;
+using DOL.GS.RealmAbilities;
+using DOL.GS.ServerProperties;
+using DOL.GS.SkillHandler;
+using DOL.GS.Spells;
+using DOL.Language;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -760,6 +759,14 @@ namespace DOL.GS
 					return;
 			}
 
+			if (Properties.ENABLE_GROUP_FIGHT_TRACKING
+				&& attacker is GamePlayer interruptingPlayer
+				&& this is GamePlayer interruptedPlayer
+				&& interruptingPlayer.Realm != interruptedPlayer.Realm)
+			{
+				Services.PvPFightTrackingService.OnGroupPvPInterrupt(interruptingPlayer, interruptedPlayer);
+			}
+
 			// Perform the actual interrupt.
 			if (castingComponent.SpellHandler?.CasterIsAttacked(attacker) == true)
 				return;
@@ -865,11 +872,11 @@ namespace DOL.GS
             }
 
             // Proc #1
-            if (procSpell != null && Chance(RandomDeckEvent.OffensiveProcChance, procChance))
+            if (procSpell != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID, false);
 
             // Proc #2
-            if (procSpell1 != null && Chance(RandomDeckEvent.OffensiveProcChance, procChance))
+            if (procSpell1 != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID1, false);
 
 			// Poison
@@ -976,10 +983,10 @@ namespace DOL.GS
 			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
-			if (armor.ProcSpellID != 0 && Chance(RandomDeckEvent.DefensiveProcChance, chance))
+			if (armor.ProcSpellID != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
 				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID, spellLine), spellLine);
 
-			if (armor.ProcSpellID1 != 0 && Chance(RandomDeckEvent.DefensiveProcChance, chance))
+			if (armor.ProcSpellID1 != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
 				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID1, spellLine), spellLine);
 		}
 
@@ -1036,6 +1043,9 @@ namespace DOL.GS
 			// target's offensive RA, debuffs, and a few others. (The type of weapon - large, 1H,
 			// etc - doesn't matter.) ...."
 
+			// 120 degrees angle according to https://www.chadwickgjohnson.com/data/20080715114516/index.html.
+
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
@@ -1050,10 +1060,10 @@ namespace DOL.GS
 					player.EffectList.GetOfType<CombatAwarenessEffect>() != null ||
 					player.EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
 					evadeChance = GetModified(eProperty.EvadeChance);
-				else if (IsObjectInFront(ad.Attacker, 180) && (evadeBuff != null || player.HasAbility(Abilities.Evade)))
+				else if (IsObjectInFront(ad.Attacker, 120) && (evadeBuff != null || player.HasAbility(Abilities.Evade)))
 					evadeChance = Math.Max(GetModified(eProperty.EvadeChance), 0);
 			}
-			else if (this is GameNPC && IsObjectInFront(ad.Attacker, 180))
+			else if (this is GameNPC && IsObjectInFront(ad.Attacker, 120))
 				evadeChance = GetModified(eProperty.EvadeChance);
 
 			if (evadeChance > 0)
@@ -1100,22 +1110,21 @@ namespace DOL.GS
 
 		public virtual double TryParry(AttackData ad, AttackData lastAD, int attackerCount)
 		{
-			//1.  Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
-			//2.  There is no hard cap on ability to Parry.  Grab Bag 8/13/02
-			//3.  Your chances of doing so are best when you are solo, trying to block or parry a style from someone who is also solo. The chances of doing so decrease with grouped, simultaneous attackers.  Grab Bag 7/19/02
-			//4.  The parry chance is divided up amongst the attackers, such that if you had a 50% chance to parry normally, and were under attack by two targets, you would get a 25% chance to parry one, and a 25% chance to parry the other. So, the more people or monsters attacking you, the lower your chances to parry any one attacker. -   Grab Bag 11/05/04
-			//Your chance to parry is affected by the number of attackers, the size of the weapon youre using, and your spec in parry.
+			// 1. Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
+			// 2. There is no hard cap on ability to Parry.  Grab Bag 8/13/02
+			// 3. Your chances of doing so are best when you are solo, trying to block or parry a style from someone who is also solo. The chances of doing so decrease with grouped, simultaneous attackers.  Grab Bag 7/19/02
+			// 4. The parry chance is divided up amongst the attackers, such that if you had a 50% chance to parry normally, and were under attack by two targets, you would get a 25% chance to parry one, and a 25% chance to parry the other. So, the more people or monsters attacking you, the lower your chances to parry any one attacker. -   Grab Bag 11/05/04
+			// Your chance to parry is affected by the number of attackers, the size of the weapon youre using, and your spec in parry.
 
-			//Parry % = (5% + 0.5% * Parry) / # of Attackers
-			//Parry: (((Dex*2)-100)/40)+(Parry/2)+(Mastery of P*3)+5. < Possible relation to buffs
-			//So, if you have parry of 20 you will have a chance of parrying 15% if there is one attacker. If you have parry of 20 you will have a chance of parrying 7.5%, if there are two attackers.
-			//From Grab Bag: "Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon. Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon."
-			//So, when facing a 2H weapon, you may see a penalty to your evade.
+			// Parry % = (5% + 0.5% * Parry) / # of Attackers
+			// Parry: (((Dex*2)-100)/40)+(Parry/2)+(Mastery of P*3)+5. < Possible relation to buffs
+			// So, if you have parry of 20 you will have a chance of parrying 15% if there is one attacker. If you have parry of 20 you will have a chance of parrying 7.5%, if there are two attackers.
+			// From Grab Bag: "Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon. Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon."
+			// So, when facing a 2H weapon, you may see a penalty to your evade.
 
-			//http://www.camelotherald.com/more/453.php
+			// 120 degrees angle according to https://www.chadwickgjohnson.com/data/20080715114516/index.html.
 
-			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
-
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
@@ -1190,40 +1199,73 @@ namespace DOL.GS
 			return parryChance;
 		}
 
-		public virtual double TryBlock(AttackData ad, out int shieldSize)
+		public virtual double TryBlock(AttackData ad, bool isGuard, out int shieldSize)
 		{
+			// 1.Quality does not affect the chance to block at this time.  Grab Bag 3/7/03
+			// 2.Condition and enchantment increases the chance to block  Grab Bag 2/27/03
+			// 3.There is currently no hard cap on chance to block  Grab Bag 2/27/03 and 8/16/02
+			// 4.Dual Wielders (enemy) decrease the chance to block  Grab Bag 10/18/02
+			// 5.Block formula: Shield = base 5% + .5% per spec point. Then modified by dex (.1% per point of dex above 60 and below 300?). Further modified by condition, bonus and shield level
+			// 8.The shields size only makes a difference when multiple things are attacking you  a small shield can block one attacker, a medium shield can block two at once, and a large shield can block three.  Grab Bag 4/4/03
+
+			/*
+			 * Q: How do blocking and parrying work?
+			 * 
+			 * A: Both of these skills use dexterity, and the quality of your shield/weapon, to create a numerical value.
+			 * That value is compared to your opponents weapon skill value to determine your chances to block or parry.
+			 * If the numbers are equal, your base chance is determined entirely by your skill level.
+			 * Also, before this comparison happens, the game looks to see if your opponent is in your forward arc.
+			 * To determine that arc, make a 120 degree angle, and put yourself at the point.
+			 * Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon.
+			 * Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon.
+			 * If you have multiple attackers, your chance to parry any one attack (which is determined in part by your skill in parry) will be divided by the number of attackers.
+			 * Blocking is a little different. Your chances of blocking multiple opponents partly depends on the size of your shield. (One opponent for small, two for medium, three for large.)
+			 * You will have no chance to shield block any more than that number in any given round of combat.
+			*/
+
+			// From Prima guide:
+			// "Your chance to block arrows from a same-level
+			// archer with your shield is 30%. This is modified
+			// by Shield spec, quality and condition of the
+			// shield, and the Engage skill."
+
+			// From 1.34 patch notes:
+			// The base chance to block a same-level archer is 30%, if your shield specialization is maxed for your level this can reach 60%.
+			// Quality and condition act as modifiers to this chance, if your skill-based chance was 50%,
+			// your Shield had a quality of 90% and a condition of 88%,then your actual chance to block would be 40%.
+
+			// From 1.34 patch notes:
+			// Using the Engage skill gives a base 95% chance to block arrows fired by your target.
+			// How many archers you can block attacks from is determined by the size of the shield, the same as Melee targets.
+			// You can Engage one archer and still get normal blocking chances against other archers you are facing, if you have a Medium or Large shield.
+			// Essentially, Engage works exactly the same against arrows as it does against melee attacks.
+
+			// "Visible arc" for block and guard according to https://www.chadwickgjohnson.com/data/20080715114502/index.html (2002)
+			// Note: Visible angle might refer to the "Your target is not visible!" message when attacking someting outside the 120 degrrees arc.
+			// 120 degrees angle for block (and maybe Guard) according to https://www.chadwickgjohnson.com/data/20080715114516/index.html (2002).
+			// 120 for both block and Guard according to http://web.archive.org/web/20040210014020/http://guides.rpgaheris.com/paladin.htm#_Toc57081020 (2003~2004).
+			// 180 for Guard according to https://www.chadwickgjohnson.com/data/20110518210634/index.html (2010).
+			// 180 for block according to: https://www.darkageofcamelot.com/2017/03/09/friday-grab-bag-03102017/ (2017).
+			// 180 on Live for both block and Guard (2026).
+			// Based on this, it seems the angle for block and Guard was changed from 120 to 180 somewhere between 2002~2003 and ~2010.
+
+			// Shield size isn't meant be used by Guard.
 			shieldSize = 0;
 
+			// [BT] Added siege attack check.
 			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
-			//1.Quality does not affect the chance to block at this time.  Grab Bag 3/7/03
-			//2.Condition and enchantment increases the chance to block  Grab Bag 2/27/03
-			//3.There is currently no hard cap on chance to block  Grab Bag 2/27/03 and 8/16/02
-			//4.Dual Wielders (enemy) decrease the chance to block  Grab Bag 10/18/02
-			//5.Block formula: Shield = base 5% + .5% per spec point. Then modified by dex (.1% per point of dex above 60 and below 300?). Further modified by condition, bonus and shield level
-			//8.The shields size only makes a difference when multiple things are attacking you  a small shield can block one attacker, a medium shield can block two at once, and a large shield can block three.  Grab Bag 4/4/03
-			//Your chance to block is affected by the number of attackers, the size of the shield youre using, and your spec in block.
-			//Shield% = (5% + 0.5% * Shield)
-			//Small Shield = 1 attacker
-			//Medium Shield = 2 attacker
-			//Large Shield = 3 attacker
-			//Each attacker above these numbers will reduce your chance to block.
-			//From Grab Bag: "Dual wielders throw an extra wrinkle in. You have half the chance of shield blocking a dual wielder as you do a player using only one weapon. Your chance to parry is halved if you are facing a two handed weapon, as opposed to a one handed weapon."
-			//Block: (((Dex*2)-100)/40)+(Shield/2)+(Mastery of B*3)+5. < Possible relation to buffs
+			if (!IsObjectInFront(ad.Attacker, 120))
+				return 0;
 
-			//http://www.camelotherald.com/more/453.php
-
-			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
-			//your friend is most likely using a player crafted shield. The quality of the player crafted item will make a significant difference  try it and see.
-
+			double blockChance;
 			DbInventoryItem shield = ActiveLeftWeapon;
+			GamePlayer player = this as GamePlayer;
 
 			// NPCs too require a shield (left hand weapon) to block.
 			if (shield == null)
 				return 0;
-;
-			GamePlayer player = this as GamePlayer;
 
 			if (player != null)
 			{
@@ -1244,45 +1286,42 @@ namespace DOL.GS
 					return 0;
 			}
 
-			if (!IsObjectInFront(ad.Attacker, 120))
-				return 0;
-
-			double blockChance = CalculateBaseBlockChance(player, shield, ad);
-
-			if (blockChance <= 0)
-				return 0;
-
-			blockChance *= 1 - ad.DefensePenetration;
-
-			if (ad.AttackType is eAttackType.MeleeDualWield)
-				blockChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
-
-			// Infiltrator RR5.
 			if (player != null)
 			{
-				OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
+				if (!player.HasAbility(Abilities.Shield))
+					return 0;
 
-				if (Overwhelm != null)
-					blockChance = Math.Max(blockChance - OverwhelmAbility.BONUS, 0);
+				bool hasValidWeaponSetup = player.ActiveWeapon == null || player.ActiveWeapon.Item_Type is Slot.RIGHTHAND || player.ActiveWeapon.Item_Type is Slot.LEFTHAND;
+
+				if (!hasValidWeaponSetup)
+					return 0;
+
+				blockChance = GetModified(eProperty.BlockChance);
+				blockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
+			}
+			else
+			{
+				blockChance = GetModified(eProperty.BlockChance);
+
+				// Ensure NPCs with no base block chance set don't receive any bonus.
+				// This is probably a NPC with an offhand weapon but no offhand swing chance set either.
+				if (blockChance == 0)
+					return 0;
 			}
 
-			// This was added in 1.74, then superseded in 1.96 with a 60% cap.
-			// Leaving it here for reference.
-			// Possibly intended to be applied in RvR or PvE only.
-			/*if (shieldSize == 1 && blockChance > 0.8)
-				blockChance = 0.8;
-			else if (shieldSize == 2 && blockChance > 0.9)
-				blockChance = 0.9;
-			else if (shieldSize == 3 && blockChance > 0.99)
-				blockChance = 0.99;*/
+			blockChance *= 0.001;
 
-            // Engage shouldn't be affected by the cap: https://darkageofcamelot.com/article/friday-grab-bag-11032017
-            if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
-				blockChance = Properties.BLOCK_CAP;
+			// 5% additional chance to guard with each Guard level.
+			if (isGuard)
+				blockChance += GetAbilityLevel(Abilities.Guard) * 0.05;
 
-			// [BT] Moved Engage block from `CalculateBaseBlockChance` to here.
-			// Changed to a simple 95% chance to block, unaffected by any other factors.
-			// Engage mechanics are not fully known, but traditionally people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
+			// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
+			if (ad.AttackType is eAttackType.Ranged)
+				blockChance += 0.25;
+
+			// Engage mechanics are not fully known.
+			// Traditionally, people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
+			// It is also apparently meant to work with Guard.
 			if (IsEngaging)
 			{
 				EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
@@ -1295,12 +1334,42 @@ namespace DOL.GS
 					{
 						// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
 						// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
-						// [BT] Forced to 95%.
-						blockChance = 0.95;
+						blockChance += 0.65;
 						ConsumeEngageEndurance(player);
 					}
 				}
 			}
+
+			blockChance *= 1 - ad.DefensePenetration;
+
+			if (ad.AttackType is eAttackType.MeleeDualWield)
+				blockChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
+
+			// Outdated / irrelevant code for 1.65. Leaving it here for reference.
+			/*if (!isGuard)
+			{
+				// Infiltrator RR5.
+				if (player != null)
+				{
+					OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
+
+					if (Overwhelm != null)
+						blockChance = Math.Max(blockChance - OverwhelmAbility.BONUS, 0);
+				}
+
+				// This was added in 1.74, then superseded in 1.96 with a 60% cap.
+				// Possibly intended to be applied in RvR or PvE only.
+				if (shieldSize == 1 && blockChance > 0.8)
+					blockChance = 0.8;
+				else if (shieldSize == 2 && blockChance > 0.9)
+					blockChance = 0.9;
+				else if (shieldSize == 3 && blockChance > 0.99)
+					blockChance = 0.99;
+			}*/
+
+			// RvR cap. Engage shouldn't be affected by it: https://darkageofcamelot.com/article/friday-grab-bag-11032017
+			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				blockChance = Properties.BLOCK_CAP;
 
 			return blockChance;
 		}
@@ -1328,60 +1397,6 @@ namespace DOL.GS
 		{
 			Endurance -= EngageAbilityHandler.ENGAGE_ENDURANCE_COST;
 			player?.Out.SendMessage("You concentrate on blocking the blow!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
-		}
-
-		private double CalculateBaseBlockChance(GamePlayer player, DbInventoryItem shield, AttackData ad)
-		{
-			// From Prima guide:
-			// "Your chance to block arrows from a same-level
-			// archer with your shield is 30%. This is modified
-			// by Shield spec, quality and condition of the
-			// shield, and the Engage skill."
-
-			// From 1.34 patch notes:
-			// The base chance to block a same-level archer is 30%, if your shield specialization is maxed for your level this can reach 60%.
-			// Quality and condition act as modifiers to this chance, if your skill-based chance was 50%,
-			// your Shield had a quality of 90% and a condition of 88%,then your actual chance to block would be 40%.
-
-			// From 1.34 patch notes:
-			// Using the Engage skill gives a base 95% chance to block arrows fired by your target.
-			// How many archers you can block attacks from is determined by the size of the shield, the same as Melee targets.
-			// You can Engage one archer and still get normal blocking chances against other archers you are facing, if you have a Medium or Large shield.
-			// Essentially, Engage works exactly the same against arrows as it does against melee attacks.
-
-			double baseBlockChance;
-
-			if (player != null)
-			{
-				if (!player.HasAbility(Abilities.Shield))
-					return 0;
-
-				bool hasValidWeaponSetup = player.ActiveWeapon == null || player.ActiveWeapon.Item_Type is Slot.RIGHTHAND || player.ActiveWeapon.Item_Type is Slot.LEFTHAND;
-
-				if (!hasValidWeaponSetup)
-					return 0;
-
-				baseBlockChance = GetModified(eProperty.BlockChance);
-				baseBlockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
-			}
-			else
-			{
-				baseBlockChance = GetModified(eProperty.BlockChance);
-
-				// Ensure NPCs with no base block chance set don't receive any bonus.
-				// This is probably a NPC with an offhand weapon but no offhand swing chance set either.
-				if (baseBlockChance == 0)
-					return 0;
-			}
-
-			baseBlockChance /= 1000; // Not a typo.
-
-			// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
-			if (ad.AttackType is eAttackType.Ranged)
-				baseBlockChance += 0.25;
-
-			// [BT] Moved Engage check from here to `TryBlock`.
-            return baseBlockChance;
 		}
 
 		/// <summary>
@@ -1591,82 +1606,81 @@ namespace DOL.GS
 
 			HandleCrowdControlOnAttacked(ad);
 
-			if (ad.IsHit && ad.CausesCombat)
+			if (!ad.IsHit || !ad.CausesCombat)
+				return;
+
+			TryCancelMovementSpeedBuffs(ad, false);
+
+			if (ad.AttackType is not eAttackType.Spell || ad.Damage != 0)
 			{
-				TryCancelMovementSpeedBuffs(ad, false);
+				// [BT] Shadow run check.
+				if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish) && !effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+					Stealth(false);
+			}
 
-				if (ad.AttackType is not eAttackType.Spell || ad.Damage != 0)
+			if (this is GameNPC gameNpc && ActiveWeaponSlot is eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
+				gameNpc.StartAttackWithMeleeWeapon(ad.Attacker);
+
+			attackComponent.AddAttacker(ad);
+
+			if (ad.Attacker != this)
+			{
+				if (ad.Attacker.Realm is eRealm.None || Realm is eRealm.None)
+					LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+				else
+					LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
+			}
+
+			// Melee attack that actually caused damage.
+			if (ad.IsMeleeAttack && ad.Damage > 0)
+			{
+				// Handle ablatives.
+				List<ECSGameSpellEffect> effects = effectListComponent.GetSpellEffects(eEffect.AblativeArmor);
+
+				for (int i = 0; i < effects.Count; i++)
 				{
-					// [BT] Shadow run check.
-					if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish) && !effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
-						Stealth(false);
-				}
+					if (effects[i] is not AblativeArmorECSGameEffect effect)
+						continue;
 
-				if (this is GameNPC gameNpc && ActiveWeaponSlot is eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
-					gameNpc.StartAttackWithMeleeWeapon(ad.Attacker);
+					AblativeArmorSpellHandler ablativeArmorSpellHandler = effect.SpellHandler as AblativeArmorSpellHandler;
 
-				attackComponent.AddAttacker(ad);
+					if (!ablativeArmorSpellHandler.MatchingDamageType(ref ad))
+						continue;
 
-				if (ad.Attacker != this)
-				{
-					if (ad.Attacker.Realm is eRealm.None || Realm is eRealm.None)
-						LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+					int ablativeHp = effect.RemainingValue;
+					double absorbPercent = AblativeArmorSpellHandler.ValidateSpellDamage((int) effect.SpellHandler.Spell.Damage);
+					int damageAbsorbed = (int) (0.01 * absorbPercent * (ad.Damage + ad.CriticalDamage));
+
+					if (damageAbsorbed > ablativeHp)
+						damageAbsorbed = ablativeHp;
+
+					ablativeHp -= damageAbsorbed;
+					ad.Damage -= damageAbsorbed;
+
+					(effect.SpellHandler as AblativeArmorSpellHandler).OnDamageAbsorbed(ad, damageAbsorbed);
+
+					if (ad.Target is GamePlayer playerTarget)
+						playerTarget.Out.SendMessage(LanguageMgr.GetTranslation(playerTarget.Client, "AblativeArmor.Target", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+
+					if (ad.Attacker is GamePlayer playerAttacker)
+						playerAttacker.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client, "AblativeArmor.Attacker", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+
+					if (ablativeHp <= 0)
+						effect.End();
 					else
-						LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-				}
-
-				// Melee attack that actually caused damage.
-				if (ad.IsMeleeAttack && ad.Damage > 0)
-				{
-					// Handle ablatives.
-					List<ECSGameSpellEffect> effects = effectListComponent.GetSpellEffects(eEffect.AblativeArmor);
-
-					for (int i = 0; i < effects.Count; i++)
-					{
-						if (effects[i] is not AblativeArmorECSGameEffect effect)
-							continue;
-
-						AblativeArmorSpellHandler ablativeArmorSpellHandler = effect.SpellHandler as AblativeArmorSpellHandler;
-
-						if (!ablativeArmorSpellHandler.MatchingDamageType(ref ad))
-							continue;
-
-						int ablativeHp = effect.RemainingValue;
-						double absorbPercent = AblativeArmorSpellHandler.ValidateSpellDamage((int)effect.SpellHandler.Spell.Damage);
-						int damageAbsorbed = (int)(0.01 * absorbPercent * (ad.Damage + ad.CriticalDamage));
-
-						if (damageAbsorbed > ablativeHp)
-							damageAbsorbed = ablativeHp;
-
-						ablativeHp -= damageAbsorbed;
-						ad.Damage -= damageAbsorbed;
-
-						(effect.SpellHandler as AblativeArmorSpellHandler).OnDamageAbsorbed(ad, damageAbsorbed);
-
-						if (ad.Target is GamePlayer playerTarget)
-							playerTarget.Out.SendMessage(LanguageMgr.GetTranslation(playerTarget.Client, "AblativeArmor.Target", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-
-						if (ad.Attacker is GamePlayer playerAttacker)
-							playerAttacker.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client, "AblativeArmor.Attacker", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-
-						if (ablativeHp <= 0)
-							effect.End();
-						else
-							effect.RemainingValue = ablativeHp;
-					}
-				}
-
-				// Handle DefensiveProcs.
-				List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
-
-				if (ad.Target == this && dProcEffects != null && ad.AttackType is not eAttackType.Spell and not eAttackType.Siege)
-				{
-					for (int i = 0; i < dProcEffects.Count; i++)
-						(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
+						effect.RemainingValue = ablativeHp;
 				}
 			}
-			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
-				npc.CancelReturnToSpawnPoint();
+
+			// Handle DefensiveProcs.
+			List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
+
+			// [BT] Siege check
+			if (ad.Target == this && dProcEffects != null && ad.AttackType is not eAttackType.Spell and not eAttackType.Siege)
+			{
+				for (int i = 0; i < dProcEffects.Count; i++)
+					(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
+			}
 		}
 
 		private void HandleControlledPetCombatMessageOnAttacked(AttackData ad)
@@ -1771,21 +1785,37 @@ namespace DOL.GS
 							case eAttackResult.Blocked:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouBlocked);
+                                }
 								break;
 							}
 							case eAttackResult.Parried:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouParried);
+                                }
 								break;
 							}
 							case eAttackResult.Evaded:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouEvaded);
+                                }
 								break;
 							}
 							case eAttackResult.Fumbled:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Fumbled);
+                                }
 								break;
 							}
 							case eAttackResult.Missed:
@@ -1794,6 +1824,10 @@ namespace DOL.GS
 									break;
 
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Missed);
+                                }
 								break;
 							}
 							case eAttackResult.HitStyle:
@@ -1883,7 +1917,11 @@ namespace DOL.GS
 					// Non-damaging spells that always break mez.
 					removeMez = true;
 				}
-				else if ((ad.IsSpellResisted || this is GameNPC) && ad.SpellHandler is not MesmerizeSpellHandler)
+				else if (this is GameNPC npc && ad.SpellHandler is PropertyChangingSpell && !ad.SpellHandler.HasPositiveEffect && ad.Damage == 0 && ad.SpellHandler.Spell.IsInstantCast)
+				{
+					// Controlled pets should not lose mezz when a non-damaging stat debuff lands on them.
+				}
+				else if (ad.IsSpellResisted && ad.SpellHandler is not MesmerizeSpellHandler)
 					removeMez = true;
 			}
 
@@ -2001,6 +2039,22 @@ namespace DOL.GS
 		public virtual void DealDamage(AttackData ad)
 		{
 			ad.Target.TakeDamage(ad);
+
+            if (ad == null || ad.Damage <= 0 || ad.Target == ad.Attacker)
+                return;
+
+            BTPlayer btPlayer = ad.Attacker as BTPlayer;
+
+            if (btPlayer == null && ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain controlledBrain)
+                btPlayer = controlledBrain.GetPlayerOwner() as BTPlayer;
+
+            if (btPlayer != null)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(
+                    FloatingUiEventType.DamageDone,
+                    (long)ad.Damage + ad.CriticalDamage,
+                    ad.CriticalDamage > 0);
+            }
 		}
 
 		/// <summary>
@@ -2025,6 +2079,12 @@ namespace DOL.GS
 			{
 				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker);
 				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(defender);
+			}
+
+			if (ServerProperties.Properties.ENABLE_GROUP_FIGHT_TRACKING &&
+			    xpGainer is GamePlayer gfAttacker && this is GamePlayer gfDefender && gfAttacker.Realm != gfDefender.Realm)
+			{
+				Services.PvPFightTrackingService.OnGroupPvPDamage(gfAttacker, gfDefender, damageAmount);
 			}
 		}
 
@@ -2786,8 +2846,17 @@ namespace DOL.GS
 					return 0;
 				}
 
-				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
-			}
+						int manaBefore = Mana;
+						GamePlayer player = this as GamePlayer;
+						int campfirePowerRegen = 0;
+						bool showCampfirePowerMessage = player != null &&
+							DOL.GS.Spells.TinderboxCampfireEffect.TryGetActiveRestRegenAmount(player, eProperty.PowerRegenerationAmount, out campfirePowerRegen);
+
+					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
+
+					if (showCampfirePowerMessage)
+						DOL.GS.Spells.TinderboxCampfireEffect.SendRestRegenMessage(player, eProperty.PowerRegenerationAmount, Math.Min(Mana - manaBefore, campfirePowerRegen));
+				}
 
 			int totalRegenPeriod = Properties.POWER_REGEN_TIMER;
 
@@ -3632,25 +3701,25 @@ namespace DOL.GS
 			return GameServer.ServerRules.CheckAbilityToUseItem(this, item);
 		}
 
-        public bool InKeepArea
-        {
-            get
-            {
-                if (CurrentAreas == null) return false;
-                foreach (var area in CurrentAreas)
-                {
-                    if (area is KeepArea) return true;
-                }
-                return false;
-            }
-        }
+		public bool InKeepArea
+		{
+			get
+			{
+				if (CurrentAreas == null) return false;
+				foreach (var area in CurrentAreas)
+				{
+					if (area is KeepArea) return true;
+				}
+				return false;
+			}
+		}
 
-        /// <summary>
-        /// Table of skills currently disabled
-        /// Key is a pair of skill ID and skill Type
-        /// Value is a tuple of (disable timeout in ms, Skill, timestamp when skill was used)
-        /// </summary>
-        private readonly Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>> m_disabledSkills = new Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>>();
+		/// <summary>
+		/// Table of skills currently disabled
+		/// Key is a pair of skill ID and skill Type
+		/// Value is a tuple of (disable timeout in ms, Skill, timestamp when skill was used)
+		/// </summary>
+		private readonly Dictionary<(int, Type), (long, Skill, long)> m_disabledSkills = new();
 		private readonly Lock _disabledSkillsLock = new();
 
 		/// <summary>
@@ -3662,9 +3731,9 @@ namespace DOL.GS
 		{
 			lock (_disabledSkillsLock)
 			{
-				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+				(int, Type) key = new(skill.ID, skill.GetType());
 
-				if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
+				if (m_disabledSkills.TryGetValue(key, out var value))
 				{
 					long timeout = value.Item1;
 					long left = timeout - GameLoop.GameLoopTime;
@@ -3697,9 +3766,9 @@ namespace DOL.GS
         {
             lock (_disabledSkillsLock)
             {
-                KeyValuePair<int, Type> key = new(ability.ID, ability.GetType());
+                (int, Type) key = new(ability.ID, ability.GetType());
 
-                if (this is GamePlayer player && m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> oldValue))
+                if (this is GamePlayer player && m_disabledSkills.TryGetValue(key, out var oldValue))
                 {
                     // We are gaining an ability that was disabled, so we need to restore the duration from the DB
                     string dbDisabledSkill = player.GetDisabledAbilityString(ability.KeyName);
@@ -3709,7 +3778,7 @@ namespace DOL.GS
                         bool parsedDuration = int.TryParse(values[1], out int duration);
                         if (parsedDuration)
                         {
-                            var newValue = new Tuple<long, Skill, long>(duration + GameLoop.GameLoopTime, oldValue.Item2, oldValue.Item3);
+                            (long, Skill, long) newValue = new(duration + GameLoop.GameLoopTime, oldValue.Item2, oldValue.Item3);
                             m_disabledSkills[key] = newValue;
                         }
                     }
@@ -3726,9 +3795,9 @@ namespace DOL.GS
         {
             lock (_disabledSkillsLock)
             {
-                KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+                (int, Type) key = new(skill.ID, skill.GetType());
 
-                if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
+                if (m_disabledSkills.TryGetValue(key, out var value))
                 {
                     return value.Item3;
                 }
@@ -3747,7 +3816,7 @@ namespace DOL.GS
 			{
 				List<Skill> skillList = new List<Skill>();
 				
-				foreach(Tuple<long, Skill, long> disabled in m_disabledSkills.Values)
+				foreach((long, Skill, long) disabled in m_disabledSkills.Values)
 					skillList.Add(disabled.Item2);
 				
 				return skillList;
@@ -3764,7 +3833,7 @@ namespace DOL.GS
 		{
 			lock (_disabledSkillsLock)
 			{
-				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+				(int, Type) key = new(skill.ID, skill.GetType());
 
 				if (duration > 0)
 				{
@@ -3792,18 +3861,18 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="skill">the skill to disable</param>
 		/// <param name="duration">duration of disable in milliseconds</param>
-		public virtual void DisableSkills(ICollection<Tuple<Skill, int>> skills)
+		public virtual void DisableSkills(List<(Skill, int)> skills)
 		{
 			if (skills.Count == 0)
 				return;
 
 			lock (_disabledSkillsLock)
 			{
-				foreach (Tuple<Skill, int> tuple in skills)
+				foreach ((Skill, int) tuple in skills)
 				{
 					Skill skill = tuple.Item1;
 					int duration = tuple.Item2;
-					KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+					(int, Type) key = new(skill.ID, skill.GetType());
 
 					if (duration > 0)
 						m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group

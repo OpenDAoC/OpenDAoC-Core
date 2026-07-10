@@ -204,7 +204,8 @@ namespace Blackthorn.GS
                 }
 
                 log.Info($"Running onAfterAddToWorld hook");
-                foreach (GameNPC npc in WorldMgr.GetAllNPCs())
+                List<GameNPC> worldNpcs = WorldMgr.GetAllNPCs();
+                foreach (GameNPC npc in worldNpcs)
                 {
 
                     if (!npc.AfterAddToWorldHook)
@@ -213,6 +214,9 @@ namespace Blackthorn.GS
                     }
                 }
                 log.Info($"ran onAfterAddToWorld hook");
+                log.Info($"Precomputing exploration polygon caches");
+                GetExplorationPolygons.WarmZonePolygonCaches(worldNpcs);
+                log.Info($"Precomputed exploration polygon caches");
                 linkedZonePoints = true;
             }
             if (!setupMapMarkerCaches)
@@ -275,26 +279,46 @@ namespace Blackthorn.GS
             
             // Use in-memory DataQuestCache instead of database query - much faster and prevents memory leaks
             // Filter to active quests (not expired) in a single pass
-            List<DBRewardQuest> allDbQuests = GameObject.DataQuestCache
-                .Where(q => q.EndTime.Year == 1 || DateTime.UtcNow < q.EndTime)
-                .Select(q => q.DBDataQuest)
-                .Where(db => db != null)
-                .ToList();
+            DateTime now = DateTime.UtcNow;
+            List<DBRewardQuest> allDbQuests = new();
+            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            {
+                if (quest == null || (quest.EndTime.Year != 1 && now >= quest.EndTime) || quest.DBDataQuest == null)
+                {
+                    continue;
+                }
+
+                allDbQuests.Add(quest.DBDataQuest);
+            }
 
             // Build HashSet of active quest IDs for O(1) lookup when filtering steps
-            HashSet<int> activeQuestIds = allDbQuests.Select(q => q.ID).ToHashSet();
+            HashSet<int> activeQuestIds = new();
+            foreach (DBRewardQuest quest in allDbQuests)
+            {
+                activeQuestIds.Add(quest.ID);
+            }
 
             // Build metadata dictionary only for quests that have metadata
-            Dictionary<int, QuestMetadata> questIdXMetadata = allDbQuests
-                .Where(q => q.Metadata != null)
-                .ToDictionary(q => q.ID, q => q.Metadata);
+            Dictionary<int, QuestMetadata> questIdXMetadata = new();
+            foreach (DBRewardQuest quest in allDbQuests)
+            {
+                if (quest.Metadata != null)
+                {
+                    questIdXMetadata[quest.ID] = quest.Metadata;
+                }
+            }
 
             List<DbZonePoint> allZonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
             
             // Use HashSet.Contains for O(1) lookup instead of List.Exists which is O(n)
-            List<DBRewardQuestStep> allDbSteps = GameObject.DQRewardStepsCache
-                .Where(s => activeQuestIds.Contains(s.QuestID))
-                .ToList();
+            List<DBRewardQuestStep> allDbSteps = new();
+            foreach (DBRewardQuestStep step in GameObject.DQRewardStepsCache)
+            {
+                if (step != null && activeQuestIds.Contains(step.QuestID))
+                {
+                    allDbSteps.Add(step);
+                }
+            }
 
 
 
@@ -318,7 +342,7 @@ namespace Blackthorn.GS
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
             QuestGenZones.Shuffle();
-                List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
+                List<GameNPC> worldNPCs = NpcMgr.GetNPCs().Where(npc => npc.IsAlive).ToList();
                 if (worldNPCs == null || worldNPCs.Count == 0)
                 {
                     log.Info($"Questgen - no world npcs loaded");
@@ -328,8 +352,9 @@ namespace Blackthorn.GS
 
             int attempts = 0;
             int genAttempts = 0;
-            foreach (QuestGenZone questGenZone in QuestGenZones.ToList())
+            for (int questGenZoneIndex = 0; questGenZoneIndex < QuestGenZones.Count; questGenZoneIndex++)
             {
+                QuestGenZone questGenZone = QuestGenZones[questGenZoneIndex];
                 //if (questGenZone.ZoneID != 4) continue;
                 if (player != null && player.CurrentZone.ID != questGenZone.ZoneID) continue;
                 if (finish)
@@ -343,13 +368,31 @@ namespace Blackthorn.GS
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
     
-                DbZone zone = allDbZones.FirstOrDefault(a => a.ZoneID == questGenZone.ZoneID);
+                DbZone zone = null;
+                foreach (DbZone dbZone in allDbZones)
+                {
+                    if (dbZone.ZoneID == questGenZone.ZoneID)
+                    {
+                        zone = dbZone;
+                        break;
+                    }
+                }
+
                 if (zone == null)
                 {
                     log.Error($"can't find db zone for {questGenZone.ZoneID}");
                     continue;
                 } 
-                Region region = WorldMgr.GetAllRegions().FirstOrDefault(a => a.ID == zone.RegionID);
+                Region region = null;
+                foreach (Region worldRegion in WorldMgr.GetAllRegions())
+                {
+                    if (worldRegion.ID == zone.RegionID)
+                    {
+                        region = worldRegion;
+                        break;
+                    }
+                }
+
                 if (region == null)
                 {
                     log.Error($"can't find region for {zone.RegionID}");
@@ -373,7 +416,17 @@ namespace Blackthorn.GS
                 //levelrange 40-42
                 //zone level 40-50
                 //  List<DbMob> potentialStepEnemies = new List<DbMob>(); 
-                foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel).OrderByDescending(a => a.Min))
+                List<LevelRange> levelRanges = new();
+                foreach (LevelRange candidateRange in LEVEL_RANGES)
+                {
+                    if (candidateRange.Min >= questGenZone.MinLevel && candidateRange.Min <= questGenZone.MaxLevel)
+                    {
+                        levelRanges.Add(candidateRange);
+                    }
+                }
+                levelRanges.Sort((left, right) => right.Min.CompareTo(left.Min));
+
+                foreach (var levelrange in levelRanges)
                 {
                     attempts += 1;
                     if (addedQuests >= maxToGen)
@@ -383,13 +436,20 @@ namespace Blackthorn.GS
                     }
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} forrrrraaa  {questGenZone.Name}");
 
-                    List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
+                    int levelRangeQuestCount = 0;
+                    foreach (DBRewardQuest zoneQuest in zoneQuests)
+                    {
+                        if (zoneQuest.MinLevel >= levelrange.Min && zoneQuest.MinLevel <= levelrange.Min)
+                        {
+                            levelRangeQuestCount++;
+                        }
+                    }
             
                     int max = maxQuestsPerRange(levelrange);
-                    if (levelRangeQuests.Count >= max && player == null)
+                    if (levelRangeQuestCount >= max && player == null)
                     {
 
-                        Debug($"Levelrange {levelrange.Min}-{levelrange.Max}  {questGenZone.Name} -- too many quests, {levelRangeQuests.Count}/{max}");
+                        Debug($"Levelrange {levelrange.Min}-{levelrange.Max}  {questGenZone.Name} -- too many quests, {levelRangeQuestCount}/{max}");
                         continue;
                     }
 
@@ -448,7 +508,18 @@ namespace Blackthorn.GS
                             continue;
                         }
                     //List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && a.GetDistanceTo(giverPoint) <= maxRadius * 3 && QuestGenBase.IsQuestStepOk(a)).ToList();
-                    List<GameNPC> potentialStepEnemies = worldNPCs.Where(a => a.CurrentZone != null && a.CurrentZone.IsRvR == false && a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && QuestGenBase.IsQuestStepOk(a)).ToList();
+                    List<GameNPC> potentialStepEnemies = new();
+                    foreach (GameNPC candidateNpc in worldNPCs)
+                    {
+                        if (candidateNpc.CurrentZone != null &&
+                            !candidateNpc.CurrentZone.IsRvR &&
+                            candidateNpc.Level >= 5 &&
+                            candidateNpc.CurrentZone.ID == zone.ZoneID &&
+                            QuestGenBase.IsQuestStepOk(candidateNpc))
+                        {
+                            potentialStepEnemies.Add(candidateNpc);
+                        }
+                    }
                     newStuffWatch.Stop();
                     Debug($"NewStuffWatch {newStuffWatch.ElapsedMilliseconds}ms");
 
@@ -490,7 +561,13 @@ namespace Blackthorn.GS
                     Debug($"potentialStepEnemiesWatch took {potentialStepEnemiesWatch.ElapsedMilliseconds}ms for {potentialStepEnemies.Count} mobs ({potentialStepEnemies.Count} potentialStepEnemies)");
 
 
-                    potentialStepEnemies = potentialStepEnemies.Where(a => !QuestGenBase.IsMobNameUsed(a.Name)).ToList();
+                    for (int enemyIndex = potentialStepEnemies.Count - 1; enemyIndex >= 0; enemyIndex--)
+                    {
+                        if (QuestGenBase.IsMobNameUsed(potentialStepEnemies[enemyIndex].Name))
+                        {
+                            potentialStepEnemies.RemoveAt(enemyIndex);
+                        }
+                    }
                     potentialStepEnemies.Shuffle();
 
 
@@ -514,7 +591,7 @@ namespace Blackthorn.GS
                     }
                     
                     genAttempts += 1;
-                    QuestGenGenerationAttempt newDbQuestAttempt = await questGen.Generate(potentialStepEnemies.Select(a => a).ToList(), null);
+                    QuestGenGenerationAttempt newDbQuestAttempt = await questGen.Generate(potentialStepEnemies, null);
                     if (newDbQuestAttempt.Error != null)
                     {
                         Debug($"Questgen error: {newDbQuestAttempt.Error}");
@@ -533,7 +610,7 @@ namespace Blackthorn.GS
                         }
 
                         addedQuests += 1;
-                        log.Info($"{loopId} - Generated quest {newDbQuest.Name} in {questGenZone.Name} for levelrange {levelrange.Min}>{levelrange.Max}, we thought we had {levelRangeQuests.Count}, max is {maxQuestsPerRange(levelrange)}, zoneQuests {zoneQuests.Count}");
+                        log.Info($"{loopId} - Generated quest {newDbQuest.Name} in {questGenZone.Name} for levelrange {levelrange.Min}>{levelrange.Max}, we thought we had {levelRangeQuestCount}, max is {maxQuestsPerRange(levelrange)}, zoneQuests {zoneQuests.Count}");
                         zoneQuests.Add(newDbQuest);
                         if (addedQuests >= maxToGen)
                         {
@@ -564,7 +641,14 @@ namespace Blackthorn.GS
                 foreach (var region in WorldMgr.GetAllRegions())
                 {
                     if (!newQuestRegionIds.Contains(region.ID)) continue;
-                    matchingNpc = region.Objects.Where(a => a != null && a is GameNPC npcObj && DoesQuestMatchNPC(dbQuest, npcObj)).FirstOrDefault() as GameNPC;
+                    foreach (GameObject regionObject in region.Objects)
+                    {
+                        if (regionObject is GameNPC npcObj && DoesQuestMatchNPC(dbQuest, npcObj))
+                        {
+                            matchingNpc = npcObj;
+                            break;
+                        }
+                    }
                     if (matchingNpc != null)
                         break;
                 }
@@ -591,10 +675,15 @@ namespace Blackthorn.GS
                         log.Info($"New quest! {questName} - {questId} found npc, adding to it!");
                         npc.LoadDataQuests(null);
 
-                        var questsToAdd = npc.DQRewardQList.Where(a => newQuests.Exists(b => b.Summary == a.Story)).ToList();
                         lock (newRewardQuests)
                         {
-                            newRewardQuests.AddRange(questsToAdd);
+                            foreach (DQRewardQ rewardQuest in npc.DQRewardQList)
+                            {
+                                if (newQuests.Exists(dbQuest => dbQuest.Summary == rewardQuest.Story))
+                                {
+                                    newRewardQuests.Add(rewardQuest);
+                                }
+                            }
                         }
                     }
                     else
@@ -661,7 +750,7 @@ namespace Blackthorn.GS
             {
                 if (!regionIdXTownNPCs.ContainsKey(regionId))
                 {
-                    regionIdXTownNPCs.Add(regionId, WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), regionId).Select(a => a as NPCArea_TownInfluence).ToList());
+                    regionIdXTownNPCs.Add(regionId, GetTownInfluenceNpcs(regionId));
                 }
             }
             if (!regionIdXTownNPCs.ContainsKey(regionId))
@@ -696,7 +785,7 @@ namespace Blackthorn.GS
             {
                 if (!regionIdXTownNPCs.ContainsKey(regionId))
                 {
-                    regionIdXTownNPCs.Add(regionId, WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), regionId).Select(a => a as NPCArea_TownInfluence).ToList());
+                    regionIdXTownNPCs.Add(regionId, GetTownInfluenceNpcs(regionId));
                 }
             }
             if (!regionIdXTownNPCs.ContainsKey(regionId))
@@ -724,6 +813,20 @@ namespace Blackthorn.GS
             }
 
             return nearestTown;
+        }
+
+        private static List<NPCArea_TownInfluence> GetTownInfluenceNpcs(ushort regionId)
+        {
+            List<NPCArea_TownInfluence> npcs = new();
+            foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), regionId))
+            {
+                if (npc is NPCArea_TownInfluence townInfluence)
+                {
+                    npcs.Add(townInfluence);
+                }
+            }
+
+            return npcs;
         }
 
         //badly optimised, we should create a dict initially then just use that but im being lazy

@@ -1392,6 +1392,7 @@ namespace DOL.GS
 
             player.Inventory.RemoveItem(item);
             DbItemUnique itemUnique = new DbItemUnique(item.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(item, itemUnique);
             itemUnique.Effect = effect;
             itemUnique.Id_nb = IdGenerator.GenerateID();
             itemUnique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
@@ -1402,6 +1403,7 @@ namespace DOL.GS
             if (item.Creator != string.Empty)
                 newInventoryItem.Creator = item.Creator;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
             
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
             
@@ -1413,7 +1415,6 @@ namespace DOL.GS
             else
             {
                 var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
-                Console.WriteLine($"removing pattern: {pattern?.Name}");
                 if (pattern != null)
                 {
                     player.Inventory.RemoveItem(pattern);
@@ -1471,7 +1472,6 @@ namespace DOL.GS
 
         private bool CheckValidGlowPattern(GamePlayer player, DbInventoryItem item, int glowID, BlackthornPattern pattern)
         {
-            Console.WriteLine($"attempting to check against pattern: {pattern?.Name} with glowID: {glowID}");
             if(pattern == null)
             {
                 return false;
@@ -1487,7 +1487,6 @@ namespace DOL.GS
             // Re-use the pattern's own validation logic
             if (!pattern.CanApplyToItem(item, out string failureReason))
             {
-                Console.WriteLine($"Pattern type validation failed: {failureReason}");
                 return false;
             }
 

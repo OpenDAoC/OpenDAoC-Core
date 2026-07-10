@@ -28,6 +28,7 @@ namespace DOL.GS.ServerRules
     {
         private const int ThidrankiZoneId = 299;
         private const double ThidrankiPvpRewardMultiplier = 0.4;
+        private const string DownlevelMobKillTrackerProperty = "Blackthorn.DownlevelMobKillTracker";
 
         List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
         List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
@@ -1140,6 +1141,8 @@ namespace DOL.GS.ServerRules
                 return;
             }
 
+            ECS.Debug.Diagnostics.RecordMonsterKilled();
+
             ProcessBtQuestCredit(killedNpc);
 
             measure?.Start("ProcessXpGainers");
@@ -1159,6 +1162,8 @@ namespace DOL.GS.ServerRules
 
             if (playerCountAndDamage.Count == 0)
                 return;
+
+            TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
 
             string killCredit = null;
 
@@ -1242,6 +1247,7 @@ namespace DOL.GS.ServerRules
                         btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
                     }
 
+                    GameInventoryItem.ApplyMobKillSalvageWear(btPlayer);
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
                 }
@@ -1282,6 +1288,8 @@ namespace DOL.GS.ServerRules
 
                 battlegroupCountAndDamage = null;
                 mostDamagingBattlegroup = null;
+                bool hasRaceTo50Contributor = false;
+                bool hasNonRaceTo50Contributor = false;
 
                 foreach (var pair in killedNpc.XPGainers)
                 {
@@ -1298,6 +1306,11 @@ namespace DOL.GS.ServerRules
                     // We only care about players in range.
                     if (pair.Key is not GamePlayer player || player.ObjectState is not GameObject.eObjectState.Active || !player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                         continue;
+
+                    if (CharacterModeRules.IsRaceTo50(player))
+                        hasRaceTo50Contributor = true;
+                    else
+                        hasNonRaceTo50Contributor = true;
 
                     ProcessDamage(player, pair.Value, player, mostDamagingPlayer, playerCountAndDamage);
 
@@ -1319,6 +1332,9 @@ namespace DOL.GS.ServerRules
                         ProcessDamage(player, pair.Value, battlegroup, mostDamagingBattlegroup, battlegroupCountAndDamage);
                     }
                 }
+
+                if (hasRaceTo50Contributor && hasNonRaceTo50Contributor)
+                    return false;
 
                 return true;
 
@@ -1351,6 +1367,53 @@ namespace DOL.GS.ServerRules
                     }
                 }
             }
+        }
+
+        private static void TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
+            Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
+            Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage)
+        {
+            string mobTypeKey = null;
+
+            if (groupCountAndDamage != null)
+            {
+                foreach (KeyValuePair<Group, EntityCountTotalDamagePair> pair in groupCountAndDamage)
+                {
+                    Group group = pair.Key;
+
+                    if (group == null || !group.HasActiveDownlevelMember())
+                        continue;
+
+                    mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
+                    pair.Value.DownlevelXpPenaltyPercent = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
+                }
+            }
+
+            foreach (KeyValuePair<GamePlayer, EntityCountTotalDamagePair> pair in playerCountAndDamage)
+            {
+                GamePlayer player = pair.Key;
+
+                if (player?.Group != null || !DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
+                    continue;
+
+                mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
+                pair.Value.DownlevelXpPenaltyPercent = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
+            }
+        }
+
+        private static DownlevelMobKillTracker GetOrCreateDownlevelMobKillTracker(GamePlayer player)
+        {
+            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
+
+            if (tracker != null)
+                return tracker;
+
+            tracker = new DownlevelMobKillTracker();
+
+            if (player.TempProperties.TrySetProperty(DownlevelMobKillTrackerProperty, tracker))
+                return tracker;
+
+            return player.TempProperties.GetProperty(DownlevelMobKillTrackerProperty, tracker);
         }
 
         /// <summary>
@@ -1460,19 +1523,16 @@ namespace DOL.GS.ServerRules
             if (uniqueChestRecipients.Count > 0)
             {
                 string recipientNames = string.Join(", ", uniqueChestRecipients.Select(p => p.Name));
-                Console.WriteLine($"[ExplorationChest] Created {uniqueChestRecipients.Count} chests with unique items for: {recipientNames}");
 
                 // Log discarded items if any
                 int discarded = uniqueItems.Count - chestsToCreate;
                 if (discarded > 0)
                 {
-                    Console.WriteLine($"[ExplorationChest] {discarded} unique item(s) discarded (more items than eligible players)");
                 }
             }
 
             if (consolationChestRecipients.Count > 0)
             {
-                Console.WriteLine($"[ExplorationChest] Created {consolationChestRecipients.Count} consolation prize chests");
             }
         }
 
@@ -1530,6 +1590,15 @@ namespace DOL.GS.ServerRules
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             baseXpReward = (long) (baseXpReward * damagePercent);
 
+            int downlevelXpPenaltyPercent = entityCountTotalDamagePair.DownlevelXpPenaltyPercent;
+            if (downlevelXpPenaltyPercent > 0)
+            {
+                baseXpReward = DownlevelMobKillTracker.ApplyPenalty(baseXpReward, downlevelXpPenaltyPercent);
+
+                if (baseXpReward <= 0)
+                    return;
+            }
+
             // No clue if this is actually used
             long xpBonus = playerToAward.GetModified(eProperty.XpPoints);
             if (xpBonus != 0)
@@ -1550,7 +1619,7 @@ namespace DOL.GS.ServerRules
             long bafBonus = CalculateBafBonus(out var bafBonusPercent);
             long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var outpostBonusPercent);
             long lfgBufferBonus = CalculateLfgBufferBonus(out var lfgBufferBonusPercent);
-            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent, downlevelXpPenaltyPercent);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1926,6 +1995,9 @@ namespace DOL.GS.ServerRules
                     if (modifiedByDamage && damagePercent < 1.0)
                         playerToAward.Out.SendMessage($"Damage inflicted: {damagePercent * 100:0.##}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+                    if (downlevelXpPenaltyPercent > 0)
+                        playerToAward.Out.SendMessage($"Downlevel repeat-kill penalty: -{downlevelXpPenaltyPercent}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                     if (campBonus > 0)
                         playerToAward.Out.SendMessage($"Camp: {campBonus.ToString("N0", format)} | {campPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -1995,7 +2067,6 @@ namespace DOL.GS.ServerRules
             // Check if item is equippable (weapons, armor, jewelry, etc.)
             // Items between MinEquipable (10) and MaxEquipable (37) are equippable
             int itemType = item.Item_Type;
-            Console.WriteLine($"Chest equippable check for item {item?.Name} of type {item?.Object_Type}");
             if (itemType >= (int)eInventorySlot.MinEquipable && itemType <= (int)eInventorySlot.MaxEquipable)
                 return true;
 
@@ -2305,6 +2376,11 @@ namespace DOL.GS.ServerRules
                 }
             }
 
+            if (Properties.ENABLE_GROUP_FIGHT_TRACKING)
+            {
+                Services.PvPFightTrackingService.OnGroupPlayerDeath(killedPlayer);
+            }
+
             if (isWorthAnything)
                 killedPlayer.LastDeathRealmPoints = killedPlayer.RealmPointsValue;
 
@@ -2390,14 +2466,12 @@ namespace DOL.GS.ServerRules
             void GroupBlackthornStuff(out long stolenBountyDividend)
             {
                 stolenBountyDividend = 0;
-                if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+                if (killedPlayer is BTPlayer deadguy
+                    && deadguy.FrontierParticipant?.TryTakeHalfStealableBounty(out stolenBountyDividend, out long remainingStealableBounty) == true)
                 {
-                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
-                    deadguy.FrontierParticipant.SubtractFromStealableBounty(stolenBountyDividend);
-                    
                     if (deadguy.Settings != null)
                     {
-                        deadguy.Settings.StealableBountyPool = deadguy.FrontierParticipant.StealableBountyPool;
+                        deadguy.Settings.StealableBountyPool = remainingStealableBounty;
                         deadguy.Settings.LastBountyUpdate = DateTime.UtcNow;
                         deadguy.Settings.Dirty = true;
                     }

@@ -28,9 +28,6 @@ namespace DOL.GS.Spells
 	{
 		private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-		// Maximum number of sub-spells to get delve info for.
-		protected const byte MAX_DELVE_RECURSION = 5;
-
 		// Minimum lower variance bound. Not supposed to be changed.
 		private const double MIN_LOWER_VARIANCE_BOUND = 0.208;
 
@@ -73,21 +70,13 @@ namespace DOL.GS.Spells
 		public bool StartReuseTimer => m_startReuseTimer;
 
 		/// <summary>
-		/// Can this spell be queued with other spells?
-		/// </summary>
-		public virtual bool CanQueue
-		{
-			get { return true; }
-		}
-
-		/// <summary>
 		/// Does this spell break stealth on start of cast?
 		/// </summary>
 		public virtual bool UnstealthCasterOnStart
 		{
 			get { return true; }
 		}
-		
+
 		/// <summary>
 		/// Does this spell break stealth on Finish of cast?
 		/// </summary>
@@ -95,18 +84,13 @@ namespace DOL.GS.Spells
 		{
 			get { return true; }
 		}
-		
+
 		protected DbInventoryItem m_spellItem = null;
 
 		/// <summary>
 		/// Ability that casts a spell
 		/// </summary>
 		protected ISpellCastingAbilityHandler m_ability = null;
-
-		/// <summary>
-		/// Stores the current delve info depth
-		/// </summary>
-		private byte m_delveInfoDepth;
 
 		/// <summary>
 		/// AttackData result for this spell, if any
@@ -165,7 +149,7 @@ namespace DOL.GS.Spells
 						default:
 							return false;
 					}
-				
+
 				return false;
 			}
 		}
@@ -248,7 +232,7 @@ namespace DOL.GS.Spells
 		}
 
 		/// <summary>
-		/// Checks if caster holds the right instrument for this 
+		/// Checks if caster holds the right instrument for this
 		/// </summary>
 		/// <returns>true if right instrument</returns>
 		protected bool CheckInstrument()
@@ -443,7 +427,7 @@ namespace DOL.GS.Spells
 		{
 			if (m_caster.ObjectState != GameObject.eObjectState.Active)
 				return false;
- 
+
 			if (!m_caster.IsAlive)
 			{
 				if (!quiet)
@@ -518,6 +502,15 @@ namespace DOL.GS.Spells
                    // ..//.TurnTo(Target);
             }
 
+			if (Target != Caster
+			    && (HasPositiveEffect || Spell.IsHelpful)
+			    && TryGetPlayerCaster(out GamePlayer sourcePlayer)
+			    && TryGetPlayerTarget(Target, out GamePlayer targetPlayer)
+			    && !CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet))
+			{
+				return false;
+			}
+
 			if (m_spell.IsPulsing && m_spell.Frequency > 0)
 			{
 				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
@@ -575,7 +568,7 @@ namespace DOL.GS.Spells
 				{
 					GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
-					if (EffectOwner==Target)
+					if (EffectOwner == Target)
 					{
 						if (playerCaster != null && !quiet)
 							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
@@ -585,7 +578,7 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			if (Target !=null && Target.HasAbility("DamageImmunity") && Spell.SpellType == eSpellType.DirectDamage && Spell.Radius == 0)
+			if (Target != null && Target.HasAbility(Abilities.DamageImmunity) && Spell.IsHarmful && !Spell.IsAoE)
 			{
 				if (!quiet)
 					MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
@@ -922,7 +915,7 @@ namespace DOL.GS.Spells
 
 				return false;
 			}
-			
+
 			if (Caster != target && Caster is GameNPC casterNPC && Caster is not NecromancerPet)
 				casterNPC.TurnTo(target);
 
@@ -1063,6 +1056,38 @@ namespace DOL.GS.Spells
 
 			Caster.castingComponent.OnSpellCast(Spell);
 			return true;
+		}
+
+		private bool TryGetPlayerCaster(out GamePlayer player)
+		{
+			player = Caster as GamePlayer;
+
+			if (player != null)
+				return true;
+
+			if (Caster is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+			{
+				player = controlledBrain.GetPlayerOwner();
+				return player != null;
+			}
+
+			return false;
+		}
+
+		private static bool TryGetPlayerTarget(GameLiving target, out GamePlayer player)
+		{
+			player = target as GamePlayer;
+
+			if (player != null)
+				return true;
+
+			if (target is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+			{
+				player = controlledBrain.GetPlayerOwner();
+				return player != null;
+			}
+
+			return false;
 		}
 
 		public virtual bool CheckDuringCast(GameLiving target)
@@ -1244,16 +1269,16 @@ namespace DOL.GS.Spells
 
 			/*
 			 * Percent of base power if negative.
-			 * 
+			 *
 			 * Base power is calculated using:
 			 * Character's inherent acuity,
 			 * Acuity from buffs,
 			 * Acuity from RAs (Augmented Acuity).
-			 * 
+			 *
 			 * The following aren't used to calculate base power:
 			 * Acuity from items,
 			 * Power bonuses (from items and RAs).
-			 * 
+			 *
 			 * Focus mechanic is applied.
 			 */
 
@@ -1301,8 +1326,13 @@ namespace DOL.GS.Spells
 
 		public virtual int CalculateEnduranceCost()
 		{
-			// [BT] Macro & Buff check.
-			return Spell.SpellType is eSpellType.Macro or eSpellType.BuffCommand ? 0 : 5;
+			if (Spell.SpellType is eSpellType.Macro or eSpellType.BuffCommand)
+				return 0;
+
+			if (Spell.IsPulsing && Spell.CastTime == 0)
+				return 0;
+
+			return 5;
 		}
 
 		/// <summary>
@@ -1398,6 +1428,8 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual void FinishSpellCast(GameLiving target)
 		{
+			ECS.Debug.Diagnostics.RecordSpellCast();
+
 			GamePlayer playerCaster = Caster as GamePlayer;
 			DbInventoryItem playerWeapon = null;
 
@@ -1514,7 +1546,7 @@ namespace DOL.GS.Spells
 
 			if (m_caster is GamePlayer playerCaster)
 			{
-				List<Tuple<Skill, int>> toDisable = [];
+				List<(Skill, int)> toDisable = [];
 
 				foreach (var skill in playerCaster.GetAllUsableSkills())
 				{
@@ -1602,7 +1634,7 @@ namespace DOL.GS.Spells
 								list.Add(npc);
 							else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
-								if (!npc.HasAbility("DamageImmunity"))
+								if (!npc.HasAbility(Abilities.DamageImmunity))
 									list.Add(npc);
 							}
 						}
@@ -1700,7 +1732,7 @@ namespace DOL.GS.Spells
 							return null;
 
 						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-						{ 
+						{
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
 							{
 								if (!IsAoEZRadiusAllowed(player)) continue;
@@ -1724,9 +1756,10 @@ namespace DOL.GS.Spells
 						{
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
-								if (!IsAoEZRadiusAllowed(npc)) continue;
+								if (!IsAoEZRadiusAllowed(npc))
+									continue;
 
-                                if (!npc.HasAbility("DamageImmunity"))
+								if (!npc.HasAbility(Abilities.DamageImmunity))
 									list.Add(npc);
 							}
 						}
@@ -1752,13 +1785,13 @@ namespace DOL.GS.Spells
 
 									if (EffectOwner == target)
 										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
-									else if (!target.HasAbility("DamageImmunity"))
+									else if (!target.HasAbility(Abilities.DamageImmunity))
 										list.Add(target);
 								}
-								else if (!target.HasAbility("DamageImmunity"))
+								else if (!target.HasAbility(Abilities.DamageImmunity))
 									list.Add(target);
 							}
-							else if (!target.HasAbility("DamageImmunity"))
+							else if (!target.HasAbility(Abilities.DamageImmunity))
 								list.Add(target);
 						}
 					}
@@ -1973,7 +2006,7 @@ namespace DOL.GS.Spells
 						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							continue;
 
-						if (!npc.HasAbility("DamageImmunity"))
+						if (!npc.HasAbility(Abilities.DamageImmunity))
 							list.Add(npc);
 					}
 
@@ -2000,7 +2033,7 @@ namespace DOL.GS.Spells
                 return true;
             }
             bool IsAoEZRadiusAllowed(GameLiving npc)
-			{ 
+			{
                 if (npc.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
@@ -2010,7 +2043,7 @@ namespace DOL.GS.Spells
                         return false;
                     }
 					return true;
-                }	
+                }
 				return true;
             }
 		}
@@ -2018,14 +2051,14 @@ namespace DOL.GS.Spells
 		private bool IsTargetAffectedBySpellType(GameLiving target)
 		{
 			// [BT] More allowed spell types.
-			if ((target is GameKeepDoor or GameKeepComponent) 
+			if ((target is GameKeepDoor or GameKeepComponent)
 				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
 					&& Spell.SpellType is not eSpellType.SiegeArrow
 					&& Spell.SpellType is not eSpellType.DirectDamage
 					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
 					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
 					&& Spell.SpellType is not eSpellType.Bolt
-					&& Spell.SpellType is not eSpellType.Lifedrain) 
+					&& Spell.SpellType is not eSpellType.Lifedrain)
 				&& !IsSummoningSpell)
 			{
 				MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
@@ -2237,11 +2270,11 @@ namespace DOL.GS.Spells
 
 		protected virtual double GetDebuffEffectivenessCriticalModifier()
 		{
-			if (Caster.Chance(RandomDeckEvent.CriticalChance, Caster.DebuffCriticalChance))
+			if (Caster.RandomProvider.Chance(RandomContextFactory.MagicCriticalChance(), Caster.DebuffCriticalChance))
 			{
 				double min = 0.1;
 				double max = 1.0;
-				double criticalMod = min + Caster.GetPseudoDoubleIncl(RandomDeckEvent.CriticalVariance) * (max - min);
+				double criticalMod = min + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicCriticalVariance()) * (max - min);
 				MessageToCaster($"Your {Spell.Name} critically debuffs the enemy for {criticalMod * 100:0}% additional effect!", eChatType.CT_YouHit);
 				return 1.0 + criticalMod;
 			}
@@ -2287,8 +2320,8 @@ namespace DOL.GS.Spells
 		}
 
         public int GetEffectDuration(GameLiving target) => CalculateEffectDuration(target);
-        public double GetBuffDebuffEffectiveness() => CalculateBuffDebuffEffectiveness(); 
-        
+        public double GetBuffDebuffEffectiveness() => CalculateBuffDebuffEffectiveness();
+
 		/// <summary>
 		/// Creates the corresponding spell effect for the spell
 		/// </summary>
@@ -2368,7 +2401,7 @@ namespace DOL.GS.Spells
 		{
 			if (neweffect.SpellHandler.Spell.Value >= oldeffect.SpellHandler.Spell.Value)
 				return true;
-			
+
 			return false;
 		}
 
@@ -2382,13 +2415,13 @@ namespace DOL.GS.Spells
 			if (PulseEffect != null)
 				PulseEffect.ChildEffects[target] = effect;
 		}
-		
+
 		/// <summary>
 		/// Called when Effect is Added to target Effect List
 		/// </summary>
 		/// <param name="effect"></param>
 		public virtual void OnEffectAdd(GameSpellEffect effect) { }
-		
+
 		/// <summary>
 		/// Check for Spell Effect Removed to Enable Best Cancellable
 		/// </summary>
@@ -2548,25 +2581,23 @@ namespace DOL.GS.Spells
 		{
 			double spellResistChance = CalculateSpellResistChance(target);
 
-			if (spellResistChance > 0)
-			{
-				double spellResistRoll = Caster.GetPseudoDouble(RandomDeckEvent.Miss);
-				spellResistRoll *= 100;
+			if (spellResistChance <= 0)
+				return false;
 
-				if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog)
-					playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
+			double spellResistRoll = Caster.RandomProvider.GetPseudoDouble(RandomContextFactory.Resist());
+			spellResistRoll *= 100;
 
-				if (target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
-					playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
+			if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog)
+				playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
-				if (spellResistChance > spellResistRoll)
-				{
-					OnSpellNegated(target, SpellNegatedReason.Resisted);
-					return true;
-				}
-			}
+			if (target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
+				playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
-			return false;
+			if (spellResistChance <= spellResistRoll)
+				return false;
+
+			OnSpellNegated(target, SpellNegatedReason.Resisted);
+			return true;
 		}
 
 		protected virtual void OnSpellNegated(GameLiving target, SpellNegatedReason reason)
@@ -2629,6 +2660,11 @@ namespace DOL.GS.Spells
 			ad.IsSpellResisted = true;
 			target.OnAttackedByEnemy(ad);
 			Caster.OnAttackEnemy(ad);
+
+            if (Caster is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.SpellResisted);
+            }
 		}
 
 		/// <summary>
@@ -2770,15 +2806,6 @@ namespace DOL.GS.Spells
 		}
 
 		public virtual ECSPulseEffect PulseEffect { get; private set; }
-
-		/// <summary>
-		/// Current depth of delve info
-		/// </summary>
-		public byte DelveInfoDepth
-		{
-			get { return m_delveInfoDepth; }
-			set { m_delveInfoDepth = value; }
-		}
 
 		public static IList<string> GetDelveInfo(SpellHandler spellHandler, Spell spell, GameLiving caster)
 		{
@@ -3191,7 +3218,7 @@ namespace DOL.GS.Spells
 			if (DistanceFallOff > 0)
 				spellDamage *= 1 - DistanceFallOff;
 
-			double variance = minVariance + Caster.GetPseudoDoubleIncl(RandomDeckEvent.DamageVariance) * (maxVariance - minVariance);
+			double variance = minVariance + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicVariance()) * (maxVariance - minVariance);
 			double finalDamage = spellDamage * variance;
 
 			// Live testing done Summer 2009 by Bluraven, Tolakram. Levels 40, 45, 50, 55, 60, 65, 70.
@@ -3240,12 +3267,12 @@ namespace DOL.GS.Spells
 			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
 				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
-			if (Caster.Chance(RandomDeckEvent.CriticalChance, criticalChance))
+			if (Caster.RandomProvider.Chance(RandomContextFactory.MagicCriticalChance(), criticalChance))
 			{
 				// [BT] Player rules for Necromancer pets.
 				double min = 0.1;
 				double max = (ad.Target is GamePlayer || ad.Target is NecromancerPet) ? 0.5 : 1.0;
-				double criticalMod = min + Caster.GetPseudoDoubleIncl(RandomDeckEvent.CriticalVariance) * (max - min);
+				double criticalMod = min + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicCriticalVariance()) * (max - min);
 				criticalDamage = (int) (finalDamage * criticalMod);
 			}
 

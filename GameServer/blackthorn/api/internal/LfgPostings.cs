@@ -61,9 +61,11 @@ namespace DOL.GS
                 limit = parsedLimit;
             }
 
-            GameLoopService.Instance.Post(static async state =>
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
             {
-                var (context, taskCompletionSource, ids, upcomingOnly, promotedOnly, limit) = state;
+                var (ids, upcomingOnly, promotedOnly, limit, completionSource) = state;
 
                 try
                 {
@@ -108,8 +110,6 @@ namespace DOL.GS
                     }
 
                     Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(postings);
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] Internal LFG postings: resolved characters via batched SelectObjects<DbCoreCharacter>. postings={0} characters={1}", postings.Count, charactersById.Count);
 
                     List<object> postingList = new List<object>();
                     foreach (LFGPosting posting in postings)
@@ -234,7 +234,7 @@ namespace DOL.GS
                         });
                     }
 
-                    await context.Response.WriteAsJsonAsync(new
+                    completionSource.SetResult(new
                     {
                         success = true,
                         count = postingList.Count,
@@ -244,17 +244,16 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error retrieving internal LFG postings: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    completionSource.SetResult(new
                     {
                         success = false,
                         error = "An error occurred while retrieving postings"
                     });
                 }
+            }, (ids, upcomingOnly, promotedOnly, limit, completionSource));
 
-                taskCompletionSource.SetResult();
-            }, (context: c, taskCompletionSource, ids, upcomingOnly, promotedOnly, limit));
-
-            await taskCompletionSource.Task;
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
         }
     }
 }

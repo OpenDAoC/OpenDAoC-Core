@@ -19,25 +19,42 @@ namespace DOL.GS
 			string body = await reader.ReadToEndAsync();
 			SetFriendStatusDto dto = JsonConvert.DeserializeObject<SetFriendStatusDto>(body);
 
-			GameLoopService.Instance.Post(static async state =>
+			TaskCompletionSource<AccountApiResult> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			GameLoopService.Instance.Post(static state =>
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
-				bool success = false;
-				string error = string.Empty;
+				var (accountName, dto, completionSource) = state;
 
-				if (dto != null)
-					success = AccountFriendService.TrySetStatus(accountName, dto.statusText, out error);
-
-				await context.Response.WriteAsJsonAsync(new
+				try
 				{
-					success,
-					error = success ? string.Empty : error,
-					accountHome = success ? AccountFriendService.GetAccountHome(accountName) : null
-				});
-				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+					bool success = false;
+					string error = string.Empty;
 
-			await taskCompletionSource.Task;
+					if (dto != null)
+						success = AccountFriendService.TrySetStatus(accountName, dto.statusText, out error);
+
+					completionSource.SetResult(new AccountApiResult
+					{
+						Success = success,
+						Error = success ? string.Empty : error
+					});
+				}
+				catch (System.Exception e)
+				{
+					completionSource.SetException(e);
+				}
+			}, (AccountName, dto, completionSource));
+
+			AccountApiResult response = await completionSource.Task;
+			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+			await c.Response.WriteAsJsonAsync(new
+			{
+				success = response.Success,
+				error = response.Error,
+				accountHome = response.AccountHome
+			});
+
+			taskCompletionSource.SetResult();
 		}
 	}
 

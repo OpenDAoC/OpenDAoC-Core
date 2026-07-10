@@ -27,9 +27,10 @@ namespace DOL.GS
         {
             await base.HandleRequest(c, taskCompletionSource); 
 
-            GameLoopService.Instance.Post(static async state =>
+            var responseCompletionSource = new TaskCompletionSource<object>();
+            GameLoopService.Instance.Post(static state =>
             {
-            var (context, accountName, taskCompletionSource) = state;
+            var (accountName, responseCompletionSource) = state;
 
             try
             {
@@ -66,8 +67,6 @@ namespace DOL.GS
                 } 
 
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(acceptedPostings);
-                if (log.IsWarnEnabled)
-                    log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolved characters via batched SelectObjects<DbCoreCharacter>. account={0} postings={1} characters={2}", accountName, acceptedPostings.Count, charactersById.Count);
 
                 // Convert postings to API response format
                 List<object> postingList = new List<object>();
@@ -183,7 +182,7 @@ namespace DOL.GS
                     postingList.Add(postingDto);
                 } 
 
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = true,
                     count = postingList.Count,
@@ -195,16 +194,17 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error($"[API] Error retrieving accepted LFG postings: {ex.Message}", ex);
-                await context.Response.WriteAsJsonAsync(new
+                responseCompletionSource.SetResult(new
                 {
                     success = false,
                     error = "An error occurred while retrieving accepted postings"
                 });
             }
 
-                taskCompletionSource.SetResult();
-            }, (context: c, AccountName, taskCompletionSource));
+            }, (AccountName, responseCompletionSource));
 
+            await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
+            taskCompletionSource.SetResult();
             await taskCompletionSource.Task;
         }
     }

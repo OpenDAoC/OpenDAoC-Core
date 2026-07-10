@@ -51,7 +51,7 @@ namespace DOL.GS.GameEvents
                 dbItem.AllowAdd = true;
                 dbItem.SlotPosition = 1500;
                 dbItem.ListedTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                if (item.Utility == 0) item.Utility = item.GetTotalUtility();
+                if (item.Utility == 0) item.Utility = ItemUtilityCalculator.GetTotalUtility(item);
 
 
                 dbItem.SellPrice = (int)((item.Utility * item.Utility * item.Utility * item.Utility) / 3);
