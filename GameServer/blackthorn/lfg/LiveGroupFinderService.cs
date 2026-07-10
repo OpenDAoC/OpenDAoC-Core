@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -89,6 +90,9 @@ namespace DOL.GS
         private const int MaxBufferSeconds = 60 * 60;
         private const int DeclinePauseSeconds = 5 * 60;
         public const double FullBufferExperienceBonusPercent = 0.20;
+        // Visibility is intentionally live-only: each newly-created group starts
+        // public, and its setting is released with the group object.
+        private readonly ConditionalWeakTable<Group, GroupVisibility> _groupVisibility = new();
 
         public static LiveGroupFinderService Instance { get; } = new LiveGroupFinderService();
 
@@ -192,11 +196,104 @@ namespace DOL.GS
                     bonusBreakdown = currentBonusBreakdown,
                     lfgBufferBonusPercent = GetLfgBufferExperienceBonusPercent(GetMemberCharacterIds(groupMembers)),
                     isFull = groupMembers.Count >= 8,
+                    isLeader = currentPlayer?.Group?.Leader == currentPlayer,
+                    isPublic = GetGroupVisibility(currentPlayer?.Group),
                     members = groupMembers
                 },
                 myCharacters = myCharacterDtos,
-                lfgCandidates = visibleCandidates
+                lfgCandidates = visibleCandidates,
+                publicGroups = currentCharacter == null
+                    ? new List<PublicGroupDto>()
+                    : BuildPublicGroups(currentPlayer?.Group, currentCharacter.Realm)
             };
+        }
+
+        public GroupWindowDto SetGroupVisibility(string accountName, BTPlayer currentPlayer, bool isPublic)
+        {
+            if (currentPlayer?.Group == null)
+                return new GroupWindowDto { success = false, error = "You must be in a group to change its visibility." };
+
+            if (currentPlayer.Group.Leader != currentPlayer)
+                return new GroupWindowDto { success = false, error = "Only the group leader can change group visibility." };
+
+            GroupVisibility visibility = _groupVisibility.GetOrCreateValue(currentPlayer.Group);
+            visibility.isPublic = isPublic;
+            return BuildWindow(accountName, currentPlayer);
+        }
+
+        private bool GetGroupVisibility(Group group)
+        {
+            if (group?.Leader == null)
+                return false;
+
+            return !_groupVisibility.TryGetValue(group, out GroupVisibility visibility) || visibility.isPublic;
+        }
+
+        private List<PublicGroupDto> BuildPublicGroups(Group currentGroup, int realm)
+        {
+            List<PublicGroupDto> publicGroups = new();
+            HashSet<Group> seenGroups = new();
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+            {
+                Group group = player?.Group;
+                if (group == null || group == currentGroup || !seenGroups.Add(group) || !GetGroupVisibility(group))
+                    continue;
+
+                GamePlayer leader = group.Leader;
+                if ((int?)leader?.Realm != realm)
+                    continue;
+
+                List<GamePlayer> members = group.GetPlayersInTheGroup();
+                if (members.Count == 0)
+                    continue;
+
+                int minLevel = int.MaxValue;
+                int maxLevel = int.MinValue;
+                foreach (GamePlayer member in members)
+                {
+                    minLevel = Math.Min(minLevel, member.Level);
+                    maxLevel = Math.Max(maxLevel, member.Level);
+                }
+
+                publicGroups.Add(new PublicGroupDto
+                {
+                    leaderCharacterId = leader.InternalID,
+                    leaderName = leader.Name,
+                    leaderZoneName = leader.CurrentZone?.Description ?? "Unknown zone",
+                    minLevel = minLevel,
+                    maxLevel = maxLevel,
+                    memberCount = members.Count,
+                    capacity = Properties.GROUP_MAX_MEMBER,
+                    members = BuildPublicGroupMembers(members, leader)
+                });
+            }
+
+            publicGroups.Sort((left, right) => string.Compare(left.leaderName, right.leaderName, StringComparison.OrdinalIgnoreCase));
+            return publicGroups;
+        }
+
+        private static List<PublicGroupMemberDto> BuildPublicGroupMembers(List<GamePlayer> members, GamePlayer leader)
+        {
+            List<PublicGroupMemberDto> result = new(members.Count);
+            foreach (GamePlayer member in members)
+            {
+                result.Add(new PublicGroupMemberDto
+                {
+                    characterId = member.InternalID,
+                    name = member.Name,
+                    level = member.Level,
+                    classId = member.CharacterClass?.ID ?? 0,
+                    isLeader = member == leader
+                });
+            }
+
+            result.Sort((left, right) => right.isLeader.CompareTo(left.isLeader));
+            return result;
+        }
+
+        private sealed class GroupVisibility
+        {
+            public bool isPublic = true;
         }
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, string note)
@@ -1057,6 +1154,7 @@ namespace DOL.GS
         public GroupWindowGroupDto group { get; set; }
         public List<GroupWindowCharacterDto> myCharacters { get; set; } = new List<GroupWindowCharacterDto>();
         public List<GroupWindowCandidateDto> lfgCandidates { get; set; } = new List<GroupWindowCandidateDto>();
+        public List<PublicGroupDto> publicGroups { get; set; } = new List<PublicGroupDto>();
     }
 
     public class GroupWindowGroupDto
@@ -1066,7 +1164,30 @@ namespace DOL.GS
         public GroupBonusBreakdownDto bonusBreakdown { get; set; }
         public double lfgBufferBonusPercent { get; set; }
         public bool isFull { get; set; }
+        public bool isLeader { get; set; }
+        public bool isPublic { get; set; } = true;
         public List<GroupWindowMemberDto> members { get; set; } = new List<GroupWindowMemberDto>();
+    }
+
+    public class PublicGroupDto
+    {
+        public string leaderCharacterId { get; set; }
+        public string leaderName { get; set; }
+        public string leaderZoneName { get; set; }
+        public int minLevel { get; set; }
+        public int maxLevel { get; set; }
+        public int memberCount { get; set; }
+        public int capacity { get; set; }
+        public List<PublicGroupMemberDto> members { get; set; } = new List<PublicGroupMemberDto>();
+    }
+
+    public class PublicGroupMemberDto
+    {
+        public string characterId { get; set; }
+        public string name { get; set; }
+        public int level { get; set; }
+        public int classId { get; set; }
+        public bool isLeader { get; set; }
     }
 
     public class GroupBonusBreakdownDto
