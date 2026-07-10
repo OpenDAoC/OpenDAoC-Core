@@ -1320,7 +1320,7 @@ input[type="number"] {
 .keep-reforge-action-add,
 .keep-reforge-action-start,
 .keep-reforge-action-claim {
-  padding-top: 36px !important;
+  padding-top: 28px !important;
 }
 
 .keep-reforge-action-add::before,
@@ -1328,10 +1328,10 @@ input[type="number"] {
 .keep-reforge-action-claim::before {
   content: "";
   position: absolute;
-  top: 15px;
+  top: 11px;
   left: 50%;
-  width: 31px;
-  height: 24px;
+  width: 26px;
+  height: 20px;
   transform: translateX(-50%);
   opacity: 0.75;
   pointer-events: none;
@@ -1702,7 +1702,7 @@ select.keep-reforge-field option {
     rgba(10, 6, 5, 0.98)
   ) !important;
   color: #de746a !important;
-  font-size: 24px !important;
+  font-size: 18px !important;
   line-height: 1 !important;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
   box-shadow:
@@ -2413,9 +2413,9 @@ select.keep-reforge-field {
 }
 
 .keep-reforge-shell .keep-reforge-action.btui-button {
-  --btui-button-height: 34px;
-  --btui-button-min-width: 64px;
-  --btui-button-font-size: 15px;
+  --btui-button-height: 42px;
+  --btui-button-min-width: 56px;
+  --btui-button-font-size: 14px;
   background: transparent !important;
   border-color: transparent !important;
   border-style: solid !important;
@@ -2455,27 +2455,30 @@ select.keep-reforge-field {
 }
 
 .keep-reforge-shell .keep-reforge-command-refresh.btui-button {
-  --btui-button-height: 48px;
+  --btui-button-height: 42px;
 }
 
 .keep-reforge-shell .keep-reforge-command-check.btui-button,
 .keep-reforge-shell .keep-reforge-command-add.btui-button,
 .keep-reforge-shell .keep-reforge-command-save.btui-button,
 .keep-reforge-shell .keep-reforge-command-cancel.btui-button,
-.keep-reforge-shell .keep-reforge-command-priority.btui-button,
+.keep-reforge-shell .keep-reforge-command-priority.btui-button {
+  --btui-button-height: 42px;
+}
+
 .keep-reforge-shell .keep-reforge-remove-cell.btui-button {
-  --btui-button-height: 46px;
+  --btui-button-height: 38px;
 }
 
 .keep-reforge-shell .keep-reforge-action-add.btui-button,
 .keep-reforge-shell .keep-reforge-action-start.btui-button,
 .keep-reforge-shell .keep-reforge-action-claim.btui-button {
-  --btui-button-height: 96px;
+  --btui-button-height: 76px;
   --btui-button-min-width: 0;
 }
 
 .keep-reforge-shell .keep-reforge-remove-cell.btui-button {
-  --btui-button-min-width: 50px;
+  --btui-button-min-width: 42px;
   color: #d46d68 !important;
 }
 
