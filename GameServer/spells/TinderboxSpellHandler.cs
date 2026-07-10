@@ -93,6 +93,19 @@ namespace DOL.GS.Spells
 
         private static bool ValidateCampfirePlacement(GamePlayer player, bool sendMessage)
         {
+            if (player.InKeepArea)
+            {
+                if (sendMessage)
+                {
+                    player.Out.SendMessage(
+                        "You cannot place a Tinderbox inside a keep area.",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
+                }
+
+                return false;
+            }
+
             ushort radius = GetCampfirePlacementRadius(player);
             bool hasNearbyFriendlyCampfire = CampfireWorldObject.HasFriendlyCampfireNearby(player, radius);
 
