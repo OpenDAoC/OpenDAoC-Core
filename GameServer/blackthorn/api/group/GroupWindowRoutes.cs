@@ -251,6 +251,29 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/group/visibility", "Set whether your live group is visible to LFG players")]
+    public class SetGroupVisibility : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            using var reader = new StreamReader(c.Request.Body);
+            GroupVisibilityDto dto = JsonConvert.DeserializeObject<GroupVisibilityDto>(await reader.ReadToEndAsync()) ?? new GroupVisibilityDto();
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (accountName, player, isPublic, completionSource) = state;
+                completionSource.SetResult(LiveGroupFinderService.Instance.SetGroupVisibility(accountName, player, isPublic));
+            }, (accountName: AccountName, player: Player, isPublic: dto.isPublic, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
     public class ReplaceGroupLfgFlagsDto
     {
         public List<string> characterIds { get; set; } = new List<string>();
@@ -266,5 +289,10 @@ namespace DOL.GS
     public class InviteGroupLfgCandidateDto
     {
         public string characterId { get; set; }
+    }
+
+    public class GroupVisibilityDto
+    {
+        public bool isPublic { get; set; } = true;
     }
 }
