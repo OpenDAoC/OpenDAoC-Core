@@ -17,6 +17,12 @@ namespace DOL.GS.Commands
          ePrivLevel.Player,
          "Broadcast something to other players in the same zone",
          "/zone <message>")]
+    [CmdAttribute(
+         "&broadcast",
+         new string[] { "&b" },
+         ePrivLevel.Player,
+         "Broadcast something to other players in the same zone",
+         "/broadcast <message>")]
     public class RegionCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string BROAD_TICK = "Broad_Tick";
