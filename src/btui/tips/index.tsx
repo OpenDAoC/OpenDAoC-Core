@@ -15,8 +15,8 @@ import { toggleTips } from "../api/tips";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
-  Width: 780,
-  Height: 300,
+  Width: 585,
+  Height: 225,
 };
 
 interface Tip {
@@ -329,23 +329,23 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[100px] pt-[2px] pb-[64px]">
-              <div className="ysabeauBold text-center text-[34px] leading-[38px] tracking-wide text-[#d9d9d9]">
+            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[24px]">
+              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
               <img
                 src="/client/TipDivider.webp"
                 alt=""
                 draggable={false}
-                className="mt-[6px] h-[22px] w-[300px] object-contain opacity-90"
+                className="mt-[2px] h-[15px] w-[210px] object-contain opacity-90"
               />
-              <div className="flex flex-1 items-center justify-center overflow-hidden text-center text-[20px] leading-[24px] text-[#c9c4bb]">
+              <div className="flex flex-1 items-center justify-center overflow-hidden text-center text-[18px] leading-[22px] text-[#c9c4bb]">
                 {currentTip.Description}
               </div>
             </div>
 
             {/* Bottom buttons — centered, each hidden when its data is missing */}
-            <div className="absolute bottom-[2px] left-0 right-0 flex items-center justify-center gap-[18px]">
+            <div className="absolute bottom-[-10px] left-0 right-0 flex items-center justify-center gap-[18px]">
               {currentTip.CanOpenUI && (
                 <BottomButton
                   label="Go To Feature"
@@ -374,7 +374,7 @@ function TipsWindow() {
             checked={tipsEnabled}
             onChange={(e) => onToggleTips(e.target.checked)}
           />
-          Show tips automatically
+          Show tips
         </label>
       </div>
     </BTUIWindow>
@@ -403,8 +403,8 @@ function ArrowButton({
       disabled={!enabled}
       title={label}
       aria-label={label}
-      className={`absolute top-1/2 z-10 h-[64px] w-[64px] -translate-y-1/2 ${
-        side === "left" ? "left-[6px]" : "right-[6px]"
+      className={`absolute top-1/2 z-10 h-[34px] w-[34px] -translate-y-1/2 ${
+        side === "left" ? "left-[-10px]" : "right-[-10px]"
       } ${
         enabled
           ? "opacity-90 hover:opacity-100"
@@ -426,7 +426,7 @@ function BottomButton({
     <button
       tabIndex={-1}
       onClick={onClick}
-      className="relative flex h-[46px] w-[176px] items-center justify-center ysabeau text-[17px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
+      className="relative flex h-[28px] w-[106px] items-center justify-center ysabeau text-[10px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
       style={{
         background:
           "url(/client/TipBottomButton.webp) 0 0 / 100% 100% no-repeat",
