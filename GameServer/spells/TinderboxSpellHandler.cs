@@ -9,6 +9,7 @@ namespace DOL.GS.Spells
     {
         public const ushort DefaultCampfirePlacementRadius = 1000;
         public const ushort DungeonCampfirePlacementRadius = 500;
+        public const int KeepCampfireExclusionRadius = 6000;
 
         public TinderboxSpellHandler(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
         {
@@ -93,12 +94,17 @@ namespace DOL.GS.Spells
 
         private static bool ValidateCampfirePlacement(GamePlayer player, bool sendMessage)
         {
-            if (player.InKeepArea)
+            if (GameServer.KeepManager.GetClosestKeepToSpot(
+                    player.CurrentRegionID,
+                    player.X,
+                    player.Y,
+                    player.Z,
+                    KeepCampfireExclusionRadius) != null)
             {
                 if (sendMessage)
                 {
                     player.Out.SendMessage(
-                        "You cannot place a Tinderbox inside a keep area.",
+                        "You cannot place a Tinderbox within 6000 units of a keep.",
                         eChatType.CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
