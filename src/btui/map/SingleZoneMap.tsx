@@ -164,6 +164,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     if (marker.type === MapMarkerType.GroupMember) {
       return 34;
     }
+    if (marker.type === MapMarkerType.Dungeon) {
+      return 64;
+    }
     if (
       marker.type === MapMarkerType.QuestAccept ||
       marker.type === MapMarkerType.QuestFinish

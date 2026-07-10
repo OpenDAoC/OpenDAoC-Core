@@ -61,6 +61,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     MapMarkerType.Gravestone,
     MapMarkerType.EmptyLot,
     MapMarkerType.Town,
+    MapMarkerType.Dungeon,
     MapMarkerType.PortCamp,
     MapMarkerType.EchoCamp,
     MapMarkerType.Keep,
@@ -75,6 +76,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.QuestFinish]: "Quest Turn-ins",
     [MapMarkerType.QuestStepGoal]: "Quest Goals",
     [MapMarkerType.Town]: "Towns",
+    [MapMarkerType.Dungeon]: "Dungeons",
     [MapMarkerType.Keep]: "Keeps",
     [MapMarkerType.RelicTemple]: "Relic Temples",
     [MapMarkerType.PortCamp]: "Port Camps",
@@ -133,6 +135,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.webp",
     [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.webp",
     [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.webp",
+    [MapMarkerType.Dungeon]: "/client/maps/objects/dungeon_icon.png",
   };
   const markerTypeStyles: Partial<Record<MapMarkerType, { text: string }>> = {
     [MapMarkerType.QuestAccept]: {
@@ -191,6 +194,9 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     },
     [MapMarkerType.EmptyLot]: {
       text: "text-amber-100",
+    },
+    [MapMarkerType.Dungeon]: {
+      text: "text-neutral-200",
     },
   };
 

@@ -74,6 +74,7 @@ use crate::constants::{
 use crate::{commands::*, tray::hide_show};
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+static BUNDLED_REGIONS_DAT: &[u8] = include_bytes!("../../src/data/regions.dat");
 
 error_chain! {
      foreign_links {
@@ -844,51 +845,12 @@ pub fn run() {
                 }
             }
 
-            // Load zone bounds from region.dat
+            // Load zone bounds from the launcher's bundled regions.dat.
             let zone_bounds_state = app.state::<ZoneBoundsState>();
             let mut cache = zone_bounds_state.0.lock().unwrap();
-
-            // Build region.dat search paths.
-            // Primary: {game_path}/ui/maps/regions.dat (user-configured game directory).
-            // Fallbacks for dev: working-dir/src-tauri/regions.dat.
-            let config_for_bounds = get_config(app.state::<ConfigState>());
-            let search_paths: Vec<std::path::PathBuf> = {
-                let mut paths = vec![];
-                // Primary: game path configured by the user
-                if !config_for_bounds.game_path.is_empty() {
-                    paths.push(
-                        std::path::PathBuf::from(&config_for_bounds.game_path)
-                            .join("ui")
-                            .join("maps")
-                            .join("regions.dat"),
-                    );
-                }
-                // Dev fallbacks
-                if let Ok(wd) = launcher_working_directory() {
-                    paths.push(wd.join("src-tauri").join("regions.dat"));
-                    paths.push(wd.join("regions.dat"));
-                }
-                paths
-            };
-            let mut loaded = false;
-            for path in &search_paths {
-                if path.exists() {
-                    match cache.load_from_file(path) {
-                        Ok(_) => {
-                            log::info!("[Setup] Loaded zone bounds from {:?}", path);
-                        }
-                        Err(e) => log::warn!("[Setup] Failed to parse {:?}: {}", path, e),
-                    }
-                    // File was found — stop searching regardless of parse outcome.
-                    loaded = true;
-                    break;
-                }
-            }
-            if !loaded {
-                log::warn!(
-                    "[Setup] regions.dat not found in any search path: {:?}",
-                    search_paths
-                );
+            match cache.load_from_bytes(BUNDLED_REGIONS_DAT) {
+                Ok(_) => log::info!("[Setup] Loaded bundled zone bounds from src/data/regions.dat"),
+                Err(e) => log::warn!("[Setup] Failed to parse bundled regions.dat: {}", e),
             }
             drop(cache);
 

@@ -22,6 +22,7 @@ export enum MapMarkerType {
   GroupMember = "GroupMember",
   QuestStepGoal = "QuestStepGoal",
   Town = "Town",
+  Dungeon = "Dungeon",
   Keep = "Keep",
   RelicTemple = "RelicTemple",
   PortCamp = "PortCamp",
@@ -566,6 +567,30 @@ export default function UIMapMarker({
                 height: "auto",
                 display: "block",
               }}
+            />
+          </div>
+        );
+      case MapMarkerType.Dungeon:
+        return (
+          <div
+            key={marker.id}
+            onClick={() => setSelectedMarker(marker)}
+            className="absolute z-[20] cursor-pointer"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${markerWidth}px`,
+              transform: "translateX(-50%) translateY(-50%)",
+              filter:
+                "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 4px rgba(148,163,184,0.75)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+            }}
+            title={marker.name}
+          >
+            <img
+              src="/client/maps/objects/dungeon_icon.png"
+              alt="Dungeon"
+              className="h-auto w-full object-contain"
+              draggable={false}
             />
           </div>
         );

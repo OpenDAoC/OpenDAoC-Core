@@ -25,6 +25,10 @@ impl ZoneBoundsCache {
 
     pub fn load_from_file(&mut self, path: &Path) -> Result<(), String> {
         let bytes = fs::read(path).map_err(|e| format!("Failed to read regions.dat: {}", e))?;
+        self.load_from_bytes(&bytes)
+    }
+
+    pub fn load_from_bytes(&mut self, bytes: &[u8]) -> Result<(), String> {
         // File may be Windows-1252 encoded; convert lossily to UTF-8.
         let content = String::from_utf8_lossy(&bytes).into_owned();
         self.parse_dat(&content)?;
