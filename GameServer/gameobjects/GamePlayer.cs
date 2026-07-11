@@ -1175,11 +1175,15 @@ namespace DOL.GS
                 _linkDeathTimer = null;
             }
 
-            if (CraftTimer != null)
+            ECSGameTimer craftTimer = CraftTimer;
+            if (craftTimer != null)
             {
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
             }
 
             craftComponent?.StopCraft();
@@ -5790,9 +5794,13 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
         }
@@ -6883,9 +6891,13 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
 
