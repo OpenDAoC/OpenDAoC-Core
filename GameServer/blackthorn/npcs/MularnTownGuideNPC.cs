@@ -574,7 +574,7 @@ namespace Blackthorn.GS
 
             if (wp.Label.StartsWith("Stable"))
                 return PickRandom(
-                    $"Here are the stables. {npcName} can put you on a horse to almost any town in Mularn. Beats walking.",
+                    $"Here are the stables. {npcName} can put you on a horse to almost any town in Midgard. Beats walking.",
                     $"We are at the stables now. Talk to {npcName} if you need to get somewhere fast. They know every road."
                 );
 
