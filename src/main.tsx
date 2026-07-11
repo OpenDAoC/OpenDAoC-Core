@@ -30,6 +30,9 @@ const CraftContainer = lazy(() => import("./btui/craft/container"));
 const DelveWindow = lazy(() => import("./btui/delve-window"));
 const Feedback = lazy(() => import("./btui/feedback"));
 const FloatingUi = lazy(() => import("./btui/floating-ui"));
+const FloatingUiPositionEditor = lazy(
+  () => import("./btui/floating-ui/position-editor"),
+);
 const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
@@ -207,6 +210,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/floating-ui",
     element: isTauri ? <FloatingUi /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/floating-ui-position-editor",
+    element: isTauri ? <FloatingUiPositionEditor /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

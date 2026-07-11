@@ -42,7 +42,9 @@
     "keepreforge",
     "lootchest",
     "lootroll",
-    "tips"
+    "tips",
+    "floatingui",
+    "floatinguipositioneditor"
   ],
   "permissions": [
     {

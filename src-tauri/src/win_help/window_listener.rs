@@ -267,6 +267,20 @@ unsafe extern "system" fn event_callback(
         set_btui_active(&false, state.clone());
         return;
     }
+    // The floating UI position editor is intentionally interactive. Unlike
+    // normal BTUI overlays, it must be allowed to take focus so its webview
+    // can receive pointer events for dragging and saving. Keep this check
+    // before the generic BTUI focus-return path below.
+    if window_title.contains("FloatingUiPositionEditor")
+        || window_title.contains("Floating UI Position Editor")
+    {
+        log::debug!("[Listener] Floating UI position editor has focus");
+        // The editor must stay interactive for dragging and saving, so do not
+        // apply the foreground lock here. That lock interferes with native
+        // window drag activation on Windows.
+        let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+        return;
+    }
     if window_title.contains("BTUI") {
         // With WS_EX_NOACTIVATE set on all BTUI windows this branch only
         // fires when enable_input explicitly called SetForegroundWindow to

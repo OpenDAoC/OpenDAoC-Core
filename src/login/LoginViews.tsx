@@ -8,6 +8,7 @@ import { CONFIG } from "../config";
 import { httpGet, httpPost, isTauri } from "../http/http";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openShell } from "@tauri-apps/plugin-shell";
+import { listen } from "@tauri-apps/api/event";
 import {
   LauncherAccountHome,
   LauncherFriendActivity,
@@ -33,11 +34,15 @@ import {
   clampFloatingUiFontSize,
   DEFAULT_FLOATING_UI_APPEARANCE,
   FLOATING_UI_APPEARANCE_OPTIONS,
+  FLOATING_UI_FONT_FAMILIES,
+  readFloatingUiEnabled,
   type FloatingUiAppearanceKey,
   normalizeFloatingUiAppearanceMap,
   normalizeFloatingUiFontColor,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
+import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
 const FEATURED_PANELS = [
   {
@@ -2061,6 +2066,452 @@ function SettingsDisplayNameEditor({
   );
 }
 
+function FloatingUiSelect({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  width,
+}: {
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  width: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  return (
+    <div ref={containerRef} style={{ position: "relative", width }}>
+      <button
+        type="button"
+        className="settings-command-field"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        style={{
+          width: "100%",
+          minHeight: "28px",
+          padding: "0.25rem 0.45rem",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "0.35rem",
+          cursor: "pointer",
+          textAlign: "left",
+          background: "rgba(11, 10, 11, 0.72)",
+          border: open
+            ? "1px solid rgba(210, 214, 220, 0.38)"
+            : "1px solid rgba(255, 255, 255, 0.12)",
+          color: "rgba(232, 234, 238, 0.9)",
+          fontFamily: "inherit",
+          fontSize: "0.76rem",
+        }}
+      >
+        <span
+          style={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {value}
+        </span>
+        <span style={{ color: "rgba(220,210,195,0.65)", fontSize: "0.7rem" }}>
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: "calc(100% + 4px)",
+            width: "100%",
+            maxHeight: "220px",
+            overflowY: "auto",
+            zIndex: 100,
+            padding: "0.2rem",
+            background: "rgba(24, 25, 28, 0.99)",
+            border: "1px solid rgba(210, 214, 220, 0.24)",
+            borderRadius: "4px",
+            boxShadow:
+              "0 12px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.35)",
+          }}
+        >
+          {options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="option"
+              aria-selected={option === value}
+              onClick={() => {
+                onChange(option);
+                setOpen(false);
+              }}
+              style={{
+                display: "block",
+                width: "100%",
+                padding: "0.38rem 0.5rem",
+                border: "none",
+                borderRadius: "3px",
+                background:
+                  option === value
+                    ? "rgba(190, 198, 208, 0.16)"
+                    : "transparent",
+                color:
+                  option === value
+                    ? "rgba(245, 247, 250, 0.98)"
+                    : "rgba(214, 218, 224, 0.84)",
+                fontFamily: option,
+                fontSize: "0.76rem",
+                lineHeight: 1.25,
+                textAlign: "left",
+                cursor: "pointer",
+              }}
+              onMouseEnter={(event) => {
+                event.currentTarget.style.background =
+                  "rgba(190, 198, 208, 0.12)";
+              }}
+              onMouseLeave={(event) => {
+                event.currentTarget.style.background =
+                  option === value
+                    ? "rgba(190, 198, 208, 0.16)"
+                    : "transparent";
+              }}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const FLOATING_UI_PREVIEW_WIDTH = 520;
+const FLOATING_UI_PREVIEW_HEIGHT = 256;
+
+type FloatingUiPositionDraft = { x: number; y: number };
+type FloatingUiMonitorBounds = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+function computeDefaultFloatingUiPosition(
+  monitor: FloatingUiMonitorBounds,
+): FloatingUiPositionDraft {
+  return {
+    x: monitor.x + Math.max(0, (monitor.width - FLOATING_UI_PREVIEW_WIDTH) / 2),
+    y:
+      monitor.y +
+      Math.max(0, monitor.height * 0.55 - FLOATING_UI_PREVIEW_HEIGHT / 2),
+  };
+}
+
+function clampFloatingUiPosition(
+  position: FloatingUiPositionDraft,
+  monitor: FloatingUiMonitorBounds,
+): FloatingUiPositionDraft {
+  return {
+    x: Math.min(
+      monitor.x + Math.max(0, monitor.width - FLOATING_UI_PREVIEW_WIDTH),
+      Math.max(monitor.x, position.x),
+    ),
+    y: Math.min(
+      monitor.y + Math.max(0, monitor.height - FLOATING_UI_PREVIEW_HEIGHT),
+      Math.max(monitor.y, position.y),
+    ),
+  };
+}
+
+function FloatingUiPositionPicker({
+  monitor,
+  initialPosition,
+  onClose,
+  onSave,
+}: {
+  monitor: FloatingUiMonitorBounds;
+  initialPosition: FloatingUiPositionDraft;
+  onClose: () => void;
+  onSave: (position: FloatingUiPositionDraft) => void;
+}) {
+  const [position, setPosition] = React.useState<FloatingUiPositionDraft>(
+    clampFloatingUiPosition(initialPosition, monitor),
+  );
+  const dragRef = React.useRef<{
+    startClientX: number;
+    startClientY: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
+
+  React.useEffect(() => {
+    setPosition(clampFloatingUiPosition(initialPosition, monitor));
+  }, [initialPosition, monitor]);
+
+  React.useEffect(() => {
+    const onMouseMove = (event: MouseEvent) => {
+      const drag = dragRef.current;
+      if (!drag || (event.buttons & 1) !== 1) {
+        return;
+      }
+
+      const nextPosition = clampFloatingUiPosition(
+        {
+          x: drag.startX + (event.clientX - drag.startClientX),
+          y: drag.startY + (event.clientY - drag.startClientY),
+        },
+        monitor,
+      );
+      setPosition(nextPosition);
+    };
+
+    const stopDragging = () => {
+      dragRef.current = null;
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", stopDragging);
+    window.addEventListener("blur", stopDragging);
+
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", stopDragging);
+      window.removeEventListener("blur", stopDragging);
+    };
+  }, [monitor]);
+
+  const canvasWidth = 720;
+  const canvasHeight = 420;
+  const scale = Math.min(
+    canvasWidth / monitor.width,
+    canvasHeight / monitor.height,
+  );
+  const scaledMonitorWidth = Math.round(monitor.width * scale);
+  const scaledMonitorHeight = Math.round(monitor.height * scale);
+  const scaledWindowWidth = Math.round(FLOATING_UI_PREVIEW_WIDTH * scale);
+  const scaledWindowHeight = Math.round(FLOATING_UI_PREVIEW_HEIGHT * scale);
+  const offsetX = Math.round((canvasWidth - scaledMonitorWidth) / 2);
+  const offsetY = Math.round((canvasHeight - scaledMonitorHeight) / 2);
+  const previewLeft = offsetX + Math.round((position.x - monitor.x) * scale);
+  const previewTop = offsetY + Math.round((position.y - monitor.y) * scale);
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(3,4,8,0.72)] p-4 backdrop-blur-sm">
+      <div
+        className="settings-card"
+        style={{
+          width: "min(860px, calc(100vw - 2rem))",
+          maxWidth: "860px",
+        }}
+      >
+        <div className="settings-card-line" />
+        <div
+          className="settings-card-header"
+          style={{ justifyContent: "center" }}
+        >
+          <div
+            className="settings-card-title"
+            style={{ fontSize: "0.95rem", letterSpacing: "0.22em" }}
+          >
+            Floating UI Position
+          </div>
+          <button
+            className="settings-close-btn"
+            onClick={onClose}
+            aria-label="Close floating UI position picker"
+          >
+            <span aria-hidden="true">x</span>
+          </button>
+        </div>
+        <div className="settings-card-body" style={{ paddingTop: "1rem" }}>
+          <div
+            className="settings-path-note"
+            style={{
+              marginBottom: "1rem",
+              textAlign: "center",
+              fontSize: "0.8rem",
+              lineHeight: 1.45,
+            }}
+          >
+            Drag the preview window to choose where the real floating UI should
+            appear.
+          </div>
+          <div
+            style={{
+              margin: "0 auto",
+              width: "100%",
+              maxWidth: `${canvasWidth}px`,
+              padding: "1rem",
+              border: "1px solid rgba(255,255,255,0.08)",
+              background:
+                "linear-gradient(180deg, rgba(18,21,27,0.96), rgba(10,12,16,0.98))",
+              boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.03)",
+            }}
+          >
+            <div
+              style={{
+                position: "relative",
+                width: `${canvasWidth}px`,
+                height: `${canvasHeight}px`,
+                margin: "0 auto",
+                background:
+                  "radial-gradient(circle at 50% 35%, rgba(124,142,169,0.14), rgba(0,0,0,0) 48%), linear-gradient(180deg, rgba(6,9,14,0.98), rgba(16,20,26,0.98))",
+                border: "1px solid rgba(214,218,224,0.16)",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  left: `${offsetX}px`,
+                  top: `${offsetY}px`,
+                  width: `${scaledMonitorWidth}px`,
+                  height: `${scaledMonitorHeight}px`,
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.03)",
+                }}
+              />
+              <div
+                onMouseDown={(event) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  dragRef.current = {
+                    startClientX: event.clientX,
+                    startClientY: event.clientY,
+                    startX: position.x,
+                    startY: position.y,
+                  };
+                }}
+                style={{
+                  position: "absolute",
+                  left: `${previewLeft}px`,
+                  top: `${previewTop}px`,
+                  width: `${scaledWindowWidth}px`,
+                  height: `${scaledWindowHeight}px`,
+                  display: "flex",
+                  flexDirection: "column",
+                  border: "1px solid rgba(210,214,220,0.42)",
+                  background:
+                    "linear-gradient(180deg, rgba(23,27,34,0.96), rgba(11,13,18,0.98))",
+                  boxShadow:
+                    "0 18px 32px rgba(0,0,0,0.42), inset 0 0 0 1px rgba(255,255,255,0.05)",
+                  cursor: "move",
+                  userSelect: "none",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "0.45rem 0.65rem",
+                    borderBottom: "1px solid rgba(210,214,220,0.16)",
+                    background: "rgba(36,42,52,0.92)",
+                    fontSize: "0.72rem",
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    color: "rgba(229,232,238,0.88)",
+                  }}
+                >
+                  <span>Floating UI</span>
+                  <span style={{ color: "rgba(156,163,175,0.95)" }}>Drag</span>
+                </div>
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.22rem",
+                    background:
+                      "radial-gradient(circle at 50% 30%, rgba(118,135,160,0.09), rgba(0,0,0,0) 50%)",
+                  }}
+                >
+                  <div
+                    style={{
+                      color: "#f59e0b",
+                      fontSize: `${Math.max(20, 30 * scale)}px`,
+                      fontWeight: 700,
+                    }}
+                  >
+                    123
+                  </div>
+                  <div
+                    style={{
+                      color: "#34d399",
+                      fontSize: `${Math.max(18, 24 * scale)}px`,
+                      fontWeight: 700,
+                    }}
+                  >
+                    +245
+                  </div>
+                  <div
+                    style={{
+                      color: "#d8b4fe",
+                      fontSize: `${Math.max(18, 24 * scale)}px`,
+                      fontWeight: 700,
+                    }}
+                  >
+                    IMMUNE
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            style={{
+              marginTop: "1rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+            }}
+          >
+            <div className="settings-feedback" style={{ margin: 0 }}>
+              X: {Math.round(position.x)} · Y: {Math.round(position.y)}
+            </div>
+            <div style={{ display: "flex", gap: "0.6rem" }}>
+              <button
+                type="button"
+                className="settings-mini-action-btn"
+                style={{ width: "auto", minWidth: "92px", margin: 0 }}
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="settings-mini-action-btn"
+                style={{ width: "auto", minWidth: "92px", margin: 0 }}
+                onClick={() => onSave(position)}
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
   enabled: true,
   playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -2119,6 +2570,8 @@ export function SettingsPanel({
   const floatingUiAppearance = normalizeFloatingUiAppearanceMap(
     config.uiOptions?.floatingUiAppearance,
   );
+  const floatingUiEnabled =
+    config.uiOptions?.floatingUiEnabled ?? readFloatingUiEnabled();
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -2132,7 +2585,40 @@ export function SettingsPanel({
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
+  const [floatingUiCustomizeOpen, setFloatingUiCustomizeOpen] =
+    React.useState(false);
+  const [floatingUiPositionPickerOpen, setFloatingUiPositionPickerOpen] =
+    React.useState(false);
+  const [floatingUiPositionPickerMonitor, setFloatingUiPositionPickerMonitor] =
+    React.useState<FloatingUiMonitorBounds | null>(null);
+  const [
+    floatingUiPositionPickerInitialPosition,
+    setFloatingUiPositionPickerInitialPosition,
+  ] = React.useState<FloatingUiPositionDraft | null>(null);
   const isGameSettings = mode === "game";
+
+  React.useEffect(() => {
+    if (!isTauri) return;
+    let unlisten: (() => void) | undefined;
+    void listen<{ x?: number; y?: number }>(
+      "floating-ui-position-saved",
+      (event) => {
+        const x = Number(event.payload?.x);
+        const y = Number(event.payload?.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const nextConfig = {
+          ...config,
+          uiOptions: { ...config.uiOptions, floatingUiPosition: { x, y } },
+        };
+        onConfigChange(nextConfig);
+        void onSaveConfig(nextConfig);
+        setFloatingUiCustomizeOpen(true);
+      },
+    ).then((cleanup) => {
+      unlisten = cleanup;
+    });
+    return () => unlisten?.();
+  }, [config, onConfigChange, onSaveConfig]);
 
   React.useEffect(() => {
     if (!isLinuxLauncher()) {
@@ -2263,6 +2749,8 @@ export function SettingsPanel({
       enabled?: boolean;
       fontColor?: string;
       fontSize?: number;
+      fontFamily?: string;
+      direction?: "up" | "down";
     },
   ) => {
     const currentAppearance = floatingUiAppearance[key];
@@ -2277,6 +2765,8 @@ export function SettingsPanel({
         fontSize: clampFloatingUiFontSize(
           nextValues.fontSize ?? currentAppearance.fontSize,
         ),
+        fontFamily: nextValues.fontFamily ?? currentAppearance.fontFamily,
+        direction: nextValues.direction ?? currentAppearance.direction,
       },
     };
     writeFloatingUiAppearanceSettings(nextAppearance);
@@ -2294,17 +2784,25 @@ export function SettingsPanel({
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
   };
-  const resetFloatingUiAppearance = () => {
-    const nextAppearance = Object.fromEntries(
-      Object.entries(DEFAULT_FLOATING_UI_APPEARANCE).map(([key, defaults]) => [
-        key,
-        {
-          ...defaults,
-          enabled: floatingUiAppearance[key as FloatingUiAppearanceKey].enabled,
-        },
-      ]),
-    ) as typeof floatingUiAppearance;
+  const setFloatingUiEnabled = (enabled: boolean) => {
+    writeFloatingUiEnabled(enabled);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        floatingUiEnabled: enabled,
+        floatingUiAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const resetFloatingUiAppearance = async () => {
+    const nextAppearance = normalizeFloatingUiAppearanceMap(
+      DEFAULT_FLOATING_UI_APPEARANCE,
+    );
     writeFloatingUiAppearanceSettings(nextAppearance);
+    writeFloatingUiEnabled(floatingUiEnabled);
     const nextConfig = {
       ...config,
       uiOptions: {
@@ -2314,10 +2812,44 @@ export function SettingsPanel({
         linuxGameLaunchMode,
         linuxGameCustomCommand,
         floatingUiAppearance: nextAppearance,
+        floatingUiEnabled,
+        floatingUiPosition: undefined,
       },
     };
     onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+    if (isTauri) {
+      try {
+        await invoke("reset_floating_ui_position");
+      } catch (error) {
+        console.warn("Failed to reset floating UI position natively:", error);
+      }
+    }
+    await onSaveConfig(nextConfig);
+  };
+  const closeFloatingUiCustomize = () => {
+    // Controls save immediately, and this final write makes closing the editor
+    // safe even if the last change happened just before the click.
+    writeFloatingUiAppearanceSettings(floatingUiAppearance);
+    writeFloatingUiEnabled(floatingUiEnabled);
+    setFloatingUiCustomizeOpen(false);
+  };
+  const startFloatingUiPositionEditor = async () => {
+    if (!isTauri) return;
+    await openWindow(
+      { WindowName: "FloatingUiPositionEditor" },
+      { position: config.uiOptions?.floatingUiPosition ?? null },
+      { forceShow: true },
+    );
+    setFloatingUiCustomizeOpen(false);
+  };
+  const saveFloatingUiPosition = (position: FloatingUiPositionDraft) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: { ...config.uiOptions, floatingUiPosition: position },
+    };
+    onConfigChange(nextConfig);
+    void onSaveConfig(nextConfig);
+    setFloatingUiPositionPickerOpen(false);
   };
   const setQuestRumorsEnabled = async (enabled: boolean) => {
     const previous = questRumorsEnabled;
@@ -2782,126 +3314,38 @@ export function SettingsPanel({
               </div>
               <div className="settings-section-label">Floating UI</div>
               <div className="settings-slider-field">
-                <div className="settings-slider-header">
-                  <button
-                    type="button"
-                    className="settings-mini-action-btn"
-                    onClick={() => resetFloatingUiAppearance()}
+                <button
+                  type="button"
+                  className="settings-toggle-row"
+                  onClick={() => setFloatingUiEnabled(!floatingUiEnabled)}
+                >
+                  <span className="settings-toggle-copy">
+                    <span className="settings-toggle-title">Floating UI</span>
+                    <span className="settings-toggle-desc">
+                      {floatingUiEnabled ? "Enabled" : "Disabled"}
+                    </span>
+                  </span>
+                  <span
+                    className={`settings-toggle ${floatingUiEnabled ? "settings-toggle-on" : ""}`}
                   >
-                    Default
-                  </button>
-                </div>
-                <div
+                    <span className="settings-toggle-knob" />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="settings-path-field"
+                  disabled={!floatingUiEnabled}
+                  onClick={() => setFloatingUiCustomizeOpen(true)}
                   style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.4rem",
-                    marginTop: "0.25rem",
+                    marginTop: "0.55rem",
+                    opacity: floatingUiEnabled ? 1 : 0.55,
                   }}
                 >
-                  {FLOATING_UI_APPEARANCE_OPTIONS.map((option, index) => {
-                    const appearance = floatingUiAppearance[option.key];
-
-                    return (
-                      <div
-                        key={option.key}
-                        style={{
-                          paddingTop: index === 0 ? 0 : "0.45rem",
-                          borderTop:
-                            index === 0
-                              ? "none"
-                              : "1px solid rgba(148, 163, 184, 0.14)",
-                        }}
-                      >
-                        <div
-                          className="settings-slider-header"
-                          style={{ gap: "0.75rem", alignItems: "center" }}
-                        >
-                          <span>{option.label}</span>
-                          <button
-                            type="button"
-                            className="settings-toggle-row"
-                            onClick={() =>
-                              setFloatingUiAppearance(option.key, {
-                                enabled: !appearance.enabled,
-                              })
-                            }
-                            style={{
-                              width: "auto",
-                              marginLeft: "auto",
-                              padding: 0,
-                              background: "transparent",
-                              border: "none",
-                              gap: "0.5rem",
-                            }}
-                          >
-                            <span
-                              className="settings-toggle-copy"
-                              style={{ width: "auto" }}
-                            >
-                              <span className="settings-toggle-desc">
-                                {appearance.enabled ? "On" : "Off"}
-                              </span>
-                            </span>
-                            <span
-                              className={`settings-toggle ${appearance.enabled ? "settings-toggle-on" : ""}`}
-                            >
-                              <span className="settings-toggle-knob" />
-                            </span>
-                          </button>
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "0.55rem",
-                            alignItems: "center",
-                            marginTop: "0.3rem",
-                          }}
-                        >
-                          <input
-                            type="color"
-                            value={appearance.fontColor}
-                            onChange={(event) =>
-                              setFloatingUiAppearance(option.key, {
-                                fontColor: event.target.value,
-                              })
-                            }
-                            aria-label={`${option.label} color`}
-                            style={{
-                              width: "38px",
-                              height: "28px",
-                              padding: 0,
-                              border: "1px solid rgba(148, 163, 184, 0.35)",
-                              borderRadius: "6px",
-                              background: "rgba(15, 23, 42, 0.88)",
-                              flexShrink: 0,
-                            }}
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            max={48}
-                            step={1}
-                            value={appearance.fontSize}
-                            onChange={(event) =>
-                              setFloatingUiAppearance(option.key, {
-                                fontSize: Number(event.target.value),
-                              })
-                            }
-                            aria-label={`${option.label} font size`}
-                            className="settings-command-field"
-                            style={{
-                              width: "88px",
-                              minHeight: "28px",
-                              padding: "0.25rem 0.5rem",
-                              resize: "none",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                  <span className="settings-path-value">Customize</span>
+                  <span className="settings-path-icon" aria-hidden="true">
+                    →
+                  </span>
+                </button>
               </div>
             </>
           )}
@@ -2935,6 +3379,241 @@ export function SettingsPanel({
           {/* Save button when no account (just close) */}
         </div>
       </div>
+      {floatingUiCustomizeOpen && isGameSettings && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(4,3,8,0.58)] p-4 backdrop-blur-sm">
+          <div
+            className="settings-card"
+            style={{
+              width: "min(720px, calc(100vw - 2rem))",
+              height: "min(600px, calc(100vh - 2rem))",
+              maxHeight: "calc(100vh - 2rem)",
+            }}
+          >
+            <div className="settings-card-line" />
+            <div
+              className="settings-card-header"
+              style={{ justifyContent: "center" }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                }}
+              >
+                <button
+                  type="button"
+                  className="settings-mini-action-btn"
+                  style={{
+                    width: "auto",
+                    minWidth: "92px",
+                    height: "28px",
+                    margin: 0,
+                    padding: "0 0.7rem",
+                    fontSize: "0.68rem",
+                    lineHeight: 1,
+                    letterSpacing: "0.12em",
+                  }}
+                  onClick={resetFloatingUiAppearance}
+                  aria-label="Reset all floating UI settings to default"
+                >
+                  Default
+                </button>
+              </div>
+              <div
+                className="settings-card-title"
+                style={{
+                  fontSize: "1rem",
+                  letterSpacing: "0.24em",
+                  lineHeight: 1.2,
+                }}
+              >
+                Customize Floating UI
+              </div>
+              <button
+                className="settings-close-btn"
+                onClick={closeFloatingUiCustomize}
+                aria-label="Close floating UI customization"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <div className="settings-card-body" style={{ overflowY: "auto" }}>
+              <div
+                className="settings-path-note"
+                style={{
+                  marginBottom: "1rem",
+                  textAlign: "center",
+                  fontSize: "0.8rem",
+                  lineHeight: 1.4,
+                }}
+              >
+                Adjust each event type independently. Changes are saved
+                automatically.
+              </div>
+              <button
+                type="button"
+                className="settings-mini-action-btn"
+                style={{
+                  width: "auto",
+                  margin: "0 auto 1rem",
+                  display: "block",
+                }}
+                onClick={() => void startFloatingUiPositionEditor()}
+              >
+                Change Position
+              </button>
+              <div style={{ overflowX: "auto" }}>
+                <div
+                  className="mb-2 grid items-center gap-2 px-3"
+                  style={{
+                    gridTemplateColumns:
+                      "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
+                    minWidth: "560px",
+                  }}
+                >
+                  {[
+                    "Event type",
+                    "Status",
+                    "Color",
+                    "Size",
+                    "Font",
+                    "Movement",
+                  ].map((label) => (
+                    <span
+                      key={label}
+                      className="settings-section-label"
+                      style={{
+                        margin: 0,
+                        fontSize: "0.66rem",
+                        letterSpacing: "0.18em",
+                      }}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+                {FLOATING_UI_APPEARANCE_OPTIONS.map((option) => {
+                  const appearance = floatingUiAppearance[option.key];
+                  return (
+                    <div
+                      key={option.key}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        minWidth: "560px",
+                        minHeight: "46px",
+                        padding: "0.45rem 0.75rem",
+                        borderTop: "1px solid rgba(255,255,255,0.08)",
+                        background: "rgba(14,13,14,0.28)",
+                      }}
+                    >
+                      <span className="text-sm font-semibold text-neutral-200">
+                        {option.label}
+                      </span>
+                      <button
+                        type="button"
+                        className="settings-toggle-row"
+                        onClick={() =>
+                          setFloatingUiAppearance(option.key, {
+                            enabled: !appearance.enabled,
+                          })
+                        }
+                        aria-label={`${option.label} ${appearance.enabled ? "on" : "off"}`}
+                        style={{
+                          width: "auto",
+                          padding: 0,
+                          background: "transparent",
+                          border: "none",
+                          gap: "0.3rem",
+                        }}
+                      >
+                        <span
+                          className="settings-toggle-desc"
+                          style={{ fontSize: "0.7rem" }}
+                        >
+                          {appearance.enabled ? "On" : "Off"}
+                        </span>
+                        <span
+                          className={`settings-toggle ${appearance.enabled ? "settings-toggle-on" : ""}`}
+                        >
+                          <span className="settings-toggle-knob" />
+                        </span>
+                      </button>
+                      <input
+                        type="color"
+                        value={appearance.fontColor}
+                        onChange={(e) =>
+                          setFloatingUiAppearance(option.key, {
+                            fontColor: e.target.value,
+                          })
+                        }
+                        aria-label={`${option.label} font color`}
+                        style={{
+                          width: "36px",
+                          height: "28px",
+                          padding: "0.1rem",
+                          background: "rgba(14,13,14,0.75)",
+                          border: "1px solid rgba(255,255,255,0.12)",
+                          borderRadius: "4px",
+                        }}
+                      />
+                      <input
+                        className="settings-command-field"
+                        style={{
+                          width: "56px",
+                          minHeight: "28px",
+                          padding: "0.25rem",
+                          fontSize: "0.76rem",
+                        }}
+                        type="number"
+                        min={0}
+                        max={48}
+                        step={1}
+                        value={appearance.fontSize}
+                        onChange={(e) =>
+                          setFloatingUiAppearance(option.key, {
+                            fontSize: Number(e.target.value),
+                          })
+                        }
+                        aria-label={`${option.label} font size`}
+                      />
+                      <FloatingUiSelect
+                        value={appearance.fontFamily}
+                        options={FLOATING_UI_FONT_FAMILIES}
+                        onChange={(fontFamily) =>
+                          setFloatingUiAppearance(option.key, { fontFamily })
+                        }
+                        ariaLabel={`${option.label} font family`}
+                        width="120px"
+                      />
+                      <FloatingUiSelect
+                        value={
+                          appearance.direction === "up"
+                            ? "Move up"
+                            : "Move down"
+                        }
+                        options={["Move up", "Move down"]}
+                        onChange={(movement) =>
+                          setFloatingUiAppearance(option.key, {
+                            direction: movement === "Move down" ? "down" : "up",
+                          })
+                        }
+                        ariaLabel={`${option.label} movement`}
+                        width="94px"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

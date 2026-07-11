@@ -40,7 +40,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use windows::{
     core::{BOOL, BSTR, HSTRING, PCWSTR},
-    Win32::Foundation::{HWND, LPARAM, POINT, PROPERTYKEY, RECT},
+    Win32::Foundation::{HWND, LPARAM, POINT, PROPERTYKEY, RECT, WPARAM},
     Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
     Win32::System::Com::StructuredStorage::{
         PropVariantClear, PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0,
@@ -58,8 +58,9 @@ use windows::{
     },
     Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, EnumWindows, GetCursorPos, GetForegroundWindow, GetWindowRect,
-        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
-        SW_RESTORE, SW_SHOW, SW_SHOWNA,
+        GetWindowTextW,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SendMessageW, SetForegroundWindow,
+        ShowWindow, SW_RESTORE, SW_SHOW, SW_SHOWNA, WM_SYSCOMMAND,
     },
 };
 #[cfg(target_os = "windows")]
@@ -834,6 +835,50 @@ pub fn set_btui_active(val: &bool, state: State<AppState>) {
     let mut active = state.bt_window_has_focus.lock().unwrap();
     *active = *val
 }
+
+#[tauri::command]
+pub fn is_daoc_foreground(state: State<DAOCProcessId>) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let pid = get_daoc_pid(state);
+        if pid != 0 && is_process_foreground(pid) {
+            return true;
+        }
+
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground.0.is_null() {
+            return false;
+        }
+
+        let mut foreground_pid: u32 = 0;
+        unsafe { GetWindowThreadProcessId(foreground, Some(&mut foreground_pid)) };
+        if foreground_pid != 0 {
+            let mut sys = System::new_all();
+            sys.refresh_all();
+            for (pid, process) in sys.processes() {
+                if pid.as_u32() == foreground_pid && daoc_process_match_reason(process).is_some() {
+                    return true;
+                }
+            }
+        }
+
+        let mut title_buffer: Vec<u16> = vec![0; 512];
+        let title_length = unsafe { GetWindowTextW(foreground, &mut title_buffer) };
+        if title_length <= 0 {
+            return false;
+        }
+
+        let foreground_title = String::from_utf16_lossy(&title_buffer[..title_length as usize]);
+        return foreground_title.contains("Dark Age of Camelot")
+            || foreground_title.contains("Blackthorn DAoC");
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let pid = get_daoc_pid(state);
+        is_process_foreground(pid)
+    }
+}
 #[tauri::command]
 pub fn get_active_windows(state: State<ActiveBTUIWindows>) -> Vec<String> {
     let token = state.0.lock().unwrap();
@@ -1143,14 +1188,69 @@ fn compute_floating_ui_position(
 
         return Some((
             monitor_x + ((monitor_width - final_width) / 2.0).max(0.0),
-            monitor_y + (monitor_height * 0.55 - final_height / 2.0).max(0.0),
+            monitor_y + ((monitor_height - final_height) / 2.0).max(0.0),
         ));
     }
 
     None
 }
 
+fn compute_centered_monitor_position(
+    app: &AppHandle,
+    final_width: f64,
+    final_height: f64,
+) -> Option<(f64, f64)> {
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let monitor_scale = monitor.scale_factor();
+        let monitor_pos = monitor.position();
+        let monitor_size = monitor.size();
+        let monitor_x = monitor_pos.x as f64 / monitor_scale;
+        let monitor_y = monitor_pos.y as f64 / monitor_scale;
+        let monitor_width = monitor_size.width as f64 / monitor_scale;
+        let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+        return Some((
+            monitor_x + ((monitor_width - final_width) / 2.0).max(0.0),
+            monitor_y + ((monitor_height - final_height) / 2.0).max(0.0),
+        ));
+    }
+
+    None
+}
+
+fn resolve_floating_ui_position(
+    app: &AppHandle,
+    final_width: f64,
+    final_height: f64,
+) -> Option<(f64, f64)> {
+    if let Some(position) = get_config(app.state::<ConfigState>())
+        .ui_options
+        .floating_ui_position
+    {
+        return Some((position.x, position.y));
+    }
+
+    compute_floating_ui_position(app, final_width, final_height)
+}
+
+fn resolve_floating_ui_position_editor_position(
+    app: &AppHandle,
+    final_width: f64,
+    final_height: f64,
+) -> Option<(f64, f64)> {
+    if let Some(position) = get_config(app.state::<ConfigState>())
+        .ui_options
+        .floating_ui_position
+    {
+        return Some((position.x, position.y));
+    }
+
+    compute_centered_monitor_position(app, final_width, final_height)
+}
+
 async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_ignore_cursor_events(true);
     let _ = win.show();
     #[cfg(target_os = "windows")]
     if let Ok(hwnd) = win.hwnd() {
@@ -1158,7 +1258,6 @@ async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
             crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
         }
     }
-    let _ = win.set_ignore_cursor_events(true);
     tokio::time::sleep(Duration::from_millis(10)).await;
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
     focus_game_window(pid);
@@ -1419,6 +1518,16 @@ pub async fn open_webview_window(
             height = 256.0;
             window_name_label = "FloatingUI".to_string();
         }
+        "FloatingUiPositionEditor" => {
+            url = "/btui/floating-ui-position-editor".to_string();
+            type_str = "FloatingUiPositionEditor";
+            // The editor is the same size as the real floating UI.  It is
+            // moved as a native window; the frontend must not need a
+            // fullscreen canvas to represent the target position.
+            width = 520.0;
+            height = 256.0;
+            window_name_label = "FloatingUiPositionEditor".to_string();
+        }
         "Template" => {
             url = "/btui/template".to_string();
             type_str = "Template";
@@ -1464,7 +1573,7 @@ pub async fn open_webview_window(
         let is_visible = win.is_visible().unwrap_or(false);
 
         if type_str == "FloatingUi" && is_visible {
-            if let Some((x, y)) = compute_floating_ui_position(&app, width, height) {
+            if let Some((x, y)) = resolve_floating_ui_position(&app, width, height) {
                 let _ = win.set_position(tauri::LogicalPosition::new(x, y));
             }
             if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
@@ -1475,7 +1584,7 @@ pub async fn open_webview_window(
                 let event_script = build_floating_ui_batch_script(payload);
                 let _ = win.eval(&event_script);
             }
-            let _ = win.set_ignore_cursor_events(true);
+            show_floating_ui_window(&app, &win).await;
             return Ok(());
         }
 
@@ -1528,7 +1637,7 @@ pub async fn open_webview_window(
         }
 
         if type_str == "FloatingUi" {
-            if let Some((x, y)) = compute_floating_ui_position(&app, width * scale, height * scale)
+            if let Some((x, y)) = resolve_floating_ui_position(&app, width * scale, height * scale)
             {
                 let _ = win.set_position(tauri::LogicalPosition::new(x, y));
             }
@@ -1537,6 +1646,23 @@ pub async fn open_webview_window(
                 let event_script = build_floating_ui_batch_script(&payload);
                 let _ = win.eval(&event_script);
             }
+            return Ok(());
+        }
+
+        if type_str == "FloatingUiPositionEditor" {
+            if let Some((x, y)) = resolve_floating_ui_position_editor_position(&app, width, height)
+            {
+                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+            }
+            let _ = win.set_ignore_cursor_events(false);
+            let _ = win.show();
+            #[cfg(target_os = "windows")]
+            if let Ok(hwnd) = win.hwnd() {
+                unsafe {
+                    crate::win_help::overlay_focus::make_interactive(hwnd.0 as isize);
+                }
+            }
+            let _ = win.set_focus();
             return Ok(());
         }
 
@@ -1696,19 +1822,36 @@ pub async fn open_webview_window(
     }
 
     if type_str == "FloatingUi" {
-        if let Some((x, y)) = compute_floating_ui_position(&app, final_width, final_height) {
+        if let Some((x, y)) = resolve_floating_ui_position(&app, final_width, final_height) {
+            pos.x = x;
+            pos.y = y;
+        }
+    }
+
+    if type_str == "FloatingUiPositionEditor" {
+        // Open the editor at the saved position when one exists.  Otherwise
+        // center it on the user's monitor so it is easy to grab immediately.
+        if let Some((x, y)) =
+            resolve_floating_ui_position_editor_position(&app, final_width, final_height)
+        {
             pos.x = x;
             pos.y = y;
         }
     }
 
     // Create window as HIDDEN initially to avoid event loop warnings
+    let window_title = if type_str == "FloatingUiPositionEditor" {
+        "Floating UI Position Editor".to_string()
+    } else {
+        format!("BTUI - {}", window_name_label)
+    };
+
     let mut builder = WebviewWindowBuilder::new(
         &app,
         &label_lower,
         tauri::WebviewUrl::App(url_with_param.into()),
     )
-    .title(format!("BTUI - {}", window_name_label))
+    .title(window_title)
     .inner_size(final_width, final_height)
     .position(pos.x, pos.y)
     .visible(false) // Start HIDDEN to configure before showing
@@ -1759,6 +1902,16 @@ pub async fn open_webview_window(
         }
     }
 
+    if type_str == "FloatingUiPositionEditor" {
+        builder = builder
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .transparent(false)
+            // Keep the editor borderless so it behaves like the overlay.
+            .decorations(false)
+            .resizable(false);
+    }
+
     let combined_init_script = if init_script.is_empty() {
         TEXT_SCALE_LOCK_INIT_SCRIPT.to_string()
     } else {
@@ -1770,6 +1923,22 @@ pub async fn open_webview_window(
     match builder.build() {
         Ok(win) => {
             log::info!("[WindowHandler] Window created: {}", window_name_label);
+
+            if type_str == "FloatingUiPositionEditor" {
+                let _ = win.set_always_on_top(true);
+                let _ = win.show();
+                // Apply this after show as well: the Windows overlay style can
+                // be re-applied while WebView2 is being initialized.
+                let _ = win.set_ignore_cursor_events(false);
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = win.hwnd() {
+                    unsafe {
+                        crate::win_help::overlay_focus::make_interactive(hwnd.0 as isize);
+                    }
+                }
+                let _ = win.set_focus();
+                return Ok(());
+            }
 
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
@@ -2828,6 +2997,23 @@ pub fn apply_btui_noactivate(window: WebviewWindow) {
     }
 }
 
+#[tauri::command]
+pub fn move_window_native(window: WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(hwnd) = window.hwnd() {
+            unsafe {
+                let _ = SendMessageW(
+                    HWND(hwnd.0),
+                    WM_SYSCOMMAND,
+                    Some(WPARAM(0xF012 as _)),
+                    Some(LPARAM(0)),
+                );
+            }
+        }
+    }
+}
+
 /// Toggle keyboard-input mode for a BTUI overlay window.
 ///
 /// Called by the frontend whenever a focusable input element (`<input>`,
@@ -3625,6 +3811,84 @@ pub fn set_window_geometry(
         let _ = window.set_position(tauri::LogicalPosition::new(x as f64, y as f64));
         Ok(())
     }
+}
+
+#[tauri::command]
+pub fn set_current_window_position(
+    window: WebviewWindow,
+    x: f64,
+    y: f64,
+) -> Result<(), String> {
+    window
+        .set_position(tauri::LogicalPosition::new(x, y))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn save_floating_ui_position(
+    window: WebviewWindow,
+    state: State<ConfigState>,
+    x: f64,
+    y: f64,
+) -> Result<(), String> {
+    let next_config = {
+        let mut config = state.0.lock().unwrap();
+        config.ui_options.floating_ui_position = Some(crate::FloatingUiPosition { x, y });
+        config.clone()
+    };
+
+    let exe_path = env::current_exe()
+        .map_err(|error| format!("Failed to resolve launcher executable path: {error}"))?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to resolve launcher executable directory".to_string())?;
+    let config_path = crate::launcher_config_path(exe_dir);
+    let config_text = serde_json::to_string(&next_config)
+        .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
+
+    std::fs::write(&config_path, config_text)
+        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+
+    let _ = window.app_handle().emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
+    let _ = window.hide();
+    let _ = window.destroy();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn reset_floating_ui_position(
+    app: AppHandle,
+    state: State<ConfigState>,
+) -> Result<(), String> {
+    let next_config = {
+        let mut config = state.0.lock().unwrap();
+        config.ui_options.floating_ui_position = None;
+        config.clone()
+    };
+
+    let exe_path = env::current_exe()
+        .map_err(|error| format!("Failed to resolve launcher executable path: {error}"))?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to resolve launcher executable directory".to_string())?;
+    let config_path = crate::launcher_config_path(exe_dir);
+    let config_text = serde_json::to_string(&next_config)
+        .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
+
+    std::fs::write(&config_path, config_text)
+        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+
+    // Move an already-open overlay immediately. Future openings use the same
+    // fallback because the saved position has been removed above.
+    if let Some(window) = app.get_webview_window("floatingui") {
+        if let Some((x, y)) = compute_floating_ui_position(&app, 520.0, 256.0) {
+            window
+                .set_position(tauri::LogicalPosition::new(x, y))
+                .map_err(|error| error.to_string())?;
+        }
+    }
+
+    Ok(())
 }
 
 #[cfg(target_os = "windows")]

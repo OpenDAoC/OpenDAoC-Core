@@ -21,6 +21,7 @@ import * as path from "@tauri-apps/api/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
   normalizeFloatingUiAppearanceMap,
+  writeFloatingUiEnabled,
   writeFloatingUiAppearanceSettings,
 } from "../btui/floating-ui/settings";
 import {
@@ -39,6 +40,7 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
+    floatingUiEnabled: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
@@ -234,6 +236,7 @@ export function useLoginConfig() {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
+          floatingUiEnabled: false,
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
             enabled: true,
@@ -262,6 +265,7 @@ export function useLoginConfig() {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
+      floatingUiEnabled: conf.uiOptions?.floatingUiEnabled ?? false,
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
       ),
@@ -295,6 +299,7 @@ export function useLoginConfig() {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
+        floatingUiEnabled: false,
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
           enabled: true,
@@ -312,6 +317,8 @@ export function useLoginConfig() {
     setConfig(conf);
     setKeyBindings(normalizeKeyBindings(conf.keyBindings));
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
+    writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
+    await saveConfig(conf);
 
     return { dllGood, config: conf, hwid, lastUsername };
   };

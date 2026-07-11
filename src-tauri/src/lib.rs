@@ -313,6 +313,8 @@ struct UiOptions {
     linux_game_launch_mode: String,
     #[serde(default)]
     linux_game_custom_command: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    floating_ui_position: Option<FloatingUiPosition>,
     #[serde(default)]
     nameplate_distance_patch: NameplateDistancePatchOptions,
 }
@@ -324,9 +326,17 @@ impl Default for UiOptions {
             btui_window_mode: default_btui_window_mode(),
             linux_game_launch_mode: default_linux_game_launch_mode(),
             linux_game_custom_command: String::new(),
+            floating_ui_position: None,
             nameplate_distance_patch: NameplateDistancePatchOptions::default(),
         }
     }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct FloatingUiPosition {
+    x: f64,
+    y: f64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -832,7 +842,13 @@ pub fn run() {
                 let mut sys = System::new_all();
                 sys.refresh_all();
                 for (pid, process) in sys.processes() {
-                    if process.name() == "game1127.dll" {
+                    let process_name = process.name().to_string_lossy();
+                    let exe_name_matches = process
+                        .exe()
+                        .and_then(|path| path.file_name())
+                        .map(|file_name| file_name.to_string_lossy().eq_ignore_ascii_case("game1127.dll"))
+                        .unwrap_or(false);
+                    if process_name.eq_ignore_ascii_case("game1127.dll") || exe_name_matches {
                         let p: u32 = pid.as_u32();
                         set_daoc_pid(app.state::<DAOCProcessId>(), p);
                         log::info!("[Setup] Game already running with PID {}", p);
@@ -921,12 +937,16 @@ pub fn run() {
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
+            get_daoc_active,
+            get_btui_active,
+            is_daoc_foreground,
             open_window,
             open_webview_window,
             close_splashscreen,
             hide_btui_window,
             set_btui_input_focus,
             apply_btui_noactivate,
+            move_window_native,
             set_current_window_clickthrough_title_region,
             show_open_window,
             set_game_focused,
@@ -941,6 +961,9 @@ pub fn run() {
             get_zone_bounds,
             get_all_zone_bounds,
             set_window_geometry,
+            set_current_window_position,
+            save_floating_ui_position,
+            reset_floating_ui_position,
             focus_launcher_window,
             set_runtime_hotkeys,
             install_game,
@@ -1003,6 +1026,10 @@ pub fn run() {
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
                     win.hide().unwrap();
+                }
+
+                if label.eq_ignore_ascii_case("floatinguipositioneditor") {
+                    return;
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {

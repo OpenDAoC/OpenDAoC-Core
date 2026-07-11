@@ -20,6 +20,7 @@ import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
   hasEnabledFloatingUiAppearance,
   normalizeFloatingUiAppearanceMap,
+  readFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
 import * as path from "@tauri-apps/api/path";
 import { isLinuxLauncher } from "../platform";
@@ -689,6 +690,7 @@ export function useLoginActions({
           });
           const ensureFloatingUiWindow = () => {
             if (
+              !readFloatingUiEnabled() ||
               !hasEnabledFloatingUiAppearance(
                 normalizeFloatingUiAppearanceMap(
                   config.uiOptions.floatingUiAppearance,

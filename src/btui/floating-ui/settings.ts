@@ -1,5 +1,6 @@
 export const DEFAULT_FLOATING_UI_FONT_SIZE = 24;
 export const FLOATING_UI_SETTINGS_STORAGE_KEY = "btuiFloatingUiSettings";
+export const FLOATING_UI_ENABLED_STORAGE_KEY = "btuiFloatingUiEnabled";
 export const FLOATING_UI_SETTINGS_CHANGED_EVENT =
   "btui-floating-ui-settings-changed";
 const MIN_FLOATING_UI_FONT_SIZE = 0;
@@ -10,10 +11,19 @@ export const FLOATING_UI_APPEARANCE_KEYS = [
   "damageTaken",
   "healingDone",
   "spellResisted",
+  "spellImmune",
   "realmPointsGained",
   "questStepProgress",
-  "playerCombatResult",
-  "targetCombatResult",
+  "youParried",
+  "youBlocked",
+  "youEvaded",
+  "youMissed",
+  "youFumbled",
+  "targetParried",
+  "targetBlocked",
+  "targetEvaded",
+  "targetMissed",
+  "targetFumbled",
 ] as const;
 
 export type FloatingUiAppearanceKey =
@@ -23,6 +33,8 @@ export type FloatingUiAppearanceSettings = {
   enabled: boolean;
   fontColor: string;
   fontSize: number;
+  fontFamily: string;
+  direction: "up" | "down";
 };
 
 export type FloatingUiAppearanceMap = Record<
@@ -42,22 +54,32 @@ export function getFloatingUiAppearanceKeyForEventType(
       return "healingDone";
     case "SpellResisted":
       return "spellResisted";
+    case "SpellImmune":
+      return "spellImmune";
     case "RealmPointsGained":
       return "realmPointsGained";
     case "QuestStepProgress":
       return "questStepProgress";
     case "YouParried":
+      return "youParried";
     case "YouBlocked":
+      return "youBlocked";
     case "YouEvaded":
+      return "youEvaded";
     case "YouMissed":
+      return "youMissed";
     case "YouFumbled":
-      return "playerCombatResult";
-    case "Blocked":
+      return "youFumbled";
     case "Parried":
+      return "targetParried";
+    case "Blocked":
+      return "targetBlocked";
     case "Evaded":
-    case "Fumbled":
+      return "targetEvaded";
     case "Missed":
-      return "targetCombatResult";
+      return "targetMissed";
+    case "Fumbled":
+      return "targetFumbled";
     default:
       return null;
   }
@@ -81,6 +103,8 @@ export function isFloatingUiEventEnabled(
         return "DamageTaken";
       case "3":
         return "SpellResisted";
+      case "18":
+        return "SpellImmune";
       case "4":
         return "RealmPointsGained";
       case "6":
@@ -118,44 +142,123 @@ export function isFloatingUiEventEnabled(
 
 export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   damageDone: {
-    enabled: false,
+    enabled: true,
     fontColor: "#FFA500",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
   },
   damageTaken: {
-    enabled: false,
+    enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "down",
   },
   healingDone: {
-    enabled: false,
+    enabled: true,
     fontColor: "#32CD32",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
   },
   spellResisted: {
-    enabled: false,
+    enabled: true,
     fontColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  spellImmune: {
+    enabled: true,
+    fontColor: "#800080",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
   },
   realmPointsGained: {
-    enabled: false,
+    enabled: true,
     fontColor: "#DAA520",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "down",
   },
   questStepProgress: {
-    enabled: false,
+    enabled: true,
     fontColor: "#00FFFF",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "down",
   },
-  playerCombatResult: {
-    enabled: false,
+  youParried: {
+    enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
   },
-  targetCombatResult: {
-    enabled: false,
+  youBlocked: {
+    enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  youEvaded: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  youMissed: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  youFumbled: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  targetParried: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  targetBlocked: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  targetEvaded: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  targetMissed: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
+  },
+  targetFumbled: {
+    enabled: true,
+    fontColor: "#FF0000",
+    fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    fontFamily: "Nunito Sans",
+    direction: "up",
   },
 };
 
@@ -167,17 +270,39 @@ export const FLOATING_UI_APPEARANCE_OPTIONS: Array<{
   { key: "damageTaken", label: "Damage Taken" },
   { key: "healingDone", label: "Healing Done" },
   { key: "spellResisted", label: "Spell Resisted" },
+  { key: "spellImmune", label: "Immune" },
   { key: "realmPointsGained", label: "Realm Points" },
   { key: "questStepProgress", label: "Quest Progress" },
-  {
-    key: "playerCombatResult",
-    label: "You blocked / parried / evaded / missed / fumbled",
-  },
-  {
-    key: "targetCombatResult",
-    label: "Enemy blocked / parried / evaded / missed / fumbled",
-  },
+  { key: "youParried", label: "You parried" },
+  { key: "youBlocked", label: "You blocked" },
+  { key: "youEvaded", label: "You evaded" },
+  { key: "youMissed", label: "You missed" },
+  { key: "youFumbled", label: "You fumbled" },
+  { key: "targetParried", label: "Enemy parried" },
+  { key: "targetBlocked", label: "Enemy blocked" },
+  { key: "targetEvaded", label: "Enemy evaded" },
+  { key: "targetMissed", label: "Enemy missed" },
+  { key: "targetFumbled", label: "Enemy fumbled" },
 ];
+
+export const FLOATING_UI_FONT_FAMILIES = [
+  "Nunito Sans",
+  "Arial",
+  "Arial Black",
+  "Calibri",
+  "Cambria",
+  "Consolas",
+  "Courier New",
+  "Georgia",
+  "Impact",
+  "Lucida Console",
+  "Palatino Linotype",
+  "Segoe UI",
+  "Tahoma",
+  "Times New Roman",
+  "Trebuchet MS",
+  "Verdana",
+] as const;
 
 export function clampFloatingUiFontSize(value: number): number {
   if (!Number.isFinite(value)) {
@@ -215,6 +340,11 @@ function normalizeAppearanceEntry(
     fontSize: clampFloatingUiFontSize(
       typeof value?.fontSize === "number" ? value.fontSize : defaults.fontSize,
     ),
+    fontFamily:
+      typeof value?.fontFamily === "string" && value.fontFamily.trim()
+        ? value.fontFamily.trim()
+        : defaults.fontFamily,
+    direction: value?.direction === "down" ? "down" : defaults.direction,
   };
 }
 
@@ -226,9 +356,26 @@ export function normalizeFloatingUiAppearanceMap(
     | null
     | undefined,
 ): FloatingUiAppearanceMap {
+  const legacyValue = value as
+    | Partial<
+        Record<
+          "playerCombatResult" | "targetCombatResult",
+          Partial<FloatingUiAppearanceSettings>
+        >
+      >
+    | null
+    | undefined;
   return FLOATING_UI_APPEARANCE_KEYS.reduce<FloatingUiAppearanceMap>(
     (result, key) => {
-      result[key] = normalizeAppearanceEntry(key, value?.[key]);
+      const legacyKey = key.startsWith("you")
+        ? "playerCombatResult"
+        : key.startsWith("target")
+          ? "targetCombatResult"
+          : null;
+      result[key] = normalizeAppearanceEntry(
+        key,
+        value?.[key] ?? (legacyKey ? legacyValue?.[legacyKey] : undefined),
+      );
       return result;
     },
     { ...DEFAULT_FLOATING_UI_APPEARANCE },
@@ -257,6 +404,36 @@ export function readFloatingUiAppearanceSettings(): FloatingUiAppearanceMap {
   } catch {
     return normalizeFloatingUiAppearanceMap(undefined);
   }
+}
+
+export function readFloatingUiEnabled(): boolean {
+  if (
+    typeof window === "undefined" ||
+    typeof window.localStorage === "undefined"
+  ) {
+    return false;
+  }
+  return (
+    window.localStorage.getItem(FLOATING_UI_ENABLED_STORAGE_KEY) === "true"
+  );
+}
+
+export function writeFloatingUiEnabled(enabled: boolean): boolean {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.localStorage !== "undefined"
+  ) {
+    window.localStorage.setItem(
+      FLOATING_UI_ENABLED_STORAGE_KEY,
+      String(enabled),
+    );
+    window.dispatchEvent(
+      new CustomEvent(FLOATING_UI_SETTINGS_CHANGED_EVENT, {
+        detail: { enabled },
+      }),
+    );
+  }
+  return enabled;
 }
 
 export function writeFloatingUiAppearanceSettings(

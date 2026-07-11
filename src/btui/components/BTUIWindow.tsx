@@ -610,6 +610,39 @@ export default function BTUIWindow({
   useListen("activeWindow", handleIsGameActive);
 
   useEffect(() => {
+    if (!isTauri) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const syncActiveWindowState = async () => {
+      try {
+        const [daocActive, btuiActive] = await Promise.all([
+          invoke<boolean>("get_daoc_active"),
+          invoke<boolean>("get_btui_active"),
+        ]);
+        if (cancelled) {
+          return;
+        }
+
+        setIsGameWindowActive(daocActive);
+        setIsBTUIWindowActive(btuiActive);
+      } catch (_error) {}
+    };
+
+    void syncActiveWindowState();
+    const intervalId = window.setInterval(() => {
+      void syncActiveWindowState();
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
     if (isTauri) {
       const unlisten = listen(
         "update-scale",
@@ -850,7 +883,11 @@ export default function BTUIWindow({
     try {
       if (isInExecutable() && windowsOverlayFocus) {
         if (type === WindowType.FloatingUi) {
-          getCurrentWebviewWindow().setIgnoreCursorEvents(true);
+          if (!isGameWindowActive || isClosed || !isIngame) {
+            getCurrentWebviewWindow().hide();
+          } else {
+            getCurrentWebviewWindow().setIgnoreCursorEvents(true);
+          }
           return;
         }
 
@@ -1177,6 +1214,10 @@ export default function BTUIWindow({
   const onMainMouseDown = async (
     e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
+    if (type === WindowType.FloatingUi) {
+      return;
+    }
+
     // Check for shift+left-click
     if (e.shiftKey && e.button === 0) {
       e.preventDefault();

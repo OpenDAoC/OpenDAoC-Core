@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
 import { isInExecutable } from "../../http/http";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useListen } from "../../hooks/useListen";
 import {
@@ -10,6 +11,7 @@ import {
   FLOATING_UI_SETTINGS_STORAGE_KEY,
   getFloatingUiAppearanceKeyForEventType,
   hasEnabledFloatingUiAppearance,
+  readFloatingUiEnabled,
   readFloatingUiAppearanceSettings,
   type FloatingUiAppearanceKey,
   type FloatingUiAppearanceMap,
@@ -25,6 +27,7 @@ const FLOATING_UI_EVENT_TYPE = {
   DamageDone: 1,
   DamageTaken: 2,
   SpellResisted: 3,
+  SpellImmune: 18,
   RealmPointsGained: 4,
   HealingDone: 6,
   Parried: 7,
@@ -59,6 +62,7 @@ type FloatingMessageStyle = {
   appearanceKey: FloatingUiAppearanceKey;
   queueKey: string;
   color: string;
+  fontFamily?: string;
   startFontSize: number;
   startOffsetY: number;
   endOffsetY: number;
@@ -123,6 +127,8 @@ function resolveEventType(type: FloatingUiPayload["type"]): string | null {
         return "DamageTaken";
       case FLOATING_UI_EVENT_TYPE.SpellResisted:
         return "SpellResisted";
+      case FLOATING_UI_EVENT_TYPE.SpellImmune:
+        return "SpellImmune";
       case FLOATING_UI_EVENT_TYPE.RealmPointsGained:
         return "RealmPointsGained";
       case FLOATING_UI_EVENT_TYPE.HealingDone:
@@ -251,11 +257,12 @@ function buildFloatingMessage(
 
   const amount = toFiniteNumber(payload.amount);
   const crit = Boolean(payload.crit);
-  const direction = getDirection(eventType);
   const appearanceSettings = appearance[appearanceKey];
   if (!appearanceSettings.enabled) {
     return null;
   }
+  const direction = appearanceSettings.direction;
+  const fontFamily = appearanceSettings.fontFamily;
   const fontScale = appearanceSettings.fontSize / DEFAULT_FLOATING_UI_FONT_SIZE;
   const startFontSize = Math.round(
     (crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE) * fontScale,
@@ -269,6 +276,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: buildAmountText(amount, "0"),
         color: appearanceSettings.fontColor || DAMAGE_DONE_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -282,6 +290,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: buildAmountText(amount, "0"),
         color: appearanceSettings.fontColor || DAMAGE_TAKEN_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -295,6 +304,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: buildAmountText(amount, "0", "+"),
         color: appearanceSettings.fontColor || HEALING_DONE_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -308,6 +318,21 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: "resisted",
         color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        fontFamily,
+        startFontSize,
+        startOffsetY: MESSAGE_START_OFFSET_Y,
+        endOffsetY: MESSAGE_END_OFFSET_Y,
+        direction,
+        popScale,
+        endScale: 0.78,
+      };
+    case "SpellImmune":
+      return {
+        appearanceKey,
+        queueKey: eventType,
+        text: "Immune",
+        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -321,6 +346,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: buildAmountText(amount, "RP", "+", " RP"),
         color: appearanceSettings.fontColor || REALM_POINTS_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -334,6 +360,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: buildQuestProgressText(payload),
         color: appearanceSettings.fontColor || QUEST_PROGRESS_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -353,6 +380,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: formatEnumLabel(eventType),
         color: appearanceSettings.fontColor || AVOIDANCE_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -371,6 +399,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         text: formatEnumLabel(eventType),
         color: appearanceSettings.fontColor || FAILURE_COLOR,
+        fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
         endOffsetY: MESSAGE_END_OFFSET_Y,
@@ -415,6 +444,10 @@ function FloatingUi() {
   const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
     readFloatingUiAppearanceSettings,
   );
+  const [floatingUiEnabled, setFloatingUiEnabled] = useState(
+    readFloatingUiEnabled,
+  );
+  const [isGameWindowActive, setIsGameWindowActive] = useState(true);
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
 
   useEffect(() => {
@@ -433,6 +466,9 @@ function FloatingUi() {
   };
 
   const appendMessages = (payloads: FloatingUiPayload[]) => {
+    if (!floatingUiEnabled) {
+      return;
+    }
     const nextMessages = payloads
       .map((payload) => buildFloatingMessage(payload, appearanceRef.current))
       .filter((message): message is FloatingMessageStyle => Boolean(message));
@@ -492,15 +528,22 @@ function FloatingUi() {
   useEffect(() => {
     const syncAppearance = (nextAppearance?: FloatingUiAppearanceMap) => {
       setAppearance(nextAppearance ?? readFloatingUiAppearanceSettings());
+      setFloatingUiEnabled(readFloatingUiEnabled());
     };
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === FLOATING_UI_SETTINGS_STORAGE_KEY) {
+      if (
+        event.key === FLOATING_UI_SETTINGS_STORAGE_KEY ||
+        event.key === "btuiFloatingUiEnabled"
+      ) {
         syncAppearance();
       }
     };
     const handleAppearanceChanged = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
       syncAppearance(
-        (event as CustomEvent<FloatingUiAppearanceMap | undefined>).detail,
+        detail && typeof detail === "object" && "enabled" in detail
+          ? undefined
+          : (detail as FloatingUiAppearanceMap | undefined),
       );
     };
 
@@ -537,17 +580,48 @@ function FloatingUi() {
       return;
     }
 
+    let cancelled = false;
+
+    const syncGameActive = async () => {
+      try {
+        const active = await invoke<boolean>("is_daoc_foreground");
+        if (!cancelled) {
+          setIsGameWindowActive(active);
+        }
+      } catch {}
+    };
+
+    void syncGameActive();
+    const intervalId = window.setInterval(() => {
+      void syncGameActive();
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isInExecutable()) {
+      return;
+    }
+
     const overlayWindow = getCurrentWebviewWindow();
     const shouldHide =
-      messages.length === 0 || !hasEnabledFloatingUiAppearance(appearance);
+      !floatingUiEnabled ||
+      !isGameWindowActive ||
+      messages.length === 0 ||
+      !hasEnabledFloatingUiAppearance(appearance);
 
     if (shouldHide) {
       void overlayWindow.hide();
       return;
     }
 
+    void overlayWindow.show();
     void overlayWindow.setIgnoreCursorEvents(true);
-  }, [appearance, messages.length]);
+  }, [appearance, floatingUiEnabled, isGameWindowActive, messages.length]);
 
   useEffect(() => {
     const handleFloatingUiPayload = (payload: unknown) => {
@@ -672,7 +746,7 @@ function FloatingUi() {
                     animation: `floating-ui-pop ${MESSAGE_LIFETIME_MS}ms linear both`,
                     animationDelay: `${message.delayMs}ms`,
                     zIndex: message.id,
-                    fontFamily: '"Nunito Sans", sans-serif',
+                    fontFamily: `"${message.fontFamily}", sans-serif`,
                     color: message.color,
                     fontSize: `${message.startFontSize}px`,
                     lineHeight: 1,

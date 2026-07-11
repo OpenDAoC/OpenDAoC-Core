@@ -64,7 +64,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   RealmLoyalty: { path: "/btui/loyalty" },
   Tips: { path: "/btui/tips" },
   FloatingUI: { path: "/btui/floating-ui" },
-  FloatingUi: { path: "/btui/floating-ui" },
+  FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
   Template: { path: "/btui/template" },
 };
 

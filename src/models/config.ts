@@ -37,11 +37,24 @@ export interface UiOptions {
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
+  floatingUiEnabled?: boolean;
+  floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   floatingUiAppearance: Record<
     string,
-    { enabled: boolean; fontColor: string; fontSize: number }
+    {
+      enabled: boolean;
+      fontColor: string;
+      fontSize: number;
+      fontFamily?: string;
+      direction?: "up" | "down";
+    }
   >;
+}
+
+export interface FloatingUiPosition {
+  x: number;
+  y: number;
 }
 
 export interface NameplateDistancePatchOptions {
