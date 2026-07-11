@@ -1,4 +1,5 @@
 using DOL.GS.Keeps;
+using System.Collections.Concurrent;
 
 namespace Blackthorn.UnitTests;
 
@@ -49,5 +50,31 @@ public sealed class KeepCombatDamageWindowTests
         var window = new KeepCombatDamageWindow();
 
         Assert.True(window.AddDamage(new object(), targetMaxHealth: 10000, damageAmount: 1, currentTick: 0, thresholdPercent, windowMinutes));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AddDamage_AllowsConcurrentAttacksAndClears()
+    {
+        var window = new KeepCombatDamageWindow();
+        var target = new object();
+        var exceptions = new ConcurrentQueue<Exception>();
+
+        Parallel.For(0, 100_000, iteration =>
+        {
+            try
+            {
+                if (iteration % 1_000 == 0)
+                    window.Clear();
+                else
+                    window.AddDamage(target, targetMaxHealth: 100_000, damageAmount: 1, currentTick: iteration, thresholdPercent: 2, windowMinutes: 2);
+            }
+            catch (Exception exception)
+            {
+                exceptions.Enqueue(exception);
+            }
+        });
+
+        Assert.Empty(exceptions);
     }
 }
