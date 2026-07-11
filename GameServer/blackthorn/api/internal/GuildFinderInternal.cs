@@ -355,13 +355,10 @@ namespace DOL.GS
 				listing.Timezone = GuildFinderApi.NormalizeTimezone(timezone);
 				listing.Archetype = GuildFinderApi.NormalizeArchetype(archetype);
 				listing.UpdatedAt = now;
-				if (string.IsNullOrEmpty(listing.ObjectId))
+				if (!GuildFinderListingPersistence.Save(listing))
 				{
-					GameServer.Database.AddObject(listing);
-				}
-				else
-				{
-					GameServer.Database.SaveObject(listing);
+					completionSource.SetResult(new { success = false, error = "Could not save the guild listing" });
+					return;
 				}
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
