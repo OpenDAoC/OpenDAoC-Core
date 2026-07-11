@@ -27,6 +27,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public const string LastApiApplySuccessProperty = "BlackthornPattern.LastApiApplySuccess";
         public const string LastApiApplyMessageProperty = "BlackthornPattern.LastApiApplyMessage";
+        public const string LastApiApplyFailureCodeProperty = "BlackthornPattern.LastApiApplyFailureCode";
 
         private EffectNPC _activeEffectNPC;
         private AchievementReskinVendor _activeReskinNPC;
@@ -427,11 +428,14 @@ namespace DOL.GS
             eInventorySlot availableSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             if (availableSlot == eInventorySlot.Invalid)
             {
-                player.Out.SendMessage("You don't have enough inventory space.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                const string message = "You need one empty backpack slot to apply this pattern.";
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                SetApiApplyFailure(player, "inventory_full", message);
                 return false;
             }
 
             // Step 1: Remove the original item from inventory first (prevents duplication)
+                SetApiApplyFailure(player, "ownership_changed", "This item is no longer in your inventory.");
             if (!player.Inventory.RemoveItem(originalItem))
             {
                 log.Error($"Failed to remove item {originalItem.Name} from {player.Name}'s inventory during pattern application");
@@ -447,6 +451,7 @@ namespace DOL.GS
 
                 if (result == UpgradeResult.Error)
                 {
+                SetApiApplyFailure(player, "target_changed", "The target item changed before the pattern could be applied.");
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                     return false;
                 }
@@ -460,6 +465,7 @@ namespace DOL.GS
                         LastApiApplyMessageProperty,
                         $"However fortune was not on your side and no upgrade was applied to {originalItem.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.");
                     return true;
+                    SetApiApplyFailure(player, "modification_failed", "The pattern could not modify this item. It was not consumed.");
                 }
 
                 unique.Id_nb = Database.UniqueID.IdGenerator.GenerateID();
@@ -491,6 +497,7 @@ namespace DOL.GS
                 return true;
             }
             catch (Exception ex)
+                    SetApiApplyFailure(player, "replacement_failed", "The upgraded item could not be returned to your backpack. The pattern was not consumed.");
             {
                 log.Error($"Exception during pattern application for {player.Name}: {ex.Message}");
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
@@ -506,10 +513,18 @@ namespace DOL.GS
             // Spawn the NPC to handle the skin selection UI
             SpawnReskinNPC(player);
             player.TempProperties.SetProperty(_activeReskinNPC.PatternToUseForSkins, this);
+                SetApiApplyFailure(player, "application_error", "The pattern could not be applied because an unexpected error occurred. It was not consumed.");
             player.TargetObject = _activeReskinNPC;
             player.Out.SendChangeTarget(_activeReskinNPC);
             _activeReskinNPC.TurnTo(player);
             _activeReskinNPC.ReceiveItem(player, playerItem);
+        private static void SetApiApplyFailure(GamePlayer player, string code, string message)
+        {
+            player?.TempProperties.SetProperty(LastApiApplyFailureCodeProperty, code);
+            player?.TempProperties.SetProperty(LastApiApplyMessageProperty, message);
+            player?.TempProperties.SetProperty(LastApiApplySuccessProperty, false);
+        }
+
 
             // The NPC will handle the actual item modification using safe patterns
             return true;
