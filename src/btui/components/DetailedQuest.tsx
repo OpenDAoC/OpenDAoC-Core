@@ -381,7 +381,7 @@ export default function DetailedQuest({
                     {quest.numOptionalRewardsChoice || 0} of{" "}
                     {quest.optionalRewards.length}):
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden pb-1">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
                         reward.id_nb,
@@ -405,7 +405,7 @@ export default function DetailedQuest({
                           }
                         >
                           <div
-                            className={`flex flex-col items-center cursor-pointer ${
+                            className={`flex shrink-0 flex-col items-center cursor-pointer ${
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
