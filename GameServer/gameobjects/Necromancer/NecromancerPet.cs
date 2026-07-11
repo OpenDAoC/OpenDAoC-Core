@@ -101,7 +101,7 @@ namespace DOL.GS
                     // Update pet health in group window.
                     // Brain may not be IControlledBrain if pet is affected by Sever the Tether
                     if (Brain is IControlledBrain controlledBrain && controlledBrain.Owner is GamePlayer owner)
-                        owner.Group?.UpdateMember(owner, false, false);
+                        owner.Group?.UpdateMember(owner, false);
                 }
             }
         }

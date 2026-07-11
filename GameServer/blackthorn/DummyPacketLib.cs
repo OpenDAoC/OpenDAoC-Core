@@ -115,8 +115,9 @@ namespace DOL.GS
         public void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage) { }
         public void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage) { }
         public void SendGroupWindowUpdate() { }
-        public void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living) { }
-        public void SendGroupMembersUpdate(bool updateIcons, bool updateMap) { }
+        public void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings) { }
+        public void SendGroupMembersIconsUpdate(ReadOnlySpan<GameLiving> livings) { }
+        public void SendGroupMembersMapUpdate(ReadOnlySpan<GameLiving> livings) { }
         public void SendInventoryItemsUpdate(List<DbInventoryItem> itemsToUpdate) { }
         public void SendInventorySlotsUpdate(List<eInventorySlot> slots) { }
         public void SendInventoryItemsUpdate(eInventoryWindowType windowType, List<DbInventoryItem> itemsToUpdate) { }
