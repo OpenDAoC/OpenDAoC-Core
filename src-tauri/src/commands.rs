@@ -1249,9 +1249,18 @@ fn resolve_floating_ui_position_editor_position(
 }
 
 async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    #[cfg(target_os = "windows")]
+    if pid == 0 || !is_process_foreground(pid) {
+        // Do not surface or re-focus the game when the user has switched to
+        // another application. Background floating UI events should stay quiet.
+        let _ = win.hide();
+        return;
+    }
+
     let _ = win.set_always_on_top(true);
     let _ = win.set_ignore_cursor_events(true);
-    let _ = win.show();
+    show_window_without_activating(win);
     #[cfg(target_os = "windows")]
     if let Ok(hwnd) = win.hwnd() {
         unsafe {
@@ -1259,7 +1268,6 @@ async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
         }
     }
     tokio::time::sleep(Duration::from_millis(10)).await;
-    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
     focus_game_window(pid);
 }
 
