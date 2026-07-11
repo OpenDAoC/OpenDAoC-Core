@@ -152,6 +152,8 @@ namespace Blackthorn.GS
         public override eQuestIndicator GetQuestIndicator(GamePlayer player) =>
             eQuestIndicator.Lesson;
 
+        private sealed class DyeMerchant { }
+
         // ─── brain tick ─────────────────────────────────────────────────────────
 
         private void StartThinkTimer()
@@ -596,6 +598,12 @@ namespace Blackthorn.GS
                     $"We have reached {npcName}. Charged weapons can turn a fight quickly. Worth keeping them ready."
                 );
 
+            if (wp.Label.StartsWith("Dyer"))
+                return PickRandom(
+                    $"Here is {npcName}. Dye merchants can make your gear look however you want. A bit of style never hurt anyone.",
+                    $"We are at {npcName} the dyer. If you want to change the look of your armour, they can help."
+                );
+
             return $"We have arrived at {npcName}.";
         }
 
@@ -759,10 +767,11 @@ namespace Blackthorn.GS
         {
             { typeof(GameHealer),       100 },
             { typeof(GameStableMaster), 90  },
-            { typeof(Enchanter),        85  },
-            { typeof(Recharger),        80  },
-            { typeof(Blacksmith),       75  },
-            { typeof(GameMerchant),     70  },
+            { typeof(GameMerchant),     80  },
+            { typeof(Blacksmith),       70  },
+            { typeof(DyeMerchant),      66  },
+            { typeof(Recharger),        64  },
+            { typeof(Enchanter),        62  },
             { typeof(GameTrainer),      60  },
         };
 
@@ -808,9 +817,30 @@ namespace Blackthorn.GS
             if (npc is Enchanter)        return typeof(Enchanter);
             if (npc is Recharger)        return typeof(Recharger);
             if (npc is Blacksmith)      return typeof(Blacksmith);
-            if (npc is GameMerchant)     return typeof(GameMerchant);
+            if (npc is GameMerchant merchant)
+            {
+                if (IsDyeMerchant(merchant))
+                    return typeof(DyeMerchant);
+
+                return typeof(GameMerchant);
+            }
+
             if (npc is GameTrainer)      return typeof(GameTrainer);
             return null;
+        }
+
+        private static bool IsDyeMerchant(GameMerchant merchant)
+        {
+            if (merchant.TradeItems == null)
+                return false;
+
+            List<DbItemTemplate> items = merchant.TradeItems.GetAllItems();
+            if (items == null || items.Count == 0)
+                return false;
+
+            return items.Any(i =>
+                i.Name.Contains("dye", StringComparison.OrdinalIgnoreCase) ||
+                i.Name.Contains("enamel", StringComparison.OrdinalIgnoreCase));
         }
 
         private static TownWaypoint CreateWaypointForNpc(GameNPC npc, Type category, Vector3 guidePos)
@@ -839,6 +869,20 @@ namespace Blackthorn.GS
                         "The healers here never ask your allegiance. That is the old law of Mag Mell.",
                         "Danu is said to bless every healer born in Hibernia with warmth in their hands.",
                         $"Even soldiers from rival realms have been healed by {npc.Name}. That says everything."
+                    ),
+                },
+                nameof(DyeMerchant) => new TownWaypoint
+                {
+                    Label = $"Dyer, {npc.Name}",
+                    NpcName = npc.Name,
+                    Position = stopPos,
+                    IsImportant = false,
+                    ArrivalShout = $"That is {npc.Name}, they can change the look of your gear to whatever you want!",
+                    InteractText = $"{npc.Name} can dye armour and clothing in a wide range of colours.",
+                    WorldbuildingLore = PickRandom(
+                        $"{npc.Name} learned the craft from a travelling Sidhe artisan who passed through Mag Mell years ago.",
+                        $"{npc.Name} always says: a warrior's colours are their own, not the realm's.",
+                        "King Lamfhota once said: a soldier who looks good fights better."
                     ),
                 },
                 nameof(GameStableMaster) => new TownWaypoint
@@ -1000,6 +1044,7 @@ namespace Blackthorn.GS
              || typeCounts.ContainsKey(eObjectType.Bolt))       summary.HasAmmo      = true;
             if (typeCounts.ContainsKey(eObjectType.Poison))     summary.HasPoisons   = true;
             if (typeCounts.ContainsKey(eObjectType.Instrument)) summary.HasInstruments = true;
+            if (typeCounts.ContainsKey(eObjectType.GenericItem) && items.Any(i => i.Name.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0 || i.Name.IndexOf("enamel", StringComparison.OrdinalIgnoreCase) >= 0))  summary.HasDyes = true;
             if (typeCounts.ContainsKey(eObjectType.AlchemyTincture)
              || typeCounts.ContainsKey(eObjectType.SpellcraftGem)
              || items.Any(i => i.Object_Type == (int)eObjectType.GenericItem
@@ -1033,6 +1078,8 @@ namespace Blackthorn.GS
                 return "Fletcher";
             if (s.HasPoisons)
                 return "Poison";
+            if (s.HasDyes)
+                return "Dye Merchant";
             if (s.HasInstruments)
                 return "Instrument";
             if (s.HasCraftingMaterials)
@@ -1065,6 +1112,8 @@ namespace Blackthorn.GS
                 return $"Here's {name}, the fletcher! Arrows and bolts, perfectly balanced. Scouts and hunters swear by {name}'s stock!";
             if (s.HasPoisons)
                 return $"Here's {name}! They sell poisons, very useful for scouts and rogues. {name} keeps the recipes locked up tight!";
+            if (s.HasDyes)
+                return $"Here's {name}, the dye merchant! A wide variety of dyes and enamels, {name} can help you add a splash of color to your gear!";
             if (s.HasCraftingMaterials)
                 return $"Here's {name}, the crafting supplier! Cloth, leather, metal, wood, and ore. {name} has everything you need to make your own gear!";
             return $"Here's {name}! They have a wide range of supplies, worth a look before you head out!";
@@ -1091,6 +1140,7 @@ namespace Blackthorn.GS
             if (s.HasPoisons)     parts.Add("poisons");
             if (s.HasInstruments) parts.Add("instruments");
             if (s.HasCraftingMaterials) parts.Add("crafting materials");
+            if (s.HasDyes)        parts.Add("dyes and enamels");
 
             if (parts.Count == 0)
             {
@@ -1189,6 +1239,7 @@ namespace Blackthorn.GS
             public bool               HasPoisons           { get; set; }
             public bool               HasInstruments       { get; set; }
             public bool               HasCraftingMaterials { get; set; }
+            public bool               HasDyes              { get; set; }
         }
 
         // ─── inner types ────────────────────────────────────────────────────────

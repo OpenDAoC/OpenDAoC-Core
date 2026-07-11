@@ -152,6 +152,8 @@ namespace Blackthorn.GS
         public override eQuestIndicator GetQuestIndicator(GamePlayer player) =>
             eQuestIndicator.Lesson;
 
+        private sealed class DyeMerchant { }
+
         // ─── brain tick ─────────────────────────────────────────────────────────
 
         private void StartThinkTimer()
@@ -596,6 +598,12 @@ namespace Blackthorn.GS
                     $"We have reached {npcName}. Charged weapons can turn a fight quickly. Worth keeping them ready."
                 );
 
+            if (wp.Label.StartsWith("Dyer"))
+                return PickRandom(
+                    $"Here is {npcName}. Dye merchants can make your gear look however you want. A bit of style never hurt anyone.",
+                    $"We are at {npcName} the dyer. If you want to change the look of your armour, they can help."
+                );
+
             return $"We have arrived at {npcName}.";
         }
 
@@ -758,10 +766,11 @@ namespace Blackthorn.GS
         {
             { typeof(GameHealer),       100 },
             { typeof(GameStableMaster), 90  },
-            { typeof(Enchanter),        85  },
-            { typeof(Recharger),        80  },
-            { typeof(Blacksmith),       75  },
-            { typeof(GameMerchant),     70  },
+            { typeof(GameMerchant),     80  },
+            { typeof(Blacksmith),       70  },
+            { typeof(DyeMerchant),      66  },
+            { typeof(Recharger),        64  },
+            { typeof(Enchanter),        62  },
             { typeof(GameTrainer),      60  },
         };
 
@@ -802,14 +811,35 @@ namespace Blackthorn.GS
         private static Type? ResolveNpcCategory(GameNPC npc)
         {
             // Check in priority order so subclasses are matched correctly.
-            if (npc is GameHealer)       return typeof(GameHealer);
+            if (npc is GameHealer) return typeof(GameHealer);
             if (npc is GameStableMaster) return typeof(GameStableMaster);
-            if (npc is Enchanter)        return typeof(Enchanter);
-            if (npc is Recharger)        return typeof(Recharger);
-            if (npc is Blacksmith)      return typeof(Blacksmith);
-            if (npc is GameMerchant)     return typeof(GameMerchant);
-            if (npc is GameTrainer)      return typeof(GameTrainer);
+            if (npc is Enchanter) return typeof(Enchanter);
+            if (npc is Recharger) return typeof(Recharger);
+            if (npc is Blacksmith) return typeof(Blacksmith);
+            if (npc is GameMerchant merchant)
+            {
+                if (IsDyeMerchant(merchant))
+                    return typeof(DyeMerchant);
+
+                return typeof(GameMerchant);
+            }
+
+            if (npc is GameTrainer) return typeof(GameTrainer);
             return null;
+        }
+
+        private static bool IsDyeMerchant(GameMerchant merchant)
+        {
+            if (merchant.TradeItems == null)
+                return false;
+
+            List<DbItemTemplate> items = merchant.TradeItems.GetAllItems();
+            if (items == null || items.Count == 0)
+                return false;
+
+            return items.Any(i =>
+                i.Name.Contains("dye", StringComparison.OrdinalIgnoreCase) ||
+                i.Name.Contains("enamel", StringComparison.OrdinalIgnoreCase));
         }
 
         private static TownWaypoint CreateWaypointForNpc(GameNPC npc, Type category, Vector3 guidePos)
@@ -838,6 +868,22 @@ namespace Blackthorn.GS
                         "The healers of Cotswold serve all who need them. Compassion is one of Albion's oldest virtues.",
                         "The healers of Albion are said to carry the blessing of the divine, bringing hope where there is suffering.",
                         $"Even knights returning from distant battles have sought {npc.Name}'s aid. That speaks for itself."
+                    ),
+                },
+                nameof(DyeMerchant) => new TownWaypoint
+                {
+                    Label = $"Dyer, {npc.Name}",
+                    NpcName = npc.Name,
+                    Position = stopPos,
+                    IsImportant = false,
+                    ArrivalShout = $"That is {npc.Name}, they can give your armor and clothing the colors of your choosing!",
+                    InteractText = $"{npc.Name} can dye armor and clothing in a wide range of colors, from humble shades to the proud colors of Albion's knights.",
+                    WorldbuildingLore = PickRandom(
+                        $"{npc.Name} learned the craft from a travelling artisan who studied the finest dyeing traditions found throughout Albion.",
+                        $"{npc.Name} always says: a knight's colors speak of their honor long before their sword is drawn.",
+                        "King Constantine once said: a true knight carries their colors with the same pride as their shield and banner.",
+                        $"{npc.Name} has prepared the cloaks and armor of many adventurers who began their journey in Cotswold.",
+                        "The houses and knights of Albion have long valued their colors, for banners and armor carry the legacy of those who came before."
                     ),
                 },
                 nameof(GameStableMaster) => new TownWaypoint
@@ -1003,6 +1049,7 @@ namespace Blackthorn.GS
             if (typeCounts.ContainsKey(eObjectType.Arrow)
              || typeCounts.ContainsKey(eObjectType.Bolt))       summary.HasAmmo      = true;
             if (typeCounts.ContainsKey(eObjectType.Poison))     summary.HasPoisons   = true;
+            if (typeCounts.ContainsKey(eObjectType.GenericItem) && items.Any(i => i.Name.IndexOf("dye", StringComparison.OrdinalIgnoreCase) >= 0 || i.Name.IndexOf("enamel", StringComparison.OrdinalIgnoreCase) >= 0)) summary.HasDyes = true;
             if (typeCounts.ContainsKey(eObjectType.Instrument)) summary.HasInstruments = true;
             if (typeCounts.ContainsKey(eObjectType.AlchemyTincture)
              || typeCounts.ContainsKey(eObjectType.SpellcraftGem)
@@ -1039,6 +1086,8 @@ namespace Blackthorn.GS
                 return "Poison";
             if (s.HasInstruments)
                 return "Instrument";
+            if (s.HasDyes)
+                return "Dye Merchant";
             if (s.HasCraftingMaterials)
                 return "Crafting Supplies";
             return "General";
@@ -1069,6 +1118,10 @@ namespace Blackthorn.GS
                 return $"Here's {name}, the fletcher! Arrows and ammunition crafted for scouts who rely on every shot!";
             if (s.HasPoisons)
                 return $"Here's {name}! They sell poisons and useful supplies for those who prefer a quieter approach. {name} keeps the recipes safely guarded!";
+            if (s.HasInstruments)
+                return $"Here's {name}, the instrument merchant! A wide variety of instruments, {name} can help you make music to lift spirits or inspire courage!";
+            if (s.HasDyes)
+                return $"Here's {name}, the dye merchant! A wide variety of dyes and enamels, {name} can help you add a splash of color to your gear!";
             if (s.HasCraftingMaterials)
                 return $"Here's {name}, the crafting supplier! Cloth, leather, metal, wood, and ore. {name} has the materials needed to create fine Albion equipment!";
             return $"Here's {name}! They carry a wide range of supplies, worth checking before you set out from Cotswold!";
@@ -1094,6 +1147,7 @@ namespace Blackthorn.GS
             if (s.HasAmmo)        parts.Add("arrows and bolts");
             if (s.HasPoisons)     parts.Add("poisons");
             if (s.HasInstruments) parts.Add("instruments");
+            if (s.HasDyes) parts.Add("dyes and enamels");
             if (s.HasCraftingMaterials) parts.Add("crafting materials");
 
             if (parts.Count == 0)
@@ -1181,6 +1235,7 @@ namespace Blackthorn.GS
             public bool               HasPoisons           { get; set; }
             public bool               HasInstruments       { get; set; }
             public bool               HasCraftingMaterials { get; set; }
+            public bool               HasDyes              { get; set; }
         }
 
         // ─── inner types ────────────────────────────────────────────────────────
