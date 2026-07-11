@@ -330,15 +330,21 @@ namespace DOL.GS
         /// </summary>
         public override bool Use(GamePlayer player)
         {
+            if (player.IsSitting)
+            {
+                player.Out.SendMessage("You can't use an item while sitting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer?.Settings == null)
             {
                 player.Out.SendMessage("Unable to use this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
+                return true;
             }
 
             if (!CheckUsability(player))
-                return false;
+                return true;
 
             int stackCount = Count;
             int itemsUsed = 0;
@@ -358,7 +364,7 @@ namespace DOL.GS
                     if (itemsUsed == 0)
                     {
                         player.Out.SendMessage($"You have already used the maximum number of exploration items this level ({currentItemsUsed}/{maxItemsPerLevel}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        return false;
+                        return true;
                     }
                     break;
                 }
@@ -369,7 +375,7 @@ namespace DOL.GS
                     if (itemsUsed == 0)
                     {
                         player.Out.SendMessage($"This item is too powerful for you to consume right now", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        return false;
+                        return true;
                     }
                     break;
                 }
@@ -379,7 +385,7 @@ namespace DOL.GS
                     if (itemsUsed == 0)
                     {
                         player.Out.SendMessage("You cannot use this item right now.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return false;
+                        return true;
                     }
                     break;
                 }
@@ -410,7 +416,7 @@ namespace DOL.GS
                 return true;
             }
 
-            return false;
+            return true;
         }
 
         /// <summary>
