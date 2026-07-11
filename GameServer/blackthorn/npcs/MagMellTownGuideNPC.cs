@@ -20,7 +20,7 @@ namespace Blackthorn.GS
         // movement / timing
         private const short WALK_SPEED         = 150;
         private const int   ARRIVAL_DISTANCE   = 80;
-        private const int   SCAN_RADIUS        = 3000;
+        private const int   SCAN_RADIUS        = 4000;
         private const int   THINK_INTERVAL_MS  = 500;
         private const int   MIN_PAUSE_MS       = 15_000;
         private const int   MAX_PAUSE_MS       = 25_000;
@@ -150,7 +150,7 @@ namespace Blackthorn.GS
         }
 
         public override eQuestIndicator GetQuestIndicator(GamePlayer player) =>
-            eQuestIndicator.None;
+            eQuestIndicator.Lesson;
 
         // ─── brain tick ─────────────────────────────────────────────────────────
 
