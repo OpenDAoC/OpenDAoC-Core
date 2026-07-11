@@ -53,10 +53,32 @@ export interface GroupWindowState {
     bonusBreakdown: GroupBonusBreakdown;
     lfgBufferBonusPercent: number;
     isFull: boolean;
+    isLeader: boolean;
+    isPublic: boolean;
     members: GroupWindowMember[];
   };
   myCharacters: GroupWindowCharacter[];
   lfgCandidates: GroupWindowCandidate[];
+  publicGroups: PublicGroup[];
+}
+
+export interface PublicGroup {
+  leaderCharacterId: string;
+  leaderName: string;
+  leaderZoneName: string;
+  minLevel: number;
+  maxLevel: number;
+  memberCount: number;
+  capacity: number;
+  members: PublicGroupMember[];
+}
+
+export interface PublicGroupMember {
+  characterId: string;
+  name: string;
+  level: number;
+  classId: number;
+  isLeader: boolean;
 }
 
 export interface GroupWindowFilters {
@@ -106,3 +128,8 @@ export const inviteGroupCandidate = async (
 ): Promise<GroupInviteResult> => {
   return await httpPost("group/lfg-invite", { characterId });
 };
+
+export const setGroupVisibility = async (
+  isPublic: boolean,
+): Promise<GroupWindowState> =>
+  await httpPost("group/visibility", { isPublic });

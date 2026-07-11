@@ -39,8 +39,8 @@ import {
 import { InventoryItem } from "../auctionhouse";
 
 const SIZE = {
-  Width: 1536,
-  Height: 960,
+  Width: 1360,
+  Height: 760,
 };
 
 const FRAME_SIZE = {
@@ -48,10 +48,10 @@ const FRAME_SIZE = {
   Height: SIZE.Height + 64,
 };
 
-const PANEL_CLASSES = "keep-reforge-panel h-full p-[16px]";
-const FORGE_PANEL_CLASSES = "keep-reforge-panel h-full p-[16px]";
+const PANEL_CLASSES = "keep-reforge-panel h-full p-[14px]";
+const FORGE_PANEL_CLASSES = "keep-reforge-panel h-full p-[14px]";
 const FIELD_CLASSES =
-  "keep-reforge-field lfg-field min-w-0 rounded-none border-[#4f5356]/80 bg-black/35 px-[8px] text-[17px] text-[#e0ded8] shadow-none";
+  "keep-reforge-field lfg-field min-w-0 rounded-none border-[#4f5356]/80 bg-black/35 px-[8px] text-[14px] text-[#e0ded8] shadow-none";
 const BODY_TEXT = "text-[#d8d6cf]";
 const TEXT_CLASS = "ysabeauBold text-base text-btgold transition-[filter]";
 const DEFAULT_ITEM_LEVEL = 50;
@@ -469,14 +469,14 @@ function CookTimeBadge({
     >
       <BTContentWell
         surface="embedded"
-        className="h-[64px] w-[134px] border-[#60462b]/80 bg-black/25 px-[10px] py-[8px] text-center"
+        className="h-[52px] w-[116px] border-[#60462b]/80 bg-black/25 px-[9px] py-[6px] text-center"
       >
         <div
-          className={`${TEXT_CLASS} truncate uppercase leading-[17px] tracking-[0.09em]`}
+          className={`${TEXT_CLASS} truncate text-[13px] uppercase leading-[15px] tracking-[0.09em]`}
         >
           {remainingLabel ? "Remaining" : "Cook Time"}
         </div>
-        <div className="truncate text-[30px] leading-[32px] text-[#e6c47c]">
+        <div className="truncate text-[24px] leading-[26px] text-[#e6c47c]">
           {remainingLabel || currentCookLabel}
         </div>
       </BTContentWell>
@@ -511,17 +511,17 @@ function ResourceCountChip({
     >
       <BTChip
         surface="flat"
-        className="h-[30px] min-w-0 gap-[7px] border-[#60462b]/80 px-[7px]"
+        className="h-[26px] min-w-0 gap-[6px] border-[#60462b]/80 px-[6px]"
         aria-label={`${label} ${resource.name}: ${count}`}
         title={`${resource.name} - ${resource.source}`}
       >
         <BTItemSlot
-          background={getItemImageUrl2(resource.model, 24 / 32)}
-          size={24}
+          background={getItemImageUrl2(resource.model, 20 / 32)}
+          size={20}
           surface="flat"
           className="shrink-0"
         />
-        <span className={`${TEXT_CLASS} w-[24px] text-right leading-[20px]`}>
+        <span className={`${TEXT_CLASS} w-[22px] text-right leading-[18px]`}>
           {count}
         </span>
       </BTChip>
@@ -556,17 +556,17 @@ function ResourceRequirementChip({
     >
       <BTChip
         surface="flat"
-        className="h-[30px] min-w-0 gap-[7px] border-[#60462b]/80 px-[7px]"
+        className="h-[26px] min-w-0 gap-[6px] border-[#60462b]/80 px-[6px]"
         aria-label={`${resource.name} start resources: ${count} of ${required}`}
         title={`${resource.name} - ${count}/${required}`}
       >
         <BTItemSlot
-          background={getItemImageUrl2(resource.model, 24 / 32)}
-          size={24}
+          background={getItemImageUrl2(resource.model, 20 / 32)}
+          size={20}
           surface="flat"
           className="shrink-0"
         />
-        <span className={`${TEXT_CLASS} w-[44px] text-right leading-[20px]`}>
+        <span className={`${TEXT_CLASS} w-[40px] text-right leading-[18px]`}>
           {count}/{required}
         </span>
       </BTChip>
@@ -585,7 +585,7 @@ function SectionHeader({
 }) {
   return (
     <div
-      className={`keep-reforge-panel-title mb-[14px] flex h-[56px] items-center justify-between px-[14px] ${className}`}
+      className={`keep-reforge-panel-title mb-[10px] flex h-[40px] items-center justify-between px-[12px] ${className}`}
     >
       <span className="flex min-w-0 items-center gap-[12px]">
         <span className={`${TEXT_CLASS} truncate uppercase tracking-[0.08em]`}>
@@ -880,18 +880,18 @@ export default function KeepReforgeWindow() {
     }, "The crafter has started the reforge.");
 
   const content = (
-    <div className="keep-reforge-shell relative h-full w-full overflow-hidden p-[18px] text-[#d8d1c3]">
+    <div className="keep-reforge-shell relative h-full w-full overflow-hidden p-[14px] text-[#d8d1c3]">
       <span className="keep-reforge-close-gem" aria-hidden="true" />
-      <div className="keep-reforge-masthead relative mb-[10px] flex h-[92px] items-center justify-between overflow-hidden px-[22px] pr-[34px]">
-        <div className="pointer-events-none absolute inset-x-[22px] bottom-[10px] h-px bg-[#46301b]/70" />
+      <div className="keep-reforge-masthead relative mb-[8px] flex h-[72px] items-center justify-between overflow-hidden px-[20px] pr-[30px]">
+        <div className="pointer-events-none absolute inset-x-[20px] bottom-[8px] h-px bg-[#46301b]/70" />
         <div className="flex min-w-0 items-center">
           <div
-            className={`${TEXT_CLASS} whitespace-nowrap text-[50px] leading-none tracking-[0.14em] drop-shadow-[0_4px_2px_rgba(0,0,0,0.92)]`}
+            className={`${TEXT_CLASS} whitespace-nowrap text-[34px] leading-none tracking-[0.14em] drop-shadow-[0_4px_2px_rgba(0,0,0,0.92)]`}
           >
             KEEP REFORGE
           </div>
         </div>
-        <div className="flex min-w-0 items-center justify-end gap-[30px]">
+        <div className="flex min-w-0 items-center justify-end gap-[24px]">
           <div className="min-w-0 text-right">
             <div
               className={`${TEXT_CLASS} truncate uppercase tracking-[0.08em]`}
@@ -909,7 +909,7 @@ export default function KeepReforgeWindow() {
         </div>
       </div>
 
-      <div className="relative grid h-[740px] grid-cols-[390px_545px_545px] gap-[12px]">
+      <div className="relative grid h-[600px] grid-cols-[345px_480px_480px] gap-[10px]">
         <BTPanel variant="embedded" className={PANEL_CLASSES}>
           <SectionHeader
             right={
@@ -924,15 +924,15 @@ export default function KeepReforgeWindow() {
           </SectionHeader>
           <BTContentWell
             surface="embedded"
-            className={`${TEXT_CLASS} mb-[14px] h-[72px] border-[#382a1c]/80 bg-black/20 px-[12px] py-[8px] leading-[24px]`}
+            className={`${TEXT_CLASS} mb-[10px] h-[66px] border-[#382a1c]/80 bg-black/20 px-[12px] py-[6px] leading-[20px]`}
           >
-            <div className="flex h-[28px] justify-between border-b border-[#3c2a18]/80">
+            <div className="flex h-[22px] justify-between border-b border-[#3c2a18]/80">
               <span>Carried</span>
               <span>
                 {carriedResources?.total ?? 0} / {carriedResourceTotalCap}
               </span>
             </div>
-            <div className="mt-[7px] grid h-[25px] grid-cols-[72px_repeat(3,1fr)] items-center gap-[10px]">
+            <div className="mt-[5px] grid h-[26px] grid-cols-[72px_repeat(3,1fr)] items-center gap-[10px]">
               <span>In pack</span>
               {FRONTIER_RESOURCES.map((resource) => (
                 <ResourceCountChip
@@ -947,7 +947,7 @@ export default function KeepReforgeWindow() {
 
           <BTContentWell
             surface="embedded"
-            className="keep-reforge-inventory-well h-[484px] overflow-y-auto border-[#382a1c]/80 bg-black/20 p-[10px]"
+            className="keep-reforge-inventory-well h-[392px] overflow-y-auto border-[#382a1c]/80 bg-black/20 p-[8px]"
           >
             {(state?.items || []).map((item) => {
               const selected = selectedItemId === item.objectId;
@@ -956,27 +956,27 @@ export default function KeepReforgeWindow() {
                   key={item.objectId}
                   surface="embedded"
                   selected={selected}
-                  className={`keep-reforge-card mb-[10px] h-[102px] gap-[14px] p-[10px] ${selected ? "is-selected" : ""}`}
+                  className={`keep-reforge-card mb-[8px] h-[58px] gap-[10px] p-[8px] ${selected ? "is-selected" : ""}`}
                   onClick={() => {
                     setSelectedItemId(item.objectId);
                     setSelectedOrderId("");
                   }}
                 >
                   <BTItemSlot
-                    background={itemIconStyle(item.model, 82)?.background}
-                    size={82}
+                    background={itemIconStyle(item.model, 40)?.background}
+                    size={40}
                     surface="flat"
                     className="shrink-0"
                   />
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`${TEXT_CLASS} block truncate leading-[23px]`}
+                      className={`${TEXT_CLASS} block truncate text-[14px] leading-[18px]`}
                     >
                       {item.count > 1
                         ? `${item.name} x${item.count}`
                         : item.name}
                     </span>
-                    <span className="block truncate text-[16px] leading-[20px] text-[#a9a090]">
+                    <span className="block truncate text-[13px] leading-[16px] text-[#a9a090]">
                       L{item.level || 0} - Utility{" "}
                       <span className="text-[#9fca75]">
                         {Number(item.utility || 0).toFixed(2)}
@@ -987,7 +987,7 @@ export default function KeepReforgeWindow() {
               );
             })}
             {(state?.items || []).length === 0 && (
-              <BTEmptyState className="keep-reforge-empty flex h-full flex-col justify-center gap-[14px] pb-[54px] text-[18px]">
+              <BTEmptyState className="keep-reforge-empty flex h-full flex-col justify-center gap-[10px] pb-[30px] text-[14px]">
                 <span className="keep-reforge-empty-mark" aria-hidden="true" />
                 <span>No eligible weapons, armor, or instruments.</span>
               </BTEmptyState>
@@ -995,7 +995,7 @@ export default function KeepReforgeWindow() {
           </BTContentWell>
           <ActionButton
             disabled={busy}
-            className="keep-reforge-command-refresh mt-[14px] h-[48px] w-full uppercase tracking-[0.12em]"
+            className="keep-reforge-command-refresh mt-[10px] h-[42px] w-full uppercase tracking-[0.12em]"
             onClick={load}
           >
             Refresh
@@ -1004,9 +1004,9 @@ export default function KeepReforgeWindow() {
 
         <BTPanel variant="embedded" className={PANEL_CLASSES}>
           {!isAwaitingResources && (
-            <div className="mb-[16px] border-b border-[#3f2d1d]/70 pb-[12px]">
+            <div className="mb-[12px] border-b border-[#3f2d1d]/70 pb-[10px]">
               <SectionHeader
-                className="mb-[14px]"
+                className="mb-[10px]"
                 right={
                   <span className={`${TEXT_CLASS} leading-none`}>
                     {canEditStats
@@ -1020,7 +1020,7 @@ export default function KeepReforgeWindow() {
               <BTProgressBar
                 percent={utilityPercent}
                 surface="embedded"
-                className="keep-reforge-utility-meter h-[8px]"
+                className="keep-reforge-utility-meter h-[6px]"
                 fillClassName={
                   overBudget
                     ? "keep-reforge-utility-fill-over"
@@ -1028,7 +1028,7 @@ export default function KeepReforgeWindow() {
                 }
               />
               <div
-                className={`${TEXT_CLASS} mt-[10px] flex h-[24px] items-center justify-between`}
+                className={`${TEXT_CLASS} mt-[8px] flex h-[20px] items-center justify-between`}
               >
                 <span>
                   {canEditStats
@@ -1051,10 +1051,10 @@ export default function KeepReforgeWindow() {
           {isAwaitingResources && selectedOrder ? (
             <BTContentWell
               surface="embedded"
-              className="h-[348px] px-[14px] py-[12px]"
+              className="h-[404px] px-[14px] py-[12px]"
             >
-              <div className="mb-[10px] h-[44px] border-b border-[#2d2116]/80 pb-[7px]">
-                <div className={`${TEXT_CLASS} truncate`}>
+              <div className="mb-[10px] h-[40px] border-b border-[#2d2116]/80 pb-[7px]">
+                <div className={`${TEXT_CLASS} truncate text-[14px]`}>
                   Gathering resources for {selectedOrder.itemName}
                 </div>
                 <div className="truncate text-[12px] leading-[15px] text-[#b9ad9d]">
@@ -1062,7 +1062,7 @@ export default function KeepReforgeWindow() {
                   crafter.
                 </div>
               </div>
-              <div className="mb-[10px] grid h-[64px] grid-cols-3 gap-[7px]">
+              <div className="mb-[10px] grid h-[56px] grid-cols-3 gap-[7px]">
                 {FRONTIER_RESOURCES.map((resource) => (
                   <ResourceRequirementChip
                     key={`selected-${resource.key}`}
@@ -1102,7 +1102,7 @@ export default function KeepReforgeWindow() {
           ) : (
             <>
               <div
-                className={`${TEXT_CLASS} mb-[10px] grid grid-cols-[48px_1fr_82px_72px_50px_56px] gap-[8px] px-[8px] text-center`}
+                className={`${TEXT_CLASS} mb-[8px] grid grid-cols-[36px_1fr_64px_58px_42px_46px] gap-[6px] px-[6px] text-center`}
               >
                 <div>#</div>
                 <div>Stat</div>
@@ -1112,18 +1112,18 @@ export default function KeepReforgeWindow() {
                 <div>Lock</div>
               </div>
 
-              <div className="keep-reforge-scroll h-[304px] overflow-y-auto pr-[6px]">
+              <div className="keep-reforge-scroll h-[274px] overflow-y-auto pr-[6px]">
                 {visibleStats.map((line, index) => (
                   <BTListRow
                     key={`${line.property}-${index}`}
                     surface="embedded"
-                    className="mb-[8px] grid h-[48px] grid-cols-[48px_1fr_82px_72px_50px_56px] gap-[8px] border-0 bg-transparent p-0"
+                    className="mb-[6px] grid h-[40px] grid-cols-[36px_1fr_64px_58px_42px_46px] gap-[6px] border-0 bg-transparent p-0"
                   >
-                    <div className="keep-reforge-index flex h-[46px] items-center justify-center text-[19px] text-[#efe4cf]">
+                    <div className="keep-reforge-index flex h-[38px] items-center justify-center text-[15px] text-[#efe4cf]">
                       {index + 1}
                     </div>
                     <select
-                      className={`${FIELD_CLASSES} h-[46px] min-w-0 px-[13px]`}
+                      className={`${FIELD_CLASSES} h-[38px] min-w-0 px-[10px]`}
                       value={line.property}
                       disabled={!canEditStats || !!line.locked}
                       onChange={(event) =>
@@ -1140,7 +1140,7 @@ export default function KeepReforgeWindow() {
                     </select>
                     <BTTextField
                       surface="embedded"
-                      className={`${FIELD_CLASSES} h-[46px] w-full px-[8px] text-center`}
+                      className={`${FIELD_CLASSES} h-[38px] w-full px-[6px] text-center`}
                       inputMode="numeric"
                       max={getLineCap(line.property, selectedItemLevel)}
                       min={0}
@@ -1152,23 +1152,23 @@ export default function KeepReforgeWindow() {
                         updateLine(index, { value: Number(event.target.value) })
                       }
                     />
-                    <div className="keep-reforge-util-cell flex h-[46px] items-center justify-center border border-[#60462b]/80 bg-black/45">
-                      <span className="ysabeauBold text-base">
+                    <div className="keep-reforge-util-cell flex h-[38px] items-center justify-center border border-[#60462b]/80 bg-black/45">
+                      <span className="ysabeauBold text-[13px]">
                         {statUtility(line).toFixed(2)}
                       </span>
                     </div>
                     <BTButton
                       variant="danger"
-                      className={`${TEXT_CLASS} keep-reforge-action keep-reforge-remove-cell h-[46px] w-[50px] min-w-0 px-0`}
+                      className={`${TEXT_CLASS} keep-reforge-action keep-reforge-remove-cell h-[38px] w-[42px] min-w-0 px-0`}
                       disabled={!canEditStats || !!line.locked}
                       onClick={() => removeLine(index)}
                       title="Remove stat"
                     >
                       x
                     </BTButton>
-                    <label className="flex h-[46px] items-center justify-center border border-[#60462b]/80 bg-black/45">
+                    <label className="flex h-[38px] items-center justify-center border border-[#60462b]/80 bg-black/45">
                       <input
-                        className="keep-reforge-lock h-[22px] w-[22px]"
+                        className="keep-reforge-lock h-[18px] w-[18px]"
                         type="checkbox"
                         checked={!!line.locked}
                         disabled={!canEditStats}
@@ -1197,15 +1197,15 @@ export default function KeepReforgeWindow() {
           )}
 
           {!isAwaitingResources && (
-            <BTDataCard className="keep-reforge-card mt-[12px] h-[112px]">
-              <BTDataCardHeader className="h-[39px] items-center border-[#3f2d1c]/80 bg-black/30 px-[16px] py-0">
-                <span className={`${TEXT_CLASS} min-w-0 truncate`}>
+            <BTDataCard className="keep-reforge-card mt-[10px] h-[92px]">
+              <BTDataCardHeader className="h-[34px] items-center border-[#3f2d1c]/80 bg-black/30 px-[14px] py-0">
+                <span className={`${TEXT_CLASS} min-w-0 truncate text-[14px]`}>
                   {selectedOrder?.itemName ||
                     selectedItem?.name ||
                     "No selection"}
                 </span>
                 <span
-                  className={`shrink-0 text-[18px] ${
+                  className={`shrink-0 text-[14px] ${
                     overBudget ? "text-[#e27865]" : "text-[#9fca75]"
                   }`}
                 >
@@ -1216,15 +1216,17 @@ export default function KeepReforgeWindow() {
                     : "Locked"}
                 </span>
               </BTDataCardHeader>
-              <div className="px-[16px] py-[7px]">
-                <div className={`${TEXT_CLASS} truncate leading-[20px]`}>
+              <div className="px-[14px] py-[6px]">
+                <div
+                  className={`${TEXT_CLASS} truncate text-[14px] leading-[18px]`}
+                >
                   {selectedItem
                     ? "Preview stats before placing the item"
                     : selectedOrder?.canEditStats
                       ? "Choose final stats before claiming"
                       : "Final stats unlock after the reforge completes"}
                 </div>
-                <div className="line-clamp-2 text-[16px] leading-[19px] text-[#b9ad9d]">
+                <div className="line-clamp-2 text-[13px] leading-[16px] text-[#b9ad9d]">
                   {selectedOrder
                     ? selectedOrder.canEditStats
                       ? selectedOrder.canClaim
@@ -1240,30 +1242,30 @@ export default function KeepReforgeWindow() {
           )}
 
           {isAwaitingResources ? null : (
-            <div className="mt-[14px] grid h-[46px] grid-cols-4 gap-[12px]">
+            <div className="mt-[10px] grid h-[42px] grid-cols-4 gap-[10px]">
               <ActionButton
-                className="keep-reforge-command-check h-[46px] uppercase tracking-[0.08em]"
+                className="keep-reforge-command-check h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !canCheckStats}
                 onClick={preview}
               >
                 Check
               </ActionButton>
               <ActionButton
-                className="keep-reforge-command-add h-[46px] uppercase tracking-[0.08em]"
+                className="keep-reforge-command-add h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !canEditStats}
                 onClick={addLine}
               >
                 Add
               </ActionButton>
               <ActionButton
-                className="h-[46px] uppercase tracking-[0.08em]"
+                className="h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !selectedItem}
                 onClick={createOrder}
               >
                 Place
               </ActionButton>
               <ActionButton
-                className="keep-reforge-command-save h-[46px] uppercase tracking-[0.08em]"
+                className="keep-reforge-command-save h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !selectedOrder?.canEditStats}
                 onClick={updateOrder}
               >
@@ -1279,7 +1281,7 @@ export default function KeepReforgeWindow() {
               <BTChip
                 surface="flat"
                 tone="highlight"
-                className={`${TEXT_CLASS} h-[36px] border-[#674827]/80 px-[14px]`}
+                className={`${TEXT_CLASS} h-[30px] border-[#674827]/80 px-[12px]`}
               >
                 {crafterBountyReward} BP craft
               </BTChip>
@@ -1289,7 +1291,7 @@ export default function KeepReforgeWindow() {
           </SectionHeader>
           <BTContentWell
             surface="embedded"
-            className="keep-reforge-scroll h-[382px] overflow-y-auto border-[#382a1c]/80 bg-black/20 p-[10px]"
+            className="keep-reforge-scroll h-[302px] overflow-y-auto border-[#382a1c]/80 bg-black/20 p-[8px]"
           >
             {(state?.orders || []).map((order) => {
               const orderResourcePercent = Math.min(
@@ -1311,7 +1313,7 @@ export default function KeepReforgeWindow() {
                   key={order.orderId}
                   surface="embedded"
                   selected={selectedOrderId === order.orderId}
-                  className={`keep-reforge-card mb-[10px] grid h-[112px] grid-cols-[68px_1fr] gap-[12px] p-[9px] ${
+                  className={`keep-reforge-card mb-[8px] grid h-[86px] grid-cols-[38px_1fr] gap-[10px] p-[8px] ${
                     selectedOrderId === order.orderId ? "is-selected" : ""
                   }`}
                   onClick={() => {
@@ -1321,9 +1323,9 @@ export default function KeepReforgeWindow() {
                 >
                   <BTItemSlot
                     background={
-                      useMock ? "" : getItemImageUrl2(order.itemModel, 68 / 32)
+                      useMock ? "" : getItemImageUrl2(order.itemModel, 38 / 32)
                     }
-                    size={68}
+                    size={38}
                     surface="flat"
                     className={`shrink-0 ${
                       useMock
@@ -1333,14 +1335,14 @@ export default function KeepReforgeWindow() {
                   />
                   <span className="min-w-0">
                     <span
-                      className={`${TEXT_CLASS} line-clamp-1 block h-[25px] overflow-hidden leading-[24px]`}
+                      className={`${TEXT_CLASS} line-clamp-1 block h-[20px] overflow-hidden text-[14px] leading-[19px]`}
                       title={order.itemName}
                     >
                       {order.itemName}
                     </span>
-                    <span className="mt-[1px] flex h-[16px] min-w-0 items-center justify-between gap-[8px]">
+                    <span className="mt-[1px] flex h-[15px] min-w-0 items-center justify-between gap-[8px]">
                       <span
-                        className={`min-w-0 truncate text-[16px] leading-[20px] ${BODY_TEXT}`}
+                        className={`min-w-0 truncate text-[12px] leading-[15px] ${BODY_TEXT}`}
                       >
                         {order.ownerName} - {formatStatusName(order.statusName)}
                         {order.secondsRemaining > 0
@@ -1348,12 +1350,12 @@ export default function KeepReforgeWindow() {
                           : ""}
                       </span>
                       {order.crafterName && (
-                        <span className="shrink-0 text-[15px] leading-[18px] text-[#9e9487]">
+                        <span className="shrink-0 text-[12px] leading-[15px] text-[#9e9487]">
                           {order.crafterName}
                         </span>
                       )}
                     </span>
-                    <span className="mt-[12px] flex h-[28px] items-center gap-[9px]">
+                    <span className="mt-[6px] flex h-[26px] items-center gap-[6px]">
                       {FRONTIER_RESOURCES.map((resource) => (
                         <ResourceRequirementChip
                           key={`${order.orderId}-${resource.key}`}
@@ -1365,7 +1367,7 @@ export default function KeepReforgeWindow() {
                       <BTProgressBar
                         percent={orderResourcePercent}
                         surface="embedded"
-                        className="ml-auto h-[12px] w-[86px] border-[#362818]/90 bg-black/50"
+                        className="ml-auto h-[10px] w-[70px] border-[#362818]/90 bg-black/50"
                         fillClassName="bg-[#718b52]"
                       />
                     </span>
@@ -1382,7 +1384,7 @@ export default function KeepReforgeWindow() {
 
           <BTContentWell
             surface="embedded"
-            className="mt-[12px] h-[84px] border-[#60462b]/80 bg-black/25 px-[18px] py-[11px]"
+            className="mt-[10px] h-[68px] border-[#60462b]/80 bg-black/25 px-[16px] py-[9px]"
           >
             <div
               className={`${TEXT_CLASS} truncate uppercase tracking-[0.08em]`}
@@ -1391,7 +1393,7 @@ export default function KeepReforgeWindow() {
                 "NO ORDER SELECTED"}
             </div>
             {selectedOrder && (
-              <div className="mt-[6px] truncate text-[17px] text-[#9e9487]">
+              <div className="mt-[5px] truncate text-[13px] text-[#9e9487]">
                 {selectedOrder.crafterSignature ||
                   `${selectedOrder.requiredCraftSkillName} keep reforge`}
               </div>
@@ -1401,7 +1403,7 @@ export default function KeepReforgeWindow() {
           {selectedOrder?.canStart &&
             (state?.pveDropItems?.length || 0) > 0 && (
               <select
-                className={`${FIELD_CLASSES} mt-[12px] h-[42px] w-full px-[10px] text-[16px]`}
+                className={`${FIELD_CLASSES} mt-[10px] h-[38px] w-full px-[10px] text-[14px]`}
                 value={selectedPveDropId}
                 onChange={(event) => setSelectedPveDropId(event.target.value)}
               >
@@ -1417,7 +1419,7 @@ export default function KeepReforgeWindow() {
           {selectedOrder?.pveBonuses && selectedOrder.pveBonuses.length > 0 && (
             <BTContentWell
               surface="embedded"
-              className="mt-[12px] h-[48px] px-[10px] py-[5px] text-[16px] text-[#b9ad9d]"
+              className="mt-[10px] h-[42px] px-[10px] py-[5px] text-[13px] text-[#b9ad9d]"
             >
               {selectedOrder.pveBonuses.slice(0, 2).map((bonus) => (
                 <div key={bonus.targetKey} className="truncate">
@@ -1428,9 +1430,9 @@ export default function KeepReforgeWindow() {
             </BTContentWell>
           )}
 
-          <div className="mt-[14px] grid h-[96px] grid-cols-3 gap-[10px]">
+          <div className="mt-[10px] grid h-[76px] grid-cols-3 gap-[8px]">
             <ActionButton
-              className="keep-reforge-action-add h-[96px] flex-col px-[8px] uppercase tracking-[0.07em]"
+              className="keep-reforge-action-add h-[76px] flex-col px-[8px] uppercase tracking-[0.07em]"
               disabled={busy || !selectedOrder?.canDeposit}
               tooltip={addResourcesDisabledReason}
               onClick={() =>
@@ -1445,14 +1447,14 @@ export default function KeepReforgeWindow() {
               Add Resources
             </ActionButton>
             <ActionButton
-              className="keep-reforge-action-start h-[96px] flex-col px-[8px] uppercase tracking-[0.07em]"
+              className="keep-reforge-action-start h-[76px] flex-col px-[8px] uppercase tracking-[0.07em]"
               disabled={busy || !selectedOrder?.canStart}
               onClick={() => selectedOrder && startSelectedOrder(selectedOrder)}
             >
               Start
             </ActionButton>
             <ActionButton
-              className="keep-reforge-action-claim h-[96px] flex-col px-[8px] uppercase tracking-[0.07em]"
+              className="keep-reforge-action-claim h-[76px] flex-col px-[8px] uppercase tracking-[0.07em]"
               disabled={busy || !selectedOrder?.canClaim}
               onClick={() =>
                 selectedOrder &&
@@ -1465,9 +1467,9 @@ export default function KeepReforgeWindow() {
               Claim
             </ActionButton>
           </div>
-          <div className="mt-[12px] grid h-[46px] grid-cols-2 gap-[12px]">
+          <div className="mt-[10px] grid h-[42px] grid-cols-2 gap-[10px]">
             <ActionButton
-              className="keep-reforge-command-cancel h-[46px] uppercase tracking-[0.08em]"
+              className="keep-reforge-command-cancel h-[42px] uppercase tracking-[0.08em]"
               disabled={busy || !selectedOrder?.canCancel}
               onClick={() =>
                 selectedOrder &&
@@ -1482,7 +1484,7 @@ export default function KeepReforgeWindow() {
             </ActionButton>
             {selectedOrder?.canBuyPriorityContract ? (
               <ActionButton
-                className="keep-reforge-command-priority h-[46px] uppercase tracking-[0.08em]"
+                className="keep-reforge-command-priority h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy}
                 onClick={() =>
                   selectedOrder &&
@@ -1502,7 +1504,7 @@ export default function KeepReforgeWindow() {
         </BTPanel>
       </div>
 
-      <div className="keep-reforge-footer relative mt-[18px] flex h-[46px] items-center justify-center gap-[18px] text-[22px] text-[#e6c47c]">
+      <div className="keep-reforge-footer relative mt-[14px] flex h-[38px] items-center justify-center gap-[14px] text-[18px] text-[#e6c47c]">
         <span className="keep-reforge-footer-line" />
         <span className="keep-reforge-footer-crest" aria-hidden="true" />
         <span className={`${TEXT_CLASS} min-w-0 truncate tracking-[0.08em]`}>
