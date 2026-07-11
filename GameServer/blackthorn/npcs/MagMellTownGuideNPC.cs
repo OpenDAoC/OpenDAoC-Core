@@ -79,8 +79,8 @@ namespace Blackthorn.GS
             Flags |= eFlags.PEACE;
 
             // custom brain skips the default return-to-spawn logic
-            if (Brain is not TownGuideBrain)
-                SetOwnBrain(new TownGuideBrain());
+            if (Brain is not MagMellTownGuideBrain)
+                SetOwnBrain(new MagMellTownGuideBrain());
 
             if (!base.AddToWorld())
                 return false;
@@ -1229,16 +1229,16 @@ namespace Blackthorn.GS
     /// Brain for MagMellTownGuideNPC. Replaces the IDLE state so the FSM
     /// never issues a return-to-spawn while the guide is roaming.
     /// </summary>
-    public class TownGuideBrain : DOL.AI.Brain.StandardMobBrain
+    public class MagMellTownGuideBrain : DOL.AI.Brain.StandardMobBrain
     {
-        public TownGuideBrain() : base()
+        public MagMellTownGuideBrain() : base()
         {
-            FSM.Add(new TownGuideState_IDLE(this));
+            FSM.Add(new MagMellTownGuideState_IDLE(this));
         }
 
-        private class TownGuideState_IDLE : StandardMobState_IDLE
+        private class MagMellTownGuideState_IDLE : StandardMobState_IDLE
         {
-            public TownGuideState_IDLE(TownGuideBrain brain) : base(brain) { }
+            public MagMellTownGuideState_IDLE(MagMellTownGuideBrain brain) : base(brain) { }
 
             public override void Think()
             {
