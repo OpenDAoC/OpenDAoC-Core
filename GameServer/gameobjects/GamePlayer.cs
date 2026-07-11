@@ -7401,25 +7401,7 @@ namespace DOL.GS
                                     this.CastSpell(castSpell, line);
                                     return;
                                 }
-                                
                             }
-
-                            if (IsSummoningMount)
-                            {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                StopWhistleTimers();
-                                return;
-                            }
-
-                            Out.SendTimerWindow("Summoning Mount", 5);
-
-                            foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                            {
-                                if (plr == null)
-                                    continue;
-                                plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
-                            }
-                             
                         }
 
                         break;
