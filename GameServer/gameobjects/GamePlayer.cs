@@ -12515,7 +12515,7 @@ namespace DOL.GS
                 if (m_mobTypeTaskProgressDirty)
                 {
                     string serializedProgress;
-                    lock (MobTypeTaskProgressSyncRoot)
+                    lock (MobTypeTaskProgressLock)
                     {
                         serializedProgress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
                         m_mobTypeTaskProgressDirty = false;
@@ -13140,8 +13140,8 @@ namespace DOL.GS
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
         private bool m_mobTypeTaskProgressDirty;
-        private object m_mobTypeTaskProgressSyncRoot = new object();
-        public object MobTypeTaskProgressSyncRoot => LazyInitializer.EnsureInitialized(ref m_mobTypeTaskProgressSyncRoot);
+        private Lock m_mobTypeTaskProgressLock = new Lock();
+        public Lock MobTypeTaskProgressLock => LazyInitializer.EnsureInitialized(ref m_mobTypeTaskProgressLock);
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -13161,7 +13161,7 @@ namespace DOL.GS
 
         public void MarkMobTypeTaskProgressDirty()
         {
-            lock (MobTypeTaskProgressSyncRoot)
+            lock (MobTypeTaskProgressLock)
             {
                 m_mobTypeTaskProgressDirty = true;
             }
@@ -13169,7 +13169,7 @@ namespace DOL.GS
 
         public List<TaskCurrentTypeProgressItem> GetMobTypeTaskProgressSnapshot()
         {
-            lock (MobTypeTaskProgressSyncRoot)
+            lock (MobTypeTaskProgressLock)
             {
                 return new List<TaskCurrentTypeProgressItem>(MobTypeTaskProgressItems);
             }

@@ -33,7 +33,7 @@ namespace Blackthorn.GS.Tasks
         {
             if (killer == null || victim == null) return;
 
-            lock (killer.MobTypeTaskProgressSyncRoot)
+            lock (killer.MobTypeTaskProgressLock)
             {
                 OnMobKilledLocked(killer, victim);
             }
@@ -122,7 +122,7 @@ namespace Blackthorn.GS.Tasks
         {
             if (player == null) return;
 
-            lock (player.MobTypeTaskProgressSyncRoot)
+            lock (player.MobTypeTaskProgressLock)
             {
                 GrantTutorialContractLocked(player);
             }
@@ -249,7 +249,7 @@ namespace Blackthorn.GS.Tasks
             if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
             if (!CanPlayerProgressMobTaskFromTarget(player, mob)) return null;
 
-            lock (player.MobTypeTaskProgressSyncRoot)
+            lock (player.MobTypeTaskProgressLock)
             {
                 return GetTargetProgressLabelLocked(player, mob);
             }
@@ -392,7 +392,7 @@ namespace Blackthorn.GS.Tasks
             if (killer == null || victim == null) return;
             if (killer.Realm == victim.Realm) return; // No credit for same realm
 
-            lock (killer.MobTypeTaskProgressSyncRoot)
+            lock (killer.MobTypeTaskProgressLock)
             {
                 ProcessRvRTaskLocked(killer, victim);
             }

@@ -660,7 +660,7 @@ namespace DOL.GS
 
                         // Reset mob type tasks (standalone, no quest system)
                         bool resetAny = false;
-                        lock (MobTypeTaskProgressSyncRoot)
+                        lock (MobTypeTaskProgressLock)
                         {
                             foreach (var item in MobTypeTaskProgressItems)
                             {
