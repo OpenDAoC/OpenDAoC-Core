@@ -92,6 +92,8 @@ namespace DOL.GS.Spells
 
 		protected override void OnSpellNegated(GameLiving target, SpellNegatedReason reason)
 		{
+			SendSpellNegatedFloatingUi(reason);
+
 			if (reason is SpellNegatedReason.Resisted)
 			{
 				SendSpellResistAnimation(target);
