@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace DOL.GS.Keeps
 {
 	public sealed class KeepCombatDamageWindow
 	{
+		private readonly Lock _sync = new();
 		private readonly Dictionary<object, DamageWindow> _damageByTarget = new();
 
 		public bool AddDamage(object target, int targetMaxHealth, int damageAmount, long currentTick, int thresholdPercent, int windowMinutes)
@@ -19,21 +21,25 @@ namespace DOL.GS.Keeps
 			long oldestAllowedTick = currentTick - windowMilliseconds;
 			long requiredDamage = Math.Max(1, (long)Math.Ceiling(targetMaxHealth * (thresholdPercent / 100.0)));
 
-			if (!_damageByTarget.TryGetValue(target, out DamageWindow window))
+			lock (_sync)
 			{
-				window = new DamageWindow();
-				_damageByTarget[target] = window;
+				if (!_damageByTarget.TryGetValue(target, out DamageWindow window))
+				{
+					window = new DamageWindow();
+					_damageByTarget[target] = window;
+				}
+
+				window.RemoveOlderThan(oldestAllowedTick);
+				window.Add(currentTick, damageAmount);
+
+				return window.TotalDamage >= requiredDamage;
 			}
-
-			window.RemoveOlderThan(oldestAllowedTick);
-			window.Add(currentTick, damageAmount);
-
-			return window.TotalDamage >= requiredDamage;
 		}
 
 		public void Clear()
 		{
-			_damageByTarget.Clear();
+			lock (_sync)
+				_damageByTarget.Clear();
 		}
 
 		private sealed class DamageWindow
