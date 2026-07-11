@@ -12514,9 +12514,15 @@ namespace DOL.GS
 
                 if (m_mobTypeTaskProgressDirty)
                 {
-                    m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                    string serializedProgress;
+                    lock (MobTypeTaskProgressSyncRoot)
+                    {
+                        serializedProgress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                        m_mobTypeTaskProgressDirty = false;
+                    }
+
+                    m_mobTypeTaskProgress.Progress = serializedProgress;
                     GameServer.Database.SaveObject(m_mobTypeTaskProgress);
-                    m_mobTypeTaskProgressDirty = false;
                 }
 
                 // First Kill kills are stored in Redis and loaded into a per-player cache on login.
@@ -13134,6 +13140,8 @@ namespace DOL.GS
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
         private bool m_mobTypeTaskProgressDirty;
+        private object m_mobTypeTaskProgressSyncRoot = new object();
+        public object MobTypeTaskProgressSyncRoot => LazyInitializer.EnsureInitialized(ref m_mobTypeTaskProgressSyncRoot);
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -13153,7 +13161,18 @@ namespace DOL.GS
 
         public void MarkMobTypeTaskProgressDirty()
         {
-            m_mobTypeTaskProgressDirty = true;
+            lock (MobTypeTaskProgressSyncRoot)
+            {
+                m_mobTypeTaskProgressDirty = true;
+            }
+        }
+
+        public List<TaskCurrentTypeProgressItem> GetMobTypeTaskProgressSnapshot()
+        {
+            lock (MobTypeTaskProgressSyncRoot)
+            {
+                return new List<TaskCurrentTypeProgressItem>(MobTypeTaskProgressItems);
+            }
         }
         /// <summary>
         /// Check if this player has killed a mob with the given name before

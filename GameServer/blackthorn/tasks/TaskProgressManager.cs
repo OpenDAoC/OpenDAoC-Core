@@ -43,11 +43,14 @@ namespace Blackthorn.GS.Tasks
                 return null;
             }
 
-            foreach (var item in player.MobTypeTaskProgressItems)
+            lock (player.MobTypeTaskProgressSyncRoot)
             {
-                if (item != null && item.Type == type)
+                foreach (var item in player.MobTypeTaskProgressItems)
                 {
-                    return item;
+                    if (item != null && item.Type == type)
+                    {
+                        return item;
+                    }
                 }
             }
             return null;
