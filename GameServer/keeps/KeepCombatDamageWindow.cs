@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace DOL.GS.Keeps
 {
 	public sealed class KeepCombatDamageWindow
 	{
-		private readonly object _sync = new();
+		private readonly Lock _sync = new();
 		private readonly Dictionary<object, DamageWindow> _damageByTarget = new();
 
 		public bool AddDamage(object target, int targetMaxHealth, int damageAmount, long currentTick, int thresholdPercent, int windowMinutes)
