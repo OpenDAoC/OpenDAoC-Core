@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Reflection; 
 using Discord;
 using DOL.Database;
@@ -9,6 +10,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Services;
+using DOL.GS.Scripts;
 using DOL.Language;
 using ECS.Debug;
 
@@ -27,6 +29,9 @@ namespace DOL.GS
         private const int HiddenChestEmptyPlayerRadius = 6000;
         private const int HiddenChestEmptyCheckInterval = 30000;
         private const int HiddenChestKeyPrice = 100;
+        private const float GroundSnapSearchUp = 4096f;
+        private const float GroundSnapSearchDown = 8192f;
+        private const float GroundSnapClosestRange = 8192f;
         private const double HiddenChestAoEDotKeyDropMultiplier = 0.2;
         private const double HiddenChestAoEDotMajorityDamagePercent = 0.5;
         private const string LootedPropertyPrefix = "loot_chest_looted_";
@@ -609,6 +614,30 @@ namespace DOL.GS
                 spawnedChest = chest;
                 return true;
             }
+        }
+
+        private void SnapToGround(int hintZ)
+        {
+            Zone zone = WorldMgr.GetRegion(CurrentRegionID)?.GetZone(X, Y);
+            if (zone == null || !zone.IsPathfindingEnabled)
+            {
+                return;
+            }
+
+            EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3 searchFrom = new(X, Y, hintZ + GroundSnapSearchUp);
+            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters)
+                ?? PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(X, Y, hintZ), GroundSnapSearchUp, filters)
+                ?? PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(X, Y, hintZ), 32f, 32f, GroundSnapClosestRange, filters);
+
+            if (!fixedPos.HasValue)
+            {
+                return;
+            }
+
+            X = (int)Math.Round(fixedPos.Value.X);
+            Y = (int)Math.Round(fixedPos.Value.Y);
+            Z = (int)Math.Round(fixedPos.Value.Z);
         }
 
         public static DbItemTemplate TryGetKeyDropForMob(GameNPC mob, GameObject killer)
