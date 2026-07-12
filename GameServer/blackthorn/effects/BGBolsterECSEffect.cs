@@ -232,6 +232,9 @@ namespace DOL.GS
             if (OwnerPlayer.Level == OwnerPlayer.BolsterLevel)
             {
                 OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+                // Level-cap players do not need stat or spell scaling, but they still
+                // receive the bolster's free resist fill.
+                ApplyResistBonuses();
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
@@ -325,6 +328,10 @@ namespace DOL.GS
                 if (OwnerPlayer.Level == OwnerPlayer.BolsterLevel)
                 {
                     OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>();
+                    // A level-35 Thidranki player still needs the free resist fill.
+                    ApplyResistBonuses();
+                    OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Resists);
+                    OwnerPlayer.Out.SendCharResistsUpdate();
                     return;
                 }
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
