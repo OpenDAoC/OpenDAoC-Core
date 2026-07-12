@@ -97,7 +97,7 @@ namespace DOL.GS
                     return;
                 }
 
-                string responsePayload = BuildQueryString(new Dictionary<string, string>
+                Dictionary<string, string> responseValues = new Dictionary<string, string>
                 {
                     ["nonce"] = nonce,
                     ["external_id"] = account.Name.Trim().ToLowerInvariant(),
@@ -105,7 +105,15 @@ namespace DOL.GS
                     ["username"] = BuildDiscourseUsername(displayName),
                     ["name"] = displayName,
                     ["require_activation"] = "false"
-                });
+                };
+
+                if (RealmLoyaltyService.TryGetActiveLoyaltyRealmAtOrAboveTier(account.Name, 2, out eRealm loyaltyRealm)
+                    && TryGetLoyalistGroup(loyaltyRealm, out string loyalistGroup))
+                {
+                    responseValues["add_groups"] = $"loyalist,{loyalistGroup}";
+                }
+
+                string responsePayload = BuildQueryString(responseValues);
 
                 string responseSso = Convert.ToBase64String(Encoding.UTF8.GetBytes(responsePayload));
                 string responseSig = ComputeHmacHex(responseSso, secret);
@@ -131,6 +139,19 @@ namespace DOL.GS
         {
             secret = Properties.DISCOURSE_CONNECT_SECRET?.Trim();
             return !string.IsNullOrWhiteSpace(secret);
+        }
+
+        private static bool TryGetLoyalistGroup(eRealm realm, out string group)
+        {
+            group = realm switch
+            {
+                eRealm.Albion => "loyalist-alb",
+                eRealm.Midgard => "loyalist-mid",
+                eRealm.Hibernia => "loyalist-hib",
+                _ => null
+            };
+
+            return group != null;
         }
 
         private static async Task<DbAccount> ResolveAccountAsync(HttpContext c)
