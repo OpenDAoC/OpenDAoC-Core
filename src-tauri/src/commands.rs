@@ -850,18 +850,10 @@ pub fn is_daoc_foreground(state: State<DAOCProcessId>) -> bool {
             return false;
         }
 
-        let mut foreground_pid: u32 = 0;
-        unsafe { GetWindowThreadProcessId(foreground, Some(&mut foreground_pid)) };
-        if foreground_pid != 0 {
-            let mut sys = System::new_all();
-            sys.refresh_all();
-            for (pid, process) in sys.processes() {
-                if pid.as_u32() == foreground_pid && daoc_process_match_reason(process).is_some() {
-                    return true;
-                }
-            }
-        }
-
+        // The known DAoC PID check above is the cheap and authoritative path.
+        // Do not rebuild/refresh the complete process list here: this command
+        // is polled by the floating UI while the launcher is visible, and a
+        // full sysinfo refresh every 250ms makes window dragging stutter.
         let mut title_buffer: Vec<u16> = vec![0; 512];
         let title_length = unsafe { GetWindowTextW(foreground, &mut title_buffer) };
         if title_length <= 0 {

@@ -582,14 +582,24 @@ function FloatingUi() {
     }
 
     let cancelled = false;
+    let syncInFlight = false;
 
     const syncGameActive = async () => {
+      if (syncInFlight) {
+        return;
+      }
+
+      syncInFlight = true;
       try {
         const active = await invoke<boolean>("is_daoc_foreground");
         if (!cancelled) {
           setIsGameWindowActive(active);
         }
-      } catch {}
+      } catch {
+        // The overlay can disappear while an active-state check is pending.
+      } finally {
+        syncInFlight = false;
+      }
     };
 
     void syncGameActive();
