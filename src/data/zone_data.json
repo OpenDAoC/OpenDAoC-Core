@@ -807,5 +807,23 @@
     "Realm": 0,
     "RegionID": 246,
     "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 276,
+    "ZoneName": "Marfach Caverns",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 276,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 277,
+    "ZoneName": "Hall of the Corrupt",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 277,
+    "ZoneType": "dungeon"
   }
 ]

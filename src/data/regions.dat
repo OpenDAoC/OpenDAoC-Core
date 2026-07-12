@@ -5433,3 +5433,31 @@ zone0_offsety=17000
 zone0_width=25000
 zone0_height=25000
 zone0_desc=
+
+; Marfach Caverns
+[region276]
+zone_count=1
+zone_width=256
+zone_height=256
+zone0_number=276
+zone0_left=0
+zone0_top=0
+zone0_offsetx=13000
+zone0_offsety=18000
+zone0_width=20000
+zone0_height=20000
+zone0_desc=
+
+; Hall of the Corrupt
+[region277]
+zone_count=1
+zone_width=256
+zone_height=256
+zone0_number=277
+zone0_left=0
+zone0_top=0
+zone0_offsetx=15000
+zone0_offsety=21500
+zone0_width=13000
+zone0_height=13000
+zone0_desc=
