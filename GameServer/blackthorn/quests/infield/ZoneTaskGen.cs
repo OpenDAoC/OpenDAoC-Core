@@ -26,7 +26,6 @@ namespace Blackthorn.GS
 
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
-        private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
@@ -416,23 +415,16 @@ namespace Blackthorn.GS
                 giverNameToUse = $"the spirits of {objective.Target.CurrentZone.Description}";
             }
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsBookRecovery ? "Forbidden Pages" : (objective.IsNamed ? "Named Hunt" : "Camp Purge"),
-                fallbackStory: objective.IsBookRecovery
-                    ? $"Rumors say the {objective.DisplayName} of {zone.Description} are hiding {objective.BookItemName}. Slay them until the book turns up."
-                    : objective.IsNamed
-                        ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
-                        : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
+                fallbackName: objective.IsNamed ? "Named Hunt" : "Camp Purge",
+                fallbackStory: objective.IsNamed
+                    ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
+                    : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
                 giverName: giverNameToUse,
                 zoneName: zone.Description,
                 raceName: "adventurer",
-                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
-                count: objective.IsBookRecovery ? 1 : objective.KillCount,
+                targetName: objective.DisplayName,
+                count: objective.KillCount,
                 firstStepTarget: objective.Target);
-
-            if (objective.IsBookRecovery)
-            {
-                await PopulateBookDelveDescription(objective);
-            }
 
             return PersistQuest(
                 zone: zone,
@@ -458,23 +450,16 @@ namespace Blackthorn.GS
             }
 
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsBookRecovery ? "Hidden Ledger" : (objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup"),
-                fallbackStory: objective.IsBookRecovery
-                    ? $"{giver.Name} believes the {objective.DisplayName} in {zone.Description} are carrying {objective.BookItemName}. Keep killing them until the book drops."
-                    : objective.IsNamed
-                        ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
-                        : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
+                fallbackName: objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup",
+                fallbackStory: objective.IsNamed
+                    ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
+                    : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
                 giverName: giver.Name,
                 zoneName: zone.Description,
                 raceName: ((eRace)giver.Race).ToString(),
-                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
-                count: objective.IsBookRecovery ? 1 : objective.KillCount,
+                targetName: objective.DisplayName,
+                count: objective.KillCount,
                 firstStepTarget: objective.Target);
-
-            if (objective.IsBookRecovery)
-            {
-                await PopulateBookDelveDescription(objective);
-            }
 
             return PersistQuest(
                 zone: zone,
@@ -508,37 +493,17 @@ namespace Blackthorn.GS
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
-            List<ZoneQuestObjective> bookObjectives = pool.CampGroups
-                .Select(camp =>
-                {
-                    GameNPC target = camp.FirstOrDefault();
-                    if (target == null)
-                    {
-                        return null;
-                    }
-
-                    return ZoneQuestObjective.CreateBookRecovery(target, camp.Key);
-                })
-                .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
-                .ToList();
-
             List<ZoneQuestObjective> namedObjectives = pool.NamedTargets
                 .Select(named => named == null ? null : new ZoneQuestObjective(named, named.Name, 1, isNamed: true))
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
             bool canPickCamp = campObjectives.Count > 0;
-            bool canPickBook = bookObjectives.Count > 0;
             bool canPickNamed = namedObjectives.Count > 0;
 
-            if (!canPickCamp && !canPickBook && !canPickNamed)
+            if (!canPickCamp && !canPickNamed)
             {
                 return null;
-            }
-
-            if (canPickBook && Util.Chance(18))
-            {
-                return bookObjectives[Util.Random(0, bookObjectives.Count - 1)];
             }
 
             bool pickCamp = canPickCamp && (!canPickNamed || Util.Chance(80));
@@ -835,7 +800,7 @@ namespace Blackthorn.GS
 
             int targetLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel + (objective.IsNamed ? 1 : 0));
-            double rewardForLevelXp = CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery, targetLevel);
+            double rewardForLevelXp = CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest);
             long rewardMoney = isAreaQuest ? 0 : CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
             ushort questZoneId = objective.Target.CurrentZone?.ID ?? zone.ID;
             if (questZoneId == 0)
@@ -957,29 +922,14 @@ namespace Blackthorn.GS
                 CustomActionPredicate = $"args => args.Target.Name == \"{EscapePredicateString(objective.Target.Name)}\"",
                 AllowAdd = true
             };
-            if (objective.IsBookRecovery)
+            DBTriggerResult result = new DBTriggerResult
             {
-                DBTriggerResult result = new DBTriggerResult
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    TriggerID = trigger.ObjectId,
-                    Type = ETriggerResult.CustomClass.GetStringValue(),
-                    Data = typeof(TriggerResultHandler_InFieldBookDrop).FullName,
-                    Data2 = $"{objective.BookItemTemplateId}|{step.ID}"
-                };
-                triggerResults.Add(result);
-            }
-            else
-            {
-                DBTriggerResult result = new DBTriggerResult
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    TriggerID = trigger.ObjectId,
-                    Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
-                    Data = step.ID.ToString()
-                };
-                triggerResults.Add(result);
-            }
+                ObjectId = Guid.NewGuid().ToString(),
+                TriggerID = trigger.ObjectId,
+                Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
+                Data = step.ID.ToString()
+            };
+            triggerResults.Add(result);
 
             step.TriggersJson = DQRewardQ.SerializeStepTriggers(
                 step.ID,
@@ -1025,11 +975,9 @@ namespace Blackthorn.GS
             int yOffset = targetZone != null && mapReference != null ? mapReference.Y - targetZone.YOffset : 0;
             int zoneId = targetZone?.ID ?? 0;
 
-            string description = objective.IsBookRecovery
-                ? $"Slay {objective.DisplayName} until you find {objective.BookItemName}."
-                : objective.IsNamed
-                    ? $"Defeat {objective.DisplayName}."
-                    : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
+            string description = objective.IsNamed
+                ? $"Defeat {objective.DisplayName}."
+                : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
 
             return new DBRewardQuestStep
             {
@@ -1040,24 +988,16 @@ namespace Blackthorn.GS
                 YOffset = yOffset,
                 ZoneID = zoneId,
                 TargetRegionID = objective.Target.CurrentRegionID,
-                CollectItemTemplate = objective.BookItemTemplateId ?? string.Empty
+                CollectItemTemplate = string.Empty
             };
         }
 
-        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest, bool isBookRecovery, int targetLevel)
+        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest)
         {
-            double countMultiplier = isBookRecovery
-                ? GetExpectedBookRecoveryKillCount(targetLevel)
-                : Math.Max(1.0, killCount);
+            double countMultiplier = Math.Max(1.0, killCount);
             double namedMultiplier = isNamed ? 3 : 1.0;
             double areaMultiplier = isAreaQuest ? 2: 3;
             return countMultiplier * namedMultiplier * areaMultiplier;
-        }
-
-        private static double GetExpectedBookRecoveryKillCount(int targetLevel)
-        {
-            int dropChancePercent = targetLevel > 0 && targetLevel < 20 ? 20 : 10;
-            return Math.Max(1.0, 100.0 / dropChancePercent);
         }
 
         private static long CalculateRewardMoney(int targetLevel, int killCount, bool isNamed)
@@ -1112,101 +1052,6 @@ namespace Blackthorn.GS
             return (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
-        private static async Task PopulateBookDelveDescription(ZoneQuestObjective objective)
-        {
-            if (objective == null || !objective.IsBookRecovery || string.IsNullOrWhiteSpace(objective.BookItemTemplateId))
-            {
-                return;
-            }
-
-            DbItemTemplate bookItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(objective.BookItemTemplateId);
-            if (bookItem == null)
-            {
-                return;
-            }
-
-            string fallbackDescription = $"A weathered volume filled with fearful accounts of {objective.DisplayName}, their habits, and the hard-won secrets torn from their dead.";
-            string description = fallbackDescription;
-
-            try
-            {
-                QuestInfo generated = await QuestGenBase.GenerateQuestInfo(
-                    objective.BookItemName,
-                    objective.Target?.CurrentZone?.Description ?? "the wilds",
-                    "scribe",
-                    objective.DisplayName,
-                    1,
-                    "kill",
-                    objective.Target,
-                    maxStoryChars: 170);
-
-                if (!string.IsNullOrWhiteSpace(generated?.story))
-                {
-                    description = Truncate(generated.story.Trim(), 255);
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Warn($"ZoneTaskGen book delve fallback used for {objective.BookItemName}: {ex.Message}");
-            }
-
-            bookItem.AllowUpdate = true;
-            bookItem.Description = description;
-            GameServer.Database.SaveObject(bookItem);
-        }
-
-        private static DbItemTemplate GetOrCreateQuestItem(string itemId, string itemName, int model)
-        {
-            DbItemTemplate existingItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
-            if (existingItem != null)
-            {
-                return existingItem;
-            }
-
-            DbItemTemplate item = new DbItemTemplate
-            {
-                AllowUpdate = true,
-                Id_nb = itemId,
-                Name = itemName,
-                Level = 1,
-                Model = model,
-                MaxCount = 100,
-                Object_Type = (int)eObjectType.GenericItem,
-                Item_Type = (int)eInventorySlot.FirstBackpack,
-                Weight = 1,
-                Quality = 100,
-                Price = 0,
-                IsDropable = true,
-                IsPickable = true,
-                IsTradable = true,
-            };
-
-            GameServer.Database.AddObject(item);
-            return item;
-        }
-
-        private static string SanitizeIdentifierFragment(string value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return "unknown";
-            }
-
-            char[] sanitizedChars = value
-                .Trim()
-                .ToLowerInvariant()
-                .Select(character => char.IsLetterOrDigit(character) ? character : '_')
-                .ToArray();
-
-            string sanitized = new string(sanitizedChars).Trim('_');
-            while (sanitized.Contains("__"))
-            {
-                sanitized = sanitized.Replace("__", "_");
-            }
-
-            return string.IsNullOrWhiteSpace(sanitized) ? "unknown" : sanitized;
-        }
-
         private sealed class ZoneTargetPool
         {
             public ZoneTargetPool(List<IGrouping<string, GameNPC>> campGroups, List<GameNPC> namedTargets)
@@ -1232,29 +1077,11 @@ namespace Blackthorn.GS
                 RecommendedLevel = Math.Max(1, targetLevel + (isNamed ? 1 : 0));
             }
 
-            private ZoneQuestObjective(GameNPC target, string displayName, int killCount, bool isNamed, string bookItemName, string bookItemTemplateId)
-                : this(target, displayName, killCount, isNamed)
-            {
-                BookItemName = bookItemName;
-                BookItemTemplateId = bookItemTemplateId;
-            }
-
-            public static ZoneQuestObjective CreateBookRecovery(GameNPC target, string displayName)
-            {
-                string bookItemName = $"{displayName}'s Book of Secrets";
-                string itemId = $"quest_zone_book_{SanitizeIdentifierFragment(displayName)}";
-                DbItemTemplate bookItem = GetOrCreateQuestItem(itemId, bookItemName, BookOfSecretsItemModel);
-                return new ZoneQuestObjective(target, displayName, 1, isNamed: false, bookItemName, bookItem?.Id_nb);
-            }
-
             public GameNPC Target { get; }
             public string DisplayName { get; }
             public int KillCount { get; }
             public bool IsNamed { get; }
             public int RecommendedLevel { get; }
-            public string BookItemName { get; }
-            public string BookItemTemplateId { get; }
-            public bool IsBookRecovery => !string.IsNullOrWhiteSpace(BookItemTemplateId);
         }
 
         private sealed class ZoneQuestNarrative
