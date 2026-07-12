@@ -19,6 +19,7 @@ namespace DOL.GS
     public class LootChest : GameStaticItem
     {
         private const int HiddenChestSpawnChance = 25;
+        private const int HiddenChestMinimumMobLevel = 15;
         private const int HiddenChestKeyDropChance = 7;
         private const int HiddenChestLowLevelKeyDropChance = 20;
         private const int HiddenChestMobRadius = 12000;
@@ -555,6 +556,12 @@ namespace DOL.GS
             if (nearbySourceMobs.Count < HiddenChestMinimumMobCount)
             {
                 message = $"{area.Name} needs at least {HiddenChestMinimumMobCount} nearby creatures within {HiddenChestMinimumMobRadius} range to hide a loot chest. Found {nearbySourceMobs.Count}.";
+                return false;
+            }
+
+            if (!nearbySourceMobs.Exists(mob => mob.Level >= HiddenChestMinimumMobLevel))
+            {
+                message = $"{area.Name} needs at least one level {HiddenChestMinimumMobLevel}+ creature nearby to hide a loot chest.";
                 return false;
             }
 
