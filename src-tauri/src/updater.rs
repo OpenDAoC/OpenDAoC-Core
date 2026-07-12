@@ -57,6 +57,52 @@ pub enum ClientFileDownloadEvent {
 const MAX_RETRIES: u8 = 3;
 const CLIENT_MANIFEST_PATH: &str = "client.json";
 const DELETE_MANIFEST_PATH: &str = "delete.json";
+const HASH_CACHE_PATH: &str = ".bt_hash_cache.json";
+
+/// A verified hash for a local file, valid as long as the file's size and
+/// mtime are unchanged. Lets the pre-play verify pass skip re-reading file
+/// contents for files that haven't been touched since the last check.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+struct HashCacheEntry {
+    size: u64,
+    mtime_ms: u128,
+    hash: String,
+}
+
+fn file_stat_key(path: &Path) -> Option<(u64, u128)> {
+    let meta = fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let mtime_ms = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    Some((meta.len(), mtime_ms))
+}
+
+fn load_hash_cache(game_path: &Path) -> HashMap<String, HashCacheEntry> {
+    match fs::read(game_path.join(HASH_CACHE_PATH)) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
+            log::warn!("[Updater] hash cache unreadable, rebuilding: {}", e);
+            HashMap::new()
+        }),
+        Err(_) => HashMap::new(),
+    }
+}
+
+fn save_hash_cache(game_path: &Path, cache: &HashMap<String, HashCacheEntry>) {
+    match serde_json::to_vec(cache) {
+        Ok(bytes) => {
+            if let Err(e) = fs::write(game_path.join(HASH_CACHE_PATH), bytes) {
+                log::warn!("[Updater] failed to write hash cache: {}", e);
+            }
+        }
+        Err(e) => log::warn!("[Updater] failed to serialize hash cache: {}", e),
+    }
+}
 
 fn ensure_relative_manifest_path(path: &str) -> Result<&Path> {
     let candidate = Path::new(path);
@@ -283,36 +329,88 @@ pub async fn start_client_update(
     let delete_manifest = fetch_delete_manifest(domain).await?;
     apply_delete_manifest(&game_path, &delete_manifest)?;
 
+    let old_cache = load_hash_cache(&game_path);
+    // Rebuilt from scratch each run so entries for files no longer in the
+    // manifest (or deleted via delete.json) drop out automatically.
+    let mut new_cache: HashMap<String, HashCacheEntry> = HashMap::new();
+
+    let scan_started = std::time::Instant::now();
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
-    let mut file_count = 0;
+    let mut cache_hits = 0usize;
+    let mut files_hashed = 0usize;
     for (path_str, info) in server_files_map.iter() {
         // Manifest files are fetched over HTTP and are not part of the QUIC sync set.
         if path_str == CLIENT_MANIFEST_PATH || path_str == DELETE_MANIFEST_PATH {
             continue;
         }
         let local_path = game_path.join(path_str);
-        if local_path.exists() {
-            match hash_file(&local_path) {
-                Ok(local_hash) if local_hash == info.hash => {}
-                _ => {
-                    log::info!(
-                        "File '{}' is outdated or corrupt. Queuing for download.",
-                        path_str
+        let Some((size, mtime_ms)) = file_stat_key(&local_path) else {
+            log::info!("File '{}' is missing. Queuing for download.", path_str);
+            downloads_needed.push(info.clone());
+            continue;
+        };
+
+        let cached_hash = old_cache
+            .get(path_str)
+            .filter(|entry| entry.size == size && entry.mtime_ms == mtime_ms)
+            .map(|entry| entry.hash.clone());
+
+        let local_hash = match cached_hash {
+            Some(hash) => {
+                cache_hits += 1;
+                hash
+            }
+            None => match hash_file(&local_path) {
+                Ok(hash) => {
+                    files_hashed += 1;
+                    hash
+                }
+                Err(e) => {
+                    log::warn!(
+                        "File '{}' could not be hashed ({}). Queuing for download.",
+                        path_str,
+                        e
                     );
                     downloads_needed.push(info.clone());
-                    file_count + 1;
+                    continue;
                 }
-            }
+            },
+        };
+
+        if local_hash == info.hash {
+            new_cache.insert(
+                path_str.clone(),
+                HashCacheEntry {
+                    size,
+                    mtime_ms,
+                    hash: local_hash,
+                },
+            );
         } else {
-            log::info!("File '{}' is missing. Queuing for download.", path_str);
+            log::info!(
+                "File '{}' is outdated or corrupt. Queuing for download.",
+                path_str
+            );
             downloads_needed.push(info.clone());
         }
     }
+    log::info!(
+        "[Updater] verify scan done in {:?}: {} cached, {} hashed, {} to download",
+        scan_started.elapsed(),
+        cache_hits,
+        files_hashed,
+        downloads_needed.len()
+    );
+
+    // Persist what we verified so far — even if the download phase fails,
+    // the next run skips re-hashing everything that already checked out.
+    save_hash_cache(&game_path, &new_cache);
 
     if downloads_needed.is_empty() {
         log::info!("All files are up to date. Nothing to do.");
         return Ok(());
     }
+    let downloads_started: Vec<FileHashInfo> = downloads_needed.clone();
 
     let mut downloads_to_request = downloads_needed;
     for i in 0..=MAX_RETRIES {
@@ -451,6 +549,23 @@ pub async fn start_client_update(
         );
         return Err(anyhow!("Sync failed."));
     }
+
+    // Every download was hash-verified against the manifest on receipt, so the
+    // server hash is now the on-disk hash — cache it against the fresh stat.
+    for info in &downloads_started {
+        let local_path = game_path.join(&info.path);
+        if let Some((size, mtime_ms)) = file_stat_key(&local_path) {
+            new_cache.insert(
+                info.path.clone(),
+                HashCacheEntry {
+                    size,
+                    mtime_ms,
+                    hash: info.hash.clone(),
+                },
+            );
+        }
+    }
+    save_hash_cache(&game_path, &new_cache);
 
     log::info!("All necessary files have been downloaded successfully.");
     Ok(())
