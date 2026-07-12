@@ -46,6 +46,7 @@ namespace DOL.GS
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
+        private const byte MINIMUM_ECHO_LEVEL = 10;
         // Mob counts are now determined by GetMobCountForLevel method based on camp level
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 1;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
@@ -342,7 +343,7 @@ namespace DOL.GS
                     var validMobs = mobs.Where
                     (
                          m => m.Realm == eRealm.None &&
-                         m.Level >= 10 &&  // Minimum level for echo camps
+                         m.Level >= MINIMUM_ECHO_LEVEL &&
                          m.Level <= 50 &&  // Cap camps at level 50
                          m is GameKeepGuard == false &&
                          m is GameGuard == false &&
@@ -660,8 +661,10 @@ namespace DOL.GS
                     continue;
                 }
 
+                // Recheck the level at spawn time: camp candidates can outlive a scan, and
+                // every member of an active echo camp must be level 10 or higher.
                 var activeMembers = sourceCamp.Members
-                    .Where(mob => mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active && mob.CurrentZone?.ID == zoneId && !mob.IsNamed)
+                    .Where(mob => mob != null && mob.Level >= MINIMUM_ECHO_LEVEL && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active && mob.CurrentZone?.ID == zoneId && !mob.IsNamed)
                     .ToList();
 
                 if (activeMembers.Count == 0)
