@@ -122,10 +122,6 @@ namespace DOL.GS
                 _maxSpellLevelHighWaterMarks.Clear();
                 ApplyDownLevelBonuses();
 
-                if (!OwnerPlayer.InCombatInLast(1000 * 60 * 2))
-                {
-                    OwnerPlayer.Health = OwnerPlayer.MaxHealth;
-                }
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
@@ -266,9 +262,7 @@ namespace DOL.GS
             OwnerPlayer.PlayerObjectCache.Clear();
             OwnerPlayer.Out.SendMessage($"Your level has been restored to {OwnerPlayer.Level}. Your stats and abilities have returned to normal.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            // Restart regeneration timers (health/power/endurance)
-            // When downlevel starts, setting Health = MaxHealth stops the regen timer
-            // We need to restart it here, similar to the workaround used in OnLevelUp
+            // Restart regeneration timers (health/power/endurance).
             if (OwnerPlayer.IsAlive)
             {
                 OwnerPlayer.StartHealthRegeneration();
