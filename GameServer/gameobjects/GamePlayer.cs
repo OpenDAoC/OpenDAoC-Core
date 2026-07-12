@@ -6020,10 +6020,10 @@ namespace DOL.GS
                 eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // Base buff before cap.
                 eaf += BlackthornCategory[eProperty.ArmorFactor];
                 eaf = Math.Min(eaf, eafCap);
-                eaf += Math.Min(Level * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
+                eaf += Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
                     DebuffCategory[eProperty.ArmorFactor] +
                     OtherBonus[eProperty.ArmorFactor] +
-                    Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
+                    Math.Min(LevelToUse, ItemBonus[eProperty.ArmorFactor]);
                 eaf *= BuffBonusMultCategory1.Get((int) eProperty.ArmorFactor);
                 return (int) eaf;
 
