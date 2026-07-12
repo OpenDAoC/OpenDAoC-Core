@@ -31,6 +31,7 @@ public sealed class LauncherCommandAliasTests
         Assert.Contains("bttemplate", templateCommand.Usage);
 
         AssertCommand<BTChatWindowCommandHandler>("&btchat", ePrivLevel.Player);
+        AssertCommand<BTMenuCommandHandler>("&bte", ePrivLevel.Player);
         AssertCommand<BTMiniMenuCommandHandler>("&bto", ePrivLevel.Player, "&btm");
         AssertCommand<BTMapWindowCommandHandler>("&btmap", ePrivLevel.Player);
 

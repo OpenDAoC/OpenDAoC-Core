@@ -26,7 +26,7 @@ namespace DOL.GS.Commands
         "&bto",
         new[] { "&btm" },
         ePrivLevel.Player,
-        "Toggle the Blackthorn mini menu.",
+        "Show the Blackthorn BT menu.",
         "bto"
         )]
     public class BTMiniMenuCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -42,7 +42,7 @@ namespace DOL.GS.Commands
             }
             WebSocketMessageDto_OpenWindow dto = new()
             {
-                WindowName = "MiniMenuToggle",
+                WindowName = "BTMenu",
                 Scale = 100,
             };
 
