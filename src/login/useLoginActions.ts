@@ -710,6 +710,18 @@ export function useLoginActions({
           window.setTimeout(() => {
             ensureFloatingUiWindow();
           }, 1200);
+          window.setTimeout(() => {
+            // The old launcher button may still exist from a prior session.
+            // Always clear it before presenting the replacement BT menu.
+            if (isTauri) {
+              void invoke("hide_btui_window", {
+                label: "minimenutoggle",
+              }).catch(() => {});
+            }
+            void openWindow({ WindowName: "BTMenu" }, undefined, {
+              forceShow: true,
+            });
+          }, 1200);
           setError("");
           clearQueueState();
           setState("logged in");

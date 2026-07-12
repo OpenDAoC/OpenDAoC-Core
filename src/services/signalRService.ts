@@ -5,6 +5,7 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
+import { invoke } from "@tauri-apps/api/core";
 import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
@@ -52,6 +53,7 @@ export class SignalRService {
   private intentionalDisconnect = false;
   private readonly reconnectDelayMs = 15000;
   private floatingUiOpenRequested = false;
+  private btMenuAutoOpenedForSession = false;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -311,7 +313,16 @@ export class SignalRService {
     });
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
-      if (Number(message.State) === 4) {
+      const clientState = Number(message.State);
+
+      if (clientState === 4) {
+        if (isTauri) {
+          // Retire a stale legacy B button left over from an earlier client
+          // session before opening the BT menu.
+          void invoke("hide_btui_window", { label: "minimenutoggle" }).catch(
+            () => {},
+          );
+        }
         // Re-arm FloatingUI when the client actually enters the in-game state.
         // The launcher may have requested the window earlier during startup,
         // but the server-side window-open subscription for live combat events
@@ -322,12 +333,34 @@ export class SignalRService {
           amount: 0,
           crit: false,
         });
+
+        if (!this.btMenuAutoOpenedForSession) {
+          this.btMenuAutoOpenedForSession = true;
+          void openWindow({ WindowName: "BTMenu" }, undefined, {
+            forceShow: true,
+          }).catch((error) => {
+            this.btMenuAutoOpenedForSession = false;
+            console.warn("[SignalR] failed to auto-open BTMenu", error);
+          });
+        }
+      } else {
+        this.btMenuAutoOpenedForSession = false;
+        if (isTauri) {
+          void invoke("hide_btui_window", { label: "btmenu" }).catch(
+            (error) => {
+              console.warn("[SignalR] failed to hide BTMenu", error);
+            },
+          );
+          void invoke("hide_btui_window", { label: "minimenutoggle" }).catch(
+            () => {},
+          );
+        }
       }
 
       handleServerMessage({
         Type: MessageType.ClientState,
         Data: {
-          state: message.State,
+          state: clientState,
         },
       });
     });

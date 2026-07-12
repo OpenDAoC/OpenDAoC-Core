@@ -1,103 +1,196 @@
-import { useEffect } from "react";
+import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { readTextFile } from "@tauri-apps/plugin-fs";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useSearchParams } from "react-router-dom";
+
 import "./../shared.css";
-import "./../components/tooltip.css";
 
-import "react-toastify/dist/ReactToastify.css";
-
-import "./radial.css";
-import BTUIWindow from "../components/BTUIWindow";
-import { useClientStore } from "../../store/clientStore";
-import { isInExecutable } from "../../http/http";
-import Tooltip from "rc-tooltip";
+import { isTauri } from "../../http/http";
+import {
+  DEFAULT_KEY_BINDINGS,
+  normalizeHotkeyBinding,
+  normalizeKeyBindings,
+  type HotkeyActionId,
+  type KeyBindings,
+} from "../../hotkeys/hotkeyActions";
+import { launcherConfigBaseDir } from "../../storage";
 import { WindowType } from "../../util";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import BTUIWindow from "../components/BTUIWindow";
 
-function BTMenu() {
-  const isWindowActive = useClientStore((state) => state.isWindowActive);
+const SIZE = {
+  Width: 600,
+  Height: 118,
+};
+
+type MenuItem = {
+  label: string;
+  icon: string;
+  windowName: string;
+  hotkeyAction: HotkeyActionId;
+};
+
+const MENU_ITEMS: MenuItem[] = [
+  {
+    label: "Inventory",
+    icon: "/btui-menu/bags.png",
+    windowName: "Inventory",
+    hotkeyAction: "inventory",
+  },
+  {
+    label: "Craft",
+    icon: "/btui-menu/craft.png",
+    windowName: "Craft",
+    hotkeyAction: "craft",
+  },
+  {
+    label: "Group",
+    icon: "/btui-menu/group.png",
+    windowName: "Group",
+    hotkeyAction: "group",
+  },
+  {
+    label: "Map",
+    icon: "/btui-menu/map.png",
+    windowName: "Map",
+    hotkeyAction: "map",
+  },
+  {
+    label: "Keybindings",
+    icon: "/btui-menu/settings.png",
+    windowName: "KeyBindings",
+    hotkeyAction: "keyBindings",
+  },
+  {
+    label: "Wiki",
+    icon: "/btui-menu/wiki.png",
+    windowName: "Items",
+    hotkeyAction: "itemDatabase",
+  },
+];
+
+async function readKeyBindings(): Promise<KeyBindings> {
+  if (!isTauri) return DEFAULT_KEY_BINDINGS;
+
+  try {
+    const contents = await readTextFile("config.json", {
+      baseDir: launcherConfigBaseDir(),
+    });
+    const config = JSON.parse(contents) as { keyBindings?: KeyBindings };
+    return normalizeKeyBindings(config.keyBindings);
+  } catch (error) {
+    console.warn("[BTUIMenu] Failed to read keybindings", error);
+    return DEFAULT_KEY_BINDINGS;
+  }
+}
+
+function BTUIMenu() {
+  const [searchParams] = useSearchParams();
+  const [keyBindings, setKeyBindings] =
+    useState<KeyBindings>(DEFAULT_KEY_BINDINGS);
+  const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
+
+  const refreshKeyBindings = useCallback(() => {
+    void readKeyBindings().then(setKeyBindings);
+  }, []);
+
+  const startShiftDrag = (event: MouseEvent<HTMLDivElement>) => {
+    if (!isTauri || event.button !== 0) return;
+
+    // BTUI overlays deliberately leave keyboard focus with DAoC, so React's
+    // event.shiftKey is not reliable. The native command checks Windows'
+    // physical Shift key state and starts a drag only when it is held.
+    void invoke<boolean>("start_shift_drag").catch((error) => {
+      console.warn("[BTUIMenu] Failed to start Shift-drag", error);
+    });
+  };
+
+  const hideMenu = (event: MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!isTauri) return;
+
+    void invoke("hide_btui_window", {
+      label: getCurrentWebviewWindow().label,
+    }).catch((error) => {
+      console.warn("[BTUIMenu] Failed to hide menu", error);
+    });
+  };
+
   useEffect(() => {
-    try {
-      if (isInExecutable()) {
-        if (!isWindowActive) {
-          //getCurrentWebviewWindow().minimize()
-          //getCurrentWebviewWindow().setIgnoreCursorEvents(true);
-        } else {
-          //getCurrentWebviewWindow().setIgnoreCursorEvents(false);
-        }
-      }
-    } catch (e) {}
-  }, [isWindowActive]);
+    refreshKeyBindings();
+    window.addEventListener("focus", refreshKeyBindings);
+    window.addEventListener("force_show", refreshKeyBindings);
+
+    return () => {
+      window.removeEventListener("focus", refreshKeyBindings);
+      window.removeEventListener("force_show", refreshKeyBindings);
+    };
+  }, [refreshKeyBindings]);
+
   return (
-    <BTUIWindow containerClassName="" type={WindowType.Menu}>
+    <BTUIWindow
+      width={SIZE.Width}
+      height={SIZE.Height}
+      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      showDefaultCloseButton={false}
+      showDragHandle={false}
+      showResizeHandle={false}
+      type={WindowType.Menu}
+    >
       <div
-        id="mainBTUI"
-        className="text-white bg-red-500 rounded-md border border-neutral-500 bg-neutral-900 mt-[30px]   relative w-[500px] p-2 select-none "
+        className="relative h-full w-full select-none overflow-hidden text-white"
+        aria-label="Blackthorn menu"
+        onMouseDownCapture={startShiftDrag}
+        onContextMenuCapture={hideMenu}
       >
-        <button
-          data-tauri-drag-region
-          className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move border border-neutral-500 rounded-lg"
-        ></button>
-        <div className=" flex justify-start items-center gap-2 pt-16 flex-wrap">
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none bg-black  w-16 text-center px-4 rounded-md"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["click"]}
-            overlay={<div className="text-white bg-black">Craft</div>}
-          >
-            <button className="hoverChangeColor border border-neutral-500 rounded-md">
-              <img
-                src="/client/alchemy.webp"
-                className="w-[32px] h-[32px] rounded-md "
-              />
-            </button>
-          </Tooltip>
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none bg-black h-4 w-16 text-center px-4 rounded-md"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["hover"]}
-            overlay={
-              <div className="text-white bg-black w-full text-center">
-                Enhance
-              </div>
-            }
-          >
-            <button className="hoverChangeColor text-[0.4em] border border-neutral-500 rounded-md w-[32px] h-[32px] ">
-              Enhance
-            </button>
-          </Tooltip>
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none bg-opacity-0"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["hover"]}
-            overlay={<div className="text-white bg-black">Tome</div>}
-          >
-            <button className="hoverChangeColor text-[0.4em] border border-neutral-500 rounded-md w-[32px] h-[32px] ">
-              Tome
-            </button>
-          </Tooltip>
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none bg-black"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["hover"]}
-            overlay={<div className="text-white bg-black">Regular Map</div>}
-          >
-            <a
-              href="/btui/map"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hoverChangeColor border border-neutral-500 rounded-md flex items-center justify-center"
-            >
-              <img
-                src="/client/maps/zone001_2048.jpg"
-                className="w-[32px] h-[32px] rounded-md object-cover"
-              />
-            </a>
-          </Tooltip>
+        <div className="relative flex h-full items-start justify-center gap-[12px] px-[14px] pt-[13px]">
+          {MENU_ITEMS.map((item) => {
+            const binding = normalizeHotkeyBinding(
+              keyBindings[item.hotkeyAction] ?? "",
+            );
+
+            return (
+              <button
+                key={item.windowName}
+                type="button"
+                title={item.label}
+                aria-label={`${item.label}${binding ? ` (${binding})` : ""}`}
+                onClick={() => void openWindow({ WindowName: item.windowName })}
+                className="group flex w-[78px] flex-col items-center focus:outline-none"
+              >
+                <span className="grid h-[70px] w-[70px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
+                  <img
+                    src={
+                      useBTIconVariant
+                        ? item.icon
+                            .replace("/btui-menu/", "/btui-menu/bt/")
+                            .replace(/\.png$/, ".webp")
+                        : item.icon
+                    }
+                    alt=""
+                    draggable={false}
+                    className="h-[48px] w-[48px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
+                  />
+                </span>
+                <span
+                  className={`mt-[5px] inline-flex min-h-[23px] max-w-[76px] items-center justify-center truncate rounded-[3px] border px-[7px] text-[12px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${
+                    binding
+                      ? "border-[#8a8178] bg-[#292725] text-[#eee9df]"
+                      : "border-neutral-700/80 bg-black/55 text-neutral-500"
+                  }`}
+                >
+                  {binding || "—"}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </BTUIWindow>
   );
 }
-export default BTMenu;
+
+export default BTUIMenu;

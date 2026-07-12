@@ -57,7 +57,9 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Basic: { path: "/btui/basic" },
   Sequences: { path: "/btui/sequences" },
   Menu: { path: "/btui/menu" },
-  MiniMenuToggle: { path: "/btui/minimenu-toggle" },
+  BTMenu: { path: "/btui/menu?variant=bt" },
+  // Compatibility for older server commands: the legacy B button is retired.
+  MiniMenuToggle: { path: "/btui/menu?variant=bt" },
   MiniMenu: { path: "/btui/minimenu" },
   RealmHonor: { path: "/btui/realmhonormenu" },
   Loyalty: { path: "/btui/loyalty" },

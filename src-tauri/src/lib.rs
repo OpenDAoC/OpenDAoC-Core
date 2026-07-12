@@ -942,6 +942,7 @@ pub fn run() {
             is_daoc_foreground,
             open_window,
             open_webview_window,
+            start_shift_drag,
             close_splashscreen,
             hide_btui_window,
             set_btui_input_focus,
