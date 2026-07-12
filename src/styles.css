@@ -1,28 +1,44 @@
 @import "tailwindcss";
 
 @font-face {
+  font-family: "OldStyle";
+  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  font-display: swap;
+}
+@font-face {
   font-family: "OldStyle3";
-  src: url("../font/OLDSSCH_.TTF");
+  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  font-display: swap;
 }
 @font-face {
   font-family: "Imperator";
-  src: url("../font/imperator/Imperator.ttf");
+  src: url("/font/imperator/Imperator.ttf") format("truetype");
+  font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCaps";
-  src: url("../font/imperator/ImperatorSmallCaps.ttf");
+  src: url("/font/imperator/ImperatorSmallCaps.ttf") format("truetype");
+  font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCapsBold";
-  src: url("../font/imperator/ImperatorSmallCaps Bold.ttf");
+  src: url("/font/imperator/ImperatorSmallCaps%20Bold.ttf") format("truetype");
+  font-display: swap;
 }
 @font-face {
   font-family: "Ysabeau";
-  src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
+  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ysabeau Office";
+  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  font-display: swap;
 }
 @font-face {
   font-family: "YsabeauBold";
-  src: url("../font/ysabeau/YsabeauOffice-Bold.ttf");
+  src: url("/font/ysabeau/YsabeauOffice-Bold.ttf") format("truetype");
+  font-display: swap;
 }
 .imperator {
   font-family: "Imperator";

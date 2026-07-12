@@ -286,23 +286,40 @@ export const FLOATING_UI_APPEARANCE_OPTIONS: Array<{
 ];
 
 export const FLOATING_UI_FONT_FAMILIES = [
-  "Nunito Sans",
-  "Arial",
-  "Arial Black",
-  "Calibri",
-  "Cambria",
-  "Consolas",
-  "Courier New",
-  "Georgia",
-  "Impact",
-  "Lucida Console",
-  "Palatino Linotype",
-  "Segoe UI",
-  "Tahoma",
-  "Times New Roman",
-  "Trebuchet MS",
-  "Verdana",
+  { label: "Nunito Sans", value: "Nunito Sans" },
+  { label: "Arial", value: "Arial" },
+  { label: "Arial Black", value: "Arial Black" },
+  { label: "Calibri", value: "Calibri" },
+  { label: "Cambria", value: "Cambria" },
+  { label: "Consolas", value: "Consolas" },
+  { label: "Courier New", value: "Courier New" },
+  { label: "Georgia", value: "Georgia" },
+  { label: "Impact", value: "Impact" },
+  { label: "Lucida Console", value: "Lucida Console" },
+  { label: "Palatino Linotype", value: "Palatino Linotype" },
+  { label: "Segoe UI", value: "Segoe UI" },
+  { label: "Tahoma", value: "Tahoma" },
+  { label: "Times New Roman", value: "Times New Roman" },
+  { label: "Trebuchet MS", value: "Trebuchet MS" },
+  { label: "Verdana", value: "Verdana" },
+  { label: "OldStyle", value: "OldStyle" },
+  { label: "Imperator", value: "Imperator" },
+  { label: "Ysabeau Office", value: "Ysabeau Office" },
+  { label: "comic sans", value: "Comic Sans MS" },
+  { label: "monospace", value: "monospace" },
 ] as const;
+
+export function getFloatingUiFontFamilyCss(fontFamily: string): string {
+  if (fontFamily === "monospace") {
+    return "monospace";
+  }
+
+  if (fontFamily === "Comic Sans MS") {
+    return '"Comic Sans MS", "Comic Sans", sans-serif';
+  }
+
+  return `"${fontFamily.replace(/"/g, '\\"')}", sans-serif`;
+}
 
 export function clampFloatingUiFontSize(value: number): number {
   if (!Number.isFinite(value)) {

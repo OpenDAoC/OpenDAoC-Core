@@ -9,6 +9,7 @@ import {
   DEFAULT_FLOATING_UI_FONT_SIZE,
   FLOATING_UI_SETTINGS_CHANGED_EVENT,
   FLOATING_UI_SETTINGS_STORAGE_KEY,
+  getFloatingUiFontFamilyCss,
   getFloatingUiAppearanceKeyForEventType,
   hasEnabledFloatingUiAppearance,
   readFloatingUiEnabled,
@@ -746,7 +747,9 @@ function FloatingUi() {
                     animation: `floating-ui-pop ${MESSAGE_LIFETIME_MS}ms linear both`,
                     animationDelay: `${message.delayMs}ms`,
                     zIndex: message.id,
-                    fontFamily: `"${message.fontFamily}", sans-serif`,
+                    fontFamily: getFloatingUiFontFamilyCss(
+                      message.fontFamily ?? "sans-serif",
+                    ),
                     color: message.color,
                     fontSize: `${message.startFontSize}px`,
                     lineHeight: 1,

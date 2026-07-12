@@ -35,6 +35,7 @@ import {
   DEFAULT_FLOATING_UI_APPEARANCE,
   FLOATING_UI_APPEARANCE_OPTIONS,
   FLOATING_UI_FONT_FAMILIES,
+  getFloatingUiFontFamilyCss,
   readFloatingUiEnabled,
   type FloatingUiAppearanceKey,
   normalizeFloatingUiAppearanceMap,
@@ -2074,13 +2075,20 @@ function FloatingUiSelect({
   width,
 }: {
   value: string;
-  options: readonly string[];
+  options: readonly (string | { label: string; value: string })[];
   onChange: (value: string) => void;
   ariaLabel: string;
   width: string;
 }) {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const getOptionValue = (option: string | { label: string; value: string }) =>
+    typeof option === "string" ? option : option.value;
+  const getOptionLabel = (option: string | { label: string; value: string }) =>
+    typeof option === "string" ? option : option.label;
+  const selectedOption = options.find(
+    (option) => getOptionValue(option) === value,
+  );
 
   React.useEffect(() => {
     if (!open) return;
@@ -2125,7 +2133,7 @@ function FloatingUiSelect({
             whiteSpace: "nowrap",
           }}
         >
-          {value}
+          {selectedOption ? getOptionLabel(selectedOption) : value}
         </span>
         <span style={{ color: "rgba(220,210,195,0.65)", fontSize: "0.7rem" }}>
           ▾
@@ -2151,50 +2159,55 @@ function FloatingUiSelect({
               "0 12px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.35)",
           }}
         >
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="option"
-              aria-selected={option === value}
-              onClick={() => {
-                onChange(option);
-                setOpen(false);
-              }}
-              style={{
-                display: "block",
-                width: "100%",
-                padding: "0.38rem 0.5rem",
-                border: "none",
-                borderRadius: "3px",
-                background:
-                  option === value
-                    ? "rgba(190, 198, 208, 0.16)"
-                    : "transparent",
-                color:
-                  option === value
-                    ? "rgba(245, 247, 250, 0.98)"
-                    : "rgba(214, 218, 224, 0.84)",
-                fontFamily: option,
-                fontSize: "0.76rem",
-                lineHeight: 1.25,
-                textAlign: "left",
-                cursor: "pointer",
-              }}
-              onMouseEnter={(event) => {
-                event.currentTarget.style.background =
-                  "rgba(190, 198, 208, 0.12)";
-              }}
-              onMouseLeave={(event) => {
-                event.currentTarget.style.background =
-                  option === value
-                    ? "rgba(190, 198, 208, 0.16)"
-                    : "transparent";
-              }}
-            >
-              {option}
-            </button>
-          ))}
+          {options.map((option) => {
+            const optionValue = getOptionValue(option);
+            const optionLabel = getOptionLabel(option);
+
+            return (
+              <button
+                key={optionValue}
+                type="button"
+                role="option"
+                aria-selected={optionValue === value}
+                onClick={() => {
+                  onChange(optionValue);
+                  setOpen(false);
+                }}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  padding: "0.38rem 0.5rem",
+                  border: "none",
+                  borderRadius: "3px",
+                  background:
+                    optionValue === value
+                      ? "rgba(190, 198, 208, 0.16)"
+                      : "transparent",
+                  color:
+                    optionValue === value
+                      ? "rgba(245, 247, 250, 0.98)"
+                      : "rgba(214, 218, 224, 0.84)",
+                  fontFamily: getFloatingUiFontFamilyCss(optionValue),
+                  fontSize: "0.76rem",
+                  lineHeight: 1.25,
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+                onMouseEnter={(event) => {
+                  event.currentTarget.style.background =
+                    "rgba(190, 198, 208, 0.12)";
+                }}
+                onMouseLeave={(event) => {
+                  event.currentTarget.style.background =
+                    optionValue === value
+                      ? "rgba(190, 198, 208, 0.16)"
+                      : "transparent";
+                }}
+              >
+                {optionLabel}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
