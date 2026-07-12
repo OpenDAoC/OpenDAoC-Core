@@ -3367,7 +3367,7 @@ namespace DOL.GS
             }
         }
 
-        private static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
+        public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
             if (item == null)
                 return false;
