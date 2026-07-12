@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapMarker, Quest } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
+import { getMapMarkerDrawCoords } from "./mapCoordinates";
 
 interface MapHeatmapProps {
   quests: Quest[] | undefined;
@@ -26,6 +27,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     text: string;
     conColor: string;
   } | null>(null);
+
+  const getMarkerPoint = (marker: MapMarker) =>
+    getMapMarkerDrawCoords(marker, currentMap);
 
   const handleHeatmapMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = heatmapCanvas.current;
@@ -56,18 +60,8 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       let minDistance = Infinity;
 
       markers.forEach((marker) => {
-        const markerX =
-          heatmapWidth *
-          (marker.x /
-            (marker.zoneWidth && marker.zoneWidth > 0
-              ? marker.zoneWidth
-              : 65536));
-        const markerY =
-          heatmapHeight *
-          (marker.y /
-            (marker.zoneHeight && marker.zoneHeight > 0
-              ? marker.zoneHeight
-              : 65536));
+        const { x: markerX, y: markerY } = getMarkerPoint(marker);
+        if (!Number.isFinite(markerX) || !Number.isFinite(markerY)) return;
         const distance = Math.sqrt(
           Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2),
         );
@@ -190,23 +184,16 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       );
     }
 
-    const points = markers.map((marker) => {
-      return {
-        x:
-          heatmapWidth *
-          (marker.x /
-            (marker.zoneWidth && marker.zoneWidth > 0
-              ? marker.zoneWidth
-              : 65536)),
-        y:
-          heatmapHeight *
-          (marker.y /
-            (marker.zoneHeight && marker.zoneHeight > 0
-              ? marker.zoneHeight
-              : 65536)),
-        value: 1,
-      };
-    });
+    const points = markers
+      .map((marker) => {
+        const { x, y } = getMarkerPoint(marker);
+        return {
+          x,
+          y,
+          value: 1,
+        };
+      })
+      .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
     const intensity = 0.5;
     const radius = 25;
     const blur = 50;

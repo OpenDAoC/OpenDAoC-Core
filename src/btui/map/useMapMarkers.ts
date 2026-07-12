@@ -2,23 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import dungeonData from "../../data/zone_dungeons.json";
-import bundledRegionsDat from "../../data/regions.dat?raw";
 import { MapMarker, Quest } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
+import { getAllBundledZoneBounds } from "./mapCoordinates";
+import type { ZoneBounds } from "./mapCoordinates";
 import {
   defaultMarkerVisibility,
   MarkerVisibilitySettings,
 } from "./markerSettings";
 import { isQuestReadyToFinish } from "../questState";
-
-interface ZoneBounds {
-  zoneId: number;
-  offsetX: number;
-  offsetY: number;
-  width: number;
-  height: number;
-}
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -157,69 +150,9 @@ const buildFinishAtPlayerMarker = (
 // All subsequent lookups are synchronous O(1) — no async gap, no player-position dependency.
 const zoneBoundsModuleCache = new Map<number, ZoneBounds | null>();
 
-const loadBundledZoneBounds = () => {
-  let current:
-    | { prefix: string; zoneId: number; values: Partial<ZoneBounds> }
-    | undefined;
-
-  const commit = () => {
-    if (!current) return;
-    const { zoneId, values } = current;
-    if (
-      values.offsetX != null &&
-      values.offsetY != null &&
-      values.width != null &&
-      values.height != null
-    ) {
-      zoneBoundsModuleCache.set(zoneId, {
-        zoneId,
-        offsetX: values.offsetX,
-        offsetY: values.offsetY,
-        width: values.width,
-        height: values.height,
-      });
-    }
-  };
-
-  for (const rawLine of bundledRegionsDat.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    const zoneEntry = line.match(/^(zone\d+)_number=(\d+)$/);
-
-    if (line.startsWith("[")) {
-      commit();
-      current = undefined;
-      continue;
-    }
-
-    if (zoneEntry) {
-      commit();
-      current = {
-        prefix: zoneEntry[1],
-        zoneId: Number(zoneEntry[2]),
-        values: {},
-      };
-      continue;
-    }
-
-    if (!current) continue;
-    const value = line.match(
-      new RegExp(`^${current.prefix}_(offsetx|offsety|width|height)=(-?\\d+)$`),
-    );
-    if (!value) continue;
-
-    const key = {
-      offsetx: "offsetX",
-      offsety: "offsetY",
-      width: "width",
-      height: "height",
-    }[value[1]] as keyof ZoneBounds;
-    current.values[key] = Number(value[2]);
-  }
-
-  commit();
-};
-
-loadBundledZoneBounds();
+for (const bounds of getAllBundledZoneBounds()) {
+  zoneBoundsModuleCache.set(bounds.zoneId, bounds);
+}
 
 // Eagerly load ALL zone bounds as soon as this module is first imported so that
 // by the time any map component renders, the cache is already warm.

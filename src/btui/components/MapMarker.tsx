@@ -5,6 +5,7 @@ import { getItemImageUrl2 } from "../../util";
 import Tooltip from "rc-tooltip";
 import { MapZone } from "../../models/MapZone";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import { getMapMarkerDrawCoords } from "../map/mapCoordinates";
 
 interface Props {
   children?: React.ReactElement;
@@ -148,58 +149,11 @@ export default function UIMapMarker({
       return { x: Number.NaN, y: Number.NaN };
     }
 
-    // Priority 1: server-sent map area bounds (for dungeons where content != full zone space)
-    if (
-      marker.mapAreaWidth != null &&
-      marker.mapAreaWidth > 0 &&
-      marker.mapAreaX != null &&
-      marker.mapAreaY != null
-    ) {
-      const mapAreaH = marker.mapAreaHeight ?? marker.mapAreaWidth; // fallback to width if height not provided
-      return {
-        x: ((marker.x - marker.mapAreaX) / marker.mapAreaWidth) * 588,
-        y: ((marker.y - marker.mapAreaY) / mapAreaH) * 588,
-      };
-    }
-    // Priority 2: zone_data.json MapFix values (e.g. cities like Camelot/Jordheim)
-    if (
-      currentMap &&
-      marker &&
-      currentMap?.MapFixStartX &&
-      currentMap?.MapFixWidth &&
-      currentMap?.MapFixStartY
-    ) {
-      let fixX =
-        (marker.x - currentMap?.MapFixStartX) / currentMap?.MapFixWidth;
-      let fixY =
-        (marker.y - currentMap?.MapFixStartY) / currentMap?.MapFixWidth;
-      var x = 588 * fixX;
-      var y = 588 * fixY;
-
-      return {
-        x,
-        y,
-      };
-    } else {
-      // Priority 3: zone fills full space (overworld — 0..zoneWidth maps to 0..588px)
-      const zoneW =
-        marker.zoneWidth && marker.zoneWidth > 0 ? marker.zoneWidth : 65536;
-      const zoneH =
-        marker.zoneHeight && marker.zoneHeight > 0 ? marker.zoneHeight : 65536;
-      const scale = Math.min(588 / zoneW, 588 / zoneH);
-      const offsetX = (588 - zoneW * scale) / 2;
-      const offsetY = (588 - zoneH * scale) / 2;
-      var x = offsetX + marker.x * scale;
-      var y = offsetY + marker.y * scale;
-
-      return {
-        x,
-        y,
-      };
-    }
+    return getMapMarkerDrawCoords(marker, currentMap);
   }, [
     marker.x,
     marker.y,
+    marker.zoneId,
     marker.zoneWidth,
     marker.zoneHeight,
     marker.mapAreaX,
