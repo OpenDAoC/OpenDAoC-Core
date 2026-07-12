@@ -789,5 +789,23 @@
     "Realm": 0,
     "RegionID": 249,
     "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 248,
+    "ZoneName": "Summoner's Hall",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 248,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 246,
+    "ZoneName": "Dodens Gruva",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 246,
+    "ZoneType": "dungeon"
   }
 ]
