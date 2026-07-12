@@ -92,13 +92,26 @@ namespace DOL.GS.Keeps
 
 			int totalDamage = Math.Max(0, damageAmount) + Math.Max(0, criticalAmount);
 			long currentTick = CurrentRegion?.Time ?? target.CurrentRegion?.Time ?? 0;
-			bool thresholdMet = _combatDamageWindow.AddDamage(
-				target,
-				target.MaxHealth,
-				totalDamage,
-				currentTick,
-				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT,
-				ServerProperties.Properties.KEEP_COMBAT_DAMAGE_WINDOW_MINUTES);
+			bool thresholdMet;
+
+			try
+			{
+				thresholdMet = _combatDamageWindow.AddDamage(
+					target,
+					target.MaxHealth,
+					totalDamage,
+					currentTick,
+					ServerProperties.Properties.KEEP_COMBAT_DAMAGE_THRESHOLD_PERCENT,
+					ServerProperties.Properties.KEEP_COMBAT_DAMAGE_WINDOW_MINUTES);
+			}
+			catch (Exception exception)
+			{
+				// Combat-window bookkeeping must not prevent the actual structure damage
+				// or turn a recoverable tracking failure into a player disconnect.
+				log.Error($"Failed to record combat damage for keep {Name}; clearing the damage window.", exception);
+				_combatDamageWindow.Clear();
+				return false;
+			}
 
 			if (thresholdMet)
 				LastAttackedByEnemyTick = currentTick;
