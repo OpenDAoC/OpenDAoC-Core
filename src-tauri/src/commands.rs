@@ -1210,6 +1210,42 @@ fn compute_centered_monitor_position(
     None
 }
 
+fn compute_bt_menu_position(
+    app: &AppHandle,
+    final_width: f64,
+    final_height: f64,
+) -> Option<(f64, f64)> {
+    const INSET: f64 = 100.0;
+
+    #[cfg(target_os = "windows")]
+    {
+        let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        if let Some((game_x, game_y, game_width, game_height)) = get_process_window_rect(pid) {
+            return Some((
+                game_x + (game_width - final_width - INSET).max(0.0),
+                game_y + (game_height - final_height - INSET).max(0.0),
+            ));
+        }
+    }
+
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let monitor_scale = monitor.scale_factor();
+        let monitor_pos = monitor.position();
+        let monitor_size = monitor.size();
+        let monitor_x = monitor_pos.x as f64 / monitor_scale;
+        let monitor_y = monitor_pos.y as f64 / monitor_scale;
+        let monitor_width = monitor_size.width as f64 / monitor_scale;
+        let monitor_height = monitor_size.height as f64 / monitor_scale;
+
+        return Some((
+            monitor_x + (monitor_width - final_width - INSET).max(0.0),
+            monitor_y + (monitor_height - final_height - INSET).max(0.0),
+        ));
+    }
+
+    None
+}
+
 fn resolve_floating_ui_position(
     app: &AppHandle,
     final_width: f64,
@@ -1475,14 +1511,23 @@ pub async fn open_webview_window(
             url = "/btui/menu".to_string();
             type_str = "Menu";
             width = 600.0;
-            height = 80.0;
+            height = 118.0;
+        }
+        "BTMenu" => {
+            url = "/btui/menu?variant=bt".to_string();
+            type_str = "BTMenu";
+            width = 600.0;
+            height = 118.0;
+            window_name_label = "BTMenu".to_string();
         }
         "MiniMenuToggle" => {
-            url = "/btui/minimenu-toggle".to_string();
-            type_str = "MiniMenuToggle";
-            width = 72.0;
-            height = 72.0;
-            window_name_label = "MiniMenuToggle".to_string();
+            // Keep old game-server /bto requests working without bringing
+            // back the retired parked B button.
+            url = "/btui/menu?variant=bt".to_string();
+            type_str = "BTMenu";
+            width = 600.0;
+            height = 118.0;
+            window_name_label = "BTMenu".to_string();
         }
         "MiniMenu" => {
             url = "/btui/minimenu".to_string();
@@ -1590,14 +1635,7 @@ pub async fn open_webview_window(
 
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map"
-                | "Craft"
-                | "Group"
-                | "Inventory"
-                | "Items"
-                | "Template"
-                | "MiniMenu"
-                | "MiniMenuToggle"
+            "Map" | "Craft" | "Group" | "Inventory" | "Items" | "Template" | "MiniMenu"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {
@@ -1664,6 +1702,12 @@ pub async fn open_webview_window(
             }
             let _ = win.set_focus();
             return Ok(());
+        }
+
+        if type_str == "BTMenu" {
+            if let Some((x, y)) = compute_bt_menu_position(&app, width * scale, height * scale) {
+                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+            }
         }
 
         // Disable animations FIRST before any other window operations
@@ -1787,7 +1831,12 @@ pub async fn open_webview_window(
     // Calculate dimensions
     let final_width = width * pos.windowScale;
     let final_height = height * pos.windowScale;
-    let url_with_param = format!("{}?windowScale={}", url, pos.windowScale);
+    let url_with_param = format!(
+        "{}{}windowScale={}",
+        url,
+        if url.contains('?') { "&" } else { "?" },
+        pos.windowScale
+    );
 
     if type_str == "LootRoll" && !loaded_saved_position {
         if let Ok(Some(monitor)) = app.primary_monitor() {
@@ -1834,6 +1883,13 @@ pub async fn open_webview_window(
         if let Some((x, y)) =
             resolve_floating_ui_position_editor_position(&app, final_width, final_height)
         {
+            pos.x = x;
+            pos.y = y;
+        }
+    }
+
+    if type_str == "BTMenu" {
+        if let Some((x, y)) = compute_bt_menu_position(&app, final_width, final_height) {
             pos.x = x;
             pos.y = y;
         }
@@ -2009,6 +2065,23 @@ pub async fn open_webview_window(
     }
 
     Ok(())
+}
+
+#[tauri::command]
+pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
+
+        if unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0 {
+            window
+                .start_dragging()
+                .map_err(|error| format!("Failed to start Shift-drag: {error}"))?;
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
 }
 
 #[tauri::command]

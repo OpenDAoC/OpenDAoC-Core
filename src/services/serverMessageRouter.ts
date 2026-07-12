@@ -143,6 +143,12 @@ export function handleServerMessage(message: any): void {
 
   switch (message.Type) {
     case MessageType.OpenWindow:
+      // Older game-server builds use MiniMenuToggle for /bto.  That used to
+      // create the parked blue B button; keep the protocol compatible while
+      // rendering the current BT menu instead.
+      if (message.Data?.WindowName === "MiniMenuToggle") {
+        message.Data = { ...message.Data, WindowName: "BTMenu" };
+      }
       if (message.Data.Scale) {
         console.log(`[Realtime] opening scale: ${message.Data.Scale}`);
         if (!message.ExtraData) {

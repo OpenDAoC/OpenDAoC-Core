@@ -5,6 +5,8 @@ export type HotkeyActionId =
   | "map"
   | "craft"
   | "inventory"
+  | "group"
+  | "keyBindings"
   | "marketExplorer"
   | "itemDatabase"
   | "templateBuilder"
@@ -48,6 +50,23 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     description: "Open the character inventory.",
     defaultBinding: "",
     windowName: "Inventory",
+  },
+  {
+    id: "group",
+    category: "Windows",
+    label: "Group",
+    description: "Open or hide the group finder and group management window.",
+    defaultBinding: "",
+    windowName: "Group",
+  },
+  {
+    id: "keyBindings",
+    category: "Interface",
+    label: "Keybindings",
+    description: "Open the launcher keybinding settings.",
+    defaultBinding: "",
+    windowName: "KeyBindings",
+    globalSafe: true,
   },
   {
     id: "marketExplorer",
@@ -97,10 +116,10 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
   {
     id: "miniMenu",
     category: "Interface",
-    label: "Mini Menu",
-    description: "Open or hide the parked mini-menu button.",
+    label: "BT Menu",
+    description: "Open or hide the Blackthorn menu.",
     defaultBinding: "",
-    windowName: "MiniMenuToggle",
+    windowName: "BTMenu",
     globalSafe: true,
   },
 ];
