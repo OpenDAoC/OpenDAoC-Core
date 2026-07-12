@@ -104,6 +104,25 @@ namespace DOL.GS
             return GetState(client).IsActive && GetState(client).Realm == (int)realm;
         }
 
+        public static bool TryGetActiveLoyaltyRealmAtOrAboveTier(string accountName, int minimumTier, out eRealm realm)
+        {
+            realm = eRealm.None;
+
+            if (!IsEnabled || minimumTier < 1 || string.IsNullOrWhiteSpace(accountName))
+                return false;
+
+            DbAccountRealmLoyalty loyalty = GetLatestLoyalty(accountName);
+            if (loyalty?.Status != StatusActive)
+                return false;
+
+            int loyaltyPoints = GetLoyaltyPointTotal(accountName, loyalty.Realm);
+            if (RealmLoyaltyPolicy.GetTierProgress(true, loyaltyPoints).Tier < minimumTier)
+                return false;
+
+            realm = (eRealm)loyalty.Realm;
+            return true;
+        }
+
         public static HashSet<string> GetActiveLoyalAccountNames(eRealm realm, IEnumerable<string> accountNames)
         {
             return GetLoyalAccountNamesAtOrAboveTier(realm, accountNames, 1);
@@ -563,8 +582,8 @@ namespace DOL.GS
                 nameof(GetLoyaltyPointTotal),
                 $"account={normalizedAccountName} realm={realm}",
                 () => DOLDB<DbAccountRealmLoyaltyDailyPoint>.SelectObjects(
-                        DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.AccountName)).IsEqualTo(normalizedAccountName)
-                            .And(DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.Realm)).IsEqualTo(realm)))
+                        DB.Column(nameof(DbAccountRealmLoyaltyDailyPoint.AccountName)).IsEqualTo(normalizedAccountName))
+                    .Where(point => point.Realm == realm)
                     .Sum(GetDailyPointValue));
         }
 

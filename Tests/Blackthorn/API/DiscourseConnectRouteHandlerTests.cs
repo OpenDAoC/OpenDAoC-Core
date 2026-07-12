@@ -91,6 +91,66 @@ namespace DOL.GS.Blackthorn.API
             }
         }
 
+        [Test]
+        [TestCase(1, "loyalist-alb")]
+        [TestCase(2, "loyalist-mid")]
+        [TestCase(3, "loyalist-hib")]
+        public async Task Connect_AddsLoyalistGroupsForLoyalistIIMembers(int realm, string realmGroup)
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+            string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
+            string oldForumUrl = Properties.DISCOURSE_FORUM_URL;
+            bool oldRealmLoyaltyEnabled = Properties.ENABLE_REALM_LOYALTY;
+
+            try
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = Secret;
+                Properties.DISCOURSE_FORUM_URL = ForumUrl;
+                Properties.ENABLE_REALM_LOYALTY = true;
+
+                string accountName = $"loyalistaccount{realm}";
+                host.Database.AddObject(CreateVerifiedAccount(accountName, "Loyal Forum Hero"));
+                host.Database.AddObject(new DbAccountRealmLoyalty
+                {
+                    AccountName = accountName,
+                    Realm = realm,
+                    Status = RealmLoyaltyService.StatusActive,
+                    DeclaredAt = DateTime.UtcNow
+                });
+                for (int day = 0; day < 17; day++)
+                {
+                    host.Database.AddObject(new DbAccountRealmLoyaltyDailyPoint
+                    {
+                        AccountName = accountName,
+                        Realm = realm,
+                        EarnedDate = DateTime.UtcNow.Date.AddDays(-day),
+                        Played = true,
+                        Grouped = true,
+                        NewContact = true,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+                }
+
+                ClassicAssert.IsTrue(RealmLoyaltyService.TryGetActiveLoyaltyRealmAtOrAboveTier(accountName, 2, out eRealm loyaltyRealm));
+                ClassicAssert.AreEqual((eRealm)realm, loyaltyRealm);
+
+                string token = host.SignInAccount(accountName);
+                using HttpRequestMessage request = CreateSsoRequest(token);
+                HttpResponseMessage response = await host.Client.SendAsync(request);
+
+                ClassicAssert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+                Dictionary<string, string> redirectQuery = ParseQueryString(response.Headers.Location.Query);
+                Dictionary<string, string> payload = ParseQueryString(Encoding.UTF8.GetString(Convert.FromBase64String(redirectQuery["sso"])));
+                ClassicAssert.AreEqual($"loyalist,{realmGroup}", payload["add_groups"]);
+            }
+            finally
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
+                Properties.DISCOURSE_FORUM_URL = oldForumUrl;
+                Properties.ENABLE_REALM_LOYALTY = oldRealmLoyaltyEnabled;
+            }
+        }
+
         private static DbAccount CreateVerifiedAccount(string accountName, string displayName)
         {
             return new DbAccount
