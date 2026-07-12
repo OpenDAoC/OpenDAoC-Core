@@ -20,6 +20,7 @@ namespace DOL.GS
 
 		internal static readonly string[] RvrStyles = { "Small Man", "8v8", "Zerg", "All" };
 		internal static readonly string[] Timezones = { "NA", "EU", "Asia" };
+		internal static readonly string[] Archetypes = { "Tank", "Support", "Caster", "Stealther", "All" };
 
 		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName)
 		{
@@ -44,6 +45,7 @@ namespace DOL.GS
 				tags = SplitTags(listing.Tags),
 				rvrStyle = listing.RvrStyle,
 				timezone = listing.Timezone,
+				archetype = listing.Archetype,
 				createdAt = new DateTimeOffset(listing.CreatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				updatedAt = new DateTimeOffset(listing.UpdatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				isOwnGuild = isOwnGuild,
@@ -144,6 +146,12 @@ namespace DOL.GS
 		{
 			return Timezones.FirstOrDefault(tz => string.Equals(tz, timezone, StringComparison.OrdinalIgnoreCase))
 				?? "NA";
+		}
+
+		internal static string NormalizeArchetype(string archetype)
+		{
+			return Archetypes.FirstOrDefault(a => string.Equals(a, archetype, StringComparison.OrdinalIgnoreCase))
+				?? "All";
 		}
 
 		internal static async Task<T> ReadDto<T>(HttpContext c)
@@ -251,14 +259,12 @@ namespace DOL.GS
 				listing.Tags = GuildFinderApi.NormalizeTags(dto.tags);
 				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(dto.rvrStyle);
 				listing.Timezone = GuildFinderApi.NormalizeTimezone(dto.timezone);
+				listing.Archetype = GuildFinderApi.NormalizeArchetype(dto.archetype);
 				listing.UpdatedAt = now;
-				if (string.IsNullOrEmpty(listing.ObjectId))
+				if (!GuildFinderListingPersistence.Save(listing))
 				{
-					GameServer.Database.AddObject(listing);
-				}
-				else
-				{
-					GameServer.Database.SaveObject(listing);
+					completionSource.SetResult(new { success = false, error = "Could not save the guild listing" });
+					return;
 				}
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
@@ -510,6 +516,7 @@ namespace DOL.GS
 		public List<string> tags { get; set; }
 		public string rvrStyle { get; set; }
 		public string timezone { get; set; }
+		public string archetype { get; set; }
 		public long createdAt { get; set; }
 		public long updatedAt { get; set; }
 		public bool isOwnGuild { get; set; }
@@ -534,6 +541,7 @@ namespace DOL.GS
 		public List<string> tags { get; set; }
 		public string rvrStyle { get; set; }
 		public string timezone { get; set; }
+		public string archetype { get; set; }
 	}
 
 	public class GuildFinderRemoveListingDto

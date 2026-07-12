@@ -1747,11 +1747,27 @@ namespace DOL.GS
 									ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
 									eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 
+                                if (player is BTPlayer btPlayer)
+                                {
+                                    btPlayer.WebSocket?.SendFloatingUiEvent(
+                                        FloatingUiEventType.DamageDone,
+                                        ad.Damage,
+                                        false);
+                                }
+
 								if (ad.CriticalDamage > 0)
 								{
 									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
 										ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
 										eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
+
+                                    if (player is BTPlayer criticalBtPlayer)
+                                    {
+                                        criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
+                                            FloatingUiEventType.DamageDone,
+                                            ad.CriticalDamage,
+                                            true);
+                                    }
 								}
 
 								break;
@@ -2039,22 +2055,6 @@ namespace DOL.GS
 		public virtual void DealDamage(AttackData ad)
 		{
 			ad.Target.TakeDamage(ad);
-
-            if (ad == null || ad.Damage <= 0 || ad.Target == ad.Attacker)
-                return;
-
-            BTPlayer btPlayer = ad.Attacker as BTPlayer;
-
-            if (btPlayer == null && ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain controlledBrain)
-                btPlayer = controlledBrain.GetPlayerOwner() as BTPlayer;
-
-            if (btPlayer != null)
-            {
-                btPlayer.WebSocket?.SendFloatingUiEvent(
-                    FloatingUiEventType.DamageDone,
-                    (long)ad.Damage + ad.CriticalDamage,
-                    ad.CriticalDamage > 0);
-            }
 		}
 
 		/// <summary>

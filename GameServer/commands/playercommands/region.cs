@@ -9,8 +9,20 @@ namespace DOL.GS.Commands
          "&region",
          new string[] { "&reg" },
          ePrivLevel.Player,
-         "Broadcast something to other players in the same region",
+         "Broadcast something to other players in the same zone",
          "/region <message>")]
+    [CmdAttribute(
+         "&zone",
+         new string[] { "&z" },
+         ePrivLevel.Player,
+         "Broadcast something to other players in the same zone",
+         "/zone <message>")]
+    [CmdAttribute(
+         "&broadcast",
+         new string[] { "&b" },
+         ePrivLevel.Player,
+         "Broadcast something to other players in the same zone",
+         "/broadcast <message>")]
     public class RegionCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string BROAD_TICK = "Broad_Tick";
@@ -50,7 +62,7 @@ namespace DOL.GS.Commands
 
         private static void Broadcast(GamePlayer player, string message)
         {
-            foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersOfRegion(player.CurrentRegion))
+            foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersOfZone(player.CurrentZone))
             {
                 if (GameServer.ServerRules.IsAllowedToUnderstand(otherPlayer, player))
                     otherPlayer.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Region.Message", player.Name, message), eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);

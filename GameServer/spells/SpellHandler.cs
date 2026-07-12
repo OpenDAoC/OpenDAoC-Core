@@ -2606,7 +2606,7 @@ namespace DOL.GS.Spells
 				SendSpellResistMessages(target);
 
 			SendSpellResistAnimation(target);
-			SendSpellNegatedNotification(target);
+			SendSpellNegatedNotification(target, reason);
 			StartSpellNegatedInterruptTimer(target);
 			StartSpellNegatedLastAttackTimer(target);
 		}
@@ -2646,7 +2646,7 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Send Spell Attack Data Notification to Target when Spell is Resisted
 		/// </summary>
-		public virtual void SendSpellNegatedNotification(GameLiving target)
+		public virtual void SendSpellNegatedNotification(GameLiving target, SpellNegatedReason reason = SpellNegatedReason.Resisted)
 		{
 			// Report resisted spell attack data to any type of living object, no need
 			// to decide here what to do. For example, NPCs will use their brain.
@@ -2661,10 +2661,18 @@ namespace DOL.GS.Spells
 			target.OnAttackedByEnemy(ad);
 			Caster.OnAttackEnemy(ad);
 
-            if (Caster is BTPlayer btPlayer)
-            {
-                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.SpellResisted);
-            }
+			SendSpellNegatedFloatingUi(reason);
+		}
+
+		protected void SendSpellNegatedFloatingUi(SpellNegatedReason reason)
+		{
+			if (Caster is BTPlayer btPlayer)
+			{
+				btPlayer.WebSocket?.SendFloatingUiEvent(
+					reason is SpellNegatedReason.Immune
+						? API.Realtime.FloatingUiEventType.SpellImmune
+						: API.Realtime.FloatingUiEventType.SpellResisted);
+			}
 		}
 
 		/// <summary>
@@ -3349,8 +3357,26 @@ namespace DOL.GS.Spells
 			else if (Caster is GameNPC)
 				MessageToCaster(string.Format("Your {0} hits {1} for {2}{3} damage!", Caster.Name, ad.Target.GetName(0, false), ad.Damage, modMessage), eChatType.CT_YouHit);
 
+			if (Caster is BTPlayer btPlayer)
+			{
+				btPlayer.WebSocket?.SendFloatingUiEvent(
+					API.Realtime.FloatingUiEventType.DamageDone,
+					ad.Damage,
+					false);
+			}
+
 			if (ad.CriticalDamage > 0)
+			{
 				MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({ad.CriticalChance}%)", eChatType.CT_YouHit);
+
+				if (Caster is BTPlayer criticalBtPlayer)
+				{
+					criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
+						API.Realtime.FloatingUiEventType.DamageDone,
+						ad.CriticalDamage,
+						true);
+				}
+			}
 		}
 
 		/// <summary>

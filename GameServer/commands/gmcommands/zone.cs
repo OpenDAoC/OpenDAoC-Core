@@ -25,7 +25,7 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
-        "&zone",
+        "&gmzone",
         ePrivLevel.GM,
 		"/zone info",
 		"/zone divingflag <0 = use region, 1 = on, 2 = off>",

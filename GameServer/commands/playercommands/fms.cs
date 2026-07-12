@@ -29,7 +29,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			List<string> msgs = BuildTaskLines(client.Player.MobTypeTaskProgressItems);
+			List<string> msgs = BuildTaskLines(client.Player.GetMobTypeTaskProgressSnapshot());
 
 			// Calculate time until next tier reset (4:00 AM UTC)
 			DateTime now = DateTime.UtcNow;

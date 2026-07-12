@@ -67,6 +67,7 @@ namespace DOL.GS.API.Realtime
         YouBlocked = 15,
         YouMissed = 16,
         YouFumbled = 17,
+        SpellImmune = 18,
     }
 
     public sealed class FloatingUiEventMessage

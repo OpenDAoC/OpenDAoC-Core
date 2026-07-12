@@ -17,6 +17,10 @@ namespace Blackthorn.GS
     public class MasterTrainer : GameTrainer
     {
         private static readonly Logger Log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        // RealmLevel is zero based within a rank: realm level 40 is realm rank 5, level 0.
+        private const int I50RealmLevel = 40;
+
         private static readonly object CraftedEquipmentCacheLock = new();
         private static List<CraftedEquipmentTemplate> CachedCraftedEquipmentTemplates;
 
@@ -229,6 +233,8 @@ namespace Blackthorn.GS
             }
 
             player.Level = 50;
+            GrantRealmRank5(player);
+            player.RefreshSpecDependantSkills(false);
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
 
@@ -236,13 +242,14 @@ namespace Blackthorn.GS
 
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdatePoints();
+            player.Out.SendUpdatePlayerSkills(true);
             player.Out.SendCharStatsUpdate();
             player.Out.SendUpdateCraftingSkills();
             player.BroadcastLivingEquipmentUpdate();
             player.UpdatePlayerStatus();
             player.SaveIntoDatabase();
 
-            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You have embraced i50 as a level 50, realm rank 5 {player.CharacterClass.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void ShowClassChoices(GamePlayer player)
@@ -251,7 +258,11 @@ namespace Blackthorn.GS
             if (availablePromotions.Count == 0)
             {
                 player.Level = 50;
-                player.Out.SendMessage("You have no advanced calling available to embrace, so I have carried you straight to level 50.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                GrantRealmRank5(player);
+                player.RefreshSpecDependantSkills(false);
+                player.Out.SendUpdatePoints();
+                player.Out.SendUpdatePlayerSkills(true);
+                player.Out.SendMessage("You have no advanced calling available to embrace, so I have carried you straight to level 50 and realm rank 5.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 player.SaveIntoDatabase();
                 return;
             }
@@ -280,6 +291,15 @@ namespace Blackthorn.GS
 
             reason = null;
             return true;
+        }
+
+        private static void GrantRealmRank5(GamePlayer player)
+        {
+            if (player.RealmLevel >= I50RealmLevel)
+                return;
+
+            player.RealmPoints = Math.Max(player.RealmPoints, GamePlayer.REALMPOINTS_FOR_LEVEL[I50RealmLevel]);
+            player.RealmLevel = I50RealmLevel;
         }
 
         private static void GrantCraftedEquipment(GamePlayer player)
@@ -454,7 +474,7 @@ namespace Blackthorn.GS
         private static DbItemTemplate GetBestTemplateForSlot(IEnumerable<DbItemTemplate> selectedTemplates, eInventorySlot slot)
         {
             return selectedTemplates
-                .Where(template => (eInventorySlot)template.Item_Type == slot)
+                .Where(template => (eInventorySlot)template.Item_Type == slot && !GlobalConstants.IsInstrument(template.Object_Type))
                 .OrderByDescending(template => template.Level)
                 .ThenByDescending(template => template.Bonus)
                 .ThenBy(template => template.Id_nb)
@@ -466,11 +486,19 @@ namespace Blackthorn.GS
             if (template == null || !player.HasAbilityToUseItem(template))
                 return false;
 
+            // HasAbilityToUseItem returns true for every item on a GM account, and IsItemGoodForPlayer
+            // treats all shields as one weapon type, so instruments and shield sizes are checked directly.
+            if (GlobalConstants.IsInstrument(template.Object_Type))
+                return player.HasAbility(DOL.GS.Abilities.Weapon_Instruments);
+
+            if ((eObjectType)template.Object_Type is eObjectType.Shield)
+            {
+                int requiredShieldLevel = Math.Max(template.Type_Damage, ShieldLevel.Small);
+                return player.GetAbilityLevel(DOL.GS.Abilities.Shield) >= requiredShieldLevel;
+            }
+
             if (IsFreeArmorTemplate(template) || GlobalConstants.IsWeapon(template.Object_Type))
                 return BTUtils.IsItemGoodForPlayer(player, template);
-
-            if (GlobalConstants.IsInstrument(template.Object_Type))
-                return true;
 
             return false;
         }

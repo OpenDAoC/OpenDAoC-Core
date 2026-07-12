@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
 using DOL.GS.Scripts;
 using Microsoft.AspNetCore.Http;
 
@@ -27,6 +28,13 @@ namespace DOL.GS
 			var value = InternalCommunityTicketsRouteHandler.GetValue(request, key);
 			if (value == null) return false;
 			return bool.TryParse(value.ToString(), out bool parsed) && parsed;
+		}
+
+		internal static int GetInt(dynamic request, string key)
+		{
+			var value = InternalCommunityTicketsRouteHandler.GetValue(request, key);
+			if (value == null) return 0;
+			return int.TryParse(value.ToString(), out int parsed) ? parsed : 0;
 		}
 
 		internal static List<string> GetStringList(dynamic request, string key)
@@ -79,6 +87,23 @@ namespace DOL.GS
 			GuildMgr.AddCharacterToGuildMemberViews(guild, character);
 			GuildWindowApi.TrackNewMember(guild, character);
 			return true;
+		}
+
+		internal static eRealm? GetEmblemLogoRealm(int logoId)
+		{
+			if (logoId >= 1 && logoId <= 40) return eRealm.Albion;
+			if (logoId >= 41 && logoId <= 80) return eRealm.Midgard;
+			if (logoId >= 81 && logoId <= 120) return eRealm.Hibernia;
+			if (logoId == 121) return eRealm.Albion;
+			if (logoId == 122) return eRealm.Hibernia;
+			if (logoId == 123) return eRealm.Midgard;
+			if (logoId >= 124 && logoId <= 148) return eRealm.Albion;
+			if (logoId >= 149 && logoId <= 173) return eRealm.Hibernia;
+			if (logoId >= 174 && logoId <= 198) return eRealm.Midgard;
+			if (logoId >= 199 && logoId <= 217) return eRealm.Albion;
+			if (logoId >= 218 && logoId <= 236) return eRealm.Midgard;
+			if (logoId >= 237 && logoId <= 255) return eRealm.Hibernia;
+			return null;
 		}
 	}
 
@@ -197,6 +222,11 @@ namespace DOL.GS
 				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
 				GuildFinderInternalApi.TryAssignGuildLeader(character, guild, onlinePlayer);
 
+				onlinePlayer?.Out.SendMessage(
+					$"You have successfully created the guild {guild.Name}!",
+					eChatType.CT_Guild,
+					eChatLoc.CL_SystemWindow);
+
 				completionSource.SetResult(new
 				{
 					success = true,
@@ -278,6 +308,7 @@ namespace DOL.GS
 			List<string> tags = GuildFinderInternalApi.GetStringList(request, "tags");
 			string rvrStyle = GuildFinderInternalApi.GetRawString(request, "rvrStyle");
 			string timezone = GuildFinderInternalApi.GetRawString(request, "timezone");
+			string archetype = GuildFinderInternalApi.GetRawString(request, "archetype");
 
 			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(characterId) || string.IsNullOrWhiteSpace(bio))
 			{
@@ -288,7 +319,7 @@ namespace DOL.GS
 			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			GameLoopService.Instance.Post(static state =>
 			{
-				var (account, characterId, bio, access, tags, rvrStyle, timezone, completionSource) = state;
+				var (account, characterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource) = state;
 				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
 				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
@@ -322,19 +353,104 @@ namespace DOL.GS
 				listing.Tags = GuildFinderApi.NormalizeTags(tags);
 				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(rvrStyle);
 				listing.Timezone = GuildFinderApi.NormalizeTimezone(timezone);
+				listing.Archetype = GuildFinderApi.NormalizeArchetype(archetype);
 				listing.UpdatedAt = now;
-				if (string.IsNullOrEmpty(listing.ObjectId))
+				if (!GuildFinderListingPersistence.Save(listing))
 				{
-					GameServer.Database.AddObject(listing);
-				}
-				else
-				{
-					GameServer.Database.SaveObject(listing);
+					completionSource.SetResult(new { success = false, error = "Could not save the guild listing" });
+					return;
 				}
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
 				completionSource.SetResult(new { success = true, guild = GuildFinderApi.ToDto(listing, account) });
-			}, (account, characterId, bio, access, tags, rvrStyle, timezone, completionSource));
+			}, (account, characterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource));
+
+			await c.Response.WriteAsJsonAsync(await completionSource.Task);
+		}
+	}
+
+	[APIRoute(APIMethod.POST, "/internal/guild-finder/set-emblem", "Set a guild's emblem (website)")]
+	public class InternalGuildFinderSetEmblemRouteHandler : InGameRouteHandler
+	{
+		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+		{
+			if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+				return;
+			}
+
+			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+			string account = GuildFinderInternalApi.GetAccount(request);
+			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+			int emblem = GuildFinderInternalApi.GetInt(request, "emblem");
+
+			if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(characterId) || emblem <= 0)
+			{
+				await c.Response.WriteAsJsonAsync(new { success = false, error = "Missing request data" });
+				return;
+			}
+
+			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			GameLoopService.Instance.Post(static state =>
+			{
+				var (account, characterId, emblem, completionSource) = state;
+				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
+				{
+					completionSource.SetResult(new { success = false, error = "Character not found" });
+					return;
+				}
+
+				if (!GuildFinderApi.TryGetOwnedGuild(character, out var guild))
+				{
+					completionSource.SetResult(new { success = false, error = "Only guild leaders can change their guild's emblem" });
+					return;
+				}
+
+				int logoId = (emblem & 0x1fe00) >> 9;
+				var logoRealm = GuildFinderInternalApi.GetEmblemLogoRealm(logoId);
+				if (logoRealm == null || logoRealm != guild.Realm)
+				{
+					completionSource.SetResult(new { success = false, error = "That emblem is not available for your guild's realm" });
+					return;
+				}
+
+				bool changingExistingEmblem = guild.Emblem != 0;
+				if (changingExistingEmblem)
+				{
+					long cost = GuildMgr.COST_RE_EMBLEM;
+					long currentMoney = Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
+					if (currentMoney < cost)
+					{
+						completionSource.SetResult(new
+						{
+							success = false,
+							error = $"You need {Money.GetString(cost)} on this character to change your guild's emblem"
+						});
+						return;
+					}
+
+					long remainingMoney = currentMoney - cost;
+					character.Mithril = Money.GetMithril(remainingMoney);
+					character.Platinum = Money.GetPlatinum(remainingMoney);
+					character.Gold = Money.GetGold(remainingMoney);
+					character.Silver = Money.GetSilver(remainingMoney);
+					character.Copper = Money.GetCopper(remainingMoney);
+					GameServer.Database.SaveObject(character);
+				}
+
+				guild.Emblem = emblem;
+				guild.SaveIntoDatabase();
+
+				var listing = StartDbCache.GetGuildFinderListing(guild.GuildID);
+				completionSource.SetResult(new
+				{
+					success = true,
+					emblem = guild.Emblem,
+					guild = listing != null ? GuildFinderApi.ToDto(listing, account) : null
+				});
+			}, (account, characterId, emblem, completionSource));
 
 			await c.Response.WriteAsJsonAsync(await completionSource.Task);
 		}

@@ -858,6 +858,8 @@ namespace DOL.GS.Scripts
 
         public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
         {
+            if (TryHandleBuybackPurchase(player, item_slot, number))
+                return;
 
             int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
             int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

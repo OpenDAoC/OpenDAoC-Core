@@ -1983,12 +1983,28 @@ namespace DOL.GS
                         modMessage);
                 }
 
+                if (player is BTPlayer btPlayer)
+                {
+                    btPlayer.WebSocket?.SendFloatingUiEvent(
+                        DOL.GS.API.Realtime.FloatingUiEventType.DamageDone,
+                        ad.Damage,
+                        false);
+                }
+
                 // Send critical hit message if applicable.
                 if (ad.CriticalDamage > 0)
                 {
                     string baseMessage = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.Critical", ad.Target.GetName(0, false, player.Client.Account.Language, ad.Target as GameNPC), ad.CriticalDamage);
                     string criticalMessage = $"{baseMessage} ({ad.CriticalChance}%)";
                     player.Out.SendMessage(criticalMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+                    if (player is BTPlayer criticalBtPlayer)
+                    {
+                        criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
+                            DOL.GS.API.Realtime.FloatingUiEventType.DamageDone,
+                            ad.CriticalDamage,
+                            true);
+                    }
                 }
 
                 static string GetWeaponNameForMessage(GamePlayer player, DbInventoryItem weapon)

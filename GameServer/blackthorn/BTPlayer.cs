@@ -659,17 +659,19 @@ namespace DOL.GS
                         Settings.LastFSMReset = currentDay;
 
                         // Reset mob type tasks (standalone, no quest system)
-                        var progress = MobTypeTaskProgressItems;
                         bool resetAny = false;
-                        foreach (var item in progress)
+                        lock (MobTypeTaskProgressLock)
                         {
-                            if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
+                            foreach (var item in MobTypeTaskProgressItems)
                             {
-                                resetAny = true;
+                                if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
+                                {
+                                    resetAny = true;
+                                }
+                                item.Tier = 1;
+                                item.Current = 0;
+                                item.Max = 10; // Tier 1 default
                             }
-                            item.Tier = 1;
-                            item.Current = 0;
-                            item.Max = 10; // Tier 1 default
                         }
                         
                         if (resetAny)
@@ -2106,6 +2108,9 @@ namespace DOL.GS
                     // once per login, not every zone load
                     if (!HideTips)
                         TipsCommandHandler.SendTipWindow(this, -1);
+
+                    // open the mini menu on login
+                    BTMiniMenuCommandHandler.OpenMiniMenu(this);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 

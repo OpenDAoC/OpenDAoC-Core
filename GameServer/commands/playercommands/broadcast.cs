@@ -5,9 +5,9 @@ using DOL.Language;
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
-         "&broadcast",
-         new string[] { "&b" },
-         ePrivLevel.Player,
+         "&disabledbroadcast",
+         new string[] { "&disabledb" },
+         ePrivLevel.GM,
          "Broadcast something to other players in the same zone",
          "/b <message>")]
     public class BroadcastCommandHandler : AbstractCommandHandler, ICommandHandler
