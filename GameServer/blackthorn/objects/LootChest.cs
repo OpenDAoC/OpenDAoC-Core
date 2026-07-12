@@ -588,6 +588,7 @@ namespace DOL.GS
                 HiddenExploreKeySourceAreaName = area.Name,
                 LootChoices = lootChoices
             };
+            chest.SnapToGround(area.Z);
 
             lock (HiddenChestRegistryLock)
             {
