@@ -49,7 +49,11 @@ interface PatternPreview {
   effectDescription?: string;
   upgradePreviewDescription?: string;
   compatibilityDescription?: string;
-  successChance?: number;
+  compatible?: boolean;
+  applicationReady?: boolean;
+  applicationFailureCode?: string;
+  applicationFailureReason?: string;
+  requiresEmptyBackpackSlot?: boolean;
   skinOptions?: PatternSkinOption[];
   glowOptions?: PatternGlowOption[];
   items?: PatternPreviewItem[];
@@ -120,7 +124,8 @@ const MOCK_PATTERN_PREVIEW: PatternPreview = {
     "Adds a selectable glow effect to a compatible weapon or shield while preserving the target item's stats.",
   upgradePreviewDescription: undefined,
   compatibilityDescription: "Can be applied to weapons and shields.",
-  successChance: 100,
+  compatible: true,
+  applicationReady: true,
   glowOptions: [
     { id: 2, name: "longsword - regular flame", effect: 2, canApply: true },
     { id: 7, name: "longsword - hot glow", effect: 7, canApply: true },
@@ -671,13 +676,27 @@ function PatternsWindow() {
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-[11px]">
                     <span className="rounded-sm border border-neutral-700/75 bg-black/25 px-1.5 py-0.5 text-neutral-300">
-                      Success{" "}
                       <span className="text-cyan-100">
-                        {preview?.successChance != null
-                          ? `${preview.successChance}%`
-                          : "100%"}
+                        {preview?.compatible ? "Compatible" : "Checking"}
                       </span>
                     </span>
+                    {preview?.requiresEmptyBackpackSlot && (
+                      <span
+                        className={
+                          preview.applicationReady
+                            ? "text-neutral-400"
+                            : "text-amber-200"
+                        }
+                      >
+                        Requires: 1 free backpack slot
+                      </span>
+                    )}
+                    {!preview?.applicationReady &&
+                      preview?.applicationFailureReason && (
+                        <span className="truncate text-amber-200">
+                          {preview.applicationFailureReason}
+                        </span>
+                      )}
                     {hasOptionPicker && needsOptionSelection && (
                       <span className="truncate text-cyan-100/70">
                         Choose an option to preview it.
