@@ -1593,10 +1593,15 @@ pub async fn open_webview_window(
         }
     }
 
-    init_script.push_str(&build_window_storage_script(
-        tab_name,
-        extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
-    ));
+    // Floating UI messages use their dedicated batch event below.  Persisting
+    // the same payload as WindowExtraData would make the frontend receive it
+    // once through btui-window-extra-data and once through floating-ui-batch.
+    if type_str != "FloatingUi" {
+        init_script.push_str(&build_window_storage_script(
+            tab_name,
+            extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
+        ));
+    }
 
     log::info!("[WindowHandler] open_webview_window called with label: {}, url: {}, type: {}, extra_data: {:?}", window_name_label, url, type_str, extra_data);
     let label_lower = window_name_label.to_lowercase();
@@ -1622,10 +1627,6 @@ pub async fn open_webview_window(
                 let _ = win.set_position(tauri::LogicalPosition::new(x, y));
             }
             if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
-                let storage_script = build_window_storage_script(tab_name, Some(payload));
-                if !storage_script.is_empty() {
-                    let _ = win.eval(&storage_script);
-                }
                 let event_script = build_floating_ui_batch_script(payload);
                 let _ = win.eval(&event_script);
             }
@@ -1666,12 +1667,14 @@ pub async fn open_webview_window(
             .and_then(|extra| extra.payload.as_ref())
             .cloned();
 
-        let storage_script = build_window_storage_script(
-            tab_name,
-            extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
-        );
-        if !storage_script.is_empty() {
-            let _ = win.eval(&storage_script);
+        if type_str != "FloatingUi" {
+            let storage_script = build_window_storage_script(
+                tab_name,
+                extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
+            );
+            if !storage_script.is_empty() {
+                let _ = win.eval(&storage_script);
+            }
         }
 
         if type_str == "FloatingUi" {
@@ -2000,10 +2003,6 @@ pub async fn open_webview_window(
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
                 show_floating_ui_window(&app, &win).await;
                 if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
-                    let storage_script = build_window_storage_script(tab_name, Some(payload));
-                    if !storage_script.is_empty() {
-                        let _ = win.eval(&storage_script);
-                    }
                     let event_script = build_floating_ui_batch_script(payload);
                     let _ = win.eval(&event_script);
                 }

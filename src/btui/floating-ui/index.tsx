@@ -439,7 +439,6 @@ function normalizeFloatingUiPayloads(payload: unknown): FloatingUiPayload[] {
 function FloatingUi() {
   const nextIdRef = useRef(1);
   const removalTimersRef = useRef<number[]>([]);
-  const hasConsumedInitialPayloadRef = useRef(false);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
   const messagesRef = useRef<FloatingMessage[]>(messages);
   const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
@@ -644,20 +643,6 @@ function FloatingUi() {
       appendMessages(entries);
     };
 
-    const handleExtraDataEvent = (event: Event) => {
-      handleFloatingUiPayload(
-        (event as CustomEvent<FloatingUiPayload | undefined>).detail,
-      );
-    };
-
-    try {
-      const storedPayload = localStorage.getItem("WindowExtraData");
-      if (storedPayload && !hasConsumedInitialPayloadRef.current) {
-        hasConsumedInitialPayloadRef.current = true;
-        handleFloatingUiPayload(JSON.parse(storedPayload));
-      }
-    } catch (_error) {}
-
     const handleFloatingUiBatchEvent = (event: Event) => {
       handleFloatingUiPayload(
         (event as CustomEvent<FloatingUiPayload | FloatingUiBatchPayload>)
@@ -665,19 +650,13 @@ function FloatingUi() {
       );
     };
 
-    window.addEventListener("btui-window-extra-data", handleExtraDataEvent);
     window.addEventListener("floating-ui-batch", handleFloatingUiBatchEvent);
 
     return () => {
       window.removeEventListener(
-        "btui-window-extra-data",
-        handleExtraDataEvent,
-      );
-      window.removeEventListener(
         "floating-ui-batch",
         handleFloatingUiBatchEvent,
       );
-      hasConsumedInitialPayloadRef.current = false;
       clearTimers();
     };
   }, []);
@@ -770,8 +749,7 @@ function FloatingUi() {
                     overflowWrap: message.allowWrap ? "normal" : undefined,
                     wordBreak: message.allowWrap ? "normal" : undefined,
                     willChange: "transform, opacity",
-                    textShadow:
-                      "0 1px 0 rgba(0,0,0,0.85), 0 0 4px rgba(0,0,0,0.45)",
+                    textShadow: "0 0 2px rgba(0,0,0,0.8)",
                     ["--floating-direction" as any]:
                       message.direction === "down" ? "-1" : "1",
                     ["--floating-start-y" as any]: `${message.startOffsetY}px`,
