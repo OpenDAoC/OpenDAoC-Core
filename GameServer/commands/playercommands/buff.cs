@@ -335,11 +335,25 @@ namespace DOL.GS.Commands
 
                 static void TryAddBest(Dictionary<eSpellType, (Spell spell, SpellLine spellLine)> dict, Spell spell, SpellLine line)
                 {
-                    if (!dict.TryGetValue(spell.SpellType, out var cur) ||
-                        spell.Value > cur.spell.Value ||
-                        (spell.Value == cur.spell.Value && spell.Damage > cur.spell.Damage))
-                        dict[spell.SpellType] = (spell, line);
+                    Spell effectiveSpell = ResolvePetBuffSpell(spell);
+
+                    if (!dict.TryGetValue(effectiveSpell.SpellType, out var cur))
+                    {
+                        dict[effectiveSpell.SpellType] = (spell, line);
+                        return;
+                    }
+
+                    Spell currentEffectiveSpell = ResolvePetBuffSpell(cur.spell);
+
+                    if (effectiveSpell.Value > currentEffectiveSpell.Value ||
+                        (effectiveSpell.Value == currentEffectiveSpell.Value && effectiveSpell.Damage > currentEffectiveSpell.Damage))
+                        dict[effectiveSpell.SpellType] = (spell, line);
                 }
+
+                static Spell ResolvePetBuffSpell(Spell spell) =>
+                    spell.SpellType == eSpellType.PetSpell && spell.SubSpellID > 0
+                        ? SkillBase.GetSpellByID(spell.SubSpellID) ?? spell
+                        : spell;
             }
             else
             {
@@ -662,12 +676,32 @@ namespace DOL.GS.Commands
                         spellToApply.ID = spell.ID;
                     }
 
+                    GameLiving spellCaster = Caster;
+
+                    if (spellToApply.SpellType == eSpellType.PetSpell && spellToApply.SubSpellID > 0)
+                    {
+                        Spell petSubSpell = SkillBase.GetSpellByID(spellToApply.SubSpellID);
+
+                        if (petSubSpell?.Clone() is not Spell clonedPetSpell)
+                            continue;
+
+                        clonedPetSpell.Level = spellToApply.Level;
+                        clonedPetSpell.CastTime = 0;
+                        spellCaster = resolvedTarget;
+
+                        if (ScriptMgr.CreateSpellHandler(spellCaster, clonedPetSpell, spellLine) is not SpellHandler petSpellHandler)
+                            continue;
+
+                        petSpellHandler.ApplyEffectOnTarget(resolvedTarget);
+                        continue;
+                    }
+
                     if (spellToApply.Clone() is not Spell clonedSpell)
                         continue;
 
                     clonedSpell.CastTime = 0;
 
-                    if (ScriptMgr.CreateSpellHandler(Caster, clonedSpell, spellLine) is not SpellHandler spellHandler)
+                    if (ScriptMgr.CreateSpellHandler(spellCaster, clonedSpell, spellLine) is not SpellHandler spellHandler)
                         continue;
 
                     spellHandler.ApplyEffectOnTarget(resolvedTarget);
