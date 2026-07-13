@@ -72,6 +72,13 @@ namespace DOL.GS
                     return;
                 }
 
+                string displayName = account.DisplayName?.Trim();
+                if (string.IsNullOrWhiteSpace(displayName))
+                {
+                    await WriteLoginForm(c, sso, sig, "Set your Blackthorn display name before logging into the forum.", true);
+                    return;
+                }
+
                 string nonce = requestPayload.TryGetValue("nonce", out string payloadNonce) ? payloadNonce : string.Empty;
                 if (string.IsNullOrWhiteSpace(nonce))
                 {
@@ -90,15 +97,23 @@ namespace DOL.GS
                     return;
                 }
 
-                string responsePayload = BuildQueryString(new Dictionary<string, string>
+                Dictionary<string, string> responseValues = new Dictionary<string, string>
                 {
                     ["nonce"] = nonce,
                     ["external_id"] = account.Name.Trim().ToLowerInvariant(),
                     ["email"] = account.Mail.Trim(),
-                    ["username"] = BuildDiscourseUsername(account),
-                    ["name"] = BuildDisplayName(account),
+                    ["username"] = BuildDiscourseUsername(displayName),
+                    ["name"] = displayName,
                     ["require_activation"] = "false"
-                });
+                };
+
+                if (RealmLoyaltyService.TryGetActiveLoyaltyRealmAtOrAboveTier(account.Name, 2, out eRealm loyaltyRealm)
+                    && TryGetLoyalistGroup(loyaltyRealm, out string loyalistGroup))
+                {
+                    responseValues["add_groups"] = $"loyalist,{loyalistGroup}";
+                }
+
+                string responsePayload = BuildQueryString(responseValues);
 
                 string responseSso = Convert.ToBase64String(Encoding.UTF8.GetBytes(responsePayload));
                 string responseSig = ComputeHmacHex(responseSso, secret);
@@ -124,6 +139,19 @@ namespace DOL.GS
         {
             secret = Properties.DISCOURSE_CONNECT_SECRET?.Trim();
             return !string.IsNullOrWhiteSpace(secret);
+        }
+
+        private static bool TryGetLoyalistGroup(eRealm realm, out string group)
+        {
+            group = realm switch
+            {
+                eRealm.Albion => "loyalist-alb",
+                eRealm.Midgard => "loyalist-mid",
+                eRealm.Hibernia => "loyalist-hib",
+                _ => null
+            };
+
+            return group != null;
         }
 
         private static async Task<DbAccount> ResolveAccountAsync(HttpContext c)
@@ -276,16 +304,11 @@ namespace DOL.GS
             return $"{baseUrl}{path}";
         }
 
-        private static string BuildDiscourseUsername(DbAccount account)
+        private static string BuildDiscourseUsername(string displayName)
         {
-            string username = new string(account.Name.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_').ToArray());
+            string username = new string(displayName.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_').ToArray());
             username = username.Trim('_', '-');
-            return string.IsNullOrWhiteSpace(username) ? account.Name.Trim() : username;
-        }
-
-        private static string BuildDisplayName(DbAccount account)
-        {
-            return string.IsNullOrWhiteSpace(account.DisplayName) ? account.Name.Trim() : account.DisplayName.Trim();
+            return string.IsNullOrWhiteSpace(username) ? displayName.Trim() : username;
         }
 
         private static string FirstNonEmpty(params string[] values)
@@ -349,7 +372,7 @@ namespace DOL.GS
                 return $"<p class=\"error\">{escapedError}</p>";
             }
 
-            return $@"<p class=""error"">{escapedError} <a href=""https://blackthorn-daoc.com/account"">Open your Blackthorn account page</a> to add or verify your email, then try again.</p>";
+            return $@"<p class=""error"">{escapedError} <a href=""https://blackthorn-daoc.com/account"">Open your Blackthorn account page</a> to update your settings, then try again.</p>";
         }
 
         private static async Task WritePlainError(HttpContext c, int statusCode, string message)

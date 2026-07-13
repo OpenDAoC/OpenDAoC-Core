@@ -744,8 +744,7 @@ namespace DOL.GS
 
             if (!(GlobalConstants.IsWeapon(item.Object_Type)
                 || GlobalConstants.IsArmor(item.Object_Type)
-                || GlobalConstants.IsInstrument(item.Object_Type)
-                || IsJewelry(item)))
+                || GlobalConstants.IsInstrument(item.Object_Type)))
             {
                 error = "That item type cannot be reforged";
                 return false;
@@ -1931,12 +1930,6 @@ namespace DOL.GS
             }
 
             return Math.Max(storedUtility, currentStatUtility);
-        }
-
-        private static bool IsJewelry(DbInventoryItem item)
-        {
-            return item.Object_Type == (int)eObjectType.Magical
-                || item.Item_Type is >= 23 and <= 26;
         }
 
         private static bool IsAllowedProperty(eProperty property)
@@ -3374,7 +3367,7 @@ namespace DOL.GS
             }
         }
 
-        private static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
+        public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
             if (item == null)
                 return false;

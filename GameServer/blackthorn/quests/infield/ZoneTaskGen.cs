@@ -26,55 +26,14 @@ namespace Blackthorn.GS
 
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
-        private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
         private const int AreaQuestMaxLevelOffset = 10;
-        private static readonly int ObjectiveAlertGlobalCooldownMilliseconds = 1000 * DOL.GS.ServerProperties.Properties.OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
-        private const int ObjectiveRumorYellDistance = 2000;
-        private const int ObjectiveAlertQuestCooldownMilliseconds = 1000 * 60 * 30;
-        private const int ObjectiveRumorCooldownMilliseconds = 1000 * 60 * 3;
-        private const string ObjectiveAlertGlobalCooldownKey = "last_quest_objective_alert";
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
-
-        public static bool TryReserveObjectiveAlert(GamePlayer player)
-        {
-            if (player == null)
-            {
-                return false;
-            }
-
-            long now = GameLoop.GameLoopTime;
-            if (player is BTPlayer btPlayer)
-            {
-                long observed = Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime);
-                if (IsCooldownActive(observed, ObjectiveAlertGlobalCooldownMilliseconds, now))
-                {
-                    return false;
-                }
-
-                if (Interlocked.CompareExchange(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime, now, observed) != observed)
-                {
-                    return false;
-                }
-
-                player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
-                return true;
-            }
-
-            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            if (IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, now))
-            {
-                return false;
-            }
-
-            player.TempProperties.SetProperty(ObjectiveAlertGlobalCooldownKey, now);
-            return true;
-        }
 
         public static void Tick()
         {
@@ -456,23 +415,16 @@ namespace Blackthorn.GS
                 giverNameToUse = $"the spirits of {objective.Target.CurrentZone.Description}";
             }
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsBookRecovery ? "Forbidden Pages" : (objective.IsNamed ? "Named Hunt" : "Camp Purge"),
-                fallbackStory: objective.IsBookRecovery
-                    ? $"Rumors say the {objective.DisplayName} of {zone.Description} are hiding {objective.BookItemName}. Slay them until the book turns up."
-                    : objective.IsNamed
-                        ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
-                        : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
+                fallbackName: objective.IsNamed ? "Named Hunt" : "Camp Purge",
+                fallbackStory: objective.IsNamed
+                    ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
+                    : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
                 giverName: giverNameToUse,
                 zoneName: zone.Description,
                 raceName: "adventurer",
-                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
-                count: objective.IsBookRecovery ? 1 : objective.KillCount,
+                targetName: objective.DisplayName,
+                count: objective.KillCount,
                 firstStepTarget: objective.Target);
-
-            if (objective.IsBookRecovery)
-            {
-                await PopulateBookDelveDescription(objective);
-            }
 
             return PersistQuest(
                 zone: zone,
@@ -498,23 +450,16 @@ namespace Blackthorn.GS
             }
 
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsBookRecovery ? "Hidden Ledger" : (objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup"),
-                fallbackStory: objective.IsBookRecovery
-                    ? $"{giver.Name} believes the {objective.DisplayName} in {zone.Description} are carrying {objective.BookItemName}. Keep killing them until the book drops."
-                    : objective.IsNamed
-                        ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
-                        : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
+                fallbackName: objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup",
+                fallbackStory: objective.IsNamed
+                    ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
+                    : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
                 giverName: giver.Name,
                 zoneName: zone.Description,
                 raceName: ((eRace)giver.Race).ToString(),
-                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
-                count: objective.IsBookRecovery ? 1 : objective.KillCount,
+                targetName: objective.DisplayName,
+                count: objective.KillCount,
                 firstStepTarget: objective.Target);
-
-            if (objective.IsBookRecovery)
-            {
-                await PopulateBookDelveDescription(objective);
-            }
 
             return PersistQuest(
                 zone: zone,
@@ -548,37 +493,17 @@ namespace Blackthorn.GS
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
-            List<ZoneQuestObjective> bookObjectives = pool.CampGroups
-                .Select(camp =>
-                {
-                    GameNPC target = camp.FirstOrDefault();
-                    if (target == null)
-                    {
-                        return null;
-                    }
-
-                    return ZoneQuestObjective.CreateBookRecovery(target, camp.Key);
-                })
-                .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
-                .ToList();
-
             List<ZoneQuestObjective> namedObjectives = pool.NamedTargets
                 .Select(named => named == null ? null : new ZoneQuestObjective(named, named.Name, 1, isNamed: true))
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
             bool canPickCamp = campObjectives.Count > 0;
-            bool canPickBook = bookObjectives.Count > 0;
             bool canPickNamed = namedObjectives.Count > 0;
 
-            if (!canPickCamp && !canPickBook && !canPickNamed)
+            if (!canPickCamp && !canPickNamed)
             {
                 return null;
-            }
-
-            if (canPickBook && Util.Chance(18))
-            {
-                return bookObjectives[Util.Random(0, bookObjectives.Count - 1)];
             }
 
             bool pickCamp = canPickCamp && (!canPickNamed || Util.Chance(80));
@@ -875,7 +800,7 @@ namespace Blackthorn.GS
 
             int targetLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel + (objective.IsNamed ? 1 : 0));
-            double rewardForLevelXp = CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery, targetLevel);
+            double rewardForLevelXp = CalculateRewardForLevelXp(objective.KillCount, objective.IsNamed, isAreaQuest);
             long rewardMoney = isAreaQuest ? 0 : CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
             ushort questZoneId = objective.Target.CurrentZone?.ID ?? zone.ID;
             if (questZoneId == 0)
@@ -997,29 +922,14 @@ namespace Blackthorn.GS
                 CustomActionPredicate = $"args => args.Target.Name == \"{EscapePredicateString(objective.Target.Name)}\"",
                 AllowAdd = true
             };
-            if (objective.IsBookRecovery)
+            DBTriggerResult result = new DBTriggerResult
             {
-                DBTriggerResult result = new DBTriggerResult
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    TriggerID = trigger.ObjectId,
-                    Type = ETriggerResult.CustomClass.GetStringValue(),
-                    Data = typeof(TriggerResultHandler_InFieldBookDrop).FullName,
-                    Data2 = $"{objective.BookItemTemplateId}|{step.ID}"
-                };
-                triggerResults.Add(result);
-            }
-            else
-            {
-                DBTriggerResult result = new DBTriggerResult
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    TriggerID = trigger.ObjectId,
-                    Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
-                    Data = step.ID.ToString()
-                };
-                triggerResults.Add(result);
-            }
+                ObjectId = Guid.NewGuid().ToString(),
+                TriggerID = trigger.ObjectId,
+                Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
+                Data = step.ID.ToString()
+            };
+            triggerResults.Add(result);
 
             step.TriggersJson = DQRewardQ.SerializeStepTriggers(
                 step.ID,
@@ -1065,11 +975,9 @@ namespace Blackthorn.GS
             int yOffset = targetZone != null && mapReference != null ? mapReference.Y - targetZone.YOffset : 0;
             int zoneId = targetZone?.ID ?? 0;
 
-            string description = objective.IsBookRecovery
-                ? $"Slay {objective.DisplayName} until you find {objective.BookItemName}."
-                : objective.IsNamed
-                    ? $"Defeat {objective.DisplayName}."
-                    : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
+            string description = objective.IsNamed
+                ? $"Defeat {objective.DisplayName}."
+                : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
 
             return new DBRewardQuestStep
             {
@@ -1080,24 +988,16 @@ namespace Blackthorn.GS
                 YOffset = yOffset,
                 ZoneID = zoneId,
                 TargetRegionID = objective.Target.CurrentRegionID,
-                CollectItemTemplate = objective.BookItemTemplateId ?? string.Empty
+                CollectItemTemplate = string.Empty
             };
         }
 
-        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest, bool isBookRecovery, int targetLevel)
+        private static double CalculateRewardForLevelXp(int killCount, bool isNamed, bool isAreaQuest)
         {
-            double countMultiplier = isBookRecovery
-                ? GetExpectedBookRecoveryKillCount(targetLevel)
-                : Math.Max(1.0, killCount);
+            double countMultiplier = Math.Max(1.0, killCount);
             double namedMultiplier = isNamed ? 3 : 1.0;
             double areaMultiplier = isAreaQuest ? 2: 3;
             return countMultiplier * namedMultiplier * areaMultiplier;
-        }
-
-        private static double GetExpectedBookRecoveryKillCount(int targetLevel)
-        {
-            int dropChancePercent = targetLevel > 0 && targetLevel < 20 ? 20 : 10;
-            return Math.Max(1.0, 100.0 / dropChancePercent);
         }
 
         private static long CalculateRewardMoney(int targetLevel, int killCount, bool isNamed)
@@ -1152,101 +1052,6 @@ namespace Blackthorn.GS
             return (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
-        private static async Task PopulateBookDelveDescription(ZoneQuestObjective objective)
-        {
-            if (objective == null || !objective.IsBookRecovery || string.IsNullOrWhiteSpace(objective.BookItemTemplateId))
-            {
-                return;
-            }
-
-            DbItemTemplate bookItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(objective.BookItemTemplateId);
-            if (bookItem == null)
-            {
-                return;
-            }
-
-            string fallbackDescription = $"A weathered volume filled with fearful accounts of {objective.DisplayName}, their habits, and the hard-won secrets torn from their dead.";
-            string description = fallbackDescription;
-
-            try
-            {
-                QuestInfo generated = await QuestGenBase.GenerateQuestInfo(
-                    objective.BookItemName,
-                    objective.Target?.CurrentZone?.Description ?? "the wilds",
-                    "scribe",
-                    objective.DisplayName,
-                    1,
-                    "kill",
-                    objective.Target,
-                    maxStoryChars: 170);
-
-                if (!string.IsNullOrWhiteSpace(generated?.story))
-                {
-                    description = Truncate(generated.story.Trim(), 255);
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Warn($"ZoneTaskGen book delve fallback used for {objective.BookItemName}: {ex.Message}");
-            }
-
-            bookItem.AllowUpdate = true;
-            bookItem.Description = description;
-            GameServer.Database.SaveObject(bookItem);
-        }
-
-        private static DbItemTemplate GetOrCreateQuestItem(string itemId, string itemName, int model)
-        {
-            DbItemTemplate existingItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
-            if (existingItem != null)
-            {
-                return existingItem;
-            }
-
-            DbItemTemplate item = new DbItemTemplate
-            {
-                AllowUpdate = true,
-                Id_nb = itemId,
-                Name = itemName,
-                Level = 1,
-                Model = model,
-                MaxCount = 100,
-                Object_Type = (int)eObjectType.GenericItem,
-                Item_Type = (int)eInventorySlot.FirstBackpack,
-                Weight = 1,
-                Quality = 100,
-                Price = 0,
-                IsDropable = true,
-                IsPickable = true,
-                IsTradable = true,
-            };
-
-            GameServer.Database.AddObject(item);
-            return item;
-        }
-
-        private static string SanitizeIdentifierFragment(string value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return "unknown";
-            }
-
-            char[] sanitizedChars = value
-                .Trim()
-                .ToLowerInvariant()
-                .Select(character => char.IsLetterOrDigit(character) ? character : '_')
-                .ToArray();
-
-            string sanitized = new string(sanitizedChars).Trim('_');
-            while (sanitized.Contains("__"))
-            {
-                sanitized = sanitized.Replace("__", "_");
-            }
-
-            return string.IsNullOrWhiteSpace(sanitized) ? "unknown" : sanitized;
-        }
-
         private sealed class ZoneTargetPool
         {
             public ZoneTargetPool(List<IGrouping<string, GameNPC>> campGroups, List<GameNPC> namedTargets)
@@ -1272,29 +1077,11 @@ namespace Blackthorn.GS
                 RecommendedLevel = Math.Max(1, targetLevel + (isNamed ? 1 : 0));
             }
 
-            private ZoneQuestObjective(GameNPC target, string displayName, int killCount, bool isNamed, string bookItemName, string bookItemTemplateId)
-                : this(target, displayName, killCount, isNamed)
-            {
-                BookItemName = bookItemName;
-                BookItemTemplateId = bookItemTemplateId;
-            }
-
-            public static ZoneQuestObjective CreateBookRecovery(GameNPC target, string displayName)
-            {
-                string bookItemName = $"{displayName}'s Book of Secrets";
-                string itemId = $"quest_zone_book_{SanitizeIdentifierFragment(displayName)}";
-                DbItemTemplate bookItem = GetOrCreateQuestItem(itemId, bookItemName, BookOfSecretsItemModel);
-                return new ZoneQuestObjective(target, displayName, 1, isNamed: false, bookItemName, bookItem?.Id_nb);
-            }
-
             public GameNPC Target { get; }
             public string DisplayName { get; }
             public int KillCount { get; }
             public bool IsNamed { get; }
             public int RecommendedLevel { get; }
-            public string BookItemName { get; }
-            public string BookItemTemplateId { get; }
-            public bool IsBookRecovery => !string.IsNullOrWhiteSpace(BookItemTemplateId);
         }
 
         private sealed class ZoneQuestNarrative
@@ -1309,24 +1096,19 @@ namespace Blackthorn.GS
             public string Story { get; }
         }
 
-        public static bool TrySendObjectiveAlertForCachedNpc(BTPlayer player, GameNPC npc)
+        public static bool TrySayObjectiveHintForInteractedNpc(BTPlayer player, GameNPC npc)
         {
-            if (!CanScanObjectiveAlerts(player) || npc == null || IsObjectiveAlertGlobalCooldownActive(player))
+            if (!CanScanObjectiveAlerts(player) || npc == null)
             {
                 return false;
             }
 
-            if (TrySendDirectQuestObjectiveAlert(player, npc))
+            if (TrySayDirectQuestObjectiveHint(player, npc))
             {
                 return true;
             }
 
-            if (IsObjectiveAlertGlobalCooldownActive(player))
-            {
-                return false;
-            }
-
-            return TrySendGeneratedObjectiveRumor(player, npc);
+            return TrySayGeneratedObjectiveRumor(player, npc);
         }
 
         private static bool CanScanObjectiveAlerts(BTPlayer player)
@@ -1338,38 +1120,7 @@ namespace Blackthorn.GS
                 && QuestRumorSettingsService.AreQuestRumorsEnabled(player);
         }
 
-        private static bool IsObjectiveAlertGlobalCooldownActive(GamePlayer player)
-        {
-            if (player is BTPlayer btPlayer)
-            {
-                return IsCooldownActive(
-                    Volatile.Read(ref btPlayer.ZoneObjectiveAlertLastGlobalMessageTime),
-                    ObjectiveAlertGlobalCooldownMilliseconds,
-                    GameLoop.GameLoopTime);
-            }
-
-            long lastMessageTime = player.TempProperties.GetProperty<long>(ObjectiveAlertGlobalCooldownKey);
-            return IsCooldownActive(lastMessageTime, ObjectiveAlertGlobalCooldownMilliseconds, GameLoop.GameLoopTime);
-        }
-
-        private static bool IsCooldownActive(long lastMessageTime, int cooldownMilliseconds, long now)
-        {
-            return lastMessageTime != 0 && now - lastMessageTime <= cooldownMilliseconds;
-        }
-
-        private static bool IsObjectiveAlertCooldownActive(BTPlayer player, string key, int cooldownMilliseconds, long now)
-        {
-            return player.ZoneObjectiveAlertCooldowns.TryGetValue(key, out long lastMessageTime)
-                && IsCooldownActive(lastMessageTime, cooldownMilliseconds, now);
-        }
-
-        private static void SetObjectiveAlertCooldown(BTPlayer player, string key, long now)
-        {
-            player.ZoneObjectiveAlertCooldowns[key] = now;
-            player.TempProperties.SetProperty(key, now);
-        }
-
-        private static bool TrySendDirectQuestObjectiveAlert(BTPlayer player, GameNPC npc)
+        private static bool TrySayDirectQuestObjectiveHint(BTPlayer player, GameNPC npc)
         {
             ushort zoneId = player.CurrentZone.ID;
             if (npc == null
@@ -1389,16 +1140,9 @@ namespace Blackthorn.GS
             }
 
             DQRewardQ[] playerRewardQuests = null;
-            long now = GameLoop.GameLoopTime;
             foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
             {
                 if (questTemplate == null || !questTemplate.IsActive || questTemplate is not AreaQuest)
-                {
-                    continue;
-                }
-
-                string tempPropKey = $"objectivee_{questTemplate.Name}";
-                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveAlertQuestCooldownMilliseconds, now))
                 {
                     continue;
                 }
@@ -1415,15 +1159,9 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!TryReserveObjectiveAlert(player))
-                {
-                    return false;
-                }
-
                 ushort heading = player.GetHeading(npc);
-                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {npc.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                SetObjectiveAlertCooldown(player, tempPropKey, now);
+                string msg = $"There may be work nearby involving {conDifference.ToString().ToLower()} {npc.Name} to the {EchoService.Instance.GetDirectionFromHeading(heading).ToLower()}. Check the area on your map for what to look for.";
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
                 return true;
             }
 
@@ -1475,9 +1213,9 @@ namespace Blackthorn.GS
                 && (flags & GameNPC.eFlags.DONTSHOWNAME) == 0;
         }
 
-        private static bool TrySendGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
+        private static bool TrySayGeneratedObjectiveRumor(BTPlayer player, GameNPC npc)
         {
-            if (!CanScanObjectiveAlerts(player) || IsObjectiveAlertGlobalCooldownActive(player) || !CanNpcSendObjectiveRumor(npc, player))
+            if (!CanScanObjectiveAlerts(player) || !CanNpcSendObjectiveRumor(npc, player))
             {
                 return false;
             }
@@ -1489,12 +1227,11 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            return TrySendNpcRumor(npc, player, activeQuests, zoneId);
+            return TrySayNpcRumor(npc, player, activeQuests, zoneId);
         }
 
-        private static bool TrySendNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
+        private static bool TrySayNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
         {
-            long now = GameLoop.GameLoopTime;
             for (int i = 0; i < activeQuests.Length; i++)
             {
                 DQRewardQ quest = activeQuests[i];
@@ -1505,12 +1242,6 @@ namespace Blackthorn.GS
 
                 GameNPC questObjective = FindQuestObjectiveForZone(quest, zoneId);
                 if (questObjective == null)
-                {
-                    continue;
-                }
-
-                string tempPropKey = $"last_quest_alert_{questObjective.Name}";
-                if (IsObjectiveAlertCooldownActive(player, tempPropKey, ObjectiveRumorCooldownMilliseconds, now))
                 {
                     continue;
                 }
@@ -1536,16 +1267,9 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!TryReserveObjectiveAlert(player))
-                {
-                    return false;
-                }
-
                 ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
-                bool shouldYell = !npc.IsWithinRadius(player, ObjectiveRumorYellDistance);
-                string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading, shouldYell);
-                player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                SetObjectiveAlertCooldown(player, tempPropKey, now);
+                string msg = BuildQuestObjectiveRumorMessage(player, questObjective, conDifference, heading);
+                npc.SayTo(player, eChatLoc.CL_ChatWindow, msg, false);
                 return true;
             }
 
@@ -1574,42 +1298,35 @@ namespace Blackthorn.GS
 
         private static readonly string[] QuestObjectiveRumorTemplates =
         {
-            "{0} says, \"Greetings, {1}, I have heard faint rumours there is a quest objective to kill {2} {3} {4} of {5}. If you are looking for adventure, perhaps you should look around.\"",
-            "{0} says, \"Well met, {1}. Word is spreading about {2} {3} lurking {4} of {5}. If you seek adventure, that may be worth your time.\"",
-            "{0} says, \"Hail, {1}. I've heard talk of {2} {3} troubling folk {4} of {5}. There may be coin and glory in dealing with them.\"",
-            "{0} says, \"Greetings, {1}. Travelers whisper of {2} {3} roaming {4} of {5}. If you have the stomach for it, you may find what you seek there.\"",
-            "{0} says, \"Ah, {1}, a rumor reached me of {2} {3} sighted {4} of {5}. Sounds like the sort of trouble an adventurer handles.\"",
-            "{0} says, \"Good day, {1}. I have heard that {2} {3} have been seen {4} of {5}. If you mean to prove yourself, you could start there.\"",
-            "{0} says, \"Greetings, {1}. Some say there is work to be done with {2} {3} found {4} of {5}. It may be the opportunity you are after.\"",
-            "{0} says, \"Listen well, {1}. I have heard reports of {2} {3} gathering {4} of {5}. Someone should put an end to it.\"",
-            "{0} says, \"{1}, if rumors are true, {2} {3} can be found {4} of {5}. That sounds close enough for an enterprising soul to investigate.\"",
-            "{0} says, \"A whisper for you, {1}: {2} {3} have drawn attention {4} of {5}. If adventure calls, follow that trail.\"",
-            "{0} says, \"I heard from passersby, {1}, that {2} {3} were spotted {4} of {5}. You might find purpose in that direction.\"",
-            "{0} says, \"Take this as tavern talk, {1}, but folk are speaking of {2} {3} somewhere {4} of {5}. If you are hunting excitement, start there.\"",
-            "{0} says, \"Mind this rumor, {1}: people have been muttering about {2} {3} wandering {4} of {5}. You may find your next task there.\"",
-            "{0} says, \"{1}, I've heard uneasy stories of {2} {3} keeping to the lands {4} of {5}. If you're seeking a worthy fight, look that way.\"",
-            "{0} says, \"There is talk in the streets, {1}, of {2} {3} making a nuisance of themselves {4} of {5}. Perhaps you should investigate.\"",
-            "{0} says, \"I would not ignore this, {1}. Rumor says {2} {3} have been causing trouble {4} of {5}. That sounds like adventurer's work to me.\"",
-            "{0} says, \"Hear me, {1}. More than one traveler has mentioned {2} {3} lingering {4} of {5}. There may be danger, and reward, in that direction.\"",
-            "{0} says, \"A few locals were speaking of {2} {3} not far {4} of {5}, {1}. If you're in search of a cause, that may serve.\"",
-            "{0} says, \"{1}, I keep hearing the same tale: {2} {3} somewhere {4} of {5}. Repeated rumors usually mean there is truth in them.\"",
-            "{0} says, \"If you care for gossip with teeth, {1}, folk claim {2} {3} have turned up {4} of {5}. You could do worse than follow that lead.\""
+            "Greetings, {0}, I have heard faint rumours there is work involving {1} {2} {3} of {4}. Check the area on your map for what to look for.",
+            "Well met, {0}. Word is spreading about {1} {2} lurking {3} of {4}. Your map should help you narrow the area.",
+            "Hail, {0}. I've heard talk of {1} {2} troubling folk {3} of {4}. Look over that area on your map if you want the trail.",
+            "Greetings, {0}. Travelers whisper of {1} {2} roaming {3} of {4}. Your map may tell you what to watch for there.",
+            "Ah, {0}, a rumor reached me of {1} {2} sighted {3} of {4}. The map should make the right area clear enough.",
+            "Good day, {0}. I have heard that {1} {2} have been seen {3} of {4}. If you mean to prove yourself, check that area on your map.",
+            "Greetings, {0}. Some say there is work to be done with {1} {2} found {3} of {4}. The area on your map may offer a better clue.",
+            "Listen well, {0}. I have heard reports of {1} {2} gathering {3} of {4}. Your map should help you recognize the place.",
+            "{0}, if rumors are true, {1} {2} can be found {3} of {4}. Look at that area on your map and mind the details.",
+            "A whisper for you, {0}: {1} {2} have drawn attention {3} of {4}. If adventure calls, your map should show the hint.",
+            "I heard from passersby, {0}, that {1} {2} were spotted {3} of {4}. You might find purpose by studying that area on your map.",
+            "Take this as tavern talk, {0}, but folk are speaking of {1} {2} somewhere {3} of {4}. The map may tell you what to seek.",
+            "Mind this rumor, {0}: people have been muttering about {1} {2} wandering {3} of {4}. Your map should now give you a usable hint.",
+            "{0}, I've heard uneasy stories of {1} {2} keeping to the lands {3} of {4}. Check that area on your map before you set out.",
+            "There is talk in the streets, {0}, of {1} {2} making a nuisance of themselves {3} of {4}. The map should help you identify the area.",
+            "I would not ignore this, {0}. Rumor says {1} {2} have been causing trouble {3} of {4}. Your map may show what to look for.",
+            "Hear me, {0}. More than one traveler has mentioned {1} {2} lingering {3} of {4}. Look over that area on your map.",
+            "A few locals were speaking of {1} {2} not far {3} of {4}, {0}. The map may give you the rest of the clue.",
+            "{0}, I keep hearing the same tale: {1} {2} somewhere {3} of {4}. Repeated rumors usually mean the map is worth checking.",
+            "If you care for gossip with teeth, {0}, folk claim {1} {2} have turned up {3} of {4}. You could do worse than study that area on your map."
         };
 
-        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC npc, GameNPC questObjective, ConColor conDifference, ushort heading, bool shouldYell)
+        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC questObjective, ConColor conDifference, ushort heading)
         {
             string direction = EchoService.Instance.GetDirectionFromHeading(heading).ToLower();
             string objectiveName = questObjective.IsNamed ? questObjective.Name : $"{questObjective.Name}s";
             string conColor = conDifference.ToString().ToLower();
             string template = QuestObjectiveRumorTemplates[Util.Random(0, QuestObjectiveRumorTemplates.Length - 1)];
-            string message = string.Format(template, npc.Name, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
-
-            if (shouldYell)
-            {
-                message = message.Replace($"{npc.Name} says,", $"{npc.Name} yells,");
-            }
-
-            return message;
+            return string.Format(template, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
         }
     }
 }

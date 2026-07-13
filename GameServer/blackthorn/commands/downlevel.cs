@@ -100,7 +100,9 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (player.InCombatInLast(1000 * 60 * 2))
+            ECSGameEffect existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+            int combatLockoutMilliseconds = DownLevelActivationPolicy.GetCombatLockoutMilliseconds(existingEffect != null);
+            if (player.InCombatInLast(combatLockoutMilliseconds))
             {
                 client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
@@ -110,7 +112,6 @@ namespace DOL.GS.Commands
             if (player.ControlledBrain != null)
                 player.CommandNpcRelease(true);
 
-            ECSGameEffect existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             if (existingEffect != null)
                 existingEffect.End();
 

@@ -1,5 +1,7 @@
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
+using DOL.AI;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Commands;
@@ -337,6 +339,21 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetTargetProgressLabel_WhenMobIsAControlledPet_ReturnsNull()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "underhill companion",
+            bodyType: NpcTemplateMgr.eBodyType.Magical,
+            level: 50);
+        SetMobBrain(mob, new ControlledMobBrain(player));
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Null(label);
+    }
+
+    [Fact]
     public void GetWorldMobTasks_WhenMobIsInDungeon_ReturnsDungeonTask()
     {
         IReadOnlyList<WorldMobTaskDefinition> tasks = MobTypeTaskHandler.GetWorldMobTasks(
@@ -437,6 +454,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType, byte level = 0)
     {
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
+        SetMobBrainStorage(mob);
         mob.Name = name;
         mob.BodyType = (ushort)bodyType;
         SetObjectLevel(mob, level);
@@ -463,6 +481,20 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         FieldInfo? field = typeof(GameObject).GetField("m_level", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(field);
         field.SetValue(gameObject, level);
+    }
+
+    private static void SetMobBrain(GameNPC mob, ABrain brain)
+    {
+        FieldInfo? field = typeof(GameNPC).GetField("m_ownBrain", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(mob, brain);
+    }
+
+    private static void SetMobBrainStorage(GameNPC mob)
+    {
+        FieldInfo? field = typeof(GameNPC).GetField("m_brains", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(mob, new System.Collections.ArrayList(1));
     }
 
     private static DbMobCreatureTypeRule CreateRule(

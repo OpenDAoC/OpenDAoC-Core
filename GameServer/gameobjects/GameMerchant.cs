@@ -381,13 +381,8 @@ namespace DOL.GS
 		/// <returns>true if buying is allowed, false if buying should be prevented</returns>
 		public virtual void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
-			// Check if player is in buyback mode
-			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID; 
-			if (inBuybackMode)
-			{
-				OnPlayerBuyback(player, item_slot, number);
+			if (TryHandleBuybackPurchase(player, item_slot, number))
 				return;
-			}
 			
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -748,8 +743,14 @@ namespace DOL.GS
 				player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
 			}
 			
-			// Create a copy of the item for buyback (so it's not affected by the original being deleted)
-			var buybackItem = new BuybackItem(item, soldPrice);
+			// Snapshot the item as a new, unpersisted inventory row so buyback does not reuse the row being sold/deleted.
+			var itemSnapshot = GameInventoryItem.Create(item);
+			itemSnapshot.ObjectId = DOL.Database.UniqueID.IdGenerator.GenerateID();
+			itemSnapshot.IsPersisted = false;
+			itemSnapshot.AllowAdd = true;
+			itemSnapshot.OwnerID = null;
+			itemSnapshot.ItemData = null;
+			var buybackItem = new BuybackItem(itemSnapshot, soldPrice);
 			
 			// Add to the beginning of the list (most recent first)
 			buybackList.Insert(0, buybackItem);
@@ -767,6 +768,20 @@ namespace DOL.GS
 		public static List<BuybackItem> GetBuybackList(GamePlayer player)
 		{
 			return player?.TempProperties.GetProperty<List<BuybackItem>>(BUYBACK_ITEMS_PROPERTY);
+		}
+
+		protected bool IsPlayerInBuybackMode(GamePlayer player)
+		{
+			return player?.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+		}
+
+		protected bool TryHandleBuybackPurchase(GamePlayer player, int item_slot, int number)
+		{
+			if (!IsPlayerInBuybackMode(player))
+				return false;
+
+			OnPlayerBuyback(player, item_slot, number);
+			return true;
 		}
 		
 		/// <summary>
@@ -802,16 +817,16 @@ namespace DOL.GS
 
             var buybackList = GetBuybackList(player);
 			if (buybackList == null) return; 
-            int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            int buybackIndex = item_slot;
 
-            if (item_slot >= buybackList.Count)
+            if (buybackIndex < 0 || buybackIndex >= buybackList.Count)
             {
                 player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                 ShowBuybackWindow(player, true);
                 return;
             }
 
-            var buybackItem = buybackList[slotnumber];
+            var buybackItem = buybackList[buybackIndex];
 			if (buybackItem == null)
 			{
 				player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
@@ -844,9 +859,9 @@ namespace DOL.GS
 				
 				// Remove the item from buyback list
 				  buybackList = GetBuybackList(player);
-				if (buybackList != null && slotnumber < buybackList.Count)
+				if (buybackList != null && buybackIndex < buybackList.Count)
 				{
-					buybackList.RemoveAt(slotnumber);
+					buybackList.RemoveAt(buybackIndex);
 				}
 				player.TempProperties.SetProperty(BUYBACK_ITEMS_PROPERTY, buybackList);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, buybackItem.Item.Template, 1);
@@ -1059,13 +1074,8 @@ namespace DOL.GS
 
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
-			// Check if player is in buyback mode - must be handled before normal purchase logic
-			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
-			if (inBuybackMode)
-			{
-				OnPlayerBuyback(player, item_slot, number);
+			if (TryHandleBuybackPurchase(player, item_slot, number))
 				return;
-			}
 			
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -1115,6 +1125,9 @@ namespace DOL.GS
 	{
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			if (TryHandleBuybackPurchase(player, item_slot, number))
+				return;
+
 			/*
 			int page = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 			if (player.ChampionLevel >= page + 2)
@@ -1306,6 +1319,9 @@ namespace DOL.GS
 
         public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
         {
+            if (TryHandleBuybackPurchase(player, item_slot, number))
+                return;
+
             int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
             int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 
@@ -1577,6 +1593,9 @@ namespace DOL.GS
 
 			public override void OnPlayerBuy(GamePlayer player, int itemSlot, int number)
 			{
+				if (TryHandleBuybackPurchase(player, itemSlot, number))
+					return;
+
 				if (m_moneyItem == null || m_moneyItem.Item == null)
 					return;
 				//Get the template
@@ -1667,6 +1686,9 @@ namespace DOL.GS
 
 			public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 			{
+				if (TryHandleBuybackPurchase(player, item_slot, number))
+					return;
+
 				if (m_moneyItem == null || m_moneyItem.Item == null)
 					return;
 				//Get the template

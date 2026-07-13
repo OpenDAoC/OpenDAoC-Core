@@ -14,12 +14,18 @@ namespace DOL.GS.API.Realtime
     public interface ILauncherHubClient
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
         Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
         Task AccountHomeUpdated();
         Task InventoryUpdated();
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
+        Task AccountVaultUpdated(AccountVaultUpdateMessage message);
+        Task HouseVaultUpdated(HouseVaultUpdateMessage message);
+        Task HouseVaultSelected(HouseVaultSelectedMessage message);
+        Task ConsignmentMerchantUpdated(ConsignmentMerchantUpdateMessage message);
+        Task ConsignmentMerchantSelected(ConsignmentMerchantSelectedMessage message);
         Task OpenWindowRequested(OpenWindowUpdateMessage message);
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
         Task QueueStateUpdated(QueueStateUpdateMessage message);
@@ -42,6 +48,40 @@ namespace DOL.GS.API.Realtime
         public int State { get; set; }
     }
 
+    public enum FloatingUiEventType
+    {
+        DamageDone = 1,
+        DamageTaken = 2,
+        SpellResisted = 3,
+        RealmPointsGained = 4,
+        ExperienceGained = 5,
+        HealingDone = 6,
+        Parried = 7,
+        Evaded = 8,
+        QuestStepProgress = 9,
+        Blocked = 10,
+        Missed = 11,
+        Fumbled = 12,
+        YouParried = 13,
+        YouEvaded = 14,
+        YouBlocked = 15,
+        YouMissed = 16,
+        YouFumbled = 17,
+        SpellImmune = 18,
+    }
+
+    public sealed class FloatingUiEventMessage
+    {
+        public FloatingUiEventType Type { get; set; }
+        public long Amount { get; set; }
+        public bool Crit { get; set; }
+        public int GoalType { get; set; }
+        public int Current { get; set; }
+        public int Target { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
+    }
+
     public sealed class SpecSwapUpdateMessage
     {
         public string CharacterName { get; set; }
@@ -55,6 +95,8 @@ namespace DOL.GS.API.Realtime
         public int Current { get; set; }
         public int Max { get; set; }
         public bool IsActive { get; set; }
+        public string StepText { get; set; }
+        public string StepDisplayText { get; set; }
     }
 
     public sealed class QuestProgressUpdateMessage
@@ -75,6 +117,49 @@ namespace DOL.GS.API.Realtime
     public sealed class PartialInventoryUpdateMessage
     {
         public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class AccountVaultUpdateMessage
+    {
+        // "account1" or "account2" — identifies which vault type these slots belong to.
+        public string VaultType { get; set; }
+
+        // Slots are the account vault's DB slot positions (2500-2699), matching the /inventory/vault fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class HouseVaultUpdateMessage
+    {
+        // House number + vault index (0-7) identify which house vault these slots belong to.
+        public int HouseNumber { get; set; }
+        public int VaultIndex { get; set; }
+
+        // Slots are the house vault's DB slot positions (1000-1799), matching the house vault fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class HouseVaultSelectedMessage
+    {
+        // Fired when the player targets a house vault they can view. The client can (re)fetch the
+        // targeted vault's contents if its window is open.
+        public int HouseNumber { get; set; }
+        public int VaultIndex { get; set; }
+    }
+
+    public sealed class ConsignmentMerchantUpdateMessage
+    {
+        // House number identifies the consignment merchant (one per house).
+        public int HouseNumber { get; set; }
+
+        // Slots are the merchant's DB slot positions (2000-2099), matching the consignment fetch.
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class ConsignmentMerchantSelectedMessage
+    {
+        // Fired when the player targets a consignment merchant they can manage. The client can (re)fetch
+        // the merchant's contents if its window is open.
+        public int HouseNumber { get; set; }
     }
 
     public sealed class OpenWindowUpdateMessage

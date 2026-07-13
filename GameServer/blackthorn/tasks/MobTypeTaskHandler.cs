@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
@@ -32,6 +33,16 @@ namespace Blackthorn.GS.Tasks
         public static void OnMobKilled(GamePlayer killer, GameNPC victim)
         {
             if (killer == null || victim == null) return;
+
+            lock (killer.MobTypeTaskProgressLock)
+            {
+                OnMobKilledLocked(killer, victim);
+            }
+        }
+
+        private static void OnMobKilledLocked(GamePlayer killer, GameNPC victim)
+        {
+            if (victim.Brain is IControlledBrain) return;
             if (victim.BTBodyTypes.Count == 0) return;
 
             // Player must be within 3800 units of the dying mob
@@ -113,6 +124,14 @@ namespace Blackthorn.GS.Tasks
         {
             if (player == null) return;
 
+            lock (player.MobTypeTaskProgressLock)
+            {
+                GrantTutorialContractLocked(player);
+            }
+        }
+
+        private static void GrantTutorialContractLocked(GamePlayer player)
+        {
             const string tutorialTaskType = "training creatures";
             var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, tutorialTaskType);
             if (item == null)
@@ -232,6 +251,14 @@ namespace Blackthorn.GS.Tasks
             if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
             if (!CanPlayerProgressMobTaskFromTarget(player, mob)) return null;
 
+            lock (player.MobTypeTaskProgressLock)
+            {
+                return GetTargetProgressLabelLocked(player, mob);
+            }
+        }
+
+        private static string GetTargetProgressLabelLocked(GamePlayer player, GameNPC mob)
+        {
             string mobType = SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, mob.BTBodyTypes);
             if (string.IsNullOrWhiteSpace(mobType)) return null;
 
@@ -244,6 +271,8 @@ namespace Blackthorn.GS.Tasks
 
         private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
         {
+            if (mob.Brain is IControlledBrain) return false;
+
             ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, mob.LevelToUse);
             return color >= GetRequiredConColor(1);
         }
@@ -366,6 +395,15 @@ namespace Blackthorn.GS.Tasks
         {
             if (killer == null || victim == null) return;
             if (killer.Realm == victim.Realm) return; // No credit for same realm
+
+            lock (killer.MobTypeTaskProgressLock)
+            {
+                ProcessRvRTaskLocked(killer, victim);
+            }
+        }
+
+        private static void ProcessRvRTaskLocked(GamePlayer killer, GamePlayer victim)
+        {
             
             var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(killer, "enemy players");
             

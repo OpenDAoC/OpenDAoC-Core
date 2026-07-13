@@ -342,7 +342,7 @@ namespace Blackthorn.GS
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
             QuestGenZones.Shuffle();
-                List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
+                List<GameNPC> worldNPCs = NpcMgr.GetNPCs().Where(npc => npc.IsAlive).ToList();
                 if (worldNPCs == null || worldNPCs.Count == 0)
                 {
                     log.Info($"Questgen - no world npcs loaded");

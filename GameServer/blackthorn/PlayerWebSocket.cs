@@ -67,6 +67,149 @@ namespace DOL.GS
             });
         }
 
+        public void SendAccountVaultUpdate(AccountVault vault, ICollection<int> dbSlots)
+        {
+            if (vault == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            string vaultType = "account" + (vault.Index + 1);
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyAccountVaultUpdatedAsync(token, vaultType, BuildVaultSlotUpdates(vault, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Account vault WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendHouseVaultUpdate(GameHouseVault vault, ICollection<int> dbSlots)
+        {
+            if (vault?.CurrentHouse == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            int vaultIndex = vault.Index;
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyHouseVaultUpdatedAsync(token, houseNumber, vaultIndex, BuildVaultSlotUpdates(vault, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("House vault WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendHouseVaultSelected(GameHouseVault vault)
+        {
+            if (vault?.CurrentHouse == null)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            int vaultIndex = vault.Index;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyHouseVaultSelectedAsync(token, houseNumber, vaultIndex);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("House vault selected WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendConsignmentMerchantUpdate(GameConsignmentMerchant merchant, ICollection<int> dbSlots)
+        {
+            if (merchant == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            int houseNumber = merchant.HouseNumber;
+            var slotsSnapshot = dbSlots.ToList();
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyConsignmentMerchantUpdatedAsync(token, houseNumber, BuildVaultSlotUpdates(merchant, slotsSnapshot));
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Consignment merchant WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendConsignmentMerchantSelected(GameConsignmentMerchant merchant)
+        {
+            if (merchant == null)
+                return;
+
+            int houseNumber = merchant.HouseNumber;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyConsignmentMerchantSelectedAsync(token, houseNumber);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Consignment merchant selected WebSocket update failed", ex);
+                }
+            });
+        }
+
+        // Works for any housing-slot inventory object (house/account vaults and consignment merchants):
+        // the cache/state is keyed by client (housing) slot, but the message uses DB slots to match the fetch.
+        private List<PartialInventorySlotUpdateMessage> BuildVaultSlotUpdates(IGameInventoryObject inventoryObject, ICollection<int> dbSlots)
+        {
+            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(dbSlots.Count);
+            foreach (int dbSlot in dbSlots)
+            {
+                int clientSlot = dbSlot - inventoryObject.FirstDbSlot + (int)inventoryObject.FirstClientSlot;
+                AppInventoryItem appItem = null;
+
+                if (inventoryObject.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
+                    appItem = AppInventoryItemFactory.Build(player, item, dbSlot, calc, trashCalc, useBaseSellPrice: inventoryObject is GameConsignmentMerchant);
+
+                itemSlots.Add(new PartialInventorySlotUpdateMessage
+                {
+                    Slot = dbSlot,
+                    Item = appItem,
+                });
+            }
+
+            return itemSlots;
+        }
+
         public void SendWSSTest(ICollection<eInventorySlot> slots)
         {
             if (slots == null || slots.Any() == false)
@@ -144,6 +287,45 @@ namespace DOL.GS
                 {
 
                     log.Error("WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendFloatingUiEvent(
+            FloatingUiEventType type,
+            long amount = 0,
+            bool crit = false,
+            int goalType = 0,
+            int current = 0,
+            int target = 0,
+            string stepText = null,
+            string stepDisplayText = null)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        return;
+                    }
+
+                    _ = LauncherSignalRNotifier.NotifyFloatingUiEventAsync(token, new FloatingUiEventMessage
+                    {
+                        Type = type,
+                        Amount = amount,
+                        Crit = crit,
+                        GoalType = goalType,
+                        Current = current,
+                        Target = target,
+                        StepText = stepText,
+                        StepDisplayText = stepDisplayText,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket floating UI event failed", ex);
                 }
             });
         }
@@ -265,6 +447,8 @@ namespace DOL.GS
                         Current = a.Current,
                         Max = a.Target,
                         IsActive = a.IsActive,
+                        StepText = a.BaseDescription,
+                        StepDisplayText = a.Description,
                     }).ToList();
 
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(

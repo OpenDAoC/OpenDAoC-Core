@@ -123,10 +123,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Skillful Ring",
+            Name = "Skillful Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllSkills,
             Bonus1 = 3,
             Utility = 15,
@@ -144,10 +144,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Bound Ring",
+            Name = "Bound Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllSkills,
             Bonus1 = 3,
             Utility = 15,
@@ -175,10 +175,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Two Slot Ring",
+            Name = "Two Slot Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.Strength,
             Bonus1 = 3,
             Bonus2Type = (int)eProperty.Constitution,
@@ -205,10 +205,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Seer Ring",
+            Name = "Seer Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.Acuity,
             Bonus1 = 75,
             Utility = 50,
@@ -253,10 +253,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Bowmaster Gem",
+            Name = "Bowmaster Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllArcherySkills,
             Bonus1 = 10,
             Utility = 50,
@@ -268,6 +268,35 @@ public sealed class KeepReforgeUtilityBudgetTests
 
         Assert.True(result.success, result.error);
         Assert.Equal(50.00, result.finalUtility);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eInventorySlot.Cloak)]
+    [InlineData(eInventorySlot.Neck)]
+    [InlineData(eInventorySlot.Waist)]
+    [InlineData(eInventorySlot.LeftBracer)]
+    [InlineData(eInventorySlot.RightBracer)]
+    [InlineData(eInventorySlot.LeftRing)]
+    [InlineData(eInventorySlot.RightRing)]
+    [InlineData(eInventorySlot.Jewelry)]
+    public void IsEligibleItem_RejectsJewelry(eInventorySlot slot)
+    {
+        var item = new DbInventoryItem
+        {
+            Name = $"{slot} of Testing",
+            Level = 50,
+            Item_Type = (int)slot,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.Strength,
+            Bonus1 = 10,
+            Utility = 20,
+        };
+
+        bool eligible = KeepReforgeService.IsEligibleItem(item, out string error);
+
+        Assert.False(eligible);
+        Assert.Equal("That item type cannot be reforged", error);
     }
 
     [Fact]

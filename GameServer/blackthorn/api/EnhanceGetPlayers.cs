@@ -225,6 +225,19 @@ namespace DOL.GS
             return itemCraftSkill;
         }
 
+        private static bool ShouldBuildBaseMaterialPreview(DbInventoryItem item)
+        {
+            if (item?.ItemData?.BaseEnhancementType > 0)
+                return false;
+
+            return GetBaseEnhancementSkill(item) != eCraftingSkill.NoCrafting;
+        }
+
+        private static bool ShouldBuildSpecialMaterialPreview(DbItemData itemData)
+        {
+            return !QualityAssessmentService.HasSpecialEffectEnhancement(itemData);
+        }
+
         public EnhancementPreviewResponse baseEnhancementPreview
         {
             get;set;
@@ -282,14 +295,22 @@ namespace DOL.GS
                 spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
             }
 
-            if (!QualityAssessmentService.HasAnyEnhancement(itemData))
-            {
-                eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
-                if (baseSkill != eCraftingSkill.NoCrafting)
-                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+            bool hasAnyEnhancement = QualityAssessmentService.HasAnyEnhancement(itemData);
+            bool shouldBuildMaterialPreviews = !useDarknessFallsSeals || !hasAnyEnhancement;
 
-                spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
-                alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+            if (shouldBuildMaterialPreviews)
+            {
+                if (ShouldBuildBaseMaterialPreview(item))
+                {
+                    eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
+                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+                }
+
+                if (ShouldBuildSpecialMaterialPreview(itemData))
+                {
+                    spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
+                    alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+                }
             }
             else if (useDarknessFallsSeals && DarknessFallsSealEnhancementService.CanApplySealRewards(item))
             {

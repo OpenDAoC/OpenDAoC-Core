@@ -52,6 +52,14 @@ namespace DOL.GS
             return isStaff || activeLoyaltyRealm == 0 || activeLoyaltyRealm == characterRealm;
         }
 
+        public static eRealm ResolveSelectedRealm(bool isStaff, int activeLoyaltyRealm, eRealm selectedRealm)
+        {
+            if (isStaff || activeLoyaltyRealm == 0)
+                return selectedRealm;
+
+            return (eRealm)activeLoyaltyRealm;
+        }
+
         public static RealmLoyaltyTierProgress GetTierProgress(bool isActive, int loyaltyPoints)
         {
             if (!isActive)

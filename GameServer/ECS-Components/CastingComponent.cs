@@ -213,6 +213,18 @@ namespace DOL.GS
                     if (player.Bolstered && player.BolsterType == EBolsterType.DownLevel && spell.Level > player.DownLevelTo)
                     {
                         player.Out.SendMessage($"{spell.Name} is too high level for you to cast, cancel your Level Downgrade effect first.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        if (log.IsInfoEnabled)
+                        {
+                            string mapDump = player.BolsterSpellMap == null
+                                ? "<null>"
+                                : string.Join(", ", player.BolsterSpellMap.Select(kvp => $"{kvp.Key}->{kvp.Value?.ID}:{kvp.Value?.Name}(L{kvp.Value?.Level})"));
+
+                            log.Info($"[DownLevel] Blocked cast of '{spell.Name}' (ID {spell.ID}, Level {spell.Level}) for {player.Name} " +
+                                     $"(real level {player.Level}, DownLevelTo {player.DownLevelTo}). " +
+                                     $"BolsterSpellMap has {player.BolsterSpellMap?.Count ?? 0} entries: {mapDump}");
+                        }
+
                         return false;
                     }
                 }

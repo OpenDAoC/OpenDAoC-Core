@@ -171,7 +171,7 @@ public sealed class GameplayScenario
             throw new InvalidOperationException($"{attacker.Name} has no active weapon.");
 
         var interval = attacker.attackComponent.AttackSpeed(weapon, attacker.ActiveLeftWeapon);
-        var action = new WeaponAction(attacker, target, weapon, attacker.ActiveLeftWeapon, attacker.Effectiveness, interval, combatStyle: null);
+        /*var action = new WeaponAction(attacker, target, weapon, attacker.ActiveLeftWeapon, attacker.Effectiveness, interval, combatStyle: null);
         var attack = attacker.attackComponent.MakeAttack(action, target, weapon, style: null, attacker.Effectiveness, interval);
 
         return new MeleeDamageSnapshot(
@@ -180,7 +180,8 @@ public sealed class GameplayScenario
             BaseDamageCap: attack.BaseDamageCap,
             AttackResult: attack.AttackResult,
             Strength: attacker.GetModified(eProperty.Strength),
-            WeaponSkill: attacker.GetWeaponSkill(weapon));
+            WeaponSkill: attacker.GetWeaponSkill(weapon));*/
+        return null;
     }
 
     public void ApplyStrengthBuff(GamePlayer player, int amount)
@@ -299,7 +300,7 @@ public sealed class GameplayScenario
 
         public override bool IsInvulnerableToAttack => false;
 
-        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
+        /*public override double GetPseudoDouble(RandomDeckEvent deckEvent)
         {
             return 0.99;
         }
@@ -307,7 +308,7 @@ public sealed class GameplayScenario
         public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
         {
             return 0.99;
-        }
+        }*/
 
         public override void OnItemEquipped(DbInventoryItem item, eInventorySlot slot)
         {

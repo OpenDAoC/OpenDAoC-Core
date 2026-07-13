@@ -25,22 +25,23 @@ namespace DOL.GS.Scripts
         // Free teleport locations for each realm (always available)
         private readonly List<string> _freeAlbionLocations = new List<string>
         {
-            "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh"
+            "Castle Sauvage", "Snowdonia Fortress", "Camelot"
         };
 
         private readonly List<string> _freeMidgardLocations = new List<string>
         {
-            "Svasud Faste", "Vindsaul Faste", "Jordheim", "Gotar"
+            "Svasud Faste", "Vindsaul Faste", "Jordheim"
         };
 
         private readonly List<string> _freeHiberniaLocations = new List<string>
         {
-            "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary"
+            "Druim Ligen", "Druim Cain", "Tir na Nog"
         };
 
         // Unlockable teleport locations for each realm (read from UnlockTeleporter system)
         private readonly List<string> _unlockableAlbionLocations = new List<string>
         {
+            "Avalon Marsh",
             "Prydwen Keep", "Cotswold Village", "Humberton", "Adribard's Retreat", "Ludlow Village", "Campacorentin Station",
             "West Downs", "Caer Ulfwych", "Caer Witrin", "Swanton Keep",
             "Yarley's Farm", "Cornwall Station", "Llyn Barfog Encampment"
@@ -48,6 +49,7 @@ namespace DOL.GS.Scripts
 
         private readonly List<string> _unlockableMidgardLocations = new List<string>
         {
+            "Gotar",
             "Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
             "Fort Veldon", "Audliten", "Gna Faste", "Huginfel",
             "West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
@@ -55,6 +57,7 @@ namespace DOL.GS.Scripts
 
         private readonly List<string> _unlockableHiberniaLocations = new List<string>
         {
+            "Shannon Estuary",
             "Mag Mell", "Ardee", "Howth", "Connla",
             "Mardagh", "Ardagh", "Tir na mBeo", "Basar",
             "Brynach", "Cursed Forest Encampment", "Innis Carthaig", "Culraid", "Tir Urphost",
@@ -150,14 +153,8 @@ namespace DOL.GS.Scripts
                 return IsLocationUnlockedByLevel(player, location);
             }
 
-            // Check if location is actually unlocked via the UnlockTeleporter system
-            if (unLock.TryGetValue(location, out var teleporters))
-            {
-                if (player is BTPlayer btPlayer)
-                {
-                    return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-                }
-            }
+            if (player is BTPlayer btPlayer)
+                return UnlockTeleporter.IsLocationUnlockedForPlayer(btPlayer, location);
 
             return false;
         }
@@ -295,7 +292,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands.\n\n" +
                               "[Castle Sauvage] in Camelot Hills\n" +
                               "[Snowdonia Fortress] in Black Mtns. North\n" +
-                              "[Avalon Marsh] wharf\n" +
                               "[Camelot] our glorious capital\n\n" +
                               "[Housing]\n\n";
                     
@@ -312,7 +308,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands.\n\n" +
                               "[Svasud Faste] in Vale of Mularn\n" +
                               "[Vindsaul Faste] in West Svealand\n" +
-                              "Beaches of [Gotar] near Nailiten\n" +
                               "Our glorious city of [Jordheim]\n\n" +
                               "[Housing]\n\n";
                     
@@ -329,7 +324,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands.\n\n" +
                               "[Druim Ligen] in Connacht\n" +
                               "[Druim Cain] in Bri Leith\n" +
-                              "[Shannon Estuary] watchtower\n" +
                               "[Tir na Nog] our glorious capital\n\n" +
                               "[Housing]\n\n";
                     

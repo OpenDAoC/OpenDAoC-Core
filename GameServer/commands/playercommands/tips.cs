@@ -31,15 +31,11 @@ namespace DOL.GS.Commands
             switch (args[1].ToLowerInvariant())
             {
                 case "on":
-                    client.Player.HideTips = false;
-                    GameServer.Database.SaveObject(client.Player.DBCharacter);
-                    client.Player.Out.SendMessage("Tips are now enabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    SetTipsEnabled(client.Player, tipsEnabled: true);
                     break;
 
                 case "off":
-                    client.Player.HideTips = true;
-                    GameServer.Database.SaveObject(client.Player.DBCharacter);
-                    client.Player.Out.SendMessage("Tips are now disabled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    SetTipsEnabled(client.Player, tipsEnabled: false);
                     break;
 
                 case "veteran":
@@ -63,6 +59,18 @@ namespace DOL.GS.Commands
         {
             client.Out.SendMessage("Use '/tips on' or '/tips off' to enable or disable automatic in-game tips.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Use '/tips veteran' to toggle off newbie tips (account wide). Veteran players will not see new player tips.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public static void SetTipsEnabled(GamePlayer player, bool tipsEnabled)
+        {
+            if (player == null)
+                return;
+
+            player.HideTips = !tipsEnabled;
+            GameServer.Database.SaveObject(player.DBCharacter);
+            player.Out.SendMessage(
+                tipsEnabled ? "Tips are now enabled." : "Tips are now disabled.",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public static void SendTipWindow(GamePlayer gamePlayer, int tipId)

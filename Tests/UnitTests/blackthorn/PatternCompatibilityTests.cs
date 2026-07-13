@@ -516,6 +516,38 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void PatternHelper_NegativePowerHealAmplificationIncreasesPercentRestore()
+    {
+        var item = CreateEquippableItem();
+        item.ItemData = new DbItemData();
+        Spell twentyFourPercentRestore = CreateSpell(990020, "24% Power Restore", eSpellType.PowerHeal, value: -24, durationSeconds: 0);
+        Spell twentyFivePercentRestore = CreateSpell(990021, "25% Power Restore", eSpellType.PowerHeal, value: -25, durationSeconds: 0);
+
+        WithIndexedSpells([twentyFourPercentRestore, twentyFivePercentRestore], () =>
+        {
+            Assert.Equal(24, BlackthornPatternHelper.GetAmplificationValue(twentyFourPercentRestore));
+            Assert.True(BlackthornPatternHelper.TryGetNextAmplificationValue(
+                item,
+                BlackthornPatternHelper.AmplificationEffectSlot.Charge,
+                twentyFourPercentRestore,
+                isRare: false,
+                out double amplifiedValue,
+                out double addedValue,
+                out int steps));
+
+            Assert.Equal(25, amplifiedValue);
+            Assert.Equal(1, addedValue);
+            Assert.Equal(1, steps);
+
+            Spell? upgradedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(twentyFourPercentRestore, amplifiedValue);
+            Assert.NotNull(upgradedSpell);
+            Assert.Equal(twentyFivePercentRestore.ID, upgradedSpell.ID);
+            Assert.Equal(-25, upgradedSpell.Value);
+        });
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void PatternHelper_CookingAddsOneTierUpToCookingCap()
     {
         var item = CreateEquippableItem();

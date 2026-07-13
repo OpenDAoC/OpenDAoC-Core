@@ -2270,11 +2270,11 @@ namespace DOL.GS.Spells
 
 		protected virtual double GetDebuffEffectivenessCriticalModifier()
 		{
-			if (Caster.Chance(RandomDeckEvent.CriticalChance, Caster.DebuffCriticalChance))
+			if (Caster.RandomProvider.Chance(RandomContextFactory.MagicCriticalChance(), Caster.DebuffCriticalChance))
 			{
 				double min = 0.1;
 				double max = 1.0;
-				double criticalMod = min + Caster.GetPseudoDoubleIncl(RandomDeckEvent.CriticalVariance) * (max - min);
+				double criticalMod = min + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicCriticalVariance()) * (max - min);
 				MessageToCaster($"Your {Spell.Name} critically debuffs the enemy for {criticalMod * 100:0}% additional effect!", eChatType.CT_YouHit);
 				return 1.0 + criticalMod;
 			}
@@ -2584,7 +2584,7 @@ namespace DOL.GS.Spells
 			if (spellResistChance <= 0)
 				return false;
 
-			double spellResistRoll = Caster.GetPseudoDouble(RandomDeckEvent.Miss);
+			double spellResistRoll = Caster.RandomProvider.GetPseudoDouble(RandomContextFactory.Resist());
 			spellResistRoll *= 100;
 
 			if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog)
@@ -2606,7 +2606,7 @@ namespace DOL.GS.Spells
 				SendSpellResistMessages(target);
 
 			SendSpellResistAnimation(target);
-			SendSpellNegatedNotification(target);
+			SendSpellNegatedNotification(target, reason);
 			StartSpellNegatedInterruptTimer(target);
 			StartSpellNegatedLastAttackTimer(target);
 		}
@@ -2646,7 +2646,7 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Send Spell Attack Data Notification to Target when Spell is Resisted
 		/// </summary>
-		public virtual void SendSpellNegatedNotification(GameLiving target)
+		public virtual void SendSpellNegatedNotification(GameLiving target, SpellNegatedReason reason = SpellNegatedReason.Resisted)
 		{
 			// Report resisted spell attack data to any type of living object, no need
 			// to decide here what to do. For example, NPCs will use their brain.
@@ -2660,6 +2660,19 @@ namespace DOL.GS.Spells
 			ad.IsSpellResisted = true;
 			target.OnAttackedByEnemy(ad);
 			Caster.OnAttackEnemy(ad);
+
+			SendSpellNegatedFloatingUi(reason);
+		}
+
+		protected void SendSpellNegatedFloatingUi(SpellNegatedReason reason)
+		{
+			if (Caster is BTPlayer btPlayer)
+			{
+				btPlayer.WebSocket?.SendFloatingUiEvent(
+					reason is SpellNegatedReason.Immune
+						? API.Realtime.FloatingUiEventType.SpellImmune
+						: API.Realtime.FloatingUiEventType.SpellResisted);
+			}
 		}
 
 		/// <summary>
@@ -3213,7 +3226,7 @@ namespace DOL.GS.Spells
 			if (DistanceFallOff > 0)
 				spellDamage *= 1 - DistanceFallOff;
 
-			double variance = minVariance + Caster.GetPseudoDoubleIncl(RandomDeckEvent.DamageVariance) * (maxVariance - minVariance);
+			double variance = minVariance + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicVariance()) * (maxVariance - minVariance);
 			double finalDamage = spellDamage * variance;
 
 			// Live testing done Summer 2009 by Bluraven, Tolakram. Levels 40, 45, 50, 55, 60, 65, 70.
@@ -3262,12 +3275,12 @@ namespace DOL.GS.Spells
 			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
 				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
-			if (Caster.Chance(RandomDeckEvent.CriticalChance, criticalChance))
+			if (Caster.RandomProvider.Chance(RandomContextFactory.MagicCriticalChance(), criticalChance))
 			{
 				// [BT] Player rules for Necromancer pets.
 				double min = 0.1;
 				double max = (ad.Target is GamePlayer || ad.Target is NecromancerPet) ? 0.5 : 1.0;
-				double criticalMod = min + Caster.GetPseudoDoubleIncl(RandomDeckEvent.CriticalVariance) * (max - min);
+				double criticalMod = min + Caster.RandomProvider.GetPseudoDoubleIncl(RandomContextFactory.MagicCriticalVariance()) * (max - min);
 				criticalDamage = (int) (finalDamage * criticalMod);
 			}
 
@@ -3344,8 +3357,26 @@ namespace DOL.GS.Spells
 			else if (Caster is GameNPC)
 				MessageToCaster(string.Format("Your {0} hits {1} for {2}{3} damage!", Caster.Name, ad.Target.GetName(0, false), ad.Damage, modMessage), eChatType.CT_YouHit);
 
+			if (Caster is BTPlayer btPlayer)
+			{
+				btPlayer.WebSocket?.SendFloatingUiEvent(
+					API.Realtime.FloatingUiEventType.DamageDone,
+					ad.Damage,
+					false);
+			}
+
 			if (ad.CriticalDamage > 0)
+			{
 				MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({ad.CriticalChance}%)", eChatType.CT_YouHit);
+
+				if (Caster is BTPlayer criticalBtPlayer)
+				{
+					criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
+						API.Realtime.FloatingUiEventType.DamageDone,
+						ad.CriticalDamage,
+						true);
+				}
+			}
 		}
 
 		/// <summary>

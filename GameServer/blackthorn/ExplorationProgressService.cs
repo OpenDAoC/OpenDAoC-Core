@@ -19,7 +19,7 @@ namespace DOL.GS
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
 
         private static readonly object TomeRedeemerCacheLock = new();
-        private static readonly Dictionary<ushort, GameNPC> TomeRedeemerByZoneId = new();
+        private static readonly Dictionary<(ushort ZoneId, eRealm Realm, bool PreferRealmFallback), GameNPC> TomeRedeemerByZoneIdAndRealm = new();
         private static readonly object NamedRosterCacheLock = new();
         private static readonly Dictionary<ushort, Dictionary<string, NamedRosterEntry>> NamedRosterByZoneId = new();
         private static readonly Dictionary<ushort, NamedRosterEntry[]> NamedRosterSnapshotByZoneId = new();
@@ -319,7 +319,7 @@ namespace DOL.GS
                     return;
                 }
 
-                TomeRedeemerInfo redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId));
+                TomeRedeemerInfo redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(player, zoneId));
                 if (redeemer != null)
                 {
                     player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. Speak to {redeemer.name} in {redeemer.zoneName} to claim it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -349,7 +349,7 @@ namespace DOL.GS
             List<ushort> readyZoneIds = GetRedeemableZoneIdsForRedeemer(player, redeemer);
             if (readyZoneIds.Count == 0)
             {
-                ushort? nearestZoneId = GetNearestTomeZoneIdForRedeemer(redeemer);
+                ushort? nearestZoneId = GetNearestTomeZoneIdForRedeemer(player, redeemer);
                 if (nearestZoneId.HasValue)
                 {
                     Zone nearestZone = WorldMgr.GetZone(nearestZoneId.Value);
@@ -384,7 +384,7 @@ namespace DOL.GS
                 tomeName = $"Tome of {zone?.Description ?? "This Zone"}",
                 current = progress.current,
                 max = progress.max,
-                redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId))
+                redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(player, zoneId))
             };
         }
 
@@ -570,7 +570,7 @@ namespace DOL.GS
         private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone =>
                 {
                     var progress = GetNamedProgress(player, zone.ID);
@@ -583,10 +583,10 @@ namespace DOL.GS
                 .ToList();
         }
 
-        private static ushort? GetNearestTomeZoneIdForRedeemer(GameNPC redeemer)
+        private static ushort? GetNearestTomeZoneIdForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
                 .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)
                 .ThenBy(zone => GetDistanceSquaredToZoneCenter(redeemer, zone))
@@ -594,24 +594,34 @@ namespace DOL.GS
                 .FirstOrDefault();
         }
 
-        private static GameNPC GetNamedTomeRedeemer(ushort zoneId)
+        private static GameNPC GetNamedTomeRedeemer(BTPlayer player, ushort zoneId)
         {
+            Zone zone = WorldMgr.GetZone(zoneId);
+            eRealm? playerRealm = IsPlayerRealm(player?.Realm) ? player.Realm : null;
+            eRealm redeemerRealm = GetTomeRedeemerRealm(playerRealm, zone);
+            bool preferRealmFallback = playerRealm.HasValue;
+            var cacheKey = (zoneId, redeemerRealm, preferRealmFallback);
+
             lock (TomeRedeemerCacheLock)
             {
-                if (TomeRedeemerByZoneId.TryGetValue(zoneId, out GameNPC cached))
+                if (TomeRedeemerByZoneIdAndRealm.TryGetValue(cacheKey, out GameNPC cached))
                 {
                     return cached;
                 }
 
-                GameNPC redeemer = FindNamedTomeRedeemer(zoneId);
-                TomeRedeemerByZoneId[zoneId] = redeemer;
+                GameNPC redeemer = FindNamedTomeRedeemer(zone, redeemerRealm, preferRealmFallback);
+                TomeRedeemerByZoneIdAndRealm[cacheKey] = redeemer;
                 return redeemer;
             }
         }
 
-        private static GameNPC FindNamedTomeRedeemer(ushort zoneId)
+        private static GameNPC FindNamedTomeRedeemer(Zone zone, eRealm redeemerRealm, bool preferRealmFallback)
         {
-            Zone zone = WorldMgr.GetZone(zoneId);
+            if (preferRealmFallback)
+            {
+                return IsPlayerRealm(redeemerRealm) ? GetFallbackRedeemer(redeemerRealm) : null;
+            }
+
             if (zone?.ZoneRegion == null)
             {
                 return null;
@@ -622,7 +632,7 @@ namespace DOL.GS
                 .ToList();
 
             GameNPC local = regionNpcs
-                .Where(npc => npc.CurrentZone?.ID == zoneId)
+                .Where(npc => npc.CurrentZone?.ID == zone.ID)
                 .OrderBy(npc => GetRedeemerScore(npc, zone))
                 .ThenBy(npc => npc.Name)
                 .FirstOrDefault();
@@ -641,7 +651,22 @@ namespace DOL.GS
                 return regional;
             }
 
-            return GetFallbackRedeemer(zone.Realm);
+            return GetFallbackRedeemer(redeemerRealm);
+        }
+
+        private static eRealm GetTomeRedeemerRealm(eRealm? playerRealm, Zone zone)
+        {
+            if (IsPlayerRealm(playerRealm))
+            {
+                return playerRealm.Value;
+            }
+
+            return IsPlayerRealm(zone?.Realm) ? zone.Realm : eRealm.None;
+        }
+
+        private static bool IsPlayerRealm(eRealm? realm)
+        {
+            return realm.HasValue && realm.Value >= eRealm._FirstPlayerRealm && realm.Value <= eRealm._LastPlayerRealm;
         }
 
         private static bool IsPotentialTomeRedeemer(GameNPC npc)
@@ -715,10 +740,16 @@ namespace DOL.GS
         {
             string internalId = realm switch
             {
+                eRealm.Albion => AlbionFallbackRedeemerId,
                 eRealm.Midgard => MidgardFallbackRedeemerId,
                 eRealm.Hibernia => HiberniaFallbackRedeemerId,
-                _ => AlbionFallbackRedeemerId
+                _ => null
             };
+
+            if (string.IsNullOrWhiteSpace(internalId))
+            {
+                return null;
+            }
 
             return WorldMgr.GetNPCByInternalID(internalId);
         }

@@ -529,6 +529,81 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
+        /// Adds an item to a Redis sorted set with the given score, refreshing its score if it
+        /// already exists (so re-adding moves it to the front), then trims the set down to the
+        /// newest <paramref name="maxLength"/> items by score.
+        /// </summary>
+        public static long AddToSortedSetWithExpiry(string key, string value, double score, int? maxLength = null)
+        {
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
+            {
+                return 0;
+            }
+
+            if (string.IsNullOrEmpty(key))
+                throw new ArgumentException("Key cannot be null or empty", nameof(key));
+
+            if (value == null)
+                throw new ArgumentException("Value cannot be null", nameof(value));
+
+            try
+            {
+                EnsureConnection();
+
+                _database.SortedSetAdd(key, value, score);
+                long length = _database.SortedSetLength(key);
+
+                if (maxLength.HasValue && maxLength.Value > 0 && length > maxLength.Value)
+                {
+                    _database.SortedSetRemoveRangeByRank(key, 0, length - maxLength.Value - 1);
+                    length = maxLength.Value;
+                }
+
+                return length;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error adding item to Redis sorted set '{key}'", ex);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Returns the newest items in a Redis sorted set (highest score first). Any items with a
+        /// score below <paramref name="minScore"/> are treated as expired and removed first.
+        /// </summary>
+        public static List<string> GetSortedSetByScoreDescending(string key, double minScore, int? maxCount = null)
+        {
+            var values = new List<string>();
+
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL) || string.IsNullOrEmpty(key))
+            {
+                return values;
+            }
+
+            try
+            {
+                EnsureConnection();
+
+                _database.SortedSetRemoveRangeByScore(key, double.NegativeInfinity, minScore, Exclude.Stop);
+
+                long stop = maxCount.HasValue && maxCount.Value > 0 ? maxCount.Value - 1 : -1;
+                SortedSetEntry[] entries = _database.SortedSetRangeByRankWithScores(key, 0, stop, Order.Descending);
+                foreach (SortedSetEntry entry in entries)
+                {
+                    values.Add(entry.Element.ToString());
+                }
+
+                return values;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error reading Redis sorted set '{key}'", ex);
+                return values;
+            }
+        }
+
+        /// <summary>
         /// Trim a Redis list to keep only the specified range
         /// </summary>
         /// <param name="key">The Redis list key</param>

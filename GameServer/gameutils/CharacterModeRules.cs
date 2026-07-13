@@ -11,6 +11,11 @@ namespace DOL.GS
             return player?.HasCharacterMode(CharacterMode.RaceTo50) == true;
         }
 
+        public static bool IsI50(GamePlayer player)
+        {
+            return player?.HasCharacterMode(CharacterMode.I50) == true;
+        }
+
         public static bool HasRaceTo50Mismatch(GamePlayer first, GamePlayer second)
         {
             if (first == null || second == null)

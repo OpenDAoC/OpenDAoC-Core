@@ -11,6 +11,7 @@ using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.API.Realtime;
 using DOL.GS.PropertyCalc;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
@@ -871,11 +872,11 @@ namespace DOL.GS
             }
 
             // Proc #1
-            if (procSpell != null && Chance(RandomDeckEvent.OffensiveProcChance, procChance))
+            if (procSpell != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID, false);
 
             // Proc #2
-            if (procSpell1 != null && Chance(RandomDeckEvent.OffensiveProcChance, procChance))
+            if (procSpell1 != null && RandomProvider.Chance(RandomContextFactory.OffensiveProcChance(), procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID1, false);
 
 			// Poison
@@ -982,10 +983,10 @@ namespace DOL.GS
 			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
-			if (armor.ProcSpellID != 0 && Chance(RandomDeckEvent.DefensiveProcChance, chance))
+			if (armor.ProcSpellID != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
 				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID, spellLine), spellLine);
 
-			if (armor.ProcSpellID1 != 0 && Chance(RandomDeckEvent.DefensiveProcChance, chance))
+			if (armor.ProcSpellID1 != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
 				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID1, spellLine), spellLine);
 		}
 
@@ -1746,11 +1747,27 @@ namespace DOL.GS
 									ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
 									eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 
+                                if (player is BTPlayer btPlayer)
+                                {
+                                    btPlayer.WebSocket?.SendFloatingUiEvent(
+                                        FloatingUiEventType.DamageDone,
+                                        ad.Damage,
+                                        false);
+                                }
+
 								if (ad.CriticalDamage > 0)
 								{
 									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
 										ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
 										eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
+
+                                    if (player is BTPlayer criticalBtPlayer)
+                                    {
+                                        criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
+                                            FloatingUiEventType.DamageDone,
+                                            ad.CriticalDamage,
+                                            true);
+                                    }
 								}
 
 								break;
@@ -1784,21 +1801,37 @@ namespace DOL.GS
 							case eAttackResult.Blocked:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouBlocked);
+                                }
 								break;
 							}
 							case eAttackResult.Parried:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouParried);
+                                }
 								break;
 							}
 							case eAttackResult.Evaded:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.YouEvaded);
+                                }
 								break;
 							}
 							case eAttackResult.Fumbled:
 							{
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Fumbled);
+                                }
 								break;
 							}
 							case eAttackResult.Missed:
@@ -1807,6 +1840,10 @@ namespace DOL.GS
 									break;
 
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                                if (player is BTPlayer defenderBtPlayer)
+                                {
+                                    defenderBtPlayer.WebSocket?.SendFloatingUiEvent(FloatingUiEventType.Missed);
+                                }
 								break;
 							}
 							case eAttackResult.HitStyle:
@@ -2809,8 +2846,17 @@ namespace DOL.GS
 					return 0;
 				}
 
-				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
-			}
+						int manaBefore = Mana;
+						GamePlayer player = this as GamePlayer;
+						int campfirePowerRegen = 0;
+						bool showCampfirePowerMessage = player != null &&
+							DOL.GS.Spells.TinderboxCampfireEffect.TryGetActiveRestRegenAmount(player, eProperty.PowerRegenerationAmount, out campfirePowerRegen);
+
+					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
+
+					if (showCampfirePowerMessage)
+						DOL.GS.Spells.TinderboxCampfireEffect.SendRestRegenMessage(player, eProperty.PowerRegenerationAmount, Math.Min(Mana - manaBefore, campfirePowerRegen));
+				}
 
 			int totalRegenPeriod = Properties.POWER_REGEN_TIMER;
 

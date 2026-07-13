@@ -88,6 +88,16 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
+        {
+            if (message == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            return SendToTokenConnections(token, "FloatingUiEventReceived", client => client.FloatingUiEventReceived(message));
+        }
+
         public static Task<bool> NotifySpecSwapAsync(string token, string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
             return SendToTokenConnections(token, "SpecSwapUpdated", client => client.SpecSwapUpdated(new SpecSwapUpdateMessage
@@ -124,6 +134,51 @@ namespace DOL.GS.API.Realtime
             return SendToTokenConnections(token, "PartialInventoryUpdated", client => client.PartialInventoryUpdated(new PartialInventoryUpdateMessage
             {
                 Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "AccountVaultUpdated", client => client.AccountVaultUpdated(new AccountVaultUpdateMessage
+            {
+                VaultType = vaultType,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "HouseVaultUpdated", client => client.HouseVaultUpdated(new HouseVaultUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
+        {
+            return SendToTokenConnections(token, "HouseVaultSelected", client => client.HouseVaultSelected(new HouseVaultSelectedMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vaultIndex,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantUpdated", client => client.ConsignmentMerchantUpdated(new ConsignmentMerchantUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                Updates = updates,
+            }));
+        }
+
+        public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)
+        {
+            return SendToTokenConnections(token, "ConsignmentMerchantSelected", client => client.ConsignmentMerchantSelected(new ConsignmentMerchantSelectedMessage
+            {
+                HouseNumber = houseNumber,
             }));
         }
 

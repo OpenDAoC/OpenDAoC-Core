@@ -271,39 +271,7 @@ namespace DOL.GS
 
         public override int TargetInViewAlwaysTrueMinRange => (TargetObject is GamePlayer targetPlayer && targetPlayer.IsMoving) ? 100 : 64;
 
-        private Dictionary<RandomDeckEvent, RandomDeck> _randomDecks = new();
-
-        public override bool Chance(RandomDeckEvent deckEvent, int chancePercent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                deck.Draw() < chancePercent :
-                base.Chance(deckEvent, chancePercent);
-        }
-
-        public override bool Chance(RandomDeckEvent deckEvent, double chancePercent)
-        {
-            return GetPseudoDouble(deckEvent) < chancePercent;
-        }
-
-        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                (deck.Draw() + Util.RandomDouble()) / 100.0 :
-                base.GetPseudoDouble(deckEvent);
-        }
-
-        public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                (deck.Draw() + Util.RandomDoubleIncl()) / 100.0 :
-                base.GetPseudoDoubleIncl(deckEvent);
-        }
-
-        public void InitializeRandomDecks()
-        {
-            foreach (RandomDeckEvent deckEvent in Enum.GetValues<RandomDeckEvent>())
-                _randomDecks[deckEvent] = new();
-        }
+        public override IRandomProvider RandomProvider { get; } = RandomProviderFactory.GetDeckRandomProvider();
 
         /// <summary>
         /// Gets or sets the GroundTargetObject's visibility
@@ -964,7 +932,9 @@ namespace DOL.GS
 
                 // Players can only quit instantaneously if they aren't in combat.
                 // Don't bother starting the timer if we can quit instantaneously.
-                if (_owner.Client.Account.PrivLevel > 1 || (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat))
+                if (_owner.Client.Account.PrivLevel > 1 ||
+                    (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat) ||
+                    (_owner.CurrentRegion.IsCapitalCity && !_owner.Client.Player.InCombat))
                 {
                     Quit();
                     return;
@@ -1205,11 +1175,15 @@ namespace DOL.GS
                 _linkDeathTimer = null;
             }
 
-            if (CraftTimer != null)
+            ECSGameTimer craftTimer = CraftTimer;
+            if (craftTimer != null)
             {
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
             }
 
             craftComponent?.StopCraft();
@@ -2660,7 +2634,12 @@ namespace DOL.GS
                 return 0;
             }
 
+            int healthBefore = Health;
+            bool showCampfireHealthMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.HealthRegenerationAmount, out int campfireHealthRegen);
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
+            if (showCampfireHealthMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -2714,8 +2693,14 @@ namespace DOL.GS
                 }
             }
 
+            int enduranceBefore = Endurance;
+            bool showCampfireEnduranceMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.EnduranceRegenerationAmount, out int campfireEnduranceRegen);
+
             if (regen != 0)
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
+
+            if (showCampfireEnduranceMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
 
             if (sprinting)
             {
@@ -4059,6 +4044,11 @@ namespace DOL.GS
 
             if (notify)
                 base.GainRealmPoints(finalAmount);
+
+            if (finalAmount > 0 && this is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+            }
 
             RealmPoints += finalAmount;
             m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
@@ -5680,23 +5670,41 @@ namespace DOL.GS
             {
                 // is done in game living because of guard
                 //case eAttackResult.Blocked : Out.SendMessage(ad.Attacker.GetName(0, true) + " attacks you and you block the blow!", eChatType.CT_Action, eChatLoc.CL_SystemWindow); break;
+                case eAttackResult.Blocked:
+                    if (this is BTPlayer defenderBtPlayer0)
+                    {
+                        defenderBtPlayer0.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouBlocked);
+                    }
+                    break;
                 case eAttackResult.Parried:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true)) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer)
+                    {
+                        defenderBtPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouParried);
+                    }
                     break;
                 case eAttackResult.Evaded:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true)) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer2)
+                    {
+                        defenderBtPlayer2.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouEvaded);
+                    }
                     break;
                 case eAttackResult.Fumbled:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer3)
+                    {
+                        defenderBtPlayer3.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Fumbled);
+                    }
                     break;
                 case eAttackResult.Missed:
                     if (ad.AttackType == AttackData.eAttackType.Spell)
@@ -5705,6 +5713,10 @@ namespace DOL.GS
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer4)
+                    {
+                        defenderBtPlayer4.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Missed);
+                    }
                     break;
                 case eAttackResult.HitStyle:
                 case eAttackResult.HitUnstyled:
@@ -5781,9 +5793,13 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
         }
@@ -6874,9 +6890,13 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
 
@@ -7392,25 +7412,7 @@ namespace DOL.GS
                                     this.CastSpell(castSpell, line);
                                     return;
                                 }
-                                
                             }
-
-                            if (IsSummoningMount)
-                            {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                StopWhistleTimers();
-                                return;
-                            }
-
-                            Out.SendTimerWindow("Summoning Mount", 5);
-
-                            foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                            {
-                                if (plr == null)
-                                    continue;
-                                plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
-                            }
-                             
                         }
 
                         break;
@@ -7665,7 +7667,8 @@ namespace DOL.GS
                                                             DecrementPotionCharge(useItem);
                                                         }
 
-                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        if (spell.SpellType is not eSpellType.Tinderbox)
+                                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                     }
                                                 }
                                                 else
@@ -12522,9 +12525,15 @@ namespace DOL.GS
 
                 if (m_mobTypeTaskProgressDirty)
                 {
-                    m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                    string serializedProgress;
+                    lock (MobTypeTaskProgressLock)
+                    {
+                        serializedProgress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                        m_mobTypeTaskProgressDirty = false;
+                    }
+
+                    m_mobTypeTaskProgress.Progress = serializedProgress;
                     GameServer.Database.SaveObject(m_mobTypeTaskProgress);
-                    m_mobTypeTaskProgressDirty = false;
                 }
 
                 // First Kill kills are stored in Redis and loaded into a per-player cache on login.
@@ -13142,6 +13151,8 @@ namespace DOL.GS
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
         private bool m_mobTypeTaskProgressDirty;
+        private Lock m_mobTypeTaskProgressLock = new Lock();
+        public Lock MobTypeTaskProgressLock => LazyInitializer.EnsureInitialized(ref m_mobTypeTaskProgressLock);
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -13161,7 +13172,18 @@ namespace DOL.GS
 
         public void MarkMobTypeTaskProgressDirty()
         {
-            m_mobTypeTaskProgressDirty = true;
+            lock (MobTypeTaskProgressLock)
+            {
+                m_mobTypeTaskProgressDirty = true;
+            }
+        }
+
+        public List<TaskCurrentTypeProgressItem> GetMobTypeTaskProgressSnapshot()
+        {
+            lock (MobTypeTaskProgressLock)
+            {
+                return new List<TaskCurrentTypeProgressItem>(MobTypeTaskProgressItems);
+            }
         }
         /// <summary>
         /// Check if this player has killed a mob with the given name before
@@ -16323,23 +16345,22 @@ namespace DOL.GS
 
             CreateStatistics();
 
-			m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
-			{
-				if (!InCombat)
-					SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+            m_combatTimer = new(this, _ =>
+            {
+                if (!InCombat)
+                    SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
 
-				Out.SendUpdateMaxSpeed();
-				return 0;
-			}));
+                Out.SendUpdateMaxSpeed();
+                return 0;
+            });
 
-            m_holdBreathTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
+            m_holdBreathTimer = new(this, _ =>
             {
                 UpdateWaterBreathState(eWaterBreath.Drowning);
                 return 0;
-            }));
+            });
 
-            m_drowningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DrowningTimerCallback));
-            InitializeRandomDecks();
+            m_drowningTimer = new(this, DrowningTimerCallback);
         }
 
 		public override void OnZoneChanged(Zone oldZone, Zone newZone)
@@ -16400,7 +16421,6 @@ namespace DOL.GS
         {
             return false;
         }
-
 
         ///// <summary>
         ///// Delve a weapon style for this player

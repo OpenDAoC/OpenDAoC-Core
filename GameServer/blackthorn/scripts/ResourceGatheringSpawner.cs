@@ -17,6 +17,8 @@ namespace DOL.GS.Scripts
         private const int DefaultKeepMinDistance = 3001;
         private const int DefaultMinDistance = 180;
         private const int KeepExclusionRadius = 3000;
+        private const int MaxReforgeNodeHeightAboveAnchor = 200;
+        private const int MaxReforgePlacementAttempts = 10;
         private const int PlacementAttempts = 30;
         private static readonly HashSet<int> KeepReforgeResourceZoneIds = new()
         {
@@ -198,7 +200,7 @@ namespace DOL.GS.Scripts
             if (anchor == null || anchor.CurrentRegionID <= 0)
                 return null;
 
-            for (int attempt = 0; attempt < PlacementAttempts; attempt++)
+            for (int attempt = 0; attempt < MaxReforgePlacementAttempts; attempt++)
             {
                 int distance = Util.Random(DefaultMinDistance, Math.Max(DefaultMinDistance, radius));
                 int angle = Util.Random(0, 359);
@@ -214,6 +216,9 @@ namespace DOL.GS.Scripts
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
                 node.SnapToGround(anchor.Z);
+
+                if (node.Z > anchor.Z + MaxReforgeNodeHeightAboveAnchor)
+                    continue;
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -289,9 +294,15 @@ namespace DOL.GS.Scripts
         {
             return anchors
                 .Where(anchor => anchor.CurrentRegionID == node.CurrentRegionID)
-                .Where(anchor => node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius)
+                .Where(anchor => IsValidReforgeNodePlacement(node, anchor))
                 .OrderBy(anchor => node.GetDistanceTo(anchor))
                 .FirstOrDefault();
+        }
+
+        private static bool IsValidReforgeNodePlacement(ResourceGatheringNode node, KeepReforgeResourceAnchor anchor)
+        {
+            return node.Z <= anchor.Z + MaxReforgeNodeHeightAboveAnchor
+                && node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius;
         }
 
         private static bool IsKeepReforgeResourceZone(Zone zone)

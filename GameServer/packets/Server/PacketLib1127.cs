@@ -285,7 +285,8 @@ namespace DOL.GS.PacketHandler
 					{
 						flag |= (byte)eRealmWarmapKeepFlags.Teleportable;
 					}
-					else
+                    // [BT] Players cannot teleport to keeps
+					/*else
 					{
 						if (GameServer.KeepManager.FrontierRegionsList.Contains(m_gameClient.Player.CurrentRegionID) && m_gameClient.Player.Realm == keep.Realm)
 						{
@@ -294,11 +295,11 @@ namespace DOL.GS.PacketHandler
 							{
 								if (theKeep.OwnsAllTowers && !theKeep.InCombat)
 								{
-									flag |= (byte)eRealmWarmapKeepFlags.Teleportable;
+									flag |= (byte)eRealmWarmapKeepFlags.    ;
 								}
 							}
 						}
-					}
+					}*/
 
 					if (keep.InCombat)
 					{

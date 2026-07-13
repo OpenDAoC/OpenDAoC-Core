@@ -27,6 +27,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public const string LastApiApplySuccessProperty = "BlackthornPattern.LastApiApplySuccess";
         public const string LastApiApplyMessageProperty = "BlackthornPattern.LastApiApplyMessage";
+        public const string LastApiApplyFailureCodeProperty = "BlackthornPattern.LastApiApplyFailureCode";
 
         private EffectNPC _activeEffectNPC;
         private AchievementReskinVendor _activeReskinNPC;
@@ -332,15 +333,25 @@ namespace DOL.GS
                     else
                         unique.SpellID = upgradedSpell.ID;
 
-                    string effectType = isProcEffect ? "Proc" : "Charge";
-                    double oldValue = BlackthornPatternHelper.GetAmplificationValue(spellToUpgrade);
+                    string effectType = isProcEffect ? "proc" : "charge";
+                    string patternRarity = isRare ? "Rare" : "Common";
                     string bonusText = rolledSteps > 1 ? $" Lucky +{rolledSteps} roll!" : string.Empty;
-                    upgradeMessages.Add($"{effectType} value upgraded from {BlackthornPatternHelper.FormatAmplificationValue(oldValue)} to {BlackthornPatternHelper.FormatAmplificationValue(newValue)}.{bonusText}");
+                    BlackthornPatternHelper.AmplificationMechanic mechanic = isRare
+                        ? BlackthornPatternHelper.AmplificationMechanic.RarePattern
+                        : BlackthornPatternHelper.AmplificationMechanic.CommonPattern;
+
+                    upgradeMessages.Add($"Your {patternRarity} Pattern successfully increased the power of your {effectType} by {BlackthornPatternHelper.FormatAmplificationValue(addedValue)} point{(Math.Abs(addedValue - 1) < 0.0001 ? string.Empty : "s")}.{bonusText}");
+                    if (BlackthornPatternHelper.TryGetAmplificationProgress(weaponOrArmor, slot, spellToUpgrade, mechanic, addedValue, out BlackthornPatternHelper.AmplificationProgress progress))
+                    {
+                        string capText = progress.IsCapped ? " (capped)" : string.Empty;
+                        upgradeMessages.Add($"Your {patternRarity} {effectType} power progress is {progress.CurrentPoints}/{progress.MaxPoints} point{(progress.MaxPoints == 1 ? string.Empty : "s")}{capText}.");
+                    }
+
                     soundToPlay = rolledSteps > 1 ? (ushort)0x04 : (ushort)0x03;
                     contributionUpdates.Add((
                         slot,
                         spellToUpgrade,
-                        isRare ? BlackthornPatternHelper.AmplificationMechanic.RarePattern : BlackthornPatternHelper.AmplificationMechanic.CommonPattern,
+                        mechanic,
                         addedValue));
                     upgraded = true;
                 }
@@ -349,7 +360,8 @@ namespace DOL.GS
                 {
                     byte oldProcChance = unique.ProcChance > 0 ? unique.ProcChance : (byte)10;
                     unique.ProcChance = BlackthornPatternHelper.GetRareAmplificationProcChance(unique.ProcChance);
-                    upgradeMessages.Add($"Rare pattern bonus: proc chance increased from {oldProcChance}% to {unique.ProcChance}%.");
+                    upgradeMessages.Add($"Your Rare Pattern successfully increased the proc chance from {oldProcChance}% to {unique.ProcChance}%.");
+                    upgradeMessages.Add("Your Rare proc chance bonus progress is 1/1 (capped).");
                     markRareProcBonus = true;
                     upgraded = true;
                     if (soundToPlay < 0x03)
@@ -360,7 +372,8 @@ namespace DOL.GS
                 {
                     int oldMaxCharges = unique.MaxCharges;
                     unique.MaxCharges = BlackthornPatternHelper.GetRareAmplificationMaxCharges(unique.MaxCharges);
-                    upgradeMessages.Add($"Rare pattern bonus: max charges increased from {oldMaxCharges} to {unique.MaxCharges}.");
+                    upgradeMessages.Add($"Your Rare Pattern successfully increased the max charges from {oldMaxCharges} to {unique.MaxCharges}.");
+                    upgradeMessages.Add("Your Rare charge count bonus progress is 1/1 (capped).");
                     markRareChargeBonus = true;
                     upgraded = true;
                     if (soundToPlay < 0x03)
@@ -420,6 +433,7 @@ namespace DOL.GS
             if (originalItem.OwnerID != player.InternalID)
             {
                 log.Error($"{player.Name} tried to modify item with wrong owner ({originalItem.OwnerID})");
+                SetApiApplyFailure(player, "ownership_changed", "This item is no longer in your inventory.");
                 return false;
             }
 
@@ -427,7 +441,9 @@ namespace DOL.GS
             eInventorySlot availableSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             if (availableSlot == eInventorySlot.Invalid)
             {
-                player.Out.SendMessage("You don't have enough inventory space.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                const string message = "You need one empty backpack slot to apply this pattern.";
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                SetApiApplyFailure(player, "inventory_full", message);
                 return false;
             }
 
@@ -435,6 +451,7 @@ namespace DOL.GS
             if (!player.Inventory.RemoveItem(originalItem))
             {
                 log.Error($"Failed to remove item {originalItem.Name} from {player.Name}'s inventory during pattern application");
+                SetApiApplyFailure(player, "target_changed", "The target item changed before the pattern could be applied.");
                 return false;
             }
 
@@ -448,6 +465,7 @@ namespace DOL.GS
                 if (result == UpgradeResult.Error)
                 {
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                    SetApiApplyFailure(player, "modification_failed", "The pattern could not modify this item. It was not consumed.");
                     return false;
                 }
 
@@ -479,6 +497,7 @@ namespace DOL.GS
                 {
                     log.Error($"Critical: Failed to add modified item back to {player.Name}'s inventory");
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                    SetApiApplyFailure(player, "replacement_failed", "The upgraded item could not be returned to your backpack. The pattern was not consumed.");
                     return false;
                 }
 
@@ -494,8 +513,16 @@ namespace DOL.GS
             {
                 log.Error($"Exception during pattern application for {player.Name}: {ex.Message}");
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                SetApiApplyFailure(player, "application_error", "The pattern could not be applied because an unexpected error occurred. It was not consumed.");
                 return false;
             }
+        }
+
+        private static void SetApiApplyFailure(GamePlayer player, string code, string message)
+        {
+            player?.TempProperties.SetProperty(LastApiApplyFailureCodeProperty, code);
+            player?.TempProperties.SetProperty(LastApiApplyMessageProperty, message);
+            player?.TempProperties.SetProperty(LastApiApplySuccessProperty, false);
         }
 
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
@@ -1376,6 +1403,19 @@ namespace DOL.GS
             KeepReforge
         }
 
+        public readonly struct AmplificationProgress
+        {
+            public AmplificationProgress(int currentPoints, int maxPoints)
+            {
+                CurrentPoints = currentPoints;
+                MaxPoints = maxPoints;
+            }
+
+            public int CurrentPoints { get; }
+            public int MaxPoints { get; }
+            public bool IsCapped => CurrentPoints >= MaxPoints;
+        }
+
         private enum AmplificationValueField
         {
             Damage,
@@ -1457,6 +1497,9 @@ namespace DOL.GS
                 return 0;
 
             double value = spec.Field == AmplificationValueField.Damage ? spell.Damage : spell.Value;
+            if (UsesInvertedAmplificationValue(spell, spec, value))
+                value = Math.Abs(value);
+
             return spec.Normalize(value);
         }
 
@@ -1466,6 +1509,37 @@ namespace DOL.GS
                 return false;
 
             return progress.CommonContribution >= spec.TierValue - 0.0001;
+        }
+
+        public static bool TryGetAmplificationProgress(
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            AmplificationMechanic mechanic,
+            double pendingAddedValue,
+            out AmplificationProgress progressSnapshot)
+        {
+            progressSnapshot = default;
+
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out _))
+                return false;
+
+            if (spec.PatternStep <= 0)
+                return false;
+
+            double currentContribution = mechanic switch
+            {
+                AmplificationMechanic.CommonPattern => progress.CommonContribution,
+                AmplificationMechanic.RarePattern => progress.RareContribution,
+                AmplificationMechanic.KeepReforge => progress.ReforgeContribution,
+                _ => 0
+            };
+
+            double projectedContribution = spec.Normalize(Math.Min(spec.TierValue, currentContribution + Math.Max(0, pendingAddedValue)));
+            int currentPoints = (int)Math.Round(projectedContribution / spec.PatternStep, MidpointRounding.AwayFromZero);
+            int maxPoints = Math.Max(1, (int)Math.Round(spec.TierValue / spec.PatternStep, MidpointRounding.AwayFromZero));
+            progressSnapshot = new AmplificationProgress(Math.Min(currentPoints, maxPoints), maxPoints);
+            return true;
         }
 
         public static bool CanUpgradeSpellWithAmplification(DbInventoryItem item, AmplificationEffectSlot slot, Spell spell, bool isRare)
@@ -1610,9 +1684,13 @@ namespace DOL.GS
             if (sourceSpell == null || !TryGetAmplificationSpec(sourceSpell.SpellType, sourceSpell.Radius > 0, out AmplificationTierSpec spec))
                 return null;
 
+            double lookupValue = newValue;
+            if (spec.Field == AmplificationValueField.Value && UsesInvertedAmplificationValue(sourceSpell, spec, sourceSpell.Value))
+                lookupValue = -Math.Abs(newValue);
+
             return spec.Field == AmplificationValueField.Damage
                 ? SkillBase.GetSpellByAttributes(sourceSpell.SpellType, newValue, sourceSpell.Value, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius)
-                : SkillBase.GetSpellByAttributes(sourceSpell.SpellType, sourceSpell.Damage, newValue, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius);
+                : SkillBase.GetSpellByAttributes(sourceSpell.SpellType, sourceSpell.Damage, lookupValue, sourceSpell.DamageType, sourceSpell.Duration, sourceSpell.Target, sourceSpell.Radius);
         }
 
         public static byte GetRareAmplificationProcChance(byte procChance)
@@ -1658,6 +1736,56 @@ namespace DOL.GS
                 item.AddBreadcrumb("Rare Amplification Proc Chance");
             if (chargeBonusApplied)
                 item.AddBreadcrumb("Rare Amplification Charges");
+        }
+
+        public static void AppendAmplificationDelveInfo(
+            List<string> output,
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            string effectName)
+        {
+            if (output == null || item == null || spell == null)
+                return;
+
+            if (!TryGetAmplificationState(item, slot, spell, out AmplificationTierSpec spec, out ItemAmplificationProgress progress, out double currentValue))
+                return;
+
+            double commonRemaining = GetRemainingContributionBudget(progress, spec, AmplificationMechanic.CommonPattern);
+            double rareRemaining = GetRemainingContributionBudget(progress, spec, AmplificationMechanic.RarePattern);
+            double reforgeRemaining = GetRemainingContributionBudget(progress, spec, AmplificationMechanic.KeepReforge);
+            double totalRemaining = GetRemainingTotalBudget(progress, spec, currentValue);
+            double patternPotential = spec.Normalize(currentValue + Math.Min(commonRemaining + rareRemaining, totalRemaining));
+            double fullPotential = spec.Normalize(currentValue + Math.Min(commonRemaining + rareRemaining + reforgeRemaining, totalRemaining));
+            string displayEffectName = FormatAmplificationEffectName(effectName);
+
+            output.Add("Pattern amplification:");
+            output.Add($"- Current {displayEffectName.ToLowerInvariant()} power: {FormatAmplificationValue(currentValue)}");
+            output.Add($"- Pattern cap: {FormatAmplificationValue(patternPotential)}");
+            output.Add($"- Full cap: {FormatAmplificationValue(fullPotential)} with patterns + keep reforge");
+
+            output.Add("Common pattern:");
+            AddAmplificationDelveProgressLine(output, item, slot, spell, AmplificationMechanic.CommonPattern, "Power");
+
+            output.Add("Rare pattern:");
+            AddAmplificationDelveProgressLine(output, item, slot, spell, AmplificationMechanic.RarePattern, "Power");
+
+            if (slot is AmplificationEffectSlot.Proc or AmplificationEffectSlot.Proc1)
+                AddRareProcChanceDelveLine(output, item);
+
+            if (slot is AmplificationEffectSlot.Charge or AmplificationEffectSlot.Charge1)
+                AddRareChargeDelveLine(output, item, slot);
+
+            output.Add("Keep reforge:");
+            AddAmplificationDelveProgressLine(output, item, slot, spell, AmplificationMechanic.KeepReforge, "Power");
+
+            if (slot is AmplificationEffectSlot.Proc or AmplificationEffectSlot.Proc1)
+                AddKeepReforgeProcChanceDelveLine(output, item);
+
+            if (slot is AmplificationEffectSlot.Charge or AmplificationEffectSlot.Charge1)
+                AddKeepReforgeChargeDelveLine(output, item, slot);
+
+            output.Add(" ");
         }
 
         public static string FormatAmplificationValue(double value)
@@ -1810,6 +1938,95 @@ namespace DOL.GS
             return spec.Normalize(Math.Max(0, absoluteCap - currentValue));
         }
 
+        private static void AddAmplificationDelveProgressLine(
+            List<string> output,
+            DbInventoryItem item,
+            AmplificationEffectSlot slot,
+            Spell spell,
+            AmplificationMechanic mechanic,
+            string label)
+        {
+            if (!TryGetAmplificationProgress(item, slot, spell, mechanic, 0, out AmplificationProgress progress))
+                return;
+
+            string capText = progress.IsCapped ? " (capped)" : string.Empty;
+            output.Add($"- {label}: {progress.CurrentPoints}/{progress.MaxPoints} point{(progress.MaxPoints == 1 ? string.Empty : "s")}{capText}");
+        }
+
+        private static void AddRareProcChanceDelveLine(List<string> output, DbInventoryItem item)
+        {
+            if (HasRareAmplificationProcChanceBonus(item))
+            {
+                byte currentProcChance = item.ProcChance > 0 ? item.ProcChance : (byte)10;
+                output.Add($"- Proc chance: 1/1 (capped, current {currentProcChance}%)");
+                return;
+            }
+
+            byte baseProcChance = item.ProcChance > 0 ? item.ProcChance : (byte)10;
+            byte upgradedProcChance = GetRareAmplificationProcChance(item.ProcChance);
+            output.Add($"- Proc chance: 0/1 ({baseProcChance}% -> {upgradedProcChance}%)");
+        }
+
+        private static void AddRareChargeDelveLine(List<string> output, DbInventoryItem item, AmplificationEffectSlot slot)
+        {
+            int currentMaxCharges = slot == AmplificationEffectSlot.Charge1 ? item.MaxCharges1 : item.MaxCharges;
+            if (currentMaxCharges <= 0)
+                return;
+
+            if (HasRareAmplificationChargeBonus(item))
+            {
+                output.Add($"- Charge count: 1/1 (capped, current {currentMaxCharges} max charges)");
+                return;
+            }
+
+            int upgradedMaxCharges = GetRareAmplificationMaxCharges(currentMaxCharges);
+            output.Add($"- Charge count: 0/1 ({currentMaxCharges} -> {upgradedMaxCharges} max charges)");
+        }
+
+        private static void AddKeepReforgeProcChanceDelveLine(List<string> output, DbInventoryItem item)
+        {
+            if (KeepReforgeService.HasReforgeProcUpgradeApplied(item))
+            {
+                byte currentProcChance = item.ProcChance > 0 ? item.ProcChance : (byte)10;
+                output.Add($"- Proc chance: 1/1 (capped, current {currentProcChance}%)");
+                return;
+            }
+
+            byte baseProcChance = item.ProcChance > 0 ? item.ProcChance : (byte)10;
+            if (!HasRareAmplificationProcChanceBonus(item))
+                baseProcChance = GetRareAmplificationProcChance(baseProcChance);
+
+            byte upgradedProcChance = KeepReforgeService.GetUpgradedReforgeProcChance(baseProcChance);
+            output.Add($"- Proc chance: 0/1 ({baseProcChance}% -> {upgradedProcChance}%)");
+        }
+
+        private static void AddKeepReforgeChargeDelveLine(List<string> output, DbInventoryItem item, AmplificationEffectSlot slot)
+        {
+            int currentMaxCharges = slot == AmplificationEffectSlot.Charge1 ? item.MaxCharges1 : item.MaxCharges;
+            if (currentMaxCharges <= 0)
+                return;
+
+            if (KeepReforgeService.HasReforgeProcUpgradeApplied(item))
+            {
+                output.Add($"- Charge count: 1/1 (capped, current {currentMaxCharges} max charges)");
+                return;
+            }
+
+            int baseMaxCharges = HasRareAmplificationChargeBonus(item)
+                ? currentMaxCharges
+                : GetRareAmplificationMaxCharges(currentMaxCharges);
+            int upgradedMaxCharges = KeepReforgeService.GetUpgradedReforgeMaxCharges(baseMaxCharges);
+            output.Add($"- Charge count: 0/1 ({baseMaxCharges} -> {upgradedMaxCharges} max charges)");
+        }
+
+        private static string FormatAmplificationEffectName(string effectName)
+        {
+            if (string.IsNullOrWhiteSpace(effectName))
+                return "Effect";
+
+            return char.ToUpperInvariant(effectName[0]) + effectName[1..].ToLowerInvariant();
+        }
+
         private static int RollRareAmplificationSteps(double remainingBudget, double patternStep)
         {
             int availableSteps = (int)Math.Floor(remainingBudget / patternStep + 0.0001);
@@ -1853,6 +2070,13 @@ namespace DOL.GS
             };
 
             return spec.TierValue > 0;
+        }
+
+        private static bool UsesInvertedAmplificationValue(Spell spell, AmplificationTierSpec spec, double rawValue)
+        {
+            return spec.Field == AmplificationValueField.Value
+                && spell.SpellType == eSpellType.PowerHeal
+                && rawValue < 0;
         }
     }
 }
