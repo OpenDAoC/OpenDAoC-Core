@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
@@ -41,6 +42,7 @@ namespace Blackthorn.GS.Tasks
 
         private static void OnMobKilledLocked(GamePlayer killer, GameNPC victim)
         {
+            if (victim.Brain is IControlledBrain) return;
             if (victim.BTBodyTypes.Count == 0) return;
 
             // Player must be within 3800 units of the dying mob
@@ -269,6 +271,8 @@ namespace Blackthorn.GS.Tasks
 
         private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
         {
+            if (mob.Brain is IControlledBrain) return false;
+
             ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, mob.LevelToUse);
             return color >= GetRequiredConColor(1);
         }
