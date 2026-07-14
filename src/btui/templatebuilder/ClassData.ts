@@ -173,15 +173,20 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Crushing,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
+    eProperty.Skill_Two_Handed,
     eProperty.Skill_Shields,
+    eProperty.Skill_Parry,
     eProperty.Skill_Chants,
   ], // Paladin
   2: [
     eProperty.Skill_Crushing,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
+    eProperty.Skill_Two_Handed,
     eProperty.Skill_Polearms,
+    eProperty.Skill_Cross_Bows,
     eProperty.Skill_Shields,
+    eProperty.Skill_Parry,
   ], // Armsman
   3: [
     eProperty.Skill_Stealth,
@@ -209,6 +214,8 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
     eProperty.Skill_Critical_Strike,
+    eProperty.Skill_Dual_Wield,
+    eProperty.Skill_Envenom,
   ], // Infiltrator
   10: [
     eProperty.Skill_Rejuvenation,
@@ -220,7 +227,9 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Crushing,
     eProperty.Skill_Slashing,
     eProperty.Skill_Thrusting,
+    eProperty.Skill_Dual_Wield,
     eProperty.Skill_Shields,
+    eProperty.Skill_Parry,
   ], // Mercenary
   12: [
     eProperty.Skill_DeathSight,
@@ -234,6 +243,7 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Thrusting,
     eProperty.Skill_Flexible_Weapon,
     eProperty.Skill_Shields,
+    eProperty.Skill_Parry,
     eProperty.Skill_SoulRending,
   ], // Reaver
   // Midgard
@@ -304,6 +314,7 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Axe,
     eProperty.Skill_Hammer,
     eProperty.Skill_Sword,
+    eProperty.Skill_Left_Axe,
     eProperty.Skill_Parry,
   ], // Berserker
   32: [
@@ -326,6 +337,7 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Blades,
     eProperty.Skill_Blunt,
     eProperty.Skill_Piercing,
+    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Shields,
     eProperty.Skill_Parry,
   ], // Blademaster
@@ -370,13 +382,16 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Stealth,
     eProperty.Skill_Blades,
     eProperty.Skill_Piercing,
+    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Critical_Strike,
     eProperty.Skill_Envenom,
+    eProperty.Skill_Nightshade,
   ], // Nightshade
   50: [
     eProperty.Skill_Stealth,
     eProperty.Skill_Blades,
     eProperty.Skill_Piercing,
+    eProperty.Skill_Celtic_Dual,
     eProperty.Skill_RecurvedBow,
     eProperty.Skill_Pathfinding,
   ], // Ranger
