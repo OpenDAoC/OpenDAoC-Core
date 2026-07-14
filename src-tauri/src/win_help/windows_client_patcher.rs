@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use tauri::{Emitter, State};
 
 use crate::commands::{get_config, shell_launch_file};
+use crate::hash::hash_file;
 use crate::ConfigState;
 
 #[cfg(windows)]
@@ -299,6 +300,55 @@ fn ensure_blank_line_before_append(content: &mut Vec<u8>, ending: &[u8]) {
     }
 }
 
+const BYSAN_REALMWAR_FILES: &[&str] = &["realmwar_alb.xml", "realmwar_hib.xml", "realmwar_mid.xml"];
+
+fn sync_custom_ui_realmwar_files(target_path: &Path) -> Result<()> {
+    let custom_ui_path = target_path.join("ui").join("custom");
+    let atlantis_ui_path = target_path.join("ui").join("atlantis");
+
+    for file_name in BYSAN_REALMWAR_FILES {
+        let source_path = atlantis_ui_path.join(file_name);
+        let destination_path = custom_ui_path.join(file_name);
+
+        if !source_path.is_file() {
+            return Err(anyhow!(
+                "Atlantis UI file '{}' is missing",
+                source_path.display()
+            ));
+        }
+
+        let source_hash = hash_file(&source_path).map_err(|error| {
+            anyhow!(
+                "Failed to hash Atlantis UI file '{}': {}",
+                source_path.display(),
+                error
+            )
+        })?;
+        let destination_matches = hash_file(&destination_path)
+            .map(|destination_hash| destination_hash == source_hash)
+            .unwrap_or(false);
+
+        if destination_matches {
+            continue;
+        }
+
+        fs::copy(&source_path, &destination_path).map_err(|error| {
+            anyhow!(
+                "Failed to copy '{}' to '{}': {}",
+                source_path.display(),
+                destination_path.display(),
+                error
+            )
+        })?;
+        log::info!(
+            "[ClientPatcher] synchronized custom UI file '{}'",
+            destination_path.display()
+        );
+    }
+
+    Ok(())
+}
+
 fn apply_regions_dat_patch(content: &mut Vec<u8>, patch: &RegionsDatPatch, ending: &[u8]) -> bool {
     let ranges = line_ranges(content);
     let header = patch.lines[0].as_bytes();
@@ -350,6 +400,8 @@ pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
     if !custom_ui_path.join("bysanUI.exe").is_file() {
         return Ok(());
     }
+
+    sync_custom_ui_realmwar_files(target_path)?;
 
     let regions_path = custom_ui_path.join("Maps").join("regions.dat");
     if !regions_path.is_file() {
@@ -476,6 +528,30 @@ mod tests {
             changed_again |= apply_regions_dat_patch(&mut content, patch, ending);
         }
         assert!(!changed_again);
+    }
+
+    #[test]
+    fn synchronizes_custom_realmwar_files_from_atlantis() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let target_path = temp_dir.path();
+        let custom_ui_path = target_path.join("ui").join("custom");
+        let atlantis_ui_path = target_path.join("ui").join("atlantis");
+        fs::create_dir_all(&custom_ui_path).unwrap();
+        fs::create_dir_all(&atlantis_ui_path).unwrap();
+
+        for file_name in BYSAN_REALMWAR_FILES {
+            fs::write(atlantis_ui_path.join(file_name), b"correct").unwrap();
+            fs::write(custom_ui_path.join(file_name), b"outdated").unwrap();
+        }
+
+        sync_custom_ui_realmwar_files(target_path).unwrap();
+
+        for file_name in BYSAN_REALMWAR_FILES {
+            assert_eq!(
+                fs::read(custom_ui_path.join(file_name)).unwrap(),
+                b"correct"
+            );
+        }
     }
 }
 
