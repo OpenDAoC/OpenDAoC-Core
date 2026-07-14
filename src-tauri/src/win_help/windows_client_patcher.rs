@@ -397,16 +397,25 @@ fn apply_regions_dat_patch(content: &mut Vec<u8>, patch: &RegionsDatPatch, endin
 
 pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
     let custom_ui_path = target_path.join("ui").join("custom");
-    if !custom_ui_path.join("bysanUI.exe").is_file() {
+    let bysan_ui_detected = custom_ui_path.join("bysanUI.exe").is_file();
+    let bobs_ui_detected = custom_ui_path.join("Options").join("- Bobs UI -").is_dir();
+
+    let (regions_path, ui_name) = if bysan_ui_detected {
+        sync_custom_ui_realmwar_files(target_path)?;
+        (custom_ui_path.join("Maps").join("regions.dat"), "BYSAN UI")
+    } else if bobs_ui_detected {
+        (
+            target_path.join("custom").join("Maps").join("regions.dat"),
+            "Bobs UI",
+        )
+    } else {
         return Ok(());
-    }
+    };
 
-    sync_custom_ui_realmwar_files(target_path)?;
-
-    let regions_path = custom_ui_path.join("Maps").join("regions.dat");
     if !regions_path.is_file() {
         log::warn!(
-            "[ClientPatcher] bysanUI.exe found, but '{}' is missing; skipping custom UI regions patch",
+            "[ClientPatcher] {} detected, but '{}' is missing; skipping custom UI regions patch",
+            ui_name,
             regions_path.display()
         );
         return Ok(());
@@ -552,6 +561,33 @@ mod tests {
                 b"correct"
             );
         }
+    }
+
+    #[test]
+    fn patches_bobs_ui_regions_without_realmwar_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let target_path = temp_dir.path();
+        let bobs_marker = target_path
+            .join("ui")
+            .join("custom")
+            .join("Options")
+            .join("- Bobs UI -");
+        let regions_path = target_path.join("custom").join("Maps").join("regions.dat");
+
+        fs::create_dir_all(&bobs_marker).unwrap();
+        fs::create_dir_all(regions_path.parent().unwrap()).unwrap();
+        fs::write(&regions_path, b"[region246]\r\n").unwrap();
+
+        patch_custom_ui_regions(target_path).unwrap();
+
+        let patched = fs::read_to_string(&regions_path).unwrap();
+        assert!(patched.contains("; Dodens Gruva\r\n[region246]"));
+        assert!(patched.contains("[region277]"));
+        assert!(!target_path
+            .join("ui")
+            .join("custom")
+            .join("realmwar_alb.xml")
+            .exists());
     }
 }
 
