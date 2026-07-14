@@ -68,9 +68,9 @@ namespace DOL.GS
             return GetOrCreateDeck(ctx).Draw() < chancePercent;
         }
 
-        public bool Chance(RandomContext ctx, double chance)
+        public bool Chance(RandomContext ctx, double chancePercent)
         {
-            return GetPseudoDouble(ctx) < chance;
+            return GetPseudoDouble(ctx) < chancePercent;
         }
 
         public double GetPseudoDouble(RandomContext ctx)

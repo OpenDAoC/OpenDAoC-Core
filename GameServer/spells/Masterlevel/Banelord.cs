@@ -259,7 +259,7 @@ namespace DOL.GS.Spells
             {
                 player.Client.Out.SendUpdateMaxSpeed();
                 if (player.Group != null)
-                    player.Group.UpdateMember(player, false, false);
+                    player.Group.UpdateMember(player, false);
             }
             else
             {
@@ -282,7 +282,7 @@ namespace DOL.GS.Spells
             {
                 player.Client.Out.SendUpdateMaxSpeed();
                 if (player.Group != null)
-                    player.Group.UpdateMember(player, false, false);
+                    player.Group.UpdateMember(player, false);
             }
 
             return 0;
@@ -363,7 +363,6 @@ namespace DOL.GS.Spells
             {
                 player.Effectiveness -= Spell.Value * 0.01;
                 player.Out.SendUpdateWeaponAndArmorStats();
-                player.Out.SendStatusUpdate();
             }
         }
 
@@ -381,7 +380,6 @@ namespace DOL.GS.Spells
             {
                 player.Effectiveness += Spell.Value * 0.01;
                 player.Out.SendUpdateWeaponAndArmorStats();
-                player.Out.SendStatusUpdate();
             }
             return 0;
         }

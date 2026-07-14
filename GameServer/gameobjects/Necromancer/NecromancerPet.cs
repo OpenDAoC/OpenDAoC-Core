@@ -54,8 +54,6 @@ namespace DOL.GS
         /// </summary>
         public NecromancerPet(INpcTemplate npcTemplate) : base(npcTemplate)
         {
-            // Update max health on summon.
-            GetModified(eProperty.MaxHealth);
             // Set immunities/load equipment/etc.
             switch (Name.ToLower())
             {
@@ -99,9 +97,7 @@ namespace DOL.GS
                 if (oldPercent != HealthPercent)
                 {
                     // Update pet health in group window.
-                    // Brain may not be IControlledBrain if pet is affected by Sever the Tether
-                    if (Brain is IControlledBrain controlledBrain && controlledBrain.Owner is GamePlayer owner)
-                        owner.Group?.UpdateMember(owner, false, false);
+                    (Brain as IControlledBrain).GetPlayerOwner()?.RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
                 }
             }
         }
