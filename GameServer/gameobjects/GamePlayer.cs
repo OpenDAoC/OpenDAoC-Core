@@ -12177,7 +12177,7 @@ namespace DOL.GS
                     if (skills.ContainsKey(craftingSkill))
                         continue;
 
-                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS
+                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS && !CharacterModeRules.IsRaceTo50(this)
                         ? AbstractCraftingSkill.subSkillCap
                         : Convert.ToInt32(values[1]);
 
@@ -12193,17 +12193,24 @@ namespace DOL.GS
                 {
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
 
-                    IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
-                        .Where(character => character != null && character.Realm == DBCharacter.Realm)
-                        ?? Enumerable.Empty<DbCoreCharacter>();
-
-                    foreach (DbCoreCharacter character in accountCharacters)
+                    if (CharacterModeRules.IsRaceTo50(this))
                     {
-                        Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
-                        foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                        m_craftingSkills = GetCraftDict(DBCharacter);
+                    }
+                    else
+                    {
+                        IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
+                            .Where(character => character != null && character.Realm == DBCharacter.Realm)
+                            ?? Enumerable.Empty<DbCoreCharacter>();
+
+                        foreach (DbCoreCharacter character in accountCharacters)
                         {
-                            if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
-                                m_craftingSkills[skill.Key] = skill.Value;
+                            Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
+                            foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                            {
+                                if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
+                                    m_craftingSkills[skill.Key] = skill.Value;
+                            }
                         }
                     }
 
@@ -14154,6 +14161,37 @@ namespace DOL.GS
                 Out.SendUpdatePlayer();
                 Out.SendUpdateCraftingSkills();
             }
+        }
+
+        public virtual void InitializeRaceTo50FreshStart()
+        {
+            if (DBCharacter == null)
+                return;
+
+            m_Copper = DBCharacter.Copper;
+            m_Silver = DBCharacter.Silver;
+            m_Gold = DBCharacter.Gold;
+            m_Platinum = DBCharacter.Platinum;
+            m_Mithril = DBCharacter.Mithril;
+
+            lock (_craftingLock)
+            {
+                m_craftingSkills = new Dictionary<eCraftingSkill, int>();
+
+                for (int skillId = 1; skillId <= (int)eCraftingSkill._Last; skillId++)
+                {
+                    eCraftingSkill skill = (eCraftingSkill)skillId;
+                    if (CraftingMgr.getSkillbyEnum(skill) != null)
+                        m_craftingSkills[skill] = 1;
+                }
+            }
+
+            SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
+            DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+            SaveCraftingSkills();
+
+            Out.SendUpdatePlayer();
+            Out.SendUpdateCraftingSkills();
         }
 
         /// <summary>

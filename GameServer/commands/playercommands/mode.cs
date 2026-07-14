@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -17,6 +18,26 @@ namespace DOL.GS.Commands
     public class ModeCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string PendingModeProperty = "PENDING_CHARACTER_MODE";
+        private static readonly HashSet<string> AllowedRaceTo50ItemTemplates = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Personal_Bind_Recall_Stone",
+            "plain_mauler_fistwrap",
+            "plainwood_mauler_staff",
+            "practice_dirk",
+            "practice_sword",
+            "small_training_shield",
+            "training_axe",
+            "training_club",
+            "training_dirk",
+            "training_hammer",
+            "training_mace",
+            "training_shield",
+            "training_staff",
+            "training_sword_hib",
+            "training_sword_mid",
+            "trimmed_branch",
+            "trimmed_branch2"
+        };
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -92,7 +113,10 @@ namespace DOL.GS.Commands
                 player.SetCharacterMode(mode, true);
 
             if (mode == CharacterMode.RaceTo50)
+            {
+                player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
+            }
 
             player.Out.SendMessage($"{GetModeName(mode)} mode is now active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
@@ -115,7 +139,7 @@ namespace DOL.GS.Commands
 
             if (mode == CharacterMode.RaceTo50 && HasDisallowedRaceTo50Item(player, out DbInventoryItem item))
             {
-                player.Out.SendMessage($"You cannot activate Race to 50 while carrying or wearing {item.Name} because it is above level 3.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"You cannot activate Race to 50 while carrying or wearing {item.Name}. Only your Personal Bind Recall Stone and starter training equipment are allowed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -130,8 +154,21 @@ namespace DOL.GS.Commands
 
         private static bool HasDisallowedRaceTo50Item(GamePlayer player, out DbInventoryItem item)
         {
-            item = player.Inventory.AllItems.FirstOrDefault(inventoryItem => inventoryItem != null && inventoryItem.Level > 3);
+            item = player.Inventory.AllItems.FirstOrDefault(inventoryItem => inventoryItem != null && !IsAllowedRaceTo50Item(inventoryItem));
             return item != null;
+        }
+
+        private static bool IsAllowedRaceTo50Item(DbInventoryItem item)
+        {
+            string templateId = item.Id_nb;
+            if (string.IsNullOrEmpty(templateId))
+                return false;
+
+            int uniqueSeparatorIndex = templateId.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal);
+            if (uniqueSeparatorIndex > 0)
+                templateId = templateId.Substring(0, uniqueSeparatorIndex);
+
+            return AllowedRaceTo50ItemTemplates.Contains(templateId);
         }
 
         private static void DisplayModeStatus(GamePlayer player)
