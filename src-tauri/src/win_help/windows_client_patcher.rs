@@ -97,6 +97,388 @@ pub(crate) fn has_camelot_exe(target_path: &Path) -> bool {
     target_path.join("camelot.exe").exists()
 }
 
+struct RegionsDatPatch {
+    comments: &'static [&'static str],
+    lines: &'static [&'static str],
+    blank_before: bool,
+}
+
+const BYSON_REGIONS_DAT_PATCHES: &[RegionsDatPatch] = &[
+    RegionsDatPatch {
+        comments: &["; [BT] Custom", "; Dodens Gruva"],
+        lines: &[
+            "[region246]",
+            "zone_count=1",
+            "zone_width=256",
+            "zone_height=256",
+            "zone0_number=246",
+            "zone0_left=0",
+            "zone0_top=0",
+            "zone0_offsetx=18452",
+            "zone0_offsety=16125",
+            "zone0_width=21707",
+            "zone0_height=21707",
+            "zone0_desc=",
+        ],
+        blank_before: false,
+    },
+    RegionsDatPatch {
+        comments: &["; Summoner's Hall"],
+        lines: &[
+            "[region248]",
+            "zone_count=1",
+            "zone_width=256",
+            "zone_height=256",
+            "zone0_number=248",
+            "zone0_left=0",
+            "zone0_top=0",
+            "zone0_offsetx=12000",
+            "zone0_offsety=17000",
+            "zone0_width=25000",
+            "zone0_height=25000",
+            "zone0_desc=",
+        ],
+        blank_before: true,
+    },
+    RegionsDatPatch {
+        comments: &["; Marfach Caverns"],
+        lines: &[
+            "[region276]",
+            "zone_count=1",
+            "zone_width=256",
+            "zone_height=256",
+            "zone0_number=276",
+            "zone0_left=0",
+            "zone0_top=0",
+            "zone0_offsetx=13000",
+            "zone0_offsety=18000",
+            "zone0_width=20000",
+            "zone0_height=20000",
+            "zone0_desc=",
+        ],
+        blank_before: true,
+    },
+    RegionsDatPatch {
+        comments: &["; Hall of the Corrupt"],
+        lines: &[
+            "[region277]",
+            "zone_count=1",
+            "zone_width=256",
+            "zone_height=256",
+            "zone0_number=277",
+            "zone0_left=0",
+            "zone0_top=0",
+            "zone0_offsetx=15000",
+            "zone0_offsety=21500",
+            "zone0_width=13000",
+            "zone0_height=13000",
+            "zone0_desc=",
+        ],
+        blank_before: true,
+    },
+];
+
+fn trim_ascii_whitespace(line: &[u8]) -> &[u8] {
+    let start = line
+        .iter()
+        .position(|byte| !byte.is_ascii_whitespace())
+        .unwrap_or(line.len());
+    let end = line
+        .iter()
+        .rposition(|byte| !byte.is_ascii_whitespace())
+        .map(|index| index + 1)
+        .unwrap_or(start);
+    &line[start..end]
+}
+
+fn line_ranges(content: &[u8]) -> Vec<(usize, usize)> {
+    let mut ranges = Vec::new();
+    let mut start = 0;
+
+    for (index, byte) in content.iter().enumerate() {
+        if *byte == b'\n' {
+            ranges.push((start, index + 1));
+            start = index + 1;
+        }
+    }
+
+    if start < content.len() {
+        ranges.push((start, content.len()));
+    }
+
+    ranges
+}
+
+fn is_section_header(line: &[u8]) -> bool {
+    let line = trim_ascii_whitespace(line);
+    line.first() == Some(&b'[') && line.last() == Some(&b']')
+}
+
+fn line_ending(content: &[u8]) -> &'static [u8] {
+    if content.windows(2).any(|window| window == b"\r\n") {
+        b"\r\n"
+    } else if content.contains(&b'\n') {
+        b"\n"
+    } else {
+        b"\r\n"
+    }
+}
+
+fn rendered_lines(lines: &[&str], ending: &[u8]) -> Vec<u8> {
+    let mut rendered = Vec::new();
+    for line in lines {
+        rendered.extend_from_slice(line.as_bytes());
+        rendered.extend_from_slice(ending);
+    }
+    rendered
+}
+
+fn rendered_regions_dat_patch(patch: &RegionsDatPatch, ending: &[u8]) -> Vec<u8> {
+    rendered_lines(patch.lines, ending)
+}
+
+fn ensure_region_comments(content: &mut Vec<u8>, patch: &RegionsDatPatch, ending: &[u8]) -> bool {
+    let ranges = line_ranges(content);
+    let header = patch.lines[0].as_bytes();
+    let Some(header_index) = ranges
+        .iter()
+        .position(|(start, end)| trim_ascii_whitespace(&content[*start..*end]) == header)
+    else {
+        return false;
+    };
+
+    let mut comment_start = header_index;
+    while comment_start > 0 {
+        let (start, end) = ranges[comment_start - 1];
+        if trim_ascii_whitespace(&content[start..end]).starts_with(b";") {
+            comment_start -= 1;
+        } else {
+            break;
+        }
+    }
+
+    let expected = rendered_lines(patch.comments, ending);
+    let comments_start = ranges[comment_start].0;
+    let comments_end = ranges[header_index].0;
+    if content[comments_start..comments_end] != expected {
+        let mut replacement = Vec::new();
+        if patch.blank_before && comment_start > 0 {
+            let (start, end) = ranges[comment_start - 1];
+            if !trim_ascii_whitespace(&content[start..end]).is_empty() {
+                replacement.extend_from_slice(ending);
+            }
+        }
+        replacement.extend_from_slice(&expected);
+        content.splice(comments_start..comments_end, replacement);
+        return true;
+    }
+
+    if patch.blank_before && comment_start > 0 {
+        let (start, end) = ranges[comment_start - 1];
+        if !trim_ascii_whitespace(&content[start..end]).is_empty() {
+            content.splice(comments_start..comments_start, ending.iter().copied());
+            return true;
+        }
+    }
+
+    false
+}
+
+fn ensure_blank_line_before_append(content: &mut Vec<u8>, ending: &[u8]) {
+    if content.is_empty() {
+        return;
+    }
+
+    if !content.ends_with(b"\n") {
+        content.extend_from_slice(ending);
+    }
+
+    let blank_line = [ending, ending].concat();
+    if !content.ends_with(&blank_line) {
+        content.extend_from_slice(ending);
+    }
+}
+
+fn apply_regions_dat_patch(content: &mut Vec<u8>, patch: &RegionsDatPatch, ending: &[u8]) -> bool {
+    let ranges = line_ranges(content);
+    let header = patch.lines[0].as_bytes();
+    let Some(header_index) = ranges
+        .iter()
+        .position(|(start, end)| trim_ascii_whitespace(&content[*start..*end]) == header)
+    else {
+        ensure_blank_line_before_append(content, ending);
+        content.extend_from_slice(&rendered_lines(patch.comments, ending));
+        content.extend_from_slice(&rendered_regions_dat_patch(patch, ending));
+        return true;
+    };
+
+    let section_end = ranges
+        .iter()
+        .enumerate()
+        .skip(header_index + 1)
+        .find(|(_, (start, end))| is_section_header(&content[*start..*end]))
+        .map(|(index, _)| index)
+        .unwrap_or(ranges.len());
+
+    // Keep comments and spacing that belong to the following section. The
+    // actual region entry ends at its last non-comment, non-empty line.
+    let data_end_index = ranges[header_index..section_end]
+        .iter()
+        .enumerate()
+        .rev()
+        .find(|(_, (start, end))| {
+            let line = trim_ascii_whitespace(&content[*start..*end]);
+            !line.is_empty() && !line.starts_with(b";")
+        })
+        .map(|(offset, _)| header_index + offset)
+        .unwrap_or(header_index);
+
+    let replace_start = ranges[header_index].0;
+    let replace_end = ranges[data_end_index].1;
+    let rendered = rendered_regions_dat_patch(patch, ending);
+
+    if content[replace_start..replace_end] == rendered {
+        return false;
+    }
+
+    content.splice(replace_start..replace_end, rendered);
+    true
+}
+
+pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
+    let custom_ui_path = target_path.join("ui").join("custom");
+    if !custom_ui_path.join("bysanUI.exe").is_file() {
+        return Ok(());
+    }
+
+    let regions_path = custom_ui_path.join("Maps").join("regions.dat");
+    if !regions_path.is_file() {
+        log::warn!(
+            "[ClientPatcher] bysanUI.exe found, but '{}' is missing; skipping custom UI regions patch",
+            regions_path.display()
+        );
+        return Ok(());
+    }
+
+    let original = fs::read(&regions_path).map_err(|error| {
+        anyhow!(
+            "Failed to read custom UI regions file '{}': {}",
+            regions_path.display(),
+            error
+        )
+    })?;
+    let ending = line_ending(&original);
+    let mut patched = original.clone();
+    let mut changed = false;
+
+    for region_patch in BYSON_REGIONS_DAT_PATCHES {
+        changed |= ensure_region_comments(&mut patched, region_patch, ending);
+        changed |= apply_regions_dat_patch(&mut patched, region_patch, ending);
+    }
+
+    if !changed {
+        log::info!(
+            "[ClientPatcher] custom UI regions are already up to date in '{}'",
+            regions_path.display()
+        );
+        return Ok(());
+    }
+
+    fs::write(&regions_path, patched).map_err(|error| {
+        anyhow!(
+            "Failed to write custom UI regions file '{}': {}",
+            regions_path.display(),
+            error
+        )
+    })?;
+    log::info!(
+        "[ClientPatcher] patched custom UI regions in '{}'",
+        regions_path.display()
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaves_an_exact_region_entry_unchanged() {
+        let ending = b"\r\n";
+        let patch = &BYSON_REGIONS_DAT_PATCHES[0];
+        let mut content = rendered_regions_dat_patch(patch, ending);
+        content.extend_from_slice(b"\r\n; next region\r\n[region248]\r\n");
+        let original = content.clone();
+
+        assert!(!apply_regions_dat_patch(&mut content, patch, ending));
+        assert_eq!(content, original);
+    }
+
+    #[test]
+    fn replaces_only_the_region_entry_and_preserves_following_content() {
+        let ending = b"\r\n";
+        let patch = &BYSON_REGIONS_DAT_PATCHES[0];
+        let mut content =
+            b"; before\r\n[region246]\r\nzone_count=99\r\n\r\n; next region\r\n[region248]\r\n"
+                .to_vec();
+
+        assert!(apply_regions_dat_patch(&mut content, patch, ending));
+        assert_eq!(
+            content,
+            [
+                b"; before\r\n".as_slice(),
+                rendered_regions_dat_patch(patch, ending).as_slice(),
+                b"\r\n; next region\r\n[region248]\r\n".as_slice(),
+            ]
+            .concat()
+        );
+    }
+
+    #[test]
+    fn appends_a_missing_region_entry() {
+        let ending = b"\n";
+        let patch = &BYSON_REGIONS_DAT_PATCHES[0];
+        let mut content = b"; existing content".to_vec();
+
+        assert!(apply_regions_dat_patch(&mut content, patch, ending));
+        assert!(content.ends_with(&rendered_regions_dat_patch(patch, ending)));
+    }
+
+    #[test]
+    fn restores_region_comments_and_spacing_idempotently() {
+        let ending = b"\r\n";
+        let mut content = BYSON_REGIONS_DAT_PATCHES
+            .iter()
+            .flat_map(|patch| rendered_regions_dat_patch(patch, ending))
+            .collect::<Vec<_>>();
+        let mut changed = false;
+
+        for patch in BYSON_REGIONS_DAT_PATCHES {
+            changed |= ensure_region_comments(&mut content, patch, ending);
+            changed |= apply_regions_dat_patch(&mut content, patch, ending);
+        }
+
+        let mut expected = Vec::new();
+        for (index, patch) in BYSON_REGIONS_DAT_PATCHES.iter().enumerate() {
+            if index > 0 {
+                expected.extend_from_slice(ending);
+            }
+            expected.extend_from_slice(&rendered_lines(patch.comments, ending));
+            expected.extend_from_slice(&rendered_regions_dat_patch(patch, ending));
+        }
+
+        assert!(changed);
+        assert_eq!(content, expected);
+
+        let mut changed_again = false;
+        for patch in BYSON_REGIONS_DAT_PATCHES {
+            changed_again |= ensure_region_comments(&mut content, patch, ending);
+            changed_again |= apply_regions_dat_patch(&mut content, patch, ending);
+        }
+        assert!(!changed_again);
+    }
+}
+
 #[cfg(windows)]
 fn is_camelot_patcher_process_name(value: &str) -> bool {
     value.eq_ignore_ascii_case("camelot.exe") || value.eq_ignore_ascii_case("camelot.bin")

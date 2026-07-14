@@ -28,7 +28,7 @@ use crate::discord_rpc;
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use crate::win_help::windows_client_patcher::{
     ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
-    setup_daoc_base_client,
+    patch_custom_ui_regions, setup_daoc_base_client,
 };
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
@@ -4251,10 +4251,12 @@ pub async fn client_update(
     }
 
     let config_state = app.state::<ConfigState>();
+    let game_path = PathBuf::from(get_config(config_state.clone()).game_path);
     setup_daoc_base_client(&app, config_state.clone())
         .await
         .map_err(|e| e.to_string())?;
     start_client_update(config_state.clone(), on_event)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
 }
