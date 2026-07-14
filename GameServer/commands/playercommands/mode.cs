@@ -92,7 +92,10 @@ namespace DOL.GS.Commands
                 player.SetCharacterMode(mode, true);
 
             if (mode == CharacterMode.RaceTo50)
+            {
+                player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
+            }
 
             player.Out.SendMessage($"{GetModeName(mode)} mode is now active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
