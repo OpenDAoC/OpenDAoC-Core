@@ -351,6 +351,25 @@ namespace Blackthorn.GS
             _isPaused   = true;
         }
 
+        private static readonly HashSet<eCharacterClass> InstrumentClass = new()
+        {
+            eCharacterClass.Bard
+        };
+
+        private bool ShouldSkipWaypoint(TownWaypoint wp)
+        {
+            if (!wp.Label.StartsWith("Instrument"))
+                return false;
+
+            var followers = GetPlayersInRadius(FOLLOW_RANGE)
+                .Where(p => _interactedPlayers.ContainsKey(p.Name))
+                .ToList();
+
+            if (followers.Count == 0) return false;
+
+            return followers.All(p => !InstrumentClass.Contains((eCharacterClass)p.CharacterClass.ID));
+        }
+
         private void AdvanceRoute()
         {
             if (_waypoints.Count == 0) return;
@@ -375,6 +394,13 @@ namespace Blackthorn.GS
             }
 
             _currentIndex = next;
+
+            if (ShouldSkipWaypoint(_waypoints[_currentIndex]))
+            {
+                AdvanceRoute();
+                return;
+            }
+
             WalkToCurrentWaypoint();
         }
 
