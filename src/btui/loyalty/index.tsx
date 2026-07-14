@@ -148,6 +148,7 @@ function LoyaltyWindow() {
       height={SIZE.Height}
       type={WindowType.Loyalty}
       containerClassName=""
+      showCornerIcons
     >
       <div className="ysabeau w-full">
         <div

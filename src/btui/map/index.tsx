@@ -1520,6 +1520,7 @@ function Map() {
       }}
       onWebsocketMessage={onWebsocketMessage}
       containerClassName=""
+      showCornerIcons
       style={{
         width: `${windowSize.Width}px`,
         height: `${windowSize.Height}px`,

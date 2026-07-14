@@ -229,6 +229,7 @@ function CraftContainer() {
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
       contentClassName="relative h-full w-full overflow-hidden p-0"
+      showCornerIcons
     >
       <div className="ysabeau nine-slice-frame h-full w-full text-white">
         <div className="relative h-full w-full overflow-hidden">

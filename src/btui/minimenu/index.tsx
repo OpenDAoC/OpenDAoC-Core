@@ -114,6 +114,7 @@ function MiniMenu() {
       height={SIZE.Height}
       containerClassName=""
       type={WindowType.MiniMenu}
+      showCornerIcons
     >
       <div
         className="nine-slice-frame relative flex select-none flex-col gap-[8px] text-white ysabeau"

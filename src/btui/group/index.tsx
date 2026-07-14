@@ -996,6 +996,7 @@ export default function GroupWindow() {
       background="none"
       type={WindowType.Group}
       contentClassName="relative h-full w-full overflow-hidden p-0"
+      showCornerIcons
     >
       <div className="ysabeau nine-slice-frame h-full w-full text-white">
         <div className="relative h-full w-full overflow-hidden">

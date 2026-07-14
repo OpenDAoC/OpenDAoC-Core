@@ -129,6 +129,7 @@ export interface BTWindowShellProps {
   showDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
+  showCornerIcons?: boolean;
   stickyInputFocus?: boolean;
   style?: CSSProperties;
   type: WindowType;
@@ -152,6 +153,7 @@ export function BTWindowShell({
   showDragHandle,
   showDefaultCloseButton,
   showResizeHandle,
+  showCornerIcons,
   stickyInputFocus,
   style,
   type,
@@ -171,6 +173,7 @@ export function BTWindowShell({
       showDragHandle={showDragHandle}
       showDefaultCloseButton={showDefaultCloseButton}
       showResizeHandle={showResizeHandle}
+      showCornerIcons={showCornerIcons}
       containerClassName={cx(
         BT_WINDOW_BACKGROUND_CLASS[background],
         containerClassName,

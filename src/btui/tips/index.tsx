@@ -304,6 +304,7 @@ function TipsWindow() {
       height={SIZE.Height}
       type={WindowType.Tips}
       containerClassName=""
+      showCornerIcons
     >
       <div
         className="relative nine-slice-frame select-none text-white ysabeau"

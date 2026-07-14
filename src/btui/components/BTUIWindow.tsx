@@ -319,6 +319,7 @@ interface Props {
   showDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
+  showCornerIcons?: boolean;
 }
 
 interface ActiveWindowState {
@@ -344,6 +345,7 @@ export default function BTUIWindow({
   showDragHandle = true,
   showDefaultCloseButton = true,
   showResizeHandle = true,
+  showCornerIcons = false,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -1360,6 +1362,39 @@ export default function BTUIWindow({
             }}
             className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
+        )}
+        {/* Corner button visuals. These are purely indicative (pointer-events
+            none) and sit flush with the true window corners next to the real
+            drag / close / resize hit areas above, so every window gets them in
+            the same place without positioning them per-frame. Each icon is only
+            shown when its matching control exists. */}
+        {showCornerIcons && (
+          <>
+            {showDragHandle && (
+              <img
+                src="/client/ui/MoveCorner50.webp"
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute left-0 top-0 z-20 h-[24px] w-[24px]"
+              />
+            )}
+            {showDefaultCloseButton && (
+              <img
+                src="/client/ui/CloseCorner50.webp"
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute right-0 top-0 z-20 h-[24px] w-[24px]"
+              />
+            )}
+            {showResizeHandle && (
+              <img
+                src="/client/ui/ScaleCorner50.webp"
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute bottom-0 right-0 z-20 h-[24px] w-[24px]"
+              />
+            )}
+          </>
         )}
         <BTUIWindowLayoutContext.Provider value={layoutContextValue}>
           <div className="h-full">{renderContent()}</div>

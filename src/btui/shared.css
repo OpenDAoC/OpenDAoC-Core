@@ -487,8 +487,10 @@ input[type="number"] {
   inset: -32px;
   box-sizing: border-box;
   border: 32px solid transparent;
-  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
-  border-image-slice: 32 32 32 32 fill;
+  /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
+     thin edge lines stretch cleanly across the 32px border of any window. */
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
   border-image-repeat: stretch;
   pointer-events: none;
   z-index: -1;
@@ -511,8 +513,8 @@ input[type="number"] {
   inset: 0;
   box-sizing: border-box;
   border: 32px solid transparent;
-  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
-  border-image-slice: 32 32 32 32 fill;
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
   border-image-repeat: stretch;
   pointer-events: none;
   transform: translateZ(0);

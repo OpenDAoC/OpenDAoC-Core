@@ -607,6 +607,7 @@ function PatternsWindow() {
       type={WindowType.Patterns}
       containerClassName=""
       onBeforeClose={clearVisualPreview}
+      showCornerIcons
     >
       <div
         className="ysabeau relative nine-slice-frame select-none overflow-hidden text-[#d8d0bb]"

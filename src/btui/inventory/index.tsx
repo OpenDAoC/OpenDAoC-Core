@@ -1647,6 +1647,7 @@ function InventoryWindow() {
         parentSizes={frameWidth * 10000 + layout.windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
+        showCornerIcons
       >
         <div className="ysabeau w-full">
           <div
