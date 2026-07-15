@@ -1315,6 +1315,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void ResetPlayersOfKeep()
 		{
+			return;
 			ushort distance = 0;
 			int id = 0;
 			if (this is GameKeepTower)
