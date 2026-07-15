@@ -33,6 +33,11 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
+		/// Regular keeps always use the level 5 structure layout.
+		/// </summary>
+		public override int Height => DefaultKeepManager.Instance.GetHeightFromLevel(5);
+
+		/// <summary>
 		/// time to upgrade from one level to another
 		/// </summary>
 		public static int[] UpgradeTime =

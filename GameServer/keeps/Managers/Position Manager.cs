@@ -246,6 +246,7 @@ namespace DOL.GS.Keeps
 			DbKeepPosition pos = new DbKeepPosition();
 			pos.ComponentSkin = component.Skin;
 			pos.ComponentRotation = component.ComponentHeading;
+			pos.KeepType = (int)component.Keep.KeepType;
 			pos.TemplateID = templateID;
 			int x, y;
 
@@ -432,6 +433,7 @@ namespace DOL.GS.Keeps
 			DbKeepPosition pos = new DbKeepPosition();
 			pos.ClassType = "DOL.GS.Keeps.GameKeepDoor";
 			pos.TemplateType = doorIndex;
+			pos.KeepType = (int)component.Keep.KeepType;
 			pos.ComponentSkin = component.Skin;
 			pos.ComponentRotation = component.ComponentHeading;
 			pos.TemplateID = Guid.NewGuid().ToString();
