@@ -372,6 +372,7 @@ namespace DOL.GS.ServerRules
             // [BT]
             if (npcDefender is EchoCampNPC || npcAttacker is EchoCampNPC)
                 return false;
+
             if (npcDefender != null && npcDefender.Brain is IControlledBrain defenderBrain)
                 playerDefender = defenderBrain.GetPlayerOwner();
 
