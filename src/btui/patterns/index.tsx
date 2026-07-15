@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
@@ -19,8 +26,8 @@ import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 const SIZE = {
-  Width: 461,
-  Height: 680,
+  Width: 440,
+  Height: 614,
 };
 
 const readMockMode = () => {
@@ -228,7 +235,7 @@ const readPatternObjectId = () => {
 const PANEL_CLASS =
   "border border-neutral-700/65 bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
 const PANEL_HEADER_CLASS =
-  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-neutral-400";
+  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[13px] uppercase tracking-[0.16em] text-neutral-400";
 const SLOT_CLASS =
   "flex items-center justify-center border border-neutral-600/85 bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
 const OPTION_BUTTON_CLASS =
@@ -610,292 +617,284 @@ function PatternsWindow() {
       showCornerIcons
     >
       <div
-        className="ysabeau relative nine-slice-frame select-none overflow-hidden text-[#d8d0bb]"
-        style={{ width: SIZE.Width, height: SIZE.Height }}
+        className="ysabeau relative nine-slice-frame select-none text-[#d8d0bb]"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "8px",
+          } as CSSProperties
+        }
       >
-        <div className="absolute inset-0 px-[2px] pt-[4px] text-sm">
-          <div className="flex h-full flex-col pb-[46px]">
-            <div className="mb-2 flex items-center justify-between border-b border-neutral-700/50 pb-1.5">
-              <div className="flex items-center gap-2">
-                <div className="text-lg ysabeauBold text-neutral-100">
-                  Patterns
-                </div>
-                {usingMockData && (
-                  <div className="rounded-sm border border-cyan-300/35 bg-cyan-950/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-cyan-100/80">
-                    Mock
-                  </div>
-                )}
-              </div>
-              <div className="text-right text-[11px] uppercase tracking-[0.12em] text-neutral-400">
-                {preview?.items?.filter((entry) => entry.canApply).length || 0}{" "}
-                usable
-              </div>
-            </div>
-
-            <div className={`${PANEL_CLASS} mb-2`}>
-              <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                <div className="text-[10px] uppercase tracking-[0.16em] text-neutral-400">
-                  Preview
-                </div>
-                <div className="max-w-[235px] truncate text-[11px] text-neutral-500">
-                  {selected?.item?.name || "Choose a compatible item"}
-                </div>
-              </div>
-              <div className="flex gap-3 p-2.5">
-                <div className="grid w-[112px] shrink-0 grid-cols-2 gap-2 border-r border-neutral-700/45 pr-3">
-                  <div className="text-center">
-                    <ItemIcon item={selected?.item} size={46} />
-                    <div className="mt-1 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
-                      Item
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <ItemIcon item={preview?.pattern} size={46} />
-                    <div className="mt-1 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
-                      Pattern
-                    </div>
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <div className="truncate text-[15px] ysabeauBold text-neutral-100">
-                    {preview?.pattern?.name || "Pattern"}
-                  </div>
-                  <div className="mt-1 text-[12px] leading-4 text-neutral-200">
-                    {preview?.effectDescription ||
-                      previewErrorMessage ||
-                      "Loading pattern details..."}
-                  </div>
-                  {preview?.upgradePreviewDescription && (
-                    <div className="mt-1 text-[11px] leading-3.5 text-cyan-100">
-                      {preview.upgradePreviewDescription}
-                    </div>
-                  )}
-                  <div className="mt-1 text-[11px] leading-3.5 text-neutral-400">
-                    {preview?.compatibilityDescription ||
-                      previewErrorMessage ||
-                      "Checking compatible items..."}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2 text-[11px]">
-                    <span className="rounded-sm border border-neutral-700/75 bg-black/25 px-1.5 py-0.5 text-neutral-300">
-                      <span className="text-cyan-100">
-                        {preview?.compatible ? "Compatible" : "Checking"}
-                      </span>
-                    </span>
-                    {preview?.requiresEmptyBackpackSlot && (
-                      <span
-                        className={
-                          preview.applicationReady
-                            ? "text-neutral-400"
-                            : "text-amber-200"
-                        }
-                      >
-                        Requires: 1 free backpack slot
-                      </span>
-                    )}
-                    {!preview?.applicationReady &&
-                      preview?.applicationFailureReason && (
-                        <span className="truncate text-amber-200">
-                          {preview.applicationFailureReason}
-                        </span>
-                      )}
-                    {hasOptionPicker && needsOptionSelection && (
-                      <span className="truncate text-cyan-100/70">
-                        Choose an option to preview it.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {hasOptionPicker && (
+        <div className="relative h-full w-full overflow-hidden">
+          <div className="absolute inset-0 px-[2px] pt-[4px] text-sm">
+            <div className="flex h-full flex-col pb-[46px]">
               <div className={`${PANEL_CLASS} mb-2`}>
                 <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                  <div className="text-[11px] uppercase tracking-[0.1em] text-neutral-300">
-                    {requiresSkinOption ? "Skin Options" : "Glow Options"}
+                  <div className="ml-[30px] text-[13px] uppercase tracking-[0.16em] text-neutral-400">
+                    Preview
                   </div>
-                  <div className="flex items-center gap-2">
-                    {previewingLabel && (
-                      <div className="max-w-[190px] truncate text-[11px] text-neutral-400">
-                        Previewing {previewingLabel}
+                  <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-500">
+                    {selected?.item?.name || "Choose a compatible item"}
+                  </div>
+                </div>
+                <div className="flex gap-3 p-2.5">
+                  <div className="grid w-[140px] shrink-0 grid-cols-2 gap-2 border-r border-neutral-700/45 pr-3">
+                    <div className="flex flex-col items-center text-center">
+                      <ItemIcon item={selected?.item} size={46} />
+                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                        Item
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-center text-center">
+                      <ItemIcon item={preview?.pattern} size={46} />
+                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                        Pattern
+                      </div>
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="truncate text-[15px] ysabeauBold text-neutral-100">
+                      {preview?.pattern?.name || "Pattern"}
+                    </div>
+                    <div className="mt-1 text-[13px] leading-4 text-neutral-200">
+                      {preview?.effectDescription ||
+                        previewErrorMessage ||
+                        "Loading pattern details..."}
+                    </div>
+                    {preview?.upgradePreviewDescription && (
+                      <div className="mt-1 text-[13px] leading-3.5 text-cyan-100">
+                        {preview.upgradePreviewDescription}
                       </div>
                     )}
-                    <button
-                      className="text-[11px] uppercase tracking-[0.1em] text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
-                      disabled={!selectedSkinModelId && !selectedGlowEffectId}
-                      onClick={clearVisualPreview}
-                    >
-                      Reset
-                    </button>
+                    <div className="mt-1 text-[13px] leading-3.5 text-neutral-400">
+                      {preview?.compatibilityDescription ||
+                        previewErrorMessage ||
+                        "Checking compatible items..."}
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2 text-[13px]">
+                      <span className="rounded-sm border border-neutral-700/75 bg-black/25 px-1.5 py-0.5 text-neutral-300">
+                        <span className="text-cyan-100">
+                          {preview?.compatible ? "Compatible" : "Checking"}
+                        </span>
+                      </span>
+                      {preview?.requiresEmptyBackpackSlot && (
+                        <span
+                          className={
+                            preview.applicationReady
+                              ? "text-neutral-400"
+                              : "text-amber-200"
+                          }
+                        >
+                          Requires: 1 free backpack slot
+                        </span>
+                      )}
+                      {!preview?.applicationReady &&
+                        preview?.applicationFailureReason && (
+                          <span className="truncate text-amber-200">
+                            {preview.applicationFailureReason}
+                          </span>
+                        )}
+                      {hasOptionPicker && needsOptionSelection && (
+                        <span className="truncate text-cyan-100/70">
+                          Choose an option to preview it.
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div
-                  className={`grid max-h-[126px] gap-1.5 overflow-y-auto p-1.5 ${
-                    requiresSkinOption ? "grid-cols-4" : "grid-cols-2"
-                  }`}
-                >
-                  {requiresSkinOption &&
-                    preview.skinOptions?.map((option) => {
-                      const selectedOption =
-                        selectedSkinModelId === option.model;
-                      return (
-                        <button
-                          key={`${option.id}-${option.model}`}
-                          className={`${OPTION_BUTTON_CLASS} p-1 text-left ${
-                            selectedOption ? OPTION_SELECTED_CLASS : ""
-                          }`}
-                          onClick={() => onSelectSkinOption(option)}
-                        >
-                          <div
-                            className="mx-auto h-[28px] w-[28px] bg-cover bg-center"
-                            style={{
-                              background: getItemImageUrl2(
-                                option.model,
-                                0.85,
-                                iconVersion,
-                              ),
-                            }}
-                          />
-                          <div className="mt-0.5 truncate text-center text-[10px]">
-                            {option.name}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  {requiresGlowOption &&
-                    preview.glowOptions?.map((option) => {
-                      const selectedOption =
-                        selectedGlowEffectId === option.effect;
-                      return (
-                        <button
-                          key={`${option.id}-${option.effect}`}
-                          disabled={option.canApply === false}
-                          className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
-                            selectedOption ? OPTION_SELECTED_CLASS : ""
-                          } ${
-                            option.canApply === false
-                              ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
-                              : ""
-                          }`}
-                          title={option.failureReason}
-                          onClick={() => onSelectGlowOption(option)}
-                        >
-                          <span
-                            className={`shrink-0 rounded border px-1 text-[10px] ${
-                              selectedOption
-                                ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
-                                : "border-neutral-600 bg-neutral-950 text-neutral-400"
+              </div>
+
+              {hasOptionPicker && (
+                <div className={`${PANEL_CLASS} mb-2`}>
+                  <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
+                    <div className="text-[13px] uppercase tracking-[0.1em] text-neutral-300">
+                      {requiresSkinOption ? "Skin Options" : "Glow Options"}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {previewingLabel && (
+                        <div className="max-w-[190px] truncate text-[13px] text-neutral-400">
+                          Previewing {previewingLabel}
+                        </div>
+                      )}
+                      <button
+                        className="text-[13px] uppercase tracking-[0.1em] text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
+                        disabled={!selectedSkinModelId && !selectedGlowEffectId}
+                        onClick={clearVisualPreview}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className={`grid max-h-[126px] gap-1.5 overflow-y-auto p-1.5 ${
+                      requiresSkinOption ? "grid-cols-4" : "grid-cols-2"
+                    }`}
+                  >
+                    {requiresSkinOption &&
+                      preview.skinOptions?.map((option) => {
+                        const selectedOption =
+                          selectedSkinModelId === option.model;
+                        return (
+                          <button
+                            key={`${option.id}-${option.model}`}
+                            className={`${OPTION_BUTTON_CLASS} p-1 text-left ${
+                              selectedOption ? OPTION_SELECTED_CLASS : ""
                             }`}
+                            onClick={() => onSelectSkinOption(option)}
                           >
-                            {option.effect}
-                          </span>
-                          <span className="min-w-0 truncate text-[11px]">
-                            {option.name}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            <div
+                              className="mx-auto h-[28px] w-[28px] bg-cover bg-center"
+                              style={{
+                                background: getItemImageUrl2(
+                                  option.model,
+                                  0.85,
+                                  iconVersion,
+                                ),
+                              }}
+                            />
+                            <div className="mt-0.5 truncate text-center text-[13px]">
+                              {option.name}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    {requiresGlowOption &&
+                      preview.glowOptions?.map((option) => {
+                        const selectedOption =
+                          selectedGlowEffectId === option.effect;
+                        return (
+                          <button
+                            key={`${option.id}-${option.effect}`}
+                            disabled={option.canApply === false}
+                            className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
+                              selectedOption ? OPTION_SELECTED_CLASS : ""
+                            } ${
+                              option.canApply === false
+                                ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
+                                : ""
+                            }`}
+                            title={option.failureReason}
+                            onClick={() => onSelectGlowOption(option)}
+                          >
+                            <span
+                              className={`shrink-0 rounded border px-1 text-[13px] ${
+                                selectedOption
+                                  ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
+                                  : "border-neutral-600 bg-neutral-950 text-neutral-400"
+                              }`}
+                            >
+                              {option.effect}
+                            </span>
+                            <span className="min-w-0 truncate text-[13px]">
+                              {option.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              <div className="mb-1 flex items-center justify-between px-1 text-[13px] uppercase tracking-[0.1em] text-neutral-400">
+                <span>Compatible Items</span>
+                <span>
+                  {preview?.items?.filter((entry) => entry.canApply).length ||
+                    0}
+                  /{preview?.items?.length || 0}
+                </span>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
+                <InventoryItemList
+                  items={sortedPreviewItems.map((entry) => entry.item)}
+                  selectedIds={selectedObjectId ? [selectedObjectId] : []}
+                  iconVersion={iconVersion}
+                  playerLevel={playerInfo?.level || 1}
+                  dimmedIds={sortedPreviewItems
+                    .filter((entry) => !entry.canApply)
+                    .map((entry) => entry.item.objectId)}
+                  onToggleItem={onSelectTarget}
+                  selectedClassName="border-cyan-200/60 bg-cyan-950/[0.24] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.12)]"
+                  hoverClassName="hover:border-cyan-200/35 hover:bg-cyan-950/10"
+                  dimmedClassName="opacity-[0.38] grayscale"
+                  statusClassName="text-neutral-500"
+                  getItemStatus={(item) => {
+                    const entry = getPreviewEntry(item.objectId);
+                    return entry?.canApply ? undefined : "Locked";
+                  }}
+                  getTooltipExtra={(item) => {
+                    const entry = getPreviewEntry(item.objectId);
+                    if (!entry || entry.canApply || !entry.failureReason) {
+                      return null;
+                    }
+
+                    return (
+                      <div className="mt-1 max-w-[260px] text-sm text-red-300">
+                        {entry.failureReason}
+                      </div>
+                    );
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 h-[46px] border-t border-neutral-700/70 bg-black/45 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div className="flex h-full items-center gap-2">
+              <ItemIcon item={selected?.item} size={30} muted={!selected} />
+              <div className="min-w-0 flex-1 text-left">
+                <div className="truncate text-[13px] ysabeauBold leading-4 text-neutral-100">
+                  {footerTarget}
+                </div>
+                <div className="truncate text-[13px] leading-3 text-cyan-100/75">
+                  {footerMessage}
                 </div>
               </div>
-            )}
-
-            <div className="mb-1 flex items-center justify-between px-1 text-[11px] uppercase tracking-[0.1em] text-neutral-400">
-              <span>Compatible Items</span>
-              <span>
-                {preview?.items?.filter((entry) => entry.canApply).length || 0}/
-                {preview?.items?.length || 0}
-              </span>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
-              <InventoryItemList
-                items={sortedPreviewItems.map((entry) => entry.item)}
-                selectedIds={selectedObjectId ? [selectedObjectId] : []}
-                iconVersion={iconVersion}
-                playerLevel={playerInfo?.level || 1}
-                dimmedIds={sortedPreviewItems
-                  .filter((entry) => !entry.canApply)
-                  .map((entry) => entry.item.objectId)}
-                onToggleItem={onSelectTarget}
-                selectedClassName="border-cyan-200/60 bg-cyan-950/[0.24] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.12)]"
-                hoverClassName="hover:border-cyan-200/35 hover:bg-cyan-950/10"
-                dimmedClassName="opacity-[0.38] grayscale"
-                statusClassName="text-neutral-500"
-                getItemStatus={(item) => {
-                  const entry = getPreviewEntry(item.objectId);
-                  return entry?.canApply ? undefined : "Locked";
-                }}
-                getTooltipExtra={(item) => {
-                  const entry = getPreviewEntry(item.objectId);
-                  if (!entry || entry.canApply || !entry.failureReason) {
-                    return null;
-                  }
-
-                  return (
-                    <div className="mt-1 max-w-[260px] text-xs text-red-300">
-                      {entry.failureReason}
-                    </div>
-                  );
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 h-[46px] border-t border-neutral-700/70 bg-black/45 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-          <div className="flex h-full items-center gap-2">
-            <ItemIcon item={selected?.item} size={30} muted={!selected} />
-            <div className="min-w-0 flex-1 text-left">
-              <div className="truncate text-[13px] ysabeauBold leading-4 text-neutral-100">
-                {footerTarget}
-              </div>
-              <div className="truncate text-[11px] leading-3 text-cyan-100/75">
-                {footerMessage}
-              </div>
-            </div>
-            <DAoCButton
-              disabled={
-                !selected?.canApply || isApplying || needsOptionSelection
-              }
-              onClick={onApply}
-              type="ingame"
-              className="w-[92px] shrink-0 ysabeauBold"
-            >
-              {isApplying ? "Applying" : "Apply"}
-            </DAoCButton>
-          </div>
-        </div>
-
-        {applyResult && (
-          <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">
-            <div className="w-full border border-neutral-600/80 bg-neutral-950/90 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.75)]">
-              <div
-                className={`text-[11px] uppercase tracking-[0.18em] ${
-                  applyResult.tone === "success"
-                    ? "text-cyan-100/80"
-                    : "text-red-200/85"
-                }`}
+              <DAoCButton
+                disabled={
+                  !selected?.canApply || isApplying || needsOptionSelection
+                }
+                onClick={onApply}
+                type="ingame"
+                className="mr-[10px] w-[92px] shrink-0 ysabeauBold"
               >
-                {applyResult.title}
-              </div>
-              <div className="mt-2 text-[16px] ysabeauBold leading-5 text-neutral-100">
-                {applyResult.targetName}
-              </div>
-              <div className="mx-auto mt-2 max-w-[330px] text-[13px] leading-4 text-neutral-200">
-                {applyResult.message}
-              </div>
-              <div className="mt-4 flex justify-center">
-                <DAoCButton
-                  type="ingame"
-                  className="w-[110px] ysabeauBold"
-                  onClick={() => setApplyResult(null)}
-                >
-                  Continue
-                </DAoCButton>
-              </div>
+                {isApplying ? "Applying" : "Apply"}
+              </DAoCButton>
             </div>
           </div>
-        )}
+
+          {applyResult && (
+            <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">
+              <div className="w-full border border-neutral-600/80 bg-neutral-950/90 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.75)]">
+                <div
+                  className={`text-[13px] uppercase tracking-[0.18em] ${
+                    applyResult.tone === "success"
+                      ? "text-cyan-100/80"
+                      : "text-red-200/85"
+                  }`}
+                >
+                  {applyResult.title}
+                </div>
+                <div className="mt-2 text-[16px] ysabeauBold leading-5 text-neutral-100">
+                  {applyResult.targetName}
+                </div>
+                <div className="mx-auto mt-2 max-w-[330px] text-[13px] leading-4 text-neutral-200">
+                  {applyResult.message}
+                </div>
+                <div className="mt-4 flex justify-center">
+                  <DAoCButton
+                    type="ingame"
+                    className="w-[110px] ysabeauBold"
+                    onClick={() => setApplyResult(null)}
+                  >
+                    Continue
+                  </DAoCButton>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </BTUIWindow>
   );
