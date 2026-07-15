@@ -5842,6 +5842,11 @@ namespace DOL.GS
         {
             get
             {
+				// Script-created NPCs include temporary encounter adds. Their generated names can
+				// make them look named, but they are not independent chest-worthy encounters.
+				if (LoadedFromScript)
+					return false;
+
 				if (IsNamed) return true;
 
                 // Manually enabled NPCs
