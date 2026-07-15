@@ -5740,18 +5740,7 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get => m_campBonus; set => m_campBonus = value; }
-		public virtual double MaxHealthScalingFactor
-		{
-			get
-			{
-				if (this.IsNamed)
-				{ 
-					return 2;
-				}
-				return 1;
-			}
-		}
-
+		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
 
 		public override byte GetDisplayLevel(GamePlayer player)
