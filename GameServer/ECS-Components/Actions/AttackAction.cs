@@ -124,6 +124,8 @@ namespace DOL.GS
                 long _nextDelayedMeleeTick = GameLoop.GameLoopTime + MINIMUM_MELEE_DELAY_AFTER_RANGED_ATTACK;
                 _nextMeleeTick = Math.Max(_nextMeleeTick, _nextDelayedMeleeTick);
             }
+            else
+                _nextMeleeTick = Math.Max(_nextMeleeTick, GameLoop.GameLoopTime);
 
             rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
             rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
@@ -162,11 +164,6 @@ namespace DOL.GS
         public virtual void OnAimInterrupt(GameObject attacker) { }
 
         public virtual void OnForcedWeaponSwitch() { }
-
-        public virtual bool OnOutOfRangeOrNoLosRangedAttack()
-        {
-            return true;
-        }
 
         private bool ShouldTick()
         {
@@ -457,7 +454,6 @@ namespace DOL.GS
                 _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Long;
             else
                 _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
-
 
             // Must be done after changing `RangedAttackType`.
             _interval = AttackComponent.AttackSpeed(_weapon);

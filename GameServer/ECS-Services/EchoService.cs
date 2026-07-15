@@ -293,6 +293,12 @@ namespace DOL.GS
                 if (mob == null) continue;
 
                 RestoreCampMobState(camp, mob);
+
+                // Clearing a camp stops the existing member respawn timers during the
+                // grace period. Once the camp is gone, restart any timer that is still
+                // missing so those source mobs do not remain permanently dead.
+                if (!mob.IsAlive && !mob.IsRespawning)
+                    mob.StartRespawn();
             }
 
             // Remove the Lost Soul NPC

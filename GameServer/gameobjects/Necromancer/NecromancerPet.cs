@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Database;
-using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -54,8 +53,6 @@ namespace DOL.GS
         /// </summary>
         public NecromancerPet(INpcTemplate npcTemplate) : base(npcTemplate)
         {
-            // Update max health on summon.
-            GetModified(eProperty.MaxHealth);
             // Set immunities/load equipment/etc.
             switch (Name.ToLower())
             {
@@ -99,9 +96,7 @@ namespace DOL.GS
                 if (oldPercent != HealthPercent)
                 {
                     // Update pet health in group window.
-                    // Brain may not be IControlledBrain if pet is affected by Sever the Tether
-                    if (Brain is IControlledBrain controlledBrain && controlledBrain.Owner is GamePlayer owner)
-                        owner.Group?.UpdateMember(owner, false, false);
+                    (Brain as IControlledBrain).GetPlayerOwner()?.RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
                 }
             }
         }
@@ -314,12 +309,6 @@ namespace DOL.GS
 
             if (tauntSpell != null && GetSkillDisabledDuration(tauntSpell) == 0)
                 CastSpell(tauntSpell, chantsLine);
-        }
-
-        public override void OnCastSpellLosCheckFail(GameObject target)
-        {
-            base.OnCastSpellLosCheckFail(target);
-            Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.TargetNotInView));
         }
 
         // Necromancer pets shouldn't delay their instant spells.

@@ -22,9 +22,9 @@ namespace Blackthorn.GS
         private const int   ARRIVAL_DISTANCE   = 80;
         private const int   SCAN_RADIUS        = 5000;
         private const int   THINK_INTERVAL_MS  = 500;
-        private const int   MIN_PAUSE_MS       = 15_000;
-        private const int   MAX_PAUSE_MS       = 25_000;
-        private const int   MAX_PAUSE_TOTAL_MS = 30_000;
+        private const int   MIN_PAUSE_MS       = 20_000;
+        private const int   MAX_PAUSE_MS       = 30_000;
+        private const int   MAX_PAUSE_TOTAL_MS = 35_000;
         private const int   INTERACT_RANGE          = 350;
         private const int   FOLLOW_RANGE            = 750;  // INTERACT_RANGE + 400, players actively following
         private const int   DOOR_OPEN_RANGE         = 200;
@@ -746,12 +746,19 @@ namespace Blackthorn.GS
             // skip trainer text for advanced players who happen to be at a trainer wp
             if (wp.TrainerNpc != null)
             {
-                if (wp.TrainerNpc.CanTrain(player))
-                    return PickRandom(
-                        $"I am near {wp.NpcName} right now. They can help you put those skill points to work.",
-                        $"We are at {wp.NpcName}. Worth talking to them if you have anything left to train."
-                    );
-                // trainer here but not for this player's class, fall through to generic text
+                if (wp.Label.StartsWith("Trainer"))
+                {
+                    GameTrainer match = GetNPCsInRadius(300)
+                        .OfType<GameTrainer>()
+                        .FirstOrDefault(t => t.CanTrain(player) &&
+                                             t.TrainedClass == (eCharacterClass)player.CharacterClass.ID);
+
+                    if (match != null)
+                        return PickRandom(
+                            $"I am near {wp.NpcName} right now. They can help you put those skill points to work.",
+                            $"We are at {wp.NpcName}. Worth talking to them if you have anything left to train."
+                        );
+                }
             }
 
             if (!string.IsNullOrEmpty(wp.InteractText))
@@ -785,20 +792,52 @@ namespace Blackthorn.GS
             var waypoints = new List<TownWaypoint>();
 
             var groups = GetNPCsInRadius(SCAN_RADIUS)
-                .Cast<GameNPC>()
-                .Where(n => n != this && n.IsAlive)
-                .GroupBy(n => ResolveNpcCategory(n))
-                .Where(g => g.Key != null)
-                .OrderByDescending(g => NPC_TYPE_PRIORITY.GetValueOrDefault(g.Key!, 0));
+            .Cast<GameNPC>()
+            .Where(n => n != this && n.IsAlive)
+            .GroupBy(n =>
+            {
+                Type? category = ResolveNpcCategory(n);
+
+                // each trainer gets its own waypoint
+                if (n is GameTrainer)
+                    return $"Trainer:Hub";
+
+                // each merchant specialty gets its own waypoint
+                if (n is GameMerchant merchant)
+                {
+                    MerchantWareSummary summary =
+                        AnalyseMerchantWares(merchant);
+
+                    return $"Merchant:{summary.SpecialtyLabel}";
+                }
+
+                return category?.FullName;
+            })
+            .Where(g => g.Key != null)
+            .OrderByDescending(g =>
+            {
+                GameNPC first = g.First();
+                Type? type = ResolveNpcCategory(first);
+
+                return type != null
+                    ? NPC_TYPE_PRIORITY.GetValueOrDefault(type, 0)
+                    : 0;
+            });
 
             foreach (var group in groups)
             {
-                // one representative per category
                 GameNPC representative = group.First();
-                TownWaypoint wp = CreateWaypointForNpc(representative, group.Key!, new Vector3(X, Y, Z));
+                Type category = ResolveNpcCategory(representative)!;
+
+                TownWaypoint wp =
+                    CreateWaypointForNpc(
+                        representative,
+                        category,
+                        new Vector3(X, Y, Z));
+
                 waypoints.Add(wp);
 
-                log.Debug($"[MularnTownGuideNPC] Waypoint added: {wp.Label} ({group.Key!.Name}) at {representative.X},{representative.Y},{representative.Z}");
+                log.Debug($"[MularnTownGuideNPC] Waypoint added: {wp.Label} ({group.Key}) at {representative.X},{representative.Y},{representative.Z}");
             }
 
             if (waypoints.Count == 0)

@@ -390,7 +390,7 @@ namespace DOL.GS
         /// <summary>
         /// The character the player is based on
         /// </summary>
-        internal DbCoreCharacter DBCharacter
+        public DbCoreCharacter DBCharacter
         {
             get { return m_dbCharacter; }
         }
@@ -1124,7 +1124,7 @@ namespace DOL.GS
 
             _linkDeathTimer = new(this); // Keep link-dead characters in game.
             TradeWindow?.CloseTrade();
-            Group?.UpdateMember(this, false, false);
+            Group?.UpdateMember(this, false);
 
             // Hard LD only.
             if (Client.ClientState is GameClient.eClientState.Linkdead)
@@ -1958,7 +1958,6 @@ namespace DOL.GS
             StartPowerRegeneration();
             StartEnduranceRegeneration(); 
             LastDeathPvP = false;
-            UpdatePlayerStatus();
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.SurroundingChange"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
 
@@ -2145,7 +2144,6 @@ namespace DOL.GS
             GameEventMgr.RemoveHandler(this, GamePlayerEvent.Revive, new DOLEventHandler(OnRevive));
             m_deathtype = eDeathType.None;
             LastDeathPvP = false;
-            UpdatePlayerStatus();
             Out.SendPlayerRevive(this);
         }
 
@@ -2602,6 +2600,57 @@ namespace DOL.GS
 
         #region Health/Mana/Endurance/Regeneration
 
+        private byte _cachedHealthPercentGroupWindow;
+
+        public void RefreshCachedHealthPercentGroupWindow()
+        {
+            _cachedHealthPercentGroupWindow = CharacterClass.HealthPercentGroupWindow;
+        }
+
+        public bool RefreshCachedHealthPercentGroupWindowAndNotifyGroup()
+        {
+            byte old = _cachedHealthPercentGroupWindow;
+            RefreshCachedHealthPercentGroupWindow();
+
+            if (old == _cachedHealthPercentGroupWindow)
+                return false;
+
+            Group?.UpdateMember(this, false);
+            return true;
+        }
+
+        protected override void OnCachedHealthPercentChanged(byte oldPercent, byte newPercent)
+        {
+            RefreshCachedHealthPercentGroupWindow();
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedManaPercentChanged(byte oldPercent, byte newPercent)
+        {
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedEndurancePercentChanged(byte oldPercent, byte newPercent)
+        {
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedConcentrationPercentChanged(byte oldPercent, byte newPercent)
+        {
+            // Concentration isn't sent to group members.
+            RequestResourceStatusUpdate(false);
+        }
+
+        public override void OnUsedConcentrationChanged()
+        {
+            int maxConcentration = MaxConcentration;
+            byte oldPercent = _cachedConcentrationPercent;
+            UpdateCachedConcentrationPercent(maxConcentration, Concentration);
+
+            if (oldPercent != _cachedConcentrationPercent)
+                OnCachedConcentrationPercentChanged(oldPercent, _cachedConcentrationPercent);
+        }
+
         public override void StartPowerRegeneration()
         {
             if (m_health == 0 || ObjectState is not eObjectState.Active || m_powerRegenerationTimer.IsAlive)
@@ -2724,7 +2773,7 @@ namespace DOL.GS
             get => DBCharacter != null ? DBCharacter.Health : base.Health;
             set
             {
-                int oldPercent = HealthPercent;
+                byte oldPercent = HealthPercent;
                 base.Health = value;
 
                 if (DBCharacter != null)
@@ -2732,8 +2781,8 @@ namespace DOL.GS
 
                 if (oldPercent != HealthPercent)
                 {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
+                    RefreshCachedHealthPercentGroupWindow();
+                    RequestResourceStatusUpdate(true);
                 }
             }
         }
@@ -2765,7 +2814,7 @@ namespace DOL.GS
             return Math.Max(1, (int)hp4);
         }
 
-        public override byte HealthPercentGroupWindow => CharacterClass.HealthPercentGroupWindow;
+        public override byte HealthPercentGroupWindow => _cachedHealthPercentGroupWindow;
 
         /// <summary>
         /// Calculate max mana for this player based on level and mana stat level
@@ -2817,17 +2866,14 @@ namespace DOL.GS
             get => DBCharacter != null ? DBCharacter.Mana : base.Mana;
             set
             {
-                int oldPercent = ManaPercent;
+                byte oldPercent = ManaPercent;
                 base.Mana = value;
 
                 if (DBCharacter != null)
                     DBCharacter.Mana = base.Mana; // Base clamps between 0 and max value.
 
                 if (oldPercent != ManaPercent)
-                {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
-                }
+                    RequestResourceStatusUpdate(true);
             }
         }
 
@@ -2838,23 +2884,20 @@ namespace DOL.GS
             get => DBCharacter != null ? DBCharacter.Endurance : base.Endurance;
             set
             {
-                int oldPercent = EndurancePercent;
+                byte oldPercent = EndurancePercent;
                 base.Endurance = value;
 
                 if (DBCharacter != null)
                     DBCharacter.Endurance = base.Endurance; // Base clamps between 0 and max value.
 
                 if (oldPercent != EndurancePercent)
-                {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
-                }
+                    RequestResourceStatusUpdate(true);
             }
         }
 
         public override int MaxEndurance => base.MaxEndurance;
         public override int Concentration => MaxConcentration - effectListComponent.UsedConcentration;
-        public override int MaxConcentration => GetModified(eProperty.MaxConcentration);
+        public override int MaxConcentration => base.MaxConcentration;
 
         #region Calculate Fall Damage
 
@@ -2963,7 +3006,7 @@ namespace DOL.GS
 
             if (Group != null)
             {
-                Group.UpdateMember(this, false, true);
+                Group.UpdateMember(this, true);
             }
             return true;
         }
@@ -5264,7 +5307,6 @@ namespace DOL.GS
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
 
             // not sure what package this is, but it triggers the mob color update
             Out.SendLevelUpSound();
@@ -5325,7 +5367,6 @@ namespace DOL.GS
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
             // save player to database
             SaveIntoDatabase();
 
@@ -5917,6 +5958,16 @@ namespace DOL.GS
             }
         }
 
+        private static readonly Dictionary<eArmorSlot, int> _armorHitLocationChances = new()
+        {
+            { eArmorSlot.TORSO, 40 },
+            { eArmorSlot.LEGS, 25 },
+            { eArmorSlot.ARMS, 15 },
+            { eArmorSlot.HEAD, 10 },
+            { eArmorSlot.FEET, 5 },
+            { eArmorSlot.HAND, 5 },
+        };
+
         /// <summary>
         /// Gets the effective AF of this living.  This is used for the overall AF display
         /// on the character but not used in any damage equations.
@@ -5925,147 +5976,100 @@ namespace DOL.GS
         {
             get
             {
-                int eaf = 0;
-                int abs = 0;
+                double armorLevel = 0;
+                double armorAbsorb = 0;
+
                 foreach (DbInventoryItem item in Inventory.VisibleItems)
                 {
-                    double factor = 0;
-                    switch (item.Item_Type)
-                    {
-                        case Slot.TORSO:
-                            factor = 2.2;
-                            break;
-                        case Slot.LEGS:
-                            factor = 1.3;
-                            break;
-                        case Slot.ARMS:
-                            factor = 0.75;
-                            break;
-                        case Slot.HELM:
-                            factor = 0.5;
-                            break;
-                        case Slot.HANDS:
-                            factor = 0.25;
-                            break;
-                        case Slot.FEET:
-                            factor = 0.25;
-                            break;
-                    }
+                    if (!GlobalConstants.IsArmor(item.Object_Type))
+                        continue;
 
-                    int itemAFCap = LevelToUse << 1;
-                    if (RealmLevel > 39)
-                        itemAFCap += 2;
-                    switch ((eObjectType)item.Object_Type)
+                    eArmorSlot armorSlot = item.Item_Type switch
                     {
-                        case eObjectType.Cloth:
-                            abs = 0;
-                            itemAFCap >>= 1;
-                            break;
-                        case eObjectType.Leather:
-                            abs = 10;
-                            break;
-                        case eObjectType.Reinforced:
-                            abs = 19;
-                            break;
-                        case eObjectType.Studded:
-                            abs = 19;
-                            break;
-                        case eObjectType.Scale:
-                            abs = 27;
-                            break;
-                        case eObjectType.Chain:
-                            abs = 27;
-                            break;
-                        case eObjectType.Plate:
-                            abs = 34;
-                            break;
-                    }
+                        Slot.TORSO => eArmorSlot.TORSO,
+                        Slot.LEGS => eArmorSlot.LEGS,
+                        Slot.ARMS => eArmorSlot.ARMS,
+                        Slot.HELM => eArmorSlot.HEAD,
+                        Slot.HANDS => eArmorSlot.HAND,
+                        Slot.FEET => eArmorSlot.FEET,
+                        _ => eArmorSlot.NOTSET,
+                    };
 
-                    if (factor > 0)
-                    {
-                        int af = item.DPS_AF;
-                        if (af > itemAFCap)
-                            af = itemAFCap;
+                    if (!_armorHitLocationChances.TryGetValue(armorSlot, out int hitChancePercent) || hitChancePercent <= 0)
+                        continue;
 
-                        if (Bolstered)
-                        {
-                            af = LevelToUse * 2;
-                            if (item.Object_Type == (int)eObjectType.Cloth)
-                            {
-                                af = LevelToUse;
-                            }
-                        }
-                        double piece_eaf = af * item.Quality / 100.0 * item.ConditionPercent / 100.0 * (1 + abs / 100.0);
-                        eaf += (int)(piece_eaf * factor);
-                    }
+                    eObjectType armorType = (eObjectType) item.Object_Type;
+                    _ = GetArmorFactorCap(armorType, out int itemArmorFactorCap);
+                    double effectiveAF = Math.Min(item.DPS_AF, itemArmorFactorCap) * item.Quality * 0.01 * item.ConditionPercent * 0.01;
+                    double useableItemLevel = effectiveAF * 0.5;
+                    double itemAbsorb = item.SPD_ABS * 0.01;
+
+                    armorLevel += useableItemLevel * hitChancePercent * 0.01;
+                    armorAbsorb += itemAbsorb * hitChancePercent * 0.01;
                 }
 
-                // Overall AF CAP = 10 * level * (1 + abs%/100)
                 int bestLevel = -1;
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.AlbArmor));
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.HibArmor));
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.MidArmor));
-                switch (bestLevel)
+
+                int abs = bestLevel switch
                 {
-                    default: abs = 0; break; // cloth etc
-                    case ArmorLevel.Leather: abs = 10; break;
-                    case ArmorLevel.Studded: abs = 19; break;
-                    case ArmorLevel.Chain: abs = 27; break;
-                    case ArmorLevel.Plate: abs = 34; break;
+                    ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
+                    ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
+                    ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
+                    ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
+                    _ => 0
+                };
+
+                double eaf = 10 * armorLevel * (1 + armorAbsorb);
+                int eafCap = (int) (10 * LevelToUse * (1 + abs * 0.01));
+
+                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // Base buff before cap.
+                eaf += BlackthornCategory[eProperty.ArmorFactor];
+                eaf = Math.Min(eaf, eafCap);
+                eaf += Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
+                    DebuffCategory[eProperty.ArmorFactor] +
+                    OtherBonus[eProperty.ArmorFactor] +
+                    Math.Min(LevelToUse, ItemBonus[eProperty.ArmorFactor]);
+                eaf *= BuffBonusMultCategory1.Get((int) eProperty.ArmorFactor);
+                return (int) eaf;
+
+                static int GetArmorTypeAbsorbPercent(eObjectType armorType)
+                {
+                    return armorType switch
+                    {
+                        eObjectType.Cloth => 0,
+                        eObjectType.Leather => 10,
+                        eObjectType.Studded or eObjectType.Reinforced => 19,
+                        eObjectType.Chain or eObjectType.Scale => 27,
+                        eObjectType.Plate => 34,
+                        _ => 0,
+                    };
                 }
-
-                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // base buff before cap
-                eaf += BlackthornCategory[eProperty.ArmorFactor]; // base buff before cap
-                int eafcap = (int)(10 * LevelToUse * (1 + abs * 0.01));
-                if (eaf > eafcap)
-                    eaf = eafcap;
-                eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor])
-                       - DebuffCategory[eProperty.ArmorFactor]
-                       + OtherBonus[eProperty.ArmorFactor]
-                       + Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
-
-                eaf = (int)(eaf * BuffBonusMultCategory1.Get((int)eProperty.ArmorFactor));
-
-                return eaf;
             }
         }
-        /// <summary>
-        /// Calc Armor hit location when player is hit by enemy
-        /// </summary>
-        /// <returns>slotnumber where enemy hits</returns>
-        /// attackdata(ad) changed
+
         public virtual eArmorSlot CalculateArmorHitLocation(AttackData ad)
         {
             if (ad.Style != null)
             {
-                if (ad.Style.ArmorHitLocation != eArmorSlot.NOTSET)
+                if (ad.Style.ArmorHitLocation is not eArmorSlot.NOTSET)
                     return ad.Style.ArmorHitLocation;
             }
-            int chancehit = Util.Random(1, 100);
-            if (chancehit <= 40)
+
+            int roll = Util.Random(1, 100);
+            int cumulative = 0;
+
+            foreach (var pair in _armorHitLocationChances)
             {
-                return eArmorSlot.TORSO;
+                cumulative += pair.Value;
+
+                if (roll <= cumulative)
+                    return pair.Key;
             }
-            else if (chancehit <= 65)
-            {
-                return eArmorSlot.LEGS;
-            }
-            else if (chancehit <= 80)
-            {
-                return eArmorSlot.ARMS;
-            }
-            else if (chancehit <= 90)
-            {
-                return eArmorSlot.HEAD;
-            }
-            else if (chancehit <= 95)
-            {
-                return eArmorSlot.HAND;
-            }
-            else
-            {
-                return eArmorSlot.FEET;
-            }
+
+            return eArmorSlot.FEET;
         }
 
         public override int WeaponSpecLevel(eObjectType objectType, int slotPosition)
@@ -8722,6 +8726,7 @@ namespace DOL.GS
                 return false;
             }
 
+            RefreshCachedHealthPercentGroupWindow();
             movementComponent.ForceUpdatePosition();
             m_invulnerabilityTick = 0;
 
@@ -9882,10 +9887,6 @@ namespace DOL.GS
                     m_prayAction.Stop();
             }
 
-            // Update the client.
-            if (sit && !IsSitting)
-                Out.SendStatusUpdate(2);
-
             IsSitting = sit;
             UpdatePlayerStatus();
         }
@@ -9911,9 +9912,12 @@ namespace DOL.GS
         /// <summary>
         /// Updates Health, Mana, Sitting, Endurance, Concentration and Alive status to client
         /// </summary>
-        public void UpdatePlayerStatus()
+        public void UpdatePlayerStatus(bool notifyGroup = false)
         {
             Out.SendStatusUpdate();
+
+            if (notifyGroup)
+                Group?.UpdateMember(this, false);
         }
         #endregion
 
@@ -9997,7 +10001,6 @@ namespace DOL.GS
             Out.SendCharStatsUpdate();
             Out.SendUpdateWeaponAndArmorStats();
             UpdateEncumbrance();
-            UpdatePlayerStatus();
             base.UpdateHealthManaEndu();
         }
 
@@ -10195,7 +10198,7 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
-            _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
@@ -10601,36 +10604,59 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
-            _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
-        private StatsSenderOnEquipmentChange _statsSenderOnEquipmentChange;
-
-        private int OnStatsSendCompletionAfterEquipmentChange()
+        private void RequestResourceStatusUpdate(bool notifyGroup)
         {
-            _statsSenderOnEquipmentChange = null;
-            return 0;
+            if (notifyGroup)
+                _statusSenderOnResourceChange.NotifyGroupOnTick = true;
+
+            _statusSenderOnResourceChange.Start(0);
         }
 
-        public class StatsSenderOnEquipmentChange : ECSGameTimerWrapperBase
+        private StatusSenderOnResourceChange _statusSenderOnResourceChange;
+        private StatsSenderOnEquipmentChange _statsSenderOnEquipmentChange;
+
+        public class StatusSenderOnResourceChange : ECSGameTimerWrapperBase
         {
             private new GamePlayer Owner { get; }
-            private Func<int> _onCompletion;
 
-            public bool BroadcastEquipment { get; set; }
+            public bool NotifyGroupOnTick { get; set; }
 
-            public StatsSenderOnEquipmentChange(GameObject owner, Func<int> OnCompletion) : base(owner)
+            public StatusSenderOnResourceChange(GameObject owner) : base(owner)
             {
                 Owner = owner as GamePlayer;
-                _onCompletion = OnCompletion;
-                Start(0);
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
                 if (Owner.ObjectState is not eObjectState.Active)
-                    return _onCompletion();
+                    return 0;
+
+                bool notifyGroup = NotifyGroupOnTick;
+                NotifyGroupOnTick = false;
+                Owner.UpdatePlayerStatus(notifyGroup);
+                return 0;
+            }
+        }
+
+        public class StatsSenderOnEquipmentChange : ECSGameTimerWrapperBase
+        {
+            private new GamePlayer Owner { get; }
+
+            public bool BroadcastEquipment { get; set; }
+
+            public StatsSenderOnEquipmentChange(GameObject owner) : base(owner)
+            {
+                Owner = owner as GamePlayer;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (Owner.ObjectState is not eObjectState.Active)
+                    return 0;
 
                 Owner.Out.SendCharStatsUpdate();
                 Owner.Out.SendCharResistsUpdate();
@@ -10638,13 +10664,12 @@ namespace DOL.GS
                 Owner.Out.SendUpdateMaxSpeed();
                 Owner.Out.SendUpdatePlayerSkills(false);
                 Owner.UpdateEncumbrance(); // Currently also sent by GamePlayerInventory.UpdateChangedSlots, but too early.
-                Owner.UpdatePlayerStatus();
 
                 if (BroadcastEquipment)
                     Owner.BroadcastEquipmentUpdate();
 
                 if (!IsAlive)
-                    return _onCompletion();
+                    return 0;
 
                 int maxHealth = Owner.MaxHealth;
 
@@ -10667,7 +10692,7 @@ namespace DOL.GS
                 else if (Owner.Endurance > maxEndurance)
                     Owner.Endurance = maxEndurance;
 
-                return _onCompletion();
+                return 0;
             }
         }
 
@@ -10881,7 +10906,6 @@ namespace DOL.GS
                 Out.SendUpdateMaxSpeed();
                 Out.SendEncumbrance();
                 // Out.SendUpdatePlayerSkills();
-                UpdatePlayerStatus();
 
                 if (IsAlive)
                 {
@@ -12153,7 +12177,7 @@ namespace DOL.GS
                     if (skills.ContainsKey(craftingSkill))
                         continue;
 
-                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS
+                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS && !CharacterModeRules.IsRaceTo50(this)
                         ? AbstractCraftingSkill.subSkillCap
                         : Convert.ToInt32(values[1]);
 
@@ -12169,17 +12193,24 @@ namespace DOL.GS
                 {
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
 
-                    IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
-                        .Where(character => character != null && character.Realm == DBCharacter.Realm)
-                        ?? Enumerable.Empty<DbCoreCharacter>();
-
-                    foreach (DbCoreCharacter character in accountCharacters)
+                    if (CharacterModeRules.IsRaceTo50(this))
                     {
-                        Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
-                        foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                        m_craftingSkills = GetCraftDict(DBCharacter);
+                    }
+                    else
+                    {
+                        IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
+                            .Where(character => character != null && character.Realm == DBCharacter.Realm)
+                            ?? Enumerable.Empty<DbCoreCharacter>();
+
+                        foreach (DbCoreCharacter character in accountCharacters)
                         {
-                            if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
-                                m_craftingSkills[skill.Key] = skill.Value;
+                            Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
+                            foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                            {
+                                if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
+                                    m_craftingSkills[skill.Key] = skill.Value;
+                            }
                         }
                     }
 
@@ -13295,7 +13326,7 @@ namespace DOL.GS
             }
         }
 
-        internal bool TryGetQuestIndex(AbstractQuest quest, out byte index)
+        public bool TryGetQuestIndex(AbstractQuest quest, out byte index)
         {
             lock (_questListLock)
             {
@@ -13325,7 +13356,7 @@ namespace DOL.GS
             }
         }
 
-        internal bool NeedsQuestListRefreshAfterRemove(byte visibleQuestCount)
+        public bool NeedsQuestListRefreshAfterRemove(byte visibleQuestCount)
         {
             lock (_questListLock)
             {
@@ -13402,7 +13433,7 @@ namespace DOL.GS
             return handled;
         }
 
-        internal void SendQuestListUpdate(byte indexOffset, int visibleQuestCount, Action<AbstractQuest, byte> sendQuestPacket)
+        public void SendQuestListUpdate(byte indexOffset, int visibleQuestCount, Action<AbstractQuest, byte> sendQuestPacket)
         {
             lock (_questListLock)
             {
@@ -14132,6 +14163,37 @@ namespace DOL.GS
             }
         }
 
+        public virtual void InitializeRaceTo50FreshStart()
+        {
+            if (DBCharacter == null)
+                return;
+
+            m_Copper = DBCharacter.Copper;
+            m_Silver = DBCharacter.Silver;
+            m_Gold = DBCharacter.Gold;
+            m_Platinum = DBCharacter.Platinum;
+            m_Mithril = DBCharacter.Mithril;
+
+            lock (_craftingLock)
+            {
+                m_craftingSkills = new Dictionary<eCraftingSkill, int>();
+
+                for (int skillId = 1; skillId <= (int)eCraftingSkill._Last; skillId++)
+                {
+                    eCraftingSkill skill = (eCraftingSkill)skillId;
+                    if (CraftingMgr.getSkillbyEnum(skill) != null)
+                        m_craftingSkills[skill] = 1;
+                }
+            }
+
+            SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
+            DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+            SaveCraftingSkills();
+
+            Out.SendUpdatePlayer();
+            Out.SendUpdateCraftingSkills();
+        }
+
         /// <summary>
         /// Get the specified player crafting skill value
         /// </summary>
@@ -14608,6 +14670,7 @@ namespace DOL.GS
             try
             {
                 CharacterClass.SetControlledBrain(controlledBrain);
+                RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
                 return true;
             }
             catch (Exception e)
@@ -15999,7 +16062,6 @@ namespace DOL.GS
             Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
             Out.SendUpdatePlayerSkills(true);
-            UpdatePlayerStatus();
         }
 
         /// <summary>
@@ -16033,7 +16095,9 @@ namespace DOL.GS
             Out.SendMessage("You have gained one champion level!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
+            _ = MaxHealth;
+            _ = MaxMana;
+            _ = MaxEndurance;
         }
 
         #endregion
@@ -16362,6 +16426,9 @@ namespace DOL.GS
             });
 
             m_drowningTimer = new(this, DrowningTimerCallback);
+
+            _statsSenderOnEquipmentChange = new(this);
+            _statusSenderOnResourceChange = new(this);
         }
 
 		public override void OnZoneChanged(Zone oldZone, Zone newZone)

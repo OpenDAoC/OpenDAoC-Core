@@ -37,6 +37,38 @@ namespace DOL.GS.Spells
 		private const int PULSING_SPELL_END_OF_CAST_MESSAGE_INTERVAL = 2000;
 
 		public virtual string ShortDescription => Spell.Description;
+
+		// Prevent the frequency from being shown in the short description in case it's used for a different purpose.
+		protected virtual bool ShortDescriptionIncludesFrequency => true;
+
+		protected string GetFrequencyAndDurationSuffix()
+		{
+			bool hasFrequency = Spell.Frequency > 0;
+
+			if (hasFrequency)
+			{
+				// Appending duration and / or frequency to chants / focus spells other than DoTs would be confusing for many spells.
+				// For example, Minstrel's flute mez, Paladin's heal chant.
+				if (Spell.IsPulsing)
+					return string.Empty;
+			}
+
+			bool showDuration = Spell.Duration is > 0 and < (ushort.MaxValue * 1000);
+
+			if (hasFrequency && ShortDescriptionIncludesFrequency)
+			{
+				if (showDuration)
+					return $" every {Spell.Frequency / 1000.0} seconds for {Util.FormatSeconds(Spell.Duration / 1000)}";
+
+				return $" every {Spell.Frequency / 1000.0} seconds";
+			}
+
+			if (showDuration)
+				return $" for {Util.FormatSeconds(Spell.Duration / 1000)}";
+
+			return string.Empty;
+		}
+
 		protected string TargetPronoun => Spell.Target is eSpellTarget.SELF ? "your" : "the target's";
 		protected string TargetPronounCapitalized => Spell.Target is eSpellTarget.SELF ? "Your" : "The target's";
 
@@ -981,12 +1013,16 @@ namespace DOL.GS.Spells
 					}
 				}
 
-				if (!m_caster.IsWithinRadius(target, Spell.CalculateEffectiveRange(m_caster)))
+				if (m_caster is not GameNPC || Properties.CHECK_RANGE_AT_NPC_CAST_END)
 				{
-					if (verbose)
-						MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+					if (!m_caster.IsWithinRadius(target, Spell.CalculateEffectiveRange(m_caster)))
+					{
+						if (verbose)
+							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
 
-					return false;
+						m_caster.castingComponent.OnOutOfRangeOrNoLos(target);
+						return false;
+					}
 				}
 
 				switch (m_spell.Target)
@@ -1100,6 +1136,8 @@ namespace DOL.GS.Spells
 			if (m_interrupted)
 				return false;
 
+			bool checkLos = false;
+
 			if (Caster is GameNPC npcOwner)
 			{
 				if (Spell.CastTime > 0)
@@ -1110,9 +1148,13 @@ namespace DOL.GS.Spells
 
 				if (npcOwner != Target)
 					npcOwner.TurnTo(Target);
-			}
 
-			if (Properties.CHECK_LOS_DURING_CAST && GameLoop.GameLoopTime > _lastDuringCastLosCheckTime + Properties.CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL)
+				checkLos = Properties.CHECK_LOS_DURING_NPC_CAST;
+			}
+			else if (Caster is GamePlayer)
+				checkLos = Properties.CHECK_LOS_DURING_PLAYER_CAST;
+
+			if (checkLos && GameLoop.GameLoopTime > _lastDuringCastLosCheckTime + Properties.CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL)
 			{
 				_lastDuringCastLosCheckTime = GameLoop.GameLoopTime;
 

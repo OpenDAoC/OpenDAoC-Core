@@ -159,13 +159,7 @@ namespace DOL.GS.Keeps
             get { return 50000; }
         }
 
-        public override int MaxHealth
-        {
-            // (base.Level * 4)
-            get { return GetModified(eProperty.MaxHealth) + (base.Level * 2) + GuardSupplyService.GetHealthBonus(this); }
-        }
-
-        private bool m_changingPositions = false;
+		private bool m_changingPositions = false;
 
         /// <summary>
         /// The keep lord is under attack, go help them

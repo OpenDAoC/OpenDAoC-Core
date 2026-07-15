@@ -108,6 +108,9 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            List<GameNPC> nearbyNpcs = player.GetNPCsInRadius(50000).ToList();
+            ResetDamagedPulls(player, nearbyNpcs);
+
             player.EffectList.CancelAll();
             if (player.ControlledBrain != null)
                 player.CommandNpcRelease(true);
@@ -115,7 +118,7 @@ namespace DOL.GS.Commands
             if (existingEffect != null)
                 existingEffect.End();
 
-            foreach (GameNPC npc in player.GetNPCsInRadius(50000))
+            foreach (GameNPC npc in nearbyNpcs)
             {
                 if (npc.Brain is ControlledMobBrain brain && brain.GetPlayerOwner() == player)
                     npc.Die(npc);
@@ -142,6 +145,53 @@ namespace DOL.GS.Commands
             }
 
             client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        }
+
+        private static void ResetDamagedPulls(GamePlayer player, List<GameNPC> nearbyNpcs)
+        {
+            HashSet<GameLiving> playerAndPets = new() { player };
+
+            foreach (GameNPC npc in nearbyNpcs)
+            {
+                if (npc.Brain is IControlledBrain controlledBrain && controlledBrain.GetPlayerOwner() == player)
+                    playerAndPets.Add(npc);
+            }
+
+            foreach (GameNPC npc in nearbyNpcs)
+            {
+                if (!npc.IsAlive || playerAndPets.Contains(npc))
+                    continue;
+
+                bool hasDamageCredit;
+                lock (npc.XpGainersLock)
+                {
+                    hasDamageCredit = npc.XPGainers.Any(pair => pair.Value > 0 && playerAndPets.Contains(pair.Key));
+                }
+
+                bool hasAggro = npc.Brain is StandardMobBrain brain &&
+                    playerAndPets.Any(brain.HasAggroOn);
+
+                if (!hasDamageCredit && !hasAggro)
+                    continue;
+
+                npc.EffectList.CancelAll();
+                npc.effectListComponent.CancelAll();
+
+                lock (npc.XpGainersLock)
+                {
+                    npc.XPGainers.Clear();
+                }
+
+                npc.Health = npc.MaxHealth;
+                npc.Mana = npc.MaxMana;
+                npc.Endurance = npc.MaxEndurance;
+
+                if (npc.Brain is StandardMobBrain standardBrain)
+                {
+                    standardBrain.BeginForcedReturnToSpawn();
+                    standardBrain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+                }
+            }
         }
     }
 }

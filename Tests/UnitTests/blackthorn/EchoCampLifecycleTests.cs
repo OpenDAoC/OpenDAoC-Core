@@ -98,6 +98,29 @@ public sealed class EchoCampLifecycleTests
         Assert.DoesNotContain(service.EchoCampMapMarkers, marker => marker.id == $"echocamp_{camp.Id}");
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void DespawnCamp_RestartsDeadMemberWithNoRespawnTimer()
+    {
+        RespawnTrackingNpc mob = (RespawnTrackingNpc)RuntimeHelpers.GetUninitializedObject(typeof(RespawnTrackingNpc));
+        mob.Alive = false;
+
+        FieldInfo? brainsField = typeof(GameNPC).GetField("m_brains", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(brainsField);
+        brainsField.SetValue(mob, new System.Collections.ArrayList(1));
+
+        EchoCamp camp = new("Test Echo Camp", new List<GameNPC> { mob }, EchoCampType.PowerOverMana)
+        {
+            Effect = EchoCampEffect.SpellEffect
+        };
+        mob.EchoCamp = camp;
+
+        EchoService.Instance.DespawnCamp(0, camp, broadcastFading: false);
+
+        Assert.True(mob.RespawnStarted);
+        Assert.Null(mob.EchoCamp);
+    }
+
     private static List<BTUIMapMarker> GetInternalEchoCampMarkers(EchoService service)
     {
         FieldInfo? field = typeof(EchoService).GetField("_echoCampMapMarkers", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -117,5 +140,18 @@ public sealed class EchoCampLifecycleTests
         public bool Alive { get; set; }
 
         public override bool IsAlive => Alive;
+    }
+
+    private sealed class RespawnTrackingNpc : GameNPC
+    {
+        public bool Alive { get; set; }
+        public bool RespawnStarted { get; private set; }
+
+        public override bool IsAlive => Alive;
+
+        public override void StartRespawn()
+        {
+            RespawnStarted = true;
+        }
     }
 }
