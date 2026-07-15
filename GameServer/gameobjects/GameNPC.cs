@@ -5740,18 +5740,7 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get => m_campBonus; set => m_campBonus = value; }
-		public virtual double MaxHealthScalingFactor
-		{
-			get
-			{
-				if (this.IsNamed)
-				{ 
-					return 2;
-				}
-				return 1;
-			}
-		}
-
+		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
 
 		public override byte GetDisplayLevel(GamePlayer player)
@@ -5842,6 +5831,11 @@ namespace DOL.GS
         {
             get
             {
+				// Script-created NPCs include temporary encounter adds. Their generated names can
+				// make them look named, but they are not independent chest-worthy encounters.
+				if (LoadedFromScript)
+					return false;
+
 				if (IsNamed) return true;
 
                 // Manually enabled NPCs
