@@ -164,7 +164,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             {isFetching ? "Refreshing..." : "Quests"}
           </button>
         </Tooltip>
-        <div className="-mr-2 flex items-center gap-1.5">
+        <div className="-mr-2 flex items-center gap-1.5 -translate-x-[15px]">
           <span
             className={`text-xs ${showAllQuests ? "text-white" : "text-neutral-500"}`}
           >
@@ -204,7 +204,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           <span className="-translate-y-px text-xs text-neutral-400">
             Explore {playerInfo?.zoneName}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 -translate-x-[15px]">
             <span className="text-xs leading-none text-neutral-500">
               {zoneExploreProgress.percent}
             </span>
@@ -292,7 +292,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 )}
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 -translate-x-[15px]">
               <div className="text-right">
                 <div
                   className={`text-[10px] uppercase leading-none ${

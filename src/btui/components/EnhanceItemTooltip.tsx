@@ -27,7 +27,7 @@ export default function EnhanceItemTooltip({
 
   if (errorMessage) {
     return (
-      <div className="flex justify-start items-start easyFont pointer-events-none text-red-500 bg-neutral-900 border border-neutral-700 p-2">
+      <div className="flex justify-start items-start easyFont pointer-events-none text-[13px] text-red-500 bg-neutral-900 border border-neutral-700 p-2">
         {errorMessage}
       </div>
     );

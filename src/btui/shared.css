@@ -465,10 +465,13 @@ input[type="number"] {
 .nine-slice-frame {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 32px 32px 32px 32px;
+  /* Reserved border/gap on every side. Now that the frame art is a thin line,
+     individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
+     their content closer to the edge without changing the shared default. */
+  border-width: var(--nine-slice-border, 32px);
   /* Keep a transparent border so the box model / content inset / positioning
-     of children is identical to a real 32px border. The frame art is drawn by
-     the ::before layer below. */
+     of children is identical to a real border of that width. The frame art is
+     drawn by the ::before layer below. */
   border-color: transparent;
   position: relative;
 }
@@ -481,14 +484,14 @@ input[type="number"] {
   content: "";
   position: absolute;
   /* Expand out to the element's border box. An absolutely-positioned child is
-     laid out against the padding box, which sits inside the 32px border, so
-     inset:0 would shrink the frame art inward by 32px on every side. Negative
-     insets equal to the border width pull it back out to the full box. */
-  inset: -32px;
+     laid out against the padding box, which sits inside the border, so inset:0
+     would shrink the frame art inward by the border width on every side.
+     Negative insets equal to the border width pull it back out to the full box. */
+  inset: calc(-1 * var(--nine-slice-border, 32px));
   box-sizing: border-box;
-  border: 32px solid transparent;
+  border: var(--nine-slice-border, 32px) solid transparent;
   /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
-     thin edge lines stretch cleanly across the 32px border of any window. */
+     thin edge lines stretch cleanly across the border of any window. */
   border-image-source: url(/client/ui/slim_window_9slice.webp);
   border-image-slice: 32 fill;
   border-image-repeat: stretch;
@@ -512,7 +515,7 @@ input[type="number"] {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: 32px solid transparent;
+  border: 8px solid transparent;
   border-image-source: url(/client/ui/slim_window_9slice.webp);
   border-image-slice: 32 fill;
   border-image-repeat: stretch;
@@ -3266,9 +3269,9 @@ select.keep-reforge-field {
 }
 
 .craft-top-tabs {
-  --btui-tabs-n-height: 52px;
-  --btui-tabs-n-tab-height: 42px;
-  --btui-tabs-n-tab-font-size: 16px;
+  --btui-tabs-n-height: 32px;
+  --btui-tabs-n-tab-height: 28px;
+  --btui-tabs-n-tab-font-size: 14px;
 }
 
 .craft-top-tabs .btui-tabs-n-content {
@@ -3276,8 +3279,8 @@ select.keep-reforge-field {
 }
 
 .craft-top-tabs .btui-tabs-n-tab {
-  min-width: 160px;
-  padding: 0 18px;
+  min-width: 100px;
+  padding: 0 8px;
 }
 
 .craft-top-tabs .btui-tabs-n-tab-active {
@@ -3362,8 +3365,8 @@ select.keep-reforge-field {
   min-width: 0;
   justify-content: flex-end;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 14px;
+  line-height: 16px;
 }
 
 .craft-ingredient-owned {
@@ -3483,7 +3486,7 @@ select.keep-reforge-field {
   min-width: 0;
   overflow: hidden;
   color: #e5e5e5;
-  font-size: 0.82rem;
+  font-size: 19px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3493,7 +3496,7 @@ select.keep-reforge-field {
   min-width: 0;
   overflow: hidden;
   color: #a3a3a3;
-  font-size: 0.55rem;
+  font-size: 13px;
   letter-spacing: 0.12em;
   line-height: 1;
   text-transform: uppercase;
@@ -3545,7 +3548,7 @@ select.keep-reforge-field {
   border: 1px solid rgba(145, 145, 145, 0.45);
   background: rgba(0, 0, 0, 0.38);
   color: #d4d4d4;
-  font-size: 0.55rem;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3589,7 +3592,7 @@ select.keep-reforge-field {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.68rem;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -3600,7 +3603,7 @@ select.keep-reforge-field {
   justify-content: center;
   background: rgba(0, 0, 0, 0.36);
   color: #d4d4d4;
-  font-size: 0.58rem;
+  font-size: 14px;
 }
 
 .enhance-item-row {
@@ -3856,7 +3859,7 @@ select.keep-reforge-field {
     #0b0705;
   color: #d7c09a;
   padding: 4px 7px;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.1;
 }
 
@@ -3951,7 +3954,7 @@ select.keep-reforge-field {
 .df-seal-metric small {
   overflow: hidden;
   color: #8be7dc;
-  font-size: 0.55rem;
+  font-size: 13px;
   letter-spacing: 0.16em;
   line-height: 1;
   text-transform: uppercase;
@@ -3962,7 +3965,7 @@ select.keep-reforge-field {
 .df-seal-metric span {
   overflow: hidden;
   color: #fff3d4;
-  font-size: 1rem;
+  font-size: 23px;
   font-weight: 800;
   line-height: 1;
   text-overflow: ellipsis;
@@ -3972,7 +3975,7 @@ select.keep-reforge-field {
 .df-seal-metric em {
   overflow: hidden;
   color: #c9b994;
-  font-size: 0.58rem;
+  font-size: 14px;
   font-style: normal;
   line-height: 1;
   text-overflow: ellipsis;

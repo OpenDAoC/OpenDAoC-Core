@@ -17,15 +17,15 @@ function EnhanceTimer({
     <div className="rounded-xl border border-[#6a4f25] bg-[rgba(19,14,10,0.92)] px-4 py-4 text-white shadow-[0_10px_28px_rgba(0,0,0,0.34)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
+          <div className="text-[14px] uppercase tracking-[0.22em] text-[#f2d39e]">
             Enhancement In Progress
           </div>
-          <div className="mt-1 text-sm font-semibold text-[#f6efe0]">
+          <div className="mt-1 text-[20px] font-semibold text-[#f6efe0]">
             {title}
           </div>
-          <div className="mt-1 text-xs text-neutral-400">{detail}</div>
+          <div className="mt-1 text-[17px] text-neutral-400">{detail}</div>
         </div>
-        <div className="rounded-full border border-[#73552a] bg-[#21160f] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f7deb0]">
+        <div className="rounded-full border border-[#73552a] bg-[#21160f] px-3 py-1 text-[16px] font-semibold uppercase tracking-[0.18em] text-[#f7deb0]">
           {secondsRemaining}s
         </div>
       </div>

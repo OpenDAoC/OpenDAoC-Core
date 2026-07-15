@@ -1089,7 +1089,7 @@ function Map() {
     return (
       <div className="btmap-nine-slice-shell h-full w-full">
         <div
-          className="flex h-full flex-col items-start justify-start gap-4 overflow-hidden pl-[20px] pr-[20px] pt-[16px] text-base text-white select-none"
+          className="flex h-full flex-col items-start justify-start gap-4 overflow-hidden pl-[9px] pr-[9px] pt-[7px] pb-[2px] text-base text-white select-none"
           onClick={() => setMapPingContextMenu(null)}
         >
           <button
