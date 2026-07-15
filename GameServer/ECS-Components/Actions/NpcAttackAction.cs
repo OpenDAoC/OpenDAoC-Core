@@ -33,8 +33,7 @@ namespace DOL.GS
             if (target is not GameLiving livingFollowTarget)
                 return;
 
-            if (IsArcherGuardOrImmobile &&
-                (livingFollowTarget.ActiveWeaponSlot is eActiveWeaponSlot.Distance || !livingFollowTarget.IsWithinRadius(_npcOwner, livingFollowTarget.attackComponent.AttackRange)))
+            if (!_npcOwner.IsAllowedToFollow(livingFollowTarget))
             {
                 _npcOwner.StopFollowing();
                 return;
@@ -59,28 +58,6 @@ namespace DOL.GS
                     break;
                 }
             }
-        }
-
-        public override bool OnOutOfRangeOrNoLosRangedAttack()
-        {
-            // If we're a guard or an immobile NPC, let's forget about our target so that we can attack another one and not stare at the wall.
-            // Otherwise, switch to melee, but keep the timer alive.
-            if (IsArcherGuardOrImmobile)
-            {
-                StandardMobBrain brain = _npcOwner.Brain as StandardMobBrain;
-
-                if (_losCheckTarget is GameLiving livingLosCheckTarget)
-                    brain.RemoveFromAggroList(livingLosCheckTarget);
-
-                return true;
-            }
-            else if (AttackComponent.AttackState && !_hasLos)
-            {
-                SwitchToMeleeAndTick();
-                return true;
-            }
-
-            return false;
         }
 
         protected override bool PrepareMeleeAttack()
@@ -130,20 +107,16 @@ namespace DOL.GS
                 !_npcOwner.IsWithinRadius(_target, meleeAttackRange) &&
                 !_wasMeleeWeaponSwitchForced)
             {
-                // But only if there is no timer running or if it has LoS on its current target.
-                // If the timer is running, it'll check for LoS continuously.
-                if (!Properties.CHECK_LOS_BEFORE_NPC_RANGED_ATTACK || _checkLosTimer == null || !_checkLosTimer.IsAlive)
-                {
-                    SwitchToRangedAndTick();
-                    return false;
-                }
+                bool timerInactive = _checkLosTimer == null || !_checkLosTimer.IsAlive;
+                bool targetChanged = _losCheckTarget != _target;
 
-                if (_losCheckTarget != _target)
+                if (!timerInactive && targetChanged)
                 {
                     _hasLos = false;
                     _checkLosTimer.ChangeTarget(_target);
                 }
-                else if (_hasLos)
+
+                if (timerInactive || targetChanged || _hasLos)
                 {
                     SwitchToRangedAndTick();
                     return false;
@@ -160,7 +133,10 @@ namespace DOL.GS
                 _npcOwner.Brain is not IControlledBrain &&
                 _npcOwner.Brain is StandardMobBrain npcBrain)
             {
-                _target = npcBrain.LastHighestThreatInAttackRange;
+                GameLiving lastHighestThreatInAttackRange = npcBrain.LastHighestThreatInAttackRange;
+
+                if (lastHighestThreatInAttackRange != null)
+                    _target = lastHighestThreatInAttackRange;
 
                 if (_target == null || !_npcOwner.IsWithinRadius(_target, meleeAttackRange))
                 {
@@ -174,26 +150,57 @@ namespace DOL.GS
 
         protected override bool PrepareRangedAttack()
         {
-            if (Properties.CHECK_LOS_BEFORE_NPC_RANGED_ATTACK)
+            if (_checkLosTimer == null)
+                _checkLosTimer = new(_npcOwner, this, _target);
+            else if (_losCheckTarget != _target)
             {
-                if (_checkLosTimer == null)
-                    _checkLosTimer = new(_npcOwner, this, _target);
-                else if (_losCheckTarget != _target)
-                {
-                    _hasLos = false;
-                    _checkLosTimer.ChangeTarget(_target);
-                }
-
-                if (!_hasLos)
-                {
-                    _interval = TICK_INTERVAL_FOR_NON_ATTACK;
-                    return false;
-                }
+                _hasLos = false;
+                _checkLosTimer.ChangeTarget(_target);
+                _interval = TICK_INTERVAL_FOR_NON_ATTACK;
+                return false;
             }
-            else
-                _hasLos = true;
+
+            bool isAiming = _npcOwner.rangeAttackComponent.RangedAttackState is not eRangedAttackState.None;
+            bool shouldCheckLos = !isAiming || Properties.CHECK_LOS_DURING_NPC_RANGED_ATTACK;
+
+            if (shouldCheckLos && !_hasLos)
+            {
+                if (isAiming && _losCheckTarget == _target)
+                    OnOutOfRangeOrNoLosRangedAttack();
+
+                _interval = TICK_INTERVAL_FOR_NON_ATTACK;
+                return false;
+            }
+
+            bool shouldCheckDistance = !isAiming || Properties.CHECK_RANGE_AT_NPC_RANGED_ATTACK_END;
+
+            if (shouldCheckDistance && !_npcOwner.IsWithinRadius(_target, _npcOwner.attackComponent.AttackRange))
+            {
+                OnOutOfRangeOrNoLosRangedAttack();
+                return false;
+            }
 
             return base.PrepareRangedAttack();
+        }
+
+        protected override bool FinalizeRangedAttack()
+        {
+            bool lostLos = !_hasLos && _losCheckTarget == _target;
+
+            // If we've lost LoS against our current target, or if we're out of attack range.
+            if (lostLos || !_npcOwner.IsWithinRadius(_target, _npcOwner.attackComponent.AttackRange))
+            {
+                _interval = TICK_INTERVAL_FOR_NON_ATTACK;
+
+                // Keep RangedAttackState as Aim for mobile NPCs so StopAttack applies the melee switch delay and resets state.
+                if (IsArcherGuardOrImmobile)
+                    _npcOwner.rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
+
+                OnOutOfRangeOrNoLosRangedAttack();
+                return false;
+            }
+
+            return base.FinalizeRangedAttack();
         }
 
         public override void CleanUp()
@@ -217,12 +224,17 @@ namespace DOL.GS
         {
             _losCheckTarget = _npcOwner.CurrentRegion.GetObject(targetId);
 
+            // The target may have changed. Don't act on an obsolete check.
             if (_losCheckTarget == null || _losCheckTarget != _target)
+            {
                 _hasLos = false;
-            else
-                _hasLos = response is LosCheckResponse.True;
+                return;
+            }
 
-            if (!_hasLos)
+            _hasLos = response is LosCheckResponse.True;
+
+            // Only react immediately if we aren't currently waiting for a bow draw completion.
+            if (!_hasLos && _npcOwner.rangeAttackComponent.RangedAttackState is eRangedAttackState.None)
                 OnOutOfRangeOrNoLosRangedAttack();
         }
 
@@ -246,6 +258,26 @@ namespace DOL.GS
         {
             _hasLos = true;
             _npcOwner.TurnTo(_losCheckTarget);
+        }
+
+        private void OnOutOfRangeOrNoLosRangedAttack()
+        {
+            // If we're a guard or an immobile NPC, let's forget about our target so that we can attack another one and not stare at the wall.
+            // Otherwise, switch to melee, but keep the timer alive.
+
+            if (IsArcherGuardOrImmobile)
+            {
+                StandardMobBrain brain = _npcOwner.Brain as StandardMobBrain;
+
+                if (_losCheckTarget is GameLiving livingLosCheckTarget)
+                    brain.RemoveFromAggroList(livingLosCheckTarget);
+
+                // We could not return here. This would force the NPC to draw its bow again.
+                return;
+            }
+
+            if (AttackComponent.AttackState)
+                _npcOwner.StopAttack();
         }
 
         private class CheckLosTimer : ECSGameTimerWrapperBase

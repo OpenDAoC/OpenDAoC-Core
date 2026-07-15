@@ -46,17 +46,6 @@ namespace DOL.GS
             base.Die(killer);
         }
 
-        public override void OnCastSpellLosCheckFail(GameObject target)
-        {
-            if (target is GameLiving livingTarget && livingTarget == _pendingHealTarget)
-            {
-                FollowHealTarget(livingTarget, moveIntoLos: true);
-                return;
-            }
-
-            base.OnCastSpellLosCheckFail(target);
-        }
-
         public override void OnAttackEnemy(AttackData ad)
         {
             long previousLastAttackTickPvE = LastAttackTickPvE;
