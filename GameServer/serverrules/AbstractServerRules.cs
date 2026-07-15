@@ -379,13 +379,13 @@ namespace DOL.GS.ServerRules
                 playerAttacker = attackerBrain.GetPlayerOwner();
 
             // [BT]
-            if (defenderNpc != null && defenderNpc.IsImmuneWalkingBack)
+            if (npcDefender != null && npcDefender.IsImmuneWalkingBack)
             {
                 if (quiet == false)
                     MessageToLiving(attacker, $"{defender.Name} is immune while walking back!");
 
-                foreach (GamePlayer player in defenderNpc.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    player.Out.SendSpellEffectAnimation(defenderNpc, defenderNpc, 11306, 0, false, 1);
+                foreach (GamePlayer player in npcDefender.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(npcDefender, npcDefender, 11306, 0, false, 1);
 
                 return false;
             }
