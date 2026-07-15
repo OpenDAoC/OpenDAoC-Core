@@ -1725,6 +1725,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         destroyTooltipOnHide={true}
                         placement="top"
                         trigger={["hover"]}
+                        getTooltipContainer={() => document.body}
                         overlay={
                           <EnhanceItemTooltip
                             playerCrafterName={
@@ -1991,6 +1992,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               destroyTooltipOnHide={true}
                               placement="top"
                               trigger={["hover"]}
+                              getTooltipContainer={() => document.body}
                               overlay={
                                 <div className="max-w-[260px] border border-neutral-600 bg-[rgba(8,8,8,0.96)] px-3 py-2 text-[17px] leading-snug text-neutral-200 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
                                   {getEnhancementNoRewardReason(

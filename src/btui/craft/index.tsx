@@ -120,8 +120,9 @@ const CraftItemButton = React.memo(
           <Tooltip
             overlayClassName="pop-in pointer-events-none"
             destroyTooltipOnHide={true}
-            placement="top"
+            placement="right"
             trigger={["hover"]}
+            getTooltipContainer={() => document.body}
             overlay={
               <ItemTooltip
                 playerLevel={playerInfo?.level || 1}
@@ -1511,6 +1512,7 @@ function Craft({
                 destroyTooltipOnHide={true}
                 placement="top"
                 trigger={["hover"]}
+                getTooltipContainer={() => document.body}
                 overlay={
                   <div className="px-2 py-1 bg-black text-white">
                     Click to refresh your items
@@ -2576,6 +2578,7 @@ function Craft({
                               destroyTooltipOnHide={true}
                               align={{ points: ["br", "bl"] }}
                               trigger={["hover"]}
+                              getTooltipContainer={() => document.body}
                               overlay={
                                 <ItemTooltip
                                   playerLevel={playerInfo?.level || 1}
@@ -2699,6 +2702,7 @@ function Craft({
                             destroyTooltipOnHide={true}
                             placement="top"
                             trigger={["hover"]}
+                            getTooltipContainer={() => document.body}
                             overlay={
                               <ItemTooltip
                                 playerLevel={playerInfo?.level || 1}
