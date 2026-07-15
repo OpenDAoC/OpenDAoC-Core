@@ -1,6 +1,6 @@
 import "./../shared.css";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 
 import BTUIWindow from "../components/BTUIWindow";
@@ -15,8 +15,8 @@ import { toggleTips } from "../api/tips";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
-  Width: 585,
-  Height: 225,
+  Width: 563,
+  Height: 203,
 };
 
 interface Tip {
@@ -304,10 +304,17 @@ function TipsWindow() {
       height={SIZE.Height}
       type={WindowType.Tips}
       containerClassName=""
+      showCornerIcons
     >
       <div
         className="relative nine-slice-frame select-none text-white ysabeau"
-        style={{ width: SIZE.Width, height: SIZE.Height }}
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "21px",
+          } as CSSProperties
+        }
       >
         {currentTip ? (
           <>
@@ -329,7 +336,7 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[24px]">
+            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
               <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>

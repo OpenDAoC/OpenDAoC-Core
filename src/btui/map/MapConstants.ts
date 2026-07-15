@@ -2,13 +2,13 @@ import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 
 export const FULL_SIZE = {
-  Width: 1000,
-  Height: 657,
+  Width: 976,
+  Height: 641,
 };
 
 export const ONLY_MAP_SIZE = {
-  Width: 624,
-  Height: 657,
+  Width: 600,
+  Height: 641,
 };
 
 export const isAreaRegionsEnabled = false;

@@ -120,8 +120,9 @@ const CraftItemButton = React.memo(
           <Tooltip
             overlayClassName="pop-in pointer-events-none"
             destroyTooltipOnHide={true}
-            placement="top"
+            placement="right"
             trigger={["hover"]}
+            getTooltipContainer={() => document.body}
             overlay={
               <ItemTooltip
                 playerLevel={playerInfo?.level || 1}
@@ -144,7 +145,7 @@ const CraftItemButton = React.memo(
             as="div"
             size="text-xs"
             truncate
-            className="flex-1"
+            className="flex-1 !text-[13px]"
             style={{ color: difficultyColor }}
           >
             {displayName}
@@ -1511,6 +1512,7 @@ function Craft({
                 destroyTooltipOnHide={true}
                 placement="top"
                 trigger={["hover"]}
+                getTooltipContainer={() => document.body}
                 overlay={
                   <div className="px-2 py-1 bg-black text-white">
                     Click to refresh your items
@@ -1630,9 +1632,9 @@ function Craft({
           {!showOrdersPanel && (
             <BTPanel
               variant="embedded"
-              className="flex h-full w-[306px] shrink-0 flex-col overflow-hidden"
+              className="flex h-full w-[350px] shrink-0 flex-col overflow-hidden"
             >
-              <div className="relative mb-[6px] shrink-0">
+              <div className="relative mb-[6px] mt-[5px] shrink-0">
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
@@ -1655,7 +1657,7 @@ function Craft({
                   />
                 </svg>
                 <BTTextField
-                  className="h-[52px] w-full goldBorder rounded-md bg-black/35 pl-[40px] pr-[12px] py-0 text-[16px] text-[#eadfbf] placeholder:text-[#8d7b5b]"
+                  className="h-[32px] w-[calc(100%-2px)] goldBorder rounded-md bg-black/35 pl-[40px] pr-[12px] py-0 text-[16px] text-[#eadfbf] placeholder:text-[#8d7b5b]"
                   placeholder="Search for an item"
                   onChange={(e) => onSearchChange(e)}
                 />
@@ -1730,7 +1732,7 @@ function Craft({
                                 )}
                               </BTChip>
                               <BTText
-                                size="text-xs"
+                                size="text-sm"
                                 tone="default"
                                 truncate
                                 className=" "
@@ -1773,7 +1775,7 @@ function Craft({
                 <BTTabsN
                   bare
                   fill
-                  className="craft-order-tabs shrink-0"
+                  className="craft-order-tabs ml-[5px] shrink-0"
                   value={ordersTab}
                   onValueChange={(tab) => {
                     setOrdersTab(
@@ -1793,7 +1795,7 @@ function Craft({
                         variant="toolbar"
                         surface="flat"
                         onClick={() => setSelectedOrdersPlayer(null)}
-                        className="h-[24px] min-w-0 px-[10px] text-[10px]"
+                        className="h-[24px] min-w-0 px-[10px] text-[14px]"
                       >
                         Back
                       </BTButton>
@@ -1822,7 +1824,7 @@ function Craft({
                         variant="caption"
                         tone="subtle"
                         truncate
-                        className="mt-[2px]"
+                        className="mt-[2px] !text-[13px] !leading-[15px]"
                       >
                         {orderBoardSubtitle}
                       </Text>
@@ -1841,7 +1843,7 @@ function Craft({
                       <BTChip
                         surface="flat"
                         tone="highlight"
-                        className="h-[22px] px-[7px] text-[10px]"
+                        className="h-[22px] px-[7px] text-[13px]"
                       >
                         Open {openOrderCount}
                       </BTChip>
@@ -1849,7 +1851,7 @@ function Craft({
                         <BTChip
                           surface="flat"
                           tone="soft"
-                          className="h-[22px] px-[7px] text-[10px]"
+                          className="h-[22px] px-[7px] text-[13px]"
                         >
                           Accepted {activeMyAssigned.length}
                         </BTChip>
@@ -1857,7 +1859,7 @@ function Craft({
                       <BTChip
                         surface="flat"
                         tone="soft"
-                        className="h-[22px] px-[7px] text-[10px]"
+                        className="h-[22px] px-[7px] text-[13px]"
                       >
                         Town {townNeedCount}
                       </BTChip>
@@ -1898,14 +1900,19 @@ function Craft({
                               onClick={() => setSelectedOrdersPlayer(p)}
                             >
                               <div className="flex-1 min-w-0">
-                                <Text as="div" variant="bodyBold" tone="white">
+                                <Text
+                                  as="div"
+                                  variant="bodyBold"
+                                  tone="white"
+                                  className="!text-[16px] !leading-[18px]"
+                                >
                                   {p.playerName}
                                 </Text>
                                 <Text
                                   as="div"
                                   variant="caption"
                                   tone="muted"
-                                  className="mt-0.5"
+                                  className="mt-0.5 !text-[13px] !leading-[15px]"
                                 >
                                   {orderCount} order
                                   {orderCount !== 1 ? "s" : ""}
@@ -1921,7 +1928,7 @@ function Craft({
                                   )}
                                 </Text>
                               </div>
-                              <div className="flex shrink-0 items-center gap-[6px] text-[10px] text-neutral-400">
+                              <div className="flex shrink-0 items-center gap-[6px] text-[13px] text-neutral-400">
                                 <BTChip
                                   surface="flat"
                                   tone="highlight"
@@ -1929,7 +1936,11 @@ function Craft({
                                 >
                                   {orderCount} open
                                 </BTChip>
-                                <Text variant="value" tone="gold">
+                                <Text
+                                  variant="value"
+                                  tone="gold"
+                                  className="!text-[14px] !leading-[16px]"
+                                >
                                   View
                                 </Text>
                               </div>
@@ -1965,13 +1976,14 @@ function Craft({
                                     as="div"
                                     variant="bodyBold"
                                     tone="default"
+                                    className="!text-[16px] !leading-[18px]"
                                   >
                                     {displayName}
                                     {minQ ? (
                                       <Text
                                         variant="body"
                                         tone="muted"
-                                        className="ml-1"
+                                        className="ml-1 !text-[16px]"
                                       >
                                         min {minQ}%
                                       </Text>
@@ -2029,6 +2041,7 @@ function Craft({
                                           as="div"
                                           variant="body"
                                           tone="muted"
+                                          className="!text-[16px] !leading-[18px]"
                                         >
                                           {gemName}
                                         </Text>
@@ -2565,6 +2578,7 @@ function Craft({
                               destroyTooltipOnHide={true}
                               align={{ points: ["br", "bl"] }}
                               trigger={["hover"]}
+                              getTooltipContainer={() => document.body}
                               overlay={
                                 <ItemTooltip
                                   playerLevel={playerInfo?.level || 1}
@@ -2688,6 +2702,7 @@ function Craft({
                             destroyTooltipOnHide={true}
                             placement="top"
                             trigger={["hover"]}
+                            getTooltipContainer={() => document.body}
                             overlay={
                               <ItemTooltip
                                 playerLevel={playerInfo?.level || 1}
@@ -2876,7 +2891,7 @@ function Craft({
                                   <BTText
                                     as="div"
                                     tone="subtle"
-                                    size="text-xs"
+                                    size="text-sm"
                                     className={`  ${
                                       hasEnough
                                         ? "text-[#b7a788]"
@@ -2891,7 +2906,7 @@ function Craft({
                                 <div className="craft-ingredient-owned text-center">
                                   <BTText
                                     as="div"
-                                    size="text-xs"
+                                    size="text-sm"
                                     tone={hasEnough ? "success" : undefined}
                                     className={
                                       hasEnough
@@ -2904,7 +2919,7 @@ function Craft({
                                   </BTText>
                                   <BTText
                                     as="div"
-                                    size="text-xs"
+                                    size="text-sm"
                                     tone="subtle"
                                     className="mb-[4px]"
                                   >
@@ -2974,7 +2989,7 @@ function Craft({
                     </BTEmptyState>
                   )}
                 </div>
-                <div className="relative flex mt-[4px] w-full shrink-0 items-center justify-between ">
+                <div className="relative flex mt-[4px] w-full shrink-0 items-center justify-start ">
                   {buyError && (
                     <div
                       onClick={() => {
@@ -3027,7 +3042,7 @@ function Craft({
                       min={1}
                       max={999}
                       surface="flat"
-                      className="craft-stepper-input h-[34px] w-[30px] border-[#705832] bg-black/60 px-0 py-0 text-center text-[16px] text-[#f5ecd6]"
+                      className="craft-stepper-input h-[33px] w-[30px] border-[#705832] bg-black/60 px-0 py-0 text-center text-[16px] text-[#f5ecd6]"
                     />
                     <BTButton
                       sizing="icon"
@@ -3145,7 +3160,7 @@ function Craft({
                       size="compact"
                       disabled={false && !isBuyButtonDisabled}
                       onClick={() => onClickCraft()}
-                      className=" w-[120px] ysabeauBold !h-[35px]  "
+                      className=" w-[90px] ysabeauBold !h-[35px] !text-[14px]  "
                     >
                       {isProcessingQueue
                         ? "Cancel Queue"

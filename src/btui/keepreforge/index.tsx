@@ -1538,6 +1538,7 @@ export default function KeepReforgeWindow() {
       height={FRAME_SIZE.Height}
       type={WindowType.KeepReforge}
       containerClassName=""
+      showCornerIcons
     >
       <div className="ysabeau w-full">
         <div
