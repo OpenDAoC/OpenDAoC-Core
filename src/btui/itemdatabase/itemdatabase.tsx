@@ -1133,7 +1133,7 @@ function ItemDatabase({
 
               {realmScopedZones.length > 0 && (
                 <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
-                  <div className="text-xs text-neutral-400 mb-1">
+                  <div className="text-sm text-neutral-400 mb-1">
                     Zone Filter
                   </div>
                   <select

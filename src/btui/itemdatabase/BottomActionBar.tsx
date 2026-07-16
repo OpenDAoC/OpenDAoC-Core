@@ -175,7 +175,7 @@ export default function BottomActionBar({
       <div className="flex gap-2 items-center pl-2">
         <div className="relative">
           <button
-            className="charCreationButton h-[32px] px-4 text-xs flex items-center gap-2"
+            className="charCreationButton h-[32px] px-4 text-sm flex items-center gap-2"
             onClick={(e) => {
               e.stopPropagation();
               setShowLoadFilterMenu(!showLoadFilterMenu);
@@ -251,7 +251,7 @@ export default function BottomActionBar({
               </div>
 
               <div>
-                <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
                   Quick Presets
                 </div>
                 {BUILT_IN_FILTERS.map((filter) => {
@@ -268,7 +268,7 @@ export default function BottomActionBar({
                       <div className="text-sm font-medium text-neutral-200 hover:text-yellow-400">
                         {filter.name}
                       </div>
-                      <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                      <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                         {description}
                       </div>
                     </button>
@@ -279,7 +279,7 @@ export default function BottomActionBar({
               {/* Saved Filters Section */}
               {savedFilters.length > 0 ? (
                 <div>
-                  <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                  <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
                     Saved Presets
                   </div>
                   {savedFilters.map((filter, idx) => {
@@ -298,13 +298,13 @@ export default function BottomActionBar({
                         >
                           <div className="font-medium">{filter.name}</div>
                           {description !== "Default settings" && (
-                            <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                            <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                               {description}
                             </div>
                           )}
                         </button>
                         <button
-                          className="ml-2 text-neutral-500 hover:text-red-400 text-xs p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
+                          className="ml-2 text-neutral-500 hover:text-red-400 text-sm p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteFilter(filter.name);
@@ -330,7 +330,7 @@ export default function BottomActionBar({
                   })}
                 </div>
               ) : (
-                <div className="px-3 py-4 text-xs text-neutral-500 text-center italic">
+                <div className="px-3 py-4 text-sm text-neutral-500 text-center italic">
                   No saved presets yet
                 </div>
               )}

@@ -33,7 +33,6 @@ import {
   KeepReforgeOrder,
   KeepReforgeStatLine,
   KeepReforgeState,
-  buyKeepReforgePriorityContract,
   cancelKeepReforge,
   claimKeepReforge,
   createKeepReforge,
@@ -70,7 +69,6 @@ const FORGE_PANEL_CLASSES =
   "h-full border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[14px]";
 const FIELD_BASE =
   "lfg-field min-w-0 rounded-none border border-neutral-700/70 bg-black/40 text-neutral-200 shadow-none";
-const FIELD_CLASSES = `${FIELD_BASE} px-[8px] text-[13px]`;
 const BODY_TEXT = "text-neutral-300";
 const TEXT_CLASS = "ysabeauBold text-base text-btgold";
 const TOOLTIP_CLASS =
@@ -195,8 +193,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingResources",
       crafterName: "",
       crafterSignature: "Reforged at Glenlock Faste",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 0,
       isMine: true,
       canDeposit: true,
@@ -242,8 +238,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingResources",
       crafterName: "",
       crafterSignature: "",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 0,
       isMine: true,
       canDeposit: true,
@@ -283,8 +277,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingCrafter",
       crafterName: "",
       crafterSignature: "",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 1260,
       isMine: true,
       canDeposit: false,
@@ -697,7 +689,6 @@ export default function KeepReforgeWindow() {
   const [stats, setStats] = useState<KeepReforgeStatLine[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedPveDropId, setSelectedPveDropId] = useState("");
 
   const selectedItem = useMemo(
     () =>
@@ -917,7 +908,7 @@ export default function KeepReforgeWindow() {
         if (!updateResponse?.success) return updateResponse;
       }
 
-      return startKeepReforge(order.orderId, selectedPveDropId || undefined);
+      return startKeepReforge(order.orderId);
     }, "The crafter has started the reforge.");
 
   const content = (
@@ -1450,36 +1441,6 @@ export default function KeepReforgeWindow() {
             )}
           </BTContentWell>
 
-          {selectedOrder?.canStart &&
-            (state?.pveDropItems?.length || 0) > 0 && (
-              <select
-                className={`${FIELD_CLASSES} mt-[10px] h-[38px] w-full px-[10px] text-[14px]`}
-                value={selectedPveDropId}
-                onChange={(event) => setSelectedPveDropId(event.target.value)}
-              >
-                <option value="">No PvE drop</option>
-                {(state?.pveDropItems || []).map((item) => (
-                  <option key={item.objectId} value={item.objectId}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-          {selectedOrder?.pveBonuses && selectedOrder.pveBonuses.length > 0 && (
-            <BTContentWell
-              surface="embedded"
-              className="mt-[10px] h-[42px] border border-neutral-700/60 px-[10px] py-[5px] text-[13px] text-neutral-400"
-            >
-              {selectedOrder.pveBonuses.slice(0, 2).map((bonus) => (
-                <div key={bonus.targetKey} className="truncate">
-                  {bonus.targetTokens?.[0] || bonus.targetKey}: +
-                  {bonus.damagePercent}% PvE, power {bonus.power}
-                </div>
-              ))}
-            </BTContentWell>
-          )}
-
           <div className="mx-auto mt-[10px] flex max-w-[360px] flex-wrap justify-center gap-[8px]">
             <ActionButton
               className="h-[44px] w-[170px] uppercase tracking-[0.06em]"
@@ -1533,23 +1494,6 @@ export default function KeepReforgeWindow() {
             >
               Cancel
             </ActionButton>
-            {selectedOrder?.canBuyPriorityContract && (
-              <ActionButton
-                className="h-[44px] w-[165px] uppercase tracking-[0.06em]"
-                disabled={busy}
-                tooltip="Buy a priority contract to move this order ahead in the crafting queue."
-                onClick={() =>
-                  selectedOrder &&
-                  orderAction(
-                    selectedOrder,
-                    buyKeepReforgePriorityContract,
-                    "Priority contract purchased.",
-                  )
-                }
-              >
-                Priority
-              </ActionButton>
-            )}
           </div>
         </BTPanel>
       </div>

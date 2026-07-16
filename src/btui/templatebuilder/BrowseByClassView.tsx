@@ -99,13 +99,13 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                       {t.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-xs text-neutral-500">
+                      <span className="text-sm text-neutral-500">
                         {getCharacterClassName(t.classId) ||
                           `Class ${t.classId}`}
                       </span>
                       <span className="text-neutral-700">·</span>
                       <span
-                        className={`text-xs ${
+                        className={`text-sm ${
                           t.isOwner ? "text-cyan-400" : "text-neutral-400"
                         }`}
                       >
@@ -115,7 +115,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                       {t.lastTimeRowUpdated && (
                         <>
                           <span className="text-neutral-700">·</span>
-                          <span className="text-xs text-neutral-400">
+                          <span className="text-sm text-neutral-400">
                             {(() => {
                               try {
                                 const d = parseUtcDate(t.lastTimeRowUpdated);
@@ -146,7 +146,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                       <div onClick={(e) => e.stopPropagation()}>
                         <DAoCButton
                           onClick={() => onCloneTemplate(t)}
-                          className="px-4 py-3 text-xs"
+                          className="px-4 py-3 text-sm"
                         >
                           Clone
                         </DAoCButton>

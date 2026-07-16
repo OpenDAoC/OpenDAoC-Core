@@ -98,17 +98,17 @@ export default function ItemDetailsPanel({
             <div className={`${nameColor} text-sm font-medium leading-tight`}>
               {item.name}
             </div>
-            <div className="text-neutral-400 text-xs mt-1">{getTypeName()}</div>
-            <div className="text-neutral-500 text-xs">Level {item.level}</div>
+            <div className="text-neutral-400 text-sm mt-1">{getTypeName()}</div>
+            <div className="text-neutral-500 text-sm">Level {item.level}</div>
           </div>
         </div>
 
         {/* Stats Section */}
         <div className="mb-4">
-          <div className="text-[#94EF7B] text-xs mb-2 border-b border-neutral-700 pb-1">
+          <div className="text-[#94EF7B] text-sm mb-2 border-b border-neutral-700 pb-1">
             Stats
           </div>
-          <div className="text-xs space-y-1">
+          <div className="text-sm space-y-1">
             {isArmor && (
               <>
                 <div className="flex justify-between">
@@ -174,23 +174,23 @@ export default function ItemDetailsPanel({
         {/* Bonuses Section */}
         {bonuses.length > 0 && (
           <div className="mb-4">
-            <div className=" text-[#94EF7B]  text-xs mb-2 border-b border-neutral-700 pb-1">
+            <div className=" text-[#94EF7B]  text-sm mb-2 border-b border-neutral-700 pb-1">
               Bonuses
             </div>
-            <div className="text-xs text-white space-y-1 text-left">
+            <div className="text-sm text-white space-y-1 text-left">
               {bonuses.map((bonus, idx) => (
                 <div key={idx} className=" ">
                   {bonus}
                 </div>
               ))}
               {item.procType && (
-                <div className="text-xs text-white">
+                <div className="text-sm text-white">
                   Proc: {item.procType}
                   {item.procValue ? ` ${item.procValue}` : ""}
                 </div>
               )}
               {item.chargeType && (
-                <div className="text-xs text-white">
+                <div className="text-sm text-white">
                   Charge: {item.chargeType}
                   {item.chargeValue ? ` ${item.chargeValue}` : ""}
                 </div>
@@ -213,17 +213,17 @@ export default function ItemDetailsPanel({
         {/* Dropped By Section */}
         {item.mobsThatDrop && item.mobsThatDrop.length > 0 && (
           <div>
-            <div className="text-[#94EF7B] text-xs mb-2 border-b border-neutral-700 pb-1">
+            <div className="text-[#94EF7B] text-sm mb-2 border-b border-neutral-700 pb-1">
               Dropped By ({item.mobsThatDrop.length})
             </div>
-            <div className="text-xs space-y-2 max-h-[150px] overflow-y-auto">
+            <div className="text-sm space-y-2 max-h-[150px] overflow-y-auto">
               {item.mobsThatDrop.map((mob, idx) => (
                 <div
                   key={idx}
                   className="bg-neutral-800 bg-opacity-50 rounded p-2"
                 >
                   <div className="text-yellow-400">{mob.name}</div>
-                  <div className="text-neutral-400 text-[10px]">
+                  <div className="text-neutral-400 text-[13px]">
                     {mob.zoneName}
                   </div>
                 </div>
@@ -235,10 +235,10 @@ export default function ItemDetailsPanel({
         {/* No drop info */}
         {(!item.mobsThatDrop || item.mobsThatDrop.length === 0) && (
           <div>
-            <div className="text-[#94EF7B] text-xs mb-2 border-b border-neutral-700 pb-1">
+            <div className="text-[#94EF7B] text-sm mb-2 border-b border-neutral-700 pb-1">
               Dropped By
             </div>
-            <div className="text-neutral-500 text-xs italic">
+            <div className="text-neutral-500 text-sm italic">
               No drop information available
             </div>
           </div>

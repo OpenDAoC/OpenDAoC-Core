@@ -60,7 +60,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
             autoFocus
             className="w-full px-3 py-2.5 bg-neutral-900/70 border border-neutral-700 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors text-sm"
           />
-          <p className="text-xs text-neutral-600 mt-1.5">
+          <p className="text-sm text-neutral-600 mt-1.5">
             {templateName.trim()
               ? "Now select a class below"
               : "Enter a name first, then select your class"}
