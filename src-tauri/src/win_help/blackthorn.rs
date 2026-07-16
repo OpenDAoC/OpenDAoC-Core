@@ -71,6 +71,21 @@ pub fn inject_dll(process_id: u32, args: &BlackthornArgs) -> Result<InjectResult
         return Err(err);
     }
 
+    let dll_name = args
+        .dll_path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_lowercase())
+        .unwrap_or_else(|| "blackthorn.dll".into());
+    if let Ok(base) = find_module_base_in_process(process_id, &dll_name) {
+        let status = format!("already loaded at {base:#x}");
+        log::info!("[Blackthorn] pid={} {}", process_id, status);
+        return Ok(InjectResult {
+            process_id,
+            dll_path: dll_path_str,
+            status,
+        });
+    }
+
     // Open with the minimum rights needed for remote-thread injection.
     let access = PROCESS_CREATE_THREAD
         | PROCESS_QUERY_INFORMATION

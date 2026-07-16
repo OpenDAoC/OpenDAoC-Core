@@ -16,6 +16,7 @@ import {
   isFloatingUiEventEnabled,
   readFloatingUiAppearanceSettings,
 } from "../btui/floating-ui/settings";
+import { shouldOpenBtMenuOnLogin } from "../settings/btMenuSettings";
 
 type FloatingUiEventData = {
   type?: number | string;
@@ -336,11 +337,14 @@ export class SignalRService {
 
         if (!this.btMenuAutoOpenedForSession) {
           this.btMenuAutoOpenedForSession = true;
-          void openWindow({ WindowName: "BTMenu" }, undefined, {
-            forceShow: true,
-          }).catch((error) => {
-            this.btMenuAutoOpenedForSession = false;
-            console.warn("[SignalR] failed to auto-open BTMenu", error);
+          void shouldOpenBtMenuOnLogin().then((shouldOpen) => {
+            if (!shouldOpen) return;
+            return openWindow({ WindowName: "BTMenu" }, undefined, {
+              forceShow: true,
+            }).catch((error) => {
+              this.btMenuAutoOpenedForSession = false;
+              console.warn("[SignalR] failed to auto-open BTMenu", error);
+            });
           });
         }
       } else {
