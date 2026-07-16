@@ -3,9 +3,18 @@ import type { CSSProperties, ReactNode } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { WindowType, eProperty, getItemImageUrl2 } from "../../util";
+import {
+  PropertyOption,
+  WindowType,
+  eProperty,
+  getItemImageUrl2,
+  getPropertiesForRealm,
+} from "../../util";
 import propertyData from "../../data/property_data.json";
-import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import {
+  usePlayerInfo,
+  usePlayerRealm,
+} from "../components/PlayerInfoProvider";
 import {
   BTButton,
   BTChip,
@@ -100,22 +109,37 @@ const FRONTIER_RESOURCES: Array<{
   },
 ];
 
-const PROPERTY_OPTIONS = (
-  propertyData as Array<{ name: number; value: string }>
-)
-  .filter(({ name }) => {
-    if (isUnsupportedKeepReforgeProperty(name)) return false;
+function isKeepReforgeProperty(name: number) {
+  if (isUnsupportedKeepReforgeProperty(name)) return false;
 
-    return (
-      isStatProperty(name) ||
-      name === eProperty.MaxMana ||
-      name === eProperty.MaxHealth ||
-      (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
-      (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
-      isCategoryAllSkillsProperty(name)
-    );
-  })
-  .sort((a, b) => a.value.localeCompare(b.value));
+  return (
+    isStatProperty(name) ||
+    name === eProperty.MaxMana ||
+    name === eProperty.MaxHealth ||
+    (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
+    (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
+    isCategoryAllSkillsProperty(name)
+  );
+}
+
+function getPropertyOptions(realm: number) {
+  return getPropertiesForRealm(realm)
+    .filter(({ name }) => isKeepReforgeProperty(name))
+    .sort((a, b) => a.value.localeCompare(b.value));
+}
+
+/** A line can already hold another realm's property (an order placed before a
+ *  realm transfer, say). Keep it selectable so the select never renders blank. */
+function withCurrentProperty(options: PropertyOption[], property: number) {
+  if (options.some((option) => option.name === property)) return options;
+
+  const current = (propertyData as PropertyOption[]).find(
+    (option) => option.name === property,
+  );
+  if (!current) return options;
+
+  return [...options, current].sort((a, b) => a.value.localeCompare(b.value));
+}
 
 const MOCK_STATE: KeepReforgeState = {
   success: true,
@@ -654,6 +678,11 @@ function ActionButton({
 
 export default function KeepReforgeWindow() {
   const { authStatus } = usePlayerInfo();
+  const playerRealm = usePlayerRealm();
+  const propertyOptions = useMemo(
+    () => getPropertyOptions(playerRealm),
+    [playerRealm],
+  );
   const useMock =
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [state, setState] = useState<KeepReforgeState | null>(
@@ -1132,11 +1161,13 @@ export default function KeepReforgeWindow() {
                         })
                       }
                     >
-                      {PROPERTY_OPTIONS.map((property) => (
-                        <option key={property.name} value={property.name}>
-                          {property.value}
-                        </option>
-                      ))}
+                      {withCurrentProperty(propertyOptions, line.property).map(
+                        (property) => (
+                          <option key={property.name} value={property.name}>
+                            {property.value}
+                          </option>
+                        ),
+                      )}
                     </select>
                     <BTTextField
                       surface="embedded"

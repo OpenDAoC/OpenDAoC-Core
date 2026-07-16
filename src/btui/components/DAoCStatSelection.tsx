@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import propertyData from "./../../data/property_data.json";
+import { getPropertiesForRealm } from "../../util";
+import { usePlayerRealm } from "./PlayerInfoProvider";
 import BTInput from "./BTInput";
-const availablePropertyies: any[] = propertyData.filter((a) => {
-  if (a.name >= 98 && a.name <= 114) return false; //catacombs
-  if (a.name <= 115) return true;
-  return false;
-});
-availablePropertyies.sort((a, b) => a.value.localeCompare(b.value));
+const getAvailableProperties = (realm: number) =>
+  getPropertiesForRealm(realm)
+    .filter((a) => {
+      if (a.name >= 98 && a.name <= 114) return false; //catacombs
+      return a.name <= 115;
+    })
+    .sort((a, b) => a.value.localeCompare(b.value));
 export const getPropertyName = (property: number) => {
   return propertyData.find((a) => property == a.name)?.value || "Unknown";
 };
@@ -23,16 +26,14 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [filter, setFilter] = useState<string>("");
-  const [filteredStats, setFilteredStats] =
-    useState<any[]>(availablePropertyies);
-
-  useEffect(() => {
-    setFilteredStats(
-      availablePropertyies.filter((a) =>
+  const playerRealm = usePlayerRealm();
+  const filteredStats = useMemo(
+    () =>
+      getAvailableProperties(playerRealm).filter((a) =>
         a.value.toLowerCase().includes(filter.toLowerCase()),
       ),
-    );
-  }, [filter]);
+    [playerRealm, filter],
+  );
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
