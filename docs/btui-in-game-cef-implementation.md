@@ -19,6 +19,7 @@ The working vertical slice supports:
 - one logical keyboard owner at a time;
 - React text input followed by immediate return to DAoC input;
 - host-side restart and bridge-side discovery of surface additions/removals.
+- command-driven show/hide parity for the legacy plain slash-command toggles.
 
 ## Process architecture
 
@@ -151,6 +152,53 @@ The DAoC window remains physically focused. Input ownership is logical:
 The current bridge operates on Win32 window messages. Whether DAoC also needs
 DirectInput filtering must still be measured before production rollout.
 
+## Command-driven visibility
+
+Startup-defined CEF browsers are preloaded so their React/SignalR code can
+receive game commands, but their shared surfaces are hidden by default. The
+React `OpenWindowHandler` detects `btuiHost=cef` and sends the resolved route to
+the native CEF host instead of navigating the current browser.
+
+`BTUIProvider` starts the realtime connection for every CEF route and retries
+when another CEF page writes a launcher access token into shared local storage.
+The CEF profile must therefore have an authenticated launcher/website session;
+`mock=1` is suitable for rendering tests but does not manufacture an account
+token for live slash-command delivery.
+
+The plain legacy toggle commands are `Map`, `Craft`, `Group`, `Inventory`,
+`Items`, `Template`, and `MiniMenu`. With no payload, the first command shows
+the matching surface and the next command hides it. Other window requests and
+all payload-bearing requests force-show the target; for example, `Enhance`
+shows the preloaded Craft browser and switches its stored tab to Enhance.
+
+Every preloaded browser can receive the same SignalR event. Native requests
+include a deterministic signature, and the host ignores identical signatures
+received within 500 ms. This prevents four CEF pages from applying the same
+toggle four times. Only the target route changes visibility; other BTUI windows
+keep their current state.
+
+Use `--show-at-start` to retain the old all-visible startup behavior for
+standalone rendering and input diagnostics.
+
+### Integrated local launcher mode
+
+On Windows, `npm run local` now sets `BTUI_CEF_MODE=1` and
+`VITE_BTUI_CEF_MODE=true`. When the player launches or reconnects to DAoC, the
+Tauri backend starts the preloaded hidden CEF host, passes the current launcher
+token through the child environment, and retries bridge injection until the
+game process exists. Tauri remains the single SignalR command authority.
+
+`OpenWindowHandler` routes supported windows to `request_cef_window`, which
+invokes the small cross-platform shared-surface control helper. Consequently a
+plain `/craft` toggles only the Craft surface and does not create a WebView2
+window. The CEF pages use `btuiController=launcher`, so they do not establish
+duplicate SignalR command subscriptions. The automatic floating UI and BT menu
+WebView startup is also suppressed in this development mode.
+
+The local runtime currently preloads Map, Craft, Items, Command Center,
+Inventory, Group, Template, and MiniMenu. Dynamic creation for the remaining
+routes is still a follow-up.
+
 ## Reproducing the proven Windows test
 
 From `D:\Projects\blackthorn\bt-launcher`, start Vite:
@@ -172,6 +220,12 @@ cd native\btui-ingame\build-cef-win32\bin\Release
   '--window=items|http://localhost:1420/btui/itemdatabase?mock=1|950|620|900|80' `
   '--window=command|http://localhost:1420/btui/commandcenter?mock=1|640|456|300|100'
 ```
+
+The four surfaces will initially be hidden. The example uses `mock=1` for its
+original rendering test. For slash-command testing, use an authenticated CEF
+profile and omit `mock=1`, then type `/craft`, `/map`, or another supported
+command to toggle its configured route. For probe-only testing, append
+`--show-at-start` to the host command.
 
 Wait for the routes to paint, then inspect them:
 

@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import path from "node:path";
+import { existsSync } from "node:fs";
 
 const [, , environment = "prod", target = "tauri"] = process.argv;
 
@@ -11,6 +10,8 @@ const environments = {
     VITE_SERVER_API_URL: "http://localhost:5000",
     VITE_SERVER_GAME_IP: "localhost",
     VITE_SERVER_WS_URL: "ws://localhost:5001",
+    VITE_BTUI_CEF_MODE: process.platform === "win32" ? "true" : "false",
+    BTUI_CEF_MODE: process.platform === "win32" ? "1" : "0",
   },
 };
 
@@ -19,7 +20,7 @@ const targets = {
   web: ["npx", ["vite"]],
 };
 
-function getLatestMsvcToolPath(relativeToolPath) {
+function getVisualStudio2022Path() {
   const vswherePath =
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe";
 
@@ -28,39 +29,22 @@ function getLatestMsvcToolPath(relativeToolPath) {
   }
 
   try {
-    const rawInstallations = execFileSync(
+    const installationPath = execFileSync(
       vswherePath,
-      ["-latest", "-products", "*", "-format", "json"],
+      [
+        "-latest",
+        "-products",
+        "*",
+        "-version",
+        "[17.0,18.0)",
+        "-requires",
+        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+        "-property",
+        "installationPath",
+      ],
       { encoding: "utf8" },
-    );
-    const [installation] = JSON.parse(rawInstallations);
-
-    if (!installation?.installationPath) {
-      return null;
-    }
-
-    const msvcRoot = path.join(
-      installation.installationPath,
-      "VC",
-      "Tools",
-      "MSVC",
-    );
-
-    if (!existsSync(msvcRoot)) {
-      return null;
-    }
-
-    const [latestToolset] = readdirSync(msvcRoot, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort((left, right) => right.localeCompare(left, undefined, { numeric: true }));
-
-    if (!latestToolset) {
-      return null;
-    }
-
-    const toolPath = path.join(msvcRoot, latestToolset, ...relativeToolPath);
-    return existsSync(toolPath) ? toolPath : null;
+    ).trim();
+    return installationPath || null;
   } catch {
     return null;
   }
@@ -75,27 +59,22 @@ function applyWindowsTauriToolchainWorkaround(env, target) {
     return;
   }
 
-  const nmakePath = getLatestMsvcToolPath([
-    "bin",
-    "Hostx64",
-    "x64",
-    "nmake.exe",
-  ]);
-
-  if (!nmakePath) {
+  const installationPath = getVisualStudio2022Path();
+  if (!installationPath) {
     return;
   }
 
-  env.CMAKE_GENERATOR = "NMake Makefiles";
-  env.CMAKE_MAKE_PROGRAM ??= nmakePath;
+  // Pin Cargo's native dependencies to the supported VS 2022 toolchain.
+  // Selecting the newest installed MSVC can choose VS 2026, and switching
+  // between NMake and Visual Studio generators corrupts an existing CMake
+  // build directory with a generator mismatch.
+  env.CMAKE_GENERATOR = "Visual Studio 17 2022";
+  env.CMAKE_GENERATOR_INSTANCE ??= installationPath;
+  env.CMAKE_GENERATOR_PLATFORM ??= "x64";
 
-  const clPath = getLatestMsvcToolPath(["bin", "Hostx64", "x64", "cl.exe"]);
-  if (clPath) {
-    env.CMAKE_C_COMPILER ??= clPath;
-    env.CMAKE_CXX_COMPILER ??= clPath;
-  }
-
-  console.log(`[bt-launcher] Using Windows CMake generator: ${env.CMAKE_GENERATOR}`);
+  console.log(
+    `[bt-launcher] Using Windows CMake generator: ${env.CMAKE_GENERATOR} (${installationPath})`,
+  );
 }
 
 if (!Object.hasOwn(environments, environment)) {

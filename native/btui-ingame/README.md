@@ -96,6 +96,21 @@ btui_cef_host.exe `
 The host automatically appends `btuiHost=cef`. React uses that capability to
 render BTUI routes which were previously restricted to Tauri webviews.
 
+Configured windows are preloaded but hidden by default. Server window commands
+such as `/craft`, `/map`, and `/items` show the matching route, and issuing a
+plain toggle command again hides it. Add `--show-at-start` when doing standalone
+render/input diagnostics that need every configured surface visible immediately.
+Commands carrying payload data force-show their target rather than toggling it.
+
+Each preloaded browser receives the same SignalR command. The CEF host therefore
+deduplicates identical native window requests arriving within 500 ms so a single
+slash command still produces exactly one visibility transition.
+
+For the integrated Windows development path, use `npm run local`. The launcher
+starts this host and the injector automatically, while `btui_window_control`
+applies launcher-owned show/toggle requests to the shared surfaces. Do not also
+start a separate Vite or CEF host process in that mode.
+
 The bridge discovers new registry entries on a background thread. It uploads
 only windows with a newer frame sequence, draws visible textures back-to-front,
 and removes textures whose entries disappear. Clicks are resolved from the
@@ -134,8 +149,9 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 
 ## MVP limitations
 
-- A maximum of 16 startup-defined windows; launcher-managed open/close commands
-  are not wired into Tauri yet.
+- A maximum of 16 startup-defined windows; command-driven visibility works for
+  those configured routes, but dynamic browser creation is not wired into the
+  launcher lifecycle yet.
 - Win32 window-message input only; DAoC DirectInput filtering still needs to
   be measured.
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.

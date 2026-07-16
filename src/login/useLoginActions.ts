@@ -10,7 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
-import { isTauri, httpGet, httpPost } from "../http/http";
+import { isLauncherCefMode, isTauri, httpGet, httpPost } from "../http/http";
 import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
@@ -706,22 +706,22 @@ export function useLoginActions({
               forceShow: true,
             });
           };
-          ensureFloatingUiWindow();
-          window.setTimeout(() => {
+          if (!isLauncherCefMode) {
             ensureFloatingUiWindow();
-          }, 1200);
-          window.setTimeout(() => {
-            // The old launcher button may still exist from a prior session.
-            // Always clear it before presenting the replacement BT menu.
-            if (isTauri) {
-              void invoke("hide_btui_window", {
-                label: "minimenutoggle",
-              }).catch(() => {});
-            }
-            void openWindow({ WindowName: "BTMenu" }, undefined, {
-              forceShow: true,
-            });
-          }, 1200);
+            window.setTimeout(ensureFloatingUiWindow, 1200);
+            window.setTimeout(() => {
+              // The old launcher button may still exist from a prior session.
+              // Always clear it before presenting the replacement BT menu.
+              if (isTauri) {
+                void invoke("hide_btui_window", {
+                  label: "minimenutoggle",
+                }).catch(() => {});
+              }
+              void openWindow({ WindowName: "BTMenu" }, undefined, {
+                forceShow: true,
+              });
+            }, 1200);
+          }
           setError("");
           clearQueueState();
           setState("logged in");

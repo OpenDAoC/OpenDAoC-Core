@@ -38,7 +38,9 @@ target_link_libraries(btui_surface_probe PRIVATE btui_shared_surface)
 
 add_executable(btui_registry_probe src/registry_probe.cpp)
 target_link_libraries(btui_registry_probe PRIVATE btui_shared_surface)
-set_target_properties(btui_mock_host btui_surface_probe btui_registry_probe PROPERTIES
+add_executable(btui_window_control src/window_control.cpp)
+target_link_libraries(btui_window_control PRIVATE btui_shared_surface)
+set_target_properties(btui_mock_host btui_surface_probe btui_registry_probe btui_window_control PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 

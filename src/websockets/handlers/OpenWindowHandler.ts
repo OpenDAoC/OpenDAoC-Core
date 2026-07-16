@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { isTauri } from "../../http/http";
+import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 
 type WindowRoute = {
@@ -70,6 +70,18 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Template: { path: "/btui/template" },
 };
 
+// Keep this aligned with the plain toggle requests in the legacy Tauri host.
+// Commands which carry payload data always show/update their target instead.
+const PLAIN_TOGGLE_WINDOWS = new Set([
+  "Map",
+  "Craft",
+  "Group",
+  "Inventory",
+  "Items",
+  "Template",
+  "MiniMenu",
+]);
+
 function getWebRoute(windowName: string): WindowRoute | undefined {
   return WINDOW_ROUTES[windowName];
 }
@@ -117,6 +129,28 @@ function navigateWebShell(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
 }
 
+function requestCefWindow(
+  windowName: string,
+  route: WindowRoute,
+  extraData?: unknown,
+) {
+  const host = window.btuiHost;
+  if (!host?.requestWindow) {
+    throw new Error("CEF BTUI host does not expose requestWindow");
+  }
+
+  const isPlainToggle =
+    extraData == null && PLAIN_TOGGLE_WINDOWS.has(windowName);
+  const routePath = new URL(route.path, window.location.origin).pathname;
+  const signature = JSON.stringify([
+    windowName,
+    isPlainToggle ? "toggle" : "show",
+    extraData ?? null,
+  ]);
+
+  host.requestWindow(routePath, !isPlainToggle, signature);
+}
+
 export const openWindow = async (
   dto: Dto,
   extraData?: any,
@@ -126,6 +160,50 @@ export const openWindow = async (
     `[${new Date().toISOString()}] openWindow Rust ${dto.WindowName}`,
     { extraData, options },
   );
+
+  if (isCefInGame) {
+    const route = getWebRoute(dto.WindowName);
+    if (!route) {
+      const message = `Internal launcher error: no BTUI route registered for server window '${dto.WindowName}'`;
+      console.warn("[WindowHandler] no web route for window", {
+        dto,
+        extraData,
+      });
+      void errorReportingService.reportError(
+        message,
+        JSON.stringify({ dto, extraData, options }),
+      );
+      return;
+    }
+
+    persistWebWindowData(route, extraData);
+    try {
+      requestCefWindow(dto.WindowName, route, extraData);
+    } catch (error) {
+      const message = `Internal CEF host error opening ${dto.WindowName}: ${error}`;
+      console.error("[WindowHandler] CEF window request failed", error);
+      void errorReportingService.reportError(
+        message,
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+      );
+    }
+    return;
+  }
+
+  if (isLauncherCefMode) {
+    const route = getWebRoute(dto.WindowName);
+    if (!route) {
+      console.warn("[WindowHandler] no CEF route for window", dto.WindowName);
+      return;
+    }
+    const isPlainToggle =
+      extraData == null && PLAIN_TOGGLE_WINDOWS.has(dto.WindowName);
+    await invoke("request_cef_window", {
+      routePath: new URL(route.path, window.location.origin).pathname,
+      forceShow: !isPlainToggle,
+    });
+    return;
+  }
 
   if (!isTauri) {
     const route = getWebRoute(dto.WindowName);

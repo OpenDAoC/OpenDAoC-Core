@@ -12,13 +12,16 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <memory>
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #ifdef _WIN32
@@ -28,6 +31,7 @@
 namespace
 {
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
+constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 
 struct WindowOptions
 {
@@ -38,6 +42,7 @@ struct WindowOptions
     std::uint32_t height{118};
     std::int32_t x{120};
     std::int32_t y{120};
+    bool visible_at_start{};
 };
 
 struct HostOptions
@@ -45,6 +50,7 @@ struct HostOptions
     std::filesystem::path registry_path{
         std::filesystem::current_path() / "btui-mvp.registry"};
     std::vector<WindowOptions> windows;
+    std::string access_token;
 };
 
 std::string ArgumentValue(int argc, char* argv[], const std::string& name)
@@ -63,6 +69,16 @@ std::string ArgumentValue(int argc, char* argv[], const std::string& name)
         }
     }
     return {};
+}
+
+bool HasArgument(int argc, char* argv[], const std::string& name)
+{
+    const std::string expected = "--" + name;
+    for (int index = 1; index < argc; ++index)
+    {
+        if (argv[index] == expected) return true;
+    }
+    return false;
 }
 
 std::vector<std::string> ArgumentValues(int argc, char* argv[], const std::string& name)
@@ -154,9 +170,28 @@ std::filesystem::path WindowSurfacePath(
     return registry_path.parent_path() / filename;
 }
 
+std::string UrlPath(std::string_view url)
+{
+    std::size_t start = 0;
+    const std::size_t scheme = url.find("://");
+    if (scheme != std::string_view::npos)
+    {
+        start = url.find('/', scheme + 3);
+        if (start == std::string_view::npos) return "/";
+    }
+    const std::size_t end = url.find_first_of("?#", start);
+    return std::string(url.substr(start, end == std::string_view::npos
+        ? url.size() - start : end - start));
+}
+
 HostOptions ParseOptions(int argc, char* argv[])
 {
     HostOptions options;
+    if (const char* token = std::getenv("BTUI_ACCESS_TOKEN"))
+    {
+        options.access_token = token;
+    }
+    const bool show_at_start = HasArgument(argc, argv, "show-at-start");
     const std::string registry = ArgumentValue(argc, argv, "registry");
     if (!registry.empty()) options.registry_path = registry;
 
@@ -176,6 +211,7 @@ HostOptions ParseOptions(int argc, char* argv[])
         window.x = ParseSigned(fields[4], window.x);
         window.y = ParseSigned(fields[5], window.y);
         window.surface_path = WindowSurfacePath(options.registry_path, window.key);
+        window.visible_at_start = show_at_start;
         options.windows.push_back(std::move(window));
     }
 
@@ -191,6 +227,7 @@ HostOptions ParseOptions(int argc, char* argv[])
         window.height = ParseUnsigned(ArgumentValue(argc, argv, "height"), window.height);
         window.x = ParseSigned(ArgumentValue(argc, argv, "x"), window.x);
         window.y = ParseSigned(ArgumentValue(argc, argv, "y"), window.y);
+        window.visible_at_start = show_at_start;
         options.windows.push_back(std::move(window));
     }
     return options;
@@ -224,6 +261,18 @@ cef_mouse_button_type_t CefButton(btui::protocol::MouseButton button)
 }
 
 class HostClient;
+
+class HostWindowCoordinator
+{
+public:
+    void Register(HostClient* client);
+    void Unregister(HostClient* client);
+    void Request(std::string target, bool force_show, std::string signature);
+
+private:
+    std::vector<HostClient*> clients_;
+    std::unordered_map<std::string, std::chrono::steady_clock::time_point> recent_requests_;
+};
 
 class HostLifetime
 {
@@ -262,10 +311,12 @@ public:
     HostClient(
         WindowOptions options,
         std::shared_ptr<btui::SharedWindowRegistry> registry,
-        std::shared_ptr<HostLifetime> lifetime)
+        std::shared_ptr<HostLifetime> lifetime,
+        std::shared_ptr<HostWindowCoordinator> coordinator)
         : options_(std::move(options)),
           registry_(std::move(registry)),
-          lifetime_(std::move(lifetime))
+          lifetime_(std::move(lifetime)),
+          coordinator_(std::move(coordinator))
     {
     }
 
@@ -281,13 +332,14 @@ public:
             return false;
         }
         surface_.SetPosition(options_.x, options_.y);
-        surface_.SetVisible(true);
+        surface_.SetVisible(options_.visible_at_start);
         window_id_ = registry_->RegisterWindow(options_.key, options_.surface_path);
         if (window_id_ == 0U)
         {
             std::cerr << "Could not register BTUI window '" << options_.key << "'.\n";
             return false;
         }
+        coordinator_->Register(this);
         return true;
     }
 
@@ -305,6 +357,7 @@ public:
             std::cerr << "CEF did not start BTUI browser '" << options_.key << "'.\n";
             registry_->UnregisterWindow(window_id_);
             window_id_ = 0;
+            coordinator_->Unregister(this);
             return false;
         }
         return true;
@@ -363,6 +416,7 @@ public:
         surface_.SetKeyboardCapture(false);
         if (window_id_ != 0U)
         {
+            coordinator_->Unregister(this);
             registry_->UnregisterWindow(window_id_);
             window_id_ = 0;
         }
@@ -406,13 +460,24 @@ public:
         CefRefPtr<CefProcessMessage> message) override
     {
         CEF_REQUIRE_UI_THREAD();
-        if (source_process != PID_RENDERER || message->GetName() != kKeyboardCaptureMessage)
+        if (source_process != PID_RENDERER)
         {
             return false;
         }
-        const bool capture = message->GetArgumentList()->GetBool(0);
-        surface_.SetKeyboardCapture(input_focused_ && capture);
-        return true;
+        if (message->GetName() == kKeyboardCaptureMessage)
+        {
+            const bool capture = message->GetArgumentList()->GetBool(0);
+            surface_.SetKeyboardCapture(input_focused_ && capture);
+            return true;
+        }
+        if (message->GetName() == kWindowRequestMessage)
+        {
+            CefRefPtr<CefListValue> arguments = message->GetArgumentList();
+            coordinator_->Request(
+                arguments->GetString(0), arguments->GetBool(1), arguments->GetString(2));
+            return true;
+        }
+        return false;
     }
 
     bool PumpInput()
@@ -427,6 +492,27 @@ public:
             ++processed;
         }
         return true;
+    }
+
+    const std::string& Key() const { return options_.key; }
+    std::string RoutePath() const { return UrlPath(options_.url); }
+    bool IsVisible() const { return surface_.GetState().visible; }
+
+    void SetVisible(bool visible)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        surface_.SetVisible(visible);
+        if (visible)
+        {
+            registry_->RaiseWindow(window_id_);
+            if (browser_ != nullptr) browser_->GetHost()->Invalidate(PET_VIEW);
+            return;
+        }
+
+        input_focused_ = false;
+        surface_.SetKeyboardCapture(false);
+        if (browser_ != nullptr) browser_->GetHost()->SetFocus(false);
+        if (registry_->FocusedWindowId() == window_id_) registry_->SetFocusedWindow(0U);
     }
 
 private:
@@ -504,6 +590,7 @@ private:
     WindowOptions options_;
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
     std::shared_ptr<HostLifetime> lifetime_;
+    std::shared_ptr<HostWindowCoordinator> coordinator_;
     btui::SharedSurface surface_;
     CefRefPtr<CefBrowser> browser_;
     std::uint32_t window_id_{};
@@ -513,6 +600,60 @@ private:
 
     IMPLEMENT_REFCOUNTING(HostClient);
 };
+
+void HostWindowCoordinator::Register(HostClient* client)
+{
+    CEF_REQUIRE_UI_THREAD();
+    if (client != nullptr) clients_.push_back(client);
+}
+
+void HostWindowCoordinator::Unregister(HostClient* client)
+{
+    CEF_REQUIRE_UI_THREAD();
+    clients_.erase(std::remove(clients_.begin(), clients_.end(), client), clients_.end());
+}
+
+void HostWindowCoordinator::Request(
+    std::string target,
+    bool force_show,
+    std::string signature)
+{
+    CEF_REQUIRE_UI_THREAD();
+    const auto now = std::chrono::steady_clock::now();
+    if (signature.empty())
+    {
+        signature = target + (force_show ? "|show" : "|toggle");
+    }
+    for (auto entry = recent_requests_.begin(); entry != recent_requests_.end();)
+    {
+        if (now - entry->second >= std::chrono::milliseconds(500))
+        {
+            entry = recent_requests_.erase(entry);
+        }
+        else
+        {
+            ++entry;
+        }
+    }
+    if (recent_requests_.contains(signature))
+    {
+        return;
+    }
+    recent_requests_.emplace(std::move(signature), now);
+
+    const auto match = std::find_if(clients_.begin(), clients_.end(), [&](HostClient* client)
+    {
+        return client->Key() == target || client->RoutePath() == target;
+    });
+    if (match == clients_.end())
+    {
+        std::cerr << "No configured BTUI CEF window matches '" << target << "'.\n";
+        return;
+    }
+
+    HostClient* client = *match;
+    client->SetVisible(force_show || !client->IsVisible());
+}
 
 void InputPumpTask::Execute()
 {
@@ -556,6 +697,44 @@ private:
     IMPLEMENT_REFCOUNTING(KeyboardCaptureV8Handler);
 };
 
+class WindowRequestV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "requestWindow" || arguments.size() != 3 ||
+            !arguments[0]->IsString() || !arguments[1]->IsBool() ||
+            !arguments[2]->IsString())
+        {
+            exception = "requestWindow expects a route, force-show boolean, and signature";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kWindowRequestMessage);
+        CefRefPtr<CefListValue> message_arguments = message->GetArgumentList();
+        message_arguments->SetString(0, arguments[0]->GetStringValue());
+        message_arguments->SetBool(1, arguments[1]->GetBoolValue());
+        message_arguments->SetString(2, arguments[2]->GetStringValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowRequestV8Handler);
+};
+
 class HostApp final :
     public CefApp,
     public CefBrowserProcessHandler,
@@ -581,10 +760,11 @@ public:
         }
         registry_ = std::make_shared<btui::SharedWindowRegistry>(std::move(opened));
         lifetime_ = std::make_shared<HostLifetime>(options_.windows.size());
+        coordinator_ = std::make_shared<HostWindowCoordinator>();
         for (WindowOptions& window : options_.windows)
         {
             CefRefPtr<HostClient> client =
-                new HostClient(std::move(window), registry_, lifetime_);
+                new HostClient(std::move(window), registry_, lifetime_, coordinator_);
             if (!client->InitializeSurface() || !client->CreateBrowser())
             {
                 lifetime_->BrowserClosed();
@@ -600,10 +780,28 @@ public:
         CefRefPtr<CefV8Context> context) override
     {
         CEF_REQUIRE_RENDERER_THREAD();
+        if (!options_.access_token.empty())
+        {
+            CefRefPtr<CefV8Value> storage = context->GetGlobal()->GetValue("localStorage");
+            CefRefPtr<CefV8Value> set_item = storage != nullptr
+                ? storage->GetValue("setItem") : nullptr;
+            if (set_item != nullptr && set_item->IsFunction())
+            {
+                CefV8ValueList arguments{
+                    CefV8Value::CreateString("accessToken"),
+                    CefV8Value::CreateString(options_.access_token),
+                };
+                set_item->ExecuteFunction(storage, arguments);
+            }
+        }
         CefRefPtr<CefV8Value> host = CefV8Value::CreateObject(nullptr, nullptr);
         host->SetValue(
             "setKeyboardCapture",
             CefV8Value::CreateFunction("setKeyboardCapture", new KeyboardCaptureV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "requestWindow",
+            CefV8Value::CreateFunction("requestWindow", new WindowRequestV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         context->GetGlobal()->SetValue("btuiHost", host, V8_PROPERTY_ATTRIBUTE_READONLY);
     }
@@ -612,6 +810,7 @@ private:
     HostOptions options_;
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
     std::shared_ptr<HostLifetime> lifetime_;
+    std::shared_ptr<HostWindowCoordinator> coordinator_;
     std::vector<CefRefPtr<HostClient>> clients_;
     IMPLEMENT_REFCOUNTING(HostApp);
 };

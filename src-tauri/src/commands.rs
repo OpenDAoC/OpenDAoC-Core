@@ -11,7 +11,7 @@ use std::{
     net::{Ipv4Addr, ToSocketAddrs},
     ops::Deref,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
         Mutex,
@@ -2083,6 +2083,141 @@ pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     Ok(false)
 }
 
+#[cfg(target_os = "windows")]
+fn btui_cef_mode_enabled() -> bool {
+    env::var("BTUI_CEF_MODE").ok().as_deref() == Some("1")
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_runtime_dir() -> Result<PathBuf, String> {
+    let relative = Path::new("native")
+        .join("btui-ingame")
+        .join("build-cef-win32")
+        .join("bin")
+        .join("Release");
+    let mut candidates = Vec::new();
+    if let Ok(current) = env::current_dir() {
+        candidates.push(current.join(&relative));
+    }
+    if let Ok(executable) = env::current_exe() {
+        for ancestor in executable.ancestors() {
+            candidates.push(ancestor.join(&relative));
+        }
+        if let Some(parent) = executable.parent() {
+            candidates.push(parent.join("btui-cef"));
+        }
+    }
+
+    candidates
+        .into_iter()
+        .find(|candidate| candidate.join("btui_cef_host.exe").is_file())
+        .ok_or_else(|| {
+            "CEF mode is enabled, but native/btui-ingame/build-cef-win32/bin/Release/btui_cef_host.exe was not found. Build the btui_cef_host target first.".to_string()
+        })
+}
+
+#[cfg(target_os = "windows")]
+fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
+    if !btui_cef_mode_enabled() {
+        return Ok(());
+    }
+
+    let runtime = btui_cef_runtime_dir()?;
+    let registry = runtime.join("btui-mvp.registry");
+    let mut system = System::new_all();
+    system.refresh_all();
+    let host_running = system.processes().values().any(|process| {
+        process
+            .name()
+            .to_string_lossy()
+            .eq_ignore_ascii_case("btui_cef_host.exe")
+    });
+
+    if !host_running {
+        let token = get_token(app.state::<AppState>());
+        let windows = [
+            "map|http://localhost:1420/btui/map?btuiController=launcher|976|641|20|20",
+            "craft|http://localhost:1420/btui/craft?btuiController=launcher|760|572|500|250",
+            "items|http://localhost:1420/btui/itemdatabase?btuiController=launcher|950|620|900|80",
+            "command|http://localhost:1420/btui/commandcenter?btuiController=launcher|640|456|300|100",
+            "inventory|http://localhost:1420/btui/inventory?btuiController=launcher|462|790|80|80",
+            "group|http://localhost:1420/btui/group?btuiController=launcher|520|650|650|120",
+            "template|http://localhost:1420/btui/template?btuiController=launcher|1200|760|300|60",
+            "minimenu|http://localhost:1420/btui/minimenu?btuiController=launcher|420|560|80|160",
+        ];
+        let mut command = Command::new(runtime.join("btui_cef_host.exe"));
+        command
+            .current_dir(&runtime)
+            .env("BTUI_ACCESS_TOKEN", token)
+            .arg(format!("--registry={}", registry.display()));
+        for window in windows {
+            command.arg(format!("--window={window}"));
+        }
+        command
+            .spawn()
+            .map_err(|error| format!("Failed to start BTUI CEF host: {error}"))?;
+        log::info!("[BTUI CEF] Started host from {}", runtime.display());
+    }
+
+    let injector = runtime.join("btui_bridge_injector.exe");
+    thread::spawn(move || {
+        for _ in 0..240 {
+            if let Ok(status) = Command::new(&injector)
+                .current_dir(&runtime)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+            {
+                if status.success() {
+                    log::info!("[BTUI CEF] Injected the in-game bridge.");
+                    return;
+                }
+            }
+            thread::sleep(Duration::from_millis(250));
+        }
+        log::error!("[BTUI CEF] Timed out waiting to inject the in-game bridge.");
+    });
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+#[tauri::command]
+pub fn request_cef_window(route_path: String, force_show: bool) -> Result<(), String> {
+    if !btui_cef_mode_enabled() {
+        return Err("CEF mode is not enabled.".to_string());
+    }
+    let key = match route_path.as_str() {
+        "/btui/map" => "map",
+        "/btui/craft" => "craft",
+        "/btui/itemdatabase" => "items",
+        "/btui/commandcenter" => "command",
+        "/btui/inventory" => "inventory",
+        "/btui/group" => "group",
+        "/btui/template" => "template",
+        "/btui/minimenu" => "minimenu",
+        _ => return Err(format!("No preloaded CEF surface for route {route_path}")),
+    };
+    let runtime = btui_cef_runtime_dir()?;
+    let status = Command::new(runtime.join("btui_window_control.exe"))
+        .current_dir(&runtime)
+        .arg(runtime.join("btui-mvp.registry"))
+        .arg(key)
+        .arg(if force_show { "show" } else { "toggle" })
+        .status()
+        .map_err(|error| format!("Failed to control BTUI CEF window: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("BTUI CEF window control exited with {status}"))
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[tauri::command]
+pub fn request_cef_window(_route_path: String, _force_show: bool) -> Result<(), String> {
+    Err("Injected CEF mode is currently available only in the Windows MVP.".to_string())
+}
+
 #[tauri::command]
 pub async fn run_command(
     window: WebviewWindow,
@@ -2110,6 +2245,9 @@ pub async fn run_command(
             args.len()
         ));
     }
+
+    #[cfg(target_os = "windows")]
+    start_btui_cef_runtime(&app)?;
 
     log::info!(
         "[Commands] Launch request resolved game_path={} server={} account={} secret_len={} optional_arg_count={}",
