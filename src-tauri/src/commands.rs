@@ -1510,14 +1510,14 @@ pub async fn open_webview_window(
         "Menu" => {
             url = "/btui/menu".to_string();
             type_str = "Menu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
         }
         "BTMenu" => {
             url = "/btui/menu?variant=bt".to_string();
             type_str = "BTMenu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
             window_name_label = "BTMenu".to_string();
         }
         "MiniMenuToggle" => {
@@ -1525,8 +1525,8 @@ pub async fn open_webview_window(
             // back the retired parked B button.
             url = "/btui/menu?variant=bt".to_string();
             type_str = "BTMenu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
             window_name_label = "BTMenu".to_string();
         }
         "MiniMenu" => {
