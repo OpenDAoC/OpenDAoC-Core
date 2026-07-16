@@ -55,8 +55,8 @@ const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
 
 const SIZE = {
-  Width: 870,
-  Height: 580,
+  Width: 825,
+  Height: 535,
 };
 
 const GROUP_CAPACITY = 8;
@@ -401,7 +401,7 @@ function InfoHint({ children }: { children: React.ReactNode }) {
       >
         <FaInfoCircle size={9} />
       </button>
-      <div className="pointer-events-none absolute right-0 top-[19px] z-40 hidden w-[240px] whitespace-normal rounded-md border border-neutral-700/90 bg-black p-[9px] text-left text-[11px] leading-[14px] text-neutral-300 shadow-[0_10px_22px_rgba(0,0,0,0.72)] group-hover:block">
+      <div className="pointer-events-none absolute right-0 top-[19px] z-40 hidden w-[240px] whitespace-normal rounded-md border border-neutral-700/90 bg-black p-[9px] text-left text-[13px] leading-[17px] text-neutral-300 shadow-[0_10px_22px_rgba(0,0,0,0.72)] group-hover:block">
         {children}
       </div>
     </div>
@@ -411,14 +411,14 @@ function InfoHint({ children }: { children: React.ReactNode }) {
 function BonusInfoText() {
   return (
     <>
-      <BTText as="div" tone="gold" bold size="text-xs" className="mb-[4px]">
+      <BTText as="div" tone="gold" bold size="text-sm" className="mb-[4px]">
         XP Bonus
       </BTText>
       <div>
         Size comes from group size. Class comes from unique classes. Candidate
         rows show the extra bonus that player would add to your current group.
       </div>
-      <BTText as="div" tone="muted" size="text-xs" className="mt-[6px]">
+      <BTText as="div" tone="muted" size="text-sm" className="mt-[6px]">
         LFG Buffer is wait credit earned while flagged for group. A full buffer
         can add the LFG XP bonus once grouped.
       </BTText>
@@ -439,7 +439,7 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
         <BTText as="div" tone="gold" size="text-sm" truncate>
           {member.name}
         </BTText>
-        <BTText as="div" tone="muted" size="text-xs" truncate>
+        <BTText as="div" tone="muted" size="text-sm" truncate>
           Level {member.level} {getClassName(member.classId)}
         </BTText>
       </div>
@@ -448,12 +448,12 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
           {member.isLeader && (
             <FaCrown size={9} className="text-btgold" aria-label="Leader" />
           )}
-          <BTText tone="success" size="text-xs" bold>
+          <BTText tone="success" size="text-sm" bold>
             +{formatPercent(member.bonusContributionPercent)}
           </BTText>
         </div>
         <BTText
-          size="text-xs"
+          size="text-sm"
           tone="subtle"
           title="LFG Buffer wait credit earned while flagged for group."
         >
@@ -492,15 +492,15 @@ function CandidateRow({
         <BTText as="div" tone="gold" size="text-sm" truncate>
           {candidate.name}
         </BTText>
-        <BTText as="div" tone="muted" size="text-xs" truncate>
+        <BTText as="div" tone="muted" size="text-sm" truncate>
           Level {candidate.level} {getClassName(candidate.classId)}
         </BTText>
         {note ? (
-          <BTText as="div" tone="warning" size="text-xs" truncate title={note}>
+          <BTText as="div" tone="warning" size="text-sm" truncate title={note}>
             "{note}"
           </BTText>
         ) : showContactCharacter ? (
-          <BTText as="div" tone="subtle" size="text-xs" truncate>
+          <BTText as="div" tone="subtle" size="text-sm" truncate>
             Online as {contactCharacterName}
           </BTText>
         ) : null}
@@ -509,10 +509,10 @@ function CandidateRow({
         className="text-left"
         title="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped."
       >
-        <BTText as="div" tone="subtle" size="text-xs">
+        <BTText as="div" tone="subtle" size="text-sm">
           Buffer
         </BTText>
-        <BTText as="div" tone={paused ? "warning" : "gold"} size="text-xs">
+        <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
           {paused ? "Paused" : formatBufferPercent(candidate.lfgBufferPercent)}
         </BTText>
       </div>
@@ -527,7 +527,7 @@ function CandidateRow({
         >
           +{formatPercent(candidate.bonusDeltaPercent)}
         </BTText>
-        <div className="text-[10px] leading-[12px] text-neutral-400">
+        <div className="text-[13px] leading-[16px] text-neutral-400">
           <div>
             Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
           </div>
@@ -542,7 +542,7 @@ function CandidateRow({
         size="compact"
         disabled={inviteDisabled}
         onClick={onInvite}
-        className="!min-w-0 !px-0 text-[11px]"
+        className="!min-w-0 !px-0 text-[13px]"
         title={
           candidate.canInvite
             ? `Invite ${candidate.name}`
@@ -579,14 +579,14 @@ function PublicGroupRow({
         <BTText as="div" tone="gold" size="text-sm" truncate>
           {group.leaderName}&apos;s Group
         </BTText>
-        <BTText as="div" tone="muted" size="text-xs" truncate>
+        <BTText as="div" tone="muted" size="text-sm" truncate>
           {group.leaderZoneName}
         </BTText>
       </div>
-      <BTText size="text-xs" tone="default">
+      <BTText size="text-sm" tone="default">
         Lvl {group.minLevel}-{group.maxLevel}
       </BTText>
-      <BTText size="text-xs" tone="subtle" className="text-right">
+      <BTText size="text-sm" tone="subtle" className="text-right">
         {group.memberCount}/{group.capacity}
       </BTText>
     </button>
@@ -647,27 +647,27 @@ function CharacterFlagRow({
             {character.name}
             {character.isCurrent ? " (Current)" : ""}
           </BTText>
-          <BTText as="div" tone="muted" size="text-xs" truncate>
+          <BTText as="div" tone="muted" size="text-sm" truncate>
             Level {character.level} {getClassName(character.classId)}
           </BTText>
         </div>
         <div className="shrink-0 text-right">
           {unavailableReason ? (
-            <BTText size="text-xs" tone="subtle" truncate>
+            <BTText size="text-sm" tone="subtle" truncate>
               {character.isGrouped ? "Grouped" : unavailableReason}
             </BTText>
           ) : selected ? (
             <BTChip
               surface="flat"
               tone="highlight"
-              className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[10px] text-[#8fd36f]"
+              className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[13px] text-[#8fd36f]"
             >
               <FaUserCheck size={10} />
               LFG ON
             </BTChip>
           ) : (
             <BTText
-              size="text-xs"
+              size="text-sm"
               tone="subtle"
               className="inline-flex items-center gap-[5px]"
             >
@@ -676,7 +676,7 @@ function CharacterFlagRow({
             </BTText>
           )}
           {selected && !unavailableReason && (
-            <BTText as="div" size="text-xs" tone="subtle" className="mt-[3px]">
+            <BTText as="div" size="text-sm" tone="subtle" className="mt-[3px]">
               {paused
                 ? "Paused"
                 : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
@@ -700,7 +700,7 @@ function CharacterFlagRow({
           onChange={(event) => onNoteChange(event.target.value)}
           onBlur={onNoteCommit}
           placeholder="Add a note other players will see..."
-          className="h-[26px] w-full border px-[8px] text-xs"
+          className="h-[26px] w-full border px-[8px] text-[13px]"
         />
       )}
     </div>
@@ -998,13 +998,16 @@ export default function GroupWindow() {
       contentClassName="relative h-full w-full overflow-hidden p-0"
       showCornerIcons
     >
-      <div className="ysabeau nine-slice-frame h-full w-full text-white">
+      <div
+        className="ysabeau nine-slice-frame h-full w-full text-white"
+        style={{ "--nine-slice-border": "9.5px" } as React.CSSProperties}
+      >
         <div className="relative h-full w-full overflow-hidden">
           <div className="absolute inset-x-0 top-0 z-[2] px-[2px]">
             <div className="flex items-center justify-between gap-[12px]">
               <BTTabsN
                 bare
-                className="block w-fit px-0 ysabeauBold"
+                className="ml-[25px] block w-fit px-0 ysabeauBold"
                 value={activeTab}
                 onValueChange={(tab) =>
                   setActiveTab(tab as "characters" | "groups" | "players")
@@ -1024,7 +1027,7 @@ export default function GroupWindow() {
                   variant="toolbar"
                   surface="flat"
                   onClick={() => void refetch()}
-                  className="h-[30px] min-w-0 px-[10px] text-[11px]"
+                  className="h-[30px] min-w-0 px-[10px] text-[13px]"
                   title="Refresh List"
                 >
                   <FaSyncAlt
@@ -1038,7 +1041,7 @@ export default function GroupWindow() {
                 <BTProgressBar
                   percent={(members.length / GROUP_CAPACITY) * 100}
                   surface="embedded"
-                  className="h-[30px] w-[92px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  className="mr-[20px] h-[30px] w-[60px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
                   label={
                     <BTText size="text-sm">
                       {members.length} / {GROUP_CAPACITY}
@@ -1058,7 +1061,7 @@ export default function GroupWindow() {
               <div className="flex items-center justify-between px-[4px] pb-[6px]">
                 <BTText
                   bold
-                  size="text-xs"
+                  size="text-sm"
                   tone="gold"
                   className="uppercase tracking-[0.12em]"
                 >
@@ -1067,7 +1070,7 @@ export default function GroupWindow() {
                 <BTChip
                   surface="flat"
                   tone="soft"
-                  className="px-[7px] py-[2px] text-[10px]"
+                  className="px-[7px] py-[2px] text-[13px]"
                 >
                   {members.length}/{GROUP_CAPACITY}
                 </BTChip>
@@ -1085,7 +1088,7 @@ export default function GroupWindow() {
                       />
                     ))
                   ) : (
-                    <BTEmptyState className="h-full">
+                    <BTEmptyState className="h-full" style={{ fontSize: 14 }}>
                       Not in a group yet.
                     </BTEmptyState>
                   )}
@@ -1093,7 +1096,7 @@ export default function GroupWindow() {
               </BTContentWell>
               <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
                 <BTText
-                  size="text-xs"
+                  size="text-sm"
                   tone="muted"
                   className="uppercase tracking-[0.1em]"
                 >
@@ -1109,7 +1112,7 @@ export default function GroupWindow() {
                     +{formatPercent(data?.group?.bonusPercent)}
                   </BTText>
                   {data?.group?.lfgBufferBonusPercent ? (
-                    <BTText tone="warning" size="text-xs" className="pb-[2px]">
+                    <BTText tone="warning" size="text-sm" className="pb-[2px]">
                       +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
                     </BTText>
                   ) : null}
@@ -1119,18 +1122,18 @@ export default function GroupWindow() {
                   title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
                 >
                   <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-xs">
+                    <BTText as="div" tone="subtle" size="text-sm">
                       Size
                     </BTText>
-                    <BTText as="div" tone="default" size="text-xs">
+                    <BTText as="div" tone="default" size="text-sm">
                       {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
                     </BTText>
                   </div>
                   <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-xs">
+                    <BTText as="div" tone="subtle" size="text-sm">
                       Class
                     </BTText>
-                    <BTText as="div" tone="default" size="text-xs">
+                    <BTText as="div" tone="default" size="text-sm">
                       {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
                     </BTText>
                   </div>
@@ -1140,7 +1143,7 @@ export default function GroupWindow() {
                 <div className="mt-[8px] border-t border-neutral-800 pt-[8px]">
                   <BTText
                     as="div"
-                    size="text-xs"
+                    size="text-sm"
                     tone="muted"
                     className="mb-[5px] uppercase tracking-[0.1em]"
                   >
@@ -1159,7 +1162,7 @@ export default function GroupWindow() {
                         surface="flat"
                         disabled={visibilityMutation.isPending}
                         onClick={() => visibilityMutation.mutate(isPublic)}
-                        className="h-[24px] flex-1 min-w-0 px-[4px] text-[10px]"
+                        className="h-[24px] flex-1 min-w-0 px-[4px] text-[13px]"
                         title={
                           isPublic
                             ? "Visible to LFG players"
@@ -1190,7 +1193,7 @@ export default function GroupWindow() {
                       <input
                         value={searchText}
                         onChange={(event) => setSearchText(event.target.value)}
-                        className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-neutral-100 outline-none placeholder:text-neutral-500"
+                        className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-neutral-100 outline-none placeholder:text-neutral-500"
                         placeholder="Search by name or class..."
                       />
                     </label>
@@ -1204,7 +1207,7 @@ export default function GroupWindow() {
                           )
                         }
                         className={cx(
-                          "h-[32px] min-w-[136px] justify-between px-[10px] text-[11px]",
+                          "h-[32px] min-w-[136px] justify-between px-[10px] text-[13px]",
                           selectedClassId !== null && "border-[#8a734f]/80",
                         )}
                       >
@@ -1255,7 +1258,10 @@ export default function GroupWindow() {
                               </BTMenuItemButton>
                             ))
                           ) : (
-                            <BTEmptyState className="h-[32px] text-[11px]">
+                            <BTEmptyState
+                              className="h-[32px]"
+                              style={{ fontSize: 14 }}
+                            >
                               Realm unavailable
                             </BTEmptyState>
                           )}
@@ -1272,7 +1278,7 @@ export default function GroupWindow() {
                           )
                         }
                         className={cx(
-                          "h-[32px] min-w-[112px] justify-between px-[10px] text-[11px]",
+                          "h-[32px] min-w-[112px] justify-between px-[10px] text-[13px]",
                           (normalizedLevelFilter.min !== MIN_LEVEL ||
                             normalizedLevelFilter.max !== MAX_LEVEL) &&
                             "border-[#8a734f]/80",
@@ -1296,7 +1302,7 @@ export default function GroupWindow() {
                           className="absolute right-0 top-[36px] z-30 w-[190px] p-[10px]"
                         >
                           <div className="mb-[8px] grid grid-cols-2 gap-[8px]">
-                            <label className="text-[10px] text-neutral-400">
+                            <label className="text-[13px] text-neutral-400">
                               Min
                               <BTTextField
                                 type="number"
@@ -1307,10 +1313,10 @@ export default function GroupWindow() {
                                 onChange={(event) =>
                                   updateLevelFilter("min", event.target.value)
                                 }
-                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[11px]"
+                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[13px]"
                               />
                             </label>
-                            <label className="text-[10px] text-neutral-400">
+                            <label className="text-[13px] text-neutral-400">
                               Max
                               <BTTextField
                                 type="number"
@@ -1321,7 +1327,7 @@ export default function GroupWindow() {
                                 onChange={(event) =>
                                   updateLevelFilter("max", event.target.value)
                                 }
-                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[11px]"
+                                className="mt-[3px] h-[26px] w-full border px-[6px] text-[13px]"
                               />
                             </label>
                           </div>
@@ -1335,7 +1341,7 @@ export default function GroupWindow() {
                                   max: MAX_LEVEL,
                                 })
                               }
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[10px]"
+                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
                             >
                               Reset
                             </BTButton>
@@ -1344,7 +1350,7 @@ export default function GroupWindow() {
                               colorScheme="yellow"
                               surface="flat"
                               onClick={() => setOpenFilter(null)}
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[10px]"
+                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
                             >
                               Done
                             </BTButton>
@@ -1354,7 +1360,7 @@ export default function GroupWindow() {
                     </div>
                   </div>
 
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
                     <div />
                     <div>Players Looking for Group</div>
                     <div>Buffer</div>
@@ -1373,7 +1379,10 @@ export default function GroupWindow() {
                   >
                     <div className="h-full overflow-y-auto">
                       {isLoading ? (
-                        <BTEmptyState className="h-full">
+                        <BTEmptyState
+                          className="h-full"
+                          style={{ fontSize: 14 }}
+                        >
                           Searching...
                         </BTEmptyState>
                       ) : filteredCandidates.length ? (
@@ -1392,13 +1401,16 @@ export default function GroupWindow() {
                           />
                         ))
                       ) : (
-                        <BTEmptyState className="h-full">
+                        <BTEmptyState
+                          className="h-full"
+                          style={{ fontSize: 14 }}
+                        >
                           No players match these filters.
                         </BTEmptyState>
                       )}
                     </div>
                   </BTContentWell>
-                  <div className="mt-[6px] h-[15px] shrink-0 truncate text-[11px] text-neutral-400">
+                  <div className="mt-[6px] h-[15px] shrink-0 truncate text-[13px] text-neutral-400">
                     {inviteMessage}
                   </div>
                 </>
@@ -1408,11 +1420,11 @@ export default function GroupWindow() {
                     <BTText size="text-sm" tone="default">
                       Public Groups
                     </BTText>
-                    <BTText size="text-xs" tone="muted">
+                    <BTText size="text-sm" tone="muted">
                       {`${publicGroups.length} available`}
                     </BTText>
                   </div>
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
                     <div>Group / Leader Zone</div>
                     <div>Levels</div>
                     <div className="text-right">Members</div>
@@ -1443,7 +1455,10 @@ export default function GroupWindow() {
                             />
                           ))
                         ) : (
-                          <BTEmptyState className="h-full">
+                          <BTEmptyState
+                            className="h-full"
+                            style={{ fontSize: 14 }}
+                          >
                             No public groups are recruiting right now.
                           </BTEmptyState>
                         )}
@@ -1461,7 +1476,7 @@ export default function GroupWindow() {
                           <BTText
                             as="div"
                             tone="muted"
-                            size="text-xs"
+                            size="text-sm"
                             className="mt-[2px]"
                             truncate
                           >
@@ -1470,7 +1485,7 @@ export default function GroupWindow() {
                           <BTText
                             as="div"
                             tone="subtle"
-                            size="text-xs"
+                            size="text-sm"
                             className="mb-[7px] mt-[10px] uppercase tracking-[0.08em]"
                           >
                             Members ({selectedPublicGroupMembers.length})
@@ -1486,7 +1501,7 @@ export default function GroupWindow() {
                                   <BTText
                                     as="div"
                                     tone={member.isLeader ? "gold" : "default"}
-                                    size="text-xs"
+                                    size="text-sm"
                                     truncate
                                   >
                                     {member.isLeader ? "♛ " : ""}
@@ -1495,7 +1510,7 @@ export default function GroupWindow() {
                                   <BTText
                                     as="div"
                                     tone="muted"
-                                    size="text-xs"
+                                    size="text-sm"
                                     truncate
                                   >
                                     Level {member.level}{" "}
@@ -1507,7 +1522,10 @@ export default function GroupWindow() {
                           </div>
                         </>
                       ) : (
-                        <BTEmptyState className="h-full text-[11px]">
+                        <BTEmptyState
+                          className="h-full"
+                          style={{ fontSize: 14 }}
+                        >
                           Select a group to view its members.
                         </BTEmptyState>
                       )}
@@ -1520,7 +1538,7 @@ export default function GroupWindow() {
                     <BTText size="text-sm" tone="default">
                       Flag Characters Looking for Group
                     </BTText>
-                    <BTText size="text-xs" tone="muted">
+                    <BTText size="text-sm" tone="muted">
                       {replaceFlagsMutation.isPending
                         ? "Saving..."
                         : `${selectedCharacterIds.length} active`}
@@ -1556,7 +1574,7 @@ export default function GroupWindow() {
                   {flagUpdateError && (
                     <BTText
                       as="div"
-                      size="text-xs"
+                      size="text-sm"
                       tone="danger"
                       className="mt-[6px] shrink-0 truncate"
                     >
