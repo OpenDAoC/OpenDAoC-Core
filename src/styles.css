@@ -61,6 +61,9 @@ body {
 body.is-web {
   background-color: #000000;
 }
+body.is-cef-ingame {
+  background-color: transparent;
+}
 #mainBTUI {
 }
 img {

@@ -1,0 +1,932 @@
+#include "btui/shared_surface.h"
+#include "btui/window_registry.h"
+
+#include <windows.h>
+#include <windowsx.h>
+
+#include <d3d9.h>
+#include <MinHook.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cstring>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+namespace
+{
+constexpr wchar_t kGameModuleName[] = L"game1127.dll";
+constexpr wchar_t kDummyWindowClass[] = L"BlackthornBtuiD3d9DummyWindow";
+constexpr std::size_t kResetVtableIndex = 16;
+constexpr std::size_t kEndSceneVtableIndex = 42;
+constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+
+using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
+using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
+
+struct OverlayVertex
+{
+    float x;
+    float y;
+    float z;
+    float rhw;
+    D3DCOLOR color;
+    float u;
+    float v;
+};
+
+HMODULE g_module{};
+ResetFn g_reset_original{};
+EndSceneFn g_end_scene_original{};
+void* g_reset_target{};
+void* g_end_scene_target{};
+struct WindowRenderState
+{
+    btui::WindowDescriptor descriptor;
+    btui::SharedSurface surface;
+    btui::SurfaceState state;
+    btui::FrameSnapshot snapshot;
+    IDirect3DTexture9* texture{};
+    std::uint32_t texture_width{};
+    std::uint32_t texture_height{};
+    bool registered{true};
+};
+
+std::unique_ptr<btui::SharedWindowRegistry> g_registry;
+std::unordered_map<std::uint32_t, std::unique_ptr<WindowRenderState>> g_windows;
+std::mutex g_windows_mutex;
+HWND g_game_window{};
+WNDPROC g_original_window_proc{};
+std::atomic_bool g_local_game_input{true};
+std::atomic_uint32_t g_hover_window{};
+std::atomic_uint32_t g_pointer_window{};
+IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
+
+void DebugMessage(const wchar_t* message)
+{
+    OutputDebugStringW(L"[btui-game-bridge] ");
+    OutputDebugStringW(message);
+    OutputDebugStringW(L"\n");
+}
+
+std::filesystem::path RegistryPath()
+{
+    const DWORD required = GetEnvironmentVariableW(L"BTUI_MVP_REGISTRY_PATH", nullptr, 0);
+    if (required > 1)
+    {
+        std::wstring value(required, L'\0');
+        const DWORD written = GetEnvironmentVariableW(
+            L"BTUI_MVP_REGISTRY_PATH", value.data(), required);
+        if (written > 0 && written < required)
+        {
+            value.resize(written);
+            return value;
+        }
+    }
+
+    std::wstring module_path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(
+        g_module, module_path.data(), static_cast<DWORD>(module_path.size()));
+    module_path.resize(length);
+    return std::filesystem::path(module_path).parent_path() / L"btui-mvp.registry";
+}
+
+bool EnsureRegistry()
+{
+    std::scoped_lock lock(g_windows_mutex);
+    if (g_registry && g_registry->IsOpen()) return true;
+    std::string error;
+    btui::SharedWindowRegistry opened =
+        btui::SharedWindowRegistry::Open(RegistryPath(), &error);
+    if (!opened.IsOpen()) return false;
+    g_registry = std::make_unique<btui::SharedWindowRegistry>(std::move(opened));
+    DebugMessage(L"Connected to BTUI window registry.");
+    return true;
+}
+
+void RefreshWindows()
+{
+    std::vector<btui::WindowDescriptor> descriptors;
+    {
+        std::scoped_lock lock(g_windows_mutex);
+        if (!g_registry || !g_registry->IsOpen()) return;
+        descriptors = g_registry->ListWindows();
+    }
+
+    std::unordered_set<std::uint32_t> active;
+    for (const btui::WindowDescriptor& descriptor : descriptors)
+    {
+        active.insert(descriptor.window_id);
+        {
+            std::scoped_lock lock(g_windows_mutex);
+            const auto existing = g_windows.find(descriptor.window_id);
+            if (existing != g_windows.end())
+            {
+                existing->second->descriptor = descriptor;
+                existing->second->registered = true;
+                continue;
+            }
+        }
+
+        std::string error;
+        btui::SharedSurface surface = btui::SharedSurface::Open(
+            descriptor.surface_path, &error);
+        if (!surface.IsOpen()) continue;
+        auto window = std::make_unique<WindowRenderState>();
+        window->descriptor = descriptor;
+        window->surface = std::move(surface);
+        std::scoped_lock lock(g_windows_mutex);
+        g_windows.emplace(descriptor.window_id, std::move(window));
+    }
+
+    std::scoped_lock lock(g_windows_mutex);
+    for (auto& [window_id, window] : g_windows)
+    {
+        window->registered = active.contains(window_id);
+    }
+}
+
+std::uint32_t CurrentModifiers()
+{
+    std::uint32_t modifiers = btui::protocol::ModifierNone;
+    if (GetKeyState(VK_SHIFT) < 0) modifiers |= btui::protocol::ModifierShift;
+    if (GetKeyState(VK_CONTROL) < 0) modifiers |= btui::protocol::ModifierControl;
+    if (GetKeyState(VK_MENU) < 0) modifiers |= btui::protocol::ModifierAlt;
+    if (GetKeyState(VK_LBUTTON) < 0) modifiers |= btui::protocol::ModifierLeftButton;
+    if (GetKeyState(VK_MBUTTON) < 0) modifiers |= btui::protocol::ModifierMiddleButton;
+    if (GetKeyState(VK_RBUTTON) < 0) modifiers |= btui::protocol::ModifierRightButton;
+    if ((GetKeyState(VK_CAPITAL) & 1) != 0) modifiers |= btui::protocol::ModifierCapsLock;
+    if ((GetKeyState(VK_NUMLOCK) & 1) != 0) modifiers |= btui::protocol::ModifierNumLock;
+    return modifiers;
+}
+
+bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
+{
+    event.modifiers = CurrentModifiers();
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    return found != g_windows.end() && found->second->registered &&
+        found->second->surface.PushInput(event);
+}
+
+struct HitResult
+{
+    std::uint32_t window_id{};
+    POINT relative{};
+};
+
+std::optional<HitResult> RelativePoint(std::uint32_t window_id, POINT client)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    if (found == g_windows.end() || !found->second->registered) return std::nullopt;
+    found->second->state = found->second->surface.GetState();
+    return HitResult{window_id, {
+        client.x - found->second->state.x,
+        client.y - found->second->state.y}};
+}
+
+std::optional<HitResult> HitTest(POINT client)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    std::vector<WindowRenderState*> ordered;
+    ordered.reserve(g_windows.size());
+    for (auto& [_, window] : g_windows)
+    {
+        if (window->registered) ordered.push_back(window.get());
+    }
+    std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
+    {
+        if (left->descriptor.z_order != right->descriptor.z_order)
+        {
+            return left->descriptor.z_order > right->descriptor.z_order;
+        }
+        return left->descriptor.window_id > right->descriptor.window_id;
+    });
+
+    for (WindowRenderState* window : ordered)
+    {
+        window->state = window->surface.GetState();
+        const LONG x = client.x - window->state.x;
+        const LONG y = client.y - window->state.y;
+        if (!window->state.visible || x < 0 || y < 0 ||
+            x >= static_cast<LONG>(window->state.width) ||
+            y >= static_cast<LONG>(window->state.height))
+        {
+            continue;
+        }
+
+        // Once a frame exists, transparent pixels pass through to the next
+        // BTUI window (or DAoC). Before the first upload, use the rectangle so
+        // a freshly opened window does not leak its first click.
+        if (window->snapshot.sequence != 0U &&
+            static_cast<std::uint32_t>(x) < window->snapshot.width &&
+            static_cast<std::uint32_t>(y) < window->snapshot.height)
+        {
+            const std::size_t alpha = static_cast<std::size_t>(y) *
+                window->snapshot.stride + static_cast<std::size_t>(x) * 4U + 3U;
+            if (alpha >= window->snapshot.pixels.size() ||
+                window->snapshot.pixels[alpha] < 8U)
+            {
+                continue;
+            }
+        }
+        return HitResult{window->descriptor.window_id, {x, y}};
+    }
+    return std::nullopt;
+}
+
+void SetFocusedWindow(std::uint32_t window_id)
+{
+    const std::uint32_t modifiers = CurrentModifiers();
+    std::scoped_lock lock(g_windows_mutex);
+    if (!g_registry || !g_registry->IsOpen()) return;
+    const std::uint32_t previous = g_registry->FocusedWindowId();
+    if (previous == window_id)
+    {
+        if (window_id != 0U)
+        {
+            g_registry->RaiseWindow(window_id);
+            const auto target = g_windows.find(window_id);
+            if (target != g_windows.end())
+            {
+                std::uint32_t top = 0;
+                for (const auto& [_, window] : g_windows)
+                {
+                    top = std::max(top, window->descriptor.z_order);
+                }
+                target->second->descriptor.z_order = top + 1U;
+                btui::protocol::InputEvent focus{};
+                focus.type = btui::protocol::InputEventType::Focus;
+                focus.modifiers = modifiers;
+                focus.focused = 1;
+                target->second->surface.PushInput(focus);
+            }
+            g_local_game_input.store(false, std::memory_order_release);
+        }
+        return;
+    }
+
+    btui::protocol::InputEvent focus{};
+    focus.type = btui::protocol::InputEventType::Focus;
+    focus.modifiers = modifiers;
+    if (previous != 0U)
+    {
+        const auto old = g_windows.find(previous);
+        if (old != g_windows.end())
+        {
+            focus.focused = 0;
+            old->second->surface.PushInput(focus);
+        }
+    }
+
+    g_registry->SetFocusedWindow(window_id);
+    if (window_id != 0U)
+    {
+        g_registry->RaiseWindow(window_id);
+        const auto next = g_windows.find(window_id);
+        if (next != g_windows.end())
+        {
+            std::uint32_t top = 0;
+            for (const auto& [_, window] : g_windows)
+            {
+                top = std::max(top, window->descriptor.z_order);
+            }
+            next->second->descriptor.z_order = top + 1U;
+            focus.focused = 1;
+            next->second->surface.PushInput(focus);
+        }
+        g_local_game_input.store(false, std::memory_order_release);
+    }
+    else
+    {
+        g_local_game_input.store(true, std::memory_order_release);
+    }
+}
+
+btui::protocol::MouseButton ButtonForMessage(UINT message)
+{
+    switch (message)
+    {
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_LBUTTONDBLCLK:
+        return btui::protocol::MouseButton::Left;
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+    case WM_MBUTTONDBLCLK:
+        return btui::protocol::MouseButton::Middle;
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+    case WM_RBUTTONDBLCLK:
+        return btui::protocol::MouseButton::Right;
+    default:
+        return btui::protocol::MouseButton::None;
+    }
+}
+
+LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
+{
+    if (message == WM_KILLFOCUS || message == WM_CANCELMODE || message == WM_CAPTURECHANGED)
+    {
+        g_pointer_window.store(0U, std::memory_order_release);
+        if (message != WM_CAPTURECHANGED) ReleaseCapture();
+        if (message == WM_KILLFOCUS) SetFocusedWindow(0);
+    }
+
+    const bool mouse_button = message == WM_LBUTTONDOWN || message == WM_LBUTTONUP ||
+        message == WM_LBUTTONDBLCLK || message == WM_MBUTTONDOWN ||
+        message == WM_MBUTTONUP || message == WM_MBUTTONDBLCLK ||
+        message == WM_RBUTTONDOWN || message == WM_RBUTTONUP ||
+        message == WM_RBUTTONDBLCLK;
+    const bool mouse_down = message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK ||
+        message == WM_MBUTTONDOWN || message == WM_MBUTTONDBLCLK ||
+        message == WM_RBUTTONDOWN || message == WM_RBUTTONDBLCLK;
+
+    if (message == WM_MOUSEMOVE)
+    {
+        const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
+        const std::optional<HitResult> hit = captured != 0U
+            ? RelativePoint(captured, client)
+            : HitTest(client);
+        const std::uint32_t next_hover = hit ? hit->window_id : 0U;
+        const std::uint32_t previous_hover =
+            g_hover_window.exchange(next_hover, std::memory_order_acq_rel);
+        if (previous_hover != 0U && previous_hover != next_hover)
+        {
+            btui::protocol::InputEvent leave{};
+            leave.type = btui::protocol::InputEventType::MouseLeave;
+            PushInput(previous_hover, leave);
+        }
+        if (hit)
+        {
+            btui::protocol::InputEvent event{};
+            event.type = btui::protocol::InputEventType::MouseMove;
+            event.x = hit->relative.x;
+            event.y = hit->relative.y;
+            PushInput(hit->window_id, event);
+            return 0;
+        }
+    }
+    else if (mouse_button)
+    {
+        const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
+        const std::optional<HitResult> hit = captured != 0U
+            ? RelativePoint(captured, client)
+            : HitTest(client);
+        if (hit)
+        {
+            if (mouse_down)
+            {
+                SetFocusedWindow(hit->window_id);
+                g_pointer_window.store(hit->window_id, std::memory_order_release);
+                SetCapture(window);
+            }
+            btui::protocol::InputEvent event{};
+            event.type = mouse_down
+                ? btui::protocol::InputEventType::MouseDown
+                : btui::protocol::InputEventType::MouseUp;
+            event.x = hit->relative.x;
+            event.y = hit->relative.y;
+            event.button = ButtonForMessage(message);
+            event.click_count =
+                (message == WM_LBUTTONDBLCLK || message == WM_MBUTTONDBLCLK ||
+                    message == WM_RBUTTONDBLCLK) ? 2U : 1U;
+            PushInput(hit->window_id, event);
+            if (!mouse_down)
+            {
+                g_pointer_window.store(0U, std::memory_order_release);
+                ReleaseCapture();
+            }
+            return 0;
+        }
+        if (mouse_down)
+        {
+            SetFocusedWindow(0);
+        }
+        else if (captured != 0U)
+        {
+            g_pointer_window.store(0U, std::memory_order_release);
+            ReleaseCapture();
+        }
+    }
+    else if (message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL)
+    {
+        POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        ScreenToClient(window, &client);
+        const std::optional<HitResult> hit = HitTest(client);
+        if (hit)
+        {
+            btui::protocol::InputEvent event{};
+            event.type = btui::protocol::InputEventType::MouseWheel;
+            event.x = hit->relative.x;
+            event.y = hit->relative.y;
+            if (message == WM_MOUSEWHEEL) event.delta_y = GET_WHEEL_DELTA_WPARAM(w_param);
+            else event.delta_x = GET_WHEEL_DELTA_WPARAM(w_param);
+            PushInput(hit->window_id, event);
+            return 0;
+        }
+    }
+    else if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN ||
+        message == WM_KEYUP || message == WM_SYSKEYUP || message == WM_CHAR)
+    {
+        std::uint32_t focused = 0;
+        bool host_capture = false;
+        {
+            std::scoped_lock lock(g_windows_mutex);
+            if (g_registry && g_registry->IsOpen())
+            {
+                focused = g_registry->FocusedWindowId();
+                const auto target = g_windows.find(focused);
+                if (target != g_windows.end())
+                {
+                    host_capture = target->second->surface.GetState().keyboard_capture;
+                }
+            }
+        }
+        if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
+            w_param == VK_ESCAPE && focused != 0U)
+        {
+            SetFocusedWindow(0);
+            return 0;
+        }
+        const bool capture = host_capture &&
+            !g_local_game_input.load(std::memory_order_acquire);
+        if (capture)
+        {
+            btui::protocol::InputEvent event{};
+            if (message == WM_CHAR)
+            {
+                event.type = btui::protocol::InputEventType::Character;
+                event.character = static_cast<std::uint32_t>(w_param);
+            }
+            else
+            {
+                event.type = (message == WM_KEYDOWN || message == WM_SYSKEYDOWN)
+                    ? btui::protocol::InputEventType::KeyDown
+                    : btui::protocol::InputEventType::KeyUp;
+                event.key_code = static_cast<std::uint32_t>(w_param);
+                event.scan_code = static_cast<std::uint32_t>((l_param >> 16U) & 0x1FFU);
+            }
+            PushInput(focused, event);
+            return 0;
+        }
+    }
+
+    return CallWindowProcW(g_original_window_proc, window, message, w_param, l_param);
+}
+
+void EnsureWindowHook(IDirect3DDevice9* device)
+{
+    if (g_game_window != nullptr) return;
+    D3DDEVICE_CREATION_PARAMETERS parameters{};
+    if (FAILED(device->GetCreationParameters(&parameters)) || parameters.hFocusWindow == nullptr)
+    {
+        return;
+    }
+    SetLastError(0);
+    const auto previous = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
+        parameters.hFocusWindow,
+        GWLP_WNDPROC,
+        reinterpret_cast<LONG_PTR>(&GameWindowProc)));
+    if (previous == nullptr && GetLastError() != 0)
+    {
+        DebugMessage(L"Could not subclass the DAoC window procedure.");
+        return;
+    }
+    g_game_window = parameters.hFocusWindow;
+    g_original_window_proc = previous;
+    DebugMessage(L"DAoC input bridge installed.");
+}
+
+bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
+{
+    const std::uint32_t previous_sequence = window.snapshot.sequence;
+    if (!window.surface.ReadLatest(window.snapshot, previous_sequence))
+    {
+        return window.texture != nullptr;
+    }
+
+    if (window.texture == nullptr || window.texture_width != window.snapshot.width ||
+        window.texture_height != window.snapshot.height)
+    {
+        if (window.texture != nullptr)
+        {
+            window.texture->Release();
+            window.texture = nullptr;
+        }
+        if (FAILED(device->CreateTexture(
+                window.snapshot.width,
+                window.snapshot.height,
+                1,
+                0,
+                D3DFMT_A8R8G8B8,
+                D3DPOOL_MANAGED,
+                &window.texture,
+                nullptr)))
+        {
+            return false;
+        }
+        window.texture_width = window.snapshot.width;
+        window.texture_height = window.snapshot.height;
+    }
+
+    D3DLOCKED_RECT locked{};
+    if (FAILED(window.texture->LockRect(0, &locked, nullptr, 0))) return false;
+    for (std::uint32_t row = 0; row < window.snapshot.height; ++row)
+    {
+        std::memcpy(
+            static_cast<std::uint8_t*>(locked.pBits) +
+                static_cast<std::size_t>(row) * locked.Pitch,
+            window.snapshot.pixels.data() +
+                static_cast<std::size_t>(row) * window.snapshot.stride,
+            static_cast<std::size_t>(window.snapshot.width) * 4U);
+    }
+    window.texture->UnlockRect(0);
+    return true;
+}
+
+void ConfigureOverlayState(IDirect3DDevice9* device)
+{
+    device->SetVertexShader(nullptr);
+    device->SetPixelShader(nullptr);
+    device->SetFVF(kOverlayFvf);
+    device->SetRenderState(D3DRS_ZENABLE, FALSE);
+    device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_LIGHTING, FALSE);
+    device->SetRenderState(D3DRS_FOGENABLE, FALSE);
+    device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    // CEF leaves RGB undefined for fully transparent OSR pixels. Some DAoC
+    // render paths use destination data in ways that make those pixels visible
+    // despite conventional blending, so reject them before they can touch the
+    // game framebuffer. Alpha 1..255 still blends normally for soft edges.
+    device->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+    device->SetRenderState(D3DRS_ALPHAREF, 0U);
+    device->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
+    device->SetRenderState(D3DRS_COLORWRITEENABLE,
+        D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN |
+        D3DCOLORWRITEENABLE_BLUE);
+    device->SetRenderState(D3DRS_SRGBWRITEENABLE, FALSE);
+    device->SetRenderState(D3DRS_SCISSORTESTENABLE, FALSE);
+    device->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    device->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    device->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    device->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    for (DWORD stage = 1; stage < 8; ++stage)
+    {
+        device->SetTexture(stage, nullptr);
+        device->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        device->SetTextureStageState(stage, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    }
+    device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+    device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+    device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    device->SetSamplerState(0, D3DSAMP_SRGBTEXTURE, FALSE);
+}
+
+bool EnsureOverlayVertexBuffer(IDirect3DDevice9* device)
+{
+    if (g_overlay_vertex_buffer != nullptr) return true;
+    return SUCCEEDED(device->CreateVertexBuffer(
+        sizeof(OverlayVertex) * 4U,
+        D3DUSAGE_WRITEONLY,
+        kOverlayFvf,
+        D3DPOOL_MANAGED,
+        &g_overlay_vertex_buffer,
+        nullptr));
+}
+
+bool IsPrimaryBackBuffer(IDirect3DDevice9* device)
+{
+    IDirect3DSurface9* render_target{};
+    IDirect3DSurface9* back_buffer{};
+    if (FAILED(device->GetRenderTarget(0, &render_target)) || render_target == nullptr)
+    {
+        return false;
+    }
+    if (FAILED(device->GetBackBuffer(
+            0, 0, D3DBACKBUFFER_TYPE_MONO, &back_buffer)) || back_buffer == nullptr)
+    {
+        render_target->Release();
+        return false;
+    }
+
+    D3DSURFACE_DESC description{};
+    D3DVIEWPORT9 viewport{};
+    const bool is_back_buffer = render_target == back_buffer;
+    const bool full_viewport = SUCCEEDED(back_buffer->GetDesc(&description)) &&
+        SUCCEEDED(device->GetViewport(&viewport)) &&
+        viewport.X == 0 && viewport.Y == 0 &&
+        viewport.Width == description.Width && viewport.Height == description.Height;
+    back_buffer->Release();
+    render_target->Release();
+    return is_back_buffer && full_viewport;
+}
+
+void DrawSurfaces(IDirect3DDevice9* device)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    for (auto iterator = g_windows.begin(); iterator != g_windows.end();)
+    {
+        WindowRenderState& window = *iterator->second;
+        if (!window.registered)
+        {
+            if (window.texture != nullptr) window.texture->Release();
+            iterator = g_windows.erase(iterator);
+        }
+        else
+        {
+            window.state = window.surface.GetState();
+            ++iterator;
+        }
+    }
+
+    std::vector<WindowRenderState*> ordered;
+    ordered.reserve(g_windows.size());
+    for (auto& [_, window] : g_windows)
+    {
+        if (window->state.visible && UpdateTexture(device, *window))
+        {
+            ordered.push_back(window.get());
+        }
+    }
+    if (ordered.empty() || !EnsureOverlayVertexBuffer(device)) return;
+    std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
+    {
+        if (left->descriptor.z_order != right->descriptor.z_order)
+        {
+            return left->descriptor.z_order < right->descriptor.z_order;
+        }
+        return left->descriptor.window_id < right->descriptor.window_id;
+    });
+
+    IDirect3DStateBlock9* state_block{};
+    if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &state_block)) || state_block == nullptr)
+    {
+        return;
+    }
+    if (FAILED(state_block->Capture()))
+    {
+        state_block->Release();
+        return;
+    }
+
+    // Preserve the game's geometry bindings explicitly as a defensive measure.
+    // Earlier prototypes used DrawPrimitiveUP, which Direct3D documents as
+    // clearing stream source 0 after each call. The current renderer uses its
+    // own vertex buffer, but restoring these bindings keeps the shared-device
+    // contract explicit across native D3D9, WineD3D, and DXVK implementations.
+    IDirect3DVertexBuffer9* stream_zero{};
+    UINT stream_offset{};
+    UINT stream_stride{};
+    const bool has_stream_state = SUCCEEDED(device->GetStreamSource(
+        0, &stream_zero, &stream_offset, &stream_stride));
+    IDirect3DIndexBuffer9* index_buffer{};
+    const bool has_index_state = SUCCEEDED(device->GetIndices(&index_buffer));
+
+    ConfigureOverlayState(device);
+
+    for (WindowRenderState* window : ordered)
+    {
+        const float left = static_cast<float>(window->state.x) - 0.5f;
+        const float top = static_cast<float>(window->state.y) - 0.5f;
+        const float right = left + static_cast<float>(window->snapshot.width);
+        const float bottom = top + static_cast<float>(window->snapshot.height);
+        const std::array<OverlayVertex, 4> vertices{{
+            {left, top, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 0.0f},
+            {right, top, 0.0f, 1.0f, 0xFFFFFFFFU, 1.0f, 0.0f},
+            {left, bottom, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 1.0f},
+            {right, bottom, 0.0f, 1.0f, 0xFFFFFFFFU, 1.0f, 1.0f},
+        }};
+        void* destination{};
+        const HRESULT lock_result = g_overlay_vertex_buffer->Lock(
+            0, sizeof(vertices), &destination, 0);
+        if (FAILED(lock_result) || destination == nullptr)
+        {
+            if (SUCCEEDED(lock_result)) g_overlay_vertex_buffer->Unlock();
+            continue;
+        }
+        std::memcpy(destination, vertices.data(), sizeof(vertices));
+        g_overlay_vertex_buffer->Unlock();
+        device->SetTexture(0, window->texture);
+        device->SetStreamSource(0, g_overlay_vertex_buffer, 0, sizeof(OverlayVertex));
+        device->SetIndices(nullptr);
+        device->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+    }
+
+    state_block->Apply();
+    if (has_stream_state)
+    {
+        device->SetStreamSource(0, stream_zero, stream_offset, stream_stride);
+    }
+    if (has_index_state)
+    {
+        device->SetIndices(index_buffer);
+    }
+    if (stream_zero != nullptr) stream_zero->Release();
+    if (index_buffer != nullptr) index_buffer->Release();
+    state_block->Release();
+}
+
+HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
+{
+    EnsureWindowHook(device);
+    if (IsPrimaryBackBuffer(device))
+    {
+        DrawSurfaces(device);
+    }
+    return g_end_scene_original(device);
+}
+
+HRESULT WINAPI ResetHook(IDirect3DDevice9* device, D3DPRESENT_PARAMETERS* parameters)
+{
+    {
+        std::scoped_lock lock(g_windows_mutex);
+        for (auto& [_, window] : g_windows)
+        {
+            if (window->texture != nullptr)
+            {
+                window->texture->Release();
+                window->texture = nullptr;
+                window->texture_width = 0;
+                window->texture_height = 0;
+            }
+        }
+        if (g_overlay_vertex_buffer != nullptr)
+        {
+            g_overlay_vertex_buffer->Release();
+            g_overlay_vertex_buffer = nullptr;
+        }
+    }
+    return g_reset_original(device, parameters);
+}
+
+bool FindHookTargets(void** reset_target, void** end_scene_target)
+{
+    const HMODULE d3d9_module = GetModuleHandleW(L"d3d9.dll");
+    if (d3d9_module == nullptr) return false;
+    const auto create_d3d9 = reinterpret_cast<decltype(&Direct3DCreate9)>(
+        GetProcAddress(d3d9_module, "Direct3DCreate9"));
+    if (create_d3d9 == nullptr) return false;
+
+    WNDCLASSW window_class{};
+    window_class.lpfnWndProc = DefWindowProcW;
+    window_class.hInstance = g_module;
+    window_class.lpszClassName = kDummyWindowClass;
+    RegisterClassW(&window_class);
+    const HWND window = CreateWindowExW(
+        0, kDummyWindowClass, L"", WS_OVERLAPPED, 0, 0, 1, 1,
+        nullptr, nullptr, g_module, nullptr);
+    if (window == nullptr)
+    {
+        UnregisterClassW(kDummyWindowClass, g_module);
+        return false;
+    }
+
+    IDirect3D9* direct3d = create_d3d9(D3D_SDK_VERSION);
+    if (direct3d == nullptr)
+    {
+        DestroyWindow(window);
+        UnregisterClassW(kDummyWindowClass, g_module);
+        return false;
+    }
+
+    D3DPRESENT_PARAMETERS parameters{};
+    parameters.BackBufferWidth = 1;
+    parameters.BackBufferHeight = 1;
+    parameters.BackBufferFormat = D3DFMT_UNKNOWN;
+    parameters.BackBufferCount = 1;
+    parameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    parameters.hDeviceWindow = window;
+    parameters.Windowed = TRUE;
+    parameters.PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+
+    IDirect3DDevice9* device{};
+    constexpr std::array<D3DDEVTYPE, 3> device_types{
+        D3DDEVTYPE_HAL, D3DDEVTYPE_REF, D3DDEVTYPE_NULLREF};
+    for (const D3DDEVTYPE type : device_types)
+    {
+        if (SUCCEEDED(direct3d->CreateDevice(
+                D3DADAPTER_DEFAULT,
+                type,
+                window,
+                D3DCREATE_SOFTWARE_VERTEXPROCESSING,
+                &parameters,
+                &device)))
+        {
+            break;
+        }
+    }
+
+    bool success = false;
+    if (device != nullptr)
+    {
+        void** vtable = *reinterpret_cast<void***>(device);
+        *reset_target = vtable[kResetVtableIndex];
+        *end_scene_target = vtable[kEndSceneVtableIndex];
+        success = *reset_target != nullptr && *end_scene_target != nullptr;
+        device->Release();
+    }
+    direct3d->Release();
+    DestroyWindow(window);
+    UnregisterClassW(kDummyWindowClass, g_module);
+    return success;
+}
+
+bool InstallHooks()
+{
+    if (!FindHookTargets(&g_reset_target, &g_end_scene_target))
+    {
+        DebugMessage(L"Could not resolve D3D9 hook targets.");
+        return false;
+    }
+    const MH_STATUS initialized = MH_Initialize();
+    if (initialized != MH_OK && initialized != MH_ERROR_ALREADY_INITIALIZED)
+    {
+        DebugMessage(L"MH_Initialize failed.");
+        return false;
+    }
+    if (MH_CreateHook(
+            g_reset_target,
+            reinterpret_cast<void*>(&ResetHook),
+            reinterpret_cast<void**>(&g_reset_original)) != MH_OK ||
+        MH_CreateHook(
+            g_end_scene_target,
+            reinterpret_cast<void*>(&EndSceneHook),
+            reinterpret_cast<void**>(&g_end_scene_original)) != MH_OK)
+    {
+        DebugMessage(L"Could not create D3D9 hooks.");
+        return false;
+    }
+    if (MH_EnableHook(g_reset_target) != MH_OK ||
+        MH_EnableHook(g_end_scene_target) != MH_OK)
+    {
+        DebugMessage(L"Could not enable D3D9 hooks.");
+        return false;
+    }
+    DebugMessage(L"D3D9 BTUI hooks installed.");
+    return true;
+}
+
+DWORD WINAPI InitializeBridge(void*)
+{
+    for (DWORD attempt = 0; attempt < 600; ++attempt)
+    {
+        EnsureRegistry();
+        if (GetModuleHandleW(kGameModuleName) != nullptr &&
+            GetModuleHandleW(L"d3d9.dll") != nullptr)
+        {
+            if (!InstallHooks()) return 1U;
+
+            // Discovery and mapping opens stay off DAoC's render thread. The
+            // registry supports windows being added and removed while playing.
+            while (!EnsureRegistry())
+            {
+                Sleep(500);
+            }
+            while (GetModuleHandleW(kGameModuleName) != nullptr)
+            {
+                RefreshWindows();
+                Sleep(250);
+            }
+            return 0U;
+        }
+        Sleep(100);
+    }
+    DebugMessage(L"Timed out waiting for game1127.dll and d3d9.dll.");
+    return 2U;
+}
+} // namespace
+
+BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        g_module = module;
+        DisableThreadLibraryCalls(module);
+        const HANDLE thread = CreateThread(nullptr, 0, InitializeBridge, nullptr, 0, nullptr);
+        if (thread != nullptr) CloseHandle(thread);
+    }
+    return TRUE;
+}

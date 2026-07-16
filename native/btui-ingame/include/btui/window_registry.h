@@ -1,0 +1,68 @@
+#pragma once
+
+#include "btui/protocol.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace btui
+{
+struct WindowDescriptor
+{
+    std::uint32_t window_id{};
+    std::uint32_t z_order{};
+    std::uint32_t generation{};
+    std::string key;
+    std::filesystem::path surface_path;
+};
+
+class SharedWindowRegistry
+{
+public:
+    SharedWindowRegistry() = default;
+    ~SharedWindowRegistry();
+
+    SharedWindowRegistry(const SharedWindowRegistry&) = delete;
+    SharedWindowRegistry& operator=(const SharedWindowRegistry&) = delete;
+    SharedWindowRegistry(SharedWindowRegistry&& other) noexcept;
+    SharedWindowRegistry& operator=(SharedWindowRegistry&& other) noexcept;
+
+    static SharedWindowRegistry Create(
+        const std::filesystem::path& path,
+        std::string* error = nullptr);
+    static SharedWindowRegistry Open(
+        const std::filesystem::path& path,
+        std::string* error = nullptr);
+
+    [[nodiscard]] bool IsOpen() const;
+    [[nodiscard]] const std::filesystem::path& Path() const;
+    [[nodiscard]] std::vector<WindowDescriptor> ListWindows() const;
+    [[nodiscard]] std::uint32_t FocusedWindowId() const;
+
+    // Returns zero when the registry is full or the key/path is invalid.
+    std::uint32_t RegisterWindow(
+        std::string_view key,
+        const std::filesystem::path& surface_path);
+    bool UnregisterWindow(std::uint32_t window_id);
+    bool RaiseWindow(std::uint32_t window_id);
+    void SetFocusedWindow(std::uint32_t window_id);
+
+private:
+    void Close();
+    bool Validate(std::string* error) const;
+
+    std::filesystem::path path_;
+    void* mapping_{};
+    std::size_t mapping_bytes_{};
+
+#ifdef _WIN32
+    void* file_handle_{};
+    void* mapping_handle_{};
+#else
+    int file_descriptor_{-1};
+#endif
+};
+} // namespace btui

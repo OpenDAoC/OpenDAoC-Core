@@ -1,0 +1,145 @@
+# BTUI in-game MVP
+
+This project is the first vertical implementation of the architecture in
+[`docs/btui-in-game-cef-plan.md`](../../docs/btui-in-game-cef-plan.md).
+
+The proven Windows implementation, D3D9 invariants, failure history, and live
+DAoC test procedure are documented in
+[`docs/btui-in-game-cef-implementation.md`](../../docs/btui-in-game-cef-implementation.md).
+
+It deliberately stays independent from Tauri lifecycle code until the shared
+frame and input path has been proven inside DAoC.
+
+## Current pieces
+
+- A versioned, fixed-width shared surface and input-ring protocol.
+- Windows file mappings and POSIX `mmap` using the same on-disk ABI.
+- A deterministic mock publisher that lets the D3D9 bridge be tested before
+  CEF is available.
+- Surface and registry probes that verify complete non-transparent frames,
+  focus transfer, and keyboard ownership.
+- A CEF off-screen host source target.
+- A 32-bit D3D9 bridge DLL and minimal injector.
+- Focused shared protocol tests.
+
+The MVP supports up to 16 independently sized BTUI windows. Each has its own
+CEF browser, mapped pixel surface, input queue, D3D9 texture, position, and
+z-order. Launcher-managed create/close IPC still comes after the native
+vertical path is validated; the current host receives its startup window set
+on the command line.
+
+## Portable protocol build
+
+This builds the protocol tests and mock host without CEF or the x86 bridge:
+
+```powershell
+cmake -S native/btui-ingame -B native/btui-ingame/build-host `
+  -DBTUI_BUILD_BRIDGE=OFF
+cmake --build native/btui-ingame/build-host --config Release
+ctest --test-dir native/btui-ingame/build-host -C Release --output-on-failure
+```
+
+On Linux, use the same commands without the PowerShell continuation marker.
+
+## Windows x86 bridge build
+
+```powershell
+cmake -S native/btui-ingame -B native/btui-ingame/build-win32 `
+  -A Win32 -DBTUI_BUILD_BRIDGE=ON
+cmake --build native/btui-ingame/build-win32 --config Release
+```
+
+Run `btui_mock_host.exe` from the output directory, start DAoC, then run
+`btui_bridge_injector.exe`. The mock publishes three overlapping windows named
+Map, Craft, and Items through `btui-mvp.registry`. Set
+`BTUI_MVP_REGISTRY_PATH` before starting DAoC when the registry is elsewhere;
+the injected bridge reads the game process's environment. The CMake targets
+place the mock, probes, host, bridge, and injector under `bin/<configuration>`
+so their defaults align when they are run from that directory.
+
+The mock panel contains a dark input rectangle. Clicking it enables logical
+keyboard capture and displays typed characters as bars. Clicking outside the
+panel returns input to DAoC. Escape always releases capture.
+
+## CEF host build
+
+Use a CEF binary distribution matching the host target architecture. DAoC and
+the injected bridge must be x86, but the out-of-process host may be x64 because
+the mapped-file ABI is fixed-width and verified at compile time. The first
+Windows smoke test used a Windows x86 CEF distribution; the intended native
+Linux host uses a Linux x64 distribution with the same ABI.
+
+```powershell
+cmake -S native/btui-ingame -B native/btui-ingame/build-cef-win32 `
+  -A Win32 `
+  -DBTUI_BUILD_CEF_HOST=ON `
+  -DBTUI_CEF_ROOT=D:/path/to/cef_binary_windows32
+cmake --build native/btui-ingame/build-cef-win32 --config Release
+```
+
+The CMake target copies the distribution's `Release` and `Resources`
+directories beside `btui_cef_host`. A production runtime pack and its pinned
+hash are deliberately not committed by this MVP.
+
+Start Vite and point the MVP host at one or more BTUI routes. A repeated
+`--window` value is `key|url|width|height|x|y`:
+
+```powershell
+npm run dev
+btui_cef_host.exe `
+  --registry=btui-mvp.registry `
+  '--window=map|http://localhost:1420/btui/map?mock=1|976|641|40|40' `
+  '--window=craft|http://localhost:1420/btui/craft?mock=1|760|572|260|160' `
+  '--window=items|http://localhost:1420/btui/itemdatabase?mock=1|950|620|500|80'
+```
+
+The host automatically appends `btuiHost=cef`. React uses that capability to
+render BTUI routes which were previously restricted to Tauri webviews.
+
+The bridge discovers new registry entries on a background thread. It uploads
+only windows with a newer frame sequence, draws visible textures back-to-front,
+and removes textures whose entries disappear. Clicks are resolved from the
+highest z-order down using the latest pixel alpha, so a transparent corner can
+fall through to a lower BTUI window or DAoC. Clicking raises the target and
+transfers the single logical keyboard owner. Mouse-up remains routed to the
+window that received mouse-down even after the pointer leaves its rectangle.
+
+### Critical D3D9 rule
+
+The bridge must draw only when render target 0 is the real swap-chain
+backbuffer and the viewport covers that complete backbuffer. DAoC uses
+intermediate render targets during its frame. Drawing BTUI at every `EndScene`
+contaminates those targets and produces black terrain, character silhouettes,
+or other world-rendering corruption.
+
+The current `IsPrimaryBackBuffer` guard is therefore mandatory. Keep the
+bridge-owned vertex buffer, full state restoration, premultiplied blend mode,
+and disabled extra texture stages when changing the compositor.
+
+The probe can also click a known input coordinate, verify CEF reports logical
+keyboard capture, send a character, blur the browser, and verify capture is
+released:
+
+```powershell
+btui_surface_probe.exe btui-mvp.surface 200 74
+```
+
+For a multi-window session, inspect every registered surface and optionally
+exercise a known input in one window before transferring focus to another:
+
+```powershell
+btui_registry_probe.exe btui-mvp.registry
+btui_registry_probe.exe btui-mvp.registry command 200 74
+```
+
+## MVP limitations
+
+- A maximum of 16 startup-defined windows; launcher-managed open/close commands
+  are not wired into Tauri yet.
+- Win32 window-message input only; DAoC DirectInput filtering still needs to
+  be measured.
+- CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
+- No IME, clipboard, cursor-shape, drag/drop, or accessibility completion yet.
+- The Linux native-host/Wine mapping path still requires on-machine testing.
+- CEF runs without its sandbox in this MVP. Production packaging must enable a
+  supported sandbox configuration.

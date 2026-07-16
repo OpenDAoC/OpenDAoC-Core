@@ -1,0 +1,149 @@
+#include "btui/shared_surface.h"
+#include "btui/window_registry.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace
+{
+bool Check(bool condition, const char* message)
+{
+    if (!condition)
+    {
+        std::cerr << "FAILED: " << message << '\n';
+    }
+    return condition;
+}
+} // namespace
+
+int main()
+{
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "blackthorn-btui-protocol-test.surface";
+    const std::filesystem::path registry_path =
+        std::filesystem::temp_directory_path() / "blackthorn-btui-protocol-test.registry";
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+    std::filesystem::remove(registry_path, ignored);
+
+    bool passed = true;
+    {
+        std::string error;
+        btui::SharedSurface writer = btui::SharedSurface::Create(path, 8, 4, &error);
+        passed &= Check(writer.IsOpen(), "writer mapping opens");
+        if (!writer.IsOpen())
+        {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        writer.SetPosition(25, 40);
+        writer.SetKeyboardCapture(true);
+
+        btui::SharedSurface reader = btui::SharedSurface::Open(path, &error);
+        passed &= Check(reader.IsOpen(), "reader mapping opens");
+        if (!reader.IsOpen())
+        {
+            std::cerr << error << '\n';
+            return 1;
+        }
+
+        std::vector<std::uint8_t> first_frame(8U * 4U * 4U, 0x31U);
+        passed &= Check(writer.Publish(first_frame, 8, 4, 32), "first frame publishes");
+
+        btui::FrameSnapshot snapshot{};
+        passed &= Check(reader.ReadLatest(snapshot), "first frame reads");
+        passed &= Check(snapshot.sequence == 1, "first sequence is one");
+        passed &= Check(snapshot.width == 8 && snapshot.height == 4, "frame dimensions match");
+        passed &= Check(snapshot.pixels[0] == 0x31U && snapshot.pixels.back() == 0x31U,
+            "frame pixels round-trip");
+        passed &= Check(!reader.ReadLatest(snapshot, snapshot.sequence),
+            "reader does not report the same sequence twice");
+
+        std::vector<std::uint8_t> second_frame(8U * 4U * 4U, 0xA7U);
+        passed &= Check(writer.Publish(second_frame, 8, 4, 32), "second frame publishes");
+        passed &= Check(reader.ReadLatest(snapshot, 1), "second frame reads");
+        passed &= Check(snapshot.sequence == 2 && snapshot.pixels[17] == 0xA7U,
+            "second frame is complete");
+
+        const btui::SurfaceState state = reader.GetState();
+        passed &= Check(state.x == 25 && state.y == 40, "surface position round-trips");
+        passed &= Check(state.keyboard_capture, "keyboard capture round-trips");
+
+        btui::protocol::InputEvent outgoing{};
+        outgoing.type = btui::protocol::InputEventType::Character;
+        outgoing.character = U'B';
+        outgoing.x = 7;
+        outgoing.y = 3;
+        passed &= Check(reader.PushInput(outgoing), "input event enqueues");
+
+        btui::protocol::InputEvent incoming{};
+        passed &= Check(writer.PopInput(incoming), "input event dequeues");
+        passed &= Check(incoming.type == outgoing.type &&
+            incoming.character == outgoing.character &&
+            incoming.x == outgoing.x && incoming.y == outgoing.y,
+            "input event round-trips");
+        passed &= Check(!writer.PopInput(incoming), "empty input queue is reported");
+    }
+
+    {
+        std::string error;
+        btui::SharedWindowRegistry writer =
+            btui::SharedWindowRegistry::Create(registry_path, &error);
+        passed &= Check(writer.IsOpen(), "window registry writer opens");
+        if (!writer.IsOpen())
+        {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        btui::SharedWindowRegistry reader =
+            btui::SharedWindowRegistry::Open(registry_path, &error);
+        passed &= Check(reader.IsOpen(), "window registry reader opens");
+
+        const std::filesystem::path map_path =
+            std::filesystem::temp_directory_path() / "btui-map.surface";
+        const std::filesystem::path craft_path =
+            std::filesystem::temp_directory_path() / "btui-craft.surface";
+        const std::filesystem::path items_path =
+            std::filesystem::temp_directory_path() / "btui-items.surface";
+        const std::uint32_t map_id = writer.RegisterWindow("map", map_path);
+        const std::uint32_t craft_id = writer.RegisterWindow("craft", craft_path);
+        const std::uint32_t items_id = writer.RegisterWindow("items", items_path);
+        passed &= Check(map_id != 0 && craft_id != 0 && items_id != 0,
+            "three windows register with unique IDs");
+        passed &= Check(map_id != craft_id && craft_id != items_id && map_id != items_id,
+            "window IDs are distinct");
+
+        std::vector<btui::WindowDescriptor> windows = reader.ListWindows();
+        passed &= Check(windows.size() == 3, "reader discovers all registered windows");
+        passed &= Check(windows[0].key == "map" && windows[1].key == "craft" &&
+            windows[2].key == "items", "initial z-order follows registration order");
+        passed &= Check(windows[0].surface_path == map_path &&
+            windows[1].surface_path == craft_path && windows[2].surface_path == items_path,
+            "UTF-8 surface paths round-trip through the registry");
+
+        passed &= Check(writer.RaiseWindow(map_id), "a window can be raised");
+        windows = reader.ListWindows();
+        passed &= Check(windows.back().window_id == map_id,
+            "raised window is returned at the top of z-order");
+        writer.SetFocusedWindow(craft_id);
+        passed &= Check(reader.FocusedWindowId() == craft_id,
+            "single focused-window ownership round-trips");
+        passed &= Check(writer.UnregisterWindow(craft_id), "window unregisters");
+        passed &= Check(reader.ListWindows().size() == 2,
+            "unregistered window disappears from discovery");
+        passed &= Check(reader.FocusedWindowId() == 0,
+            "unregistering the focused window releases ownership");
+    }
+
+    std::filesystem::remove(path, ignored);
+    std::filesystem::remove(registry_path, ignored);
+    if (!passed)
+    {
+        return 1;
+    }
+    std::cout << "BTUI shared protocol tests passed.\n";
+    return 0;
+}

@@ -1,0 +1,115 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(blackthorn_btui_ingame LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+    # CEF's binary distribution and wrapper use the static MSVC runtime.
+    # Keep every library in this native project on the same runtime so the
+    # shared-surface code can link into both the CEF host and injected bridge.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+option(BTUI_BUILD_BRIDGE "Build the x86 D3D9 bridge and injector" ON)
+option(BTUI_BUILD_CEF_HOST "Build the CEF off-screen host" OFF)
+set(BTUI_CEF_ROOT "" CACHE PATH "Path to a matching CEF binary distribution")
+
+add_library(btui_shared_surface STATIC
+    src/shared_surface.cpp
+    src/window_registry.cpp
+)
+target_include_directories(btui_shared_surface PUBLIC include)
+target_compile_definitions(btui_shared_surface PRIVATE
+    $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN;NOMINMAX;UNICODE;_UNICODE>
+)
+if(MSVC)
+    target_compile_options(btui_shared_surface PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(btui_shared_surface PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(btui_mock_host src/mock_host.cpp)
+target_link_libraries(btui_mock_host PRIVATE btui_shared_surface)
+
+add_executable(btui_surface_probe src/surface_probe.cpp)
+target_link_libraries(btui_surface_probe PRIVATE btui_shared_surface)
+
+add_executable(btui_registry_probe src/registry_probe.cpp)
+target_link_libraries(btui_registry_probe PRIVATE btui_shared_surface)
+set_target_properties(btui_mock_host btui_surface_probe btui_registry_probe PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(btui_protocol_tests tests/protocol_tests.cpp)
+    target_link_libraries(btui_protocol_tests PRIVATE btui_shared_surface)
+    add_test(NAME btui_protocol_tests COMMAND btui_protocol_tests)
+endif()
+
+if(WIN32 AND BTUI_BUILD_BRIDGE)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+        message(FATAL_ERROR
+            "game1127.dll is 32-bit. Configure with -A Win32, or set "
+            "-DBTUI_BUILD_BRIDGE=OFF to build only the portable host/tests.")
+    endif()
+
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static native dependencies" FORCE)
+    FetchContent_Declare(
+        minhook
+        GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
+        GIT_TAG v1.3.4
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(minhook)
+
+    add_library(btui_game_bridge SHARED src/bridge_win.cpp)
+    target_compile_definitions(btui_game_bridge PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btui_game_bridge PRIVATE
+        btui_shared_surface minhook d3d9 user32
+    )
+
+    add_executable(btui_bridge_injector src/injector_win.cpp)
+    target_compile_definitions(btui_bridge_injector PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btui_bridge_injector PRIVATE user32)
+
+    set_target_properties(btui_game_bridge btui_bridge_injector PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+endif()
+
+if(BTUI_BUILD_CEF_HOST)
+    if(NOT BTUI_CEF_ROOT)
+        message(FATAL_ERROR "BTUI_CEF_ROOT is required when BTUI_BUILD_CEF_HOST=ON")
+    endif()
+
+    set(CEF_ROOT "${BTUI_CEF_ROOT}")
+    list(APPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
+    find_package(CEF REQUIRED)
+    ADD_LOGICAL_TARGET("libcef_lib" "${CEF_LIB_DEBUG}" "${CEF_LIB_RELEASE}")
+    add_subdirectory("${CEF_LIBCEF_DLL_WRAPPER_PATH}" libcef_dll_wrapper)
+
+    add_executable(btui_cef_host src/cef_host.cpp)
+    target_include_directories(btui_cef_host PRIVATE "${CEF_ROOT}")
+    target_link_libraries(btui_cef_host PRIVATE
+        btui_shared_surface libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS}
+    )
+    SET_EXECUTABLE_TARGET_PROPERTIES(btui_cef_host)
+    set_target_properties(btui_cef_host PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+    add_custom_command(TARGET btui_cef_host POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CEF_ROOT}/Release" "$<TARGET_FILE_DIR:btui_cef_host>"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CEF_ROOT}/Resources" "$<TARGET_FILE_DIR:btui_cef_host>"
+        COMMENT "Copying CEF runtime binaries and resources"
+    )
+endif()

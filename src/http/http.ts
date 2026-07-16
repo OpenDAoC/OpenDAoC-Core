@@ -127,3 +127,11 @@ export const isInExecutable = () => {
   }
 };
 export const isTauri = window && "__TAURI_INTERNALS__" in window;
+export const isCefInGame =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("btuiHost") === "cef";
+
+// Route-level capability: a BTUI screen may render in either the current
+// Tauri webview or the CEF in-game host. Native operations still need to check
+// isTauri until they move behind the planned BTUIRuntime adapter.
+export const isBTUIRuntime = isTauri || isCefInGame;

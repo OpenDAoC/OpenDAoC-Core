@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 *CLAUDE.md
+native/btui-ingame/build*/
 
 # Editor directories and files
 .vscode/*
