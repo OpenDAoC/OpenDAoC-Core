@@ -54,7 +54,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (keepID > 255 && ownerKeepId < 10)
                         ChatUtil.SendDebugMessage(client, "Warning: Towers with an Owner Keep ID < 10 will have untargetable doors!");
 
-                    return;
                 }
                 else if (doorType == 9)
                 {
