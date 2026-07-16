@@ -336,6 +336,10 @@ namespace DOL.GS.Keeps
                 else
                     distance = 100;
 
+
+                // Posterns and main doors mostly have the same DoorIndex so doesnt make sense
+                distance = 100; // [BT] dont get it why different distance by Tom
+
                 //calculate Z
                 if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
                 {
