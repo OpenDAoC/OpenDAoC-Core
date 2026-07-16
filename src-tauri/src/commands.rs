@@ -4,6 +4,7 @@ use serde_json::json;
 #[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
 use std::{
+    collections::HashMap,
     env::{self},
     ffi::OsStr,
     fs::{create_dir_all, File},
@@ -14,7 +15,7 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
-        Mutex,
+        Mutex, OnceLock,
     },
     thread,
     time::{Duration, SystemTime},
@@ -3508,8 +3509,150 @@ fn wait_for_recent_stable_file(
     ))
 }
 
+#[cfg(windows)]
+fn specini_dispatcher_path(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        let bundled = resource_dir.join("specini_dispatch_v2.dll");
+        if bundled.is_file() {
+            return Ok(bundled);
+        }
+    }
+
+    let development = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("native")
+        .join("specini_dispatch")
+        .join("bin")
+        .join("x86")
+        .join("specini_dispatch_v2.dll");
+    if development.is_file() {
+        return Ok(development);
+    }
+
+    Err(
+        "specini_dispatch_v2.dll was not found in the launcher resources or native build output"
+            .to_string(),
+    )
+}
+
+#[derive(Clone, Copy, Debug)]
+enum SpecSwapIniSlotState {
+    Active(u8),
+    Switching { from: u8, to: u8 },
+}
+
+static SPEC_SWAP_INI_SLOTS: OnceLock<Mutex<HashMap<(u32, String), SpecSwapIniSlotState>>> =
+    OnceLock::new();
+
+fn spec_swap_ini_slots() -> &'static Mutex<HashMap<(u32, String), SpecSwapIniSlotState>> {
+    SPEC_SWAP_INI_SLOTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+struct SpecSwapIniReservation {
+    key: (u32, String),
+    previous_slot: u8,
+    new_slot: u8,
+    committed: bool,
+}
+
+impl SpecSwapIniReservation {
+    fn begin(
+        process_id: u32,
+        character_name: &str,
+        reported_previous_slot: u8,
+        new_slot: u8,
+    ) -> Result<Option<Self>, String> {
+        let key = (process_id, character_name.to_ascii_lowercase());
+        let mut slots = spec_swap_ini_slots()
+            .lock()
+            .map_err(|_| "Spec swap INI slot tracker lock was poisoned".to_string())?;
+
+        let previous_slot = match slots.get(&key).copied() {
+            Some(SpecSwapIniSlotState::Active(active_slot)) if active_slot == new_slot => {
+                log::info!(
+                    "[SpecSwapINI] Ignoring duplicate event for character={} pid={} activeSlot={} requestedSlot={}",
+                    character_name,
+                    process_id,
+                    active_slot,
+                    new_slot
+                );
+                return Ok(None);
+            }
+            Some(SpecSwapIniSlotState::Active(active_slot)) => {
+                if active_slot != reported_previous_slot {
+                    log::warn!(
+                        "[SpecSwapINI] Correcting stale previous slot for character={} pid={}: reported={} tracked={}",
+                        character_name,
+                        process_id,
+                        reported_previous_slot,
+                        active_slot
+                    );
+                }
+                active_slot
+            }
+            Some(SpecSwapIniSlotState::Switching { from, to }) if to == new_slot => {
+                log::info!(
+                    "[SpecSwapINI] Ignoring concurrent duplicate event for character={} pid={} transition={}->{}",
+                    character_name,
+                    process_id,
+                    from,
+                    to
+                );
+                return Ok(None);
+            }
+            Some(SpecSwapIniSlotState::Switching { from, to }) => {
+                return Err(format!(
+                    "Another INI spec swap is already running for {character_name}: {from}->{to}"
+                ));
+            }
+            None => reported_previous_slot,
+        };
+
+        slots.insert(
+            key.clone(),
+            SpecSwapIniSlotState::Switching {
+                from: previous_slot,
+                to: new_slot,
+            },
+        );
+
+        Ok(Some(Self {
+            key,
+            previous_slot,
+            new_slot,
+            committed: false,
+        }))
+    }
+
+    fn commit(mut self) {
+        if let Ok(mut slots) = spec_swap_ini_slots().lock() {
+            slots.insert(
+                self.key.clone(),
+                SpecSwapIniSlotState::Active(self.new_slot),
+            );
+        }
+        self.committed = true;
+    }
+}
+
+impl Drop for SpecSwapIniReservation {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+
+        if let Ok(mut slots) = spec_swap_ini_slots().lock() {
+            slots.insert(
+                self.key.clone(),
+                SpecSwapIniSlotState::Active(self.previous_slot),
+            );
+        }
+    }
+}
+
 #[tauri::command]
 pub fn handle_spec_swap_ini(
+    app: AppHandle,
+    state: State<DAOCProcessId>,
     character_name: String,
     previous_spec_swap_id: u8,
     new_spec_swap_id: u8,
@@ -3543,10 +3686,52 @@ pub fn handle_spec_swap_ini(
             new_spec_swap_id
         ));
     }
+    if previous_spec_swap_id == new_spec_swap_id {
+        return Err("Previous and new spec swap IDs must be different".to_string());
+    }
 
-    let earliest_logout_write = SystemTime::now()
-        .checked_sub(Duration::from_secs(3))
-        .unwrap_or(SystemTime::UNIX_EPOCH);
+    let process_id = get_daoc_pid(state);
+    if process_id == 0 {
+        return Err("DAoC process is not running".to_string());
+    }
+
+    let reservation = match SpecSwapIniReservation::begin(
+        process_id,
+        &character_name,
+        previous_spec_swap_id,
+        new_spec_swap_id,
+    )? {
+        Some(reservation) => reservation,
+        None => {
+            return Ok(json!({
+                "ok": true,
+                "ignoredDuplicate": true,
+                "processId": process_id,
+                "characterName": character_name,
+                "previousSpecSwapId": previous_spec_swap_id,
+                "newSpecSwapId": new_spec_swap_id
+            }));
+        }
+    };
+    let reported_previous_spec_swap_id = previous_spec_swap_id;
+    let previous_spec_swap_id = reservation.previous_slot;
+
+    #[cfg(windows)]
+    crate::win_help::client_ini::save_character_ini(process_id, &character_name).map_err(
+        |error| {
+            log::error!(
+                "[SpecSwapINI] Failed live INI save for character={} pid={}: {}",
+                character_name,
+                process_id,
+                error
+            );
+            error
+        },
+    )?;
+
+    #[cfg(not(windows))]
+    return Err("Live DAoC INI switching is currently supported only on Windows".to_string());
+
     let appdata = std::env::var("APPDATA")
         .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
     let blackthorn_path = PathBuf::from(&appdata)
@@ -3570,15 +3755,12 @@ pub fn handle_spec_swap_ini(
     }
 
     let current_ini = blackthorn_path.join(format!("{character_name}-5.ini"));
-    log::info!(
-        "[SpecSwapINI] Waiting for recent logout INI write to stabilize: {}",
-        current_ini.display()
-    );
-    wait_for_recent_stable_file(&current_ini, earliest_logout_write, 120, 250)?;
-    log::info!(
-        "[SpecSwapINI] Recent logout INI write stabilized: {}",
-        current_ini.display()
-    );
+    if !current_ini.is_file() {
+        return Err(format!(
+            "Live client save did not create the active INI: {}",
+            current_ini.display()
+        ));
+    }
 
     let previous_slot_ini =
         blackthorn_path.join(format!("{character_name}-5-{previous_spec_swap_id}.ini"));
@@ -3654,15 +3836,25 @@ pub fn handle_spec_swap_ini(
             current_ini.display()
         );
 
-        return Ok(json!({
+        #[cfg(windows)]
+        crate::win_help::client_ini::schedule_character_ini_reload(
+            process_id,
+            &character_name,
+            &specini_dispatcher_path(&app)?,
+        )?;
+        let result = json!({
             "ok": true,
             "firstTime": true,
+            "processId": process_id,
             "characterName": character_name,
             "previousSpecSwapId": previous_spec_swap_id,
+            "reportedPreviousSpecSwapId": reported_previous_spec_swap_id,
             "newSpecSwapId": new_spec_swap_id,
             "currentIni": current_ini.display().to_string(),
             "previousSlotIni": previous_slot_ini.display().to_string()
-        }));
+        });
+        reservation.commit();
+        return Ok(result);
     }
 
     log::info!(
@@ -3727,22 +3919,33 @@ pub fn handle_spec_swap_ini(
         current_ini.display()
     );
 
+    #[cfg(windows)]
+    crate::win_help::client_ini::schedule_character_ini_reload(
+        process_id,
+        &character_name,
+        &specini_dispatcher_path(&app)?,
+    )?;
+
     log::info!(
         "[SpecSwapINI] Completed successfully for character={} previousSpecSwapId={} newSpecSwapId={}",
         character_name,
         previous_spec_swap_id,
         new_spec_swap_id
     );
-    Ok(json!({
+    let result = json!({
         "ok": true,
         "firstTime": false,
+        "processId": process_id,
         "characterName": character_name,
         "previousSpecSwapId": previous_spec_swap_id,
+        "reportedPreviousSpecSwapId": reported_previous_spec_swap_id,
         "newSpecSwapId": new_spec_swap_id,
         "currentIni": current_ini.display().to_string(),
         "previousSlotIni": previous_slot_ini.display().to_string(),
         "newSlotIni": new_slot_ini.display().to_string()
-    }))
+    });
+    reservation.commit();
+    Ok(result)
 }
 
 #[tauri::command]

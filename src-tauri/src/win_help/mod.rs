@@ -1,6 +1,8 @@
 pub mod antimacro;
 pub mod blackthorn;
 pub mod chat_input;
+#[cfg(windows)]
+pub mod client_ini;
 pub mod game;
 pub mod game_dll;
 pub mod game_icon_patch;
