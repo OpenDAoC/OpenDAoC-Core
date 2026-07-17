@@ -114,6 +114,7 @@ function MiniMenu() {
       height={SIZE.Height}
       containerClassName=""
       type={WindowType.MiniMenu}
+      showCornerIcons
     >
       <div
         className="nine-slice-frame relative flex select-none flex-col gap-[8px] text-white ysabeau"
@@ -177,7 +178,7 @@ function MiniMenu() {
                 })}
               </div>
             ) : (
-              <BTEmptyState className="h-full min-h-[74px] text-sm text-neutral-400">
+              <BTEmptyState className="h-full min-h-[74px] text-neutral-400">
                 No buttons selected
               </BTEmptyState>
             )}

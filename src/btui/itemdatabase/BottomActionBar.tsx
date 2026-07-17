@@ -1,4 +1,3 @@
-import DAoCButton from "../components/DAoCButton";
 import { eObjectType, eInventorySlot, GetShortString } from "../../util";
 import {
   DefaultSearchFilter,
@@ -6,6 +5,7 @@ import {
   SearchFilter,
 } from "../auctionhouse/types";
 import Tooltip from "rc-tooltip";
+import { BTTextButton } from "../design-system";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 
 interface SavedFilter {
@@ -82,6 +82,34 @@ interface BottomActionBarProps {
   isLastPage: boolean;
   onPageChange: (page: number) => void;
   results: InventoryItem[] | null;
+}
+
+function PageButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none ${
+        disabled
+          ? "text-neutral-500 cursor-not-allowed"
+          : "text-white hover:text-yellow-500"
+      }`}
+    >
+      {children}
+    </button>
+  );
 }
 
 function getFilterDescription(filter: SearchFilter): string {
@@ -171,31 +199,33 @@ export default function BottomActionBar({
     objectType: objectTypeToFind,
   });
   return (
-    <div className="py-2 bg-[#212121] pr-2 rounded-md rounded-b-none text-center flex justify-between items-center border-t border-neutral-700">
+    <div className="py-2 pr-2 text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
         <div className="relative">
-          <button
-            className="charCreationButton h-[32px] px-4 text-xs flex items-center gap-2"
+          <BTTextButton
+            active={showLoadFilterMenu}
             onClick={(e) => {
               e.stopPropagation();
               setShowLoadFilterMenu(!showLoadFilterMenu);
             }}
           >
-            <div className="text outlineText">Filter Presets</div>
-            <svg
-              className={`w-3 h-3 transition-transform ${showLoadFilterMenu ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 15l7-7 7 7"
-              />
-            </svg>
-          </button>
+            <span className="flex items-center gap-2">
+              Filter Presets
+              <svg
+                className={`w-3 h-3 transition-transform ${showLoadFilterMenu ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 15l7-7 7 7"
+                />
+              </svg>
+            </span>
+          </BTTextButton>
 
           {showLoadFilterMenu && (
             <div
@@ -251,7 +281,7 @@ export default function BottomActionBar({
               </div>
 
               <div>
-                <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
                   Quick Presets
                 </div>
                 {BUILT_IN_FILTERS.map((filter) => {
@@ -268,7 +298,7 @@ export default function BottomActionBar({
                       <div className="text-sm font-medium text-neutral-200 hover:text-yellow-400">
                         {filter.name}
                       </div>
-                      <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                      <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                         {description}
                       </div>
                     </button>
@@ -279,7 +309,7 @@ export default function BottomActionBar({
               {/* Saved Filters Section */}
               {savedFilters.length > 0 ? (
                 <div>
-                  <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                  <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
                     Saved Presets
                   </div>
                   {savedFilters.map((filter, idx) => {
@@ -298,13 +328,13 @@ export default function BottomActionBar({
                         >
                           <div className="font-medium">{filter.name}</div>
                           {description !== "Default settings" && (
-                            <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                            <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                               {description}
                             </div>
                           )}
                         </button>
                         <button
-                          className="ml-2 text-neutral-500 hover:text-red-400 text-xs p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
+                          className="ml-2 text-neutral-500 hover:text-red-400 text-sm p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteFilter(filter.name);
@@ -330,7 +360,7 @@ export default function BottomActionBar({
                   })}
                 </div>
               ) : (
-                <div className="px-3 py-4 text-xs text-neutral-500 text-center italic">
+                <div className="px-3 py-4 text-sm text-neutral-500 text-center italic">
                   No saved presets yet
                 </div>
               )}
@@ -340,47 +370,35 @@ export default function BottomActionBar({
         {/* Pagination Controls */}
         {results && results.length > 0 && (
           <div className="flex justify-center items-center gap-2 py-2 ml-32">
-            <button
-              onClick={() => goToPage(1)}
+            <PageButton
+              label="First page"
               disabled={currentPage === 1}
-              className={`px-2 py-1 text-sm ${
-                currentPage === 1
-                  ? "text-neutral-500 cursor-not-allowed"
-                  : "text-white hover:text-yellow-500"
-              }`}
+              onClick={() => goToPage(1)}
             >
               ««
-            </button>
-            <button
-              onClick={() => goToPage(currentPage - 1)}
+            </PageButton>
+            <PageButton
+              label="Previous page"
               disabled={currentPage === 1}
-              className={`px-2 py-1 text-sm ${
-                currentPage === 1
-                  ? "text-neutral-500 cursor-not-allowed"
-                  : "text-white hover:text-yellow-500"
-              }`}
+              onClick={() => goToPage(currentPage - 1)}
             >
               «
-            </button>
+            </PageButton>
 
-            <span className="text-sm text-neutral-300 px-2">
+            <span className="text-[15px] text-neutral-300 px-2">
               Page {currentPage}
             </span>
-            <span className="text-sm text-neutral-500">
+            <span className="text-[15px] text-neutral-500">
               ({results.length} items)
             </span>
 
-            <button
-              onClick={() => goToPage(currentPage + 1)}
+            <PageButton
+              label="Next page"
               disabled={isLastPage}
-              className={`px-2 py-1 text-sm ${
-                isLastPage
-                  ? "text-neutral-500 cursor-not-allowed"
-                  : "text-white hover:text-yellow-500"
-              }`}
+              onClick={() => goToPage(currentPage + 1)}
             >
               »
-            </button>
+            </PageButton>
           </div>
         )}
       </div>
@@ -403,13 +421,13 @@ export default function BottomActionBar({
       >
         <div className="w-[150px]">
           {showSelectButton && (
-            <DAoCButton
-              onClick={onSelect || onBuyItem}
+            <BTTextButton
+              onClick={() => (onSelect || onBuyItem)()}
               disabled={selectItemButtonDisabled}
-              className="w-[150px]"
+              fullWidth
             >
-              SELECT ITEM
-            </DAoCButton>
+              Select Item
+            </BTTextButton>
           )}
         </div>
       </Tooltip>

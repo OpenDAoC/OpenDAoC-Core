@@ -543,13 +543,13 @@ function GemLine({ bonusType, value }: GemLineProps) {
   const name = getStatName(bonusType);
   return (
     <div className="flex items-center gap-2 py-0.5 min-w-0">
-      <span className="text-xs text-neutral-400 w-[46px] flex-shrink-0 italic">
+      <span className="text-sm text-neutral-400 w-[46px] flex-shrink-0 italic">
         ({tag})
       </span>
-      <span className="text-xs text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums font-semibold">
+      <span className="text-sm text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums font-semibold">
         {valStr}
       </span>
-      <span className="text-xs text-neutral-200 truncate">{name}</span>
+      <span className="text-sm text-neutral-200 truncate">{name}</span>
     </div>
   );
 }
@@ -778,7 +778,7 @@ function PieceCard({
           {label}
         </span>
         {isDropItem ? (
-          <span className="text-[11px] text-neutral-500 italic mr-1">drop</span>
+          <span className="text-[13px] text-neutral-500 italic mr-1">drop</span>
         ) : (
           <QualityDropdown
             value={quality}
@@ -788,16 +788,16 @@ function PieceCard({
           />
         )}
         <div className="flex flex-col items-end ml-1 flex-shrink-0">
-          <span className="text-[11px] text-neutral-400 tabular-nums">
+          <span className="text-[13px] text-neutral-400 tabular-nums">
             Util: {fmtUtil(util)}
           </span>
           {excluded ? (
-            <span className="text-[11px] tabular-nums font-semibold text-neutral-500">
+            <span className="text-[13px] tabular-nums font-semibold text-neutral-500">
               Excluded
             </span>
           ) : (
             <span
-              className={`text-[11px] tabular-nums font-semibold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
+              className={`text-[13px] tabular-nums font-semibold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
             >
               IP: {fmtImbue(totalImbue)}&nbsp;/&nbsp;{fmtImbue(budget)}
             </span>
@@ -807,7 +807,7 @@ function PieceCard({
       {/* Gem lines */}
       <div className="px-2.5 py-1.5 min-h-[40px]">
         {isEmpty ? (
-          <span className="text-xs text-neutral-600 italic">
+          <span className="text-sm text-neutral-600 italic">
             {isDropItem
               ? "—"
               : craftable && hasRunResults
@@ -1409,14 +1409,14 @@ export function AutoSpellcraft({
         {isCalculating && progress && (
           <div className="flex-shrink-0 px-3 py-1 border-b border-neutral-800 bg-neutral-900/50">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-neutral-400">
+              <span className="text-[13px] text-neutral-400">
                 Optimizing combinations…
               </span>
-              <span className="text-[11px] text-neutral-300 tabular-nums font-semibold">
+              <span className="text-[13px] text-neutral-300 tabular-nums font-semibold">
                 {progress.done} / {progress.total}
               </span>
             </div>
-            <div className="text-[10px] text-neutral-500 mb-1">
+            <div className="text-[13px] text-neutral-500 mb-1">
               Changing quality/priority/excluded stats cancels the current run.
             </div>
             <div className="h-[3px] rounded-full bg-neutral-800 overflow-hidden">
@@ -1483,7 +1483,7 @@ export function AutoSpellcraft({
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden pr-5">
             {hasPreviewResults && previewScUtil !== null && (
               <div className="border-b border-neutral-800 pl-2 pr-2 py-2 flex-shrink-0 space-y-1">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">
                     {isCalculating
                       ? "Preview Util (Best So Far)"
@@ -1493,13 +1493,13 @@ export function AutoSpellcraft({
                     {fmtUtil(previewScUtil)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Total Utility</span>
                   <span className="text-neutral-100 tabular-nums font-semibold">
                     {fmtUtil(previewScUtil + fixedUtil)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Missing Utility</span>
                   <span
                     className={`tabular-nums font-bold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
@@ -1511,10 +1511,10 @@ export function AutoSpellcraft({
             )}
 
             <div className="pl-2 pr-2 pt-2.5 pb-1 flex-shrink-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <div className="text-sm font-semibold uppercase tracking-wider text-neutral-400">
                 Stat Priority
               </div>
-              <div className="text-[11px] text-neutral-500 mt-0.5">
+              <div className="text-[13px] text-neutral-500 mt-0.5">
                 Drag rows to reorder priority — × excludes from spellcraft
               </div>
             </div>
@@ -1563,10 +1563,10 @@ export function AutoSpellcraft({
                         .filter(Boolean)
                         .join(" ")}
                     >
-                      <span className="text-[11px] text-neutral-500 w-6 text-right flex-shrink-0 tabular-nums">
+                      <span className="text-[13px] text-neutral-500 w-6 text-right flex-shrink-0 tabular-nums">
                         {isExcluded ? "-" : `${visualIndex + 1}.`}
                       </span>
-                      <span className="text-[11px] text-neutral-500 w-[52px] flex-shrink-0 italic">
+                      <span className="text-[13px] text-neutral-500 w-[52px] flex-shrink-0 italic">
                         ({tag})
                       </span>
                       <span
@@ -1582,23 +1582,23 @@ export function AutoSpellcraft({
                       >
                         {stat.name}
                       </span>
-                      <span className="text-[11px] text-neutral-400 tabular-nums flex-shrink-0 mx-1">
+                      <span className="text-[13px] text-neutral-400 tabular-nums flex-shrink-0 mx-1">
                         {shownValue}/{stat.max}
                       </span>
                       {isExcluded ? (
-                        <span className="text-[11px] text-red-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-red-400 w-[44px] text-right flex-shrink-0 font-semibold">
                           skip
                         </span>
                       ) : isCapped ? (
-                        <span className="text-[11px] text-neutral-600 w-[44px] text-right flex-shrink-0">
+                        <span className="text-[13px] text-neutral-600 w-[44px] text-right flex-shrink-0">
                           capped
                         </span>
                       ) : isFilledBySC ? (
-                        <span className="text-[11px] text-emerald-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-emerald-400 w-[44px] text-right flex-shrink-0 font-semibold">
                           done
                         </span>
                       ) : (
-                        <span className="text-[11px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
+                        <span className="text-[13px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
                           -{remaining}
                         </span>
                       )}
@@ -1627,7 +1627,7 @@ export function AutoSpellcraft({
 
               {/* All-capped message */}
               {hasResults && allCapped && (
-                <p className="mt-3 text-xs text-neutral-500 italic leading-relaxed px-1">
+                <p className="mt-3 text-sm text-neutral-500 italic leading-relaxed px-1">
                   All stats already capped by other items —
                   <br />
                   no SC gems required.

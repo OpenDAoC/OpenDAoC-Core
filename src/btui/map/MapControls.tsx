@@ -112,7 +112,7 @@ const MapControls: React.FC<MapControlsProps> = ({
   return (
     <>
       <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 translate-x-[5px]">
           {showingFrontiers ? (
             <button
               className="ysabeauBold text-sm text-btgold transition-[filter]"

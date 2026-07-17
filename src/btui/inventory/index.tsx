@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
 import Tooltip from "rc-tooltip";
@@ -93,10 +100,11 @@ const BAG_ICON_TITLE_NO_SCROLL = `Double click to select items in this bag.`;
 const HAND_ICON_TITLE = `Single click to view this group of items.\nDouble click to select this group of items.`;
 const HAND_ICON_TITLE_NO_SCROLL = `Double click to select this group of items.`;
 
-// Total horizontal border of the nine-slice frame (32px each side). The frame
-// is box-sizing: border-box, so its content area is this much narrower than the
-// window width.
-const FRAME_BORDER_TOTAL = 64;
+// Total horizontal border of the nine-slice frame (21px each side, matching the
+// --nine-slice-border set on the frame). The frame is box-sizing: border-box, so
+// its content area is this much narrower than the window width.
+const FRAME_BORDER = 21;
+const FRAME_BORDER_TOTAL = FRAME_BORDER * 2;
 
 // Vaults the player targets in-game (the house vault and consignment merchant)
 // rather than ones backed by a fixed, always-available slot range.
@@ -1647,18 +1655,25 @@ function InventoryWindow() {
         parentSizes={frameWidth * 10000 + layout.windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
+        showCornerIcons
       >
         <div className="ysabeau w-full">
           <div
             className="text-sm relative nine-slice-frame select-none text-white flex flex-row"
-            style={{ width: frameWidth, height: layout.windowHeight }}
+            style={
+              {
+                width: frameWidth,
+                height: layout.windowHeight,
+                "--nine-slice-border": `${FRAME_BORDER}px`,
+              } as CSSProperties
+            }
           >
             <div
               className="relative flex min-h-0 flex-col"
               style={{ width: invColumnWidth }}
             >
               <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-                <div className="pointer-events-none absolute left-0 top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
+                <div className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
                   <div
                     className={
                       inventoryItems.length === 40
@@ -1680,7 +1695,7 @@ function InventoryWindow() {
                     {playerInfo?.inventoryWeightMax ?? 0}
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 -translate-y-[10px]">
+                <div className="flex items-center gap-2.5 -translate-x-[20px] -translate-y-[10px]">
                   <button
                     className="settings-icon-button"
                     title="Search all inventory and vaults"
@@ -2120,7 +2135,7 @@ function InventoryWindow() {
               </div>
 
               <div
-                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] ${
+                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] pr-[5px] ${
                   selectedIds.length > 0 ? "" : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
@@ -2268,7 +2283,7 @@ function InventoryWindow() {
               </div>
 
               <div
-                className="absolute left-[-6px] bottom-20 z-30 flex flex-col gap-[18px]"
+                className="absolute left-[-9px] bottom-20 z-30 flex flex-col gap-[18px]"
                 onClick={(event) => event.stopPropagation()}
               >
                 {Array.from({ length: BAG_COUNT }).map((_, bag) => {
@@ -2289,7 +2304,7 @@ function InventoryWindow() {
                             ? HAND_ICON_TITLE
                             : HAND_ICON_TITLE_NO_SCROLL
                       }
-                      className="relative h-[26px] w-[24px] cursor-pointer select-none transition-transform hover:scale-110"
+                      className="relative h-[25px] w-[25px] cursor-pointer select-none transition-transform hover:scale-110"
                       onClick={() => handleBagClick(bag)}
                       onDoubleClick={() => handleBagDoubleClick(bag)}
                       onMouseEnter={() => handleBagDragEnter(bag)}

@@ -20,8 +20,8 @@ import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import BTUIWindow from "../components/BTUIWindow";
 
 const SIZE = {
-  Width: 600,
-  Height: 118,
+  Width: 430,
+  Height: 84,
 };
 
 type MenuItem = {
@@ -146,7 +146,7 @@ function BTUIMenu() {
         onMouseDownCapture={startShiftDrag}
         onContextMenuCapture={hideMenu}
       >
-        <div className="relative flex h-full items-start justify-center gap-[12px] px-[14px] pt-[13px]">
+        <div className="relative flex h-full items-start justify-center gap-[9px] px-[10px] pt-[9px]">
           {MENU_ITEMS.map((item) => {
             const binding = normalizeHotkeyBinding(
               keyBindings[item.hotkeyAction] ?? "",
@@ -159,9 +159,9 @@ function BTUIMenu() {
                 title={item.label}
                 aria-label={`${item.label}${binding ? ` (${binding})` : ""}`}
                 onClick={() => void openWindow({ WindowName: item.windowName })}
-                className="group flex w-[78px] flex-col items-center focus:outline-none"
+                className="group flex w-[56px] flex-col items-center focus:outline-none"
               >
-                <span className="grid h-[70px] w-[70px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
+                <span className="grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
                   <img
                     src={
                       useBTIconVariant
@@ -172,11 +172,11 @@ function BTUIMenu() {
                     }
                     alt=""
                     draggable={false}
-                    className="h-[48px] w-[48px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
+                    className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                   />
                 </span>
                 <span
-                  className={`mt-[5px] inline-flex min-h-[23px] max-w-[76px] items-center justify-center truncate rounded-[3px] border px-[7px] text-[12px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${
+                  className={`mt-[4px] inline-flex min-h-[16px] max-w-[54px] items-center justify-center truncate rounded-[3px] border px-[5px] text-[9px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${
                     binding
                       ? "border-[#8a8178] bg-[#292725] text-[#eee9df]"
                       : "border-neutral-700/80 bg-black/55 text-neutral-500"

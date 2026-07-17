@@ -1,5 +1,82 @@
 @import "tailwindcss";
 
+/* Shared BTUI border language: square corners, neutral grey edges — the look
+   the pattern window and the design-system primitives already have. Reach for
+   these instead of hand-rolling an edge per window, so the whole BTUI can be
+   retuned from one place.
+
+   Unlike the rest of this file these live in @layer components, so a Tailwind
+   border utility on the same element still wins: a row can add
+   `border-cyan-200/60` when selected, or `border-dashed` for a placeholder.
+   Unlayered rules would outrank those utilities and make such states
+   impossible — the same trap `.btui-text-button` documents for h-*. */
+:root {
+  --bt-border-color: rgba(64, 64, 64, 0.65);
+  --bt-border-color-strong: rgba(82, 82, 82, 0.85);
+  --bt-border-color-subtle: rgba(64, 64, 64, 0.55);
+}
+
+@layer components {
+  .bt-border {
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+  }
+
+  /* Brighter edge for surfaces that read as inset: slots, fields, wells. */
+  .bt-border-strong {
+    border: 1px solid var(--bt-border-color-strong);
+    border-radius: 0;
+  }
+
+  /* Divider under a panel header or between list rows. */
+  .bt-border-b {
+    border-bottom: 1px solid var(--bt-border-color-subtle);
+  }
+
+  /* Shared BTUI text box: the keep reforge stat pattern look (Value / Util).
+     One height and one edge for every <input>, <select>, and read-only value
+     box, so a row of them lines up. Width stays with the call site — a numeric
+     box matching keep reforge's Value column takes w-[52px].
+
+     Prefer this over `.lfg-field`, which is unlayered and therefore silently
+     beats the utilities a call site sets beside it: `.lfg-field rounded-none`
+     still renders an 8px radius. Being in this layer, .bt-field loses to
+     `text-center`, `w-*`, and `hover:border-*` the way a call site expects. */
+  .bt-field {
+    box-sizing: border-box;
+    height: 38px;
+    min-width: 0;
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 0 8px;
+    color: #e5e5e5;
+    font-size: 15px;
+    line-height: 1;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .bt-field:focus {
+    border-color: var(--bt-border-color-strong);
+  }
+
+  .bt-field::placeholder {
+    color: rgba(163, 163, 163, 0.5);
+  }
+
+  /* The native option popup ignores the translucent field background, and
+     renders light without an explicit dark scheme. */
+  select.bt-field {
+    color-scheme: dark;
+  }
+
+  select.bt-field option {
+    background-color: #0a0a0a;
+    color: #e5e5e5;
+  }
+}
+
 #root {
   text-align: center;
 }
@@ -465,10 +542,13 @@ input[type="number"] {
 .nine-slice-frame {
   box-sizing: border-box;
   border-style: solid;
-  border-width: 32px 32px 32px 32px;
+  /* Reserved border/gap on every side. Now that the frame art is a thin line,
+     individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
+     their content closer to the edge without changing the shared default. */
+  border-width: var(--nine-slice-border, 32px);
   /* Keep a transparent border so the box model / content inset / positioning
-     of children is identical to a real 32px border. The frame art is drawn by
-     the ::before layer below. */
+     of children is identical to a real border of that width. The frame art is
+     drawn by the ::before layer below. */
   border-color: transparent;
   position: relative;
 }
@@ -481,14 +561,16 @@ input[type="number"] {
   content: "";
   position: absolute;
   /* Expand out to the element's border box. An absolutely-positioned child is
-     laid out against the padding box, which sits inside the 32px border, so
-     inset:0 would shrink the frame art inward by 32px on every side. Negative
-     insets equal to the border width pull it back out to the full box. */
-  inset: -32px;
+     laid out against the padding box, which sits inside the border, so inset:0
+     would shrink the frame art inward by the border width on every side.
+     Negative insets equal to the border width pull it back out to the full box. */
+  inset: calc(-1 * var(--nine-slice-border, 32px));
   box-sizing: border-box;
-  border: 32px solid transparent;
-  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
-  border-image-slice: 32 32 32 32 fill;
+  border: var(--nine-slice-border, 32px) solid transparent;
+  /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
+     thin edge lines stretch cleanly across the border of any window. */
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
   border-image-repeat: stretch;
   pointer-events: none;
   z-index: -1;
@@ -510,1690 +592,14 @@ input[type="number"] {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: 32px solid transparent;
-  border-image-source: url(/client/ui/ui_bg_9slice_no_left_corner.webp);
-  border-image-slice: 32 32 32 32 fill;
+  border: 8px solid transparent;
+  border-image-source: url(/client/ui/slim_window_9slice.webp);
+  border-image-slice: 32 fill;
   border-image-repeat: stretch;
   pointer-events: none;
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;
-}
-
-.keep-reforge-shell {
-  background:
-    radial-gradient(
-      circle at 18% 8%,
-      rgba(164, 101, 36, 0.13),
-      transparent 21%
-    ),
-    radial-gradient(
-      circle at 68% 1%,
-      rgba(222, 171, 87, 0.08),
-      transparent 18%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(24, 25, 24, 0.96),
-      rgba(8, 9, 9, 0.98) 47%,
-      rgba(15, 15, 14, 0.98)
-    );
-}
-
-.keep-reforge-shell::before {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      115deg,
-      transparent 0 22%,
-      rgba(173, 113, 54, 0.1) 22.2%,
-      transparent 22.5% 100%
-    ),
-    linear-gradient(
-      75deg,
-      transparent 0 61%,
-      rgba(173, 113, 54, 0.08) 61.2%,
-      transparent 61.45% 100%
-    ),
-    linear-gradient(
-      15deg,
-      transparent 0 78%,
-      rgba(173, 113, 54, 0.06) 78.25%,
-      transparent 78.5% 100%
-    );
-  opacity: 0.5;
-}
-
-.keep-reforge-shell .text-btgold {
-  background: linear-gradient(180deg, #f5df9a 0%, #d19b47 55%, #8f6230 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.keep-reforge-masthead {
-  border: 0;
-  background:
-    radial-gradient(
-      circle at 7% 55%,
-      rgba(207, 114, 34, 0.16),
-      transparent 16%
-    ),
-    linear-gradient(180deg, rgba(19, 20, 19, 0.26), rgba(10, 10, 9, 0.08));
-  box-shadow:
-    inset 0 -1px 0 rgba(0, 0, 0, 0.88),
-    0 9px 24px rgba(0, 0, 0, 0.18);
-}
-
-.keep-reforge-close-gem {
-  position: absolute;
-  z-index: 3;
-  right: 10px;
-  top: 7px;
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(117, 82, 45, 0.9);
-  background:
-    linear-gradient(
-        135deg,
-        rgba(217, 160, 83, 0.82) 0 1px,
-        transparent 1px 100%
-      )
-      left 5px top 5px / 13px 13px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(217, 160, 83, 0.72) 0 1px,
-        transparent 1px 100%
-      )
-      right 5px bottom 5px / 13px 13px no-repeat,
-    linear-gradient(180deg, rgba(38, 31, 24, 0.98), rgba(8, 7, 6, 0.98));
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.86),
-    inset 0 1px 0 rgba(238, 196, 124, 0.18),
-    0 4px 10px rgba(0, 0, 0, 0.74);
-}
-
-.keep-reforge-close-gem::before,
-.keep-reforge-close-gem::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 18px;
-  width: 18px;
-  height: 2px;
-  background: rgba(216, 151, 77, 0.95);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
-}
-
-.keep-reforge-close-gem::before {
-  transform: rotate(45deg);
-}
-
-.keep-reforge-close-gem::after {
-  transform: rotate(-45deg);
-}
-
-.keep-reforge-title-mark {
-  position: relative;
-  width: 88px;
-  height: 66px;
-  flex: 0 0 88px;
-  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.84));
-}
-
-.keep-reforge-title-mark::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 10px;
-  height: 14px;
-  border: 1px solid rgba(176, 124, 61, 0.72);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 7%,
-      rgba(218, 177, 101, 0.78) 8% 12%,
-      transparent 13% 87%,
-      rgba(218, 177, 101, 0.78) 88% 92%,
-      transparent 93% 100%
-    ),
-    linear-gradient(180deg, rgba(73, 47, 24, 0.88), rgba(11, 10, 8, 0.98));
-  clip-path: polygon(0 17%, 100% 17%, 86% 100%, 14% 100%);
-}
-
-.keep-reforge-title-mark::after {
-  content: "";
-  position: absolute;
-  left: 34px;
-  top: 0;
-  width: 21px;
-  height: 42px;
-  background:
-    radial-gradient(
-      circle at 50% 78%,
-      rgba(255, 221, 115, 0.95),
-      transparent 23%
-    ),
-    radial-gradient(
-      circle at 50% 54%,
-      rgba(238, 113, 31, 0.9),
-      transparent 31%
-    ),
-    linear-gradient(
-      14deg,
-      transparent 0 38%,
-      rgba(245, 166, 49, 0.92) 39% 53%,
-      transparent 54% 100%
-    ),
-    linear-gradient(
-      -18deg,
-      transparent 0 31%,
-      rgba(178, 61, 25, 0.92) 32% 53%,
-      transparent 54% 100%
-    );
-  clip-path: polygon(
-    52% 0,
-    77% 28%,
-    67% 58%,
-    92% 100%,
-    50% 84%,
-    9% 100%,
-    33% 57%,
-    22% 30%
-  );
-}
-
-.keep-reforge-keep-crest {
-  position: relative;
-  width: 23px;
-  height: 28px;
-  flex: 0 0 23px;
-  border: 1px solid rgba(176, 124, 61, 0.78);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 44%,
-      rgba(214, 174, 101, 0.75) 45% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(180deg, rgba(42, 31, 19, 0.98), rgba(10, 9, 8, 0.98));
-  clip-path: polygon(50% 0, 92% 15%, 85% 78%, 50% 100%, 15% 78%, 8% 15%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.72);
-}
-
-.keep-reforge-keep-crest::after {
-  content: "";
-  position: absolute;
-  inset: 6px 8px 7px;
-  border-left: 1px solid rgba(229, 190, 116, 0.88);
-  border-right: 1px solid rgba(229, 190, 116, 0.64);
-}
-
-.keep-reforge-footer {
-  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.95);
-}
-
-.keep-reforge-footer-line {
-  position: relative;
-  height: 1px;
-  width: 520px;
-  max-width: 34%;
-  flex: 0 1 520px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(133, 94, 50, 0.68),
-    rgba(57, 41, 25, 0.74)
-  );
-}
-
-.keep-reforge-footer-line:last-child {
-  background: linear-gradient(
-    90deg,
-    rgba(57, 41, 25, 0.74),
-    rgba(133, 94, 50, 0.68),
-    transparent
-  );
-}
-
-.keep-reforge-footer-line::after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgba(143, 102, 56, 0.72);
-  background: rgba(12, 10, 8, 0.96);
-  transform: rotate(45deg);
-}
-
-.keep-reforge-footer-line:first-child::after {
-  right: -5px;
-}
-
-.keep-reforge-footer-line:last-child::after {
-  left: -5px;
-}
-
-.keep-reforge-footer-crest {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 28px;
-  height: 35px;
-  transform: translateX(-50%);
-  border: 1px solid rgba(172, 121, 62, 0.82);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 44%,
-      rgba(218, 179, 101, 0.8) 45% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(180deg, rgba(44, 33, 20, 0.98), rgba(7, 7, 6, 0.98));
-  clip-path: polygon(50% 0, 94% 14%, 88% 76%, 50% 100%, 12% 76%, 6% 14%);
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.72),
-    0 4px 8px rgba(0, 0, 0, 0.74);
-}
-
-.keep-reforge-footer-crest::before,
-.keep-reforge-footer-crest::after {
-  content: "";
-  position: absolute;
-  top: 11px;
-  width: 8px;
-  height: 12px;
-  border-top: 1px solid rgba(229, 190, 116, 0.76);
-}
-
-.keep-reforge-footer-crest::before {
-  left: 5px;
-  border-left: 1px solid rgba(229, 190, 116, 0.76);
-}
-
-.keep-reforge-footer-crest::after {
-  right: 5px;
-  border-right: 1px solid rgba(229, 190, 116, 0.76);
-}
-
-.keep-reforge-panel {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(99, 74, 45, 0.72);
-  background:
-    linear-gradient(135deg, rgba(164, 113, 59, 0.9) 0 1px, transparent 1px 100%)
-      left 7px top 7px / 30px 30px no-repeat,
-    linear-gradient(225deg, rgba(164, 113, 59, 0.9) 0 1px, transparent 1px 100%)
-      right 7px top 7px / 30px 30px no-repeat,
-    linear-gradient(45deg, rgba(164, 113, 59, 0.78) 0 1px, transparent 1px 100%)
-      left 7px bottom 7px / 30px 30px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(164, 113, 59, 0.78) 0 1px,
-        transparent 1px 100%
-      )
-      right 7px bottom 7px / 30px 30px no-repeat,
-    radial-gradient(circle at 0 0, rgba(211, 154, 78, 0.12), transparent 45px),
-    radial-gradient(
-      circle at 100% 0,
-      rgba(211, 154, 78, 0.1),
-      transparent 45px
-    ),
-    linear-gradient(
-      180deg,
-      rgba(26, 24, 20, 0.94),
-      rgba(8, 9, 9, 0.98) 38%,
-      rgba(14, 14, 13, 0.98)
-    ),
-    radial-gradient(
-      circle at 50% 0%,
-      rgba(221, 170, 88, 0.08),
-      transparent 30%
-    );
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(235, 190, 118, 0.14),
-    0 12px 24px rgba(0, 0, 0, 0.58);
-}
-
-.keep-reforge-panel::before,
-.keep-reforge-panel::after {
-  content: "";
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  pointer-events: none;
-  border-color: rgba(144, 100, 54, 0.85);
-}
-
-.keep-reforge-panel::before {
-  left: 6px;
-  top: 6px;
-  border-left: 1px solid;
-  border-top: 1px solid;
-}
-
-.keep-reforge-panel::after {
-  right: 6px;
-  bottom: 6px;
-  border-right: 1px solid;
-  border-bottom: 1px solid;
-}
-
-.keep-reforge-panel-title {
-  position: relative;
-  border-bottom: 1px solid rgba(67, 47, 27, 0.78);
-  background: linear-gradient(
-    180deg,
-    rgba(13, 14, 14, 0.82),
-    rgba(7, 7, 7, 0.3)
-  );
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.68);
-}
-
-.keep-reforge-panel-title::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -5px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(116, 82, 45, 0.72),
-    transparent
-  );
-  pointer-events: none;
-}
-
-.keep-reforge-section-seal {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border: 1px solid rgba(121, 86, 47, 0.78);
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      rgba(142, 94, 44, 0.45),
-      transparent 56%
-    ),
-    linear-gradient(180deg, rgba(36, 29, 20, 0.98), rgba(8, 8, 7, 0.98));
-  clip-path: polygon(50% 0, 90% 15%, 90% 70%, 50% 100%, 10% 70%, 10% 15%);
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.62),
-    0 3px 7px rgba(0, 0, 0, 0.56);
-}
-
-.keep-reforge-section-seal::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  top: 7px;
-  width: 10px;
-  height: 21px;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 42%,
-      rgba(226, 181, 95, 0.78) 43% 57%,
-      transparent 58% 100%
-    ),
-    linear-gradient(180deg, rgba(218, 166, 82, 0.74), rgba(102, 67, 31, 0.82));
-  clip-path: polygon(50% 0, 86% 18%, 80% 75%, 50% 100%, 20% 75%, 14% 18%);
-}
-
-.keep-reforge-section-seal::after {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(226, 181, 95, 0.58);
-  clip-path: polygon(50% 0, 88% 18%, 82% 74%, 50% 100%, 18% 74%, 12% 18%);
-}
-
-.keep-reforge-section-seal-pattern {
-  clip-path: polygon(
-    50% 0,
-    88% 12%,
-    100% 50%,
-    88% 88%,
-    50% 100%,
-    12% 88%,
-    0 50%,
-    12% 12%
-  );
-}
-
-.keep-reforge-section-seal-pattern::before {
-  left: 10px;
-  top: 10px;
-  width: 16px;
-  height: 16px;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 43%,
-      rgba(226, 181, 95, 0.84) 44% 56%,
-      transparent 57% 100%
-    ),
-    linear-gradient(
-      180deg,
-      transparent 0 43%,
-      rgba(226, 181, 95, 0.84) 44% 56%,
-      transparent 57% 100%
-    ),
-    linear-gradient(
-      45deg,
-      transparent 0 45%,
-      rgba(226, 181, 95, 0.7) 46% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(
-      -45deg,
-      transparent 0 45%,
-      rgba(226, 181, 95, 0.7) 46% 55%,
-      transparent 56% 100%
-    );
-  clip-path: none;
-}
-
-.keep-reforge-section-seal-pattern::after {
-  inset: 6px;
-  clip-path: polygon(
-    50% 0,
-    88% 12%,
-    100% 50%,
-    88% 88%,
-    50% 100%,
-    12% 88%,
-    0 50%,
-    12% 12%
-  );
-}
-
-.keep-reforge-section-seal-forge {
-  clip-path: polygon(
-    8% 21%,
-    92% 21%,
-    82% 56%,
-    62% 56%,
-    62% 84%,
-    38% 84%,
-    38% 56%,
-    18% 56%
-  );
-}
-
-.keep-reforge-section-seal-forge::before {
-  left: 7px;
-  top: 12px;
-  width: 22px;
-  height: 15px;
-  background: linear-gradient(
-    180deg,
-    rgba(226, 181, 95, 0.76),
-    rgba(101, 66, 31, 0.84)
-  );
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    82% 62%,
-    59% 62%,
-    59% 100%,
-    41% 100%,
-    41% 62%,
-    18% 62%
-  );
-}
-
-.keep-reforge-section-seal-forge::after {
-  inset: 7px 8px 9px;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    82% 58%,
-    58% 58%,
-    58% 100%,
-    42% 100%,
-    42% 58%,
-    18% 58%
-  );
-}
-
-.keep-reforge-card {
-  position: relative;
-  border: 1px solid rgba(81, 62, 40, 0.82);
-  background:
-    linear-gradient(135deg, rgba(125, 86, 45, 0.72) 0 1px, transparent 1px 100%)
-      left 5px top 5px / 18px 18px no-repeat,
-    linear-gradient(315deg, rgba(125, 86, 45, 0.58) 0 1px, transparent 1px 100%)
-      right 5px bottom 5px / 18px 18px no-repeat,
-    linear-gradient(180deg, rgba(34, 32, 27, 0.92), rgba(14, 14, 13, 0.96)),
-    radial-gradient(circle at 0% 0%, rgba(214, 148, 68, 0.1), transparent 32%);
-  box-shadow:
-    inset 0 1px 0 rgba(236, 190, 120, 0.11),
-    0 8px 18px rgba(0, 0, 0, 0.35);
-}
-
-.keep-reforge-card.is-selected {
-  border-color: rgba(171, 120, 62, 0.95);
-  background:
-    linear-gradient(
-        135deg,
-        rgba(214, 154, 76, 0.86) 0 1px,
-        transparent 1px 100%
-      )
-      left 5px top 5px / 18px 18px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(214, 154, 76, 0.68) 0 1px,
-        transparent 1px 100%
-      )
-      right 5px bottom 5px / 18px 18px no-repeat,
-    linear-gradient(180deg, rgba(42, 37, 29, 0.96), rgba(16, 15, 13, 0.98)),
-    radial-gradient(circle at 0% 0%, rgba(229, 156, 67, 0.16), transparent 34%);
-  box-shadow:
-    inset 0 0 0 1px rgba(235, 190, 118, 0.16),
-    inset 4px 0 0 rgba(203, 146, 72, 0.8),
-    0 8px 18px rgba(0, 0, 0, 0.42);
-}
-
-.keep-reforge-card.is-selected::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(116, 82, 45, 0.42);
-  pointer-events: none;
-}
-
-.keep-reforge-mock-icon {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(
-      circle at 50% 40%,
-      rgba(214, 201, 176, 0.12),
-      transparent 45%
-    ),
-    linear-gradient(180deg, rgba(45, 44, 40, 0.96), rgba(13, 13, 12, 0.98)) !important;
-}
-
-.keep-reforge-mock-icon::before,
-.keep-reforge-mock-icon::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.82));
-}
-
-.keep-reforge-mock-icon-sleeves::before {
-  left: 14px;
-  top: 19px;
-  width: 39px;
-  height: 22px;
-  border: 1px solid rgba(129, 99, 76, 0.78);
-  background: linear-gradient(
-    105deg,
-    rgba(217, 185, 153, 0.92),
-    rgba(141, 104, 78, 0.96) 58%,
-    rgba(85, 65, 51, 0.98)
-  );
-  border-radius: 15px 7px 11px 13px;
-  transform: rotate(-27deg);
-}
-
-.keep-reforge-mock-icon-sleeves::after {
-  left: 27px;
-  top: 12px;
-  width: 18px;
-  height: 42px;
-  border-left: 1px solid rgba(232, 203, 173, 0.42);
-  border-right: 1px solid rgba(67, 45, 35, 0.82);
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(232, 203, 173, 0.26) 0 2px,
-      transparent 2px 7px
-    ),
-    linear-gradient(90deg, rgba(199, 163, 132, 0.9), rgba(103, 75, 58, 0.96));
-  border-radius: 12px;
-  transform: rotate(-31deg);
-}
-
-.keep-reforge-mock-icon-pants::before {
-  left: 18px;
-  top: 9px;
-  width: 32px;
-  height: 50px;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 43%,
-      rgba(45, 35, 28, 0.92) 44% 55%,
-      transparent 56% 100%
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(225, 200, 171, 0.18) 0 2px,
-      transparent 2px 8px
-    ),
-    linear-gradient(180deg, rgba(205, 177, 147, 0.94), rgba(111, 84, 66, 0.98));
-  clip-path: polygon(
-    17% 0,
-    83% 0,
-    93% 100%,
-    57% 100%,
-    50% 39%,
-    43% 100%,
-    7% 100%
-  );
-  border-radius: 7px 7px 3px 3px;
-}
-
-.keep-reforge-mock-icon-pants::after {
-  left: 16px;
-  top: 10px;
-  width: 36px;
-  height: 50px;
-  border: 1px solid rgba(84, 64, 49, 0.76);
-  clip-path: polygon(
-    17% 0,
-    83% 0,
-    93% 100%,
-    57% 100%,
-    50% 39%,
-    43% 100%,
-    7% 100%
-  );
-}
-
-.keep-reforge-mock-icon-staff::before {
-  left: 13px;
-  top: 33px;
-  width: 44px;
-  height: 7px;
-  background: linear-gradient(
-    90deg,
-    rgba(83, 48, 27, 0.96),
-    rgba(214, 156, 72, 0.96),
-    rgba(79, 47, 28, 0.96)
-  );
-  border-radius: 999px;
-  transform: rotate(-38deg);
-}
-
-.keep-reforge-mock-icon-staff::after {
-  left: 31px;
-  top: 9px;
-  width: 23px;
-  height: 24px;
-  border: 3px solid rgba(210, 151, 74, 0.96);
-  border-left-width: 7px;
-  border-bottom-width: 2px;
-  background:
-    radial-gradient(
-      circle at 58% 43%,
-      rgba(232, 217, 166, 0.95) 0 18%,
-      transparent 19%
-    ),
-    linear-gradient(135deg, rgba(42, 58, 58, 0.88), rgba(10, 11, 11, 0.96));
-  border-radius: 8px 13px 12px 8px;
-  transform: rotate(-36deg);
-}
-
-.keep-reforge-inventory-well {
-  position: relative;
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.72),
-    inset 0 0 30px rgba(0, 0, 0, 0.46) !important;
-}
-
-.keep-reforge-inventory-well::after {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border: 1px solid rgba(76, 55, 32, 0.42);
-  pointer-events: none;
-}
-
-.keep-reforge-action {
-  position: relative;
-  border: 1px solid rgba(102, 72, 39, 0.88) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(31, 25, 18, 0.96),
-    rgba(7, 7, 6, 0.98)
-  ) !important;
-  color: #d8b65c !important;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
-  box-shadow:
-    inset 0 1px 0 rgba(238, 196, 124, 0.13),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(0, 0, 0, 0.62) !important;
-}
-
-.keep-reforge-action::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(171, 120, 62, 0.22);
-  pointer-events: none;
-}
-
-.keep-reforge-action:hover:not(:disabled) {
-  border-color: rgba(181, 127, 64, 0.96) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(47, 36, 24, 0.98),
-    rgba(12, 10, 8, 0.98)
-  ) !important;
-  color: #f1d47a !important;
-  filter: brightness(1.08);
-}
-
-.keep-reforge-action:active:not(:disabled) {
-  transform: translateY(1px);
-  background: linear-gradient(
-    180deg,
-    rgba(11, 10, 8, 0.98),
-    rgba(32, 24, 17, 0.98)
-  ) !important;
-}
-
-.keep-reforge-action:disabled {
-  border-color: rgba(72, 58, 41, 0.72) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(20, 18, 15, 0.86),
-    rgba(6, 6, 6, 0.92)
-  ) !important;
-  color: rgba(156, 145, 125, 0.55) !important;
-  opacity: 1 !important;
-}
-
-.keep-reforge-action-add,
-.keep-reforge-action-start,
-.keep-reforge-action-claim {
-  padding-top: 28px !important;
-}
-
-.keep-reforge-action-add::before,
-.keep-reforge-action-start::before,
-.keep-reforge-action-claim::before {
-  content: "";
-  position: absolute;
-  top: 11px;
-  left: 50%;
-  width: 26px;
-  height: 20px;
-  transform: translateX(-50%);
-  opacity: 0.75;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.85));
-}
-
-.keep-reforge-action-add::before {
-  background:
-    radial-gradient(
-      circle at 50% 18%,
-      rgba(225, 188, 105, 0.82) 0 28%,
-      transparent 30%
-    ),
-    radial-gradient(
-      circle at 50% 50%,
-      rgba(225, 188, 105, 0.78) 0 31%,
-      transparent 33%
-    ),
-    radial-gradient(
-      circle at 50% 82%,
-      rgba(225, 188, 105, 0.7) 0 29%,
-      transparent 31%
-    );
-}
-
-.keep-reforge-action-start::before {
-  background:
-    linear-gradient(
-      38deg,
-      transparent 0 37%,
-      rgba(194, 145, 82, 0.84) 38% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(
-      -38deg,
-      transparent 0 37%,
-      rgba(194, 145, 82, 0.84) 38% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0 41%,
-      rgba(229, 193, 112, 0.86) 42% 58%,
-      transparent 59% 100%
-    );
-  clip-path: polygon(50% 0, 82% 32%, 64% 100%, 36% 100%, 18% 32%);
-}
-
-.keep-reforge-action-claim::before {
-  border: 1px solid rgba(164, 136, 95, 0.72);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 47%,
-      rgba(225, 194, 128, 0.4) 48% 52%,
-      transparent 53% 100%
-    ),
-    linear-gradient(180deg, rgba(69, 62, 52, 0.9), rgba(20, 20, 19, 0.95));
-  clip-path: polygon(50% 0, 92% 20%, 92% 78%, 50% 100%, 8% 78%, 8% 20%);
-}
-
-.keep-reforge-command-refresh,
-.keep-reforge-command-check,
-.keep-reforge-command-add,
-.keep-reforge-command-save,
-.keep-reforge-command-cancel,
-.keep-reforge-command-priority {
-  padding-left: 34px !important;
-}
-
-.keep-reforge-command-refresh::before,
-.keep-reforge-command-check::before,
-.keep-reforge-command-add::before,
-.keep-reforge-command-save::before,
-.keep-reforge-command-cancel::before,
-.keep-reforge-command-priority::before {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  opacity: 0.78;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.86));
-}
-
-.keep-reforge-command-refresh::before {
-  border: 3px solid rgba(221, 180, 102, 0.86);
-  border-left-color: transparent;
-  border-radius: 50%;
-}
-
-.keep-reforge-command-check::before {
-  border: 3px solid rgba(221, 180, 102, 0.82);
-  border-radius: 50%;
-  box-shadow: 9px 9px 0 -5px rgba(221, 180, 102, 0.82);
-}
-
-.keep-reforge-command-add::before {
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 39%,
-      rgba(221, 180, 102, 0.88) 40% 60%,
-      transparent 61% 100%
-    ),
-    linear-gradient(
-      180deg,
-      transparent 0 39%,
-      rgba(221, 180, 102, 0.88) 40% 60%,
-      transparent 61% 100%
-    );
-}
-
-.keep-reforge-command-save::before {
-  border: 1px solid rgba(221, 180, 102, 0.82);
-  background:
-    linear-gradient(
-      180deg,
-      rgba(221, 180, 102, 0.74) 0 28%,
-      transparent 29% 100%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0 25%,
-      rgba(221, 180, 102, 0.48) 26% 74%,
-      transparent 75% 100%
-    );
-}
-
-.keep-reforge-command-cancel::before {
-  background:
-    linear-gradient(
-      45deg,
-      transparent 0 39%,
-      rgba(222, 113, 102, 0.88) 40% 60%,
-      transparent 61% 100%
-    ),
-    linear-gradient(
-      -45deg,
-      transparent 0 39%,
-      rgba(222, 113, 102, 0.88) 40% 60%,
-      transparent 61% 100%
-    );
-}
-
-.keep-reforge-command-priority::before {
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 39%,
-      rgba(221, 180, 102, 0.88) 40% 60%,
-      transparent 61% 100%
-    ),
-    linear-gradient(
-      135deg,
-      transparent 0 45%,
-      rgba(221, 180, 102, 0.88) 46% 58%,
-      transparent 59% 100%
-    ),
-    linear-gradient(
-      45deg,
-      transparent 0 45%,
-      rgba(221, 180, 102, 0.88) 46% 58%,
-      transparent 59% 100%
-    );
-}
-
-.keep-reforge-utility-meter {
-  border: 0 !important;
-  background:
-    linear-gradient(90deg, transparent, rgba(117, 82, 43, 0.58), transparent)
-      center / 100% 1px no-repeat,
-    linear-gradient(
-      180deg,
-      rgba(7, 6, 5, 0.74),
-      rgba(0, 0, 0, 0.82)
-    ) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(225, 176, 91, 0.08),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.82) !important;
-}
-
-.keep-reforge-utility-fill {
-  background: linear-gradient(
-    90deg,
-    rgba(132, 168, 75, 0.24),
-    rgba(169, 214, 95, 0.62)
-  ) !important;
-  box-shadow: 0 0 8px rgba(135, 197, 82, 0.14);
-}
-
-.keep-reforge-utility-fill-over {
-  background: linear-gradient(
-    90deg,
-    rgba(115, 35, 31, 0.3),
-    rgba(201, 71, 58, 0.68)
-  ) !important;
-  box-shadow: 0 0 8px rgba(201, 71, 58, 0.16);
-}
-
-.keep-reforge-empty {
-  color: rgba(219, 209, 190, 0.76);
-}
-
-.keep-reforge-empty-mark {
-  position: relative;
-  width: 86px;
-  height: 74px;
-  opacity: 0.24;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8));
-}
-
-.keep-reforge-empty-mark::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  bottom: 4px;
-  height: 52px;
-  border: 1px solid rgba(151, 136, 111, 0.48);
-  border-radius: 18px 18px 14px 14px;
-  background:
-    radial-gradient(
-      circle at 16% 58%,
-      rgba(32, 30, 27, 0.78) 0 16%,
-      transparent 17%
-    ),
-    radial-gradient(
-      circle at 84% 58%,
-      rgba(32, 30, 27, 0.78) 0 16%,
-      transparent 17%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0 29%,
-      rgba(164, 148, 120, 0.32) 30% 34%,
-      transparent 35% 65%,
-      rgba(164, 148, 120, 0.32) 66% 70%,
-      transparent 71% 100%
-    ),
-    linear-gradient(180deg, rgba(118, 109, 92, 0.72), rgba(39, 38, 35, 0.94));
-  box-shadow:
-    inset 0 11px 0 rgba(28, 27, 25, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.8);
-}
-
-.keep-reforge-empty-mark::after {
-  content: "";
-  position: absolute;
-  left: 26px;
-  top: 5px;
-  width: 34px;
-  height: 30px;
-  border: 6px solid rgba(87, 80, 69, 0.86);
-  border-bottom: 0;
-  border-radius: 24px 24px 0 0;
-  box-shadow:
-    0 18px 0 -9px rgba(173, 158, 128, 0.32),
-    -19px 34px 0 -12px rgba(82, 76, 66, 0.82),
-    19px 34px 0 -12px rgba(82, 76, 66, 0.82);
-}
-
-.keep-reforge-scroll::-webkit-scrollbar {
-  width: 9px;
-}
-
-.keep-reforge-scroll::-webkit-scrollbar-track {
-  border: 1px solid rgba(47, 35, 22, 0.82);
-  background: rgba(0, 0, 0, 0.42);
-}
-
-.keep-reforge-scroll::-webkit-scrollbar-thumb {
-  border: 1px solid rgba(139, 96, 52, 0.7);
-  background: linear-gradient(
-    180deg,
-    rgba(118, 85, 50, 0.86),
-    rgba(42, 31, 21, 0.92)
-  );
-}
-
-.keep-reforge-field {
-  background: linear-gradient(
-    180deg,
-    rgba(24, 19, 14, 0.96),
-    rgba(6, 7, 7, 0.98)
-  ) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(235, 190, 118, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.85),
-    0 0 0 1px rgba(0, 0, 0, 0.48) !important;
-}
-
-select.keep-reforge-field {
-  appearance: none;
-  background:
-    linear-gradient(
-        45deg,
-        transparent 0 50%,
-        rgba(218, 185, 127, 0.95) 51% 100%
-      )
-      right 15px center / 7px 7px no-repeat,
-    linear-gradient(
-        -45deg,
-        transparent 0 50%,
-        rgba(218, 185, 127, 0.95) 51% 100%
-      )
-      right 8px center / 7px 7px no-repeat,
-    linear-gradient(
-      180deg,
-      rgba(24, 19, 14, 0.96),
-      rgba(6, 7, 7, 0.98)
-    ) !important;
-  padding-right: 28px !important;
-}
-
-select.keep-reforge-field option {
-  background: #090806;
-  color: #e8dcc4;
-}
-
-.keep-reforge-field:focus {
-  outline: none;
-  border-color: rgba(177, 124, 62, 0.95) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(235, 190, 118, 0.16),
-    0 0 0 1px rgba(177, 124, 62, 0.38),
-    0 0 12px rgba(177, 124, 62, 0.18) !important;
-}
-
-.keep-reforge-lock {
-  appearance: none;
-  border: 1px solid rgba(105, 74, 41, 0.85);
-  background: linear-gradient(
-    180deg,
-    rgba(231, 224, 211, 0.92),
-    rgba(126, 119, 107, 0.96)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 0 0 1px rgba(0, 0, 0, 0.72);
-}
-
-.keep-reforge-lock:checked {
-  background:
-    linear-gradient(
-      45deg,
-      transparent 0 38%,
-      rgba(45, 30, 15, 0.9) 39% 46%,
-      transparent 47% 100%
-    ),
-    linear-gradient(
-      -45deg,
-      transparent 0 42%,
-      rgba(45, 30, 15, 0.9) 43% 50%,
-      transparent 51% 100%
-    ),
-    linear-gradient(180deg, rgba(229, 190, 116, 0.95), rgba(122, 82, 39, 0.95));
-}
-
-.keep-reforge-remove-cell {
-  border-color: rgba(112, 31, 26, 0.82) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(42, 16, 13, 0.94),
-    rgba(10, 6, 5, 0.98)
-  ) !important;
-  color: #de746a !important;
-  font-size: 18px !important;
-  line-height: 1 !important;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 138, 110, 0.16),
-    0 0 0 1px rgba(0, 0, 0, 0.58) !important;
-}
-
-.keep-reforge-remove-cell:hover:not(:disabled) {
-  border-color: rgba(178, 58, 46, 0.95) !important;
-  color: #f09a8f !important;
-}
-
-.keep-reforge-index {
-  clip-path: polygon(50% 0, 95% 13%, 95% 76%, 50% 100%, 5% 76%, 5% 13%);
-  background: linear-gradient(
-    180deg,
-    rgba(39, 33, 25, 0.98),
-    rgba(7, 7, 7, 0.98)
-  );
-  border: 1px solid rgba(116, 82, 45, 0.8);
-}
-
-.keep-reforge-shell {
-  color: #d7d4ce;
-  background:
-    radial-gradient(
-      circle at 17% 8%,
-      rgba(158, 162, 162, 0.08),
-      transparent 22%
-    ),
-    radial-gradient(
-      circle at 70% 2%,
-      rgba(202, 205, 202, 0.055),
-      transparent 18%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(22, 23, 23, 0.98),
-      rgba(8, 9, 9, 0.99) 48%,
-      rgba(14, 15, 15, 0.99)
-    );
-}
-
-.keep-reforge-shell::before {
-  background:
-    linear-gradient(
-      115deg,
-      transparent 0 22%,
-      rgba(138, 143, 143, 0.08) 22.2%,
-      transparent 22.5% 100%
-    ),
-    linear-gradient(
-      75deg,
-      transparent 0 61%,
-      rgba(152, 156, 156, 0.07) 61.2%,
-      transparent 61.45% 100%
-    ),
-    linear-gradient(
-      15deg,
-      transparent 0 78%,
-      rgba(128, 132, 132, 0.06) 78.25%,
-      transparent 78.5% 100%
-    );
-}
-
-.keep-reforge-shell .text-btgold {
-  background: linear-gradient(180deg, #f0eee8 0%, #bfc0bd 44%, #777b7b 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.keep-reforge-shell [class*="text-[#e6c47c]"],
-.keep-reforge-shell [class*="text-[#f3ead9]"],
-.keep-reforge-shell [class*="text-[#d8d1c3]"] {
-  color: #ddd9d1 !important;
-}
-
-.keep-reforge-shell [class*="text-[#b9ad9d]"],
-.keep-reforge-shell [class*="text-[#a9a090]"],
-.keep-reforge-shell [class*="text-[#9e9487]"],
-.keep-reforge-shell [class*="text-[#9d9485]"] {
-  color: #aba8a1 !important;
-}
-
-.keep-reforge-shell [class*="text-[#9fca75]"] {
-  color: #d8d6cf !important;
-}
-
-.keep-reforge-shell [class*="text-[#e27865]"] {
-  color: #f18a78 !important;
-}
-
-.keep-reforge-masthead {
-  background:
-    radial-gradient(
-      circle at 7% 55%,
-      rgba(162, 166, 166, 0.1),
-      transparent 16%
-    ),
-    linear-gradient(180deg, rgba(24, 25, 25, 0.34), rgba(8, 9, 9, 0.12));
-}
-
-.keep-reforge-close-gem,
-.keep-reforge-panel,
-.keep-reforge-card,
-.keep-reforge-panel-title,
-.keep-reforge-action,
-.keep-reforge-field,
-.keep-reforge-index {
-  border-color: rgba(92, 96, 97, 0.82) !important;
-}
-
-.keep-reforge-close-gem {
-  background:
-    linear-gradient(
-        135deg,
-        rgba(205, 208, 205, 0.74) 0 1px,
-        transparent 1px 100%
-      )
-      left 5px top 5px / 13px 13px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(181, 185, 183, 0.64) 0 1px,
-        transparent 1px 100%
-      )
-      right 5px bottom 5px / 13px 13px no-repeat,
-    linear-gradient(180deg, rgba(38, 39, 39, 0.98), rgba(8, 8, 8, 0.98));
-}
-
-.keep-reforge-close-gem::before,
-.keep-reforge-close-gem::after {
-  background: rgba(196, 199, 198, 0.95);
-}
-
-.keep-reforge-title-mark::before {
-  border-color: rgba(150, 154, 154, 0.78);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 7%,
-      rgba(195, 198, 196, 0.72) 8% 12%,
-      transparent 13% 87%,
-      rgba(195, 198, 196, 0.72) 88% 92%,
-      transparent 93% 100%
-    ),
-    linear-gradient(180deg, rgba(68, 70, 70, 0.9), rgba(11, 11, 11, 0.98));
-}
-
-.keep-reforge-title-mark::after {
-  filter: grayscale(0.55) brightness(0.92);
-}
-
-.keep-reforge-keep-crest,
-.keep-reforge-footer-crest,
-.keep-reforge-section-seal {
-  border-color: rgba(120, 124, 124, 0.82);
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 44%,
-      rgba(188, 191, 188, 0.72) 45% 55%,
-      transparent 56% 100%
-    ),
-    linear-gradient(180deg, rgba(40, 42, 42, 0.98), rgba(8, 8, 8, 0.98));
-}
-
-.keep-reforge-keep-crest::after,
-.keep-reforge-footer-crest::before,
-.keep-reforge-footer-crest::after {
-  border-color: rgba(198, 201, 199, 0.7);
-}
-
-.keep-reforge-footer-line {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(117, 121, 121, 0.64),
-    rgba(55, 57, 57, 0.78)
-  );
-}
-
-.keep-reforge-footer-line:last-child {
-  background: linear-gradient(
-    90deg,
-    rgba(55, 57, 57, 0.78),
-    rgba(117, 121, 121, 0.64),
-    transparent
-  );
-}
-
-.keep-reforge-footer-line::after {
-  border-color: rgba(112, 116, 116, 0.72);
-}
-
-.keep-reforge-panel {
-  background:
-    linear-gradient(
-        135deg,
-        rgba(160, 164, 164, 0.82) 0 1px,
-        transparent 1px 100%
-      )
-      left 7px top 7px / 30px 30px no-repeat,
-    linear-gradient(
-        225deg,
-        rgba(160, 164, 164, 0.82) 0 1px,
-        transparent 1px 100%
-      )
-      right 7px top 7px / 30px 30px no-repeat,
-    linear-gradient(
-        45deg,
-        rgba(130, 134, 134, 0.72) 0 1px,
-        transparent 1px 100%
-      )
-      left 7px bottom 7px / 30px 30px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(130, 134, 134, 0.72) 0 1px,
-        transparent 1px 100%
-      )
-      right 7px bottom 7px / 30px 30px no-repeat,
-    radial-gradient(circle at 0 0, rgba(198, 202, 202, 0.08), transparent 45px),
-    radial-gradient(
-      circle at 100% 0,
-      rgba(198, 202, 202, 0.07),
-      transparent 45px
-    ),
-    linear-gradient(
-      180deg,
-      rgba(25, 26, 26, 0.96),
-      rgba(8, 9, 9, 0.99) 38%,
-      rgba(13, 14, 14, 0.99)
-    );
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.82),
-    inset 0 1px 0 rgba(232, 233, 229, 0.1),
-    0 12px 24px rgba(0, 0, 0, 0.62);
-}
-
-.keep-reforge-panel::before,
-.keep-reforge-panel::after {
-  border-color: rgba(155, 160, 160, 0.88);
-}
-
-.keep-reforge-panel-title {
-  background: linear-gradient(
-    180deg,
-    rgba(18, 19, 19, 0.92),
-    rgba(7, 8, 8, 0.56)
-  );
-  border-bottom-color: rgba(55, 58, 58, 0.88) !important;
-}
-
-.keep-reforge-panel-title::after {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(101, 105, 105, 0.7),
-    transparent
-  );
-}
-
-.keep-reforge-section-seal::before,
-.keep-reforge-section-seal-pattern::before,
-.keep-reforge-section-seal-forge::before {
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 42%,
-      rgba(202, 205, 201, 0.78) 43% 57%,
-      transparent 58% 100%
-    ),
-    linear-gradient(180deg, rgba(198, 201, 198, 0.74), rgba(84, 88, 88, 0.84));
-}
-
-.keep-reforge-section-seal::after,
-.keep-reforge-section-seal-pattern::after,
-.keep-reforge-section-seal-forge::after {
-  border-color: rgba(196, 199, 196, 0.52);
-}
-
-.keep-reforge-card {
-  background:
-    linear-gradient(
-        135deg,
-        rgba(105, 109, 109, 0.74) 0 1px,
-        transparent 1px 100%
-      )
-      left 5px top 5px / 18px 18px no-repeat,
-    linear-gradient(315deg, rgba(93, 97, 97, 0.58) 0 1px, transparent 1px 100%)
-      right 5px bottom 5px / 18px 18px no-repeat,
-    linear-gradient(180deg, rgba(31, 33, 33, 0.95), rgba(13, 14, 14, 0.98)),
-    radial-gradient(
-      circle at 0% 0%,
-      rgba(178, 182, 182, 0.06),
-      transparent 32%
-    );
-}
-
-.keep-reforge-card.is-selected {
-  border-color: rgba(160, 164, 164, 0.95) !important;
-  background:
-    linear-gradient(
-        135deg,
-        rgba(195, 199, 199, 0.76) 0 1px,
-        transparent 1px 100%
-      )
-      left 5px top 5px / 18px 18px no-repeat,
-    linear-gradient(
-        315deg,
-        rgba(168, 172, 172, 0.58) 0 1px,
-        transparent 1px 100%
-      )
-      right 5px bottom 5px / 18px 18px no-repeat,
-    linear-gradient(180deg, rgba(37, 39, 39, 0.98), rgba(15, 16, 16, 0.99));
-  box-shadow:
-    inset 0 0 0 1px rgba(232, 233, 229, 0.12),
-    inset 4px 0 0 rgba(150, 154, 154, 0.76),
-    0 8px 18px rgba(0, 0, 0, 0.42);
-}
-
-.keep-reforge-card.is-selected::after,
-.keep-reforge-inventory-well::after {
-  border-color: rgba(95, 99, 99, 0.5);
-}
-
-.keep-reforge-mock-icon {
-  background:
-    radial-gradient(
-      circle at 50% 40%,
-      rgba(210, 212, 206, 0.1),
-      transparent 45%
-    ),
-    linear-gradient(180deg, rgba(43, 44, 44, 0.96), rgba(12, 12, 12, 0.98)) !important;
-}
-
-.keep-reforge-action {
-  border-color: rgba(94, 98, 98, 0.88) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(29, 31, 31, 0.98),
-    rgba(7, 7, 7, 0.99)
-  ) !important;
-  color: #d8d6cf !important;
-  box-shadow:
-    inset 0 1px 0 rgba(232, 233, 229, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.92),
-    0 0 0 1px rgba(0, 0, 0, 0.66) !important;
-}
-
-.keep-reforge-action::after {
-  border-color: rgba(155, 160, 160, 0.2);
-}
-
-.keep-reforge-action:hover:not(:disabled) {
-  border-color: rgba(172, 176, 176, 0.96) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(43, 45, 45, 0.98),
-    rgba(12, 13, 13, 0.98)
-  ) !important;
-  color: #f0eee8 !important;
-}
-
-.keep-reforge-action:disabled {
-  border-color: rgba(65, 68, 68, 0.72) !important;
-  color: rgba(174, 174, 168, 0.5) !important;
-}
-
-.keep-reforge-action-add::before,
-.keep-reforge-action-start::before,
-.keep-reforge-action-claim::before,
-.keep-reforge-command-refresh::before,
-.keep-reforge-command-check::before,
-.keep-reforge-command-add::before,
-.keep-reforge-command-save::before,
-.keep-reforge-command-priority::before {
-  filter: grayscale(1) brightness(1.42)
-    drop-shadow(0 1px 1px rgba(0, 0, 0, 0.86));
-}
-
-.keep-reforge-utility-meter {
-  background:
-    linear-gradient(90deg, transparent, rgba(89, 93, 93, 0.7), transparent)
-      center / 100% 1px no-repeat,
-    linear-gradient(
-      180deg,
-      rgba(5, 5, 5, 0.86),
-      rgba(0, 0, 0, 0.94)
-    ) !important;
-}
-
-.keep-reforge-utility-fill {
-  background: linear-gradient(
-    90deg,
-    rgba(174, 104, 43, 0.26),
-    rgba(222, 139, 55, 0.68)
-  ) !important;
-  box-shadow: 0 0 8px rgba(222, 139, 55, 0.15);
-}
-
-.keep-reforge-utility-fill-over {
-  background: linear-gradient(
-    90deg,
-    rgba(120, 37, 31, 0.34),
-    rgba(232, 94, 79, 0.78)
-  ) !important;
-}
-
-.keep-reforge-field {
-  background: linear-gradient(
-    180deg,
-    rgba(22, 23, 23, 0.98),
-    rgba(6, 7, 7, 0.99)
-  ) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(232, 233, 229, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.88),
-    0 0 0 1px rgba(0, 0, 0, 0.54) !important;
-}
-
-select.keep-reforge-field {
-  background:
-    linear-gradient(
-        45deg,
-        transparent 0 50%,
-        rgba(207, 209, 204, 0.95) 51% 100%
-      )
-      right 15px center / 7px 7px no-repeat,
-    linear-gradient(
-        -45deg,
-        transparent 0 50%,
-        rgba(207, 209, 204, 0.95) 51% 100%
-      )
-      right 8px center / 7px 7px no-repeat,
-    linear-gradient(
-      180deg,
-      rgba(22, 23, 23, 0.98),
-      rgba(6, 7, 7, 0.99)
-    ) !important;
-}
-
-.keep-reforge-field:focus {
-  border-color: rgba(176, 181, 181, 0.95) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(232, 233, 229, 0.14),
-    0 0 0 1px rgba(176, 181, 181, 0.3),
-    0 0 12px rgba(176, 181, 181, 0.12) !important;
-}
-
-.keep-reforge-util-cell {
-  border-color: rgba(92, 96, 97, 0.82) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(22, 23, 23, 0.98),
-    rgba(6, 7, 7, 0.99)
-  ) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(232, 233, 229, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.88),
-    0 0 0 1px rgba(0, 0, 0, 0.54) !important;
-}
-
-.keep-reforge-util-cell > span {
-  color: #d79043;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
-}
-
-.keep-reforge-index {
-  background: linear-gradient(
-    180deg,
-    rgba(35, 37, 37, 0.98),
-    rgba(7, 7, 7, 0.99)
-  );
-}
-
-.keep-reforge-remove-cell {
-  color: #d46d68 !important;
-}
-
-.keep-reforge-lock {
-  border-color: rgba(103, 107, 107, 0.85);
-  background: linear-gradient(
-    180deg,
-    rgba(225, 224, 219, 0.92),
-    rgba(124, 126, 124, 0.96)
-  );
-}
-
-.keep-reforge-empty {
-  color: rgba(222, 219, 211, 0.82);
 }
 
 .bg_bug {
@@ -2284,6 +690,21 @@ select.keep-reforge-field {
 
 .btui-button-full {
   width: 100%;
+}
+
+/* Shared treatment for text-only action buttons (no icon slot) — the keep
+   reforge Check / Add / Place / Save look. The height here is the default that
+   keeps these lined up across windows; a one-off overrides it with
+   BTTextButton's `height` prop. Width is deliberately left to the call site, so
+   a button either fits its own text or takes a w-* / .btui-button-full class
+   when a row of them has to match.
+   Height must be set through --btui-button-height rather than a Tailwind h-*
+   class: this file is unlayered and therefore outranks Tailwind's
+   @layer utilities, so an h-* class on .btui-button never applies. */
+.btui-text-button {
+  --btui-button-height: 32px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .btui-button-content {
@@ -2410,80 +831,6 @@ select.keep-reforge-field {
 
 .btui-button:focus-visible {
   filter: drop-shadow(0 0 7px rgba(230, 218, 190, 0.25));
-}
-
-.keep-reforge-shell .keep-reforge-action.btui-button {
-  --btui-button-height: 42px;
-  --btui-button-min-width: 56px;
-  --btui-button-font-size: 14px;
-  background: transparent !important;
-  border-color: transparent !important;
-  border-style: solid !important;
-  border-width: 3px !important;
-  border-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch !important;
-  box-shadow: none !important;
-  color: #d8d6cf !important;
-  text-transform: uppercase;
-}
-
-.keep-reforge-shell .keep-reforge-action.btui-button::after {
-  content: none;
-}
-
-.keep-reforge-shell .keep-reforge-action.btui-button:hover:not(:disabled) {
-  background: transparent !important;
-  border-color: transparent !important;
-  border-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch !important;
-  color: #f0eee8 !important;
-}
-
-.keep-reforge-shell .keep-reforge-action.btui-button:disabled {
-  background: transparent !important;
-  border-color: transparent !important;
-  border-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch !important;
-  color: rgba(174, 174, 168, 0.52) !important;
-  opacity: 1 !important;
-}
-
-.keep-reforge-shell .keep-reforge-action.btui-button:not(:disabled):active {
-  background: transparent !important;
-  border-image: url("/client/btui/buttons/active/bt_button_active_source_full.png")
-    24 24 24 24 fill / 3px / 0 stretch !important;
-}
-
-.keep-reforge-shell .keep-reforge-command-refresh.btui-button {
-  --btui-button-height: 42px;
-}
-
-.keep-reforge-shell .keep-reforge-command-check.btui-button,
-.keep-reforge-shell .keep-reforge-command-add.btui-button,
-.keep-reforge-shell .keep-reforge-command-save.btui-button,
-.keep-reforge-shell .keep-reforge-command-cancel.btui-button,
-.keep-reforge-shell .keep-reforge-command-priority.btui-button {
-  --btui-button-height: 42px;
-}
-
-.keep-reforge-shell .keep-reforge-remove-cell.btui-button {
-  --btui-button-height: 38px;
-}
-
-.keep-reforge-shell .keep-reforge-action-add.btui-button,
-.keep-reforge-shell .keep-reforge-action-start.btui-button,
-.keep-reforge-shell .keep-reforge-action-claim.btui-button {
-  --btui-button-height: 76px;
-  --btui-button-min-width: 0;
-}
-
-.keep-reforge-shell .keep-reforge-remove-cell.btui-button {
-  --btui-button-min-width: 42px;
-  color: #d46d68 !important;
-}
-
-.keep-reforge-shell .keep-reforge-remove-cell.btui-button:hover:not(:disabled) {
-  color: #f18a78 !important;
 }
 
 .btui-tabs {
@@ -3169,7 +1516,7 @@ select.keep-reforge-field {
   border: 1px solid rgba(70, 66, 59, 0.96);
   background: rgba(0, 0, 0, 0.68);
   color: #d8d0c0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
 }
@@ -3264,9 +1611,9 @@ select.keep-reforge-field {
 }
 
 .craft-top-tabs {
-  --btui-tabs-n-height: 52px;
-  --btui-tabs-n-tab-height: 42px;
-  --btui-tabs-n-tab-font-size: 16px;
+  --btui-tabs-n-height: 32px;
+  --btui-tabs-n-tab-height: 28px;
+  --btui-tabs-n-tab-font-size: 14px;
 }
 
 .craft-top-tabs .btui-tabs-n-content {
@@ -3274,8 +1621,8 @@ select.keep-reforge-field {
 }
 
 .craft-top-tabs .btui-tabs-n-tab {
-  min-width: 160px;
-  padding: 0 18px;
+  min-width: 100px;
+  padding: 0 8px;
 }
 
 .craft-top-tabs .btui-tabs-n-tab-active {
@@ -3294,7 +1641,6 @@ select.keep-reforge-field {
 
 .craft-recipe-hero {
   position: relative;
-  border: 1px solid rgba(77, 70, 61, 0.82);
   background:
     radial-gradient(
       140px 140px at 50px 46px,
@@ -3322,15 +1668,12 @@ select.keep-reforge-field {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid rgba(74, 64, 48, 0.75);
-  border-radius: 5px;
   background: rgba(0, 0, 0, 0.32);
   padding: 3px 8px;
   line-height: 1;
 }
 
 .craft-ingredients-table {
-  border: 1px solid rgba(61, 57, 52, 0.88);
   background: rgba(0, 0, 0, 0.55);
   overflow-x: hidden;
   box-shadow:
@@ -3344,7 +1687,6 @@ select.keep-reforge-field {
   grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
   padding: 10px 11px;
 }
@@ -3360,8 +1702,8 @@ select.keep-reforge-field {
   min-width: 0;
   justify-content: flex-end;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 14px;
+  line-height: 16px;
 }
 
 .craft-ingredient-owned {
@@ -3481,7 +1823,7 @@ select.keep-reforge-field {
   min-width: 0;
   overflow: hidden;
   color: #e5e5e5;
-  font-size: 0.82rem;
+  font-size: 19px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3491,7 +1833,7 @@ select.keep-reforge-field {
   min-width: 0;
   overflow: hidden;
   color: #a3a3a3;
-  font-size: 0.55rem;
+  font-size: 13px;
   letter-spacing: 0.12em;
   line-height: 1;
   text-transform: uppercase;
@@ -3543,7 +1885,7 @@ select.keep-reforge-field {
   border: 1px solid rgba(145, 145, 145, 0.45);
   background: rgba(0, 0, 0, 0.38);
   color: #d4d4d4;
-  font-size: 0.55rem;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3587,7 +1929,7 @@ select.keep-reforge-field {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.68rem;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -3598,7 +1940,7 @@ select.keep-reforge-field {
   justify-content: center;
   background: rgba(0, 0, 0, 0.36);
   color: #d4d4d4;
-  font-size: 0.58rem;
+  font-size: 14px;
 }
 
 .enhance-item-row {
@@ -3673,14 +2015,22 @@ select.keep-reforge-field {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
+/* The trailing column is an empty spacer that balances the error column, so the
+   button group lands on the row's centre rather than left of it. */
 .enhance-detail-actions {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 126px 190px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   border-top: 1px solid #404040;
   padding-top: 4px;
+}
+
+.enhance-detail-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 
 .df-seal-item-row {
@@ -3854,7 +2204,7 @@ select.keep-reforge-field {
     #0b0705;
   color: #d7c09a;
   padding: 4px 7px;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.1;
 }
 
@@ -3949,7 +2299,7 @@ select.keep-reforge-field {
 .df-seal-metric small {
   overflow: hidden;
   color: #8be7dc;
-  font-size: 0.55rem;
+  font-size: 13px;
   letter-spacing: 0.16em;
   line-height: 1;
   text-transform: uppercase;
@@ -3960,7 +2310,7 @@ select.keep-reforge-field {
 .df-seal-metric span {
   overflow: hidden;
   color: #fff3d4;
-  font-size: 1rem;
+  font-size: 23px;
   font-weight: 800;
   line-height: 1;
   text-overflow: ellipsis;
@@ -3970,7 +2320,7 @@ select.keep-reforge-field {
 .df-seal-metric em {
   overflow: hidden;
   color: #c9b994;
-  font-size: 0.58rem;
+  font-size: 14px;
   font-style: normal;
   line-height: 1;
   text-overflow: ellipsis;

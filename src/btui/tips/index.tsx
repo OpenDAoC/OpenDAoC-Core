@@ -1,9 +1,10 @@
 import "./../shared.css";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 
 import BTUIWindow from "../components/BTUIWindow";
+import { BTTextButton } from "../design-system";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -15,8 +16,8 @@ import { toggleTips } from "../api/tips";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
-  Width: 585,
-  Height: 225,
+  Width: 563,
+  Height: 203,
 };
 
 interface Tip {
@@ -304,10 +305,17 @@ function TipsWindow() {
       height={SIZE.Height}
       type={WindowType.Tips}
       containerClassName=""
+      showCornerIcons
     >
       <div
         className="relative nine-slice-frame select-none text-white ysabeau"
-        style={{ width: SIZE.Width, height: SIZE.Height }}
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "21px",
+          } as CSSProperties
+        }
       >
         {currentTip ? (
           <>
@@ -329,7 +337,7 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[24px]">
+            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
               <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
@@ -345,15 +353,24 @@ function TipsWindow() {
             </div>
 
             {/* Bottom buttons — centered, each hidden when its data is missing */}
-            <div className="absolute bottom-[-10px] left-0 right-0 flex items-center justify-center gap-[18px]">
+            <div className="absolute bottom-[-15px] left-0 right-0 flex items-center justify-center gap-[18px]">
               {currentTip.CanOpenUI && (
-                <BottomButton
-                  label="Go To Feature"
+                <BTTextButton
+                  tabIndex={-1}
+                  className="w-[170px]"
                   onClick={() => openTipFeature(currentTip)}
-                />
+                >
+                  Go To Feature
+                </BTTextButton>
               )}
               {currentTip.WikiURL && (
-                <BottomButton label="View Wiki" onClick={onViewWiki} />
+                <BTTextButton
+                  tabIndex={-1}
+                  className="w-[170px]"
+                  onClick={onViewWiki}
+                >
+                  View Wiki
+                </BTTextButton>
               )}
             </div>
           </>
@@ -412,28 +429,6 @@ function ArrowButton({
       }`}
       style={{ background: `url(${src}) center / contain no-repeat` }}
     />
-  );
-}
-
-function BottomButton({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      tabIndex={-1}
-      onClick={onClick}
-      className="relative flex h-[28px] w-[106px] items-center justify-center ysabeau text-[10px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
-      style={{
-        background:
-          "url(/client/TipBottomButton.webp) 0 0 / 100% 100% no-repeat",
-      }}
-    >
-      {label}
-    </button>
   );
 }
 

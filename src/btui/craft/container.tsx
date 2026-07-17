@@ -11,7 +11,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { info } from "@tauri-apps/plugin-log";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState, type CSSProperties } from "react";
 import { useListen } from "../../hooks/useListen";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
@@ -23,7 +23,6 @@ import {
   BTTabsN,
   BTText,
   BTWindowShell,
-  Text,
 } from "../design-system";
 import type { CraftWindowExtraData } from ".";
 import { getCraftSkill } from "../utils/craftUtils";
@@ -86,8 +85,8 @@ function CraftContainer() {
     Enhance: readSelectedTab() === "Enhance",
   }));
   const SIZE = {
-    Width: 754,
-    Height: 620,
+    Width: 800,
+    Height: 572,
   };
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
@@ -212,13 +211,14 @@ function CraftContainer() {
     : 0;
 
   const renderLoadingState = () => (
-    <Text
+    <BTText
       as="div"
-      variant="titleLarge"
+      bold
+      size="text-lg"
       className="flex h-full items-center justify-center text-[#f4e5b1]"
     >
       Loading {selectedTab.toLowerCase()}...
-    </Text>
+    </BTText>
   );
 
   return (
@@ -229,9 +229,13 @@ function CraftContainer() {
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
       contentClassName="relative h-full w-full overflow-hidden p-0"
+      showCornerIcons
     >
-      <div className="ysabeau nine-slice-frame h-full w-full text-white">
-        <div className="relative h-full w-full overflow-hidden">
+      <div
+        className="ysabeau nine-slice-frame h-full w-full text-white"
+        style={{ "--nine-slice-border": "12px" } as CSSProperties}
+      >
+        <div className="relative h-[calc(100%+16px)] w-full -translate-y-[16px] overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
           <div className="absolute inset-x-0 top-0 z-[2] px-[0px]   pr-[2px] text-left">
             <div className="flex items-center gap-[28px]">
@@ -250,7 +254,7 @@ function CraftContainer() {
             <div className="flex justify-between items-center ">
               <BTTabsN
                 bare
-                className="craft-top-tabsmt-[20px] block w-fit px-0 ysabeauBold "
+                className="craft-top-tabs mt-[20px] ml-[20px] block w-fit px-0 ysabeauBold "
                 value={selectedTab}
                 onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
                 tabs={[
@@ -259,14 +263,14 @@ function CraftContainer() {
                   { value: "Enhance", label: "Enhance" },
                 ]}
               />
-              <div className="flex min-w-0 justify-center items-center  ">
+              <div className="flex min-w-0 justify-center items-center mr-[20px] mt-[5px]  ">
                 <Menu as="div" className="relative">
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[124px] justify-between border border-[#64543d]/80 bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-[#8a734f] hover:bg-black/60"
+                    className="h-[38px] min-w-[124px] justify-between bt-border bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
-                    <BTText tone="gold" className="ysabeauBold ">
+                    <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}
                     </BTText>
                     <svg
@@ -305,9 +309,9 @@ function CraftContainer() {
                 <BTProgressBar
                   percent={(selectedCraftSkillValue / 1100) * 100}
                   surface="embedded"
-                  className="h-[28px] w-[150px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  className="h-[28px] w-[120px] bt-border text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
                   label={
-                    <BTText className=" ">
+                    <BTText size="text-base">
                       {selectedCraftSkillValue} / 1100
                     </BTText>
                   }
