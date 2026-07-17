@@ -8,7 +8,7 @@ import {
   getPropertyLineText,
 } from "../../util";
 import { httpPost } from "../../http/http";
-import DAoCButton from "../components/DAoCButton";
+import { BTTextButton } from "../design-system";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 interface ItemDetailsPanelProps {
@@ -199,16 +199,16 @@ export default function ItemDetailsPanel({
           </div>
         )}
 
-        <DAoCButton
-          className="text-sm"
+        <BTTextButton
+          height={24}
           onClick={async () => {
-            let response = await httpPost(`delveItem`, {
+            await httpPost(`delveItem`, {
               objectId: item.id_nb,
             });
           }}
         >
           Delve
-        </DAoCButton>
+        </BTTextButton>
 
         {/* Dropped By Section */}
         {item.mobsThatDrop && item.mobsThatDrop.length > 0 && (

@@ -43,13 +43,11 @@ export default function ItemDBSearchResultsPanel({
       className={`flex-grow overflow-hidden h-[418px] rounded-md flex ${visible ? "block" : "hidden"}`}
     >
       {/* Results List */}
-      <div
-        className={`${selectedItem ? "flex-grow" : "flex-grow"} flex flex-col overflow-hidden`}
-      >
+      <div className="flex-grow flex flex-col overflow-hidden">
         <div className="rounded-t-lg text-left text-[#94EF7B] px-2 flex justify-start items-center">
           <div
             onClick={() => onSort("name")}
-            className={`${selectedItem ? "w-[200px]" : "w-[270px]"} mr-1 outlineText cursor-pointer hover:text-white select-none`}
+            className="w-[270px] mr-1 outlineText cursor-pointer hover:text-white select-none"
           >
             Name {sortBy === "name" && (sortDirection === "asc" ? "▲" : "▼")}
           </div>
@@ -144,9 +142,7 @@ export default function ItemDBSearchResultsPanel({
                     className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
                   ></div>
                 </Tooltip>
-                <div
-                  className={`${selectedItem ? "w-[168px]" : "w-[238px]"} whitespace-nowrap overflow-hidden text-ellipsis`}
-                >
+                <div className="w-[238px] whitespace-nowrap overflow-hidden text-ellipsis">
                   {item.level === -1 ? (
                     <span className="text-purple-500">
                       <Tooltip

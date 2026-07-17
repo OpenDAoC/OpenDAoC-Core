@@ -51,22 +51,24 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
   }, [showSelectStat]);
 
   return (
-    <div className="bg-neutral-50a0 rounded-md flex justify-start items-center gap-4 text-left">
+    <div className="flex justify-start items-center gap-4 text-left">
       <div className="w-48 overflow-none relative" ref={dropdownRef}>
         <div
-          className="bg-neutral-800 py-2 px-2 rounded-md"
+          className="bt-field flex cursor-pointer items-center"
           onClick={() => setShowSelectStat((A) => !A)}
         >
-          {refType?.current?.value
-            ? `${getPropertyName(refType.current.value)} is at least`
-            : "Undefined"}
+          <span className="truncate">
+            {refType?.current?.value
+              ? `${getPropertyName(refType.current.value)} is at least`
+              : "Undefined"}
+          </span>
         </div>
 
         {showSelectStat && (
-          <div className="z-10 w-64 absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
-            <div className="p-1.5 border-b border-neutral-700">
+          <div className="bt-border absolute left-0 top-full z-10 mt-[2px] flex w-64 flex-col bg-neutral-950">
+            <div className="bt-border-b p-1.5">
               <BTInput
-                className="text-white bg-neutral-700 w-full px-2"
+                className="bt-field w-full"
                 placeholder="Filter stats…"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
@@ -74,7 +76,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
             </div>
             <div className="overflow-y-auto max-h-[180px] p-1">
               <div
-                className="hover:bg-neutral-700 px-2 py-0.5 rounded cursor-pointer text-sm text-neutral-400 italic"
+                className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm text-neutral-400 italic"
                 onClick={() => {
                   if (refType.current) {
                     refType.current.text = "";
@@ -89,7 +91,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
               {filteredStats.map((b) => (
                 <div
                   key={b.name}
-                  className="hover:bg-neutral-700 px-2 py-0.5 rounded cursor-pointer text-sm"
+                  className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm"
                   onClick={() => {
                     refType.current!.text = b.value;
                     refType.current!.value = b.name;
@@ -113,7 +115,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
           min={0}
           max={999}
           onChange={(_) => {}}
-          className={`daocInputSmaller`}
+          className="bt-field w-[52px] text-center"
         />
       </div>
     </div>

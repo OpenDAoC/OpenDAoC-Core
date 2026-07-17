@@ -1,5 +1,82 @@
 @import "tailwindcss";
 
+/* Shared BTUI border language: square corners, neutral grey edges — the look
+   the pattern window and the design-system primitives already have. Reach for
+   these instead of hand-rolling an edge per window, so the whole BTUI can be
+   retuned from one place.
+
+   Unlike the rest of this file these live in @layer components, so a Tailwind
+   border utility on the same element still wins: a row can add
+   `border-cyan-200/60` when selected, or `border-dashed` for a placeholder.
+   Unlayered rules would outrank those utilities and make such states
+   impossible — the same trap `.btui-text-button` documents for h-*. */
+:root {
+  --bt-border-color: rgba(64, 64, 64, 0.65);
+  --bt-border-color-strong: rgba(82, 82, 82, 0.85);
+  --bt-border-color-subtle: rgba(64, 64, 64, 0.55);
+}
+
+@layer components {
+  .bt-border {
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+  }
+
+  /* Brighter edge for surfaces that read as inset: slots, fields, wells. */
+  .bt-border-strong {
+    border: 1px solid var(--bt-border-color-strong);
+    border-radius: 0;
+  }
+
+  /* Divider under a panel header or between list rows. */
+  .bt-border-b {
+    border-bottom: 1px solid var(--bt-border-color-subtle);
+  }
+
+  /* Shared BTUI text box: the keep reforge stat pattern look (Value / Util).
+     One height and one edge for every <input>, <select>, and read-only value
+     box, so a row of them lines up. Width stays with the call site — a numeric
+     box matching keep reforge's Value column takes w-[52px].
+
+     Prefer this over `.lfg-field`, which is unlayered and therefore silently
+     beats the utilities a call site sets beside it: `.lfg-field rounded-none`
+     still renders an 8px radius. Being in this layer, .bt-field loses to
+     `text-center`, `w-*`, and `hover:border-*` the way a call site expects. */
+  .bt-field {
+    box-sizing: border-box;
+    height: 38px;
+    min-width: 0;
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 0 8px;
+    color: #e5e5e5;
+    font-size: 15px;
+    line-height: 1;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .bt-field:focus {
+    border-color: var(--bt-border-color-strong);
+  }
+
+  .bt-field::placeholder {
+    color: rgba(163, 163, 163, 0.5);
+  }
+
+  /* The native option popup ignores the translucent field background, and
+     renders light without an explicit dark scheme. */
+  select.bt-field {
+    color-scheme: dark;
+  }
+
+  select.bt-field option {
+    background-color: #0a0a0a;
+    color: #e5e5e5;
+  }
+}
+
 #root {
   text-align: center;
 }
@@ -613,6 +690,21 @@ input[type="number"] {
 
 .btui-button-full {
   width: 100%;
+}
+
+/* Shared treatment for text-only action buttons (no icon slot) — the keep
+   reforge Check / Add / Place / Save look. The height here is the default that
+   keeps these lined up across windows; a one-off overrides it with
+   BTTextButton's `height` prop. Width is deliberately left to the call site, so
+   a button either fits its own text or takes a w-* / .btui-button-full class
+   when a row of them has to match.
+   Height must be set through --btui-button-height rather than a Tailwind h-*
+   class: this file is unlayered and therefore outranks Tailwind's
+   @layer utilities, so an h-* class on .btui-button never applies. */
+.btui-text-button {
+  --btui-button-height: 32px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .btui-button-content {
@@ -1424,7 +1516,7 @@ input[type="number"] {
   border: 1px solid rgba(70, 66, 59, 0.96);
   background: rgba(0, 0, 0, 0.68);
   color: #d8d0c0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
 }
@@ -1549,7 +1641,6 @@ input[type="number"] {
 
 .craft-recipe-hero {
   position: relative;
-  border: 1px solid rgba(77, 70, 61, 0.82);
   background:
     radial-gradient(
       140px 140px at 50px 46px,
@@ -1577,15 +1668,12 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid rgba(74, 64, 48, 0.75);
-  border-radius: 5px;
   background: rgba(0, 0, 0, 0.32);
   padding: 3px 8px;
   line-height: 1;
 }
 
 .craft-ingredients-table {
-  border: 1px solid rgba(61, 57, 52, 0.88);
   background: rgba(0, 0, 0, 0.55);
   overflow-x: hidden;
   box-shadow:
@@ -1599,7 +1687,6 @@ input[type="number"] {
   grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
   padding: 10px 11px;
 }
@@ -1928,14 +2015,22 @@ input[type="number"] {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
+/* The trailing column is an empty spacer that balances the error column, so the
+   button group lands on the row's centre rather than left of it. */
 .enhance-detail-actions {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 126px 190px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   border-top: 1px solid #404040;
   padding-top: 4px;
+}
+
+.enhance-detail-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 
 .df-seal-item-row {

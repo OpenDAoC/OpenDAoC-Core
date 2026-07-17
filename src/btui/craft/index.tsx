@@ -65,10 +65,11 @@ import {
   BTMenuItems,
   BTPanel,
   BTProgressBar,
+  BTSearchField,
   BTSectionLabel,
   BTTextField,
   BTTabsN,
-  Text,
+  BTTextButton,
   BTText,
 } from "../design-system";
 
@@ -143,9 +144,9 @@ const CraftItemButton = React.memo(
           </Tooltip>
           <BTText
             as="div"
-            size="text-xs"
+            size="text-sm"
             truncate
-            className="flex-1 !text-[13px]"
+            className="flex-1"
             style={{ color: difficultyColor }}
           >
             {displayName}
@@ -153,7 +154,7 @@ const CraftItemButton = React.memo(
           <BTChip
             surface="flat"
             tone="soft"
-            className="ml-auto px-[5px] py-[1px] text-xs leading-[11px]"
+            className="ml-auto px-[5px] py-[1px] text-[13px] leading-[13px]"
             style={{ color: difficultyColor }}
           >
             {item.skill}
@@ -165,7 +166,7 @@ const CraftItemButton = React.memo(
           surface="flat"
           onClick={() => onAddToQueue(item, 1)}
           icon={<FaPlus aria-hidden="true" />}
-          className="!h-[24px] !min-h-[24px] !w-[24px] !min-w-[24px] p-0 text-[10px]"
+          className="!h-[24px] !min-h-[24px] !w-[24px] !min-w-[24px] p-0"
           aria-label="Add to queue"
           title="Add to queue"
         >
@@ -1531,7 +1532,7 @@ function Craft({
                 <Menu as="div" className="relative inline-block text-left">
                   <MenuButton as={BTMenuButton} surface="ghost">
                     <div>{getCraftSkillName(chosenCraftSkill)}</div>
-                    <span className="text-[12px] text-neutral-400">v</span>
+                    <span className="text-[13px] text-neutral-400">v</span>
                   </MenuButton>
                   <MenuItems
                     as={BTMenuItems}
@@ -1559,13 +1560,13 @@ function Craft({
                   }
                   label={`${getCraftSkill(playerInfo, chosenCraftSkill)}/1100`}
                   surface="embedded"
-                  className="h-[18px] w-[86px] text-center text-[11px] leading-[18px]"
+                  className="h-[18px] w-[86px] text-center text-[13px] leading-[18px]"
                 />
               </div>
             </BTHeaderBar>
 
             <div className="min-h-0 flex-1 px-[10px] pb-[10px] pt-[8px]">
-              <BTSectionLabel className="mb-[8px] text-left text-[12px]">
+              <BTSectionLabel className="mb-[8px] text-left text-base">
                 Select a Tradeskill
               </BTSectionLabel>
               <BTContentWell surface="embedded">
@@ -1608,9 +1609,9 @@ function Craft({
                     className="h-[42px]"
                   >
                     <img src={option.icon} className="h-8 w-8" />
-                    <Text as="div" variant="bodyBold" tone="default">
+                    <BTText as="div" bold size="text-sm" tone="default">
                       {option.label}
-                    </Text>
+                    </BTText>
                   </BTListRowButton>
                 ))}
               </BTContentWell>
@@ -1630,37 +1631,14 @@ function Craft({
               variant="embedded"
               className="flex h-full w-[350px] shrink-0 flex-col overflow-hidden"
             >
-              <div className="relative mb-[6px] mt-[5px] shrink-0">
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[14px] top-1/2 z-[1] h-[18px] w-[18px] -translate-y-1/2 text-[#a99468]"
-                >
-                  <circle
-                    cx="11"
-                    cy="11"
-                    r="6.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  />
-                  <path
-                    d="M16 16l4 4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <BTTextField
-                  className="h-[32px] w-[calc(100%-2px)] goldBorder rounded-md bg-black/35 pl-[40px] pr-[12px] py-0 text-[16px] text-[#eadfbf] placeholder:text-[#8d7b5b]"
-                  placeholder="Search for an item"
-                  onChange={(e) => onSearchChange(e)}
-                />
-              </div>
+              <BTSearchField
+                containerClassName="mb-[6px] mt-[5px] shrink-0"
+                placeholder="Search for an item"
+                onChange={(e) => onSearchChange(e)}
+              />
               <BTContentWell
                 surface="embedded"
-                className="flex-1 overflow-hidden goldBorder rounded-md bg-black/20 py-2 px-0"
+                className="flex-1 overflow-hidden bg-black/20 py-2 px-0"
               >
                 <div className="h-full overflow-y-auto pr-[2px]">
                   {searchItemsToShow.length > 0 &&
@@ -1684,7 +1662,7 @@ function Craft({
                               type="button"
                               compact
                               surface="embedded"
-                              className="min-h-[32px] h-[32px]   px-[14px] py-[8px] text-[18px] text-[#f2e6c9] hover:bg-black/35"
+                              className="min-h-[32px] h-[32px] px-[14px] py-[8px] text-[#f2e6c9] hover:bg-black/35"
                               onClick={() => onClickCategory(category)}
                             >
                               <BTChip
@@ -1727,12 +1705,7 @@ function Craft({
                                   </svg>
                                 )}
                               </BTChip>
-                              <BTText
-                                size="text-sm"
-                                tone="default"
-                                truncate
-                                className=" "
-                              >
+                              <BTText size="text-sm" tone="default" truncate>
                                 {category.name}
                               </BTText>
                             </BTListRowButton>
@@ -1787,14 +1760,13 @@ function Craft({
                   ]}
                   leadingAction={
                     ordersTab === "browse" && selectedOrdersPlayer ? (
-                      <BTButton
+                      <BTTextButton
                         variant="toolbar"
-                        surface="flat"
+                        height={24}
                         onClick={() => setSelectedOrdersPlayer(null)}
-                        className="h-[24px] min-w-0 px-[10px] text-[14px]"
                       >
                         Back
-                      </BTButton>
+                      </BTTextButton>
                     ) : undefined
                   }
                   trailingAction={
@@ -1802,7 +1774,7 @@ function Craft({
                       variant="toolbar"
                       surface="flat"
                       onClick={refreshOrders}
-                      className="h-[26px] min-w-0 px-[9px] text-[10px]"
+                      className="h-[26px] min-w-0 px-[9px]"
                       title="Refresh"
                     >
                       <FaSyncAlt aria-hidden="true" />
@@ -1812,18 +1784,24 @@ function Craft({
                 <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">
                   <div className="craft-order-board-toolbar shrink-0">
                     <div className="min-w-0 flex-1 text-left">
-                      <Text as="div" variant="title" tone="default" truncate>
-                        {selectedOrdersPlayer?.playerName ?? orderBoardTitle}
-                      </Text>
-                      <Text
+                      <BTText
                         as="div"
-                        variant="caption"
+                        bold
+                        size="text-base"
+                        tone="default"
+                        truncate
+                      >
+                        {selectedOrdersPlayer?.playerName ?? orderBoardTitle}
+                      </BTText>
+                      <BTText
+                        as="div"
+                        size="text-sm"
                         tone="subtle"
                         truncate
-                        className="mt-[2px] !text-[13px] !leading-[15px]"
+                        className="mt-[2px] leading-[16px]"
                       >
                         {orderBoardSubtitle}
-                      </Text>
+                      </BTText>
                     </div>
                     {ordersTab === "browse" && !selectedOrdersPlayer && (
                       <BTTextField
@@ -1832,7 +1810,7 @@ function Craft({
                         value={ordersSearch}
                         surface="flat"
                         onChange={(e) => setOrdersSearch(e.target.value)}
-                        className="h-[26px] w-[220px] shrink-0 px-[8px] py-0 text-xs"
+                        className="h-[26px] w-[220px] shrink-0 px-[8px] py-0 text-[13px]"
                       />
                     )}
                     <div className="flex shrink-0 items-center gap-[5px]">
@@ -1896,19 +1874,20 @@ function Craft({
                               onClick={() => setSelectedOrdersPlayer(p)}
                             >
                               <div className="flex-1 min-w-0">
-                                <Text
+                                <BTText
                                   as="div"
-                                  variant="bodyBold"
+                                  bold
+                                  size="text-base"
                                   tone="white"
-                                  className="!text-[16px] !leading-[18px]"
+                                  className="leading-[18px]"
                                 >
                                   {p.playerName}
-                                </Text>
-                                <Text
+                                </BTText>
+                                <BTText
                                   as="div"
-                                  variant="caption"
+                                  size="text-sm"
                                   tone="muted"
-                                  className="mt-0.5 !text-[13px] !leading-[15px]"
+                                  className="mt-0.5 leading-[16px]"
                                 >
                                   {orderCount} order
                                   {orderCount !== 1 ? "s" : ""}
@@ -1922,7 +1901,7 @@ function Craft({
                                       · {scCount} Spellcrafting
                                     </span>
                                   )}
-                                </Text>
+                                </BTText>
                               </div>
                               <div className="flex shrink-0 items-center gap-[6px] text-[13px] text-neutral-400">
                                 <BTChip
@@ -1932,13 +1911,14 @@ function Craft({
                                 >
                                   {orderCount} open
                                 </BTChip>
-                                <Text
-                                  variant="value"
+                                <BTText
+                                  bold
+                                  size="text-sm"
                                   tone="gold"
-                                  className="!text-[14px] !leading-[16px]"
+                                  className="leading-[16px]"
                                 >
                                   View
-                                </Text>
+                                </BTText>
                               </div>
                             </BTListRowButton>
                           );
@@ -1968,23 +1948,24 @@ function Craft({
                               {/* Order header */}
                               <BTDataCardHeader>
                                 <div className="flex-1 min-w-0 pr-2">
-                                  <Text
+                                  <BTText
                                     as="div"
-                                    variant="bodyBold"
+                                    bold
+                                    size="text-base"
                                     tone="default"
-                                    className="!text-[16px] !leading-[18px]"
+                                    className="leading-[18px]"
                                   >
                                     {displayName}
                                     {minQ ? (
-                                      <Text
-                                        variant="body"
+                                      <BTText
+                                        size="text-base"
                                         tone="muted"
-                                        className="ml-1 !text-[16px]"
+                                        className="ml-1"
                                       >
                                         min {minQ}%
-                                      </Text>
+                                      </BTText>
                                     ) : null}
-                                  </Text>
+                                  </BTText>
                                 </div>
                               </BTDataCardHeader>
                               {/* Gems */}
@@ -2033,14 +2014,14 @@ function Craft({
                                             />
                                           </svg>
                                         )}
-                                        <Text
+                                        <BTText
                                           as="div"
-                                          variant="body"
+                                          size="text-base"
                                           tone="muted"
-                                          className="!text-[16px] !leading-[18px]"
+                                          className="leading-[18px]"
                                         >
                                           {gemName}
-                                        </Text>
+                                        </BTText>
                                       </div>
                                     );
                                   })}
@@ -2064,7 +2045,9 @@ function Craft({
                                         d="M5 13l4 4L19 7"
                                       />
                                     </svg>
-                                    <Text variant="bodyBold">Requested</Text>
+                                    <BTText bold size="text-sm">
+                                      Requested
+                                    </BTText>
                                   </div>
                                 ) : (
                                   <>
@@ -2085,11 +2068,11 @@ function Craft({
                                           [order.id]: e.target.value,
                                         }))
                                       }
-                                      className="h-[26px] w-24 px-[8px] py-0 text-xs"
+                                      className="h-[26px] w-24 px-[8px] py-0 text-[13px]"
                                     />
-                                    <BTButton
+                                    <BTTextButton
                                       variant="toolbar"
-                                      surface="flat"
+                                      height={26}
                                       disabled={
                                         sendingRequestId === order.id ||
                                         !priceRequestInputs[order.id] ||
@@ -2100,12 +2083,11 @@ function Craft({
                                       onClick={() =>
                                         handleSendPriceRequest(order.id)
                                       }
-                                      className="h-[26px] min-w-0 px-[10px] text-[10px]"
                                     >
                                       {sendingRequestId === order.id
                                         ? "Sending…"
                                         : "Request"}
-                                    </BTButton>
+                                    </BTTextButton>
                                   </>
                                 )}
                               </div>
@@ -2128,15 +2110,15 @@ function Craft({
                         activeTownOrders.length === 0 &&
                         activeTownOrdersResponse?.highCraftReferralMessage && (
                           <div className="flex min-h-0 flex-1 items-center justify-center px-12 text-center">
-                            <Text
+                            <BTText
                               as="div"
-                              variant="body"
+                              size="text-sm"
                               className="border border-[#8b6b2a]/70 bg-[#140f05]/95 px-6 py-5 leading-6 text-[#f0cf62]"
                             >
                               {
                                 activeTownOrdersResponse.highCraftReferralMessage
                               }
-                            </Text>
+                            </BTText>
                           </div>
                         )}
                       {!townOrdersLoading &&
@@ -2160,17 +2142,18 @@ function Craft({
                                   {npcIndex + 1}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <Text
+                                  <BTText
                                     as="div"
-                                    variant="title"
+                                    bold
+                                    size="text-base"
                                     tone="default"
                                     truncate
                                   >
                                     {npc.npcName}
-                                  </Text>
-                                  <Text
+                                  </BTText>
+                                  <BTText
                                     as="div"
-                                    variant="caption"
+                                    size="text-sm"
                                     tone="subtle"
                                     truncate
                                     className="mt-[2px]"
@@ -2178,12 +2161,12 @@ function Craft({
                                     {npc.guildName ? `${npc.guildName} · ` : ""}
                                     level {npc.level} · {npc.distance} units
                                     away
-                                  </Text>
+                                  </BTText>
                                 </div>
                                 <BTChip
                                   surface="flat"
                                   tone={npc.isFocused ? "highlight" : "soft"}
-                                  className="h-[24px] shrink-0 px-2 text-[10px]"
+                                  className="h-[24px] shrink-0 px-2 text-[13px]"
                                 >
                                   {npc.needs.length} need
                                   {npc.needs.length === 1 ? "" : "s"}
@@ -2206,51 +2189,51 @@ function Craft({
                                       className="craft-town-item-slot shrink-0 overflow-hidden"
                                     />
                                     <div className="min-w-0 flex-1">
-                                      <Text
+                                      <BTText
                                         as="div"
-                                        variant="bodyBold"
+                                        bold
+                                        size="text-sm"
                                         tone="default"
                                         truncate
                                         className="leading-[17px]"
                                       >
                                         {need.itemName}
-                                      </Text>
-                                      <Text
+                                      </BTText>
+                                      <BTText
                                         as="div"
-                                        variant="caption"
+                                        size="text-sm"
                                         tone="subtle"
                                         truncate
                                       >
                                         {need.recipeCraftLevel}+ · item level{" "}
                                         {need.minimumItemLevel}+
-                                      </Text>
+                                      </BTText>
                                     </div>
-                                    <div className="craft-town-reward shrink-0 text-right leading-[12px]">
-                                      <Text
+                                    <div className="craft-town-reward shrink-0 text-right leading-[16px]">
+                                      <BTText
                                         as="div"
-                                        variant="caption"
+                                        size="text-sm"
                                         className="text-[#d7c06a]"
                                       >
                                         Reward {need.rewardText}
-                                      </Text>
-                                      <Text
+                                      </BTText>
+                                      <BTText
                                         as="div"
-                                        variant="caption"
+                                        size="text-sm"
                                         tone="subtle"
                                       >
                                         +{need.craftPointReward} Craft pts
-                                      </Text>
+                                      </BTText>
                                     </div>
-                                    <BTButton
+                                    <BTTextButton
                                       variant="primary"
-                                      size="compact"
                                       className="craft-town-craft-button"
                                       onClick={() =>
                                         handleCraftTownOrder(npc, need)
                                       }
                                     >
                                       Craft
-                                    </BTButton>
+                                    </BTTextButton>
                                   </div>
                                 ))}
                               </div>
@@ -2296,27 +2279,27 @@ function Craft({
                                 className="w-6 h-6 shrink-0"
                               />
                               <div className="flex-1 min-w-0">
-                                <Text
+                                <BTText
                                   as="div"
-                                  variant="bodyBold"
+                                  bold
+                                  size="text-sm"
                                   tone="default"
                                   truncate
                                 >
                                   {order.itemName}
-                                </Text>
-                                <Text
+                                </BTText>
+                                <BTText
                                   as="div"
-                                  variant="caption"
+                                  size="text-sm"
                                   tone="subtle"
                                   className="mt-0.5"
                                 >
                                   for {order.ownerName}
-                                </Text>
+                                </BTText>
                               </div>
                               {order.canStart && (
-                                <BTButton
+                                <BTTextButton
                                   variant="toolbar"
-                                  surface="flat"
                                   disabled={
                                     startingKeepReforgeId === order.orderId
                                   }
@@ -2327,36 +2310,59 @@ function Craft({
                                   {startingKeepReforgeId === order.orderId
                                     ? "Starting..."
                                     : "Start"}
-                                </BTButton>
+                                </BTTextButton>
                               )}
                             </BTDataCardHeader>
-                            <div className="px-3 py-2 space-y-1 text-xs">
+                            <div className="px-3 py-2 space-y-1 text-sm">
                               <div className="flex items-start justify-between gap-3">
-                                <Text tone="subtle">Keep</Text>
-                                <Text tone="muted" className="text-right">
+                                <BTText size="text-sm" tone="subtle">
+                                  Keep
+                                </BTText>
+                                <BTText
+                                  size="text-sm"
+                                  tone="muted"
+                                  className="text-right"
+                                >
                                   {order.keepName}
-                                </Text>
+                                </BTText>
                               </div>
                               <div className="flex items-start justify-between gap-3">
-                                <Text tone="subtle">Craft</Text>
-                                <Text tone="muted" className="text-right">
+                                <BTText size="text-sm" tone="subtle">
+                                  Craft
+                                </BTText>
+                                <BTText
+                                  size="text-sm"
+                                  tone="muted"
+                                  className="text-right"
+                                >
                                   {order.requiredCraftSkillName}{" "}
                                   {requiredSkillValue}
-                                </Text>
+                                </BTText>
                               </div>
                               {rewardLabel && (
                                 <div className="flex items-start justify-between gap-3">
-                                  <Text tone="subtle">Reward</Text>
-                                  <Text className="text-right text-[#d7c06a]">
+                                  <BTText size="text-sm" tone="subtle">
+                                    Reward
+                                  </BTText>
+                                  <BTText
+                                    size="text-sm"
+                                    className="text-right text-[#d7c06a]"
+                                  >
                                     {rewardLabel}
-                                  </Text>
+                                  </BTText>
                                 </div>
                               )}
                               <div className="flex items-start justify-between gap-3">
-                                <Text tone="subtle">Status</Text>
-                                <Text tone="muted" className="text-right">
+                                <BTText size="text-sm" tone="subtle">
+                                  Status
+                                </BTText>
+                                <BTText
+                                  size="text-sm"
+                                  tone="muted"
+                                  className="text-right"
+                                >
                                   {order.statusName || "Awaiting crafter"}
-                                </Text>
+                                </BTText>
                               </div>
                             </div>
                           </BTDataCard>
@@ -2392,42 +2398,39 @@ function Craft({
                           <BTDataCard key={order.id} className="mx-1 mt-2">
                             <BTDataCardHeader className="pb-1">
                               <div className="flex-1 min-w-0 pr-2">
-                                <Text
+                                <BTText
                                   as="div"
-                                  variant="bodyBold"
+                                  bold
+                                  size="text-sm"
                                   tone="default"
                                 >
                                   {displayName}
                                   {minQ ? (
-                                    <Text
-                                      variant="body"
+                                    <BTText
+                                      size="text-sm"
                                       tone="muted"
                                       className="ml-1"
                                     >
                                       min {minQ}%
-                                    </Text>
+                                    </BTText>
                                   ) : null}
-                                </Text>
-                                <Text
+                                </BTText>
+                                <BTText
                                   as="div"
-                                  variant="caption"
+                                  size="text-sm"
                                   tone="subtle"
                                   className="mt-0.5"
                                 >
                                   for {order.ordererName ?? order.orderer_name}
-                                </Text>
+                                </BTText>
                               </div>
                               {(order.totalEscrowed ??
                                 order.total_escrowed ??
                                 0) > 0 && (
                                 <div className="flex flex-col items-end gap-0.5 shrink-0">
-                                  <Text
-                                    as="div"
-                                    variant="caption"
-                                    tone="subtle"
-                                  >
+                                  <BTText as="div" size="text-sm" tone="subtle">
                                     You earn
-                                  </Text>
+                                  </BTText>
                                   <DAoCGold
                                     price={
                                       order.totalEscrowed ??
@@ -2482,36 +2485,34 @@ function Craft({
                                           />
                                         </svg>
                                       )}
-                                      <Text
+                                      <BTText
                                         as="div"
-                                        variant="body"
+                                        size="text-sm"
                                         tone="muted"
                                       >
                                         {gemName}
-                                      </Text>
+                                      </BTText>
                                     </div>
                                   );
                                 })}
                               </div>
                             )}
                             <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
-                              <BTButton
+                              <BTTextButton
                                 variant="toolbar"
-                                surface="flat"
                                 onClick={() => handleCraftOrder(order)}
                               >
                                 Craft
-                              </BTButton>
-                              <BTButton
+                              </BTTextButton>
+                              <BTTextButton
                                 variant="toolbar"
-                                surface="flat"
                                 disabled={fulfillingId === order.id}
                                 onClick={() => handleFulfill(order.id)}
                               >
                                 {fulfillingId === order.id
                                   ? "Fulfilling…"
                                   : "Fulfill"}
-                              </BTButton>
+                              </BTTextButton>
                             </div>
                           </BTDataCard>
                         );
@@ -2528,9 +2529,9 @@ function Craft({
                   {craftQueue.length > 0 ? (
                     <div className="flex flex-col h-full">
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <Text
+                        <BTText
                           as="div"
-                          variant="body"
+                          size="text-sm"
                           tone="default"
                           className="mb-2 flex-shrink-0 text-left"
                         >
@@ -2542,16 +2543,15 @@ function Craft({
                               {craftQueue.map((a) => a.item.id_nb).join(", ")}
                             </span>
                           )}
-                        </Text>
-                        <BTButton
+                        </BTText>
+                        <BTTextButton
                           variant="toolbar"
-                          surface="flat"
+                          height={24}
                           onClick={() => clearQueue()}
-                          className="h-[24px] min-w-0 px-[10px] text-[10px]"
-                          title="Clear Queue"
+                          tooltip="Clear every item from the craft queue."
                         >
                           Clear Queue
-                        </BTButton>
+                        </BTTextButton>
                       </div>
                       <div className="flex overflow-x-auto gap-2 pb-2">
                         {craftQueue.map((queueItem, index) => (
@@ -2559,14 +2559,14 @@ function Craft({
                             key={index}
                             className="flex justify-start items-center text-white mb-2 flex-shrink-0"
                           >
-                            <Text
+                            <BTText
                               as="div"
-                              variant="body"
+                              size="text-sm"
                               tone="muted"
                               className="w-4 text-center"
                             >
                               {index + 1}.
-                            </Text>
+                            </BTText>
                             <Tooltip
                               classNames={{
                                 root: "pop-in pointer-events-none",
@@ -2598,7 +2598,7 @@ function Craft({
                               variant="danger"
                               surface="flat"
                               onClick={() => removeFromQueue(index)}
-                              className="h-[20px] min-w-0 px-[6px] text-[10px]"
+                              className="h-[20px] min-w-0 px-[6px]"
                               title="Remove from queue"
                             >
                               ×
@@ -2607,9 +2607,9 @@ function Craft({
                         ))}
                       </div>
                       <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                        <Text as="div" variant="body" tone="default">
+                        <BTText as="div" size="text-sm" tone="default">
                           Total Ingredients:
-                        </Text>
+                        </BTText>
                         <DAoCGold
                           price={calculateQueueIngredients.reduce(
                             (total, ing) =>
@@ -2640,19 +2640,20 @@ function Craft({
                             ></div>
 
                             <div className="flex h-[48px] min-w-0 flex-1 flex-col items-start justify-center overflow-hidden border-l border-neutral-900/95 bg-black/75 pl-1 pr-1 text-left leading-none">
-                              <Text
+                              <BTText
                                 as="div"
-                                variant="bodyBold"
+                                bold
+                                size="text-sm"
                                 tone="gold"
                                 truncate
                                 className="w-full"
                               >
                                 {ingredient.info?.name}
-                              </Text>
+                              </BTText>
                               <div className="w-full flex justify-between items-center">
-                                <Text
+                                <BTText
                                   as="div"
-                                  variant="body"
+                                  size="text-sm"
                                   tone={
                                     ingredient.currentCount < ingredient.needed
                                       ? "danger"
@@ -2660,7 +2661,7 @@ function Craft({
                                   }
                                 >
                                   {ingredient.currentCount}/{ingredient.needed}
-                                </Text>
+                                </BTText>
                                 <DAoCGold
                                   price={
                                     (ingredient.info?.price || 0) *
@@ -2679,19 +2680,19 @@ function Craft({
                     </div>
                   ) : selectedItem ? (
                     <div className="craft-recipe-sheet flex h-full min-h-0 flex-col gap-[8px] overflow-hidden">
-                      <div className="craft-recipe-hero shrink-0 goldBorder rounded-md bg-[linear-gradient(180deg,rgba(18,15,10,0.96),rgba(8,7,5,0.92))] px-[18px] py-[18px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.7)]">
+                      <div className="craft-recipe-hero shrink-0 bt-border bg-[linear-gradient(180deg,rgba(18,15,10,0.96),rgba(8,7,5,0.92))] px-[18px] py-[18px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.7)]">
                         <div className="flex items-start gap-[18px]">
                           {appConfig?.flags?.includes(
                             AppConfigFlag.DebugCraft,
                           ) && (
-                            <Text
+                            <BTText
                               as="div"
-                              variant="caption"
+                              size="text-sm"
                               tone="subtle"
                               className="absolute right-[12px] top-[8px] select-text"
                             >
                               {selectedItem.id_nb}
-                            </Text>
+                            </BTText>
                           )}
                           <Tooltip
                             overlayClassName="pop-in pointer-events-none"
@@ -2715,7 +2716,7 @@ function Craft({
                               )}
                               size={64}
                               surface="flat"
-                              className="craft-recipe-main-slot shrink-0 border border-[#76613a] bg-black"
+                              className="craft-recipe-main-slot shrink-0 bt-border bg-black"
                             />
                           </Tooltip>
                           <div className="min-w-0 flex-1">
@@ -2733,7 +2734,7 @@ function Craft({
                                 </BTText>
 
                                 <div className="mt-[7px] flex flex-wrap items-center gap-[6px]">
-                                  <span className="craft-recipe-badge text-[12px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2750,7 +2751,7 @@ function Craft({
                                     </svg>
                                     Skill {selectedItem.skill}
                                   </span>
-                                  <span className="craft-recipe-badge text-[12px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2775,7 +2776,7 @@ function Craft({
                               <BTChip
                                 surface="flat"
                                 tone="highlight"
-                                className="shrink-0 border-[#75603a] bg-black/65 px-[10px] py-[7px] text-[16px] leading-[16px] text-[#f1dfb3]"
+                                className="shrink-0 bg-black/65 px-[10px] py-[7px] text-[16px] leading-[16px] text-[#f1dfb3]"
                               >
                                 {countToCraft}x
                               </BTChip>
@@ -2784,14 +2785,15 @@ function Craft({
                               <BTProgressBar
                                 percent={percentage}
                                 surface="flat"
-                                className="mt-[16px] h-[24px] border-[#5f4d31]/80 bg-black/70"
+                                className="mt-[16px] h-[24px] bg-black/70"
                                 label={
-                                  <Text
-                                    variant="value"
-                                    className="text-[14px] text-slate-100"
+                                  <BTText
+                                    bold
+                                    size="text-sm"
+                                    className="text-slate-100"
                                   >
                                     Crafting...
-                                  </Text>
+                                  </BTText>
                                 }
                               />
                             ) : (
@@ -2800,9 +2802,9 @@ function Craft({
                           </div>
                         </div>
                         {pendingTownCraft && (
-                          <Text
+                          <BTText
                             as="div"
-                            variant="caption"
+                            size="text-sm"
                             tone="warning"
                             className="mt-[8px] border border-[#6f5627]/70 bg-[#120e05]/90 px-3 py-2 text-center leading-4"
                           >
@@ -2811,20 +2813,20 @@ function Craft({
                             <span className="text-neutral-100">
                               {pendingTownCraft.need.itemName}
                             </span>
-                          </Text>
+                          </BTText>
                         )}
                       </div>
                       <div className="flex min-h-0 flex-1 flex-col">
                         <div className="mb-[8px] flex shrink-0 items-center justify-between px-[2px]">
                           <BTText
                             bold={true}
-                            size="text-xs"
+                            size="text-base"
                             tone="gold"
-                            className="  uppercase tracking-[0.12em]  "
+                            className="uppercase tracking-[0.12em]"
                           >
                             Materials
                           </BTText>
-                          <div className="craft-total-price flex items-center gap-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[4px] text-[16px] text-[#c7b48b]">
+                          <div className="craft-total-price flex items-center gap-[8px] bt-border bg-black/25 px-[10px] py-[4px] text-[16px] text-[#c7b48b]">
                             <BTText bold={true} tone="subtle" size="text-sm">
                               Total
                             </BTText>
@@ -2834,7 +2836,7 @@ function Craft({
                             />
                           </div>
                         </div>
-                        <div className="craft-ingredients-table min-h-0 flex-1 overflow-y-auto rounded-md goldBorder bg-black/15">
+                        <div className="craft-ingredients-table min-h-0 flex-1 overflow-y-auto bt-border bg-black/15">
                           {selectedRecipe?.ingredients.map((ingredient) => {
                             const missing = Math.max(
                               0,
@@ -2858,7 +2860,7 @@ function Craft({
                                 key={ingredient.id_nb}
                                 className={`${getIngredientClassName(
                                   ingredient,
-                                )} craft-ingredient-row relative border-b border-[#3f3220]/80 before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:content-[''] last:border-b-0 ${
+                                )} craft-ingredient-row relative bt-border-b before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:content-[''] last:border-b-0 ${
                                   hasEnough
                                     ? "before:bg-[#5c7050]/70"
                                     : "before:bg-[#8a4a3d]/70"
@@ -2872,7 +2874,7 @@ function Craft({
                                       iconVersion,
                                     ),
                                   }}
-                                  className="h-[26px] w-[26px] rounded-sm border border-[#4a3f2c] bg-black/75 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.8)]"
+                                  className="h-[26px] w-[26px] bt-border bg-black/75 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.8)]"
                                 />
                                 <div className="min-w-0">
                                   <BTText
@@ -2960,7 +2962,7 @@ function Craft({
                     </div>
                   ) : (
                     <BTEmptyState className="h-full flex-col gap-[12px]">
-                      <div className="flex h-[56px] w-[56px] items-center justify-center rounded-md border border-dashed border-[#4a4030] bg-black/20">
+                      <div className="flex h-[56px] w-[56px] items-center justify-center bt-border border-dashed bg-black/20">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
                           fill="none"
@@ -3001,13 +3003,13 @@ function Craft({
                       <div className="text-red-500">{buyError}</div>
                     </div>
                   )}
-                  <div className="craft-quantity-stepper goldBorder rounded-md pr-[1px] mr-[4px] flex items-center gap-[3px]">
-                    <BTText size="text-xs" tone="gold" className="px-1">
+                  <div className="craft-quantity-stepper bt-border pr-[1px] mr-[4px] flex items-center gap-[3px]">
+                    <BTText size="text-sm" tone="gold" className="px-1">
                       QTY
                     </BTText>
                     <BTButton
                       sizing="icon"
-                      className="craft-stepper-button rounded-md !h-[35px] !w-[32px] min-w-0 px-0"
+                      className="craft-stepper-button !h-[35px] !w-[32px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.max(1, a - (e.shiftKey ? 10 : 1)),
@@ -3038,11 +3040,11 @@ function Craft({
                       min={1}
                       max={999}
                       surface="flat"
-                      className="craft-stepper-input h-[33px] w-[30px] border-[#705832] bg-black/60 px-0 py-0 text-center text-[16px] text-[#f5ecd6]"
+                      className="craft-stepper-input h-[33px] w-[30px] bg-black/60 px-0 py-0 text-center text-[16px] text-[#f5ecd6]"
                     />
                     <BTButton
                       sizing="icon"
-                      className="craft-stepper-button !h-[35px] !w-[32px] min-w-0 px-0 rounded-md"
+                      className="craft-stepper-button !h-[35px] !w-[32px] min-w-0 px-0"
                       onClick={(e) =>
                         setCountToCraft((a) =>
                           Math.min(999, a + (e.shiftKey ? 10 : 1)),
@@ -3066,11 +3068,10 @@ function Craft({
                     </BTButton>
                   </div>
                   <div className="flex items-center gap-[0px]">
-                    <BTButton
+                    <BTTextButton
                       variant="action"
-                      size="compact"
+                      height={35}
                       disabled={isBuyButtonDisabled}
-                      className="ysabeauBold !h-[35px]"
                       onClick={() =>
                         onBuyIngredients(
                           craftQueue,
@@ -3083,7 +3084,7 @@ function Craft({
                       }
                     >
                       Buy Missing
-                    </BTButton>
+                    </BTTextButton>
                     <Menu
                       as="div"
                       className="relative inline-block text-left mr-[6px]"
@@ -3150,13 +3151,13 @@ function Craft({
                         </MenuItem>
                       </MenuItems>
                     </Menu>
-                    <BTButton
+                    <BTTextButton
                       variant="primary"
                       colorScheme="yellow"
-                      size="compact"
+                      height={35}
                       disabled={false && !isBuyButtonDisabled}
                       onClick={() => onClickCraft()}
-                      className=" w-[90px] ysabeauBold !h-[35px] !text-[14px]  "
+                      className="w-[90px] !text-[14px]"
                     >
                       {isProcessingQueue
                         ? "Cancel Queue"
@@ -3165,7 +3166,7 @@ function Craft({
                           : craftingItem
                             ? "Cancel"
                             : "Craft"}
-                    </BTButton>
+                    </BTTextButton>
                   </div>
                 </div>
               </>
