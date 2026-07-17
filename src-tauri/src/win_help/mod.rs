@@ -9,6 +9,7 @@ pub mod hwid;
 pub mod nameplate_patch;
 pub mod nameplate_table_patch;
 pub mod overlay_focus;
+pub mod siege_vehicle_patch;
 mod patcher;
 mod scanner;
 pub mod window_listener;

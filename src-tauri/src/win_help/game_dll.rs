@@ -355,6 +355,17 @@ pub fn start_daoc(
         }
     }
 
+    if let Err(e) = crate::win_help::siege_vehicle_patch::apply_siege_vehicle_patch(pi.dwProcessId)
+    {
+        log::error!("[SiegeVehiclePatch] Failed to apply patch: {}", e);
+        unsafe {
+            use windows::Win32::System::Threading::TerminateProcess;
+            let _ = TerminateProcess(pi.hProcess, 1);
+            let _ = CloseHandle(pi.hProcess);
+            let _ = CloseHandle(pi.hThread);
+        }
+        return Err(format!("siege vehicle runtime patch failed: {e}").into());
+    }
     if let Some(options) = args.nameplate_distance_patch {
         match crate::win_help::nameplate_patch::apply_nameplate_distance_patch(
             pi.dwProcessId,

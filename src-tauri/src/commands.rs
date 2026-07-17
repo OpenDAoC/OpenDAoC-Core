@@ -2145,6 +2145,13 @@ pub async fn run_command(
                 ),
                 Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
             }
+            match crate::win_help::siege_vehicle_patch::apply_siege_vehicle_patch(p) {
+                Ok(address) => log::info!(
+                    "[SiegeVehiclePatch] runtime vehicle-removal bypass active at 0x{:X}",
+                    address
+                ),
+                Err(err) => log::error!("[SiegeVehiclePatch] Failed to apply patch: {}", err),
+            }
             log::info!(
                 "[Blackthorn] DLL injection disabled; skipping blackthorn.dll attach for running client."
             );
