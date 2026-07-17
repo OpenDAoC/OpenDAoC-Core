@@ -1609,25 +1609,19 @@ namespace DOL.GS
 				if (_templateEquipmentIds == null || _templateEquipmentIds.Count <= 0)
 					return;
 
-				GameNpcInventoryTemplate inventoryTemplate = new();
-				bool foundEquipment = false;
-				List<string> templatedInventory = [];
-
 				// Try to load from the npcequipment table.
 				if (!template.Inventory.Contains(':'))
 				{
-					foreach (string str in _templateEquipmentIds)
-						templatedInventory.Add(str);
-
-					string equipmentId = templatedInventory[Util.Random(templatedInventory.Count - 1)];
-
-					if (inventoryTemplate.LoadFromDatabase(equipmentId))
-						foundEquipment = true;
+					string equipmentId = _templateEquipmentIds[Util.Random(_templateEquipmentIds.Count - 1)];
+					LoadEquipmentTemplateFromDatabase(equipmentId);
+					return;
 				}
 
-				// If that failed, parse it the old way (legacy entry).
-				if (!foundEquipment && template.Inventory.Contains(':'))
+				// Parse legacy slot:model entries.
+				if (template.Inventory.Contains(':'))
 				{
+					GameNpcInventoryTemplate inventoryTemplate = new();
+					bool foundEquipment = false;
 					List<int> tempModels = [];
 
 					foreach (string str in _templateEquipmentIds)
@@ -1650,12 +1644,11 @@ namespace DOL.GS
 							}
 						}
 					}
-				}
-
-				if (foundEquipment)
-				{
-					Inventory = new GameNPCInventory(inventoryTemplate);
-					InitializeActiveWeaponFromInventory();
+					if (foundEquipment)
+					{
+						Inventory = new GameNPCInventory(inventoryTemplate);
+						InitializeActiveWeaponFromInventory();
+					}
 				}
 			}
 		}
