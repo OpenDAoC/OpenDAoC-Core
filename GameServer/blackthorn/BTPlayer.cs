@@ -2240,6 +2240,9 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
+            if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
+                settings.DownlevelExperienceThisLevel += expTotal;
+
             string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
@@ -2258,6 +2261,11 @@ namespace DOL.GS
         {
             string data = Settings?.ExperienceSourceDataThisLevel;
             return string.IsNullOrWhiteSpace(data) ? "{}" : data;
+        }
+
+        protected override long GetDownlevelExperienceForTimeXLevel()
+        {
+            return Settings?.DownlevelExperienceThisLevel ?? 0;
         }
 
         private static string GetExperienceSourceName(eXPSource xpSource)
@@ -2385,6 +2393,7 @@ namespace DOL.GS
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExperienceSourceDataThisLevel = "{}";
+                settings.DownlevelExperienceThisLevel = 0;
                 settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
