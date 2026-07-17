@@ -6,6 +6,8 @@ namespace DOL.GS
 {
     public static class CharacterModeRules
     {
+        private const int RaceTo50MaximumHelperLevelDifference = 10;
+
         public static bool IsRaceTo50(GamePlayer player)
         {
             return player?.HasCharacterMode(CharacterMode.RaceTo50) == true;
@@ -26,13 +28,24 @@ namespace DOL.GS
 
         public static bool CanInteract(GamePlayer source, GamePlayer target, bool quiet = false)
         {
-            if (!HasRaceTo50Mismatch(source, target))
-                return true;
+            if (HasRaceTo50Mismatch(source, target))
+            {
+                if (!quiet)
+                    source?.Out.SendMessage("Race to 50 characters can only interact with other Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (!quiet)
-                source?.Out.SendMessage("Race to 50 characters can only interact with other Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
-            return false;
+            if (IsRaceTo50(source) && target.Level >= source.Level + RaceTo50MaximumHelperLevelDifference
+                || IsRaceTo50(target) && source.Level >= target.Level + RaceTo50MaximumHelperLevelDifference)
+            {
+                if (!quiet)
+                    source?.Out.SendMessage("Race to 50 characters cannot group, trade, or receive helpful spells from a player 10 or more levels higher.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                return false;
+            }
+
+            return true;
         }
 
         public static bool CanUseSharedEconomy(GamePlayer player, bool quiet = false)
