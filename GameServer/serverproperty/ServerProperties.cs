@@ -3574,7 +3574,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
 
-        [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
+        [ServerProperty("blackthorn", "feature_echoes", "Enable echo camps and their associated world scans, spawns, and broadcasts.", false)]
         public static bool FEATURE_ECHOES;
 
         [ServerProperty("blackthorn", "objective_alert_global_cooldown_seconds", "How often should mobs tell the player about quests in the zone.", 30)]

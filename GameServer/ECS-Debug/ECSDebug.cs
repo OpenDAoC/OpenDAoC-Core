@@ -478,7 +478,7 @@ namespace ECS.Debug
             {
                 type = "session_start",
                 utcStart = _perfSessionStartUtc,
-                feature_echoes = Properties.FEATURE_ECHOES,
+                feature_echoes = EchoService.Instance.IsEnabled,
                 playersOnlineAtStart = _perfSessionPlayersOnlineAtStart,
                 processId = process.Id,
                 processName = process.ProcessName,
