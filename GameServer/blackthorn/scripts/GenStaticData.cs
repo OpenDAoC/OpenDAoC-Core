@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
 using Blackthorn.GS;
+using DOL.GS.Realm;
 
 namespace DOL.GS.GameEvents
 {
@@ -35,6 +36,93 @@ namespace DOL.GS.GameEvents
         /// Declare a logger for this class.
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        private static readonly HashSet<eCharacterClass> ExcludedClasses = new()
+        {
+            eCharacterClass.Bainshee,
+            eCharacterClass.Warlock,
+            eCharacterClass.Vampiir,
+            eCharacterClass.Valkyrie,
+            eCharacterClass.Heretic,
+            eCharacterClass.MaulerAlb,
+            eCharacterClass.MaulerHib,
+            eCharacterClass.MaulerMid,
+        };
+
+        private static eRealm GetClassRealm(ICharacterClass charClass)
+        {
+            List<PlayerRace> races = charClass.EligibleRaces;
+
+            if (races == null || races.Count == 0)
+                return eRealm.None;
+
+            eRealm realm = races[0].Realm;
+
+            for (int i = 1; i < races.Count; i++)
+            {
+                if (races[i].Realm != realm)
+                    return eRealm.None;
+            }
+
+            return realm;
+        }
+
+        private static void AddRealmBit(Dictionary<eProperty, int> realmMasks, eProperty property, int realmBit)
+        {
+            if (property is eProperty.Undefined)
+                return;
+
+            realmMasks.TryGetValue(property, out int mask);
+            realmMasks[property] = mask | realmBit;
+        }
+
+        /// <summary>
+        /// Maps each spec-backed property to a bitmask of the realms whose playable classes can train it.
+        /// </summary>
+        private static Dictionary<eProperty, int> GetPropertyRealmMasks()
+        {
+            Dictionary<eProperty, int> realmMasks = new();
+
+            foreach (eCharacterClass classVal in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                if (ExcludedClasses.Contains(classVal))
+                    continue;
+
+                ICharacterClass charClass = ScriptMgr.FindCharacterClass((int)classVal);
+
+                if (charClass == null)
+                    continue;
+
+                eRealm realm = GetClassRealm(charClass);
+
+                if (realm is < eRealm._FirstPlayerRealm or > eRealm._LastPlayerRealm)
+                    continue;
+
+                int realmBit = 1 << ((int)realm - 1);
+
+                foreach (Specialization spec in SkillBase.GetSpecializationCareer(charClass.ID).Keys)
+                {
+                    AddRealmBit(realmMasks, SkillBase.SpecToSkill(spec.KeyName), realmBit);
+                    AddRealmBit(realmMasks, SkillBase.SpecToFocus(spec.KeyName), realmBit);
+                }
+            }
+
+            if (realmMasks.Count == 0)
+                log.Warn("GenStaticData found no trainable specs, every skill and focus property will be dropped from property_data.json");
+
+            return realmMasks;
+        }
+
+        private static int RealmMaskToRealm(int realmMask)
+        {
+            return realmMask switch
+            {
+                1 => (int)eRealm.Albion,
+                2 => (int)eRealm.Midgard,
+                4 => (int)eRealm.Hibernia,
+                _ => (int)eRealm.None,
+            };
+        }
 
         public static void FixBrokenWeapons(List<DbItemTemplate> items) {
 
@@ -570,33 +658,40 @@ namespace DOL.GS.GameEvents
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
             }
+            Dictionary<eProperty, int> propertyRealmMasks = GetPropertyRealmMasks();
+            HashSet<eProperty> specBackedProperties = new(SkillBase.SpecToSkillTable.Values);
+            specBackedProperties.UnionWith(SkillBase.SpecToFocusTable.Values);
+
             List<object> propertyNames = new List<object>();
             foreach (var kvp in SkillBase.PropertyNames)
             {
+                int realm = (int)eRealm.None;
+
+                if (specBackedProperties.Contains(kvp.Key))
+                {
+                    // No playable class trains the spec behind this property, so it only exists for an excluded class.
+                    if (!propertyRealmMasks.TryGetValue(kvp.Key, out int realmMask))
+                        continue;
+
+                    realm = RealmMaskToRealm(realmMask);
+                }
+
                 propertyNames.Add(new
                 {
                     name = kvp.Key,
                     value = kvp.Value,
+                    realm = realm,
                 });
             }
 
             List<object> classData = new List<object>();
             foreach (eCharacterClass classVal in Enum.GetValues(typeof(eCharacterClass)))
             {
+                if (ExcludedClasses.Contains(classVal)) continue;
+
                 var charClass = ScriptMgr.FindCharacterClass((int)classVal);
                 if (charClass == null) continue;
-                switch (classVal)
-                {
-                    case eCharacterClass.Bainshee:
-                    case eCharacterClass.Warlock:
-                    case eCharacterClass.Vampiir:
-                    case eCharacterClass.Valkyrie:
-                    case eCharacterClass.Heretic:
-                    case eCharacterClass.MaulerAlb:
-                    case eCharacterClass.MaulerHib:
-                    case eCharacterClass.MaulerMid:
-                        continue;
-                }
+
                 List<string> raceNames = charClass.EligibleRaces.Select(a => a.ID.ToString()).ToList();
                 classData.Add(new
                 {
@@ -610,7 +705,7 @@ namespace DOL.GS.GameEvents
                     playableRaces = raceNames
 
                 });
-            } 
+            }
             if (System.IO.Directory.Exists("D:\\Projects\\React\\blackthorn-website\\data"))
             {
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));

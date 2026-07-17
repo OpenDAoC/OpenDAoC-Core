@@ -912,6 +912,10 @@ namespace DOL.GS
 		/// </summary>
 		protected static readonly Dictionary<string, eProperty> m_specToFocus = new();
 
+		public static IReadOnlyDictionary<string, eProperty> SpecToSkillTable => m_specToSkill;
+
+		public static IReadOnlyDictionary<string, eProperty> SpecToFocusTable => m_specToFocus;
+
 		/// <summary>
 		/// Holds all property types
 		/// </summary>

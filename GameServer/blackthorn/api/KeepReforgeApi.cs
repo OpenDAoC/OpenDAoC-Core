@@ -16,7 +16,6 @@ namespace DOL.GS
     {
         public string itemId { get; set; }
         public string orderId { get; set; }
-        public string pveDropItemId { get; set; }
         public int? requiredCraftSkill { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
     }
@@ -52,10 +51,6 @@ namespace DOL.GS
         public string statusName { get; set; }
         public string crafterName { get; set; }
         public string crafterSignature { get; set; }
-        public string pveDropItemName { get; set; }
-        public string pveTargetKey { get; set; }
-        public int priorityContractSeconds { get; set; }
-        public bool canBuyPriorityContract { get; set; }
         public int secondsRemaining { get; set; }
         public bool isMine { get; set; }
         public bool canDeposit { get; set; }
@@ -64,7 +59,6 @@ namespace DOL.GS
         public bool canCancel { get; set; }
         public bool canEditStats { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
-        public List<KeepReforgePveBonusDto> pveBonuses { get; set; } = new();
 
         public KeepReforgeOrderDto(DbKeepReforgeOrder order, BTPlayer player, AbstractGameKeep currentKeep)
         {
@@ -97,11 +91,6 @@ namespace DOL.GS
             statusName = KeepReforgeService.GetOrderStatusDisplayName((KeepReforgeOrderStatus)order.Status);
             crafterName = order.CrafterName;
             crafterSignature = KeepReforgeService.BuildCrafterSignature(order);
-            pveDropItemName = order.PveDropItemName;
-            pveTargetKey = order.PveTargetKey;
-            priorityContractSeconds = order.PriorityContractUntil > System.DateTime.UtcNow
-                ? (int)(order.PriorityContractUntil - System.DateTime.UtcNow).TotalSeconds
-                : 0;
             secondsRemaining = order.CompletesAt > System.DateTime.UtcNow && order.Status == (int)KeepReforgeOrderStatus.InProgress
                 ? (int)(order.CompletesAt - System.DateTime.UtcNow).TotalSeconds
                 : 0;
@@ -122,46 +111,9 @@ namespace DOL.GS
                 && (order.Status == (int)KeepReforgeOrderStatus.AwaitingMaterials
                     || order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter
                     || order.Status == (int)KeepReforgeOrderStatus.Complete);
-            canBuyPriorityContract = isMine
-                && priorityContractSeconds <= 0
-                && (order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials
-                    or (int)KeepReforgeOrderStatus.ReadyForCrafter
-                    or (int)KeepReforgeOrderStatus.Initiating
-                    or (int)KeepReforgeOrderStatus.InProgress);
             stats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
                 ? new List<KeepReforgeStatLine>()
                 : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
-            pveBonuses = KeepReforgeService.GetPveBonuses(order.ItemObjectId)
-                .Select(bonus => new KeepReforgePveBonusDto(bonus))
-                .ToList();
-        }
-    }
-
-    public sealed class KeepReforgePveBonusDto
-    {
-        public string targetKey { get; set; }
-        public string sourceItemName { get; set; }
-        public List<string> targetTokens { get; set; } = new();
-        public int power { get; set; }
-        public int damagePercent { get; set; }
-
-        public KeepReforgePveBonusDto(DbKeepReforgePveBonus bonus)
-        {
-            targetKey = bonus.TargetKey;
-            sourceItemName = bonus.SourceItemName;
-            if (!string.IsNullOrWhiteSpace(bonus.TargetTokensJson))
-            {
-                try
-                {
-                    targetTokens = JsonConvert.DeserializeObject<List<string>>(bonus.TargetTokensJson) ?? new List<string>();
-                }
-                catch
-                {
-                    targetTokens = new List<string>();
-                }
-            }
-            power = bonus.Power;
-            damagePercent = KeepReforgeService.GetPveBonusDamagePercent(bonus.Power);
         }
     }
 
@@ -227,7 +179,6 @@ namespace DOL.GS
 
             AbstractGameKeep keep = KeepReforgeService.GetNearbyFriendlyKeep(player);
             List<DbInventoryItem> items = KeepReforgeService.GetEligibleInventoryItems(player).ToList();
-            List<DbInventoryItem> pveDropItems = KeepReforgeService.GetEligiblePveDropItems(player).ToList();
             List<DbKeepReforgeOrder> orders = KeepReforgeService.GetVisibleOrders(player);
             var carriedResources = KeepReforgeService.GetCarriedResourceCounts(player);
             var resourceTask = KeepReforgeService.RefreshResourceTaskProgress(player);
@@ -250,12 +201,9 @@ namespace DOL.GS
                 frontierResourceCarryCap = KeepReforgeService.FrontierResourceCarryCap,
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,
                 crafterSkillReward = KeepReforgeService.CrafterSkillReward,
-                priorityContractCostBp = KeepReforgeService.PriorityContractCostBp,
-                priorityContractHours = KeepReforgeService.PriorityContractHours,
                 carriedResources,
                 resourceTask,
                 items = items.Select(item => new AppInventoryItem(item)).ToList(),
-                pveDropItems = pveDropItems.Select(item => new AppInventoryItem(item)).ToList(),
                 orders = orders.Select(order => new KeepReforgeOrderDto(order, player, keep)).ToList(),
             });
         }
@@ -378,25 +326,7 @@ namespace DOL.GS
 
             KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
-            bool success = KeepReforgeService.StartCraft(player, dto.orderId, dto.pveDropItemId, out string error);
-            await c.Response.WriteAsJsonAsync(new { success, error });
-        }
-    }
-
-    [APIRoute(APIMethod.POST, "/keep-reforge/priority-contract", "Buy priority for a keep reforge order")]
-    public class KeepReforgePriorityContractRoute : InGameRouteHandler
-    {
-        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
-        {
-            if (!KeepReforgeService.IsEnabled)
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
-                return;
-            }
-
-            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
-            bool success = KeepReforgeService.BuyPriorityContract(player, dto.orderId, out string error);
+            bool success = KeepReforgeService.StartCraft(player, dto.orderId, out string error);
             await c.Response.WriteAsJsonAsync(new { success, error });
         }
     }

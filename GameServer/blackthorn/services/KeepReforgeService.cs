@@ -100,8 +100,6 @@ namespace DOL.GS
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
         public const int ResourceContributionPoints = 5;
-        public const int PriorityContractCostBp = 1000;
-        public const int PriorityContractHours = 24;
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
         public const string SharedResourceMarker = "keep_reforge_resource";
@@ -340,34 +338,6 @@ namespace DOL.GS
 
                 counts[realm] += Math.Max(1, item.Count) * multiplier;
             }
-        }
-
-        public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
-        {
-            if (player?.Inventory == null)
-                return Array.Empty<DbInventoryItem>();
-
-            List<DbInventoryItem> items = new();
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item != null &&
-                    item.Template != null &&
-                    item.Template.DropsInGame &&
-                    !IsFrontierResource(item) &&
-                    !IsEligibleItem(item, out _) &&
-                    item.Object_Type != (int)eObjectType.GenericItem)
-                {
-                    items.Add(item);
-                }
-            }
-
-            items.Sort((left, right) =>
-            {
-                int nameComparison = Comparer<string>.Default.Compare(left.Name, right.Name);
-                return nameComparison != 0 ? nameComparison : left.SlotPosition.CompareTo(right.SlotPosition);
-            });
-
-            return items;
         }
 
         public static bool TryGiveFrontierResource(GamePlayer player, int amount, out int given)
@@ -1136,11 +1106,6 @@ namespace DOL.GS
 
         public static bool StartCraft(BTPlayer player, string orderId, out string error)
         {
-            return StartCraft(player, orderId, null, out error);
-        }
-
-        public static bool StartCraft(BTPlayer player, string orderId, string pveDropItemId, out string error)
-        {
             error = null;
             if (!IsEnabled)
             {
@@ -1166,25 +1131,9 @@ namespace DOL.GS
                 return false;
             }
 
-            DbInventoryItem pveDrop = FindBackpackItem(player, pveDropItemId);
-            if (!string.IsNullOrWhiteSpace(pveDropItemId) && pveDrop == null)
-            {
-                error = "The optional PvE drop must be in your backpack.";
-                return false;
-            }
-
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
             if (!EnsureCapacityForStart(player, keep, order, out error))
                 return false;
-
-            if (pveDrop != null)
-            {
-                order.PveDropItemId = pveDrop.Id_nb;
-                order.PveDropItemName = pveDrop.Name;
-                order.PveTargetKey = BuildPveTargetKey(pveDrop);
-                player.Inventory.RemoveItem(pveDrop);
-                player.Out.SendMessage($"{pveDrop.Name} is bound into the reforge. The finished item will grow a PvE bonus against matching enemies.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            }
 
             order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
@@ -1267,7 +1216,6 @@ namespace DOL.GS
                 return false;
             }
 
-            ApplyPveReforgeBonus(order, reforgedItem);
             GameServer.Database.DeleteObject(item);
 
             order.ItemObjectId = reforgedItem.ObjectId;
@@ -1285,11 +1233,8 @@ namespace DOL.GS
                 originalUtility = order.OriginalUtility,
                 finalUtility = order.FinalUtility,
                 crafterSignature = reforgedItem.Creator,
-                pveTargetKey = order.PveTargetKey,
             });
             player.Out.SendMessage($"{reforgedItem.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
-                player.Out.SendMessage($"{reforgedItem.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             return true;
         }
 
@@ -2398,44 +2343,6 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
-        public static bool BuyPriorityContract(BTPlayer player, string orderId, out string error)
-        {
-            error = null;
-            if (!IsEnabled)
-            {
-                error = "Keep reforging is not enabled.";
-                return false;
-            }
-
-            DbKeepReforgeOrder order = GetOrder(orderId);
-            if (order == null || order.OwnerPlayerId != player?.ObjectId)
-            {
-                error = "That is not your reforge order.";
-                return false;
-            }
-
-            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
-                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
-                and not (int)KeepReforgeOrderStatus.Initiating
-                and not (int)KeepReforgeOrderStatus.InProgress)
-            {
-                error = "Only active or pending reforges can receive a priority contract.";
-                return false;
-            }
-
-            if (player.BountyPoints < PriorityContractCostBp)
-            {
-                error = $"You need {PriorityContractCostBp} bounty points for a priority contract.";
-                return false;
-            }
-
-            player.RemoveBountyPoints(PriorityContractCostBp);
-            order.PriorityContractUntil = DateTime.UtcNow.AddHours(PriorityContractHours);
-            GameServer.Database.SaveObject(order);
-            player.Out.SendMessage($"{order.ItemName} now has reforge priority for {PriorityContractHours} hours. It will be fed before lower-priority orders at {order.KeepName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            return true;
-        }
-
         private static DbInventoryItem FindBackpackItem(GamePlayer player, string itemObjectId)
         {
             if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemObjectId))
@@ -2450,205 +2357,6 @@ namespace DOL.GS
             }
 
             return null;
-        }
-
-        private static string BuildPveTargetKey(DbInventoryItem pveDrop)
-        {
-            List<string> tokens = BuildPveTargetTokens(pveDrop);
-            return tokens.Count > 0 ? tokens[0] : pveDrop?.Name?.Trim() ?? string.Empty;
-        }
-
-        private static List<string> BuildPveTargetTokens(DbInventoryItem pveDrop)
-        {
-            List<string> rawValues =
-            [
-                pveDrop?.PackageID,
-                pveDrop?.Id_nb,
-                pveDrop?.Name,
-            ];
-
-            return BuildPveTargetTokens(rawValues, skipItemsToken: true);
-        }
-
-        private static void ApplyPveReforgeBonus(DbKeepReforgeOrder order, DbInventoryItem item)
-        {
-            if (order == null || item == null || string.IsNullOrWhiteSpace(order.PveTargetKey))
-                return;
-
-            DbKeepReforgePveBonus existing = null;
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(item.ObjectId)))
-            {
-                if (bonus != null && string.Equals(bonus.TargetKey, order.PveTargetKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    existing = bonus;
-                    break;
-                }
-            }
-
-            if (existing == null)
-            {
-                existing = new DbKeepReforgePveBonus
-                {
-                    BonusId = Guid.NewGuid().ToString("N"),
-                    ItemObjectId = item.ObjectId,
-                    TargetKey = order.PveTargetKey,
-                    TargetTokensJson = JsonConvert.SerializeObject(BuildPveTargetTokensFromOrder(order)),
-                    SourceItemId = order.PveDropItemId,
-                    SourceItemName = order.PveDropItemName,
-                    CreatedAt = DateTime.UtcNow,
-                };
-                GameServer.Database.AddObject(existing);
-            }
-
-            string line = $"Keep Reforge PvE: grows against {order.PveTargetKey}.";
-            if (string.IsNullOrWhiteSpace(item.Description))
-                item.Description = line;
-            else if (!item.Description.Contains(line, StringComparison.OrdinalIgnoreCase))
-                item.Description = $"{item.Description}\n{line}";
-        }
-
-        public static void ApplyPveBonusToAttack(AttackData ad)
-        {
-            if (ad?.Attacker is not GamePlayer || ad.Target is not GameNPC npc || ad.Weapon == null || ad.Damage <= 0)
-                return;
-
-            List<DbKeepReforgePveBonus> bonuses = new();
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(ad.Weapon.ObjectId)))
-            {
-                if (bonus != null)
-                {
-                    bonuses.Add(bonus);
-                }
-            }
-
-            if (bonuses.Count == 0)
-                return;
-
-            foreach (DbKeepReforgePveBonus bonus in bonuses)
-            {
-                if (!PveBonusMatchesTarget(bonus, npc))
-                    continue;
-
-                int percent = GetPveBonusDamagePercent(bonus.Power);
-                int extraDamage = Math.Max(1, ad.Damage * percent / 100);
-                ad.Damage += extraDamage;
-                bonus.Power++;
-                bonus.LastUsedAt = DateTime.UtcNow;
-                GameServer.Database.SaveObject(bonus);
-                if (ad.Attacker is GamePlayer player && ShouldNotifyPveBonusPower(bonus.Power))
-                    player.Out.SendMessage($"{ad.Weapon.Name}'s keep reforge PvE bonus against {bonus.TargetKey} has grown to {bonus.Power} power ({GetPveBonusDamagePercent(bonus.Power)}% damage).", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                break;
-            }
-        }
-
-        private static bool ShouldNotifyPveBonusPower(int power)
-        {
-            return power is 1 or 25 or 50 or 100 || power > 0 && power % 100 == 0;
-        }
-
-        private static List<string> BuildPveTargetTokensFromOrder(DbKeepReforgeOrder order)
-        {
-            List<string> rawValues =
-            [
-                order?.PveTargetKey,
-                order?.PveDropItemId,
-                order?.PveDropItemName,
-            ];
-
-            return BuildPveTargetTokens(rawValues, skipItemsToken: false);
-        }
-
-        private static List<string> BuildPveTargetTokens(List<string> rawValues, bool skipItemsToken)
-        {
-            List<string> tokens = new();
-            HashSet<string> seenTokens = new(StringComparer.OrdinalIgnoreCase);
-            if (rawValues == null)
-            {
-                return tokens;
-            }
-
-            foreach (string rawValue in rawValues)
-            {
-                if (string.IsNullOrWhiteSpace(rawValue) ||
-                    (skipItemsToken && string.Equals(rawValue, "Items", StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
-                string[] parts = rawValue.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-                foreach (string part in parts)
-                {
-                    string token = part.Trim();
-                    if (token.Length < 4 || int.TryParse(token, out _) || !seenTokens.Add(token))
-                    {
-                        continue;
-                    }
-
-                    tokens.Add(token);
-                    if (tokens.Count == 8)
-                    {
-                        return tokens;
-                    }
-                }
-            }
-
-            return tokens;
-        }
-
-        private static bool PveBonusMatchesTarget(DbKeepReforgePveBonus bonus, GameNPC npc)
-        {
-            if (bonus == null || npc == null)
-                return false;
-
-            List<string> tokens = null;
-            if (!string.IsNullOrWhiteSpace(bonus.TargetTokensJson))
-            {
-                try
-                {
-                    tokens = JsonConvert.DeserializeObject<List<string>>(bonus.TargetTokensJson);
-                }
-                catch
-                {
-                    tokens = null;
-                }
-            }
-
-            tokens ??= [bonus.TargetKey];
-            foreach (string token in tokens)
-            {
-                if (!string.IsNullOrWhiteSpace(token) &&
-                    (npc.Name?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                        || npc.GuildName?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                        || npc.PackageID?.Contains(token, StringComparison.OrdinalIgnoreCase) == true))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        public static List<DbKeepReforgePveBonus> GetPveBonuses(string itemObjectId)
-        {
-            if (string.IsNullOrWhiteSpace(itemObjectId))
-                return new List<DbKeepReforgePveBonus>();
-
-            List<DbKeepReforgePveBonus> bonuses = new();
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(itemObjectId)))
-            {
-                if (bonus != null)
-                {
-                    bonuses.Add(bonus);
-                }
-            }
-
-            bonuses.Sort((left, right) => right.Power.CompareTo(left.Power));
-            return bonuses;
-        }
-
-        public static int GetPveBonusDamagePercent(int power)
-        {
-            return Math.Clamp(1 + (power / 100), 1, 10);
         }
 
         private static bool EnsureCapacityForStart(BTPlayer player, AbstractGameKeep keep, DbKeepReforgeOrder startingOrder, out string error)
@@ -2708,7 +2416,6 @@ namespace DOL.GS
             if (order == null)
                 return 0;
 
-            bool contract = order.PriorityContractUntil > DateTime.UtcNow;
             bool guild = keep?.Guild != null
                 && !string.IsNullOrWhiteSpace(order.OwnerGuildId)
                 && string.Equals(order.OwnerGuildId, keep.Guild.GuildID, StringComparison.Ordinal);
@@ -2718,10 +2425,10 @@ namespace DOL.GS
                 && string.Equals(order.OwnerAllianceName, keep.Guild.alliance.DbAlliance?.AllianceName, StringComparison.Ordinal);
 
             if (guild)
-                return contract ? 600 : 500;
+                return 500;
             if (alliance)
-                return contract ? 400 : 300;
-            return contract ? 200 : 100;
+                return 300;
+            return 100;
         }
 
         private static void FeedKeepReforges(AbstractGameKeep keep)
