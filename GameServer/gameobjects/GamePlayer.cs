@@ -6993,6 +6993,12 @@ namespace DOL.GS
             if (!CharacterModeRules.CanInteract(source, this))
                 return false;
 
+            if (CharacterModeRules.IsRaceTo50(this) && IsBuffPotion(item))
+            {
+                source.Out.SendMessage("Buff potions cannot be traded to Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             lock (_tradeLock)
             {
                 lock (source)
@@ -7038,6 +7044,22 @@ namespace DOL.GS
                     return true;
                 }
             }
+        }
+
+        private static bool IsBuffPotion(DbInventoryItem item)
+        {
+            if (item.Object_Type != (int)eObjectType.Magical
+                || (item.Item_Type != (int)eInventorySlot.FirstBackpack && item.Item_Type != 41)
+                || item.SpellID <= 0)
+            {
+                return false;
+            }
+
+            SpellLine spellLine = SkillBase.GetSpellLine(item.Item_Type == 41
+                ? GlobalSpellsLines.Item_Effects
+                : GlobalSpellsLines.Potions_Effects);
+            Spell spell = spellLine == null ? null : SkillBase.FindSpell(item.SpellID, spellLine);
+            return spell?.IsBuff == true;
         }
 
         /// <summary>
