@@ -3,11 +3,19 @@ import type { CSSProperties, ReactNode } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { WindowType, eProperty, getItemImageUrl2 } from "../../util";
-import propertyData from "../../data/property_data.json";
-import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import {
-  BTButton,
+  PropertyOption,
+  WindowType,
+  eProperty,
+  getItemImageUrl2,
+  getPropertiesForRealm,
+} from "../../util";
+import propertyData from "../../data/property_data.json";
+import {
+  usePlayerInfo,
+  usePlayerRealm,
+} from "../components/PlayerInfoProvider";
+import {
   BTChip,
   BTContentWell,
   BTDataCard,
@@ -17,6 +25,7 @@ import {
   BTListRow,
   BTListRowButton,
   BTPanel,
+  BTTextButton,
   BTTextField,
 } from "../design-system";
 import BTUIWindow from "../components/BTUIWindow";
@@ -24,7 +33,6 @@ import {
   KeepReforgeOrder,
   KeepReforgeStatLine,
   KeepReforgeState,
-  buyKeepReforgePriorityContract,
   cancelKeepReforge,
   claimKeepReforge,
   createKeepReforge,
@@ -59,9 +67,6 @@ const PANEL_CLASSES =
   "h-full border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[14px]";
 const FORGE_PANEL_CLASSES =
   "h-full border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[14px]";
-const FIELD_BASE =
-  "lfg-field min-w-0 rounded-none border border-neutral-700/70 bg-black/40 text-neutral-200 shadow-none";
-const FIELD_CLASSES = `${FIELD_BASE} px-[8px] text-[13px]`;
 const BODY_TEXT = "text-neutral-300";
 const TEXT_CLASS = "ysabeauBold text-base text-btgold";
 const TOOLTIP_CLASS =
@@ -100,22 +105,37 @@ const FRONTIER_RESOURCES: Array<{
   },
 ];
 
-const PROPERTY_OPTIONS = (
-  propertyData as Array<{ name: number; value: string }>
-)
-  .filter(({ name }) => {
-    if (isUnsupportedKeepReforgeProperty(name)) return false;
+function isKeepReforgeProperty(name: number) {
+  if (isUnsupportedKeepReforgeProperty(name)) return false;
 
-    return (
-      isStatProperty(name) ||
-      name === eProperty.MaxMana ||
-      name === eProperty.MaxHealth ||
-      (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
-      (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
-      isCategoryAllSkillsProperty(name)
-    );
-  })
-  .sort((a, b) => a.value.localeCompare(b.value));
+  return (
+    isStatProperty(name) ||
+    name === eProperty.MaxMana ||
+    name === eProperty.MaxHealth ||
+    (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
+    (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
+    isCategoryAllSkillsProperty(name)
+  );
+}
+
+function getPropertyOptions(realm: number) {
+  return getPropertiesForRealm(realm)
+    .filter(({ name }) => isKeepReforgeProperty(name))
+    .sort((a, b) => a.value.localeCompare(b.value));
+}
+
+/** A line can already hold another realm's property (an order placed before a
+ *  realm transfer, say). Keep it selectable so the select never renders blank. */
+function withCurrentProperty(options: PropertyOption[], property: number) {
+  if (options.some((option) => option.name === property)) return options;
+
+  const current = (propertyData as PropertyOption[]).find(
+    (option) => option.name === property,
+  );
+  if (!current) return options;
+
+  return [...options, current].sort((a, b) => a.value.localeCompare(b.value));
+}
 
 const MOCK_STATE: KeepReforgeState = {
   success: true,
@@ -171,8 +191,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingResources",
       crafterName: "",
       crafterSignature: "Reforged at Glenlock Faste",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 0,
       isMine: true,
       canDeposit: true,
@@ -218,8 +236,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingResources",
       crafterName: "",
       crafterSignature: "",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 0,
       isMine: true,
       canDeposit: true,
@@ -259,8 +275,6 @@ const MOCK_STATE: KeepReforgeState = {
       statusName: "AwaitingCrafter",
       crafterName: "",
       crafterSignature: "",
-      priorityContractSeconds: 0,
-      canBuyPriorityContract: true,
       secondsRemaining: 1260,
       isMine: true,
       canDeposit: false,
@@ -477,7 +491,7 @@ function CookTimeBadge({
         surface="embedded"
         className="flex h-[34px] items-center gap-[6px] whitespace-nowrap border border-neutral-700/70 bg-black/30 px-[12px]"
       >
-        <span className="text-[12px] uppercase tracking-[0.08em] text-neutral-400">
+        <span className="text-[13px] uppercase tracking-[0.08em] text-neutral-400">
           {remainingLabel ? "Remaining:" : "Cook Time:"}
         </span>
         <span className="ysabeauBold text-[16px] leading-none text-btgold">
@@ -605,55 +619,13 @@ function SectionHeader({
   );
 }
 
-function ActionButton({
-  children,
-  disabled,
-  onClick,
-  className = "",
-  tooltip,
-  fill = false,
-}: {
-  children: ReactNode;
-  disabled?: boolean;
-  onClick: () => void;
-  className?: string;
-  tooltip?: string;
-  fill?: boolean;
-}) {
-  const button = (
-    <BTButton
-      variant="action"
-      className={`h-[34px] gap-[7px] ysabeauBold ${fill ? "w-full" : ""} ${className}`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </BTButton>
-  );
-
-  if (!tooltip) return button;
-
-  return (
-    <Tooltip
-      overlayClassName="pop-in pointer-events-none"
-      destroyTooltipOnHide={true}
-      placement="top"
-      trigger={["hover"]}
-      overlay={
-        <div
-          className={`${TOOLTIP_CLASS} px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300`}
-        >
-          {tooltip}
-        </div>
-      }
-    >
-      <span className={fill ? "block w-full" : "inline-block"}>{button}</span>
-    </Tooltip>
-  );
-}
-
 export default function KeepReforgeWindow() {
   const { authStatus } = usePlayerInfo();
+  const playerRealm = usePlayerRealm();
+  const propertyOptions = useMemo(
+    () => getPropertyOptions(playerRealm),
+    [playerRealm],
+  );
   const useMock =
     new URLSearchParams(window.location.search).get("mock") === "1";
   const [state, setState] = useState<KeepReforgeState | null>(
@@ -668,7 +640,6 @@ export default function KeepReforgeWindow() {
   const [stats, setStats] = useState<KeepReforgeStatLine[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedPveDropId, setSelectedPveDropId] = useState("");
 
   const selectedItem = useMemo(
     () =>
@@ -888,7 +859,7 @@ export default function KeepReforgeWindow() {
         if (!updateResponse?.success) return updateResponse;
       }
 
-      return startKeepReforge(order.orderId, selectedPveDropId || undefined);
+      return startKeepReforge(order.orderId);
     }, "The crafter has started the reforge.");
 
   const content = (
@@ -991,19 +962,19 @@ export default function KeepReforgeWindow() {
               );
             })}
             {(state?.items || []).length === 0 && (
-              <BTEmptyState className="flex h-full flex-col justify-center gap-[10px] text-[14px]">
+              <BTEmptyState className="flex h-full flex-col justify-center gap-[10px]">
                 <span>No eligible weapons, armor, or instruments.</span>
               </BTEmptyState>
             )}
           </BTContentWell>
-          <ActionButton
+          <BTTextButton
             disabled={busy}
             tooltip="Reload your inventory and the keep's forge orders."
-            className="mt-[10px] h-[42px] w-[160px] uppercase tracking-[0.12em]"
-            onClick={load}
+            className="mt-[10px] w-[160px]"
+            onClick={() => load()}
           >
             Refresh
-          </ActionButton>
+          </BTTextButton>
         </BTPanel>
 
         <BTPanel variant="embedded" className={PANEL_CLASSES}>
@@ -1119,11 +1090,11 @@ export default function KeepReforgeWindow() {
                     surface="embedded"
                     className="mb-[6px] grid h-[40px] grid-cols-[36px_1fr_52px_58px_38px_38px] gap-[6px] border-0 bg-transparent p-0"
                   >
-                    <div className="flex h-[38px] items-center justify-center border border-neutral-700/70 bg-black/40 text-[15px] text-neutral-300">
+                    <div className="bt-field flex items-center justify-center px-0 text-neutral-300">
                       {index + 1}
                     </div>
                     <select
-                      className={`${FIELD_BASE} h-[38px] min-w-0 px-[10px] text-[15px]!`}
+                      className="bt-field px-[10px]"
                       value={line.property}
                       disabled={!canEditStats || !!line.locked}
                       onChange={(event) =>
@@ -1132,15 +1103,16 @@ export default function KeepReforgeWindow() {
                         })
                       }
                     >
-                      {PROPERTY_OPTIONS.map((property) => (
-                        <option key={property.name} value={property.name}>
-                          {property.value}
-                        </option>
-                      ))}
+                      {withCurrentProperty(propertyOptions, line.property).map(
+                        (property) => (
+                          <option key={property.name} value={property.name}>
+                            {property.value}
+                          </option>
+                        ),
+                      )}
                     </select>
                     <BTTextField
-                      surface="embedded"
-                      className={`${FIELD_BASE} h-[38px] w-full px-[6px] text-center text-[15px]!`}
+                      className="bt-field w-full px-[6px] text-center"
                       inputMode="numeric"
                       max={getLineCap(line.property, selectedItemLevel)}
                       min={0}
@@ -1152,7 +1124,7 @@ export default function KeepReforgeWindow() {
                         updateLine(index, { value: Number(event.target.value) })
                       }
                     />
-                    <div className="flex h-[38px] items-center justify-center border border-neutral-700/70 bg-black/40">
+                    <div className="bt-field flex items-center justify-center px-0">
                       <span className="ysabeauBold text-[15px] text-neutral-200">
                         {statUtility(line).toFixed(2)}
                       </span>
@@ -1187,7 +1159,7 @@ export default function KeepReforgeWindow() {
                   </BTListRow>
                 ))}
                 {visibleStats.length === 0 && (
-                  <BTEmptyState className="h-full text-[13px]">
+                  <BTEmptyState className="h-full">
                     {selectedOrder
                       ? selectedOrder.canEditStats
                         ? "Add stat lines for this reforge."
@@ -1246,42 +1218,38 @@ export default function KeepReforgeWindow() {
 
           {isAwaitingResources ? null : (
             <div className="mt-[10px] grid h-[42px] grid-cols-4 gap-[10px]">
-              <ActionButton
-                fill
+              <BTTextButton
+                fullWidth
                 tooltip="Validate the stat pattern before placing or saving."
-                className="h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !canCheckStats}
-                onClick={preview}
+                onClick={() => preview()}
               >
                 Check
-              </ActionButton>
-              <ActionButton
-                fill
+              </BTTextButton>
+              <BTTextButton
+                fullWidth
                 tooltip="Add another stat line to the pattern."
-                className="h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !canEditStats}
-                onClick={addLine}
+                onClick={() => addLine()}
               >
                 Add
-              </ActionButton>
-              <ActionButton
-                fill
+              </BTTextButton>
+              <BTTextButton
+                fullWidth
                 tooltip="Place the selected item into the forge with this stat pattern."
-                className="h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !selectedItem}
-                onClick={createOrder}
+                onClick={() => createOrder()}
               >
                 Place
-              </ActionButton>
-              <ActionButton
-                fill
+              </BTTextButton>
+              <BTTextButton
+                fullWidth
                 tooltip="Save the final stat pattern to this forge order."
-                className="h-[42px] uppercase tracking-[0.08em]"
                 disabled={busy || !selectedOrder?.canEditStats}
-                onClick={updateOrder}
+                onClick={() => updateOrder()}
               >
                 Save
-              </ActionButton>
+              </BTTextButton>
             </div>
           )}
         </BTPanel>
@@ -1388,7 +1356,7 @@ export default function KeepReforgeWindow() {
               );
             })}
             {(state?.orders || []).length === 0 && (
-              <BTEmptyState className="h-full text-[13px]">
+              <BTEmptyState className="h-full">
                 No public orders at this keep.
               </BTEmptyState>
             )}
@@ -1419,39 +1387,9 @@ export default function KeepReforgeWindow() {
             )}
           </BTContentWell>
 
-          {selectedOrder?.canStart &&
-            (state?.pveDropItems?.length || 0) > 0 && (
-              <select
-                className={`${FIELD_CLASSES} mt-[10px] h-[38px] w-full px-[10px] text-[14px]`}
-                value={selectedPveDropId}
-                onChange={(event) => setSelectedPveDropId(event.target.value)}
-              >
-                <option value="">No PvE drop</option>
-                {(state?.pveDropItems || []).map((item) => (
-                  <option key={item.objectId} value={item.objectId}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-          {selectedOrder?.pveBonuses && selectedOrder.pveBonuses.length > 0 && (
-            <BTContentWell
-              surface="embedded"
-              className="mt-[10px] h-[42px] border border-neutral-700/60 px-[10px] py-[5px] text-[13px] text-neutral-400"
-            >
-              {selectedOrder.pveBonuses.slice(0, 2).map((bonus) => (
-                <div key={bonus.targetKey} className="truncate">
-                  {bonus.targetTokens?.[0] || bonus.targetKey}: +
-                  {bonus.damagePercent}% PvE, power {bonus.power}
-                </div>
-              ))}
-            </BTContentWell>
-          )}
-
           <div className="mx-auto mt-[10px] flex max-w-[360px] flex-wrap justify-center gap-[8px]">
-            <ActionButton
-              className="h-[44px] w-[170px] uppercase tracking-[0.06em]"
+            <BTTextButton
+              className="w-[170px]"
               disabled={busy || !selectedOrder?.canDeposit}
               tooltip={addResourcesDisabledReason}
               onClick={() =>
@@ -1464,17 +1402,17 @@ export default function KeepReforgeWindow() {
               }
             >
               Add Resources
-            </ActionButton>
-            <ActionButton
-              className="h-[44px] w-[170px] uppercase tracking-[0.06em]"
+            </BTTextButton>
+            <BTTextButton
+              className="w-[170px]"
               disabled={busy || !selectedOrder?.canStart}
               tooltip="Start crafting the reforge once all resources are in."
               onClick={() => selectedOrder && startSelectedOrder(selectedOrder)}
             >
               Start
-            </ActionButton>
-            <ActionButton
-              className="h-[44px] w-[170px] uppercase tracking-[0.06em]"
+            </BTTextButton>
+            <BTTextButton
+              className="w-[170px]"
               disabled={busy || !selectedOrder?.canClaim}
               tooltip="Claim the finished reforged item from the forge."
               onClick={() =>
@@ -1486,9 +1424,9 @@ export default function KeepReforgeWindow() {
               }
             >
               Claim
-            </ActionButton>
-            <ActionButton
-              className="h-[44px] w-[170px] uppercase tracking-[0.06em]"
+            </BTTextButton>
+            <BTTextButton
+              className="w-[170px]"
               disabled={busy || !selectedOrder?.canCancel}
               tooltip="Cancel this forge order and return the item to its owner."
               onClick={() =>
@@ -1501,24 +1439,7 @@ export default function KeepReforgeWindow() {
               }
             >
               Cancel
-            </ActionButton>
-            {selectedOrder?.canBuyPriorityContract && (
-              <ActionButton
-                className="h-[44px] w-[165px] uppercase tracking-[0.06em]"
-                disabled={busy}
-                tooltip="Buy a priority contract to move this order ahead in the crafting queue."
-                onClick={() =>
-                  selectedOrder &&
-                  orderAction(
-                    selectedOrder,
-                    buyKeepReforgePriorityContract,
-                    "Priority contract purchased.",
-                  )
-                }
-              >
-                Priority
-              </ActionButton>
-            )}
+            </BTTextButton>
           </div>
         </BTPanel>
       </div>

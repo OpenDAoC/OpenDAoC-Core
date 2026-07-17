@@ -5,7 +5,6 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 
 import icon_data from "../../data/icon_data.json";
-import DAoCButton from "../components/DAoCButton";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { httpGet, httpPost } from "../../http/http";
@@ -16,6 +15,7 @@ import {
   renderSpellIcon,
 } from "../../util";
 import Tooltip from "rc-tooltip";
+import { BTChip, BTTextButton } from "../design-system";
 import EnhanceItemTooltip from "../components/EnhanceItemTooltip";
 import ExperienceBar from "../components/ExperienceBar";
 import EnhanceTimer from "../components/EnhanceTimer";
@@ -434,6 +434,10 @@ const getEnhancementMaterialGuidance = (option?: EnhancePreviewResponse) => {
 
   return `Uses the same material family this item salvages into: ${preview.name || "materials"}.`;
 };
+
+// Sized for the longest label the pair can show, "Enhance Weaponcrafting",
+// which measures 275px at the BTTextButton 15px/0.08em.
+const ENHANCE_ACTION_WIDTH = "w-[280px]";
 
 const getEnhancementChoiceActionText = (option?: EnhancePreviewResponse) => {
   if (option?.error) return "Blocked";
@@ -1349,58 +1353,25 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           <div className="text-[26px] font-bold ysabeauBold">Enhance</div>
         </div>
         <div className="-mt-3 ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowHowTo(true)}
-            className="flex h-[28px] items-center gap-1 border border-neutral-600 bg-neutral-900 px-2.5 text-[13px] uppercase tracking-[0.16em] text-neutral-200 transition-colors hover:bg-neutral-800"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              className="size-3"
-            >
-              <path
-                fillRule="evenodd"
-                d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
-                clipRule="evenodd"
-              />
-            </svg>
+          <BTTextButton height={28} onClick={() => setShowHowTo(true)}>
             How To
-          </button>
-          <button
+          </BTTextButton>
+          {/* Sized for the longest label, the "Refresh (5s)" cooldown, which
+              measures 143px at the BTTextButton 15px/0.08em. */}
+          <BTTextButton
+            height={28}
+            className="w-[148px] shrink-0"
             onClick={() => {
               getEnhanceGroups();
             }}
             disabled={isRefreshDisabled || singleBusy || !!bulkBusyPlayer}
-            className={`flex h-[28px] w-[130px] shrink-0 items-center justify-center gap-1 border px-2 text-[16px] transition-colors ${
-              isRefreshDisabled || singleBusy || !!bulkBusyPlayer
-                ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
-                : "border-neutral-600 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
-            }`}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-4"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-              />
-            </svg>
-            <span>
-              {isRefreshDisabled
-                ? `Refresh (${Math.ceil(remainingCooldown / 1000)}s)`
-                : singleBusy || !!bulkBusyPlayer
-                  ? "Busy"
-                  : "Refresh"}
-            </span>
-          </button>
+            {isRefreshDisabled
+              ? `Refresh (${Math.ceil(remainingCooldown / 1000)}s)`
+              : singleBusy || !!bulkBusyPlayer
+                ? "Busy"
+                : "Refresh"}
+          </BTTextButton>
         </div>
       </div>
       <section
@@ -1489,13 +1460,13 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </div>
               </div>
 
-              <button
-                type="button"
+              <BTTextButton
+                fullWidth
+                className="mt-5"
                 onClick={() => setShowHowTo(false)}
-                className="mt-5 w-full rounded-lg border border-neutral-600 bg-neutral-900 py-2 text-[16px] uppercase tracking-[0.2em] text-neutral-200 transition-colors hover:bg-neutral-800"
               >
                 Got it
-              </button>
+              </BTTextButton>
             </div>
           </div>
         )}
@@ -1543,26 +1514,25 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           {request.secondsRemaining}s remaining
                         </div>
                       </div>
-                      <button
-                        type="button"
+                      <BTTextButton
+                        variant="danger"
+                        height={28}
                         disabled={singleBusy || !!bulkBusyPlayer}
                         onClick={() =>
                           decideEnhancementRequest(request, "decline")
                         }
-                        className="rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-[14px] uppercase tracking-[0.16em] text-neutral-300 hover:border-red-700 hover:text-red-200 disabled:cursor-not-allowed disabled:text-neutral-600"
                       >
                         Decline
-                      </button>
-                      <button
-                        type="button"
+                      </BTTextButton>
+                      <BTTextButton
+                        height={28}
                         disabled={singleBusy || !!bulkBusyPlayer}
                         onClick={() =>
                           decideEnhancementRequest(request, "accept")
                         }
-                        className="rounded-lg border border-neutral-600 bg-neutral-900 px-3 py-1.5 text-[14px] uppercase tracking-[0.16em] text-neutral-200 hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-700 disabled:bg-neutral-900 disabled:text-neutral-600"
                       >
                         Accept
-                      </button>
+                      </BTTextButton>
                     </div>
                   ))}
                 </div>
@@ -1658,8 +1628,9 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
                 <div className="border-b border-neutral-700 bg-[rgba(16,16,16,0.82)] px-3 py-2">
                   <div className="flex items-center justify-end gap-3">
-                    <button
-                      type="button"
+                    <BTTextButton
+                      height={28}
+                      className="min-w-[116px]"
                       disabled={
                         !!bulkBusyPlayer ||
                         singleBusy ||
@@ -1671,18 +1642,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         )
                       }
                       onClick={() => enhanceItems(selectedGroup)}
-                      className={`h-[28px] min-w-[116px] border px-3 text-[14px] uppercase tracking-[0.16em] ${
-                        !!bulkBusyPlayer ||
-                        singleBusy ||
-                        selectedGroupReadyCount === 0 ||
-                        !allowsBlanketEnhancement(
-                          selectedGroup.name,
-                          activeEnhancementSkill,
-                          playerInfo,
-                        )
-                          ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
-                          : "border-neutral-600 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
-                      }`}
                     >
                       {bulkBusyPlayer === selectedGroup.name
                         ? "Enhancing..."
@@ -1693,7 +1652,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                             )
                           ? "Enhance All"
                           : "Single Only"}
-                    </button>
+                    </BTTextButton>
                   </div>
                 </div>
 
@@ -1789,17 +1748,16 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         {chosenItem && (
           <div className="flex h-full flex-col overflow-hidden p-3 text-white">
             <div className="mb-1 flex h-[31px] shrink-0 items-center justify-between gap-3">
-              <button
-                type="button"
+              <BTTextButton
+                height={30}
                 onClick={() => {
                   setChosenItem(undefined);
                   setIsComplete(false);
                   setEnhanceError("");
                 }}
-                className="h-[30px] border border-neutral-600 bg-[rgba(20,20,20,0.82)] px-3 text-[17px] uppercase tracking-[0.16em] text-neutral-200 hover:bg-[rgba(32,32,32,0.96)]"
               >
                 Back To Targets
-              </button>
+              </BTTextButton>
 
               {isComplete && (
                 <div className="border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-[16px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
@@ -1917,15 +1875,17 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                             </div>
 
                             <div className="flex items-center justify-end">
-                              <div
-                                className={`enhance-choice-action border px-2 py-1 text-[14px] uppercase tracking-[0.14em] ${
+                              <BTChip
+                                surface="flat"
+                                tone={isDfOption ? "highlight" : "default"}
+                                className={`enhance-choice-action px-2 py-1 text-[14px] uppercase tracking-[0.14em] ${
                                   isDfOption
                                     ? "border-[#c08a36]/70 bg-[#24170c] text-[#ffd891]"
-                                    : "border-neutral-600 bg-[rgba(20,20,20,0.82)] text-neutral-300"
+                                    : ""
                                 }`}
                               >
                                 {actionText}
-                              </div>
+                              </BTChip>
                             </div>
                           </button>
                         );
@@ -2044,45 +2004,47 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   <div className="min-w-0 truncate pr-2 text-[16px] leading-none text-red-500">
                     {enhanceError}
                   </div>
-                  <button
-                    type="button"
-                    disabled={singleBusy || !!bulkBusyPlayer}
-                    onClick={() => {
-                      setChosenItem((current) =>
-                        current ? { ...current, skill: undefined } : current,
-                      );
-                      setEnhanceError("");
-                      setIsComplete(false);
-                    }}
-                    className={`h-[26px] w-[126px] border px-2 text-[13px] uppercase tracking-[0.12em] ${
-                      singleBusy || !!bulkBusyPlayer
-                        ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
-                        : "border-neutral-600 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
-                    }`}
-                  >
-                    Back To Options
-                  </button>
-                  {!isComplete && (
-                    <DAoCButton
+                  <div className="enhance-detail-buttons">
+                    <BTTextButton
+                      className={ENHANCE_ACTION_WIDTH}
+                      height={28}
+                      disabled={singleBusy || !!bulkBusyPlayer}
                       onClick={() => {
-                        enhanceItem();
+                        setChosenItem((current) =>
+                          current ? { ...current, skill: undefined } : current,
+                        );
+                        setEnhanceError("");
+                        setIsComplete(false);
                       }}
-                      disabled={
-                        singleBusy ||
-                        !!bulkBusyPlayer ||
-                        !!getEnhancementMaterialError(selectedOption)
-                      }
-                      className="h-[28px] w-[190px] whitespace-nowrap border border-neutral-600 px-3 py-1 text-[16px]"
                     >
-                      {singleBusy
-                        ? "Enhancing..."
-                        : isDarknessFallsOption(selectedOption)
-                          ? getEnhancementChoiceActionText(selectedOption)
-                          : `Enhance ${getCraftSkillName(
-                              selectedOption.skill || eCraftingSkill.NoCrafting,
-                            )}`}
-                    </DAoCButton>
-                  )}
+                      Back To Options
+                    </BTTextButton>
+                    {!isComplete && (
+                      <BTTextButton
+                        variant="primary"
+                        className={ENHANCE_ACTION_WIDTH}
+                        height={28}
+                        onClick={() => {
+                          enhanceItem();
+                        }}
+                        disabled={
+                          singleBusy ||
+                          !!bulkBusyPlayer ||
+                          !!getEnhancementMaterialError(selectedOption)
+                        }
+                      >
+                        {singleBusy
+                          ? "Enhancing..."
+                          : isDarknessFallsOption(selectedOption)
+                            ? getEnhancementChoiceActionText(selectedOption)
+                            : `Enhance ${getCraftSkillName(
+                                selectedOption.skill ||
+                                  eCraftingSkill.NoCrafting,
+                              )}`}
+                      </BTTextButton>
+                    )}
+                  </div>
+                  <div />
                 </div>
               )}
             </div>

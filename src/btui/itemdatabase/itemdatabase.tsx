@@ -7,7 +7,6 @@ import {
   eInventorySlot,
   eObjectType,
 } from "../../util";
-import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
 
 import { ToastContainer, toast } from "react-toastify";
@@ -35,6 +34,7 @@ import {
   type SavedSearchFilter,
 } from "../auctionhouse/savedFilters";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
+import { BTSearchField, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import zoneCatalog from "../../data/zone_data.json";
 
@@ -871,9 +871,6 @@ function ItemDatabase({
     });
   };
 
-  const daocInputClasses = "daocInput focus:outline-none ";
-  const daocSmallInputClasses = "daocInputSmall focus:outline-none ";
-
   // Local editable string state for level inputs so users can clear the field
   // while typing. We commit the numeric value to `searchFilter` on blur.
   const [minLevelInput, setMinLevelInput] = useState<string>(
@@ -1012,8 +1009,9 @@ function ItemDatabase({
           <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
             <div>
               <div className="mb-px text-neutral-200">Name</div>
-              <BTInput
-                className={`px-2 ${daocInputClasses}`}
+              <BTSearchField
+                containerClassName="w-[204px]"
+                placeholder="Search by name"
                 value={searchFilter.searchTerm}
                 onChange={(e) =>
                   setSearchFilter({
@@ -1021,13 +1019,14 @@ function ItemDatabase({
                     searchTerm: e.target.value,
                   })
                 }
+                onSearch={() => search()}
               />
             </div>
             <div>
               <div className="mb-px text-neutral-200">Level Range</div>
-              <div className="flex justify-start items-start gap-2">
+              <div className="flex justify-start items-center gap-2">
                 <BTInput
-                  className={`px-2 ${daocSmallInputClasses}`}
+                  className="bt-field w-[52px] text-center"
                   type="number"
                   value={minLevelInput}
                   onChange={(e) => setMinLevelInput(e.target.value)}
@@ -1037,7 +1036,7 @@ function ItemDatabase({
                 />
                 <div>-</div>
                 <BTInput
-                  className={`px-2 ${daocSmallInputClasses}`}
+                  className="bt-field w-[52px] text-center"
                   type="number"
                   value={maxLevelInput}
                   onChange={(e) => setMaxLevelInput(e.target.value)}
@@ -1065,7 +1064,7 @@ function ItemDatabase({
                         : e.target.valueAsNumber,
                     });
                   }}
-                  className={`daocInputSmaller`}
+                  className="bt-field w-[52px] text-center"
                 />
                 <img
                   src="/client/platinum.webp"
@@ -1085,7 +1084,7 @@ function ItemDatabase({
                         : e.target.valueAsNumber,
                     });
                   }}
-                  className={`daocInputSmaller`}
+                  className="bt-field w-[52px] text-center"
                 />
                 <img
                   src="/client/gold.webp"
@@ -1105,7 +1104,7 @@ function ItemDatabase({
                         : e.target.valueAsNumber,
                     });
                   }}
-                  className="daocInputSmaller"
+                  className="bt-field w-[52px] text-center"
                 />
                 <img
                   src="/client/silver.webp"
@@ -1114,9 +1113,9 @@ function ItemDatabase({
               </div>
             </div>
             <div className="ml-auto mt-8">
-              <DAoCButton onClick={search} className="w-[150px]">
-                SEARCH
-              </DAoCButton>
+              <BTTextButton onClick={() => search()} className="w-[150px]">
+                Search
+              </BTTextButton>
             </div>
           </div>
 
@@ -1132,8 +1131,8 @@ function ItemDatabase({
               />
 
               {realmScopedZones.length > 0 && (
-                <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
-                  <div className="text-xs text-neutral-400 mb-1">
+                <div className="bt-border mb-2 px-2 py-1 bg-black/40">
+                  <div className="text-sm text-neutral-400 mb-1">
                     Zone Filter
                   </div>
                   <select
@@ -1159,19 +1158,18 @@ function ItemDatabase({
                         setTimeout(() => search(1, updatedFilter), 50);
                       }
                     }}
-                    className="w-full bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
+                    className="bt-field w-full"
                   >
-                    <option
-                      value=""
-                      className="bg-neutral-800 text-neutral-200"
-                    >
-                      All Zones
-                    </option>
+                    <option value="">All Zones</option>
                     {realmScopedZones.map((zone) => (
                       <option
                         key={zone.id}
                         value={zone.id}
-                        className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
+                        className={
+                          zone.unlocked
+                            ? "font-semibold text-neutral-200"
+                            : "text-neutral-500"
+                        }
                       >
                         {zone.name}
                       </option>
@@ -1196,12 +1194,13 @@ function ItemDatabase({
                 </div>
               )}
 
-              <DAoCButton
-                className={`w-full ${showAdvancedFilters ? "current" : ""}`}
+              <BTTextButton
+                fullWidth
+                active={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               >
-                ADVANCED
-              </DAoCButton>
+                Advanced
+              </BTTextButton>
             </div>
 
             <AdvancedFiltersPanel

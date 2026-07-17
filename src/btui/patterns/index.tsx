@@ -9,7 +9,7 @@ import {
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
-import DAoCButton from "../components/DAoCButton";
+import { BTTextButton } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import {
   applyPattern,
@@ -851,16 +851,15 @@ function PatternsWindow() {
                   {footerMessage}
                 </div>
               </div>
-              <DAoCButton
+              <BTTextButton
                 disabled={
                   !selected?.canApply || isApplying || needsOptionSelection
                 }
                 onClick={onApply}
-                type="ingame"
-                className="mr-[10px] w-[92px] shrink-0 ysabeauBold"
+                className="mr-[10px] w-[92px] shrink-0"
               >
                 {isApplying ? "Applying" : "Apply"}
-              </DAoCButton>
+              </BTTextButton>
             </div>
           </div>
 
@@ -883,13 +882,12 @@ function PatternsWindow() {
                   {applyResult.message}
                 </div>
                 <div className="mt-4 flex justify-center">
-                  <DAoCButton
-                    type="ingame"
-                    className="w-[110px] ysabeauBold"
+                  <BTTextButton
+                    className="w-[110px]"
                     onClick={() => setApplyResult(null)}
                   >
                     Continue
-                  </DAoCButton>
+                  </BTTextButton>
                 </div>
               </div>
             </div>

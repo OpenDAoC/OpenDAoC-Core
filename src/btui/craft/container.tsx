@@ -23,7 +23,6 @@ import {
   BTTabsN,
   BTText,
   BTWindowShell,
-  Text,
 } from "../design-system";
 import type { CraftWindowExtraData } from ".";
 import { getCraftSkill } from "../utils/craftUtils";
@@ -86,7 +85,7 @@ function CraftContainer() {
     Enhance: readSelectedTab() === "Enhance",
   }));
   const SIZE = {
-    Width: 760,
+    Width: 800,
     Height: 572,
   };
 
@@ -212,13 +211,14 @@ function CraftContainer() {
     : 0;
 
   const renderLoadingState = () => (
-    <Text
+    <BTText
       as="div"
-      variant="titleLarge"
+      bold
+      size="text-lg"
       className="flex h-full items-center justify-center text-[#f4e5b1]"
     >
       Loading {selectedTab.toLowerCase()}...
-    </Text>
+    </BTText>
   );
 
   return (
@@ -268,9 +268,9 @@ function CraftContainer() {
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[124px] justify-between border border-[#64543d]/80 bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-[#8a734f] hover:bg-black/60"
+                    className="h-[38px] min-w-[124px] justify-between bt-border bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
-                    <BTText tone="gold" className="ysabeauBold ">
+                    <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}
                     </BTText>
                     <svg
@@ -309,9 +309,9 @@ function CraftContainer() {
                 <BTProgressBar
                   percent={(selectedCraftSkillValue / 1100) * 100}
                   surface="embedded"
-                  className="h-[28px] w-[120px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  className="h-[28px] w-[120px] bt-border text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
                   label={
-                    <BTText className=" ">
+                    <BTText size="text-base">
                       {selectedCraftSkillValue} / 1100
                     </BTText>
                   }

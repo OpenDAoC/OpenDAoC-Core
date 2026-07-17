@@ -3,6 +3,7 @@ import "./../components/tooltip.css";
 import { WindowType } from "../../util";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
+import type { CSSProperties } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -11,9 +12,12 @@ import TemplateBuilder from ".";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
 const SIZE = {
-  Width: 1000,
-  Height: 657,
+  Width: 730,
+  Height: 650,
 };
+
+const FRAME_BORDER = 8;
+const CONTENT_HEIGHT = SIZE.Height - FRAME_BORDER * 2;
 
 function TemplateBuilderContainer() {
   const { setPlayerInfo, authStatus } = usePlayerInfo();
@@ -34,37 +38,34 @@ function TemplateBuilderContainer() {
       authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName="bg_152p"
-      style={{
-        width: `${SIZE.Width}px`,
-        height: `${SIZE.Height}px`,
-      }}
+      containerClassName=""
       type={WindowType.TemplateBuilder}
       onWebsocketMessage={onWebsocketMessage}
+      showCornerIcons
     >
-      <main className="relative select-none text-white">
-        {/* Drag region / title */}
-        <div
-          data-tauri-drag-region
-          onMouseDown={(e) => e.preventDefault()}
-          className="h-[35px] leading-[35px] absolute top-0 left-0 w-full text-center text-sm font-bold ysabeau"
-        >
-          Template Builder
-        </div>
-        {/* Close button */}
-        <button
-          onClick={() => getCurrentWebviewWindow().hide()}
-          className="absolute right-[0px] top-0 w-[30px] h-[30px]"
-        />
-        {/* Content — explicit height so h-full resolves correctly inside */}
-        <div
-          className="w-full pl-[10px] pr-[20px] pt-[35px] pb-[14px] overflow-hidden flex flex-col"
-          style={{ height: `${SIZE.Height}px` }}
-        >
-          <TemplateBuilder />
-        </div>
-        <ToastContainer position="top-right" autoClose={4000} />
-      </main>
+      <div
+        className="nine-slice-frame"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": `${FRAME_BORDER}px`,
+          } as CSSProperties
+        }
+      >
+        <main className="relative select-none text-white">
+          {/* Content — explicit height so h-full resolves correctly inside.
+              The top padding is not a title band: it keeps the views clear of
+              BTUIWindow's drag/close corner icons on the true window corners. */}
+          <div
+            className="w-full pt-[35px] pb-[8px] overflow-hidden flex flex-col"
+            style={{ height: `${CONTENT_HEIGHT}px` }}
+          >
+            <TemplateBuilder />
+          </div>
+          <ToastContainer position="top-right" autoClose={4000} />
+        </main>
+      </div>
     </BTUIWindow>
   );
 }

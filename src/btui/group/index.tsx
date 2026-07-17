@@ -1027,7 +1027,7 @@ export default function GroupWindow() {
                   variant="toolbar"
                   surface="flat"
                   onClick={() => void refetch()}
-                  className="h-[30px] min-w-0 px-[10px] text-[13px]"
+                  className="h-[30px] min-w-0 px-[10px]"
                   title="Refresh List"
                 >
                   <FaSyncAlt
@@ -1088,7 +1088,7 @@ export default function GroupWindow() {
                       />
                     ))
                   ) : (
-                    <BTEmptyState className="h-full" style={{ fontSize: 14 }}>
+                    <BTEmptyState className="h-full">
                       Not in a group yet.
                     </BTEmptyState>
                   )}
@@ -1162,7 +1162,7 @@ export default function GroupWindow() {
                         surface="flat"
                         disabled={visibilityMutation.isPending}
                         onClick={() => visibilityMutation.mutate(isPublic)}
-                        className="h-[24px] flex-1 min-w-0 px-[4px] text-[13px]"
+                        className="h-[24px] flex-1 min-w-0 px-[4px]"
                         title={
                           isPublic
                             ? "Visible to LFG players"
@@ -1258,10 +1258,7 @@ export default function GroupWindow() {
                               </BTMenuItemButton>
                             ))
                           ) : (
-                            <BTEmptyState
-                              className="h-[32px]"
-                              style={{ fontSize: 14 }}
-                            >
+                            <BTEmptyState className="h-[32px]">
                               Realm unavailable
                             </BTEmptyState>
                           )}
@@ -1341,7 +1338,7 @@ export default function GroupWindow() {
                                   max: MAX_LEVEL,
                                 })
                               }
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Reset
                             </BTButton>
@@ -1350,7 +1347,7 @@ export default function GroupWindow() {
                               colorScheme="yellow"
                               surface="flat"
                               onClick={() => setOpenFilter(null)}
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Done
                             </BTButton>
@@ -1379,10 +1376,7 @@ export default function GroupWindow() {
                   >
                     <div className="h-full overflow-y-auto">
                       {isLoading ? (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Searching...
                         </BTEmptyState>
                       ) : filteredCandidates.length ? (
@@ -1401,10 +1395,7 @@ export default function GroupWindow() {
                           />
                         ))
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           No players match these filters.
                         </BTEmptyState>
                       )}
@@ -1455,10 +1446,7 @@ export default function GroupWindow() {
                             />
                           ))
                         ) : (
-                          <BTEmptyState
-                            className="h-full"
-                            style={{ fontSize: 14 }}
-                          >
+                          <BTEmptyState className="h-full">
                             No public groups are recruiting right now.
                           </BTEmptyState>
                         )}
@@ -1522,10 +1510,7 @@ export default function GroupWindow() {
                           </div>
                         </>
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Select a group to view its members.
                         </BTEmptyState>
                       )}

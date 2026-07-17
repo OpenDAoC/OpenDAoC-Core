@@ -300,7 +300,7 @@
     "isBaseClass": false,
     "primaryStat": 6,
     "secondaryStat": 2,
-    "tertiaryStat": 4,
+    "tertiaryStat": 3,
     "playableRaces": ["Dwarf", "Kobold", "Norseman"]
   },
   {
@@ -310,7 +310,7 @@
     "isBaseClass": false,
     "primaryStat": 6,
     "secondaryStat": 2,
-    "tertiaryStat": 4,
+    "tertiaryStat": 3,
     "playableRaces": ["Kobold", "Troll", "Valkyn"]
   },
   {

@@ -112,7 +112,7 @@ export default function AdvancedFiltersPanel({
                 : e.target.valueAsNumber,
             })
           }
-          className={`daocInputSmaller px-2`}
+          className="bt-field w-[52px] text-center"
         />
       </div>
       <DAoCCheckbox
@@ -141,7 +141,7 @@ export default function AdvancedFiltersPanel({
               useableInLeftHandOnly: handFilter === 1,
             });
           }}
-          className="w-[180px] bg-neutral-800 border border-neutral-700 rounded-md px-2 py-1 text-sm text-neutral-200 focus:outline-none"
+          className="bt-field w-[180px]"
         >
           <option value={0}>Any</option>
           <option value={1}>Left Hand</option>
@@ -153,18 +153,18 @@ export default function AdvancedFiltersPanel({
         <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
         <div className="relative" ref={procDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
+            className="bt-field flex w-[280px] cursor-pointer items-center"
             onClick={() => {
               setShowProcDropdown((prev) => !prev);
               setShowChargeDropdown(false);
             }}
           >
-            {searchFilter.btProcType || "Any"}
+            <span className="truncate">{searchFilter.btProcType || "Any"}</span>
           </div>
           {showProcDropdown && (
-            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
+            <div className="bt-border absolute left-0 top-full z-20 mt-[2px] flex w-[280px] flex-col bg-neutral-950">
               <div
-                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
+                className="bt-border-b px-2 py-1 cursor-pointer hover:bg-neutral-800 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btProcType: undefined });
                   setShowProcDropdown(false);
@@ -176,7 +176,7 @@ export default function AdvancedFiltersPanel({
                 {procTypes.map((proc) => (
                   <div
                     key={proc}
-                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm"
                     onClick={() => {
                       setSearchFilter({
                         ...searchFilter,
@@ -198,18 +198,20 @@ export default function AdvancedFiltersPanel({
         <div className="font-bold mr-2 w-24 text-left">Charge Type</div>
         <div className="relative" ref={chargeDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
+            className="bt-field flex w-[280px] cursor-pointer items-center"
             onClick={() => {
               setShowChargeDropdown((prev) => !prev);
               setShowProcDropdown(false);
             }}
           >
-            {searchFilter.btChargeType || "Any"}
+            <span className="truncate">
+              {searchFilter.btChargeType || "Any"}
+            </span>
           </div>
           {showChargeDropdown && (
-            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
+            <div className="bt-border absolute left-0 top-full z-20 mt-[2px] flex w-[280px] flex-col bg-neutral-950">
               <div
-                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
+                className="bt-border-b px-2 py-1 cursor-pointer hover:bg-neutral-800 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btChargeType: undefined });
                   setShowChargeDropdown(false);
@@ -221,7 +223,7 @@ export default function AdvancedFiltersPanel({
                 {chargeTypes.map((charge) => (
                   <div
                     key={charge}
-                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm"
                     onClick={() => {
                       setSearchFilter({
                         ...searchFilter,

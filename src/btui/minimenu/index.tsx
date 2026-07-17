@@ -178,7 +178,7 @@ function MiniMenu() {
                 })}
               </div>
             ) : (
-              <BTEmptyState className="h-full min-h-[74px] text-sm text-neutral-400">
+              <BTEmptyState className="h-full min-h-[74px] text-neutral-400">
                 No buttons selected
               </BTEmptyState>
             )}

@@ -38,12 +38,28 @@ export function getCookie(key: string): string | undefined {
   return match ? decodeURIComponent(match[1]) : undefined;
 }
 
+export interface PropertyOption {
+  name: number;
+  value: string;
+  realm: number;
+}
+
 export const getPropertyName = (property: number) => {
   return (
     propertyData.find((a) => property == a.name)?.value ||
     "Nothing for " + property
   );
 };
+
+/** A property's realm tag is 0 for every realm, or 1/2/3 for Albion/Midgard/
+ *  Hibernia only. A viewer realm of 0 means "unknown", which shows everything. */
+export const isPropertyInRealm = (property: PropertyOption, realm: number) =>
+  property.realm === 0 || realm === 0 || property.realm === realm;
+
+/** Properties a player of `realm` may pick from. Never use this for id → label
+ *  lookups: an item can carry another realm's property and still needs a name. */
+export const getPropertiesForRealm = (realm: number): PropertyOption[] =>
+  propertyData.filter((property) => isPropertyInRealm(property, realm));
 export const getPropertyLineText = (i: number, item: any) => {
   if (
     !item[`bonus${i}Type`] ||
