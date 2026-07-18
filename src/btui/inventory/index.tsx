@@ -20,7 +20,12 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
+import {
+  WindowType,
+  eInventorySlot,
+  eObjectType,
+  getItemImageUrl2,
+} from "../../util";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 import { useEquippedWeapons } from "../hooks/useEquippedWeapons";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -1374,14 +1379,25 @@ function InventoryWindow() {
     }
   };
 
-  const onEquipItem = async (item: InventoryItem, slot?: number) => {
+  const onEquipItem = async (
+    item: InventoryItem,
+    slot?: number,
+    count?: number,
+  ) => {
     if (isEquipping) {
       return;
     }
 
     setIsEquipping(true);
     try {
-      await equipItem(item.objectId, slot);
+      // Poisons aren't equipped: dropping one onto a weapon slot moves it onto
+      // the equipped weapon (destination = the weapon's slot) and the server
+      // validates and applies it.
+      if (slot != null && item.object_type === eObjectType.Poison) {
+        await moveItemFromInventory([{ objectId: item.objectId, slot, count }]);
+      } else {
+        await equipItem(item.objectId, slot);
+      }
       setSelectedIds([]);
       await refetchInventory();
       if (showWeaponsTab) {
@@ -1997,7 +2013,7 @@ function InventoryWindow() {
                             closeMenus();
                           }}
                         >
-                          <span>Equipped Weapons</span>
+                          <span>Show Weapons</span>
                           {showWeaponsTab && <span>✓</span>}
                         </button>
 
@@ -2087,13 +2103,15 @@ function InventoryWindow() {
                     sortBy={sortBy}
                     columns={layout.columns}
                     showVaultTag={searchMode}
-                    dragEnabled={bagMode || vaultMode}
+                    dragEnabled={bagMode || vaultMode || showWeaponsTab}
+                    moveDropsEnabled={bagMode || vaultMode}
                     dropContainerId="inventory"
                     containerDropMode={containerDropMode}
                     onMoveItem={onMoveItem}
                     onEquipToSlot={
                       showWeaponsTab
-                        ? (item, slot) => void onEquipItem(item, slot)
+                        ? (item, slot, count) =>
+                            void onEquipItem(item, slot, count)
                         : undefined
                     }
                     onDragOverEquipSlotChange={setDropTargetEquipSlot}
@@ -2111,6 +2129,7 @@ function InventoryWindow() {
                     rowSpacingClassName="py-0"
                     rowPaddingClassName="pl-0.5 pr-2"
                     onToggleItem={onToggleItem}
+                    onItemDoubleClick={(item) => void onEquipItem(item)}
                     onBackgroundClick={onClearSelection}
                     onRowContextMenu={onRowContextMenu}
                     getItemStatus={(item) =>

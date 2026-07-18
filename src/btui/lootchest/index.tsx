@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import DAoCButton from "../components/DAoCButton";
+import { BTTextButton } from "../design-system";
 import ItemTooltip from "../components/ItemTooltip";
 import { InventoryItem } from "../auctionhouse";
 import { takeLootChestItem } from "../api/player";
@@ -178,10 +177,10 @@ function LootChoice({
 
   return (
     <button
-      className={`grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_40px] items-center gap-2 px-2 text-left outline-none ${
+      className={`grid h-[58px] w-full grid-cols-[42px_minmax(0,1fr)_40px] items-center gap-2 bt-border px-2 text-left outline-none transition-colors ${
         selected
-          ? "bg-[#2b2114] shadow-[inset_0_0_0_1px_rgba(230,184,88,0.74)]"
-          : "bg-[#15130f] shadow-[inset_0_0_0_1px_rgba(255,220,150,0.12)] hover:bg-[#201a12]"
+          ? "border-cyan-200/60 bg-cyan-950/[0.24] shadow-[inset_0_0_0_1px_rgba(125,211,252,0.12)]"
+          : "bg-black/40 hover:border-cyan-200/35 hover:bg-cyan-950/10"
       }`}
       onClick={onSelect}
     >
@@ -198,22 +197,24 @@ function LootChoice({
           />
         }
       >
-        <div
-          className="slot h-[38px] w-[38px]"
-          style={{ background: getItemImageUrl2(item.model, 1.18) }}
-        ></div>
+        <div className="flex h-[38px] w-[38px] items-center justify-center bt-border-strong bg-black/65">
+          <div
+            className="h-[32px] w-[32px] bg-cover bg-center"
+            style={{ background: getItemImageUrl2(item.model, 1) }}
+          />
+        </div>
       </Tooltip>
       <div className="min-w-0">
-        <div className="truncate text-[13px] leading-4 text-[#f2dfb4]">
+        <div className="truncate text-sm leading-4 text-neutral-100">
           {item.name}
         </div>
-        <div className="mt-1 text-[11px] leading-3 text-[#a79a7d]">
+        <div className="mt-1 text-[13px] leading-4 text-neutral-400">
           Level {item.level || 0} - Quality {item.quality || 0}%
         </div>
       </div>
-      <div className="text-right leading-3">
-        <div className="text-[9px] uppercase text-[#8f8267]">Util</div>
-        <div className="text-[12px] text-daoc-yellow">
+      <div className="text-right">
+        <div className="text-[13px] uppercase text-neutral-500">Util</div>
+        <div className="text-sm text-btgold">
           {Math.round(item.utility || 0)}
         </div>
       </div>
@@ -223,17 +224,17 @@ function LootChoice({
 
 function LockedChestPanel({ keyName }: { keyName?: string }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center bg-[#100d09]/90 px-6 text-center shadow-[inset_0_0_0_1px_rgba(223,174,78,0.18),inset_0_0_34px_rgba(0,0,0,0.52)]">
-      <div className="slot mb-5 flex h-[56px] w-[56px] items-center justify-center shadow-[0_0_18px_rgba(0,0,0,0.45)]">
-        <div className="text-[30px] leading-none text-[#d9b15f]">?</div>
+    <div className="flex h-full w-full flex-col items-center justify-center bt-border bg-black/40 px-6 text-center">
+      <div className="mb-5 flex h-[56px] w-[56px] items-center justify-center bt-border-strong bg-black/65">
+        <div className="text-[30px] leading-none text-btgold">?</div>
       </div>
-      <div className="text-[16px] font-bold text-daoc-yellow">Chest Locked</div>
-      <div className="mt-3 w-[250px] text-[12px] leading-5 text-[#cbbf9e]">
+      <div className="ysabeauBold text-base text-btgold">Chest Locked</div>
+      <div className="mt-3 w-[250px] text-sm leading-5 text-neutral-300">
         The contents are sealed. Find {keyName || "the key"} on nearby creatures
         to reveal the loot inside.
       </div>
-      <div className="mt-5 h-px w-[220px] bg-[#6e572f]" />
-      <div className="mt-4 text-[11px] uppercase text-[#8c7f65]">
+      <div className="mt-5 h-px w-[220px] bg-neutral-700" />
+      <div className="mt-4 text-[13px] uppercase text-neutral-400">
         Loot hidden until unlocked
       </div>
     </div>
@@ -293,72 +294,69 @@ export default function LootChestWindow() {
     }
   };
 
-  const startWindowDrag = async (
-    event: React.MouseEvent<HTMLButtonElement, MouseEvent>,
-  ) => {
-    if (!isTauri || event.button !== 0) {
-      return;
-    }
-
-    event.preventDefault();
-    await getCurrentWebviewWindow().startDragging();
-  };
-
   return (
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.LootChest}
-      containerClassName={`bg_61pN w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName=""
+      showCornerIcons
     >
-      <div className="h-full w-full select-none overflow-hidden pl-[12px] pr-[31px] pt-[35px] text-white">
-        <button
-          data-tauri-drag-region
-          tabIndex={-1}
-          aria-label="Move loot chest window"
-          onMouseDown={startWindowDrag}
-          className="absolute left-[0px] top-0 z-20 h-[30px] w-[336px] cursor-move"
-        ></button>
-        <div className="mx-auto flex h-[38px] w-[300px] items-center justify-center text-center text-[15px] font-bold leading-5 text-daoc-yellow">
-          {data?.chestName || "Treasure Chest"}
-        </div>
-        <div className="mx-auto mt-1 h-[54px] w-[300px] text-center text-[12px] leading-[18px] text-[#cbbf9e]">
-          {data?.locked
-            ? `Locked. Find ${data.keyName || "the key"} on nearby creatures.`
-            : data?.alreadyLooted
-              ? "This chest has already been claimed."
-              : "Choose one piece of loot from this chest."}
-        </div>
-        <div className="mx-auto mt-2 h-[330px] w-[306px] space-y-2 overflow-hidden">
-          {data?.locked ? (
-            <LockedChestPanel keyName={data.keyName} />
-          ) : items.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-[13px] text-[#b6aa8f]">
-              No loot is visible inside.
+      <div
+        className="ysabeau relative nine-slice-frame select-none text-neutral-100"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "8px",
+          } as CSSProperties
+        }
+      >
+        <div className="relative flex h-full w-full flex-col overflow-hidden">
+          <div className="relative flex h-[34px] shrink-0 items-center justify-center px-8">
+            <div className="ysabeauBold truncate text-center text-lg text-white outlineText">
+              {data?.chestName || "Treasure Chest"}
             </div>
-          ) : (
-            items.map((item) => (
-              <LootChoice
-                key={item.id_nb}
-                item={item}
-                selected={item.id_nb === selectedId}
-                onSelect={() => setSelectedId(item.id_nb)}
-              />
-            ))
-          )}
-        </div>
-        <div className="mx-auto mt-4 flex h-[42px] w-[306px] items-center justify-between">
-          <div className="w-[168px] truncate text-left text-[12px] text-[#9f9274]">
-            {data?.sourceAreaName || ""}
           </div>
-          <DAoCButton
-            type="ingame"
-            className="h-[32px] w-[128px] text-[13px]"
-            disabled={data?.locked || data?.alreadyLooted || !selected || busy}
-            onClick={takeSelected}
-          >
-            Take Item
-          </DAoCButton>
+          <div className="shrink-0 px-4 pb-2 text-center text-[13px] leading-[18px] text-neutral-400">
+            {data?.locked
+              ? `Locked. Find ${data.keyName || "the key"} on nearby creatures.`
+              : data?.alreadyLooted
+                ? "This chest has already been claimed."
+                : "Choose one piece of loot from this chest."}
+          </div>
+          <div className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto px-2">
+            {data?.locked ? (
+              <LockedChestPanel keyName={data.keyName} />
+            ) : items.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-sm text-neutral-500">
+                No loot is visible inside.
+              </div>
+            ) : (
+              items.map((item) => (
+                <LootChoice
+                  key={item.id_nb}
+                  item={item}
+                  selected={item.id_nb === selectedId}
+                  onSelect={() => setSelectedId(item.id_nb)}
+                />
+              ))
+            )}
+          </div>
+          <div className="flex h-[42px] shrink-0 items-center justify-between px-2 pb-1">
+            <div className="min-w-0 flex-1 truncate text-left text-[13px] text-neutral-400">
+              {data?.sourceAreaName || ""}
+            </div>
+            <BTTextButton
+              className="ml-2 mr-[20px] w-[128px] shrink-0"
+              disabled={
+                data?.locked || data?.alreadyLooted || !selected || busy
+              }
+              onClick={takeSelected}
+            >
+              Take Item
+            </BTTextButton>
+          </div>
         </div>
       </div>
     </BTUIWindow>

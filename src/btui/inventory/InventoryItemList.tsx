@@ -27,6 +27,9 @@ interface InventoryItemListProps {
   disabledIds?: string[];
   dimmedIds?: string[];
   onToggleItem: (item: InventoryItem) => void;
+  // Double-clicking a row. The two single clicks still fire first (toggling
+  // selection on and back off), so this needs no debounce on the caller side.
+  onItemDoubleClick?: (item: InventoryItem) => void;
   onBackgroundClick?: () => void;
   onRowContextMenu?: (event: MouseEvent, item: InventoryItem) => void;
   getItemStatus?: (item: InventoryItem) => string | undefined;
@@ -72,10 +75,14 @@ interface InventoryItemListProps {
   // Used for non-bag sorts where no per-slot targets are rendered.
   containerDropMode?: boolean;
   onDragOverContainerChange?: (container: string | null) => void;
+  // When false, drags can still start (so equip drops keep working) but
+  // releasing over a slot or container does nothing — used by sorted views
+  // where reordering by drag has no meaning.
+  moveDropsEnabled?: boolean;
   // When set, elements carrying data-equip-slot (the equipped-weapons row) are
   // drop targets too: releasing over one equips the dragged item into that
   // slot instead of moving it.
-  onEquipToSlot?: (item: InventoryItem, slot: number) => void;
+  onEquipToSlot?: (item: InventoryItem, slot: number, count?: number) => void;
   onDragOverEquipSlotChange?: (slot: number | null) => void;
 }
 
@@ -90,6 +97,7 @@ export default function InventoryItemList({
   disabledIds = [],
   dimmedIds = [],
   onToggleItem,
+  onItemDoubleClick,
   onBackgroundClick,
   onRowContextMenu,
   getItemStatus,
@@ -114,6 +122,7 @@ export default function InventoryItemList({
   dropContainerId,
   containerDropMode = false,
   onDragOverContainerChange,
+  moveDropsEnabled = true,
   onEquipToSlot,
   onDragOverEquipSlotChange,
 }: InventoryItemListProps) {
@@ -190,7 +199,7 @@ export default function InventoryItemList({
   const updateDropHighlight = (x: number, y: number) => {
     const equipSlot = getEquipSlotAtPoint(x, y);
     onDragOverEquipSlotChange?.(equipSlot);
-    if (equipSlot != null) {
+    if (equipSlot != null || !moveDropsEnabled) {
       onDragOverSlotChange?.(null);
       onDragOverContainerChange?.(null);
       return;
@@ -214,7 +223,10 @@ export default function InventoryItemList({
   ) => {
     const equipSlot = getEquipSlotAtPoint(x, y);
     if (equipSlot != null) {
-      onEquipToSlot?.(item, equipSlot);
+      onEquipToSlot?.(item, equipSlot, count);
+      return;
+    }
+    if (!moveDropsEnabled) {
       return;
     }
     if (containerDropMode) {
@@ -480,6 +492,12 @@ export default function InventoryItemList({
             return;
           }
           onToggleItem(item);
+        }}
+        onDoubleClick={() => {
+          if (draggedRef.current || suppressClickRef.current) {
+            return;
+          }
+          onItemDoubleClick?.(item);
         }}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}

@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { FaSyncAlt } from "react-icons/fa";
 import Tooltip from "rc-tooltip";
-import { BTIconTextButton } from "../design-system";
+import { BTIconTextButton, BTTextButton } from "../design-system";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { InventoryItem } from "../auctionhouse/types";
@@ -6758,17 +6758,18 @@ function TemplateBuilder() {
                               </div>
                             ) : null;
                           })()}
-                          <div className="flex">
-                            <button
+                          <div className="flex gap-2 px-3 py-1.5">
+                            <BTTextButton
+                              fullWidth
                               onClick={() => {
                                 setGemActionState({});
                                 setShowSlotGemsModal(true);
                               }}
-                              className="flex-1 py-1.5 text-sm ysabeauBold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors border-r border-neutral-700/60"
                             >
                               Craft
-                            </button>
-                            <button
+                            </BTTextButton>
+                            <BTTextButton
+                              fullWidth
                               onClick={() => {
                                 setGemActionState({});
                                 if (selectedDollSlot !== null) {
@@ -6812,10 +6813,9 @@ function TemplateBuilder() {
                                 }
                                 setShowMakeOrderModal(true);
                               }}
-                              className="flex-1 py-1.5 text-sm ysabeauBold text-neutral-200 hover:bg-neutral-700/40 active:bg-neutral-700/60 transition-colors"
                             >
                               Make Order
-                            </button>
+                            </BTTextButton>
                           </div>
                         </>
                       )}
@@ -7618,27 +7618,23 @@ function TemplateBuilder() {
 
           return createPortal(
             <div
-              className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
-              style={{ background: "rgba(0,0,0,0.72)" }}
+              className="fixed inset-0 z-[99990] flex items-center justify-center bg-black/70 p-4"
               onClick={() => setShowSlotGemsModal(false)}
             >
               <div
-                className="border border-[#4b3d22] w-[560px] max-h-[550px] flex flex-col shadow-2xl overflow-hidden"
-                style={{
-                  background: "url(/client/bg_152pn.webp) center/cover",
-                }}
+                className="bt-border flex max-h-[550px] w-[560px] flex-col overflow-hidden bg-neutral-950 shadow-[0_8px_18px_rgba(0,0,0,0.55)]"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
+                <div className="bt-border-b flex flex-shrink-0 items-center justify-between px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm ysabeauBold text-amber-100 ysabeau">
+                    <span className="ysabeauBold text-lg text-white outlineText">
                       Craft — {inventorySlotToName(selectedDollSlot)}
                     </span>
                   </div>
                   <button
                     onClick={() => setShowSlotGemsModal(false)}
-                    className="p-1 text-[#a08050] hover:text-amber-200 transition-colors"
+                    className="p-1 text-neutral-400 transition-colors hover:text-white"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -7662,10 +7658,10 @@ function TemplateBuilder() {
                   {/* ── Armor Piece ───────────────────────────────────── */}
                   {craftPieceRecipe && (
                     <div>
-                      <div className="text-[13px] uppercase text-[#a08050] ysabeauBold mb-1.5">
+                      <div className="mb-1.5 text-[13px] uppercase ysabeauBold text-neutral-400">
                         {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
-                      <div className="border border-[#4b3d22] bg-black/35 p-3 space-y-2.5">
+                      <div className="bt-border space-y-2.5 bg-black/30 p-3">
                         {/* Armor item row */}
                         <div className="flex items-center gap-3">
                           <div
@@ -7677,10 +7673,10 @@ function TemplateBuilder() {
                               ),
                               backgroundRepeat: "no-repeat",
                             }}
-                            className="w-8 h-8 flex-shrink-0 border border-[#4b3d22] overflow-hidden"
+                            className="bt-border h-8 w-8 flex-shrink-0 overflow-hidden"
                           />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm ysabeauBold text-amber-100 truncate">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm ysabeauBold text-neutral-100">
                               {craftPieceRecipe.name}
                             </div>
                             {(() => {
@@ -7692,12 +7688,12 @@ function TemplateBuilder() {
                                 craftPieceRecipe.item?.level ?? 51,
                               );
                               return minQ !== null ? (
-                                <div className="text-[13px] text-[#a08050]">
+                                <div className="text-[13px] text-neutral-400">
                                   Min Quality: {minQ}%
                                 </div>
                               ) : null;
                             })()}
-                            <div className="text-[13px] text-[#a08050]">
+                            <div className="text-[13px] text-neutral-400">
                               {craftPieceRecipe.item?.dps_af
                                 ? `${
                                     ARMOR_SLOT_SET.has(selectedDollSlot)
@@ -7708,10 +7704,9 @@ function TemplateBuilder() {
                               Skill {craftPieceRecipe.skill}
                             </div>
                           </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <DAoCButton
-                              type="ingame"
-                              size="sm"
+                          <div className="flex flex-shrink-0 items-center gap-1.5">
+                            <BTTextButton
+                              height={28}
                               disabled={
                                 gemActionState[ARMOR_KEY] !== undefined &&
                                 gemActionState[ARMOR_KEY] !== "idle"
@@ -7721,10 +7716,10 @@ function TemplateBuilder() {
                               {gemActionState[ARMOR_KEY] === "buying"
                                 ? "…"
                                 : "Buy"}
-                            </DAoCButton>
-                            <DAoCButton
-                              type="ingame"
-                              size="sm"
+                            </BTTextButton>
+                            <BTTextButton
+                              height={28}
+                              variant="primary"
                               disabled={
                                 gemActionState[ARMOR_KEY] !== undefined &&
                                 gemActionState[ARMOR_KEY] !== "idle"
@@ -7734,13 +7729,13 @@ function TemplateBuilder() {
                               {gemActionState[ARMOR_KEY] === "crafting"
                                 ? "…"
                                 : "Craft"}
-                            </DAoCButton>
+                            </BTTextButton>
                           </div>
                         </div>
                         {/* Ingredients */}
                         {craftPieceRecipe.ingredients?.length > 0 && (
                           <div>
-                            <div className="text-[13px] uppercase text-[#7a6040] mb-1.5">
+                            <div className="mb-1.5 text-[13px] uppercase text-neutral-500">
                               Ingredients
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -7748,7 +7743,7 @@ function TemplateBuilder() {
                                 (ing: any, ii: number) => (
                                   <div
                                     key={ii}
-                                    className="flex items-center gap-1.5 pl-0 pr-2 border border-[#4b3d22] bg-black/30 overflow-hidden"
+                                    className="flex items-center gap-1.5 bt-border overflow-hidden pl-0 pr-2"
                                     title={ing.name}
                                   >
                                     <div
@@ -7760,12 +7755,12 @@ function TemplateBuilder() {
                                         ),
                                         backgroundRepeat: "no-repeat",
                                       }}
-                                      className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                                      className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
                                     />
-                                    <span className="text-[13px] text-amber-100/80 font-mono">
+                                    <span className="text-[13px] text-neutral-300">
                                       ×{ing.count}
                                     </span>
-                                    <span className="text-[13px] text-[#a08050] truncate max-w-[80px]">
+                                    <span className="max-w-[80px] truncate text-[13px] text-neutral-400">
                                       {ing.name}
                                     </span>
                                   </div>
@@ -7780,15 +7775,15 @@ function TemplateBuilder() {
 
                   {/* ── SC Gems ───────────────────────────────────────── */}
                   <div>
-                    <div className="text-[13px] uppercase text-[#a08050] ysabeauBold mb-1.5">
+                    <div className="mb-1.5 text-[13px] uppercase ysabeauBold text-neutral-400">
                       SC Gems ({slotGems.length})
                     </div>
                     {slotGems.length === 0 ? (
-                      <div className="text-[#7a6040] text-sm text-center py-8 border border-[#4b3d22] bg-black/35">
+                      <div className="bt-border bg-black/30 py-8 text-center text-sm text-neutral-500">
                         No SC gems found for this item.
                       </div>
                     ) : (
-                      <div className="border border-[#4b3d22] bg-black/35 divide-y divide-[#3c3220]">
+                      <div className="bt-border divide-y divide-[var(--bt-border-color-subtle)] bg-black/30">
                         {slotGems.map((sg, idx) => {
                           const actionState =
                             gemActionState[sg.gem.Id_nb] ?? "idle";
@@ -7809,7 +7804,7 @@ function TemplateBuilder() {
                                     ),
                                     backgroundRepeat: "no-repeat",
                                   }}
-                                  className="w-8 h-8 flex-shrink-0 overflow-hidden"
+                                  className="h-8 w-8 flex-shrink-0 overflow-hidden"
                                 />
                               ) : (
                                 <svg
@@ -7818,7 +7813,7 @@ function TemplateBuilder() {
                                   viewBox="0 0 24 24"
                                   strokeWidth={1.5}
                                   stroke="currentColor"
-                                  className="w-5 h-5 flex-shrink-0 text-purple-400 opacity-40"
+                                  className="h-5 w-5 flex-shrink-0 text-purple-400 opacity-40"
                                 >
                                   <path
                                     strokeLinecap="round"
@@ -7827,8 +7822,8 @@ function TemplateBuilder() {
                                   />
                                 </svg>
                               )}
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm text-purple-200 truncate">
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-sm text-purple-200">
                                   {sg.gem.NAME}
                                 </div>
                                 {(() => {
@@ -7836,12 +7831,12 @@ function TemplateBuilder() {
                                     SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
                                   if (!rec?.ingredients?.length) return null;
                                   return (
-                                    <div className="flex flex-wrap gap-1 mt-1.5">
+                                    <div className="mt-1.5 flex flex-wrap gap-1">
                                       {rec.ingredients.map(
                                         (ing: any, ii: number) => (
                                           <div
                                             key={ii}
-                                            className="flex items-center gap-1 pl-0 pr-1.5 border border-[#4b3d22] bg-black/30 overflow-hidden"
+                                            className="flex items-center gap-1 bt-border overflow-hidden pl-0 pr-1.5"
                                             title={ing.name}
                                           >
                                             <div
@@ -7853,12 +7848,12 @@ function TemplateBuilder() {
                                                 ),
                                                 backgroundRepeat: "no-repeat",
                                               }}
-                                              className="w-[24px] h-[24px] flex-shrink-0 overflow-hidden"
+                                              className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
                                             />
-                                            <span className="text-[13px] text-amber-100/80 font-mono">
+                                            <span className="text-[13px] text-neutral-300">
                                               ×{ing.count}
                                             </span>
-                                            <span className="text-[13px] text-[#a08050] truncate max-w-[70px]">
+                                            <span className="max-w-[70px] truncate text-[13px] text-neutral-400">
                                               {ing.name}
                                             </span>
                                           </div>
@@ -7868,23 +7863,22 @@ function TemplateBuilder() {
                                   );
                                 })()}
                               </div>
-                              <div className="flex items-center gap-1.5 flex-shrink-0">
-                                <DAoCButton
-                                  type="ingame"
-                                  size="sm"
+                              <div className="flex flex-shrink-0 items-center gap-1.5">
+                                <BTTextButton
+                                  height={28}
                                   disabled={actionState !== "idle"}
                                   onClick={() => buyGem(sg)}
                                 >
                                   {actionState === "buying" ? "…" : "Buy"}
-                                </DAoCButton>
-                                <DAoCButton
-                                  type="ingame"
-                                  size="sm"
+                                </BTTextButton>
+                                <BTTextButton
+                                  height={28}
+                                  variant="primary"
                                   disabled={actionState !== "idle"}
                                   onClick={() => craftGem(sg)}
                                 >
                                   {actionState === "crafting" ? "…" : "Craft"}
-                                </DAoCButton>
+                                </BTTextButton>
                               </div>
                             </div>
                           );
@@ -7895,7 +7889,7 @@ function TemplateBuilder() {
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center justify-between flex-shrink-0">
+                <div className="flex flex-shrink-0 items-center justify-between border-t border-[var(--bt-border-color-subtle)] px-4 py-2.5">
                   <div className="flex items-center gap-4">
                     {craftPieceRecipe &&
                       (() => {
@@ -7910,7 +7904,7 @@ function TemplateBuilder() {
                           0,
                         );
                         return (
-                          <span className="flex items-center gap-1 text-[13px] text-[#a08050]">
+                          <span className="flex items-center gap-1 text-[13px] text-neutral-400">
                             Base:
                             <DAoCGold price={armorCost} small />
                           </span>
@@ -7933,20 +7927,16 @@ function TemplateBuilder() {
                         );
                       }, 0);
                       return (
-                        <span className="flex items-center gap-1 text-[13px] text-[#a08050]">
+                        <span className="flex items-center gap-1 text-[13px] text-neutral-400">
                           Gems:
                           <DAoCGold price={gemsCost} small />
                         </span>
                       );
                     })()}
                   </div>
-                  <DAoCButton
-                    type="ingame"
-                    size="sm"
-                    onClick={() => setShowSlotGemsModal(false)}
-                  >
+                  <BTTextButton onClick={() => setShowSlotGemsModal(false)}>
                     Close
-                  </DAoCButton>
+                  </BTTextButton>
                 </div>
               </div>
             </div>,
@@ -8080,27 +8070,23 @@ function TemplateBuilder() {
 
           return createPortal(
             <div
-              className="fixed inset-0 z-[99990] flex items-center justify-center p-4"
-              style={{ background: "rgba(0,0,0,0.72)" }}
+              className="fixed inset-0 z-[99990] flex items-center justify-center bg-black/70 p-4"
               onClick={() => setShowMakeOrderModal(false)}
             >
               <div
-                className="border border-[#4b3d22] w-[560px] max-h-[700px] flex flex-col shadow-2xl overflow-hidden"
-                style={{
-                  background: "url(/client/bg_152pn.webp) center/cover",
-                }}
+                className="bt-border flex max-h-[700px] w-[560px] flex-col overflow-hidden bg-neutral-950 shadow-[0_8px_18px_rgba(0,0,0,0.55)]"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#4b3d22] bg-black/40 flex-shrink-0">
+                <div className="bt-border-b flex flex-shrink-0 items-center justify-between px-4 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm ysabeauBold text-amber-100 ysabeau">
+                    <span className="ysabeauBold text-lg text-white outlineText">
                       Make Order — {inventorySlotToName(selectedDollSlot)}
                     </span>
                   </div>
                   <button
                     onClick={() => setShowMakeOrderModal(false)}
-                    className="p-1 text-[#a08050] hover:text-amber-200 transition-colors"
+                    className="p-1 text-neutral-400 transition-colors hover:text-white"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -8124,10 +8110,10 @@ function TemplateBuilder() {
                   {/* ── Armor Piece ───────────────────────────────────── */}
                   {craftPieceRecipe && (
                     <div>
-                      <div className="text-[13px] uppercase text-[#a08050] ysabeauBold mb-1.5">
+                      <div className="mb-1.5 text-[13px] uppercase ysabeauBold text-neutral-400">
                         {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
-                      <div className="border border-[#4b3d22] bg-black/35 p-3">
+                      <div className="bt-border bg-black/30 p-3">
                         <DAoCCheckbox
                           checked={makeOrderSelected.has(ARMOR_ORDER_KEY)}
                           onToggled={() => toggleSelected(ARMOR_ORDER_KEY)}
@@ -8143,10 +8129,10 @@ function TemplateBuilder() {
                                 ),
                                 backgroundRepeat: "no-repeat",
                               }}
-                              className="w-8 h-8 flex-shrink-0 border border-[#4b3d22] overflow-hidden"
+                              className="bt-border h-8 w-8 flex-shrink-0 overflow-hidden"
                             />
-                            <div className="flex-1 min-w-0 text-left">
-                              <div className="text-sm ysabeauBold text-amber-100 truncate">
+                            <div className="min-w-0 flex-1 text-left">
+                              <div className="truncate text-sm ysabeauBold text-neutral-100">
                                 {craftPieceRecipe.name}
                               </div>
                               {(() => {
@@ -8158,7 +8144,7 @@ function TemplateBuilder() {
                                   craftPieceRecipe.item?.level ?? 51,
                                 );
                                 return minQ !== null ? (
-                                  <div className="text-[13px] text-[#a08050]">
+                                  <div className="text-[13px] text-neutral-400">
                                     Min Quality: {minQ}%
                                   </div>
                                 ) : null;
@@ -8173,14 +8159,14 @@ function TemplateBuilder() {
                   {/* ── No armor type hint ───────────────────────────── */}
                   {!craftPieceRecipe &&
                     isCraftableEquipmentSlot(selectedDollSlot!) && (
-                      <div className="flex items-center gap-2 border border-[#4b3d22] bg-black/30 px-3 py-2.5 text-sm text-amber-300">
+                      <div className="flex items-center gap-2 bt-border bg-black/30 px-3 py-2.5 text-sm text-[#e4c665]">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
                           fill="none"
                           viewBox="0 0 24 24"
                           strokeWidth={1.8}
                           stroke="currentColor"
-                          className="w-3.5 h-3.5 flex-shrink-0 text-amber-400"
+                          className="h-3.5 w-3.5 flex-shrink-0 text-[#e4c665]"
                         >
                           <path
                             strokeLinecap="round"
@@ -8197,15 +8183,15 @@ function TemplateBuilder() {
 
                   {/* ── SC Gems ───────────────────────────────────────── */}
                   <div>
-                    <div className="text-[13px] uppercase text-[#a08050] ysabeauBold mb-1.5">
+                    <div className="mb-1.5 text-[13px] uppercase ysabeauBold text-neutral-400">
                       SC Gems ({slotGems.length})
                     </div>
                     {slotGems.length === 0 ? (
-                      <div className="text-[#7a6040] text-sm text-center py-8 border border-[#4b3d22] bg-black/35">
+                      <div className="bt-border bg-black/30 py-8 text-center text-sm text-neutral-500">
                         No SC gems found for this item.
                       </div>
                     ) : (
-                      <div className="border border-[#4b3d22] bg-black/35 divide-y divide-[#3c3220]">
+                      <div className="bt-border divide-y divide-[var(--bt-border-color-subtle)] bg-black/30">
                         {slotGems.map((sg, idx) => {
                           const gemRec =
                             SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
@@ -8252,7 +8238,7 @@ function TemplateBuilder() {
                                   <div className="text-sm text-purple-200 truncate">
                                     {sg.gem.NAME}
                                   </div>
-                                  <div className="text-[13px] text-[#a08050]">
+                                  <div className="text-[13px] text-neutral-400">
                                     +{sg.bonusValue}{" "}
                                     {PROPERTY_LABEL[sg.bonusType] ??
                                       sg.bonusType}
@@ -8268,10 +8254,10 @@ function TemplateBuilder() {
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-2.5 border-t border-[#4b3d22] bg-black/40 flex items-center gap-3 flex-shrink-0">
+                <div className="flex flex-shrink-0 items-center gap-3 border-t border-[var(--bt-border-color-subtle)] px-4 py-2.5">
                   {/* Left: selected count + total cost */}
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <span className="text-[13px] text-[#a08050] whitespace-nowrap">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="whitespace-nowrap text-[13px] text-neutral-400">
                       {makeOrderSelected.size} selected
                     </span>
                     {(() => {
@@ -8304,7 +8290,7 @@ function TemplateBuilder() {
                         );
                       }
                       return (
-                        <span className="flex items-center gap-1 text-[13px] text-[#a08050] whitespace-nowrap">
+                        <span className="flex items-center gap-1 whitespace-nowrap text-[13px] text-neutral-400">
                           Cost: <DAoCGold price={total} small />
                         </span>
                       );
@@ -8312,24 +8298,19 @@ function TemplateBuilder() {
                   </div>
 
                   {/* Right: buttons */}
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <DAoCButton
-                      type="ingame"
-                      size="sm"
-                      onClick={() => setShowMakeOrderModal(false)}
-                    >
+                  <div className="flex flex-shrink-0 items-center gap-2">
+                    <BTTextButton onClick={() => setShowMakeOrderModal(false)}>
                       Close
-                    </DAoCButton>
-                    <DAoCButton
-                      type="ingame"
-                      size="sm"
+                    </BTTextButton>
+                    <BTTextButton
+                      variant="primary"
                       disabled={
                         makeOrderSelected.size === 0 || makeOrderLoading
                       }
                       onClick={placeOrderAll}
                     >
                       {makeOrderLoading ? "Ordering…" : "Make Order"}
-                    </DAoCButton>
+                    </BTTextButton>
                   </div>
                 </div>
               </div>
