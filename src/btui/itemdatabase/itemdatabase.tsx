@@ -996,6 +996,7 @@ function ItemDatabase({
                   type="number"
                   value={minLevelInput}
                   onChange={(e) => setMinLevelInput(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   onBlur={commitMinLevel}
                   min={1}
                   max={51}
@@ -1006,6 +1007,7 @@ function ItemDatabase({
                   type="number"
                   value={maxLevelInput}
                   onChange={(e) => setMaxLevelInput(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   onBlur={commitMaxLevel}
                   min={1}
                   max={51}

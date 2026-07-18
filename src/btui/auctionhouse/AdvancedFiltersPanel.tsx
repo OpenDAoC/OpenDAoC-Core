@@ -112,6 +112,7 @@ export default function AdvancedFiltersPanel({
                 : e.target.valueAsNumber,
             })
           }
+          onFocus={(e) => e.target.select()}
           className="bt-field w-[52px] text-center"
         />
       </div>

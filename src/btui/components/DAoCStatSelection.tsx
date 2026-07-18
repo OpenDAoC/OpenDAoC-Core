@@ -115,6 +115,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
           min={0}
           max={999}
           onChange={(_) => {}}
+          onFocus={(e) => e.target.select()}
           className="bt-field w-[52px] text-center"
         />
       </div>

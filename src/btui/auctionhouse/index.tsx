@@ -341,6 +341,49 @@ function AuctionHouse() {
     });
   }, [minPrice, maxPrice]);
 
+  // Local editable string state for level inputs so users can clear the field
+  // while typing. We commit the numeric value to `searchFilter` on blur.
+  const [minLevelInput, setMinLevelInput] = useState<string>(
+    String(searchFilter.minLevel ?? ""),
+  );
+  const [maxLevelInput, setMaxLevelInput] = useState<string>(
+    String(searchFilter.maxLevel ?? ""),
+  );
+
+  useEffect(() => {
+    setMinLevelInput(String(searchFilter.minLevel ?? ""));
+  }, [searchFilter.minLevel]);
+
+  useEffect(() => {
+    setMaxLevelInput(String(searchFilter.maxLevel ?? ""));
+  }, [searchFilter.maxLevel]);
+
+  const commitMinLevel = () => {
+    const trimmed = minLevelInput.trim();
+    const parsed = Number(trimmed);
+    const final =
+      trimmed === ""
+        ? 1
+        : Number.isFinite(parsed)
+          ? Math.max(1, Math.min(51, Math.floor(parsed)))
+          : 1;
+    setMinLevelInput(String(final));
+    setSearchFilter((prev) => ({ ...prev, minLevel: final }));
+  };
+
+  const commitMaxLevel = () => {
+    const trimmed = maxLevelInput.trim();
+    const parsed = Number(trimmed);
+    const final =
+      trimmed === ""
+        ? 51
+        : Number.isFinite(parsed)
+          ? Math.max(1, Math.min(51, Math.floor(parsed)))
+          : 51;
+    setMaxLevelInput(String(final));
+    setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
+  };
+
   const stat1Ref = useRef<HTMLInputElement>(null);
   const stat1TypeRef = useRef<{ value: number; text: string }>({
     value: 0,
@@ -436,15 +479,10 @@ function AuctionHouse() {
                     <BTInput
                       className="bt-field w-[52px] text-center"
                       type="number"
-                      value={searchFilter.minLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          minLevel: isNaN(e.target.valueAsNumber)
-                            ? 1
-                            : e.target.valueAsNumber,
-                        })
-                      }
+                      value={minLevelInput}
+                      onChange={(e) => setMinLevelInput(e.target.value)}
+                      onBlur={commitMinLevel}
+                      onFocus={(e) => e.target.select()}
                       min={1}
                       max={51}
                     />
@@ -452,15 +490,10 @@ function AuctionHouse() {
                     <BTInput
                       className="bt-field w-[52px] text-center"
                       type="number"
-                      value={searchFilter.maxLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          maxLevel: isNaN(e.target.valueAsNumber)
-                            ? 51
-                            : e.target.valueAsNumber,
-                        })
-                      }
+                      value={maxLevelInput}
+                      onChange={(e) => setMaxLevelInput(e.target.value)}
+                      onBlur={commitMaxLevel}
+                      onFocus={(e) => e.target.select()}
                       min={1}
                       max={51}
                     />
@@ -482,6 +515,7 @@ function AuctionHouse() {
                         if (v > 99) return;
                         setMaxPrice({ ...maxPrice, platinum: v });
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="bt-field w-[52px] text-center"
                     />
                     <img
@@ -500,6 +534,7 @@ function AuctionHouse() {
                         if (v > 999) return;
                         setMaxPrice({ ...maxPrice, gold: v });
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="bt-field w-[52px] text-center"
                     />
                     <img
@@ -518,6 +553,7 @@ function AuctionHouse() {
                         if (v > 99) return;
                         setMaxPrice({ ...maxPrice, silver: v });
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="bt-field w-[52px] text-center"
                     />
                     <img
