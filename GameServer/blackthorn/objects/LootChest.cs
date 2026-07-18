@@ -13,6 +13,7 @@ using DOL.GS.Services;
 using DOL.GS.Scripts;
 using DOL.Language;
 using ECS.Debug;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {

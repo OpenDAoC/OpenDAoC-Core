@@ -34,6 +34,7 @@ using DOL.GS.Scripts;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using Newtonsoft.Json;
+using OpenDAoC.Pathing;
 using System;
 using System.Collections;
 using System.Collections.Generic;

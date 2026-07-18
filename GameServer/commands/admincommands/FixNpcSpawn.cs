@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Reflection;
 using DOL.GS.Keeps;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.GameNPC;
 
 namespace DOL.GS.Commands

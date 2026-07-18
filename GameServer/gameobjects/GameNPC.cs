@@ -24,6 +24,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.EchoService;
 
 namespace DOL.GS
