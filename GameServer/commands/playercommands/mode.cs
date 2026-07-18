@@ -114,6 +114,7 @@ namespace DOL.GS.Commands
 
             if (mode == CharacterMode.RaceTo50)
             {
+                TaskmasterService.CancelPlayerTask(player as BTPlayer);
                 player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
             }

@@ -462,7 +462,7 @@ namespace DOL.GS
 
         public static void CreatePlayerTask(BTPlayer player)
         {
-            if (!IsTaskmasterActive) return;
+            if (!IsTaskmasterActive || CharacterModeRules.IsRaceTo50(player)) return;
             
             // Check if player already has a taskmaster quest
             var existingQuest = player.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
@@ -487,6 +487,8 @@ namespace DOL.GS
 
         public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
         {
+            if (CharacterModeRules.IsRaceTo50(player)) return;
+
             var task = GetPlayerTask(player);
             if (task == null || task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS) return;
 

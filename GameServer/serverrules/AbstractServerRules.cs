@@ -1217,6 +1217,9 @@ namespace DOL.GS.ServerRules
                         continue;
                     }
 
+                    if (!CanReceiveRaceTo50QuestCredit(btPlayer, killedNpc))
+                        continue;
+
                     if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
                     {
                         btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
@@ -1226,6 +1229,29 @@ namespace DOL.GS.ServerRules
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
                 }
+            }
+
+            static bool CanReceiveRaceTo50QuestCredit(BTPlayer player, GameNPC killedNpc)
+            {
+                if (!CharacterModeRules.IsRaceTo50(player))
+                    return true;
+
+                Group playerGroup = player.Group;
+
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    if (pair.Key is not GamePlayer participant || participant == player
+                        || participant.ObjectState is not GameObject.eObjectState.Active
+                        || !participant.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    if (participant.Group != playerGroup)
+                        return false;
+                }
+
+                return true;
             }
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc, GameNPC.RewardEligibility rewardEligibility)
