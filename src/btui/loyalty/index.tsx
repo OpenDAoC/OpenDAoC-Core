@@ -12,10 +12,7 @@ import {
   BTChip,
   BTContentWell,
   BTEmptyState,
-  BTHeaderBar,
-  BTHeaderTitle,
   BTIconTextButton,
-  BTPanel,
   BTProgressBar,
 } from "../design-system";
 
@@ -153,7 +150,7 @@ function LoyaltyWindow() {
     >
       <div className="ysabeau w-full">
         <div
-          className="relative nine-slice-frame select-none text-white"
+          className="relative nine-slice-frame select-none text-neutral-300"
           style={
             {
               width: SIZE.Width,
@@ -162,37 +159,37 @@ function LoyaltyWindow() {
             } as CSSProperties
           }
         >
-          <div className="h-full w-full overflow-hidden">
-            <div className="grid h-full grid-cols-[251px_minmax(0,1fr)] gap-[7px]">
-              <BTPanel variant="framed" className="flex h-full flex-col p-0">
-                <BTHeaderBar
-                  surface="solid"
-                  className="h-[76px] justify-center gap-0 px-3"
-                >
-                  <div className="-ml-[22px] flex h-[75px] w-[75px] shrink-0 items-center justify-center bg-black/50 p-[5px] shadow-[inset_0_0_12px_rgba(0,0,0,0.75)]">
-                    <img
-                      src={realmAsset(
-                        loyalty?.realm || loyalty?.characterRealm,
-                      )}
-                      alt=""
-                      draggable={false}
-                      className="h-full w-full object-contain opacity-90"
-                    />
-                  </div>
-                  <div className="-ml-[3px] min-w-0 text-left">
-                    <BTHeaderTitle className="text-[23px] leading-[24px]">
-                      Realm Loyalty
-                    </BTHeaderTitle>
-                    <div className="mt-[3px] truncate text-[13px] text-neutral-500">
-                      Oath status and realm locks
+          <div className="flex h-full w-full flex-col overflow-hidden">
+            <div className="relative flex h-[36px] shrink-0 items-center justify-between px-1">
+              <div className="relative z-10 flex items-center" />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="ysabeauBold text-lg text-white outlineText">
+                  Realm Loyalty
+                </div>
+              </div>
+              <div className="relative z-10" />
+            </div>
+
+            <div className="grid min-h-0 flex-1 grid-cols-[236px_minmax(0,1fr)] gap-[7px] pt-[3px]">
+              <div className="bt-border flex h-full min-h-0 flex-col bg-neutral-950/30 p-3">
+                <div className="bt-border-b mb-3 flex items-center gap-3 pb-3">
+                  <img
+                    src={realmAsset(loyalty?.realm || loyalty?.characterRealm)}
+                    alt=""
+                    draggable={false}
+                    className="h-[46px] w-[46px] shrink-0 object-contain opacity-90"
+                  />
+                  <div className="min-w-0">
+                    <div className="ysabeauBold truncate text-[17px] leading-[20px] text-white">
+                      {realmName}
+                    </div>
+                    <div className="truncate text-[13px] text-neutral-400">
+                      Oath status &amp; realm locks
                     </div>
                   </div>
-                </BTHeaderBar>
+                </div>
 
-                <BTContentWell
-                  surface="solid"
-                  className="m-3 mb-0 flex-1 px-3 py-[10px] text-[14px] leading-tight"
-                >
+                <div className="flex-1 text-[14px] leading-tight">
                   <Info label="Status" value={loyalty?.status || "Loading"} />
                   <Info label="Loyal Realm" value={realmName} />
                   <Info label="Current Realm" value={currentRealm} />
@@ -206,12 +203,12 @@ function LoyaltyWindow() {
                   />
                   <Info label="Rank" value={loyalty?.tierName || "Unsworn"} />
                   <Info label="Points" value={loyaltyPoints.toString()} />
-                </BTContentWell>
+                </div>
 
-                <div className="mt-3 flex h-[50px] items-center justify-center border-t border-neutral-800 bg-black px-3">
+                <div className="mt-3 flex shrink-0 justify-center">
                   <BTIconTextButton
-                    height={30}
-                    className="w-[120px]"
+                    height={28}
+                    className="w-[112px]"
                     icon={
                       <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
                     }
@@ -220,12 +217,9 @@ function LoyaltyWindow() {
                     Refresh
                   </BTIconTextButton>
                 </div>
-              </BTPanel>
+              </div>
 
-              <BTPanel
-                variant="framed"
-                className="h-full min-w-0 overflow-hidden p-3"
-              >
+              <div className="bt-border h-full min-w-0 overflow-hidden bg-neutral-950/30 p-3">
                 {isLoading && (
                   <BTEmptyState className="h-full text-[16px] text-neutral-300">
                     Reading oath records...
@@ -233,11 +227,11 @@ function LoyaltyWindow() {
                 )}
 
                 {!isLoading && loyalty && (
-                  <div className="grid h-full grid-rows-[44px_110px_minmax(0,1fr)] gap-[8px]">
-                    {loyalty.conflictStatus && (
+                  <div className="grid h-full grid-rows-[auto_110px_minmax(0,1fr)] gap-[8px]">
+                    {loyalty.conflictStatus ? (
                       <BTContentWell
-                        surface="solid"
-                        className="overflow-hidden border-red-400/40 bg-red-950/35 px-[9px] py-[5px] text-[14px] leading-[16px] text-red-100"
+                        surface="embedded"
+                        className="overflow-hidden border-red-400/40 bg-red-950/25 px-[9px] py-[6px] text-[14px] leading-[16px] text-red-100"
                       >
                         Device loyalty conflict. Play warning{" "}
                         {loyalty.warningExpiresAt
@@ -245,11 +239,10 @@ function LoyaltyWindow() {
                           : "starts only after entering another realm"}
                         .
                       </BTContentWell>
-                    )}
-                    {!loyalty.conflictStatus && (
+                    ) : (
                       <BTContentWell
-                        surface="solid"
-                        className="overflow-hidden px-[9px] py-[5px] text-[14px] leading-[16px] text-neutral-300"
+                        surface="embedded"
+                        className="overflow-hidden px-[9px] py-[6px] text-[14px] leading-[16px] text-neutral-300"
                       >
                         This oath applies to the launcher device and current
                         account.
@@ -294,8 +287,8 @@ function LoyaltyWindow() {
                     </div>
 
                     <BTContentWell
-                      surface="solid"
-                      className="min-h-0 overflow-hidden p-[8px] text-[14px] leading-[16px]"
+                      surface="embedded"
+                      className="min-h-0 overflow-hidden p-[9px] text-[14px] leading-[16px]"
                     >
                       {loyalty.isActive ? (
                         <div>
@@ -342,9 +335,9 @@ function LoyaltyWindow() {
                         />
                       </div>
 
-                      <div className="mt-[5px] border-t border-neutral-800 pt-[5px]">
+                      <div className="mt-[6px] border-t border-neutral-700/45 pt-[6px]">
                         <div
-                          className={`ysabeauBold mb-[4px] text-[12px] leading-[13px] ${accentText}`}
+                          className={`ysabeauBold mb-[5px] text-[13px] leading-[15px] ${accentText}`}
                         >
                           Tier Benefits
                         </div>
@@ -357,7 +350,7 @@ function LoyaltyWindow() {
                     </BTContentWell>
                   </div>
                 )}
-              </BTPanel>
+              </div>
             </div>
           </div>
         </div>
@@ -368,7 +361,7 @@ function LoyaltyWindow() {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid min-h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px] border-b border-neutral-900/75 last:border-b-0">
+    <div className="bt-border-b grid min-h-[22px] grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px] last:border-b-0">
       <span className={`min-w-0 text-left ${mutedText}`}>{label}</span>
       <span className="min-w-0 whitespace-nowrap text-right text-neutral-100">
         {value}
@@ -379,9 +372,9 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <BTContentWell surface="solid" className="h-[110px] p-[7px]">
+    <BTContentWell surface="embedded" className="h-[110px] p-[8px]">
       <div
-        className={`ysabeauBold mb-[4px] border-b border-neutral-800 pb-[3px] text-[14px] leading-[15px] ${accentText}`}
+        className={`ysabeauBold bt-border-b mb-[5px] pb-[4px] text-[14px] leading-[15px] ${accentText}`}
       >
         {title}
       </div>
@@ -408,7 +401,7 @@ function TierBenefitRow({
       >
         {tier.tierName}
       </span>
-      <span className="min-w-0 truncate text-left leading-[16px] text-neutral-500">
+      <span className="min-w-0 truncate text-left leading-[16px] text-neutral-400">
         {tier.benefits.join(", ")}
       </span>
       <BTChip
@@ -429,8 +422,8 @@ function DailyPoint({ label, earned }: { label: string; earned?: boolean }) {
       tone={earned ? "highlight" : "soft"}
       className={`inline-flex w-full justify-center px-[4px] py-[2px] text-[14px] leading-[16px] ${
         earned
-          ? "!border-green-400/35 !bg-green-950/35 !text-green-100"
-          : "!border-neutral-700/45 !bg-black/30 !text-neutral-500"
+          ? "!border-green-400/35 !bg-green-950/30 !text-green-100"
+          : "!border-neutral-700/45 !bg-black/15 !text-neutral-400"
       }`}
     >
       {label}

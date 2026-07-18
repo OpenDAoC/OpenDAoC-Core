@@ -546,7 +546,7 @@ function GemLine({ bonusType, value }: GemLineProps) {
       <span className="text-sm text-neutral-400 w-[46px] flex-shrink-0 italic">
         ({tag})
       </span>
-      <span className="text-sm text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums font-semibold">
+      <span className="text-sm text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums ysabeauBold">
         {valStr}
       </span>
       <span className="text-sm text-neutral-200 truncate">{name}</span>
@@ -631,7 +631,7 @@ function QualityDropdown({
         ref={triggerRef}
         type="button"
         onClick={toggle}
-        className={`flex items-center justify-between gap-1 pl-2.5 pr-1.5 py-1 text-[13px] rounded-md transition-colors ${
+        className={`flex items-center justify-between gap-1 pl-2.5 pr-1.5 py-1 text-[13px] transition-colors ${
           isOpen
             ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
             : "bg-neutral-800 border border-neutral-700/60 text-neutral-200 hover:bg-neutral-700/60 hover:border-neutral-600"
@@ -668,7 +668,7 @@ function QualityDropdown({
               zIndex: 99999,
               maxHeight,
             }}
-            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
+            className="bg-neutral-800 border border-neutral-600/80 shadow-xl shadow-black/60 overflow-y-auto py-0.5"
           >
             {QUALITY_DROPDOWN_OPTIONS.map((option) => (
               <div
@@ -736,7 +736,7 @@ function PieceCard({
 
   return (
     <div
-      className={`border rounded mb-2 overflow-hidden transition-opacity ${
+      className={`border mb-2 overflow-hidden transition-opacity ${
         isDropItem || excluded
           ? "border-neutral-800 bg-black/45 opacity-45"
           : "border-neutral-800 bg-neutral-950/30"
@@ -744,7 +744,7 @@ function PieceCard({
     >
       {/* Card header */}
       <div className="flex items-center gap-2 px-2.5 py-2 bg-neutral-900/70 border-b border-neutral-800">
-        <div className="relative w-[24px] h-[24px] flex-shrink-0 rounded border border-neutral-600 bg-neutral-900 overflow-hidden">
+        <div className="relative w-[24px] h-[24px] flex-shrink-0 border border-neutral-600 bg-neutral-900 overflow-hidden">
           <div
             className="w-[24px] h-[24px] grayscale opacity-30"
             style={{
@@ -774,7 +774,7 @@ function PieceCard({
             <div className="absolute inset-0 pointer-events-none bg-black/35" />
           )}
         </div>
-        <span className="text-[13px] font-semibold text-neutral-100 flex-1 underline underline-offset-2 decoration-neutral-700">
+        <span className="text-[13px] ysabeauBold text-neutral-100 flex-1 underline underline-offset-2 decoration-neutral-700">
           {label}
         </span>
         {isDropItem ? (
@@ -792,12 +792,12 @@ function PieceCard({
             Util: {fmtUtil(util)}
           </span>
           {excluded ? (
-            <span className="text-[13px] tabular-nums font-semibold text-neutral-500">
+            <span className="text-[13px] tabular-nums ysabeauBold text-neutral-500">
               Excluded
             </span>
           ) : (
             <span
-              className={`text-[13px] tabular-nums font-semibold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
+              className={`text-[13px] tabular-nums ysabeauBold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
             >
               IP: {fmtImbue(totalImbue)}&nbsp;/&nbsp;{fmtImbue(budget)}
             </span>
@@ -1307,7 +1307,7 @@ export function AutoSpellcraft({
       }}
     >
       <div
-        className="relative border border-neutral-700 rounded-md shadow-2xl flex flex-col overflow-hidden"
+        className="relative border border-neutral-700 shadow-2xl flex flex-col overflow-hidden"
         style={{
           width: 900,
           aspectRatio: "2500 / 1643",
@@ -1351,7 +1351,7 @@ export function AutoSpellcraft({
             Clear Stats
           </DAoCButton>
           <div className="flex-1 text-center">
-            <span className="text-[13px] font-semibold text-neutral-200">
+            <span className="text-[13px] ysabeauBold text-neutral-200">
               Items for Calculation —{" "}
               <span className="text-[#b28a57]">{craftableSlots.length}</span>
             </span>
@@ -1412,7 +1412,7 @@ export function AutoSpellcraft({
               <span className="text-[13px] text-neutral-400">
                 Optimizing combinations…
               </span>
-              <span className="text-[13px] text-neutral-300 tabular-nums font-semibold">
+              <span className="text-[13px] text-neutral-300 tabular-nums ysabeauBold">
                 {progress.done} / {progress.total}
               </span>
             </div>
@@ -1489,20 +1489,20 @@ export function AutoSpellcraft({
                       ? "Preview Util (Best So Far)"
                       : "Util From Equipped Spellcraft"}
                   </span>
-                  <span className="text-neutral-100 tabular-nums font-semibold">
+                  <span className="text-neutral-100 tabular-nums ysabeauBold">
                     {fmtUtil(previewScUtil)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Total Utility</span>
-                  <span className="text-neutral-100 tabular-nums font-semibold">
+                  <span className="text-neutral-100 tabular-nums ysabeauBold">
                     {fmtUtil(previewScUtil + fixedUtil)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Missing Utility</span>
                   <span
-                    className={`tabular-nums font-bold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
+                    className={`tabular-nums ysabeauBold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
                   >
                     {fmtUtil(previewMissingUtil ?? 0)}
                   </span>
@@ -1511,7 +1511,7 @@ export function AutoSpellcraft({
             )}
 
             <div className="pl-2 pr-2 pt-2.5 pb-1 flex-shrink-0">
-              <div className="text-sm font-semibold uppercase text-neutral-400">
+              <div className="text-sm ysabeauBold uppercase text-neutral-400">
                 Stat Priority
               </div>
               <div className="text-[13px] text-neutral-500 mt-0.5">
@@ -1551,7 +1551,7 @@ export function AutoSpellcraft({
                       onDrop={() => handleDrop(origIndex)}
                       onDragEnd={handleDragEnd}
                       className={[
-                        "flex items-center gap-2 px-2.5 py-2 rounded border select-none",
+                        "flex items-center gap-2 px-2.5 py-2 border select-none",
                         "cursor-grab active:cursor-grabbing transition-colors duration-100",
                         isDragging ? "opacity-45 scale-[0.99]" : "",
                         isTarget
@@ -1570,7 +1570,7 @@ export function AutoSpellcraft({
                         ({tag})
                       </span>
                       <span
-                        className={`text-[13px] font-medium flex-1 min-w-0 truncate ${
+                        className={`text-[13px] ysabeauBold flex-1 min-w-0 truncate ${
                           isExcluded
                             ? "text-red-300/60"
                             : isCapped
@@ -1586,7 +1586,7 @@ export function AutoSpellcraft({
                         {shownValue}/{stat.max}
                       </span>
                       {isExcluded ? (
-                        <span className="text-[13px] text-red-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-red-400 w-[44px] text-right flex-shrink-0 ysabeauBold">
                           skip
                         </span>
                       ) : isCapped ? (
@@ -1594,11 +1594,11 @@ export function AutoSpellcraft({
                           capped
                         </span>
                       ) : isFilledBySC ? (
-                        <span className="text-[13px] text-emerald-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-emerald-400 w-[44px] text-right flex-shrink-0 ysabeauBold">
                           done
                         </span>
                       ) : (
-                        <span className="text-[13px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
+                        <span className="text-[13px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums ysabeauBold">
                           -{remaining}
                         </span>
                       )}
@@ -1607,7 +1607,7 @@ export function AutoSpellcraft({
                           e.stopPropagation();
                           handleExclude(stat.property);
                         }}
-                        className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 rounded transition-colors font-bold ${
+                        className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 transition-colors ysabeauBold ${
                           isExcluded
                             ? "text-red-400 hover:text-[#b28a57] bg-red-900/40"
                             : "text-neutral-500 hover:text-red-400 hover:bg-neutral-700"
