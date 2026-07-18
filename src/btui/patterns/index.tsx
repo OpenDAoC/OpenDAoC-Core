@@ -233,11 +233,9 @@ const readPatternObjectId = () => {
 };
 
 const PANEL_CLASS =
-  "border border-neutral-700/65 bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
-const PANEL_HEADER_CLASS =
-  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[13px] uppercase text-neutral-400";
+  "bt-border bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
 const SLOT_CLASS =
-  "flex items-center justify-center border border-neutral-600/85 bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
+  "flex items-center justify-center bt-border-strong bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
 const OPTION_BUTTON_CLASS =
   "rounded border border-neutral-700/85 bg-black/[0.18] text-neutral-300 outline-none ring-0 transition hover:border-cyan-200/45 hover:bg-cyan-950/[0.15] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-cyan-200/60 focus-visible:border-cyan-200/60";
 const OPTION_SELECTED_CLASS =
@@ -630,11 +628,11 @@ function PatternsWindow() {
           <div className="absolute inset-0 px-[2px] pt-[4px] text-sm">
             <div className="flex h-full flex-col pb-[46px]">
               <div className={`${PANEL_CLASS} mb-2`}>
-                <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
+                <div className="flex items-center justify-between bt-border-b bg-black/[0.18] px-2.5 py-1">
                   <div className="ml-[30px] text-[13px] uppercase text-neutral-400">
                     Preview
                   </div>
-                  <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-500">
+                  <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-400">
                     {selected?.item?.name || "Choose a compatible item"}
                   </div>
                 </div>
@@ -707,7 +705,7 @@ function PatternsWindow() {
 
               {hasOptionPicker && (
                 <div className={`${PANEL_CLASS} mb-2`}>
-                  <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
+                  <div className="flex items-center justify-between bt-border-b bg-black/[0.18] px-2.5 py-1">
                     <div className="text-[13px] uppercase text-neutral-300">
                       {requiresSkinOption ? "Skin Options" : "Glow Options"}
                     </div>
@@ -805,7 +803,7 @@ function PatternsWindow() {
                 </span>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
+              <div className="min-h-0 flex-1 overflow-y-auto bt-border bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
                 <InventoryItemList
                   items={sortedPreviewItems.map((entry) => entry.item)}
                   selectedIds={selectedObjectId ? [selectedObjectId] : []}
