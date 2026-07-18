@@ -1,7 +1,6 @@
 pub mod antimacro;
 pub mod blackthorn;
 pub mod chat_input;
-pub mod craft_recipe_patch;
 pub mod game;
 pub mod game_dll;
 pub mod game_icon_patch;

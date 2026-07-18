@@ -441,13 +441,6 @@ fn apply_char_select_patches(
         log::error!("[TrainerMovePatch] Failed to apply patch: {}", e);
     }
 
-    if let Err(e) = crate::win_help::craft_recipe_patch::apply_craft_recipe_visibility_patch(
-        process_id,
-        base_address,
-    ) {
-        log::error!("[CraftRecipePatch] Failed to apply patch: {}", e);
-    }
-
     let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
     let _mov_esi = vec![0x89, 0x75, 0xEC];
     let push_5a = vec![0x6A, 0x5A]; // push 5A opcode
