@@ -457,7 +457,7 @@ namespace DOL.GS.Keeps
 				obj = new DbKeepComponent();
 				New = true;
 			}
-		//	obj.KeepTemplateID = Keep.t;
+			obj.KeepTemplateID = (int)Keep.KeepType;
 			obj.Heading = ComponentHeading;
 			obj.Health = Health;
 			obj.X = ComponentX;

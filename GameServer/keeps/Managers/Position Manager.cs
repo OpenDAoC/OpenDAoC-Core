@@ -309,6 +309,105 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		private static bool KeepPositionAppliesToComponent(GameKeepComponent component, DbKeepPosition position)
+		{
+			if (component == null || position == null || component.Skin != position.ComponentSkin)
+				return false;
+
+			if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
+				&& position.KeepType != (int)component.Keep.KeepType)
+				return false;
+
+			if (component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or
+				(int)GameKeepComponent.eComponentSkin.Tower or
+				(int)GameKeepComponent.eComponentSkin.Gate)
+				return true;
+
+			return component.ComponentHeading == position.ComponentRotation;
+		}
+
+		/// <summary>
+		/// Reloads a keep door position and replaces the already spawned doors that use it.
+		/// </summary>
+		/// <param name="position">The keep door position to reload.</param>
+		/// <returns>The number of keep components refreshed.</returns>
+		public static int ReloadKeepDoorPosition(DbKeepPosition position)
+		{
+			if (position == null || position.ClassType != typeof(GameKeepDoor).FullName)
+				return 0;
+
+			int refreshedComponents = 0;
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					if (!KeepPositionAppliesToComponent(component, position))
+						continue;
+
+					if (keep.Doors.TryGetValue(position.TemplateID, out GameKeepDoor door)
+						&& door.Component == component)
+					{
+						keep.Doors.Remove(position.TemplateID);
+						DoorMgr.UnregisterDoor(door.DoorId);
+						door.RemoveFromWorld();
+					}
+
+					component.LoadPositions();
+					component.FillPositions();
+					refreshedComponents++;
+				}
+			}
+
+			return refreshedComponents;
+		}
+
+		/// <summary>
+		/// Shows the confirmation dialog used to move an existing keep door position.
+		/// </summary>
+		public static void ShowKeepDoorPositionFixDialog(GamePlayer player, GameKeepDoor keepDoor)
+		{
+			if (player == null || keepDoor == null)
+				return;
+
+			player.Out.SendCustomDialog(
+				"Move yourself to the correct keep-door location, then click Accept to save the keepposition and reload the live keep doors.",
+				(dialogPlayer, response) => FixKeepDoorPosition(dialogPlayer, response, keepDoor));
+		}
+
+		private static void FixKeepDoorPosition(GamePlayer player, byte response, GameKeepDoor keepDoor)
+		{
+			if (response != 0x01)
+				return;
+
+			if (keepDoor.Position == null || keepDoor.Component == null || string.IsNullOrEmpty(keepDoor.KeepPositionID))
+			{
+				player.Out.SendMessage("The targeted keep door is not loaded from a keepposition.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			DbKeepPosition position = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID);
+			if (position == null)
+			{
+				player.Out.SendMessage("The keepposition for this door could not be found in the database.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			SaveXY(keepDoor.Component, player.X, player.Y, out int x, out int y);
+			position.XOff = x;
+			position.YOff = y;
+			position.ZOff = player.Z - keepDoor.Component.Z;
+			position.HOff = player.Heading - keepDoor.Component.Heading;
+			GameServer.Database.SaveObject(position);
+
+			keepDoor.Position = position;
+			int refreshedComponents = ReloadKeepDoorPosition(position);
+			player.Out.SendMessage(
+				$"Keep door position {position.ObjectId} updated and {refreshedComponents} keep component(s) reloaded live.",
+				eChatType.CT_Important,
+				eChatLoc.CL_SystemWindow);
+		}
+
 		/// <summary>
 		/// Method to retrieve the Patrol Path from the Patrol ID and Component
 		/// 
@@ -449,7 +548,9 @@ namespace DOL.GS.Keeps
 
 			GameServer.Database.AddObject(pos);
 
-			player.Out.SendMessage("Added door as a position to keep.  A server restart will be required to load this position.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			FillPositions();
+
+			player.Out.SendMessage("Added door as a position to keep.  The keep positions were reloaded live.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }
