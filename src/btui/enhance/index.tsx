@@ -1771,7 +1771,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             <div
               className={`grid min-h-0 flex-1 border border-neutral-700 bg-[rgba(12,12,12,0.78)] px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] enhance-detail ${
                 selectedOption
-                  ? "grid-rows-[72px_minmax(0,1fr)_34px]"
+                  ? "grid-rows-[72px_minmax(0,1fr)_64px]"
                   : "grid-rows-[72px_minmax(0,1fr)]"
               }`}
             >
@@ -2003,7 +2003,10 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
               {selectedOption && (
                 <div className="enhance-detail-actions">
-                  <div className="min-w-0 truncate pr-2 text-[16px] leading-none text-red-500">
+                  <div
+                    className="min-w-0 text-center text-[16px] leading-tight text-red-500"
+                    role="alert"
+                  >
                     {enhanceError}
                   </div>
                   <div className="enhance-detail-buttons">
@@ -2046,7 +2049,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                       </BTTextButton>
                     )}
                   </div>
-                  <div />
                 </div>
               )}
             </div>

@@ -2015,14 +2015,15 @@ input[type="number"] {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
-/* The trailing column is an empty spacer that balances the error column, so the
-   button group lands on the row's centre rather than left of it. */
+/* Keep validation feedback above the actions: craft requirements can be longer
+   than the space remaining beside the paired fixed-width buttons. */
 .enhance-detail-actions {
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
   border-top: 1px solid #404040;
   padding-top: 4px;
 }
