@@ -96,7 +96,7 @@ export default function AdvancedFiltersPanel({
 
   return (
     <div
-      className={`flex-grow overflow-visible p-4 ${visible ? "block" : "hidden"}`}
+      className={`flex-grow overflow-visible h-[433px] p-4 ${visible ? "block" : "hidden"}`}
     >
       <div className="flex justify-start items-center gap-px">
         <div className="mr-2 w-24 text-left text-neutral-200">Min Quality</div>

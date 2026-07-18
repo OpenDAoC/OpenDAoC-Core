@@ -403,7 +403,7 @@ function AuctionHouse() {
   const FRAME_BORDER = 8;
   const CONTENT = {
     Width: 943,
-    Height: 610,
+    Height: 596,
   };
   const SIZE = {
     Width: CONTENT.Width + FRAME_BORDER * 2,
