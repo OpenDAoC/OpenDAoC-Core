@@ -1102,11 +1102,11 @@ function Map() {
           ></button>
 
           {SHOW_MAP_SIZE_SELECTOR && (
-            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[12px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
+            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[13px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
               <span className="whitespace-nowrap">Map Size</span>
               <select
                 aria-label="Map size"
-                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[12px] text-[#f0e2b6] outline-none"
+                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[13px] text-[#f0e2b6] outline-none"
                 value={selectedMapSizePreset}
                 onChange={(event) => {
                   const nextValue = event.target.value;
@@ -1333,13 +1333,13 @@ function Map() {
                         <button
                           type="button"
                           onClick={() => setShowMissingExploration(false)}
-                          className="-mr-2 border border-neutral-700 px-2 py-1 text-xs text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
+                          className="mr-[17px] border border-neutral-700 px-2 py-1 text-[13px] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
                         >
                           Back
                         </button>
                       </div>
                       <div className="border-b border-neutral-800 bg-black px-3 py-2">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-[13px]">
                           <span className="text-neutral-400">
                             {currentMap?.ZoneName ?? playerInfo?.zoneName}
                           </span>
@@ -1367,11 +1367,11 @@ function Map() {
                                 <span className="min-w-0 truncate text-sm text-neutral-200">
                                   {item.name}
                                 </span>
-                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[10px] uppercase leading-none text-neutral-400">
+                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">
                                   {item.type}
                                 </span>
                               </div>
-                              <div className="mt-0.5 truncate text-xs text-neutral-500">
+                              <div className="mt-0.5 truncate text-[13px] text-neutral-500">
                                 {item.area}
                               </div>
                             </div>
@@ -1430,32 +1430,32 @@ function Map() {
                       {hoveredFogArea.name}
                     </div>
                     {hoveredFogArea.progress && (
-                      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+                      <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
                         <span className="text-neutral-500">
                           Exploration Areas Discovered
                         </span>
-                        <span className="font-semibold text-neutral-300">
+                        <span className="ysabeauBold text-neutral-300">
                           {hoveredFogArea.progress.percent}% (
                           {hoveredFogArea.progress.current}/
                           {hoveredFogArea.progress.max})
                         </span>
                       </div>
                     )}
-                    <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
+                    <div className="mb-2 grid grid-cols-2 gap-2 text-[13px]">
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Area Quests
                         </div>
-                        <div className="font-semibold text-yellow-200">
+                        <div className="ysabeauBold text-yellow-200">
                           {hoveredFogArea.areaQuestDiscoveredCount ?? 0}/
                           {hoveredFogArea.areaQuestCount ?? 0}
                         </div>
                       </div>
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Named Killed
                         </div>
-                        <div className="font-semibold text-red-200">
+                        <div className="ysabeauBold text-red-200">
                           {hoveredFogArea.namedMonsterKilledCount ?? 0}/
                           {hoveredFogArea.namedMonsterCount ?? 0}
                         </div>
@@ -1463,7 +1463,7 @@ function Map() {
                     </div>
                     {hoveredFogArea.composition && (
                       <>
-                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="mb-1 text-[13px] uppercase text-neutral-500">
                           Monster Threat
                         </div>
                         <div
@@ -1487,7 +1487,7 @@ function Map() {
                           )}
                         </div>
                         <div
-                          className="text-xs font-semibold"
+                          className="text-[13px] ysabeauBold"
                           style={{
                             color: hoveredFogArea.composition.dominantColor,
                           }}

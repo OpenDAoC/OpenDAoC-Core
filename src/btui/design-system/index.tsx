@@ -735,6 +735,161 @@ export function BTTextButton({
   );
 }
 
+export interface BTIconTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+  tooltip?: ReactNode;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
+}
+
+/**
+ * Text action button with an icon to the left of the label. Shares
+ * `BTTextButton`'s look — pass a react-icons element (or an image `src` string)
+ * as `icon`. Width and `height` behave the same way as on `BTTextButton`.
+ */
+export function BTIconTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  icon,
+  style,
+  tooltip,
+  tooltipPlacement = "top",
+  ...props
+}: BTIconTextButtonProps) {
+  const button = (
+    <BTButton
+      {...props}
+      icon={icon}
+      iconPosition="start"
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement={tooltipPlacement}
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          {tooltip}
+        </div>
+      }
+    >
+      <span className={fullWidth ? "block w-full" : "inline-block"}>
+        {button}
+      </span>
+    </Tooltip>
+  );
+}
+
+export interface BTPaginationProps {
+  currentPage: number;
+  isLastPage: boolean;
+  itemCount: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+function BTPaginationButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={cx(
+        "flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none",
+        disabled
+          ? "text-neutral-500 cursor-not-allowed"
+          : "text-white hover:text-yellow-500",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * First/prev/next pager with a "Page N (M items)" readout. Server-side paging
+ * only knows it has reached the end when a page returns fewer than a full set,
+ * so forward navigation is gated on `isLastPage` rather than a total count.
+ */
+export function BTPagination({
+  currentPage,
+  isLastPage,
+  itemCount,
+  onPageChange,
+  className,
+}: BTPaginationProps) {
+  const goToPage = (page: number) => {
+    if (page >= 1 && (page <= currentPage || !isLastPage)) {
+      onPageChange(page);
+    }
+  };
+
+  return (
+    <div className={cx("flex items-center justify-center gap-2", className)}>
+      <BTPaginationButton
+        label="First page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(1)}
+      >
+        ««
+      </BTPaginationButton>
+      <BTPaginationButton
+        label="Previous page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(currentPage - 1)}
+      >
+        «
+      </BTPaginationButton>
+
+      <span className="text-[15px] text-neutral-300 px-2">
+        Page {currentPage}
+      </span>
+      <span className="text-[15px] text-neutral-500">({itemCount} items)</span>
+
+      <BTPaginationButton
+        label="Next page"
+        disabled={isLastPage}
+        onClick={() => goToPage(currentPage + 1)}
+      >
+        »
+      </BTPaginationButton>
+    </div>
+  );
+}
+
 export interface BTChipProps extends HTMLAttributes<HTMLSpanElement> {
   surface?: "default" | "flat";
   tone?: "default" | "soft" | "highlight";

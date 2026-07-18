@@ -5,7 +5,7 @@ import {
   SearchFilter,
 } from "../auctionhouse/types";
 import Tooltip from "rc-tooltip";
-import { BTTextButton } from "../design-system";
+import { BTPagination, BTTextButton } from "../design-system";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 
 interface SavedFilter {
@@ -84,34 +84,6 @@ interface BottomActionBarProps {
   results: InventoryItem[] | null;
 }
 
-function PageButton({
-  children,
-  disabled,
-  label,
-  onClick,
-}: {
-  children: string;
-  disabled: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className={`flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none ${
-        disabled
-          ? "text-neutral-500 cursor-not-allowed"
-          : "text-white hover:text-yellow-500"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 function getFilterDescription(filter: SearchFilter): string {
   const parts: string[] = [];
 
@@ -177,12 +149,6 @@ export default function BottomActionBar({
   onPageChange,
   results,
 }: BottomActionBarProps) {
-  const goToPage = (page: number) => {
-    if (page >= 1 && (page <= currentPage || !isLastPage)) {
-      onPageChange(page);
-    }
-  };
-
   const selectItemButtonDisabled =
     selectedItem?.unlockMessage !== null ||
     (itemTypeToFind != null && itemTypeToFind !== selectedItem?.item_type) ||
@@ -199,7 +165,7 @@ export default function BottomActionBar({
     objectType: objectTypeToFind,
   });
   return (
-    <div className="py-2 pr-2 text-center flex justify-between items-center border-t border-neutral-700">
+    <div className="relative py-2 pr-2 text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
         <div className="relative">
           <BTTextButton
@@ -281,7 +247,7 @@ export default function BottomActionBar({
               </div>
 
               <div>
-                <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                <div className="px-3 py-1.5 text-[13px] uppercase text-neutral-500 bg-neutral-800/50">
                   Quick Presets
                 </div>
                 {BUILT_IN_FILTERS.map((filter) => {
@@ -295,7 +261,7 @@ export default function BottomActionBar({
                         setShowLoadFilterMenu(false);
                       }}
                     >
-                      <div className="text-sm font-medium text-neutral-200 hover:text-yellow-400">
+                      <div className="text-sm ysabeauBold text-neutral-200 hover:text-yellow-400">
                         {filter.name}
                       </div>
                       <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
@@ -309,7 +275,7 @@ export default function BottomActionBar({
               {/* Saved Filters Section */}
               {savedFilters.length > 0 ? (
                 <div>
-                  <div className="px-3 py-1.5 text-[13px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                  <div className="px-3 py-1.5 text-[13px] uppercase text-neutral-500 bg-neutral-800/50">
                     Saved Presets
                   </div>
                   {savedFilters.map((filter, idx) => {
@@ -326,7 +292,7 @@ export default function BottomActionBar({
                             setShowLoadFilterMenu(false);
                           }}
                         >
-                          <div className="font-medium">{filter.name}</div>
+                          <div className="ysabeauBold">{filter.name}</div>
                           {description !== "Default settings" && (
                             <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                               {description}
@@ -367,41 +333,18 @@ export default function BottomActionBar({
             </div>
           )}
         </div>
-        {/* Pagination Controls */}
-        {results && results.length > 0 && (
-          <div className="flex justify-center items-center gap-2 py-2 ml-32">
-            <PageButton
-              label="First page"
-              disabled={currentPage === 1}
-              onClick={() => goToPage(1)}
-            >
-              ««
-            </PageButton>
-            <PageButton
-              label="Previous page"
-              disabled={currentPage === 1}
-              onClick={() => goToPage(currentPage - 1)}
-            >
-              «
-            </PageButton>
-
-            <span className="text-[15px] text-neutral-300 px-2">
-              Page {currentPage}
-            </span>
-            <span className="text-[15px] text-neutral-500">
-              ({results.length} items)
-            </span>
-
-            <PageButton
-              label="Next page"
-              disabled={isLastPage}
-              onClick={() => goToPage(currentPage + 1)}
-            >
-              »
-            </PageButton>
-          </div>
-        )}
       </div>
+
+      {/* Pagination Controls — centered horizontally in the window */}
+      {results && results.length > 0 && (
+        <BTPagination
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          currentPage={currentPage}
+          isLastPage={isLastPage}
+          itemCount={results.length}
+          onPageChange={onPageChange}
+        />
+      )}
 
       <Tooltip
         overlayClassName="pop-in pointer-events-none"

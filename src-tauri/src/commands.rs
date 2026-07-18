@@ -1438,6 +1438,13 @@ pub async fn open_webview_window(
             type_str = "KeyBindings";
             window_name_label = "KeyBindings".to_string();
         }
+        "InGameSettings" | "Settings" => {
+            url = "/btui/ingamesettings".to_string();
+            width = 900.0;
+            height = 620.0;
+            type_str = "InGameSettings";
+            window_name_label = "InGameSettings".to_string();
+        }
         "KeepReforge" | "Reforge" => {
             url = "/btui/keepreforge".to_string();
             width = 890.0;
@@ -4266,4 +4273,213 @@ pub async fn client_update(
         .await
         .map_err(|e| e.to_string())?;
     patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
+}
+
+// ---------------------------------------------------------------------------
+// Character UI INI backup / restore
+//
+// The DAoC client stores each character's UI layout (quickbars, window
+// positions, chat colours, etc.) as INI files in the Blackthorn profile
+// directory. These commands snapshot every INI in that folder into a
+// timestamped subfolder and restore a chosen snapshot, so an accidental UI
+// reset or a bad layout change can be undone.
+// ---------------------------------------------------------------------------
+
+const UI_BACKUP_DIR_NAME: &str = "BT-Backups";
+
+/// `%APPDATA%\Electronic Arts\Dark Age of Camelot\Blackthorn` — the folder the
+/// client writes per-character `.ini` layout files into.
+fn blackthorn_ini_dir() -> Result<PathBuf, String> {
+    let appdata = std::env::var("APPDATA")
+        .map_err(|_| "Failed to read APPDATA environment variable".to_string())?;
+    Ok(PathBuf::from(appdata)
+        .join("Electronic Arts")
+        .join("Dark Age of Camelot")
+        .join("Blackthorn"))
+}
+
+/// Collects the `.ini` files directly inside `dir` (non-recursive, so the
+/// `BT-Backups` subfolder is skipped).
+fn list_root_ini_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let is_ini = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("ini"))
+                .unwrap_or(false);
+            if path.is_file() && is_ini {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+fn ini_file_entry(path: &Path) -> serde_json::Value {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string();
+    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    json!({ "name": name, "sizeBytes": size })
+}
+
+/// Returns the Blackthorn folder path, the character INI files currently in it,
+/// and the list of existing backups (newest first).
+#[tauri::command]
+pub fn list_ui_ini_backups() -> Result<serde_json::Value, String> {
+    let dir = blackthorn_ini_dir()?;
+    let exists = dir.exists();
+
+    let ini_files: Vec<serde_json::Value> = if exists {
+        list_root_ini_files(&dir)
+            .iter()
+            .map(|p| ini_file_entry(p))
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    let backups_dir = dir.join(UI_BACKUP_DIR_NAME);
+    let mut backups: Vec<serde_json::Value> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&backups_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let name = match path.file_name().and_then(|n| n.to_str()) {
+                Some(n) => n.to_string(),
+                None => continue,
+            };
+            let file_count = list_root_ini_files(&path).len();
+            let created_ms = std::fs::metadata(&path)
+                .and_then(|m| m.created().or_else(|_| m.modified()))
+                .ok()
+                .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
+            backups.push(json!({
+                "name": name,
+                "fileCount": file_count,
+                "createdAtMs": created_ms,
+            }));
+        }
+    }
+    // Folder names are sortable timestamps, so lexical-descending == newest first.
+    backups.sort_by(|a, b| {
+        b["name"]
+            .as_str()
+            .unwrap_or_default()
+            .cmp(a["name"].as_str().unwrap_or_default())
+    });
+
+    Ok(json!({
+        "dir": dir.to_string_lossy().to_string(),
+        "exists": exists,
+        "iniFiles": ini_files,
+        "backups": backups,
+    }))
+}
+
+/// Copies every `.ini` in the Blackthorn folder into a fresh timestamped
+/// `BT-Backups\<timestamp>` subfolder.
+#[tauri::command]
+pub fn create_ui_ini_backup() -> Result<serde_json::Value, String> {
+    let dir = blackthorn_ini_dir()?;
+    if !dir.exists() {
+        return Err(format!("Blackthorn UI folder not found: {}", dir.display()));
+    }
+
+    let files = list_root_ini_files(&dir);
+    if files.is_empty() {
+        return Err("No character INI files found to back up.".to_string());
+    }
+
+    let stamp = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+    let backup_dir = dir.join(UI_BACKUP_DIR_NAME).join(&stamp);
+    std::fs::create_dir_all(&backup_dir).map_err(|e| {
+        format!(
+            "Failed to create backup folder {}: {}",
+            backup_dir.display(),
+            e
+        )
+    })?;
+
+    let mut copied = 0u32;
+    for file in &files {
+        let Some(file_name) = file.file_name() else {
+            continue;
+        };
+        let dest = backup_dir.join(file_name);
+        std::fs::copy(file, &dest)
+            .map_err(|e| format!("Failed to copy {} to backup: {}", file.display(), e))?;
+        copied += 1;
+    }
+
+    log::info!(
+        "[UIBackup] Created backup {} with {} files",
+        backup_dir.display(),
+        copied
+    );
+
+    Ok(json!({
+        "name": stamp,
+        "fileCount": copied,
+        "dir": backup_dir.to_string_lossy().to_string(),
+    }))
+}
+
+/// Restores a previously created backup by copying its `.ini` files back into
+/// the Blackthorn folder, overwriting the current layout.
+#[tauri::command]
+pub fn restore_ui_ini_backup(backup_name: String) -> Result<serde_json::Value, String> {
+    // A backup name is a single folder name; reject anything that could escape
+    // the backups directory.
+    if backup_name.is_empty()
+        || backup_name.contains('/')
+        || backup_name.contains('\\')
+        || backup_name.contains("..")
+    {
+        return Err("Invalid backup name.".to_string());
+    }
+
+    let dir = blackthorn_ini_dir()?;
+    let backup_dir = dir.join(UI_BACKUP_DIR_NAME).join(&backup_name);
+    if !backup_dir.is_dir() {
+        return Err(format!("Backup not found: {}", backup_name));
+    }
+
+    let files = list_root_ini_files(&backup_dir);
+    if files.is_empty() {
+        return Err("Backup contains no INI files.".to_string());
+    }
+
+    let mut restored = 0u32;
+    for file in &files {
+        let Some(file_name) = file.file_name() else {
+            continue;
+        };
+        let dest = dir.join(file_name);
+        std::fs::copy(file, &dest)
+            .map_err(|e| format!("Failed to restore {}: {}", file.display(), e))?;
+        restored += 1;
+    }
+
+    log::info!(
+        "[UIBackup] Restored backup {} ({} files) into {}",
+        backup_name,
+        restored,
+        dir.display()
+    );
+
+    Ok(json!({
+        "name": backup_name,
+        "fileCount": restored,
+    }))
 }

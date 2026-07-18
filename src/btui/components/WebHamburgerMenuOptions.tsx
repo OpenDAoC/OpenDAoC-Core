@@ -154,7 +154,7 @@ export default function WebHamburgerMenuOptions({
                 placement="bottom"
                 trigger={["hover"]}
                 overlay={
-                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
+                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
                     {page.label}
                   </div>
                 }

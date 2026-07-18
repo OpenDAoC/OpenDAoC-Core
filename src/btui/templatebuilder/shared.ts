@@ -233,9 +233,8 @@ export const getStatImportancePresentation = (
     return {
       label: "Primary",
       shortLabel: "P",
-      rowClass:
-        "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded",
-      labelClass: "text-yellow-300 font-semibold",
+      rowClass: "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2",
+      labelClass: "text-yellow-300 ysabeauBold",
       badgeClass: "border-yellow-500/50 bg-yellow-500/15 text-yellow-200",
     };
   }
@@ -244,9 +243,8 @@ export const getStatImportancePresentation = (
     return {
       label: "Secondary",
       shortLabel: "S",
-      rowClass:
-        "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded",
-      labelClass: "text-cyan-300 font-medium",
+      rowClass: "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2",
+      labelClass: "text-cyan-300 ysabeauBold",
       badgeClass: "border-cyan-500/50 bg-cyan-500/15 text-cyan-200",
     };
   }
@@ -255,8 +253,7 @@ export const getStatImportancePresentation = (
     return {
       label: "Tertiary",
       shortLabel: "T",
-      rowClass:
-        "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded",
+      rowClass: "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2",
       labelClass: "text-purple-300",
       badgeClass: "border-purple-500/50 bg-purple-500/15 text-purple-200",
     };

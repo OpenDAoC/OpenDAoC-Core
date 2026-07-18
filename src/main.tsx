@@ -37,6 +37,7 @@ const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
+const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
@@ -266,6 +267,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/inventory",
     element: isTauri ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/ingamesettings",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <InGameSettings /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

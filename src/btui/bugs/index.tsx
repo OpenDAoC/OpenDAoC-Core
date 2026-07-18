@@ -4,10 +4,17 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { useState, useEffect, ChangeEvent, useRef } from "react";
+import { useState, useEffect, ChangeEvent, useRef, CSSProperties } from "react";
 import { MessageType } from "../../websockets/MessageType";
 import { WindowType } from "../../util";
-import DAoCButton from "../components/DAoCButton";
+import {
+  BTButton,
+  BTTextButton,
+  BTText,
+  BTHeaderButton,
+  BTSearchField,
+  BTTabsN,
+} from "../design-system";
 import {
   DBBug,
   TicketCategory,
@@ -26,6 +33,15 @@ import DAoCGold from "../components/DAoCGold";
 const BUG_FIX_REWARD_PRICE = 10_000;
 const MAX_SCREENSHOTS = 4;
 const MAX_SCREENSHOT_SIZE_BYTES = 5 * 1024 * 1024;
+
+const cx = (...classes: Array<string | false | null | undefined>) =>
+  classes.filter(Boolean).join(" ");
+
+// Shared multi-line field look: the bt-field fill/edge (dark, square, 15px)
+// without lfg-field, so height stays free per usage. bt-border sits in
+// @layer components, so the h-* a call site adds still wins.
+const FIELD_TEXTAREA_CLASS =
+  "bt-border w-full resize-none bg-black/40 p-2 text-[15px] text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none";
 
 const formatBugDescription = (
   detailedDescription: string,
@@ -56,6 +72,60 @@ const formatBugDescription = (
 
   return sections.join("\n\n");
 };
+
+const BugCard = ({
+  bug,
+  onClick,
+  showCategory = false,
+  showVotes = false,
+  showSimilarity = false,
+  clampDescription = true,
+}: {
+  bug: DBBug;
+  onClick: () => void;
+  showCategory?: boolean;
+  showVotes?: boolean;
+  showSimilarity?: boolean;
+  clampDescription?: boolean;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="bt-border mb-2 block w-full bg-black/40 p-3 text-left transition-colors hover:border-[#9a7b48]/70"
+  >
+    <div className="ysabeauBold text-neutral-100">{bug.title}</div>
+    <p
+      className={cx(
+        "mt-1 text-sm text-neutral-300",
+        clampDescription && "line-clamp-2",
+      )}
+    >
+      {bug.description}
+    </p>
+    {showCategory && bug.category !== undefined && (
+      <div className="mt-2">
+        <span className="bt-border bg-black/50 px-2 py-0.5 text-[13px] text-neutral-300">
+          {TicketCategory[bug.category]}
+        </span>
+      </div>
+    )}
+    {showSimilarity && bug.similarity !== undefined ? (
+      <div className="mt-2 flex items-center justify-between border-t border-neutral-800 pt-1">
+        <span className="text-[13px] text-neutral-400">
+          Similarity: {(bug.similarity * 100).toFixed(1)}%
+        </span>
+        <span className="text-[13px] text-btgold">Click to view details</span>
+      </div>
+    ) : (
+      showVotes &&
+      bug.voteCount !== undefined && (
+        <div className="mt-2 text-[13px] text-neutral-400">
+          Votes: {bug.voteCount}
+        </div>
+      )
+    )}
+  </button>
+);
 
 function Bugs() {
   // State for the bug creation form
@@ -106,7 +176,6 @@ function Bugs() {
           getAllBugs(),
           getUserBugs(),
         ]);
-        console.log("[Bugs] myBugsData", myBugsData);
         setClassBugs(wizardBugs);
         setAllBugs(allBugsData);
         setUserBugs(myBugsData);
@@ -408,704 +477,586 @@ function Bugs() {
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_bug w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName=""
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
+      showCornerIcons
     >
-      <div id="mainBTdUI">
-        <ToastContainer position="top-right" autoClose={3000} />
-        <div
-          className={`pl-[18px] pr-[18px] h-[${SIZE.Height}px] select-none pt-[25px] pb-[15px] text-white text-base flex flex-col justify-start items-start gap-4`}
-        >
-          <button
-            data-tauri-drag-region
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
-          ></button>
-          <button
-            onClick={() => getCurrentWebviewWindow().hide()}
-            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
-          ></button>
+      <div
+        id="mainBTdUI"
+        className="ysabeau relative nine-slice-frame select-none text-neutral-100"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "8px",
+          } as CSSProperties
+        }
+      >
+        <div className="relative h-full w-full overflow-hidden">
+          <ToastContainer position="top-right" autoClose={3000} />
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau flex-1 min-h-0">
-            <div className="border border-black border-opacity-50 rounded-md w-full h-full flex flex-col">
-              <div className="flex justify-between items-center px-2 bg-black rounded-t-md flex-shrink-0">
-                <div className="flex items-center gap-2">
-                  {selectedBugId !== null && (
-                    <button
-                      onClick={() => setSelectedBugId(null)}
-                      className="text-amber-400 hover:text-amber-300 text-sm flex items-center"
-                    >
-                      ← Back
-                    </button>
-                  )}
-                  <div className="text-center ysabeauBold text-lg">
-                    {showBugForm ? "Report a Bug" : "Bug Reports"}
-                  </div>
-                </div>
-                {showBugForm && (
-                  <button
-                    onClick={handleBackToHub}
-                    className="text-amber-400 hover:text-amber-300 text-sm"
-                  >
-                    Back to Hub
-                  </button>
+          <div className="flex h-full flex-col p-1">
+            <div className="relative flex h-[34px] shrink-0 items-center justify-between px-3">
+              <div className="relative z-10 flex items-center gap-2">
+                {selectedBugId !== null && (
+                  <BTHeaderButton onClick={() => setSelectedBugId(null)}>
+                    ← Back
+                  </BTHeaderButton>
                 )}
               </div>
-              <div
-                ref={contentScrollRef}
-                className="p-4 w-full bg-neutral-900/30 rounded-b-md flex-1 min-h-0 overflow-y-auto"
-              >
-                {selectedBugId !== null && (
-                  <BugDetails
-                    bugId={selectedBugId}
-                    onBack={() => setSelectedBugId(null)}
-                  />
-                )}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="ysabeauBold text-lg text-white outlineText">
+                  {showBugForm ? "Report a Bug" : "Bug Reports"}
+                </div>
+              </div>
+              {showBugForm && (
+                <BTHeaderButton
+                  className="relative z-10"
+                  onClick={handleBackToHub}
+                >
+                  Back to Hub
+                </BTHeaderButton>
+              )}
+            </div>
 
-                {/* Bug Creation Form */}
-                {showBugForm &&
-                  !submissionComplete &&
-                  !showRelatedBugs &&
-                  selectedBugId === null && (
-                    <div className="flex flex-col gap-4 w-full bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
-                      {qualityFeedback.length > 0 && (
-                        <div className="bg-red-950/40 border border-red-700/70 rounded-md p-3 text-sm text-red-100">
-                          <div className="font-semibold text-red-200 mb-1">
-                            Add a bit more detail
-                          </div>
-                          <ul className="list-disc pl-5 space-y-1">
-                            {qualityFeedback.map((feedback, index) => (
-                              <li key={`quality-feedback-${index}`}>
-                                {feedback}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+            <div
+              ref={contentScrollRef}
+              className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-black/20 p-4"
+            >
+              {selectedBugId !== null && (
+                <BugDetails
+                  bugId={selectedBugId}
+                  onBack={() => setSelectedBugId(null)}
+                />
+              )}
 
-                      <div className="bg-blue-900/20 border border-blue-700/50 rounded-md p-3 text-sm text-blue-100">
-                        <div className="font-semibold text-blue-200 mb-1">
-                          Better bug reports = faster fixes
+              {/* Bug Creation Form */}
+              {showBugForm &&
+                !submissionComplete &&
+                !showRelatedBugs &&
+                selectedBugId === null && (
+                  <div className="bt-border flex w-full flex-col gap-4 bg-black/30 p-4">
+                    {qualityFeedback.length > 0 && (
+                      <div className="bt-border border-red-800/60 bg-red-950/30 p-3 text-sm text-neutral-200">
+                        <div className="ysabeauBold mb-1 text-red-300">
+                          Add a bit more detail
                         </div>
-                        <ul className="list-disc pl-5 space-y-1 text-blue-100/90">
-                          <li>
-                            Include clear reproduction steps and expected
-                            behavior.
-                          </li>
-                          <li>
-                            Add logs, screenshots, clips, item IDs, or
-                            character/context data when relevant.
-                          </li>
+                        <ul className="list-disc space-y-1 pl-5">
+                          {qualityFeedback.map((feedback, index) => (
+                            <li key={`quality-feedback-${index}`}>
+                              {feedback}
+                            </li>
+                          ))}
                         </ul>
                       </div>
+                    )}
 
-                      <div className="bg-amber-900/20 border border-amber-700/50 rounded-md p-3 text-sm text-amber-100">
-                        <div className="font-semibold text-amber-200 mb-1">
-                          Closed bug reward
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span>Closed bugs are rewarded with</span>
-                          <DAoCGold price={BUG_FIX_REWARD_PRICE} />
-                        </div>
+                    <div className="bt-border bg-black/40 p-3 text-sm text-neutral-300">
+                      <div className="ysabeauBold mb-1 text-btgold">
+                        Better bug reports = faster fixes
                       </div>
+                      <ul className="list-disc space-y-1 pl-5">
+                        <li>
+                          Include clear reproduction steps and expected
+                          behavior.
+                        </li>
+                        <li>
+                          Add logs, screenshots, clips, item IDs, or
+                          character/context data when relevant.
+                        </li>
+                      </ul>
+                    </div>
 
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Title
-                        </label>
-                        <input
-                          type="text"
-                          value={title}
-                          onChange={(e) => {
-                            console.log(
-                              "[Bugs] change title to ",
-                              e.target.value,
-                            );
-                            setTitle(e.target.value);
-                          }}
-                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full placeholder-amber-200/30"
-                          placeholder="Enter bug title"
-                        />
+                    <div className="bt-border bg-black/40 p-3 text-sm text-neutral-300">
+                      <div className="ysabeauBold mb-1 text-btgold">
+                        Closed bug reward
                       </div>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Detailed Description
-                        </label>
-                        <textarea
-                          value={description}
-                          onChange={(e) => setDescription(e.target.value)}
-                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-32 resize-none placeholder-amber-200/30"
-                          placeholder="What happened? Include context and what you were doing before the issue occurred."
-                        />
+                      <div className="flex items-center gap-2">
+                        <span>Closed bugs are rewarded with</span>
+                        <DAoCGold price={BUG_FIX_REWARD_PRICE} />
                       </div>
+                    </div>
 
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Title
+                      </label>
+                      <BTInput
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="bt-field w-full"
+                        placeholder="Enter bug title"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Detailed Description
+                      </label>
+                      <textarea
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        className={cx(FIELD_TEXTAREA_CLASS, "h-32")}
+                        placeholder="What happened? Include context and what you were doing before the issue occurred."
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Reproduction Steps
+                      </label>
                       <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Reproduction Steps
-                        </label>
-                        <div className="flex flex-col gap-2">
-                          {replicationSteps.map((step, index) => (
-                            <div
-                              key={index}
-                              className="flex gap-2 items-center"
+                        {replicationSteps.map((step, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <span className="w-6 text-sm text-neutral-400">
+                              {index + 1}.
+                            </span>
+                            <textarea
+                              value={step}
+                              onChange={(e) =>
+                                handleReplicationStepChange(
+                                  index,
+                                  e.target.value,
+                                )
+                              }
+                              className={cx(FIELD_TEXTAREA_CLASS, "h-20")}
+                              placeholder={`Step ${index + 1}`}
+                            />
+                            <button
+                              onClick={() => removeReplicationStep(index)}
+                              className="p-1 text-neutral-400 transition-colors hover:text-btgold disabled:opacity-40"
+                              disabled={replicationSteps.length === 1}
+                              title="Remove step"
                             >
-                              <span className="text-amber-200/80 text-sm w-6">
-                                {index + 1}.
-                              </span>
-                              <textarea
-                                value={step}
-                                onChange={(e) =>
-                                  handleReplicationStepChange(
-                                    index,
-                                    e.target.value,
-                                  )
-                                }
-                                className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-20 resize-none placeholder-amber-200/30"
-                                placeholder={`Step ${index + 1}`}
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-5 w-5"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <div>
+                        <BTButton
+                          variant="secondary"
+                          size="compact"
+                          onClick={addReplicationStep}
+                        >
+                          + Add Step
+                        </BTButton>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Correct / Intended Behavior
+                      </label>
+                      <textarea
+                        value={intendedBehavior}
+                        onChange={(e) => setIntendedBehavior(e.target.value)}
+                        className={cx(FIELD_TEXTAREA_CLASS, "h-24")}
+                        placeholder="What should have happened instead?"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Source / Data (optional)
+                      </label>
+                      <textarea
+                        value={sourceData}
+                        onChange={(e) => setSourceData(e.target.value)}
+                        className={cx(FIELD_TEXTAREA_CLASS, "h-24")}
+                        placeholder="Links, screenshots, logs, item IDs, mob names, map location, etc."
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Screenshots (optional)
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleScreenshotUpload}
+                        className="bt-border w-full bg-black/40 p-2 text-sm text-neutral-100 file:mr-3 file:border-0 file:bg-neutral-700 file:px-2 file:py-1 file:text-neutral-100 hover:file:bg-neutral-600"
+                      />
+                      <p className="text-[13px] text-neutral-400">
+                        Up to {MAX_SCREENSHOTS} screenshots, max 5MB each.
+                      </p>
+                      {screenshots.length > 0 && (
+                        <div className="grid grid-cols-2 gap-2">
+                          {screenshots.map((imageSrc, index) => (
+                            <div
+                              key={`screenshot-${index}`}
+                              className="bt-border relative overflow-hidden"
+                            >
+                              <img
+                                src={imageSrc}
+                                alt={`Bug screenshot ${index + 1}`}
+                                className="h-24 w-full object-cover"
                               />
                               <button
-                                onClick={() => removeReplicationStep(index)}
-                                className="text-amber-400 hover:text-amber-300 p-1 transition-colors"
-                                disabled={replicationSteps.length === 1}
-                                title="Remove step"
+                                onClick={() => removeScreenshot(index)}
+                                className="bt-border absolute right-1 top-1 bg-black/80 px-2 py-1 text-[13px] text-neutral-100 hover:bg-black"
                               >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-5 w-5"
-                                  viewBox="0 0 20 20"
-                                  fill="currentColor"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
+                                Remove
                               </button>
                             </div>
                           ))}
                         </div>
-                        <div>
-                          <DAoCButton
-                            onClick={addReplicationStep}
-                            className="px-3 py-1 text-sm"
-                          >
-                            + Add Step
-                          </DAoCButton>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Correct / Intended Behavior
-                        </label>
-                        <textarea
-                          value={intendedBehavior}
-                          onChange={(e) => setIntendedBehavior(e.target.value)}
-                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-24 resize-none placeholder-amber-200/30"
-                          placeholder="What should have happened instead?"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Source / Data (optional)
-                        </label>
-                        <textarea
-                          value={sourceData}
-                          onChange={(e) => setSourceData(e.target.value)}
-                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-24 resize-none placeholder-amber-200/30"
-                          placeholder="Links, screenshots, logs, item IDs, mob names, map location, etc."
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Screenshots (optional)
-                        </label>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          onChange={handleScreenshotUpload}
-                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full file:mr-3 file:py-1 file:px-2 file:border-0 file:bg-amber-700 file:text-amber-50 file:rounded"
-                        />
-                        <p className="text-xs text-amber-200/70">
-                          Up to {MAX_SCREENSHOTS} screenshots, max 5MB each.
-                        </p>
-                        {screenshots.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2">
-                            {screenshots.map((imageSrc, index) => (
-                              <div
-                                key={`screenshot-${index}`}
-                                className="relative border border-neutral-600 rounded-md overflow-hidden"
-                              >
-                                <img
-                                  src={imageSrc}
-                                  alt={`Bug screenshot ${index + 1}`}
-                                  className="w-full h-24 object-cover"
-                                />
-                                <button
-                                  onClick={() => removeScreenshot(index)}
-                                  className="absolute top-1 right-1 text-xs px-2 py-1 bg-black/70 text-amber-100 rounded hover:bg-black"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="text-amber-100 font-semibold">
-                          Category
-                        </label>
-                        <div className="relative">
-                          <select
-                            value={category}
-                            onChange={(e) =>
-                              setCategory(
-                                Number(e.target.value) as TicketCategory,
-                              )
-                            }
-                            className="bg-neutral-700/70 border border-neutral-600 hover:border-amber-500 focus:border-amber-400 focus:outline-none rounded-md p-2 text-amber-50 w-full appearance-none cursor-pointer transition-colors"
-                            style={{
-                              WebkitAppearance: "none",
-                              MozAppearance: "none",
-                            }}
-                          >
-                            <option
-                              className="bg-neutral-800 text-amber-50 hover:bg-neutral-700"
-                              value={TicketCategory.Launcher}
-                            >
-                              Launcher
-                            </option>
-                            <option
-                              className="bg-neutral-800 text-amber-50 hover:bg-neutral-700"
-                              value={TicketCategory.Class}
-                            >
-                              Class
-                            </option>
-                            <option
-                              className="bg-neutral-800 text-amber-50 hover:bg-neutral-700"
-                              value={TicketCategory.PvE}
-                            >
-                              PvE
-                            </option>
-                            <option
-                              className="bg-neutral-800 text-amber-50 hover:bg-neutral-700"
-                              value={TicketCategory.RvR}
-                            >
-                              RvR
-                            </option>
-                            <option
-                              className="bg-neutral-800 text-amber-50 hover:bg-neutral-700"
-                              value={TicketCategory.Thidranki}
-                            >
-                              Thidranki
-                            </option>
-                          </select>
-                          <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-amber-400">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              className="h-5 w-5"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-center mt-2">
-                        <DAoCButton
-                          onClick={handleCreateBug}
-                          className="w-40 py-3"
-                          disabled={
-                            isSubmitting ||
-                            !title.trim() ||
-                            !description.trim() ||
-                            !intendedBehavior.trim() ||
-                            !hasReplicationSteps
-                          }
-                        >
-                          {isSubmitting ? "Processing..." : "Create Bug"}
-                        </DAoCButton>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Bugs Hub View */}
-                {!showBugForm && !selectedBugId && (
-                  <div className="flex flex-col gap-4 w-full">
-                    <div className="bg-amber-900/20 border border-amber-700/50 rounded-md p-3 text-sm text-amber-100">
-                      <div className="font-semibold text-amber-200 mb-1">
-                        Bug bounty reward
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>Closed bug reports are rewarded with</span>
-                        <DAoCGold price={BUG_FIX_REWARD_PRICE} />
-                      </div>
+                      )}
                     </div>
 
-                    <div className="bg-neutral-950/40 border border-neutral-700 rounded-md p-3">
-                      <div className="flex items-center gap-2">
-                        <BTInput
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search bug reports by title, symptoms, zone, quest, item, or class..."
-                          className="bg-neutral-800/80 border border-neutral-600 rounded-md px-3 py-2 text-amber-50 w-full placeholder-amber-200/35"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleSearchBugs();
-                            }
-                          }}
-                        />
-                        {searchQuery.trim().length > 0 && (
-                          <DAoCButton
-                            onClick={() => {
-                              setSearchQuery("");
-                              setSearchResults([]);
-                            }}
-                            className="w-[70px]"
-                          >
-                            Clear
-                          </DAoCButton>
-                        )}
-                        <DAoCButton
-                          onClick={handleSearchBugs}
-                          className="w-[110px]"
-                          disabled={isSearching || !searchQuery.trim()}
-                        >
-                          {isSearching ? "..." : "Search"}
-                        </DAoCButton>
-                      </div>
-                      <div className="mt-2 text-xs text-amber-200/60">
-                        Searches existing reports before you file a duplicate.
-                        Results are ranked by title, description, and semantic
-                        match.
-                      </div>
-                    </div>
-
-                    <div className="flex justify-between items-center mb-1">
-                      <div className="flex gap-4">
-                        <button
-                          onClick={() => setActiveTab("my")}
-                          className={`text-lg font-bold ${
-                            activeTab === "my"
-                              ? "text-amber-400 border-b-2 border-amber-400"
-                              : "text-amber-100 hover:text-amber-300"
-                          }`}
-                        >
-                          My Bugs
-                        </button>
-                        <button
-                          onClick={() => setActiveTab("search")}
-                          className={`text-lg font-bold ${
-                            activeTab === "search"
-                              ? "text-amber-400 border-b-2 border-amber-400"
-                              : "text-amber-100 hover:text-amber-300"
-                          }`}
-                        >
-                          Search
-                        </button>
-                      </div>
-                      <DAoCButton
-                        onClick={handleCreateNewBug}
-                        className="px-4 py-2"
+                    <div className="flex flex-col gap-2">
+                      <label className="ysabeauBold text-sm text-neutral-200">
+                        Category
+                      </label>
+                      <select
+                        value={category}
+                        onChange={(e) =>
+                          setCategory(Number(e.target.value) as TicketCategory)
+                        }
+                        className="bt-field w-full px-[10px]"
                       >
-                        Report New Bug
-                      </DAoCButton>
+                        <option value={TicketCategory.Launcher}>
+                          Launcher
+                        </option>
+                        <option value={TicketCategory.Class}>Class</option>
+                        <option value={TicketCategory.PvE}>PvE</option>
+                        <option value={TicketCategory.RvR}>RvR</option>
+                        <option value={TicketCategory.Thidranki}>
+                          Thidranki
+                        </option>
+                      </select>
                     </div>
 
-                    {isLoading ? (
-                      <div className="text-center py-8 text-amber-100">
-                        Loading bugs...
-                      </div>
-                    ) : activeTab === "my" ? (
-                      // User's bugs section
-                      <div className="bg-neutral-900/30 p-4 rounded-md border border-neutral-700 h-full">
-                        <h3 className="text-lg font-bold text-amber-100 mb-3">
-                          My Bug Reports
-                        </h3>
-                        {userBugs.length === 0 ? (
-                          <div className="text-center py-4">
-                            <p className="text-amber-100 mb-4">
-                              You haven't reported any bugs yet.
-                            </p>
-                            <DAoCButton
+                    <div className="mt-2 flex justify-center">
+                      <BTTextButton
+                        className="w-[160px]"
+                        onClick={handleCreateBug}
+                        disabled={
+                          isSubmitting ||
+                          !title.trim() ||
+                          !description.trim() ||
+                          !intendedBehavior.trim() ||
+                          !hasReplicationSteps
+                        }
+                      >
+                        {isSubmitting ? "Processing..." : "Create Bug"}
+                      </BTTextButton>
+                    </div>
+                  </div>
+                )}
+
+              {/* Bugs Hub View */}
+              {!showBugForm && !selectedBugId && (
+                <div className="flex w-full flex-col gap-4">
+                  <div className="bt-border bg-black/40 p-3 text-sm text-neutral-300">
+                    <div className="ysabeauBold mb-1 text-btgold">
+                      Bug bounty reward
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span>Closed bug reports are rewarded with</span>
+                      <DAoCGold price={BUG_FIX_REWARD_PRICE} />
+                    </div>
+                  </div>
+
+                  <div className="bt-border bg-black/30 p-3">
+                    <div className="flex items-center gap-2">
+                      <BTSearchField
+                        containerClassName="flex-1"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onSearch={handleSearchBugs}
+                        placeholder="Search bug reports by title, symptoms, zone, quest, item, or class..."
+                      />
+                      {searchQuery.trim().length > 0 && (
+                        <BTTextButton
+                          className="w-[80px]"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setSearchResults([]);
+                          }}
+                        >
+                          Clear
+                        </BTTextButton>
+                      )}
+                      <BTTextButton
+                        className="w-[110px]"
+                        onClick={handleSearchBugs}
+                        disabled={isSearching || !searchQuery.trim()}
+                      >
+                        {isSearching ? "..." : "Search"}
+                      </BTTextButton>
+                    </div>
+                    <div className="mt-2 text-[13px] text-neutral-400">
+                      Searches existing reports before you file a duplicate.
+                      Results are ranked by title, description, and semantic
+                      match.
+                    </div>
+                  </div>
+
+                  <div className="-mb-4 flex items-center justify-between">
+                    <BTTabsN
+                      bare
+                      value={activeTab}
+                      onValueChange={(value) =>
+                        setActiveTab(value as typeof activeTab)
+                      }
+                      tabs={[
+                        { value: "my", label: "My Bugs" },
+                        { value: "search", label: "Search" },
+                      ]}
+                    />
+                    <BTTextButton
+                      className="w-[160px] -translate-y-[10px]"
+                      onClick={handleCreateNewBug}
+                    >
+                      Report a Bug
+                    </BTTextButton>
+                  </div>
+
+                  {isLoading ? (
+                    <div className="py-8 text-center text-sm text-neutral-300">
+                      Loading bugs...
+                    </div>
+                  ) : activeTab === "my" ? (
+                    // User's bugs section
+                    <div className="bt-border bg-black/30 p-4">
+                      <BTText
+                        as="h3"
+                        size="text-base"
+                        bold
+                        tone="gold"
+                        className="mb-3"
+                      >
+                        My Bug Reports
+                      </BTText>
+                      {userBugs.length === 0 ? (
+                        <div className="py-4 text-center">
+                          <p className="mb-4 text-sm text-neutral-300">
+                            You haven't reported any bugs yet.
+                          </p>
+                          <div className="flex justify-center">
+                            <BTTextButton
+                              className="w-[160px]"
                               onClick={handleCreateNewBug}
-                              className="px-4 py-2"
                             >
                               Report a Bug
-                            </DAoCButton>
+                            </BTTextButton>
                           </div>
-                        ) : (
-                          <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                            {userBugs.map((bug) => (
-                              <div
-                                key={bug.id}
-                                className="bg-neutral-800 p-3 rounded-md mb-3 border border-neutral-600 shadow-md cursor-pointer hover:border-amber-500 transition-colors"
-                                onClick={() => handleViewBugDetails(bug.id)}
-                              >
-                                <h4 className="font-bold text-amber-100">
-                                  {bug.title}
-                                </h4>
-                                <p className="text-sm text-amber-50/80 mt-1 line-clamp-2">
-                                  {bug.description}
-                                </p>
-                                {bug.category !== undefined && (
-                                  <div className="mt-2 text-xs">
-                                    <span className="bg-amber-800/50 text-amber-200 px-2 py-1 rounded-md">
-                                      {TicketCategory[bug.category]}
-                                    </span>
-                                  </div>
-                                )}
-                                {bug.voteCount !== undefined && (
-                                  <div className="flex items-center mt-2 text-xs text-amber-200/70">
-                                    <span>Votes: {bug.voteCount}</span>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ) : activeTab === "wizard" ? (
-                      // Wizard bugs section
-                      <div className="bg-neutral-900/30 p-4 rounded-md border border-neutral-700">
-                        <h3 className="text-lg font-bold text-amber-100 mb-3">
-                          Wizard Class Bugs
-                        </h3>
-                        {classBugs.length === 0 ? (
-                          <div className="text-center py-4">
-                            <p className="text-amber-100 mb-4">
-                              No bugs reported for Wizard class yet.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                            {classBugs.map((bug) => (
-                              <div
-                                key={bug.id}
-                                className="bg-neutral-800 p-3 rounded-md mb-3 border border-neutral-600 shadow-md cursor-pointer hover:border-amber-500 transition-colors"
-                                onClick={() => handleViewBugDetails(bug.id)}
-                              >
-                                <h4 className="font-bold text-amber-100">
-                                  {bug.title}
-                                </h4>
-                                <p className="text-sm text-amber-50/80 mt-1 line-clamp-2">
-                                  {bug.description}
-                                </p>
-                                {bug.voteCount !== undefined && (
-                                  <div className="flex items-center mt-2 text-xs text-amber-200/70">
-                                    <span>Votes: {bug.voteCount}</span>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ) : activeTab === "search" ? (
-                      // Search bugs section
-                      <div className="bg-neutral-900/30 p-4 rounded-md border border-neutral-700">
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-lg font-bold text-amber-100">
-                            Search Results
-                          </h3>
-                          {searchResults.length > 0 && (
-                            <span className="text-xs text-amber-200/60">
-                              {searchResults.length} matching report
-                              {searchResults.length === 1 ? "" : "s"}
-                            </span>
-                          )}
                         </div>
-
-                        {isSearching ? (
-                          <div className="text-center py-8 text-amber-100">
-                            Searching...
-                          </div>
-                        ) : searchResults.length === 0 ? (
-                          searchQuery.trim() ? (
-                            <div className="text-center py-4">
-                              <p className="text-amber-100">
-                                No matching bugs found.
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="text-center py-4">
-                              <p className="text-amber-100">
-                                Enter search terms to find related bugs.
-                              </p>
-                            </div>
-                          )
-                        ) : (
-                          <div className="max-h-[420px] overflow-y-auto pr-2 custom-scrollbar">
-                            {searchResults.map((bug) => (
-                              <div
-                                key={bug.id}
-                                className="bg-neutral-800 p-3 rounded-md mb-3 border border-neutral-600 shadow-md cursor-pointer hover:border-amber-500 transition-colors"
-                                onClick={() => handleViewBugDetails(bug.id)}
-                              >
-                                <h4 className="font-bold text-amber-100">
-                                  {bug.title}
-                                </h4>
-                                <p className="text-sm text-amber-50/80 mt-1 line-clamp-2">
-                                  {bug.description}
-                                </p>
-                                {bug.similarity !== undefined && (
-                                  <div className="flex justify-between items-center mt-2 border-t border-neutral-700 pt-1">
-                                    <p className="text-xs text-amber-300/60">
-                                      Similarity:{" "}
-                                      {(bug.similarity * 100).toFixed(1)}%
-                                    </p>
-                                    <span className="text-xs text-amber-400">
-                                      Click to view details
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
+                      ) : (
+                        <div className="custom-scrollbar max-h-[500px] overflow-y-auto pr-2">
+                          {userBugs.map((bug) => (
+                            <BugCard
+                              key={bug.id}
+                              bug={bug}
+                              onClick={() => handleViewBugDetails(bug.id)}
+                              showCategory
+                              showVotes
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : activeTab === "wizard" ? (
+                    // Wizard bugs section
+                    <div className="bt-border bg-black/30 p-4">
+                      <BTText
+                        as="h3"
+                        size="text-base"
+                        bold
+                        tone="gold"
+                        className="mb-3"
+                      >
+                        Wizard Class Bugs
+                      </BTText>
+                      {classBugs.length === 0 ? (
+                        <div className="py-4 text-center">
+                          <p className="mb-4 text-sm text-neutral-300">
+                            No bugs reported for Wizard class yet.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="custom-scrollbar max-h-[400px] overflow-y-auto pr-2">
+                          {classBugs.map((bug) => (
+                            <BugCard
+                              key={bug.id}
+                              bug={bug}
+                              onClick={() => handleViewBugDetails(bug.id)}
+                              showVotes
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : activeTab === "search" ? (
+                    // Search bugs section
+                    <div className="bt-border bg-black/30 p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <BTText as="h3" size="text-base" bold tone="gold">
+                          Search Results
+                        </BTText>
+                        {searchResults.length > 0 && (
+                          <span className="text-[13px] text-neutral-400">
+                            {searchResults.length} matching report
+                            {searchResults.length === 1 ? "" : "s"}
+                          </span>
                         )}
                       </div>
-                    ) : (
-                      // All bugs section
-                      <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                        {allBugs.length === 0 ? (
-                          <div className="bg-neutral-900/50 p-4 rounded-md border border-neutral-700 text-center py-8">
-                            <p className="text-amber-100 mb-4">
-                              No bugs reported yet.
+
+                      {isSearching ? (
+                        <div className="py-8 text-center text-sm text-neutral-300">
+                          Searching...
+                        </div>
+                      ) : searchResults.length === 0 ? (
+                        searchQuery.trim() ? (
+                          <div className="py-4 text-center">
+                            <p className="text-sm text-neutral-300">
+                              No matching bugs found.
                             </p>
-                            <DAoCButton
+                          </div>
+                        ) : (
+                          <div className="py-4 text-center">
+                            <p className="text-sm text-neutral-300">
+                              Enter search terms to find related bugs.
+                            </p>
+                          </div>
+                        )
+                      ) : (
+                        <div className="custom-scrollbar max-h-[420px] overflow-y-auto pr-2">
+                          {searchResults.map((bug) => (
+                            <BugCard
+                              key={bug.id}
+                              bug={bug}
+                              onClick={() => handleViewBugDetails(bug.id)}
+                              showSimilarity
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    // All bugs section
+                    <div className="custom-scrollbar max-h-[500px] overflow-y-auto pr-2">
+                      {allBugs.length === 0 ? (
+                        <div className="bt-border bg-black/30 p-4 py-8 text-center">
+                          <p className="mb-4 text-sm text-neutral-300">
+                            No bugs reported yet.
+                          </p>
+                          <div className="flex justify-center">
+                            <BTTextButton
+                              className="w-[220px]"
                               onClick={handleCreateNewBug}
-                              className="px-4 py-2"
                             >
                               Be the first to report a bug
-                            </DAoCButton>
-                          </div>
-                        ) : (
-                          allBugs.map((bug) => (
-                            <div
-                              key={bug.id}
-                              className="bg-neutral-800 p-3 rounded-md mb-3 border border-neutral-600 shadow-md cursor-pointer hover:border-amber-500 transition-colors"
-                              onClick={() => handleViewBugDetails(bug.id)}
-                            >
-                              <h4 className="font-bold text-amber-100">
-                                {bug.title}
-                              </h4>
-                              <p className="text-sm text-amber-50/80 mt-1 line-clamp-2">
-                                {bug.description}
-                              </p>
-                              {bug.category !== undefined && (
-                                <div className="mt-2 text-xs">
-                                  <span className="bg-amber-800/50 text-amber-200 px-2 py-1 rounded-md">
-                                    {TicketCategory[bug.category]}
-                                  </span>
-                                </div>
-                              )}
-                              {bug.voteCount !== undefined && (
-                                <div className="flex items-center mt-2 text-xs text-amber-200/70">
-                                  <span>Votes: {bug.voteCount}</span>
-                                </div>
-                              )}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {showRelatedBugs && selectedBugId === null && (
-                  <div className="flex flex-col gap-4 bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
-                    <h3 className="text-xl font-bold text-center text-amber-100 border-b border-amber-900/50 pb-2">
-                      Similar Bug Reports Found
-                    </h3>
-                    <p className="text-sm text-amber-50/90">
-                      We found the following similar bug reports. Please check
-                      if your issue has already been reported:
-                    </p>
-
-                    <div className="max-h-80 overflow-y-auto pr-2 custom-scrollbar">
-                      {relatedBugs.map((bug, index) => (
-                        <div
-                          key={index}
-                          className="bg-neutral-800 p-3 rounded-md mb-2 border border-neutral-600 shadow-md cursor-pointer hover:border-amber-500 transition-colors"
-                          onClick={() => handleViewBugDetails(bug.id)}
-                        >
-                          <h4 className="font-bold text-amber-100">
-                            {bug.title}
-                          </h4>
-                          <p className="text-sm text-amber-50/80 mt-1">
-                            {bug.description}
-                          </p>
-                          <div className="flex justify-between items-center mt-2 border-t border-neutral-700 pt-1">
-                            <p className="text-xs text-amber-300/60">
-                              Similarity: {(bug.similarity! * 100).toFixed(1)}%
-                            </p>
-                            <span className="text-xs text-amber-400">
-                              Click to view details
-                            </span>
+                            </BTTextButton>
                           </div>
                         </div>
-                      ))}
+                      ) : (
+                        allBugs.map((bug) => (
+                          <BugCard
+                            key={bug.id}
+                            bug={bug}
+                            onClick={() => handleViewBugDetails(bug.id)}
+                            showCategory
+                            showVotes
+                          />
+                        ))
+                      )}
                     </div>
+                  )}
+                </div>
+              )}
 
-                    <div className="flex justify-between mt-4">
-                      <DAoCButton
-                        onClick={() => setShowRelatedBugs(false)}
-                        className="w-40"
-                      >
-                        Back
-                      </DAoCButton>
-                      <DAoCButton
-                        onClick={handleSubmitAnyway}
-                        className="w-40"
-                        disabled={isSubmitting}
-                      >
-                        Submit Anyway
-                      </DAoCButton>
-                    </div>
+              {showRelatedBugs && selectedBugId === null && (
+                <div className="bt-border flex flex-col gap-4 bg-black/30 p-4">
+                  <BTText
+                    as="h3"
+                    size="text-base"
+                    bold
+                    tone="gold"
+                    className="border-b border-neutral-800 pb-2 text-center"
+                  >
+                    Similar Bug Reports Found
+                  </BTText>
+                  <p className="text-sm text-neutral-300">
+                    We found the following similar bug reports. Please check if
+                    your issue has already been reported:
+                  </p>
+
+                  <div className="custom-scrollbar max-h-80 overflow-y-auto pr-2">
+                    {relatedBugs.map((bug, index) => (
+                      <BugCard
+                        key={index}
+                        bug={bug}
+                        onClick={() => handleViewBugDetails(bug.id)}
+                        showSimilarity
+                        clampDescription={false}
+                      />
+                    ))}
                   </div>
-                )}
 
-                {submissionComplete && selectedBugId === null && (
-                  <div className="flex flex-col items-center gap-4 py-8 bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
-                    <div className="text-center">
-                      <h3 className="text-2xl font-bold mb-2 text-amber-400 border-b border-amber-900/50 pb-2">
-                        Thank You!
-                      </h3>
-                      <p className="mb-4 text-amber-50">
-                        Your bug report has been successfully submitted.
-                      </p>
-                      <p className="text-sm text-amber-200/70">
-                        Our team will review your report and work on a solution.
-                      </p>
-                      <p className="text-sm text-amber-200/70 flex items-center justify-center gap-2 mt-2">
-                        Closed bug reports are rewarded with
-                        <DAoCGold price={BUG_FIX_REWARD_PRICE} />
-                      </p>
-                    </div>
-
-                    <div className="flex justify-center mt-4">
-                      <DAoCButton onClick={resetForm} className="w-40">
-                        Report Another
-                      </DAoCButton>
-                    </div>
+                  <div className="mt-4 flex justify-between">
+                    <BTTextButton
+                      className="w-[160px]"
+                      onClick={() => setShowRelatedBugs(false)}
+                    >
+                      Back
+                    </BTTextButton>
+                    <BTTextButton
+                      className="w-[160px]"
+                      onClick={handleSubmitAnyway}
+                      disabled={isSubmitting}
+                    >
+                      Submit Anyway
+                    </BTTextButton>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
+
+              {submissionComplete && selectedBugId === null && (
+                <div className="bt-border flex flex-col items-center gap-4 bg-black/30 p-4 py-8">
+                  <div className="text-center">
+                    <BTText
+                      as="h3"
+                      size="text-xl"
+                      bold
+                      tone="gold"
+                      className="mb-2 border-b border-neutral-800 pb-2"
+                    >
+                      Thank You!
+                    </BTText>
+                    <p className="mb-4 text-sm text-neutral-200">
+                      Your bug report has been successfully submitted.
+                    </p>
+                    <p className="text-[13px] text-neutral-400">
+                      Our team will review your report and work on a solution.
+                    </p>
+                    <p className="mt-2 flex items-center justify-center gap-2 text-[13px] text-neutral-400">
+                      Closed bug reports are rewarded with
+                      <DAoCGold price={BUG_FIX_REWARD_PRICE} />
+                    </p>
+                  </div>
+
+                  <BTTextButton className="w-[160px]" onClick={resetForm}>
+                    Report Another
+                  </BTTextButton>
+                </div>
+              )}
             </div>
           </div>
         </div>

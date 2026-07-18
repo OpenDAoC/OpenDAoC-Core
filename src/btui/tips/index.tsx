@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 
 import BTUIWindow from "../components/BTUIWindow";
+import DAoCCheckbox from "../components/DAoCCheckbox";
 import { BTTextButton } from "../design-system";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
@@ -338,7 +339,7 @@ function TipsWindow() {
                 the divider and description reflow automatically if the title
                 font size changes. */}
             <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
-              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
+              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
               <img
@@ -381,18 +382,18 @@ function TipsWindow() {
         )}
 
         {/* Auto-show toggle, pinned to the bottom-left corner */}
-        <label
+        <div
           title="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well."
-          className="absolute bottom-[-13px] left-[-8px] flex cursor-pointer items-center gap-[6px] text-[15px] text-[#c9c4bb] hover:text-white"
+          className="absolute bottom-[-13px] left-[-8px]"
         >
-          <input
-            type="checkbox"
-            tabIndex={-1}
+          <DAoCCheckbox
             checked={tipsEnabled}
-            onChange={(e) => onToggleTips(e.target.checked)}
-          />
-          Show tips
-        </label>
+            onToggled={onToggleTips}
+            containerClassName="text-[15px] text-[#c9c4bb] hover:text-white"
+          >
+            <div>Show tips</div>
+          </DAoCCheckbox>
+        </div>
       </div>
     </BTUIWindow>
   );

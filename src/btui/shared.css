@@ -703,8 +703,7 @@ input[type="number"] {
    @layer utilities, so an h-* class on .btui-button never applies. */
 .btui-text-button {
   --btui-button-height: 32px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .btui-button-content {
@@ -728,6 +727,7 @@ input[type="number"] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.5;
 }
 
 .btui-button-icon {
@@ -2015,14 +2015,15 @@ input[type="number"] {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
-/* The trailing column is an empty spacer that balances the error column, so the
-   button group lands on the row's centre rather than left of it. */
+/* Keep validation feedback above the actions: craft requirements can be longer
+   than the space remaining beside the paired fixed-width buttons. */
 .enhance-detail-actions {
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
   border-top: 1px solid #404040;
   padding-top: 4px;
 }

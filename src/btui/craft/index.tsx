@@ -58,6 +58,7 @@ import {
   BTEmptyState,
   BTHeaderBar,
   BTHeaderButton,
+  BTIconTextButton,
   BTItemSlot,
   BTListRowButton,
   BTMenuButton,
@@ -1770,15 +1771,14 @@ function Craft({
                     ) : undefined
                   }
                   trailingAction={
-                    <BTButton
-                      variant="toolbar"
-                      surface="flat"
+                    <BTIconTextButton
+                      height={26}
+                      icon={<FaSyncAlt aria-hidden="true" />}
                       onClick={refreshOrders}
-                      className="h-[26px] min-w-0 px-[9px]"
                       title="Refresh"
                     >
-                      <FaSyncAlt aria-hidden="true" />
-                    </BTButton>
+                      Refresh
+                    </BTIconTextButton>
                   }
                 />
                 <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -2727,14 +2727,14 @@ function Craft({
                                   bold={true}
                                   size="text-xl"
                                   tone="gold"
-                                  className="leading-none tracking-[0.01em]"
+                                  className="leading-none"
                                   truncate
                                 >
                                   {selectedItem.name}
                                 </BTText>
 
                                 <div className="mt-[7px] flex flex-wrap items-center gap-[6px]">
-                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2751,7 +2751,7 @@ function Craft({
                                     </svg>
                                     Skill {selectedItem.skill}
                                   </span>
-                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2822,7 +2822,7 @@ function Craft({
                             bold={true}
                             size="text-base"
                             tone="gold"
-                            className="uppercase tracking-[0.12em]"
+                            className="uppercase"
                           >
                             Materials
                           </BTText>

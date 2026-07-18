@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ALBION_CLASSES, MIDGARD_CLASSES, HIBERNIA_CLASSES } from "./ClassData";
+import BTInput from "../components/BTInput";
 
 interface SelectClassViewProps {
   isBrowseMode: boolean;
@@ -42,25 +43,25 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
         </svg>
         Back
       </button>
-      <h1 className="text-2xl font-bold text-white mb-6 text-center mt-4">
+      <h1 className="ysabeauBold text-lg text-white outlineText mb-6 text-center mt-4">
         {isBrowseMode ? "Browse Templates by Class" : "Create New Template"}
       </h1>
 
       {!isBrowseMode && (
         <div className="max-w-md mx-auto w-full mb-8">
-          <label className="block text-neutral-400 text-sm font-medium mb-1.5">
+          <label className="block text-neutral-400 text-sm ysabeauBold mb-1.5">
             Template Name
           </label>
-          <input
+          <BTInput
             type="text"
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
             placeholder="e.g. My Cabalist Build..."
             autoFocus
-            className="w-full px-3 py-2.5 bg-neutral-900/70 border border-neutral-700 rounded text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors text-sm"
+            className="bt-field w-full"
           />
-          <p className="text-sm text-neutral-600 mt-1.5">
+          <p className="text-sm text-neutral-400 mt-1.5">
             {templateName.trim()
               ? "Now select a class below"
               : "Enter a name first, then select your class"}
@@ -71,7 +72,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
       <div className="grid grid-cols-3 gap-8 max-w-5xl mx-auto w-full">
         {/* Albion */}
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-bold text-red-500 border-b border-red-900/50 pb-2 mb-2">
+          <h2 className="ysabeauBold text-lg text-red-500 bt-border-b border-red-900/50 pb-2 mb-2">
             Albion
           </h2>
           <div className="flex flex-col gap-1">
@@ -80,7 +81,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
                 key={c.id}
                 onClick={() => handleClassClick(c.id)}
                 disabled={!canSelect}
-                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                className={`text-left px-4 py-3 bg-neutral-800 bt-border transition-all text-neutral-200 ${
                   canSelect
                     ? isBrowseMode
                       ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"
@@ -96,7 +97,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
 
         {/* Midgard */}
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-bold text-blue-500 border-b border-blue-900/50 pb-2 mb-2">
+          <h2 className="ysabeauBold text-lg text-blue-500 bt-border-b border-blue-900/50 pb-2 mb-2">
             Midgard
           </h2>
           <div className="flex flex-col gap-1">
@@ -105,7 +106,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
                 key={c.id}
                 onClick={() => handleClassClick(c.id)}
                 disabled={!canSelect}
-                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                className={`text-left px-4 py-3 bg-neutral-800 bt-border transition-all text-neutral-200 ${
                   canSelect
                     ? isBrowseMode
                       ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"
@@ -121,7 +122,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
 
         {/* Hibernia */}
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-bold text-green-500 border-b border-green-900/50 pb-2 mb-2">
+          <h2 className="ysabeauBold text-lg text-green-500 bt-border-b border-green-900/50 pb-2 mb-2">
             Hibernia
           </h2>
           <div className="flex flex-col gap-1">
@@ -130,7 +131,7 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
                 key={c.id}
                 onClick={() => handleClassClick(c.id)}
                 disabled={!canSelect}
-                className={`text-left px-4 py-3 bg-neutral-800 rounded border border-neutral-700 transition-all text-neutral-200 ${
+                className={`text-left px-4 py-3 bg-neutral-800 bt-border transition-all text-neutral-200 ${
                   canSelect
                     ? isBrowseMode
                       ? "hover:bg-neutral-700 hover:text-white hover:border-cyan-500/50 cursor-pointer"

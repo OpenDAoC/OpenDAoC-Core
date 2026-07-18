@@ -340,7 +340,7 @@ export default function BTUIWindow({
   type,
   children,
   onBeforeClose,
-  stickyInputFocus = false,
+  stickyInputFocus = true,
   alwaysShowContent = false,
   showDragHandle = true,
   showDefaultCloseButton = true,

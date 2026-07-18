@@ -125,6 +125,7 @@ export enum WindowType {
   Tips,
   FloatingUi,
   UITest,
+  InGameSettings,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

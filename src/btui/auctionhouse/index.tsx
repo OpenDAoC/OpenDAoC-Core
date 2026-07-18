@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { GetShortString, WindowType } from "../../util";
-import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -14,7 +14,6 @@ import BTInput from "../components/BTInput";
 import { httpPost } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 import {
   Menu,
@@ -35,6 +34,7 @@ import {
   toFiniteNumber,
   type SavedSearchFilter,
 } from "./savedFilters";
+import { BTSearchField, BTTextButton } from "../design-system";
 
 // Re-export InventoryItem for backwards compatibility
 export { InventoryItem } from "./types";
@@ -302,9 +302,6 @@ function AuctionHouse() {
     });
   };
 
-  const daocInputClasses = "daocInput focus:outline-none ";
-  const daocSmallInputClasses = "daocInputSmall focus:outline-none ";
-
   const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">(
     "browse",
   );
@@ -344,6 +341,49 @@ function AuctionHouse() {
     });
   }, [minPrice, maxPrice]);
 
+  // Local editable string state for level inputs so users can clear the field
+  // while typing. We commit the numeric value to `searchFilter` on blur.
+  const [minLevelInput, setMinLevelInput] = useState<string>(
+    String(searchFilter.minLevel ?? ""),
+  );
+  const [maxLevelInput, setMaxLevelInput] = useState<string>(
+    String(searchFilter.maxLevel ?? ""),
+  );
+
+  useEffect(() => {
+    setMinLevelInput(String(searchFilter.minLevel ?? ""));
+  }, [searchFilter.minLevel]);
+
+  useEffect(() => {
+    setMaxLevelInput(String(searchFilter.maxLevel ?? ""));
+  }, [searchFilter.maxLevel]);
+
+  const commitMinLevel = () => {
+    const trimmed = minLevelInput.trim();
+    const parsed = Number(trimmed);
+    const final =
+      trimmed === ""
+        ? 1
+        : Number.isFinite(parsed)
+          ? Math.max(1, Math.min(51, Math.floor(parsed)))
+          : 1;
+    setMinLevelInput(String(final));
+    setSearchFilter((prev) => ({ ...prev, minLevel: final }));
+  };
+
+  const commitMaxLevel = () => {
+    const trimmed = maxLevelInput.trim();
+    const parsed = Number(trimmed);
+    const final =
+      trimmed === ""
+        ? 51
+        : Number.isFinite(parsed)
+          ? Math.max(1, Math.min(51, Math.floor(parsed)))
+          : 51;
+    setMaxLevelInput(String(final));
+    setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
+  };
+
   const stat1Ref = useRef<HTMLInputElement>(null);
   const stat1TypeRef = useRef<{ value: number; text: string }>({
     value: 0,
@@ -360,9 +400,14 @@ function AuctionHouse() {
     text: "",
   });
 
-  const SIZE = {
+  const FRAME_BORDER = 8;
+  const CONTENT = {
     Width: 943,
-    Height: 620,
+    Height: 596,
+  };
+  const SIZE = {
+    Width: CONTENT.Width + FRAME_BORDER * 2,
+    Height: CONTENT.Height + FRAME_BORDER * 2,
   };
 
   return (
@@ -370,15 +415,24 @@ function AuctionHouse() {
       width={SIZE.Width}
       height={SIZE.Height}
       type={WindowType.AuctionHouse}
-      containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName=""
+      showCornerIcons
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <div id="mainBTUI">
-        <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
-          <button
-            onClick={() => getCurrentWebviewWindow().hide()}
-            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
-          ></button>
+      <div
+        className="nine-slice-frame"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": `${FRAME_BORDER}px`,
+          } as CSSProperties
+        }
+      >
+        <div
+          className="relative select-none text-base text-white"
+          style={{ width: CONTENT.Width, height: CONTENT.Height }}
+        >
           <ToastContainer />
 
           {showSaveFilterModal && (
@@ -394,10 +448,10 @@ function AuctionHouse() {
           )}
 
           {toggledTab === "browse" && (
-            <div className="h-[620px] rounded-md rounded-bl-none">
+            <div className="h-[620px]">
               <div
                 data-tauri-drag-region
-                className="font-bold rounded-lg py-1 text-center outlineText"
+                className="ysabeauBold rounded-lg py-1 text-center text-lg outlineText"
               >
                 Market Explorer
               </div>
@@ -406,8 +460,9 @@ function AuctionHouse() {
               <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
                 <div>
                   <div className="mb-px text-neutral-200">Name</div>
-                  <BTInput
-                    className={`px-2 ${daocInputClasses}`}
+                  <BTSearchField
+                    containerClassName="w-[204px]"
+                    placeholder="Search by name"
                     value={searchFilter.searchTerm}
                     onChange={(e) =>
                       setSearchFilter({
@@ -415,39 +470,30 @@ function AuctionHouse() {
                         searchTerm: e.target.value,
                       })
                     }
+                    onSearch={() => search()}
                   />
                 </div>
                 <div>
                   <div className="mb-px text-neutral-200">Level Range</div>
                   <div className="flex justify-start items-start gap-2">
                     <BTInput
-                      className={`px-2 ${daocSmallInputClasses}`}
+                      className="bt-field w-[52px] text-center"
                       type="number"
-                      value={searchFilter.minLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          minLevel: isNaN(e.target.valueAsNumber)
-                            ? 1
-                            : e.target.valueAsNumber,
-                        })
-                      }
+                      value={minLevelInput}
+                      onChange={(e) => setMinLevelInput(e.target.value)}
+                      onBlur={commitMinLevel}
+                      onFocus={(e) => e.target.select()}
                       min={1}
                       max={51}
                     />
                     <div>-</div>
                     <BTInput
-                      className={`px-2 ${daocSmallInputClasses}`}
+                      className="bt-field w-[52px] text-center"
                       type="number"
-                      value={searchFilter.maxLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          maxLevel: isNaN(e.target.valueAsNumber)
-                            ? 51
-                            : e.target.valueAsNumber,
-                        })
-                      }
+                      value={maxLevelInput}
+                      onChange={(e) => setMaxLevelInput(e.target.value)}
+                      onBlur={commitMaxLevel}
+                      onFocus={(e) => e.target.select()}
                       min={1}
                       max={51}
                     />
@@ -469,7 +515,8 @@ function AuctionHouse() {
                         if (v > 99) return;
                         setMaxPrice({ ...maxPrice, platinum: v });
                       }}
-                      className={`daocInputSmaller`}
+                      onFocus={(e) => e.target.select()}
+                      className="bt-field w-[52px] text-center"
                     />
                     <img
                       src="/client/platinum.webp"
@@ -487,7 +534,8 @@ function AuctionHouse() {
                         if (v > 999) return;
                         setMaxPrice({ ...maxPrice, gold: v });
                       }}
-                      className={`daocInputSmaller`}
+                      onFocus={(e) => e.target.select()}
+                      className="bt-field w-[52px] text-center"
                     />
                     <img
                       src="/client/gold.webp"
@@ -505,7 +553,8 @@ function AuctionHouse() {
                         if (v > 99) return;
                         setMaxPrice({ ...maxPrice, silver: v });
                       }}
-                      className="daocInputSmaller"
+                      onFocus={(e) => e.target.select()}
+                      className="bt-field w-[52px] text-center"
                     />
                     <img
                       src="/client/silver.webp"
@@ -514,29 +563,32 @@ function AuctionHouse() {
                   </div>
                 </div>
                 <div className="ml-auto mt-8">
-                  <DAoCButton onClick={search} className="w-[150px]">
-                    SEARCH
-                  </DAoCButton>
+                  <BTTextButton onClick={() => search()} className="w-[150px]">
+                    Search
+                  </BTTextButton>
                 </div>
               </div>
 
               {/* Main Content Area */}
-              <div className="flex items-stretch py-0 mb-4">
-                <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
+              <div className="flex items-stretch py-0">
+                <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700 flex flex-col">
                   <CategoryMenu
                     menus={menus}
                     toggledType={toggledType}
                     setToggledType={setToggledType}
                     setToggledMenu={setToggledMenu}
                     setSelectedMenu={setSelectedMenu}
+                    heightClassName="h-[370px]"
                   />
 
-                  <DAoCButton
-                    className={`w-full ${showAdvancedFilters ? "current" : ""}`}
+                  <BTTextButton
+                    className="mt-auto"
+                    fullWidth
+                    active={showAdvancedFilters}
                     onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                   >
-                    ADVANCED
-                  </DAoCButton>
+                    Advanced
+                  </BTTextButton>
                 </div>
 
                 {showAdvancedFilters ? (
@@ -577,6 +629,10 @@ function AuctionHouse() {
                 showLoadFilterMenu={showLoadFilterMenu}
                 setShowLoadFilterMenu={setShowLoadFilterMenu}
                 selectedItemExists={selectedItem !== null}
+                currentPage={currentPage}
+                isLastPage={isLastPage}
+                onPageChange={(page) => search(page)}
+                results={results}
               />
             </div>
           )}
@@ -584,21 +640,6 @@ function AuctionHouse() {
           {toggledTab === "sell" && <SellItemsTab error={error} />}
           {toggledTab === "sold" && <SoldItemsTab error={error} />}
         </div>
-
-        {/*
-        <div className="bg-transparent flex justify-start items-center px-1">
-          <button
-            onClick={() => setToggledTab("browse")}
-            className={`charCreationButton ${
-              toggledTab === "browse" ? "current" : ""
-            } w-[150px] h-[32px] px-8 rounded-b-2xl text-lg ${
-              toggledTab === "browse" ? "text-yellow-500" : ""
-            }`}
-          >
-            <div className="text outlineText">BROWSE</div>
-          </button>
-        </div>
-        */}
       </div>
     </BTUIWindow>
   );

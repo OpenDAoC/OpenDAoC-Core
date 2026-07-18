@@ -37,8 +37,8 @@ without adding a large filled background.
 
 Use `BTTextButton` for text-only action buttons so they stay consistent across
 windows. Give it a width per usage — nothing to size to the label, a `w-*` class
-for a set width, or `fullWidth` when a row of them has to match. It uppercases
-its own label, and takes an optional `tooltip`:
+for a set width, or `fullWidth` when a row of them has to match. It renders the
+label as given, and takes an optional `tooltip`:
 
 ```tsx
 <BTTextButton className="w-[150px]" onClick={() => search()}>
@@ -56,9 +56,151 @@ prop (`<BTTextButton height={24}>`) — **not** a Tailwind `h-*` class.
 means `h-*` on a `.btui-button` silently does nothing; `height` sets
 `--btui-button-height` inline instead, which always wins.
 
+Use `BTIconTextButton` when the action reads better with an icon to the left of
+the label — the group finder's Refresh button is the reference. It carries the
+same look, width, `height`, and `tooltip` behavior as `BTTextButton` and adds an
+`icon` prop that takes a react-icons element (or an image `src` string); the
+icon sits before the text at the shared 14px icon size:
+
+```tsx
+<BTIconTextButton
+  icon={<FaSyncAlt className={isFetching ? "animate-spin" : ""} />}
+  onClick={() => void refetch()}
+  tooltip="Refresh List"
+>
+  {isFetching ? "Refreshing" : "Refresh"}
+</BTIconTextButton>
+```
+
 Controls that need the BTMap-style sharp treatment should opt in explicitly
 with `surface="flat"` or `surface="embedded"` instead of relying on a parent
 panel to restyle descendants.
+
+## Window frame
+
+New windows get the shared slim frame, not a per-window border image or filled
+`bg_*` art. Wrap the window content in the `nine-slice-frame` class from
+`shared.css` and turn on `showCornerIcons` on the `BTUIWindow` (or
+`BTWindowShell`, which forwards it). The pattern window is the reference:
+
+```tsx
+<BTUIWindow
+  width={SIZE.Width}
+  height={SIZE.Height}
+  type={WindowType.Patterns}
+  showCornerIcons
+>
+  <div
+    className="nine-slice-frame relative"
+    style={
+      {
+        width: SIZE.Width,
+        height: SIZE.Height,
+        "--nine-slice-border": "8px",
+      } as CSSProperties
+    }
+  >
+    {/* window content */}
+  </div>
+</BTUIWindow>
+```
+
+`nine-slice-frame` draws `slim_window_9slice.webp` as a 9-slice on a `::before`
+layer so it stretches to any size without seams, even at the fractional scale a
+window is rendered at. The frame lives in the element's border, so its
+`border-width` — controlled by `--nine-slice-border` — is also the content
+inset; there is no separate padding to add. The default is 32px; windows whose
+content should sit closer to the edge set it lower (`"--nine-slice-border":
+"8px"`, as above). Don't reintroduce `bg_80p`/`bg_inv`-style frame images or a
+hand-rolled `bt-border` on the outer window element — the frame is the edge.
+
+`showCornerIcons` overlays the move / close / resize corner art
+(`MoveCorner50`, `CloseCorner50`, `ScaleCorner50`) flush with the true window
+corners. The icons are purely indicative (`pointer-events: none`) and sit on top
+of the real drag/close/resize hit areas, and each one only appears when its
+control is enabled, so it stays in sync with `showDragHandle`,
+`showDefaultCloseButton`, and `showResizeHandle`. Turn it on for every primary
+window so the corners read the same everywhere.
+
+BTMap is the one exception: it keeps a dense fixed layout that already fills the
+window, so it uses `btmap-nine-slice-shell` — the same frame art as an overlay
+that consumes no content space — instead of `nine-slice-frame`.
+
+## Window title
+
+**Most windows show no title at all — that is the common case, and leaving it
+off is correct.** When a window does show one, it follows a single standard: the
+title is centered horizontally across the full window and styled
+`ysabeauBold text-lg text-white outlineText` — Ysabeau Bold at 18px, white,
+with the thin black text outline. Use the `ysabeauBold` class, **not**
+`font-bold` (see [Bold](#bold) — the weight utility does not render bold here).
+Item database and the bug window are the reference.
+
+Render it as a `pointer-events-none` overlay centered over the header row rather
+than as a flow element, so it stays centered on the window regardless of any
+Back / close controls flanking it, and never intercepts their clicks. Give the
+row no fill, no border, and no divider — a plain flex row, **not** a
+`BTHeaderBar` — so the title floats on the window surface instead of sitting in a
+bar or box:
+
+```tsx
+<div className="relative flex h-[34px] shrink-0 items-center justify-between px-3">
+  <div className="relative z-10 flex items-center gap-2">
+    {/* left-edge controls, e.g. a Back button */}
+  </div>
+  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+    <div className="ysabeauBold text-lg text-white outlineText">
+      Bug Reports
+    </div>
+  </div>
+  {/* right-edge controls sit here, raised with `relative z-10` */}
+</div>
+```
+
+This centered title supersedes a left-aligned `BTHeaderTitle` for the **window**
+title; `BTHeaderTitle` stays for labels on interior panel headers.
+
+## Tabs
+
+`BTTabsN` is the standard tab control — the compact flat "tabs-n" bar craft
+uses for **Craft Recipes / Craft Orders / Enhance**. Reach for it whenever a
+window switches between top-level views or a panel switches between sub-views;
+don't hand-roll underlined text buttons. Drive it with a `value` /
+`onValueChange` pair and a `tabs` array of `{ value, label }`:
+
+```tsx
+<BTTabsN
+  bare
+  className="craft-top-tabs"
+  value={selectedTab}
+  onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
+  tabs={[
+    { value: "CraftRecipes", label: "Craft Recipes" },
+    { value: "CraftOrders", label: "Craft Orders" },
+    { value: "Enhance", label: "Enhance" },
+  ]}
+/>
+```
+
+`bare` drops the tab-bar frame art so the tabs sit flush on the window's own
+surface, which is what the craft tabs do. Omit `bare` to get the framed
+`tab_bar_n` background — use that for a tab strip floating over open content
+that needs its own container. Each tab also takes `icon`, `disabled`, and
+`title`.
+
+`leadingAction` and `trailingAction` render a control at the start/end of the
+bar past a flexible spacer — a **Back** button on the left, a refresh icon on
+the right — the way the craft orders sub-tabs do. `fill` stretches the tabs to
+share the width evenly.
+
+Size comes from the `--btui-tabs-n-*` custom properties, so tune height and
+font per window with a class rather than utilities: `craft-top-tabs` sets a
+32px bar with 14px labels, `craft-order-tabs` a taller row with fixed-width
+tabs. Follow that pattern for a new window's tab sizing.
+
+`BTTabs` (the large ornate image tab bar) and `BTTabButton` / `BTTabStrip` are
+the heavier, older treatments. Prefer `BTTabsN`; reach for `BTTabs` only when a
+window deliberately wants that oversized masthead-style tab row.
 
 ## Text
 
@@ -92,6 +234,57 @@ loyalty uses `text-[16px]` for a larger empty state.
 `Text`'s `variant` prop is the legacy scale and every variant is under the
 floor — `body` is 12px, `value` 11px, `label` and `caption` 10px. Use `BTText`
 with `size` instead.
+
+Do **not** add letter-spacing. Text — including short gold section headers and
+column labels — renders at normal tracking; drop any `tracking-*` utility you
+find (keep reforge used `tracking-[0.08em]` on its headers and read too airy).
+Ysabeau is already spaced for BTUI at these sizes.
+
+## Bold
+
+**Bold is a font swap, not a weight.** `:root` sets `font-synthesis: none`
+(`styles.css`) and Ysabeau ships as two separate single-weight faces — regular
+(`Ysabeau`) and bold (`YsabeauBold`). So a Tailwind weight utility like
+`font-bold`, `font-semibold`, or `font-medium` on Ysabeau text has no bold face
+to resolve to and the browser will not synthesize one: it renders at regular
+weight and silently does nothing. Only swapping the family to the bold face
+actually looks bold.
+
+Reach for bold one of two ways, and never with a `font-*` weight utility:
+
+| Use                     | For                                             |
+| ----------------------- | ----------------------------------------------- |
+| `bold` prop on `BTText` | Anything already rendered through `BTText`.     |
+| `ysabeauBold` class     | Plain elements — titles, names, section labels. |
+
+```tsx
+<BTText size="text-sm" bold>{item.name}</BTText>
+<div className="ysabeauBold text-base text-white outlineText">Item Database</div>
+```
+
+Do **not** add `font-bold` / `font-semibold` / `font-medium` for emphasis, and
+drop them when you touch a window that still has them — they read as intent in
+the markup but produce no bold on screen.
+
+## Checkboxes
+
+Use `DAoCCheckbox` (`components/DAoCCheckbox`) for every checkbox — it draws the
+client-art checked/unchecked box that is the BTUI standard. Drive it with
+`checked` + `onToggled`, pass the label as children, and use `disabled` to lock
+it:
+
+```tsx
+<DAoCCheckbox
+  checked={searchFilter.useableOnly}
+  disabled={!canEdit}
+  onToggled={(on) => setSearchFilter({ ...searchFilter, useableOnly: on })}
+>
+  <div>Only Show Useable Items</div>
+</DAoCCheckbox>
+```
+
+Do **not** hand-roll a native `<input type="checkbox">` (even with
+`accent-*`) — route checkboxes through `DAoCCheckbox` so they match everywhere.
 
 ## Borders
 

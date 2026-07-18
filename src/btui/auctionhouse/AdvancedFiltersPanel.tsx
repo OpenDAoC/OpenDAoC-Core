@@ -96,10 +96,10 @@ export default function AdvancedFiltersPanel({
 
   return (
     <div
-      className={`flex-grow overflow-visible p-4 ${visible ? "block" : "hidden"}`}
+      className={`flex-grow overflow-visible h-[433px] p-4 ${visible ? "block" : "hidden"}`}
     >
       <div className="flex justify-start items-center gap-px">
-        <div className="font-bold mr-2 w-24 text-left">Min Quality</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Min Quality</div>
         <BTInput
           type="number"
           min={0}
@@ -112,22 +112,23 @@ export default function AdvancedFiltersPanel({
                 : e.target.valueAsNumber,
             })
           }
+          onFocus={(e) => e.target.select()}
           className="bt-field w-[52px] text-center"
         />
       </div>
       <DAoCCheckbox
-        defaultValue={searchFilter.useableOnly}
-        onToggled={() => {
+        checked={searchFilter.useableOnly}
+        onToggled={(toggled) =>
           setSearchFilter({
             ...searchFilter,
-            useableOnly: !searchFilter.useableOnly,
-          });
-        }}
+            useableOnly: toggled,
+          })
+        }
       >
         <div>Only Show Useable Items</div>
       </DAoCCheckbox>
       <div className="mt-2 flex items-center justify-start gap-px">
-        <div className="font-bold mr-2 w-24 text-left">Hand Use</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Hand Use</div>
         <select
           value={
             searchFilter.handFilter ??
@@ -150,7 +151,7 @@ export default function AdvancedFiltersPanel({
       </div>
 
       <div className="flex justify-start items-center gap-px mt-4">
-        <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Proc Type</div>
         <div className="relative" ref={procDropdownRef}>
           <div
             className="bt-field flex w-[280px] cursor-pointer items-center"
@@ -195,7 +196,7 @@ export default function AdvancedFiltersPanel({
       </div>
 
       <div className="flex justify-start items-center gap-px mt-2">
-        <div className="font-bold mr-2 w-24 text-left">Charge Type</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Charge Type</div>
         <div className="relative" ref={chargeDropdownRef}>
           <div
             className="bt-field flex w-[280px] cursor-pointer items-center"
@@ -241,7 +242,7 @@ export default function AdvancedFiltersPanel({
         </div>
       </div>
 
-      <div className="font-bold mr-2 mt-4 w-24 text-left">Stats</div>
+      <div className="mr-2 mt-4 w-24 text-left text-neutral-200">Stats</div>
       <DAoCStatSelection ref={stat1Ref} refType={stat1TypeRef} />
       <DAoCStatSelection ref={stat2Ref} refType={stat2TypeRef} />
       <DAoCStatSelection ref={stat3Ref} refType={stat3TypeRef} />

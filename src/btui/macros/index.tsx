@@ -947,7 +947,7 @@ function Sequences() {
               <div className="flex-1 flex gap-4 min-h-0">
                 <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
                   <div className="flex items-center justify-between mb-3 shrink-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                    <span className="text-[10px] font-semibold uppercase text-neutral-300">
                       My Sequences
                     </span>
                     <DAoCButton
@@ -1074,7 +1074,7 @@ function Sequences() {
                             }
                             className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
                           />
-                          <div className="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">
+                          <div className="text-xs text-neutral-400 uppercase mt-0.5">
                             {getSequenceLines(currentSequence.command).length}{" "}
                             actions
                             {currentSequence.dirty ? " · unsaved" : ""}
@@ -1090,7 +1090,7 @@ function Sequences() {
 
                       {/* Sequence slots */}
                       <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-300 mb-2 shrink-0">
+                        <div className="text-[10px] uppercase text-neutral-300 mb-2 shrink-0">
                           Execution Sequence
                         </div>
                         <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
@@ -1224,7 +1224,7 @@ function Sequences() {
                                           )}
                                       </div>
                                       <div
-                                        className={`text-[9px] uppercase tracking-wide ${toneColor}`}
+                                        className={`text-[9px] uppercase ${toneColor}`}
                                       >
                                         {tone}
                                       </div>
@@ -1276,7 +1276,7 @@ function Sequences() {
                   {/* Filters + search */}
                   <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 shrink-0">
                     <div className="flex items-center mb-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                      <span className="text-[10px] font-semibold uppercase text-neutral-300">
                         Action Library
                       </span>
                     </div>
@@ -1294,7 +1294,7 @@ function Sequences() {
                         <button
                           key={tab}
                           onClick={() => setBuilderTab(tab)}
-                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide border transition-all ${
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase border transition-all ${
                             builderTab === tab
                               ? tab === "spells"
                                 ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
@@ -1335,7 +1335,7 @@ function Sequences() {
                   {/* Skill list or Command input */}
                   {builderTab === "command" ? (
                     <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-4 flex flex-col gap-3">
-                      <div className="text-[10px] uppercase tracking-widest text-neutral-300">
+                      <div className="text-[10px] uppercase text-neutral-300">
                         Custom Command
                       </div>
                       <div className="text-xs text-neutral-400">
@@ -1506,7 +1506,7 @@ function Sequences() {
                         {template.tags.map((tag) => (
                           <div
                             key={tag}
-                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase tracking-wide text-neutral-300"
+                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase text-neutral-300"
                           >
                             {tag}
                           </div>
