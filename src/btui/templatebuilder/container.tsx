@@ -12,8 +12,8 @@ import TemplateBuilder from ".";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
 const SIZE = {
-  Width: 730,
-  Height: 650,
+  Width: 1000,
+  Height: 656,
 };
 
 const FRAME_BORDER = 8;
