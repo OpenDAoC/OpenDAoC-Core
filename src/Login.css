@@ -2533,6 +2533,9 @@
 .li-status-dot-offline {
   background: #f87171;
 }
+.li-status-dot-staff {
+  background: #fbbf24;
+}
 
 /* ── Settings overlay ── */
 

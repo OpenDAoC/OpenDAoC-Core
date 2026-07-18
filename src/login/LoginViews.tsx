@@ -1736,13 +1736,13 @@ export function LoggedInView({
       <div className="li-bottom-bar">
         <div className="flex items-center gap-2">
           <span
-            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-offline" : "li-status-dot-online"}`}
+            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-staff" : "li-status-dot-online"}`}
           />
           <span>
             {isOffline
               ? "Blackthorn is offline"
               : isStaffOnly
-                ? "Blackthorn is Staff Only"
+                ? "Staff Only"
                 : "Blackthorn is Online"}
           </span>
         </div>
