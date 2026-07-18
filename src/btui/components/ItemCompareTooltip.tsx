@@ -1,0 +1,69 @@
+import { type ReactNode } from "react";
+import ItemTooltip from "./ItemTooltip";
+import { InventoryItem } from "../auctionhouse";
+import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
+
+interface Props {
+  item: InventoryItem;
+  playerLevel: number;
+  // Currently equipped item(s) the hovered item would replace, rendered to the
+  // left of the hovered item's tooltip, each labeled with its equip slot.
+  compareItems?: InventoryItem[];
+  extra?: ReactNode;
+  showIcon?: boolean;
+}
+
+export default function ItemCompareTooltip({
+  item,
+  playerLevel,
+  compareItems = [],
+  extra,
+  showIcon = true,
+}: Props) {
+  const hovered = (
+    <>
+      <ItemTooltip item={item} showIcon={showIcon} playerLevel={playerLevel} />
+      {extra}
+    </>
+  );
+
+  if (compareItems.length === 0) {
+    return hovered;
+  }
+
+  const label = (text: string, equipped: boolean) => (
+    <div
+      className={`rounded-t-sm px-1.5 py-0.5 text-center text-[10px] font-bold uppercase tracking-wide ${
+        equipped
+          ? "bg-yellow-950 text-yellow-300"
+          : "bg-neutral-800 text-neutral-300"
+      }`}
+    >
+      {text}
+    </div>
+  );
+
+  return (
+    <div className="flex items-start gap-1.5">
+      {compareItems.map((equipped) => (
+        <div key={equipped.objectId} className="shrink-0">
+          {label(
+            equipped.slot != null
+              ? `Equipped — ${inventorySlotToName(equipped.slot)}`
+              : "Equipped",
+            true,
+          )}
+          <ItemTooltip
+            item={equipped}
+            showIcon={showIcon}
+            playerLevel={playerLevel}
+          />
+        </div>
+      ))}
+      <div className="shrink-0">
+        {label("Hovered", false)}
+        {hovered}
+      </div>
+    </div>
+  );
+}

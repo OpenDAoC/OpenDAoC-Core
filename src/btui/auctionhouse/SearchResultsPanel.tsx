@@ -1,5 +1,5 @@
 import Tooltip from "rc-tooltip";
-import ItemTooltip from "../components/ItemTooltip";
+import ItemCompareTooltip from "../components/ItemCompareTooltip";
 import { formatTimeAgo } from "../components/SellItemsTab";
 import { GetShortString, getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "./types";
@@ -15,6 +15,8 @@ interface SearchResultsPanelProps {
   currentPage: number;
   isLastPage: boolean;
   onPageChange: (page: number) => void;
+  // Equipped item(s) the hovered item would replace, shown beside its tooltip.
+  getCompareItems?: (item: InventoryItem) => InventoryItem[];
 }
 
 export default function SearchResultsPanel({
@@ -24,6 +26,7 @@ export default function SearchResultsPanel({
   setSelectedItem,
   playerLevel,
   onContextMenu,
+  getCompareItems,
 }: SearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
 
@@ -67,10 +70,11 @@ export default function SearchResultsPanel({
               placement="top"
               trigger={["hover"]}
               overlay={
-                <ItemTooltip
+                <ItemCompareTooltip
                   playerLevel={playerLevel}
                   showIcon={false}
                   item={item}
+                  compareItems={getCompareItems?.(item)}
                 />
               }
             >

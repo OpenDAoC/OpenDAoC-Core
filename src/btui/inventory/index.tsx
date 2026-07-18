@@ -8,8 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
-import Tooltip from "rc-tooltip";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
@@ -20,14 +19,10 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import {
-  WindowType,
-  eInventorySlot,
-  eObjectType,
-  getItemImageUrl2,
-} from "../../util";
+import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
-import { useEquippedWeapons } from "../hooks/useEquippedWeapons";
+import { useEquippedGear } from "../hooks/useEquippedGear";
+import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
@@ -122,6 +117,7 @@ const isTargetedVaultType = (type: string) =>
 // above the Items/Enc header (row height plus its margins).
 const WEAPONS_TAB_HEIGHT = 68;
 const WEAPONS_TAB_KEY = "bt_inventory_show_weapons";
+const COMPARE_TOOLTIPS_KEY = "bt_inventory_compare_tooltips";
 
 // The four weapon slots shown in the tab, with the grayscale placeholder icon
 // used while a slot is empty (matching the template builder's weapon row).
@@ -251,7 +247,27 @@ function InventoryWindow() {
     localStorage.setItem(WEAPONS_TAB_KEY, on ? "1" : "0");
     setShowWeaponsTabState(on);
   };
-  const { weapons, refetchWeapons } = useEquippedWeapons(showWeaponsTab);
+  // Tooltip comparison against equipped gear; on by default.
+  const [compareTooltips, setCompareTooltipsState] = useState(
+    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
+  );
+  const setCompareTooltips = (on: boolean) => {
+    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
+    setCompareTooltipsState(on);
+  };
+  const { gear, refetchGear } = useEquippedGear(
+    showWeaponsTab || compareTooltips,
+  );
+  const getTooltipCompareItems = useCallback(
+    (item: InventoryItem) =>
+      getEquipCompareSlots(item).flatMap((slot) => {
+        const equipped = gear[slot];
+        return equipped && equipped.objectId !== item.objectId
+          ? [equipped]
+          : [];
+      }),
+    [gear],
+  );
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
   const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
@@ -1390,18 +1406,21 @@ function InventoryWindow() {
 
     setIsEquipping(true);
     try {
-      // Poisons aren't equipped: dropping one onto a weapon slot moves it onto
-      // the equipped weapon (destination = the weapon's slot) and the server
-      // validates and applies it.
-      if (slot != null && item.object_type === eObjectType.Poison) {
+      // A drop onto a specific weapon slot is a move to that exact slot — the
+      // server validates the destination, so a left-hand-capable weapon can
+      // land in either hand and a poison lands on the equipped weapon. The
+      // equip endpoint instead resolves the item's natural slot itself, so
+      // it's only used when no slot was chosen (double-click / shift-right-
+      // click).
+      if (slot != null) {
         await moveItemFromInventory([{ objectId: item.objectId, slot, count }]);
       } else {
-        await equipItem(item.objectId, slot);
+        await equipItem(item.objectId);
       }
       setSelectedIds([]);
       await refetchInventory();
-      if (showWeaponsTab) {
-        await refetchWeapons();
+      if (showWeaponsTab || compareTooltips) {
+        await refetchGear();
       }
     } finally {
       setIsEquipping(false);
@@ -1728,7 +1747,7 @@ function InventoryWindow() {
               {showWeaponsTab && (
                 <div className="-mt-4 mb-6 flex h-[60px] select-none justify-center gap-[0px]">
                   {WEAPON_TAB_SLOTS.map(({ slot, placeholderModel }) => {
-                    const item = weapons[slot] ?? null;
+                    const item = gear[slot] ?? null;
                     const isEquipTarget = dropTargetEquipSlot === slot;
                     const cell = (
                       <div
@@ -1760,20 +1779,14 @@ function InventoryWindow() {
                     return (
                       <div key={slot} className="h-full w-[71px] shrink-0">
                         {item ? (
-                          <Tooltip
-                            overlayClassName="pop-in"
-                            destroyTooltipOnHide={true}
+                          <OverlayItemTooltip
+                            item={item}
+                            playerLevel={playerInfo?.level || 1}
                             placement="bottom"
-                            trigger={["hover"]}
-                            overlay={
-                              <ItemTooltip
-                                item={item}
-                                playerLevel={playerInfo?.level || 1}
-                              />
-                            }
+                            showIcon={false}
                           >
                             {cell}
-                          </Tooltip>
+                          </OverlayItemTooltip>
                         ) : (
                           cell
                         )}
@@ -2018,6 +2031,21 @@ function InventoryWindow() {
                         </button>
 
                         <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            compareTooltips
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setCompareTooltips(!compareTooltips);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Compare Equipped</span>
+                          {compareTooltips && <span>✓</span>}
+                        </button>
+
+                        <button
                           className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                           onClick={() => {
                             onSelectAll();
@@ -2136,6 +2164,9 @@ function InventoryWindow() {
                       salvagingIds.includes(item.objectId)
                         ? "Salvaging"
                         : undefined
+                    }
+                    getTooltipCompareItems={
+                      compareTooltips ? getTooltipCompareItems : undefined
                     }
                   />
                 </div>
@@ -2614,6 +2645,9 @@ function InventoryWindow() {
                         }
                         onToggleItem={onToggleVaultItem}
                         onBackgroundClick={onClearVaultSelection}
+                        getTooltipCompareItems={
+                          compareTooltips ? getTooltipCompareItems : undefined
+                        }
                       />
                     </div>
                     {isVaultLoading && sortedVaultItems.length === 0 ? (
@@ -2954,17 +2988,13 @@ function InventoryWindow() {
                                 data-search-row
                                 className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-800/60"
                               >
-                                <Tooltip
-                                  overlayClassName="pop-in"
-                                  destroyTooltipOnHide={true}
-                                  placement="right"
-                                  trigger={["hover"]}
-                                  overlay={
-                                    <ItemTooltip
-                                      item={row.item}
-                                      showIcon={true}
-                                      playerLevel={playerInfo?.level || 1}
-                                    />
+                                <OverlayItemTooltip
+                                  item={row.item}
+                                  playerLevel={playerInfo?.level || 1}
+                                  compareItems={
+                                    compareTooltips
+                                      ? getTooltipCompareItems(row.item)
+                                      : undefined
                                   }
                                 >
                                   <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2988,7 +3018,7 @@ function InventoryWindow() {
                                       )}
                                     </div>
                                   </div>
-                                </Tooltip>
+                                </OverlayItemTooltip>
                                 {row.source.label && (
                                   <div
                                     title={row.source.title}

@@ -62,6 +62,7 @@ const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
+const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
 const TemplateBuilderContainer = lazy(
   () => import("./btui/templatebuilder/container"),
@@ -212,6 +213,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/floating-ui",
     element: isTauri ? <FloatingUi /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/tooltip-overlay",
+    element: isTauri ? <TooltipOverlayWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

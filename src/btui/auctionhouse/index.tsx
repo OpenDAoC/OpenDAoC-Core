@@ -35,9 +35,13 @@ import {
   type SavedSearchFilter,
 } from "./savedFilters";
 import { BTSearchField, BTTextButton } from "../design-system";
+import DAoCCheckbox from "../components/DAoCCheckbox";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 
 // Re-export InventoryItem for backwards compatibility
 export { InventoryItem } from "./types";
+
+const COMPARE_TOOLTIPS_KEY = "bt_auction_compare_tooltips";
 
 function AuctionHouse() {
   const [menus, setMenus] = useState<Menu[]>([]);
@@ -72,6 +76,16 @@ function AuctionHouse() {
   const [filterName, setFilterName] = useState<string>("");
   const [savedFilters, setSavedFilters] = useState<SavedSearchFilter[]>([]);
   const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
+
+  // Tooltip comparison against equipped gear; on by default.
+  const [compareTooltips, setCompareTooltipsState] = useState(
+    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
+  );
+  const setCompareTooltips = (on: boolean) => {
+    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
+    setCompareTooltipsState(on);
+  };
+  const getCompareItems = useTooltipCompareItems(compareTooltips);
 
   let { playerInfo } = usePlayerInfo();
 
@@ -562,7 +576,15 @@ function AuctionHouse() {
                     />
                   </div>
                 </div>
-                <div className="ml-auto mt-8">
+                <div className="ml-auto mt-8 flex items-center gap-3">
+                  <DAoCCheckbox
+                    checked={compareTooltips}
+                    onToggled={setCompareTooltips}
+                  >
+                    <div className="text-sm whitespace-nowrap">
+                      Compare Equipped
+                    </div>
+                  </DAoCCheckbox>
                   <BTTextButton onClick={() => search()} className="w-[150px]">
                     Search
                   </BTTextButton>
@@ -615,6 +637,7 @@ function AuctionHouse() {
                     currentPage={currentPage}
                     isLastPage={isLastPage}
                     onPageChange={(page) => search(page)}
+                    getCompareItems={getCompareItems}
                   />
                 )}
               </div>

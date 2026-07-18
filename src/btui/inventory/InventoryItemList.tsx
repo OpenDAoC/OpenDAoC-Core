@@ -6,9 +6,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getItemImageUrl2, type IconVersion } from "../../util";
 import DAoCGold from "../components/DAoCGold";
 
@@ -34,6 +33,10 @@ interface InventoryItemListProps {
   onRowContextMenu?: (event: MouseEvent, item: InventoryItem) => void;
   getItemStatus?: (item: InventoryItem) => string | undefined;
   getTooltipExtra?: (item: InventoryItem) => ReactNode;
+  // Opt-in tooltip comparison mode: return the currently equipped item(s) that
+  // the hovered item would replace, and they render to the left of the hovered
+  // item's tooltip, each labeled with its equip slot.
+  getTooltipCompareItems?: (item: InventoryItem) => InventoryItem[];
   renderSubtitle?: (item: InventoryItem) => ReactNode;
   renderRightMeta?: (item: InventoryItem) => ReactNode;
   selectedClassName?: string;
@@ -102,6 +105,7 @@ export default function InventoryItemList({
   onRowContextMenu,
   getItemStatus,
   getTooltipExtra,
+  getTooltipCompareItems,
   renderSubtitle,
   renderRightMeta,
   selectedClassName = "text-yellow-400",
@@ -515,21 +519,11 @@ export default function InventoryItemList({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 min-w-0">
-            <Tooltip
-              overlayClassName="pop-in"
-              destroyTooltipOnHide={true}
-              placement="right"
-              trigger={["hover"]}
-              overlay={
-                <>
-                  <ItemTooltip
-                    item={item}
-                    showIcon={true}
-                    playerLevel={playerLevel}
-                  />
-                  {getTooltipExtra?.(item)}
-                </>
-              }
+            <OverlayItemTooltip
+              item={item}
+              playerLevel={playerLevel}
+              compareItems={getTooltipCompareItems?.(item)}
+              extra={getTooltipExtra?.(item)}
             >
               <div
                 className={`w-[24px] h-[24px] rounded ${
@@ -539,7 +533,7 @@ export default function InventoryItemList({
                   background: getItemImageUrl2(item.model, 0.75, iconVersion),
                 }}
               ></div>
-            </Tooltip>
+            </OverlayItemTooltip>
             <div className="min-w-0">
               <div className="text-sm ysabeauBold truncate">
                 {item.count > 1 ? `${item.name} x${item.count}` : item.name}

@@ -36,7 +36,10 @@ import {
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import { BTSearchField, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
+
+const COMPARE_TOOLTIPS_KEY = "bt_itemdb_compare_tooltips";
 
 // Zone names excluded from the item database zone filter
 const EXCLUDED_ZONE_NAMES = new Set([
@@ -141,6 +144,16 @@ function ItemDatabase({
 
   const [zoneData, setZoneData] = useState<ItemDbZone[]>([]);
   const { playerInfo } = usePlayerInfo();
+
+  // Tooltip comparison against equipped gear; on by default.
+  const [compareTooltips, setCompareTooltipsState] = useState(
+    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
+  );
+  const setCompareTooltips = (on: boolean) => {
+    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
+    setCompareTooltipsState(on);
+  };
+  const getCompareItems = useTooltipCompareItems(compareTooltips);
 
   // When opened as a standalone window from Template Builder, listen for filter
   // instructions and emit selected items back.
@@ -1015,7 +1028,15 @@ function ItemDatabase({
               </div>
             </div>
 
-            <div className="ml-auto mt-8">
+            <div className="ml-auto mt-8 flex items-center gap-3">
+              <DAoCCheckbox
+                checked={compareTooltips}
+                onToggled={setCompareTooltips}
+              >
+                <div className="text-sm whitespace-nowrap">
+                  Compare Equipped
+                </div>
+              </DAoCCheckbox>
               <BTTextButton onClick={() => search()} className="w-[150px]">
                 Search
               </BTTextButton>
@@ -1136,6 +1157,7 @@ function ItemDatabase({
               onSort={handleSort}
               onZoneClick={handleZoneClick}
               onItemHover={handleItemHover}
+              getCompareItems={getCompareItems}
             />
           </div>
 
