@@ -1031,10 +1031,11 @@ function ItemDatabase({
                 setToggledType={setToggledType}
                 setToggledMenu={setToggledMenu}
                 setSelectedMenu={setSelectedMenu}
+                heightClassName="h-[280px]"
               />
 
               {realmScopedZones.length > 0 && (
-                <div className="bt-border mb-2 px-2 py-1 bg-black/40">
+                <div className="bt-border -mt-[10px] mb-2 px-2 py-1 bg-black/40">
                   <div className="text-sm text-neutral-400 mb-1">
                     Zone Filter
                   </div>

@@ -578,6 +578,7 @@ function AuctionHouse() {
                     setToggledType={setToggledType}
                     setToggledMenu={setToggledMenu}
                     setSelectedMenu={setSelectedMenu}
+                    heightClassName="h-[370px]"
                   />
 
                   <BTTextButton
