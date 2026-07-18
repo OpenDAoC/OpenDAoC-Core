@@ -1,5 +1,7 @@
 //! src/patcher.rs
 use std::collections::HashMap;
+use std::ffi::c_void;
+use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HMODULE};
 use windows::Win32::System::Diagnostics::Debug::{ReadProcessMemory, WriteProcessMemory};
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -33,6 +35,37 @@ pub struct Patch {
     pub found_at: Option<usize>,
 }
 
+static TRUSTED_GAME_HANDLE: OnceLock<Mutex<Option<(u32, isize)>>> = OnceLock::new();
+
+fn trusted_game_handle_state() -> &'static Mutex<Option<(u32, isize)>> {
+    TRUSTED_GAME_HANDLE.get_or_init(|| Mutex::new(None))
+}
+
+/// Register the original CreateProcess handle before the game process DACL is
+/// applied. Existing handles remain valid after a DACL change.
+pub(crate) fn set_trusted_process_handle(process_id: u32, handle: HANDLE) {
+    if let Ok(mut trusted) = trusted_game_handle_state().lock() {
+        *trusted = Some((process_id, handle.0 as isize));
+    }
+}
+
+pub(crate) fn clear_trusted_process_handle(process_id: u32) {
+    if let Ok(mut trusted) = trusted_game_handle_state().lock() {
+        if trusted.as_ref().is_some_and(|(pid, _)| *pid == process_id) {
+            *trusted = None;
+        }
+    }
+}
+
+pub(crate) fn trusted_process_handle(process_id: u32) -> Option<HANDLE> {
+    let trusted = trusted_game_handle_state().lock().ok()?;
+    let (pid, raw_handle) = trusted.as_ref().copied()?;
+    if pid != process_id {
+        return None;
+    }
+
+    Some(HANDLE(raw_handle as *mut c_void))
+}
 pub struct MemorySegment {
     process_handle: HANDLE,
     start_address: usize,
@@ -156,15 +189,19 @@ pub fn find_signature<'a>(
 
 /// Gets the base address of a loaded module in the target process.
 pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usize> {
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
-            false,
-            process_id,
-        )
-        .ok()?
+    let (handle, owns_handle) = if let Some(handle) = trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        let handle = unsafe {
+            OpenProcess(
+                PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+                false,
+                process_id,
+            )
+            .ok()?
+        };
+        (handle, true)
     };
-
     let mut modules = [HMODULE::default(); 1024];
     let mut bytes_needed = 0;
 
@@ -180,7 +217,7 @@ pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usi
     }
     .is_err()
     {
-        unsafe { CloseHandle(handle) };
+        if owns_handle { unsafe { CloseHandle(handle) }; }
         return None;
     }
 
@@ -193,27 +230,31 @@ pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usi
         if name_len > 0 {
             let name = String::from_utf16_lossy(&name_buffer[..name_len as usize]);
             if name.eq_ignore_ascii_case(module_name) {
-                unsafe { CloseHandle(handle) };
+                if owns_handle { unsafe { CloseHandle(handle) }; }
                 return Some(module.0 as usize);
             }
         }
     }
 
-    unsafe { CloseHandle(handle) };
+    if owns_handle { unsafe { CloseHandle(handle) }; }
     None
 }
 
 /// Directly reads a sequence of bytes from a specific memory address.
 pub fn read_memory(process_id: u32, address: usize, length: usize) -> Result<Vec<u8>, String> {
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
-            false,
-            process_id,
-        )
-    }
-    .map_err(|e| format!("Failed to open process for reading: {}", e))?;
-
+    let (handle, owns_handle) = if let Some(handle) = trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        let handle = unsafe {
+            OpenProcess(
+                PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+                false,
+                process_id,
+            )
+        }
+        .map_err(|e| format!("Failed to open process for reading: {}", e))?;
+        (handle, true)
+    };
     let mut data = vec![0u8; length];
     let mut bytes_read = 0;
     let read_result = unsafe {
@@ -225,7 +266,7 @@ pub fn read_memory(process_id: u32, address: usize, length: usize) -> Result<Vec
             Some(&mut bytes_read),
         )
     };
-    unsafe { CloseHandle(handle) };
+    if owns_handle { unsafe { CloseHandle(handle) }; }
 
     read_result.map_err(|e| format!("ReadProcessMemory failed: {}", e))?;
     if bytes_read != length {
@@ -239,8 +280,13 @@ pub fn read_memory(process_id: u32, address: usize, length: usize) -> Result<Vec
 }
 /// Directly writes a sequence of bytes to a specific memory address.
 pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result<(), String> {
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
-        .map_err(|e| format!("Failed to open process: {}", e))?;
+    let (handle, owns_handle) = if let Some(handle) = trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
+            .map_err(|e| format!("Failed to open process: {}", e))?;
+        (handle, true)
+    };
 
     let mut old_protect = PAGE_PROTECTION_FLAGS(0);
 
@@ -256,7 +302,7 @@ pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result
     }
     .is_err()
     {
-        unsafe { CloseHandle(handle) };
+        if owns_handle { unsafe { CloseHandle(handle) }; }
         return Err("Failed to change memory protection".to_string());
     }
 
@@ -272,7 +318,7 @@ pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result
     }
     .is_err()
     {
-        unsafe { CloseHandle(handle) };
+        if owns_handle { unsafe { CloseHandle(handle) }; }
         return Err("Failed to write to process memory".to_string());
     }
 
@@ -286,7 +332,9 @@ pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result
             old_protect,
             &mut temp_protect,
         );
-        CloseHandle(handle);
+        if owns_handle {
+            CloseHandle(handle);
+        }
     }
 
     Ok(())

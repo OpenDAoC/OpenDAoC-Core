@@ -265,6 +265,12 @@ pub fn start_daoc(
 
     set_daoc_pid(daoc_state.clone(), pi.dwProcessId);
 
+    // Keep the original trusted handle because the process DACL below will
+    // deny later OpenProcess calls requesting VM read/write or injection
+    // rights. Existing handles remain valid, so current runtime patches can
+    // continue using this handle through patcher.rs.
+    patcher::set_trusted_process_handle(pi.dwProcessId, pi.hProcess);
+
     // Start the injected-input monitor. This is best-effort only: it should
     // never block the game from launching.
     let _ = crate::win_help::antimacro::start(pi.dwProcessId, &args.account);
@@ -381,6 +387,20 @@ pub fn start_daoc(
         }
     }
 
+    if let Err(error) = crate::win_help::process_guard::protect_process(pi.hProcess) {
+        log::error!("[ProcessGuard] Failed to protect game process: {}", error);
+        unsafe {
+            use windows::Win32::System::Threading::TerminateProcess;
+            let _ = TerminateProcess(pi.hProcess, 1);
+            let _ = CloseHandle(pi.hProcess);
+            let _ = CloseHandle(pi.hThread);
+        }
+        patcher::clear_trusted_process_handle(pi.dwProcessId);
+        set_daoc_pid(daoc_state.clone(), 0);
+        return Err(format!("game process protection failed: {error}").into());
+    }
+    crate::win_help::process_guard::start_monitor(pi.dwProcessId);
+
     // 4. Resume the main thread to start the game
     log::debug!("Resuming process...");
     unsafe { ResumeThread(pi.hThread) };
@@ -402,6 +422,7 @@ pub fn start_daoc(
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
     }
+    patcher::clear_trusted_process_handle(pi.dwProcessId);
     log::debug!("DAOC has exited. Goodbye!");
 
     Ok(())

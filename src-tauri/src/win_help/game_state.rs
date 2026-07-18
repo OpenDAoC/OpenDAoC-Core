@@ -189,7 +189,11 @@ impl GamePointers {
 
 /// Reads a struct of type T from a specific memory address.
 pub fn read_struct<T>(process_id: u32, address: usize) -> Result<T, windows::core::Error> {
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
+    let (handle, owns_handle) = if let Some(handle) = crate::win_help::patcher::trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        (unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? }, true)
+    };
     let mut buffer: T = unsafe { std::mem::zeroed() };
     let size = std::mem::size_of::<T>();
     unsafe {
@@ -200,7 +204,9 @@ pub fn read_struct<T>(process_id: u32, address: usize) -> Result<T, windows::cor
             size,
             None,
         )?;
-        CloseHandle(handle)?;
+        if owns_handle {
+            CloseHandle(handle)?;
+        }
     }
     Ok(buffer)
 }
@@ -210,8 +216,13 @@ pub fn read_chat_open(process_id: u32) -> Result<bool, String> {
         crate::win_help::patcher::get_module_base_address(process_id, CHAT_OPEN_MODULE)
             .ok_or_else(|| format!("{} module base not found", CHAT_OPEN_MODULE))?;
     let address = module_base + CHAT_OPEN_OFFSET;
-    let handle = unsafe { OpenProcess(PROCESS_VM_READ, false, process_id) }
-        .map_err(|e| format!("OpenProcess failed: {}", e))?;
+    let (handle, owns_handle) = if let Some(handle) = crate::win_help::patcher::trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        let handle = unsafe { OpenProcess(PROCESS_VM_READ, false, process_id) }
+            .map_err(|e| format!("OpenProcess failed: {}", e))?;
+        (handle, true)
+    };
 
     let mut value = 0u8;
     let read_result = unsafe {
@@ -223,7 +234,7 @@ pub fn read_chat_open(process_id: u32) -> Result<bool, String> {
             None,
         )
     };
-    let close_result = unsafe { CloseHandle(handle) };
+    let close_result = if owns_handle { unsafe { CloseHandle(handle) } } else { Ok(()) };
 
     read_result.map_err(|e| format!("ReadProcessMemory failed: {}", e))?;
     close_result.map_err(|e| format!("CloseHandle failed: {}", e))?;

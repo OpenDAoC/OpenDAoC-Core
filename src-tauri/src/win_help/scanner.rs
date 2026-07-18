@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use super::patcher;
 
 /// Finds the base address and size of a specific module in the target process.
 use windows::Win32::System::Threading::{
@@ -122,7 +123,11 @@ fn get_module_info(process_id: u32, module_name: &str) -> Result<(usize, usize),
 
 /// Scans the target process for a given signature and resolves the pointer address.
 pub fn scan(process_id: u32, signature: &Signature) -> Result<usize, ScannerError> {
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
+    let (handle, owns_handle) = if let Some(handle) = patcher::trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        (unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? }, true)
+    };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 
     // ... (rest of the scanning logic is unchanged, using `handle`) ...
@@ -174,13 +179,19 @@ pub fn scan(process_id: u32, signature: &Signature) -> Result<usize, ScannerErro
 
     let resolved_ptr = u32::from_le_bytes(ptr_buffer[..4].try_into().unwrap()) as usize;
 
-    unsafe { CloseHandle(handle)? };
+    if owns_handle {
+        unsafe { CloseHandle(handle)? };
+    }
     Ok(resolved_ptr)
 }
 
 /// Scans for a pattern and returns the address of the match itself (for finding functions).
 pub fn scan_for_function(process_id: u32, signature: &Signature) -> Result<usize, ScannerError> {
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
+    let (handle, owns_handle) = if let Some(handle) = patcher::trusted_process_handle(process_id) {
+        (handle, false)
+    } else {
+        (unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? }, true)
+    };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 
     // ... (rest of the scanning logic is unchanged, using `handle`) ...
@@ -220,6 +231,8 @@ pub fn scan_for_function(process_id: u32, signature: &Signature) -> Result<usize
     let pattern_address = module_base + matches[match_index];
     let function_address = (pattern_address as isize + signature.offset) as usize;
 
-    unsafe { CloseHandle(handle)? };
+    if owns_handle {
+        unsafe { CloseHandle(handle)? };
+    }
     Ok(function_address)
 }

@@ -58,11 +58,16 @@ pub struct NameplatePatchResult {
     pub refreshed_monster_entries: usize,
 }
 
-struct ProcessHandle(HANDLE);
+struct ProcessHandle {
+    handle: HANDLE,
+    owned: bool,
+}
 
 impl Drop for ProcessHandle {
     fn drop(&mut self) {
-        let _ = unsafe { CloseHandle(self.0) };
+        if self.owned {
+            let _ = unsafe { CloseHandle(self.handle) };
+        }
     }
 }
 
@@ -304,15 +309,25 @@ pub fn apply_nameplate_distance_patch(
         ));
     }
 
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
-        .map_err(|e| format!("OpenProcess failed for PID {process_id}: {e}"))?;
-    let handle = ProcessHandle(handle);
+    let handle = if let Some(handle) = super::patcher::trusted_process_handle(process_id) {
+        ProcessHandle {
+            handle,
+            owned: false,
+        }
+    } else {
+        let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
+            .map_err(|e| format!("OpenProcess failed for PID {process_id}: {e}"))?;
+        ProcessHandle {
+            handle,
+            owned: true,
+        }
+    };
 
     let hook = build_hook();
     let cave = build_cave(options)?;
     let hook_address = module_base + va_to_rva(HOOK_VA);
     let cave_address = module_base + va_to_rva(CAVE_VA);
-    let current_hook = read_memory(handle.0, hook_address, STOLEN_BYTES.len())?;
+    let current_hook = read_memory(handle.handle, hook_address, STOLEN_BYTES.len())?;
 
     let status = if current_hook == STOLEN_BYTES {
         "installed hook"
@@ -329,10 +344,10 @@ pub fn apply_nameplate_distance_patch(
         ));
     };
 
-    write_memory(handle.0, cave_address, &cave)?;
-    write_memory(handle.0, hook_address, &hook)?;
+    write_memory(handle.handle, cave_address, &cave)?;
+    write_memory(handle.handle, hook_address, &hook)?;
     let refreshed_monster_entries =
-        refresh_existing_monster_nameplates(handle.0, module_base, options.monster_range)?;
+        refresh_existing_monster_nameplates(handle.handle, module_base, options.monster_range)?;
 
     Ok(NameplatePatchResult {
         process_id,

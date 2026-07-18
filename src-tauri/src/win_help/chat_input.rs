@@ -70,10 +70,20 @@ struct MsvcStringInfo {
     capacity: usize,
 }
 
-struct ProcessHandle(HANDLE);
+struct ProcessHandle {
+    handle: HANDLE,
+    owned: bool,
+}
 
 impl ProcessHandle {
     fn open(process_id: u32) -> Result<Self, String> {
+        if let Some(handle) = crate::win_help::patcher::trusted_process_handle(process_id) {
+            return Ok(Self {
+                handle,
+                owned: false,
+            });
+        }
+
         let handle = unsafe {
             OpenProcess(
                 PROCESS_VM_READ | PROCESS_QUERY_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
@@ -83,14 +93,19 @@ impl ProcessHandle {
         }
         .map_err(|err| format!("OpenProcess failed for PID {process_id}: {err}"))?;
 
-        Ok(Self(handle))
+        Ok(Self {
+            handle,
+            owned: true,
+        })
     }
 }
 
 impl Drop for ProcessHandle {
     fn drop(&mut self) {
-        unsafe {
-            let _ = CloseHandle(self.0);
+        if self.owned {
+            unsafe {
+                let _ = CloseHandle(self.handle);
+            }
         }
     }
 }
@@ -101,7 +116,7 @@ pub fn read_chat_input_top_y(process_id: u32) -> Result<Option<i32>, String> {
     }
 
     let handle = ProcessHandle::open(process_id)?;
-    let candidates = find_chat_rect_candidates(handle.0)?;
+    let candidates = find_chat_rect_candidates(handle.handle)?;
     let Some(candidate) = choose_primary_chat_rect(&candidates) else {
         return Ok(None);
     };
@@ -127,7 +142,7 @@ pub fn find_chat_input_text_address(
     }
 
     let handle = ProcessHandle::open(process_id)?;
-    let mut candidates = find_text_candidates(handle.0, probe)?;
+    let mut candidates = find_text_candidates(handle.handle, probe)?;
     candidates.sort_by_key(|candidate| match candidate.encoding {
         ChatInputTextEncoding::Utf16 => 0,
         ChatInputTextEncoding::Latin1 => 1,
@@ -144,12 +159,12 @@ pub fn get_chat_input_text_address(
     }
 
     let handle = ProcessHandle::open(process_id)?;
-    let Some(adapter_address) = find_chat_entry_text_adapter(handle.0)? else {
+    let Some(adapter_address) = find_chat_entry_text_adapter(handle.handle)? else {
         return Ok(None);
     };
 
-    let string_info = read_adapter_string_info(handle.0, adapter_address)?;
-    let current_text = read_msvc_string(handle.0, string_info, DEFAULT_CHAT_TEXT_MAX_CHARS)?;
+    let string_info = read_adapter_string_info(handle.handle, adapter_address)?;
+    let current_text = read_msvc_string(handle.handle, string_info, DEFAULT_CHAT_TEXT_MAX_CHARS)?;
 
     log::debug!(
         "[ChatInput] selected chat_entry text adapter=0x{adapter_address:X} buffer=0x{:X} length={} capacity={}",
@@ -182,7 +197,7 @@ pub fn read_chat_input_text(
     let max_chars = max_chars
         .unwrap_or(DEFAULT_CHAT_TEXT_MAX_CHARS)
         .clamp(1, 4096);
-    read_chat_text_at(handle.0, address as usize, encoding, max_chars)
+    read_chat_text_at(handle.handle, address as usize, encoding, max_chars)
 }
 
 fn choose_primary_chat_rect(candidates: &[ChatRectCandidate]) -> Option<ChatRectCandidate> {

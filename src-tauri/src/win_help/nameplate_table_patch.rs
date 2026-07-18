@@ -28,11 +28,16 @@ pub struct NameplateTablePatchResult {
     pub status: String,
 }
 
-struct ProcessHandle(HANDLE);
+struct ProcessHandle {
+    handle: HANDLE,
+    owned: bool,
+}
 
 impl Drop for ProcessHandle {
     fn drop(&mut self) {
-        let _ = unsafe { CloseHandle(self.0) };
+        if self.owned {
+            let _ = unsafe { CloseHandle(self.handle) };
+        }
     }
 }
 
@@ -255,15 +260,25 @@ pub fn apply_nameplate_table_patch(process_id: u32) -> Result<NameplateTablePatc
         return Err("DAoC is not running".to_string());
     }
 
-    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
-        .map_err(|e| format!("OpenProcess failed for PID {process_id}: {e}"))?;
-    let handle = ProcessHandle(handle);
+    let handle = if let Some(handle) = super::patcher::trusted_process_handle(process_id) {
+        ProcessHandle {
+            handle,
+            owned: false,
+        }
+    } else {
+        let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
+            .map_err(|e| format!("OpenProcess failed for PID {process_id}: {e}"))?;
+        ProcessHandle {
+            handle,
+            owned: true,
+        }
+    };
 
     let module_base = IMAGE_BASE;
 
     let allocation = unsafe {
         VirtualAllocEx(
-            handle.0,
+            handle.handle,
             None,
             NEW_TABLE_BYTES,
             MEM_COMMIT | MEM_RESERVE,
@@ -283,7 +298,7 @@ pub fn apply_nameplate_table_patch(process_id: u32) -> Result<NameplateTablePatc
     let mut patches_written = 0usize;
     for patch in dword_patches(new_table_base_u32) {
         let address = module_base + va_to_rva(patch.va);
-        if patch_u32(handle.0, address, patch)? {
+        if patch_u32(handle.handle, address, patch)? {
             patches_written += 1;
         }
     }
