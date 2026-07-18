@@ -3,7 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
+import { FaSyncAlt } from "react-icons/fa";
 import DAoCButton from "../components/DAoCButton";
+import { BTIconTextButton } from "../design-system";
 import "react-toastify/dist/ReactToastify.css";
 import { PlayerInfo } from "../api/player";
 import { httpGet, httpPost } from "../../http/http";
@@ -1617,12 +1619,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-toolbar-button"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
               <button
                 onClick={() => {
                   setShowForm(false);
@@ -1652,12 +1654,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-toolbar-button"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
               <button
                 onClick={() => setSelectedPostingId("")}
                 className="lfg-toolbar-button"
@@ -1686,12 +1688,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                 <span className="lfg-reference-plus">+</span>
                 Create Listing
               </button>
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-reference-secondary"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
             </div>
           </div>
 

@@ -15,7 +15,8 @@ import {
   renderSpellIcon,
 } from "../../util";
 import Tooltip from "rc-tooltip";
-import { BTChip, BTTextButton } from "../design-system";
+import { FaSyncAlt } from "react-icons/fa";
+import { BTChip, BTIconTextButton, BTTextButton } from "../design-system";
 import EnhanceItemTooltip from "../components/EnhanceItemTooltip";
 import ExperienceBar from "../components/ExperienceBar";
 import EnhanceTimer from "../components/EnhanceTimer";
@@ -1356,11 +1357,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           <BTTextButton height={28} onClick={() => setShowHowTo(true)}>
             How To
           </BTTextButton>
-          {/* Sized for the longest label, the "Refresh (5s)" cooldown, which
-              measures 143px at the BTTextButton 15px/0.08em. */}
-          <BTTextButton
+          {/* Sized for the longest label, the "Refresh (5s)" cooldown (143px
+              at the button's 15px/0.08em), plus the leading refresh icon. */}
+          <BTIconTextButton
             height={28}
-            className="w-[148px] shrink-0"
+            className="w-[172px] shrink-0"
+            icon={<FaSyncAlt />}
             onClick={() => {
               getEnhanceGroups();
             }}
@@ -1371,7 +1373,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               : singleBusy || !!bulkBusyPlayer
                 ? "Busy"
                 : "Refresh"}
-          </BTTextButton>
+          </BTIconTextButton>
         </div>
       </div>
       <section

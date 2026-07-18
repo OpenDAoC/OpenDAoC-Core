@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Tooltip from "rc-tooltip";
+import { FaSyncAlt } from "react-icons/fa";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -23,6 +24,7 @@ import {
   BTDataCardHeader,
   BTEmptyState,
   BTItemSlot,
+  BTIconTextButton,
   BTListRow,
   BTListRowButton,
   BTPanel,
@@ -967,14 +969,15 @@ export default function KeepReforgeWindow() {
               </BTEmptyState>
             )}
           </BTContentWell>
-          <BTTextButton
+          <BTIconTextButton
             disabled={busy}
             tooltip="Reload your inventory and the keep's forge orders."
             className="mt-[10px] w-[110px]"
+            icon={<FaSyncAlt className={busy ? "animate-spin" : ""} />}
             onClick={() => load()}
           >
             Refresh
-          </BTTextButton>
+          </BTIconTextButton>
         </BTPanel>
 
         <BTPanel variant="embedded" className={PANEL_CLASSES}>

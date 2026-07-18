@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
+import { FaSyncAlt } from "react-icons/fa";
 import Tooltip from "rc-tooltip";
+import { BTIconTextButton } from "../design-system";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { InventoryItem } from "../auctionhouse/types";
@@ -4495,12 +4497,16 @@ function TemplateBuilder() {
             Back
           </button>
           <h1 className="text-xl font-bold text-white flex-1">My Orders</h1>
-          <button
+          <BTIconTextButton
+            icon={
+              <FaSyncAlt
+                className={myPlacedOrdersLoading ? "animate-spin" : ""}
+              />
+            }
             onClick={fetchMyPlacedOrders}
-            className="text-neutral-400 hover:text-white transition-colors px-2 py-1 text-sm"
           >
-            &#8635; Refresh
-          </button>
+            Refresh
+          </BTIconTextButton>
         </div>
 
         {/* Body */}

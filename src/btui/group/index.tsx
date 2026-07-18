@@ -40,6 +40,7 @@ import {
   BTChip,
   BTContentWell,
   BTEmptyState,
+  BTIconTextButton,
   BTMenuButton,
   BTMenuItemButton,
   BTMenuItems,
@@ -1023,21 +1024,16 @@ export default function GroupWindow() {
                 }
               />
               <div className="flex items-center gap-[8px] pr-[6px]">
-                <BTButton
-                  variant="toolbar"
-                  surface="flat"
+                <BTIconTextButton
+                  height={30}
+                  icon={
+                    <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
+                  }
                   onClick={() => void refetch()}
-                  className="h-[30px] min-w-0 px-[10px]"
                   title="Refresh List"
                 >
-                  <FaSyncAlt
-                    size={11}
-                    className={isFetching ? "animate-spin" : ""}
-                  />
-                  <span className="ml-[6px]">
-                    {isFetching ? "Refreshing" : "Refresh"}
-                  </span>
-                </BTButton>
+                  {isFetching ? "Refreshing" : "Refresh"}
+                </BTIconTextButton>
                 <BTProgressBar
                   percent={(members.length / GROUP_CAPACITY) * 100}
                   surface="embedded"

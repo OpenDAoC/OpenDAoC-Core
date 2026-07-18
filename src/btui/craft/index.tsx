@@ -58,6 +58,7 @@ import {
   BTEmptyState,
   BTHeaderBar,
   BTHeaderButton,
+  BTIconTextButton,
   BTItemSlot,
   BTListRowButton,
   BTMenuButton,
@@ -1770,15 +1771,14 @@ function Craft({
                     ) : undefined
                   }
                   trailingAction={
-                    <BTButton
-                      variant="toolbar"
-                      surface="flat"
+                    <BTIconTextButton
+                      height={26}
+                      icon={<FaSyncAlt aria-hidden="true" />}
                       onClick={refreshOrders}
-                      className="h-[26px] min-w-0 px-[9px]"
                       title="Refresh"
                     >
-                      <FaSyncAlt aria-hidden="true" />
-                    </BTButton>
+                      Refresh
+                    </BTIconTextButton>
                   }
                 />
                 <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">

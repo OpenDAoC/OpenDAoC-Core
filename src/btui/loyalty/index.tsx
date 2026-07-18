@@ -6,14 +6,15 @@ import { useQuery } from "@tanstack/react-query";
 import { getRealmName, WindowType } from "../../util";
 import { getRealmLoyalty } from "../api/player";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { FaSyncAlt } from "react-icons/fa";
 import BTUIWindow from "../components/BTUIWindow";
 import {
-  BTButton,
   BTChip,
   BTContentWell,
   BTEmptyState,
   BTHeaderBar,
   BTHeaderTitle,
+  BTIconTextButton,
   BTPanel,
   BTProgressBar,
 } from "../design-system";
@@ -72,7 +73,7 @@ const realmAsset = (realm?: number) => {
 
 function LoyaltyWindow() {
   const { authStatus } = usePlayerInfo();
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["realm-loyalty"],
     queryFn: getRealmLoyalty,
     refetchInterval: 30000,
@@ -208,14 +209,16 @@ function LoyaltyWindow() {
                 </BTContentWell>
 
                 <div className="mt-3 flex h-[50px] items-center justify-center border-t border-neutral-800 bg-black px-3">
-                  <BTButton
-                    variant="secondary"
-                    surface="flat"
+                  <BTIconTextButton
+                    height={30}
+                    className="w-[120px]"
+                    icon={
+                      <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
+                    }
                     onClick={() => refetch()}
-                    className="h-[30px] w-[120px] text-[13px]"
                   >
                     Refresh
-                  </BTButton>
+                  </BTIconTextButton>
                 </div>
               </BTPanel>
 

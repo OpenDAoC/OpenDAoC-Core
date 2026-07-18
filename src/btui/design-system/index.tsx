@@ -735,6 +735,73 @@ export function BTTextButton({
   );
 }
 
+export interface BTIconTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+  tooltip?: ReactNode;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
+}
+
+/**
+ * Text action button with an icon to the left of the label. Shares
+ * `BTTextButton`'s look — pass a react-icons element (or an image `src` string)
+ * as `icon`. Width and `height` behave the same way as on `BTTextButton`.
+ */
+export function BTIconTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  icon,
+  style,
+  tooltip,
+  tooltipPlacement = "top",
+  ...props
+}: BTIconTextButtonProps) {
+  const button = (
+    <BTButton
+      {...props}
+      icon={icon}
+      iconPosition="start"
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement={tooltipPlacement}
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          {tooltip}
+        </div>
+      }
+    >
+      <span className={fullWidth ? "block w-full" : "inline-block"}>
+        {button}
+      </span>
+    </Tooltip>
+  );
+}
+
 export interface BTPaginationProps {
   currentPage: number;
   isLastPage: boolean;

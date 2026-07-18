@@ -56,6 +56,22 @@ prop (`<BTTextButton height={24}>`) — **not** a Tailwind `h-*` class.
 means `h-*` on a `.btui-button` silently does nothing; `height` sets
 `--btui-button-height` inline instead, which always wins.
 
+Use `BTIconTextButton` when the action reads better with an icon to the left of
+the label — the group finder's Refresh button is the reference. It carries the
+same look, width, `height`, and `tooltip` behavior as `BTTextButton` and adds an
+`icon` prop that takes a react-icons element (or an image `src` string); the
+icon sits before the text at the shared 14px icon size:
+
+```tsx
+<BTIconTextButton
+  icon={<FaSyncAlt className={isFetching ? "animate-spin" : ""} />}
+  onClick={() => void refetch()}
+  tooltip="Refresh List"
+>
+  {isFetching ? "Refreshing" : "Refresh"}
+</BTIconTextButton>
+```
+
 Controls that need the BTMap-style sharp treatment should opt in explicitly
 with `surface="flat"` or `surface="embedded"` instead of relying on a parent
 panel to restyle descendants.
