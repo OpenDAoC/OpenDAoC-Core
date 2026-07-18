@@ -979,7 +979,10 @@ pub fn run() {
             apply_nameplate_distance_patch_for_client_state,
             watch_chat_log_for_item,
             cancel_chat_log_watch,
-            show_queue_ready_notification
+            show_queue_ready_notification,
+            list_ui_ini_backups,
+            create_ui_ini_backup,
+            restore_ui_ini_backup
         ]);
     builder
         .build(tauri::generate_context!())

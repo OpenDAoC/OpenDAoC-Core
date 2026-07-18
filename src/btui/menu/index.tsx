@@ -28,7 +28,7 @@ type MenuItem = {
   label: string;
   icon: string;
   windowName: string;
-  hotkeyAction: HotkeyActionId;
+  hotkeyAction?: HotkeyActionId;
 };
 
 const MENU_ITEMS: MenuItem[] = [
@@ -57,10 +57,9 @@ const MENU_ITEMS: MenuItem[] = [
     hotkeyAction: "map",
   },
   {
-    label: "Keybindings",
+    label: "Settings",
     icon: "/btui-menu/settings.png",
-    windowName: "KeyBindings",
-    hotkeyAction: "keyBindings",
+    windowName: "InGameSettings",
   },
   {
     label: "Wiki",
@@ -148,9 +147,9 @@ function BTUIMenu() {
       >
         <div className="relative flex h-full items-start justify-center gap-[9px] px-[10px] pt-[9px]">
           {MENU_ITEMS.map((item) => {
-            const binding = normalizeHotkeyBinding(
-              keyBindings[item.hotkeyAction] ?? "",
-            );
+            const binding = item.hotkeyAction
+              ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
+              : "";
 
             return (
               <button

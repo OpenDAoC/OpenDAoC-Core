@@ -38,6 +38,8 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   KeyBindings: { path: "/btui/keybindings" },
   Keybindings: { path: "/btui/keybindings" },
   Keys: { path: "/btui/keybindings" },
+  InGameSettings: { path: "/btui/ingamesettings" },
+  Settings: { path: "/btui/ingamesettings" },
   KeepReforge: { path: "/btui/keepreforge" },
   Reforge: { path: "/btui/keepreforge" },
   Customise: { path: "/btui/charactercustomiser" },
