@@ -15,6 +15,7 @@ import {
   usePlayerInfo,
   usePlayerRealm,
 } from "../components/PlayerInfoProvider";
+import DAoCCheckbox from "../components/DAoCCheckbox";
 import {
   BTChip,
   BTContentWell,
@@ -491,7 +492,7 @@ function CookTimeBadge({
         surface="embedded"
         className="flex h-[34px] items-center gap-[6px] whitespace-nowrap border border-neutral-700/70 bg-black/30 px-[12px]"
       >
-        <span className="text-[13px] uppercase tracking-[0.08em] text-neutral-400">
+        <span className="text-[13px] text-neutral-400">
           {remainingLabel ? "Remaining:" : "Cook Time:"}
         </span>
         <span className="ysabeauBold text-[16px] leading-none text-btgold">
@@ -610,9 +611,7 @@ function SectionHeader({
       className={`mb-[10px] flex h-[40px] items-center justify-between border-b border-neutral-700/55 px-[4px] ${className}`}
     >
       <span className="flex min-w-0 items-center gap-[12px]">
-        <span className={`${TEXT_CLASS} truncate uppercase tracking-[0.08em]`}>
-          {children}
-        </span>
+        <span className={`${TEXT_CLASS} truncate`}>{children}</span>
       </span>
       {right ? <span className="shrink-0">{right}</span> : null}
     </div>
@@ -865,14 +864,15 @@ export default function KeepReforgeWindow() {
   const content = (
     <div className="relative h-full w-full overflow-hidden text-neutral-300">
       <div className="relative mb-[10px] flex h-[60px] items-end justify-between border-b border-neutral-700/55 px-[6px] pb-[10px]">
-        <div className="flex min-w-0 items-center">
-          <div className="ysabeauBold ml-[20px] whitespace-nowrap text-xl uppercase leading-none tracking-[0.08em] text-btgold">
+        <div className="relative z-10 flex min-w-0 items-center" />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="ysabeauBold text-lg text-white outlineText">
             Keep Reforge
           </div>
         </div>
-        <div className="mr-[30px] flex min-w-0 items-center justify-end gap-[24px]">
+        <div className="relative z-10 mr-[30px] flex min-w-0 items-center justify-end gap-[24px]">
           <div className="min-w-0 text-right">
-            <div className="ysabeauBold truncate text-[15px] uppercase tracking-[0.08em] text-btgold">
+            <div className="ysabeauBold truncate text-[15px] text-btgold">
               {state?.keep?.name || "No Friendly Keep"}
             </div>
             {intel && (
@@ -970,7 +970,7 @@ export default function KeepReforgeWindow() {
           <BTTextButton
             disabled={busy}
             tooltip="Reload your inventory and the keep's forge orders."
-            className="mt-[10px] w-[160px]"
+            className="mt-[10px] w-[110px]"
             onClick={() => load()}
           >
             Refresh
@@ -986,7 +986,7 @@ export default function KeepReforgeWindow() {
                   <span className={`${TEXT_CLASS} leading-none`}>
                     {canEditStats
                       ? `${usedUtility.toFixed(2)} / ${utilityBudget.toFixed(2)}`
-                      : "LOCKED"}
+                      : "Locked"}
                   </span>
                 }
               >
@@ -1074,7 +1074,7 @@ export default function KeepReforgeWindow() {
             </BTContentWell>
           ) : (
             <>
-              <div className="mb-[1px] grid grid-cols-[36px_1fr_72px_38px_38px_60px] gap-[6px] pr-[8px] text-center text-[13px] uppercase tracking-[0.06em] text-neutral-400">
+              <div className="mb-[1px] grid grid-cols-[36px_1fr_72px_38px_38px_60px] gap-[6px] pr-[8px] text-center text-[13px] text-neutral-400">
                 <div className="pl-[26px] text-left">#</div>
                 <div className="pl-[18px] text-left">Stat</div>
                 <div>Value</div>
@@ -1143,19 +1143,17 @@ export default function KeepReforgeWindow() {
                         className="h-[22px] w-[22px] shrink-0 object-contain"
                       />
                     </button>
-                    <label className="flex h-[38px] items-center justify-center border border-neutral-700/70 bg-black/40">
-                      <input
-                        className="h-[18px] w-[18px] accent-neutral-500"
-                        type="checkbox"
+                    <div className="flex h-[38px] items-center justify-center border border-neutral-700/70 bg-black/40">
+                      <DAoCCheckbox
                         checked={!!line.locked}
                         disabled={!canEditStats}
-                        title="Lock stat"
-                        aria-label="Lock stat"
-                        onChange={(event) =>
-                          updateLine(index, { locked: event.target.checked })
+                        onToggled={(toggled) =>
+                          updateLine(index, { locked: toggled })
                         }
-                      />
-                    </label>
+                      >
+                        <span className="sr-only">Lock stat</span>
+                      </DAoCCheckbox>
+                    </div>
                   </BTListRow>
                 ))}
                 {visibleStats.length === 0 && (
@@ -1366,11 +1364,9 @@ export default function KeepReforgeWindow() {
             surface="embedded"
             className="mt-[10px] h-[68px] border border-neutral-700/70 bg-black/25 px-[16px] py-[9px]"
           >
-            <div
-              className={`${TEXT_CLASS} truncate uppercase tracking-[0.08em]`}
-            >
+            <div className={`${TEXT_CLASS} truncate`}>
               {formatStatusName(selectedOrder?.statusName) ||
-                "NO ORDER SELECTED"}
+                "No order selected"}
             </div>
             {(message || selectedOrder) && (
               <div
@@ -1387,9 +1383,9 @@ export default function KeepReforgeWindow() {
             )}
           </BTContentWell>
 
-          <div className="mx-auto mt-[10px] flex max-w-[360px] flex-wrap justify-center gap-[8px]">
+          <div className="mx-auto mt-[10px] flex max-w-[320px] flex-wrap justify-center gap-[8px]">
             <BTTextButton
-              className="w-[170px]"
+              className="w-[140px]"
               disabled={busy || !selectedOrder?.canDeposit}
               tooltip={addResourcesDisabledReason}
               onClick={() =>
@@ -1404,7 +1400,7 @@ export default function KeepReforgeWindow() {
               Add Resources
             </BTTextButton>
             <BTTextButton
-              className="w-[170px]"
+              className="w-[140px]"
               disabled={busy || !selectedOrder?.canStart}
               tooltip="Start crafting the reforge once all resources are in."
               onClick={() => selectedOrder && startSelectedOrder(selectedOrder)}
@@ -1412,7 +1408,7 @@ export default function KeepReforgeWindow() {
               Start
             </BTTextButton>
             <BTTextButton
-              className="w-[170px]"
+              className="w-[140px]"
               disabled={busy || !selectedOrder?.canClaim}
               tooltip="Claim the finished reforged item from the forge."
               onClick={() =>
@@ -1426,7 +1422,7 @@ export default function KeepReforgeWindow() {
               Claim
             </BTTextButton>
             <BTTextButton
-              className="w-[170px]"
+              className="w-[140px]"
               disabled={busy || !selectedOrder?.canCancel}
               tooltip="Cancel this forge order and return the item to its owner."
               onClick={() =>

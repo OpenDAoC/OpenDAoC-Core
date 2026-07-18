@@ -1003,14 +1003,14 @@ function EmptyListingsState({
               <div className="text-[30px] ysabeauBold leading-none text-neutral-100">
                 LFG
               </div>
-              <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+              <div className="mt-2 text-[10px] font-bold uppercase text-slate-400">
                 Board
               </div>
             </div>
           </div>
 
           <div className="flex min-w-0 flex-col justify-center text-left">
-            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
+            <div className="text-[11px] font-bold uppercase text-slate-300">
               Recruitment Board
             </div>
             <div className="mt-2 text-[28px] ysabeauBold leading-none text-white">
@@ -1028,7 +1028,7 @@ function EmptyListingsState({
               {["Leveling", "RvR", "Raids"].map((label) => (
                 <span
                   key={label}
-                  className="border border-neutral-700/70 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-neutral-300"
+                  className="border border-neutral-700/70 bg-black/25 px-3 py-1 text-[11px] uppercase text-neutral-300"
                 >
                   {label}
                 </span>
@@ -1041,7 +1041,7 @@ function EmptyListingsState({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="h-9 border border-slate-500/35 bg-slate-800/60 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-100 transition-colors hover:border-slate-300/50 hover:bg-slate-700/70"
+                className="h-9 border border-slate-500/35 bg-slate-800/60 px-4 text-[11px] font-bold uppercase text-slate-100 transition-colors hover:border-slate-300/50 hover:bg-slate-700/70"
               >
                 Show Notices
               </button>
@@ -1049,7 +1049,7 @@ function EmptyListingsState({
             <button
               type="button"
               onClick={onCreateListing}
-              className="h-9 border border-neutral-600/80 bg-black/35 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-200 transition-colors hover:border-slate-400/40 hover:text-white"
+              className="h-9 border border-neutral-600/80 bg-black/35 px-4 text-[11px] font-bold uppercase text-neutral-200 transition-colors hover:border-slate-400/40 hover:text-white"
             >
               Create Listing
             </button>
@@ -2083,7 +2083,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     ),
                                   ).map(([roleKey, roles]) => (
                                     <div key={roleKey}>
-                                      <div className="text-xs uppercase tracking-[0.2em] text-slate-300 mb-2 text-left">
+                                      <div className="text-xs uppercase text-slate-300 mb-2 text-left">
                                         {getRoleLabel(
                                           roleKey as keyof typeof eLFGClassRole,
                                         )}

@@ -40,7 +40,7 @@ export default function ItemDBSearchResultsPanel({
   const { iconVersion } = useIconVersion();
   return (
     <div
-      className={`flex-grow overflow-hidden h-[418px] rounded-md flex ${visible ? "block" : "hidden"}`}
+      className={`flex-grow overflow-hidden h-[433px] rounded-md flex ${visible ? "block" : "hidden"}`}
     >
       {/* Results List */}
       <div className="flex-grow flex flex-col overflow-hidden">
@@ -77,7 +77,7 @@ export default function ItemDBSearchResultsPanel({
         <div className="overflow-y-auto flex-grow">
           {isSearching && (
             <div className="pt-28 text-center outlineText">
-              <div className="text-lg font-bold text-[#94EF7B]">
+              <div className="text-lg ysabeauBold text-[#94EF7B]">
                 Searching...
               </div>
               <div className="mt-2 text-sm text-neutral-400">
@@ -87,7 +87,7 @@ export default function ItemDBSearchResultsPanel({
           )}
           {results === null && !isSearching && (
             <div className="pt-28 text-center outlineText">
-              <div className="text-lg font-bold text-[#94EF7B]">
+              <div className="text-lg ysabeauBold text-[#94EF7B]">
                 Choose filters and search
               </div>
               <div className="mt-2 text-sm text-neutral-400">
@@ -97,7 +97,7 @@ export default function ItemDBSearchResultsPanel({
           )}
           {results?.length === 0 && !isSearching && (
             <div className="pt-28 text-center outlineText">
-              <div className="text-lg font-bold text-[#94EF7B]">
+              <div className="text-lg ysabeauBold text-[#94EF7B]">
                 No matching items
               </div>
               <div className="mt-2 text-sm text-neutral-400">

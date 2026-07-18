@@ -1443,7 +1443,7 @@ function Map() {
                     )}
                     <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[10px] uppercase text-neutral-500">
                           Area Quests
                         </div>
                         <div className="font-semibold text-yellow-200">
@@ -1452,7 +1452,7 @@ function Map() {
                         </div>
                       </div>
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[10px] uppercase text-neutral-500">
                           Named Killed
                         </div>
                         <div className="font-semibold text-red-200">
@@ -1463,7 +1463,7 @@ function Map() {
                     </div>
                     {hoveredFogArea.composition && (
                       <>
-                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="mb-1 text-[10px] uppercase text-neutral-500">
                           Monster Threat
                         </div>
                         <div

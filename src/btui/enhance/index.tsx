@@ -437,7 +437,7 @@ const getEnhancementMaterialGuidance = (option?: EnhancePreviewResponse) => {
 
 // Sized for the longest label the pair can show, "Enhance Weaponcrafting",
 // which measures 275px at the BTTextButton 15px/0.08em.
-const ENHANCE_ACTION_WIDTH = "w-[280px]";
+const ENHANCE_ACTION_WIDTH = "w-[220px]";
 
 const getEnhancementChoiceActionText = (option?: EnhancePreviewResponse) => {
   if (option?.error) return "Blocked";
@@ -1132,7 +1132,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     if (spellcraftEffects.length === 0) {
       return (
         <div className="w-full">
-          <div className="mb-1 text-left text-[14px] uppercase tracking-[0.18em] text-neutral-400">
+          <div className="mb-1 text-left text-[14px] uppercase text-neutral-400">
             Possible Spells
           </div>
           <div className="bg-[rgba(24,24,24,0.72)] p-2 text-left text-[17px] text-neutral-400">
@@ -1144,7 +1144,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
     return (
       <div className="w-full">
-        <div className="mb-1 text-left text-[13px] uppercase tracking-[0.16em] text-neutral-400">
+        <div className="mb-1 text-left text-[13px] uppercase text-neutral-400">
           Possible Spells
         </div>
         <div className="mb-1 bg-neutral-800 px-2 py-1 text-left text-[14px] text-yellow-100">
@@ -1394,7 +1394,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
-                <div className="text-[19px] font-bold uppercase tracking-[0.22em] text-[#f6dfb2]">
+                <div className="text-[19px] font-bold uppercase text-[#f6dfb2]">
                   How Enhancement Works
                 </div>
                 <button
@@ -1415,7 +1415,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
               <div className="space-y-3 text-[17px] leading-relaxed">
                 <div className="rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-4 py-3">
-                  <div className="mb-1 text-[14px] uppercase tracking-[0.2em] text-yellow-200">
+                  <div className="mb-1 text-[14px] uppercase text-yellow-200">
                     What items can be enhanced?
                   </div>
                   <div className="text-neutral-300">
@@ -1425,7 +1425,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </div>
 
                 <div className="rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-4 py-3">
-                  <div className="mb-1 text-[14px] uppercase tracking-[0.2em] text-yellow-200">
+                  <div className="mb-1 text-[14px] uppercase text-yellow-200">
                     Skill requirement
                   </div>
                   <div className="text-neutral-300">
@@ -1439,7 +1439,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </div>
 
                 <div className="rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-4 py-3">
-                  <div className="mb-1 text-[14px] uppercase tracking-[0.2em] text-yellow-200">
+                  <div className="mb-1 text-[14px] uppercase text-yellow-200">
                     Materials
                   </div>
                   <div className="text-neutral-300">
@@ -1449,7 +1449,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 </div>
 
                 <div className="rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-4 py-3">
-                  <div className="mb-1 text-[14px] uppercase tracking-[0.2em] text-yellow-200">
+                  <div className="mb-1 text-[14px] uppercase text-yellow-200">
                     After enhancing
                   </div>
                   <div className="text-neutral-300">
@@ -1495,7 +1495,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             )}
             {pendingRequests.length > 0 && (
               <div className="mb-3 rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.9)] px-3 py-3">
-                <div className="mb-2 text-[14px] uppercase tracking-[0.22em] text-yellow-200">
+                <div className="mb-2 text-[14px] uppercase text-yellow-200">
                   Enhancement Requests
                 </div>
                 <div className="space-y-2">
@@ -1509,7 +1509,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           {request.enhancerName} wants to enhance{" "}
                           {request.itemName}
                         </div>
-                        <div className="mt-1 text-[14px] uppercase tracking-[0.18em] text-neutral-400">
+                        <div className="mt-1 text-[14px] uppercase text-neutral-400">
                           {getCraftSkillName(request.craftSkillValue)} /{" "}
                           {request.secondsRemaining}s remaining
                         </div>
@@ -1555,7 +1555,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[17px] font-semibold uppercase tracking-[0.16em] text-[#ffe0a3]">
+                  <div className="text-[17px] font-semibold uppercase text-[#ffe0a3]">
                     Enhance with Seals
                   </div>
                   <span className="enhance-path-pill">DF</span>
@@ -1580,7 +1580,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[17px] font-semibold uppercase tracking-[0.16em] text-yellow-200">
+                  <div className="text-[17px] font-semibold uppercase text-yellow-200">
                     Enhance with Materials
                   </div>
                   <span className="enhance-path-pill">Mat</span>
@@ -1760,7 +1760,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               </BTTextButton>
 
               {isComplete && (
-                <div className="border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-[16px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
+                <div className="border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-[16px] font-semibold uppercase text-emerald-200">
                   Enhancement Complete
                 </div>
               )}
@@ -1789,7 +1789,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   <div className="truncate text-[23px] font-bold leading-none text-white">
                     {chosenItem.item.name}
                   </div>
-                  <div className="mt-1 text-[14px] uppercase tracking-[0.14em] text-yellow-200">
+                  <div className="mt-1 text-[14px] uppercase text-yellow-200">
                     {getEnhancePlayerLabel(chosenItem.player, playerInfo)}
                   </div>
                 </div>
@@ -1878,7 +1878,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               <BTChip
                                 surface="flat"
                                 tone={isDfOption ? "highlight" : "default"}
-                                className={`enhance-choice-action px-2 py-1 text-[14px] uppercase tracking-[0.14em] ${
+                                className={`enhance-choice-action px-2 py-1 text-[14px] uppercase ${
                                   isDfOption
                                     ? "border-[#c08a36]/70 bg-[#24170c] text-[#ffd891]"
                                     : ""
@@ -1901,7 +1901,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           : "border-neutral-700"
                       }`}
                     >
-                      <div className="text-[13px] uppercase tracking-[0.18em] text-yellow-200">
+                      <div className="text-[13px] uppercase text-yellow-200">
                         {getEnhancementChoiceTitle(selectedOption)}
                       </div>
                       <div className="mx-auto mt-1 max-w-[680px] text-[14px] leading-snug text-neutral-300">

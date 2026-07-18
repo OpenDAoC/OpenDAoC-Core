@@ -1511,7 +1511,7 @@ export function AutoSpellcraft({
             )}
 
             <div className="pl-2 pr-2 pt-2.5 pb-1 flex-shrink-0">
-              <div className="text-sm font-semibold uppercase tracking-wider text-neutral-400">
+              <div className="text-sm font-semibold uppercase text-neutral-400">
                 Stat Priority
               </div>
               <div className="text-[13px] text-neutral-500 mt-0.5">

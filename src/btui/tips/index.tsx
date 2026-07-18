@@ -338,7 +338,7 @@ function TipsWindow() {
                 the divider and description reflow automatically if the title
                 font size changes. */}
             <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
-              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
+              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
               <img

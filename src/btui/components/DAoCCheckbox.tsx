@@ -16,6 +16,7 @@ export default function DAoCCheckbox({
   onToggled,
   className,
   containerClassName,
+  disabled,
   children,
 }: Props) {
   const [toggled, setToggled] = useState<boolean>(
@@ -34,8 +35,11 @@ export default function DAoCCheckbox({
 
   return (
     <button
-      className={`flex justify-start items-center ${containerClassName}`}
+      type="button"
+      disabled={disabled}
+      className={`flex justify-start items-center disabled:cursor-not-allowed disabled:opacity-40 ${containerClassName}`}
       onClick={() => {
+        if (disabled) return;
         const newValue = !toggled;
         setToggled(newValue);
         onToggled(newValue);

@@ -918,40 +918,6 @@ function ItemDatabase({
     "browse",
   );
 
-  const [minPrice] = useState<{
-    silver: number;
-    gold: number;
-    platinum: number;
-  }>({
-    silver: 0,
-    gold: 0,
-    platinum: 0,
-  });
-
-  const [maxPrice, setMaxPrice] = useState<{
-    silver: number;
-    gold: number;
-    platinum: number;
-  }>({
-    silver: 0,
-    gold: 0,
-    platinum: 0,
-  });
-
-  useEffect(() => {
-    setSearchFilter((prev) => ({
-      ...prev,
-      minPrice:
-        minPrice.platinum * 100000 +
-        minPrice.gold * 10000 +
-        minPrice.silver * 100,
-      maxPrice:
-        maxPrice.platinum * 100000 +
-        maxPrice.gold * 10000 +
-        maxPrice.silver * 100,
-    }));
-  }, [minPrice, maxPrice]);
-
   const stat1Ref = useRef<HTMLInputElement>(null);
   const stat1TypeRef = useRef<{
     value: number;
@@ -1000,7 +966,7 @@ function ItemDatabase({
         <div className="h-[620px] rounded-md rounded-bl-none">
           <div
             data-tauri-drag-region
-            className="font-bold rounded-lg py-1 text-center outlineText"
+            className="ysabeauBold rounded-lg py-1 text-center text-lg outlineText"
           >
             Item Database
           </div>
@@ -1047,71 +1013,6 @@ function ItemDatabase({
               </div>
             </div>
 
-            <div>
-              <div className="mb-px text-neutral-200">Max Price</div>
-              <div className="flex justify-start items-center gap-px">
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.platinum}
-                  max={999}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 99) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      platinum: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className="bt-field w-[52px] text-center"
-                />
-                <img
-                  src="/client/platinum.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.gold}
-                  max={999}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 999) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      gold: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className="bt-field w-[52px] text-center"
-                />
-                <img
-                  src="/client/gold.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.silver}
-                  max={99}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 99) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      silver: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className="bt-field w-[52px] text-center"
-                />
-                <img
-                  src="/client/silver.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-              </div>
-            </div>
             <div className="ml-auto mt-8">
               <BTTextButton onClick={() => search()} className="w-[150px]">
                 Search
@@ -1120,8 +1021,8 @@ function ItemDatabase({
           </div>
 
           {/* Main Content Area */}
-          <div className="flex items-stretch py-0 mb-4">
-            <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
+          <div className="flex items-stretch py-0">
+            <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700 flex flex-col">
               <CategoryMenu
                 menus={menus}
                 toggledType={toggledType}
@@ -1167,7 +1068,7 @@ function ItemDatabase({
                         value={zone.id}
                         className={
                           zone.unlocked
-                            ? "font-semibold text-neutral-200"
+                            ? "ysabeauBold text-neutral-200"
                             : "text-neutral-500"
                         }
                       >
@@ -1195,6 +1096,7 @@ function ItemDatabase({
               )}
 
               <BTTextButton
+                className="mt-auto"
                 fullWidth
                 active={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}

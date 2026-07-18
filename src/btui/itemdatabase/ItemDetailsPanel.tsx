@@ -95,7 +95,7 @@ export default function ItemDetailsPanel({
             className="w-[48px] h-[48px] flex-shrink-0 border border-neutral-600 rounded"
           />
           <div className="flex-grow min-w-0">
-            <div className={`${nameColor} text-sm font-medium leading-tight`}>
+            <div className={`${nameColor} text-sm ysabeauBold leading-tight`}>
               {item.name}
             </div>
             <div className="text-neutral-400 text-sm mt-1">{getTypeName()}</div>

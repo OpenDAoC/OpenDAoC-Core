@@ -1629,7 +1629,7 @@ function InventoryWindow() {
         }}
       >
         {sellError ? (
-          <div className="w-full truncate text-left text-red-500 text-xs font-semibold tracking-[0.04em]">
+          <div className="w-full truncate text-left text-red-500 text-xs font-semibold">
             {sellError.message}
           </div>
         ) : (
@@ -1933,7 +1933,7 @@ function InventoryWindow() {
                         : "translate-y-0 opacity-100 scale-100"
                     }`}
                   >
-                    <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
+                    <div className="ysabeauBold text-[11px] uppercase text-yellow-300/85">
                       Items Sold
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
@@ -2849,7 +2849,7 @@ function InventoryWindow() {
                                 {row.source.label && (
                                   <div
                                     title={row.source.title}
-                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300"
+                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase text-neutral-300"
                                   >
                                     {row.source.label}
                                   </div>

@@ -24,16 +24,8 @@ export default function SearchResultsPanel({
   setSelectedItem,
   playerLevel,
   onContextMenu,
-  currentPage,
-  isLastPage,
-  onPageChange,
 }: SearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
-  const goToPage = (page: number) => {
-    if (page >= 1 && (page <= currentPage || !isLastPage)) {
-      onPageChange(page);
-    }
-  };
 
   return (
     <div className="flex-grow overflow-hidden h-[433px] rounded-md flex flex-col">
@@ -45,15 +37,19 @@ export default function SearchResultsPanel({
       </div>
       <div className="overflow-y-auto flex-grow">
         {isSearching && (
-          <div className="pt-32 text-lg font-bold outlineText">
+          <div className="pt-32 text-lg ysabeauBold outlineText">
             Searching...
           </div>
         )}
         {results === null && !isSearching && (
-          <div className="pt-32 text-lg font-bold outlineText">No Results</div>
+          <div className="pt-32 text-lg ysabeauBold outlineText">
+            No Results
+          </div>
         )}
         {results?.length === 0 && !isSearching && (
-          <div className="pt-32 text-lg font-bold outlineText">No Results</div>
+          <div className="pt-32 text-lg ysabeauBold outlineText">
+            No Results
+          </div>
         )}
         {results?.map((item: InventoryItem, key) => (
           <button
@@ -101,53 +97,6 @@ export default function SearchResultsPanel({
           </button>
         ))}
       </div>
-
-      {/* Pagination Controls */}
-      {results && results.length > 0 && (
-        <div className="flex justify-center items-center gap-2 py-2 border-t border-neutral-700">
-          <button
-            onClick={() => goToPage(1)}
-            disabled={currentPage === 1}
-            className={`px-2 py-1 text-sm ${
-              currentPage === 1
-                ? "text-neutral-500 cursor-not-allowed"
-                : "text-white hover:text-yellow-500"
-            }`}
-          >
-            ««
-          </button>
-          <button
-            onClick={() => goToPage(currentPage - 1)}
-            disabled={currentPage === 1}
-            className={`px-2 py-1 text-sm ${
-              currentPage === 1
-                ? "text-neutral-500 cursor-not-allowed"
-                : "text-white hover:text-yellow-500"
-            }`}
-          >
-            «
-          </button>
-
-          <span className="text-sm text-neutral-300 px-2">
-            Page {currentPage}
-          </span>
-          <span className="text-sm text-neutral-500">
-            ({results.length} items)
-          </span>
-
-          <button
-            onClick={() => goToPage(currentPage + 1)}
-            disabled={isLastPage}
-            className={`px-2 py-1 text-sm ${
-              isLastPage
-                ? "text-neutral-500 cursor-not-allowed"
-                : "text-white hover:text-yellow-500"
-            }`}
-          >
-            »
-          </button>
-        </div>
-      )}
     </div>
   );
 }

@@ -500,7 +500,7 @@ export default function InventoryItemList({
           <div className="shrink-0 flex items-center gap-2">
             {renderRightMeta?.(item)}
             {showVaultTag && item.isVaultItem && (
-              <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
+              <div className="text-[10px] uppercase text-blue-300 font-bold">
                 [V]
               </div>
             )}
@@ -516,7 +516,7 @@ export default function InventoryItemList({
             status such as "Salvaging" appears. */}
         {status && (
           <div
-            className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-neutral-950/70 px-1 text-[10px] font-bold uppercase tracking-[0.15em] ${statusClassName}`}
+            className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-neutral-950/70 px-1 text-[10px] font-bold uppercase ${statusClassName}`}
           >
             {status}
           </div>

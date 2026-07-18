@@ -235,7 +235,7 @@ const readPatternObjectId = () => {
 const PANEL_CLASS =
   "border border-neutral-700/65 bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
 const PANEL_HEADER_CLASS =
-  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[13px] uppercase tracking-[0.16em] text-neutral-400";
+  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[13px] uppercase text-neutral-400";
 const SLOT_CLASS =
   "flex items-center justify-center border border-neutral-600/85 bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
 const OPTION_BUTTON_CLASS =
@@ -631,7 +631,7 @@ function PatternsWindow() {
             <div className="flex h-full flex-col pb-[46px]">
               <div className={`${PANEL_CLASS} mb-2`}>
                 <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                  <div className="ml-[30px] text-[13px] uppercase tracking-[0.16em] text-neutral-400">
+                  <div className="ml-[30px] text-[13px] uppercase text-neutral-400">
                     Preview
                   </div>
                   <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-500">
@@ -642,13 +642,13 @@ function PatternsWindow() {
                   <div className="grid w-[140px] shrink-0 grid-cols-2 gap-2 border-r border-neutral-700/45 pr-3">
                     <div className="flex flex-col items-center text-center">
                       <ItemIcon item={selected?.item} size={46} />
-                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                      <div className="mt-1 text-[13px] uppercase text-neutral-500">
                         Item
                       </div>
                     </div>
                     <div className="flex flex-col items-center text-center">
                       <ItemIcon item={preview?.pattern} size={46} />
-                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                      <div className="mt-1 text-[13px] uppercase text-neutral-500">
                         Pattern
                       </div>
                     </div>
@@ -708,7 +708,7 @@ function PatternsWindow() {
               {hasOptionPicker && (
                 <div className={`${PANEL_CLASS} mb-2`}>
                   <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                    <div className="text-[13px] uppercase tracking-[0.1em] text-neutral-300">
+                    <div className="text-[13px] uppercase text-neutral-300">
                       {requiresSkinOption ? "Skin Options" : "Glow Options"}
                     </div>
                     <div className="flex items-center gap-2">
@@ -718,7 +718,7 @@ function PatternsWindow() {
                         </div>
                       )}
                       <button
-                        className="text-[13px] uppercase tracking-[0.1em] text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
+                        className="text-[13px] uppercase text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
                         disabled={!selectedSkinModelId && !selectedGlowEffectId}
                         onClick={clearVisualPreview}
                       >
@@ -796,7 +796,7 @@ function PatternsWindow() {
                 </div>
               )}
 
-              <div className="mb-1 flex items-center justify-between px-1 text-[13px] uppercase tracking-[0.1em] text-neutral-400">
+              <div className="mb-1 flex items-center justify-between px-1 text-[13px] uppercase text-neutral-400">
                 <span>Compatible Items</span>
                 <span>
                   {preview?.items?.filter((entry) => entry.canApply).length ||
@@ -867,7 +867,7 @@ function PatternsWindow() {
             <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">
               <div className="w-full border border-neutral-600/80 bg-neutral-950/90 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.75)]">
                 <div
-                  className={`text-[13px] uppercase tracking-[0.18em] ${
+                  className={`text-[13px] uppercase ${
                     applyResult.tone === "success"
                       ? "text-cyan-100/80"
                       : "text-red-200/85"

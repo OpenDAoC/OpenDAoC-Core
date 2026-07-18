@@ -702,7 +702,7 @@ function ClassDropdown({
               opt.type === "realm" ? (
                 <div
                   key={`realm-${i}`}
-                  className={`px-2.5 pt-2 pb-0.5 text-[13px] font-semibold uppercase tracking-wider select-none ${opt.realmColor}`}
+                  className={`px-2.5 pt-2 pb-0.5 text-[13px] font-semibold uppercase select-none ${opt.realmColor}`}
                 >
                   {opt.label}
                 </div>
@@ -5247,7 +5247,7 @@ function TemplateBuilder() {
                 {/* Item Name & Imbue Row */}
                 <div className="flex gap-4 mb-5">
                   <div className="flex-1">
-                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase">
                       Item Name
                     </label>
                     <input
@@ -5259,7 +5259,7 @@ function TemplateBuilder() {
                     />
                   </div>
                   <div className="w-24">
-                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase">
                       Utility
                     </label>
                     <div className="px-3 py-2.5 rounded-md border text-center font-mono text-sm bg-neutral-900/50 border-neutral-700/50 text-amber-400/90">
@@ -5267,7 +5267,7 @@ function TemplateBuilder() {
                     </div>
                   </div>
                   <div className="w-32">
-                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-sm font-medium text-neutral-400 mb-1.5 uppercase">
                       Imbue
                     </label>
                     <div
@@ -5288,7 +5288,7 @@ function TemplateBuilder() {
 
                 {/* Effects Header */}
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-medium text-neutral-400 uppercase tracking-wider">
+                  <span className="text-sm font-medium text-neutral-400 uppercase">
                     Bonuses ({craftEffects.length}/4)
                   </span>
                   <button
@@ -7201,7 +7201,7 @@ function TemplateBuilder() {
                 <div className="flex flex-col items-center gap-1.5">
                   {/* Total Utility */}
                   <div className="flex flex-col items-center leading-none">
-                    <span className="text-[13px] text-neutral-500 uppercase tracking-wide">
+                    <span className="text-[13px] text-neutral-500 uppercase">
                       Total Utility
                     </span>
                     <span className="text-[13px] font-mono text-amber-400/90 leading-tight">
@@ -7687,7 +7687,7 @@ function TemplateBuilder() {
                   {/* ── Armor Piece ───────────────────────────────────── */}
                   {craftPieceRecipe && (
                     <div>
-                      <div className="text-[13px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                      <div className="text-[13px] uppercase text-[#a08050] font-semibold mb-1.5">
                         {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
                       <div className="border border-[#4b3d22] bg-black/35 rounded p-3 space-y-2.5">
@@ -7765,7 +7765,7 @@ function TemplateBuilder() {
                         {/* Ingredients */}
                         {craftPieceRecipe.ingredients?.length > 0 && (
                           <div>
-                            <div className="text-[13px] uppercase tracking-wider text-[#7a6040] mb-1.5">
+                            <div className="text-[13px] uppercase text-[#7a6040] mb-1.5">
                               Ingredients
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -7805,7 +7805,7 @@ function TemplateBuilder() {
 
                   {/* ── SC Gems ───────────────────────────────────────── */}
                   <div>
-                    <div className="text-[13px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                    <div className="text-[13px] uppercase text-[#a08050] font-semibold mb-1.5">
                       SC Gems ({slotGems.length})
                     </div>
                     {slotGems.length === 0 ? (
@@ -8149,7 +8149,7 @@ function TemplateBuilder() {
                   {/* ── Armor Piece ───────────────────────────────────── */}
                   {craftPieceRecipe && (
                     <div>
-                      <div className="text-[13px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                      <div className="text-[13px] uppercase text-[#a08050] font-semibold mb-1.5">
                         {getCraftPieceSectionLabel(selectedDollSlot)}
                       </div>
                       <div className="border border-[#4b3d22] bg-black/35 rounded p-3">
@@ -8241,7 +8241,7 @@ function TemplateBuilder() {
 
                   {/* ── SC Gems ───────────────────────────────────────── */}
                   <div>
-                    <div className="text-[13px] uppercase tracking-wider text-[#a08050] font-semibold mb-1.5">
+                    <div className="text-[13px] uppercase text-[#a08050] font-semibold mb-1.5">
                       SC Gems ({slotGems.length})
                     </div>
                     {slotGems.length === 0 ? (

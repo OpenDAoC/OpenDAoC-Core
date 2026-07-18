@@ -2727,14 +2727,14 @@ function Craft({
                                   bold={true}
                                   size="text-xl"
                                   tone="gold"
-                                  className="leading-none tracking-[0.01em]"
+                                  className="leading-none"
                                   truncate
                                 >
                                   {selectedItem.name}
                                 </BTText>
 
                                 <div className="mt-[7px] flex flex-wrap items-center gap-[6px]">
-                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2751,7 +2751,7 @@ function Craft({
                                     </svg>
                                     Skill {selectedItem.skill}
                                   </span>
-                                  <span className="craft-recipe-badge bt-border text-[13px] tracking-[0.05em] text-[#bbab88]">
+                                  <span className="craft-recipe-badge bt-border text-[13px] text-[#bbab88]">
                                     <svg
                                       xmlns="http://www.w3.org/2000/svg"
                                       viewBox="0 0 24 24"
@@ -2822,7 +2822,7 @@ function Craft({
                             bold={true}
                             size="text-base"
                             tone="gold"
-                            className="uppercase tracking-[0.12em]"
+                            className="uppercase"
                           >
                             Materials
                           </BTText>

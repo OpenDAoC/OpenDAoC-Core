@@ -735,6 +735,94 @@ export function BTTextButton({
   );
 }
 
+export interface BTPaginationProps {
+  currentPage: number;
+  isLastPage: boolean;
+  itemCount: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+function BTPaginationButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={cx(
+        "flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none",
+        disabled
+          ? "text-neutral-500 cursor-not-allowed"
+          : "text-white hover:text-yellow-500",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * First/prev/next pager with a "Page N (M items)" readout. Server-side paging
+ * only knows it has reached the end when a page returns fewer than a full set,
+ * so forward navigation is gated on `isLastPage` rather than a total count.
+ */
+export function BTPagination({
+  currentPage,
+  isLastPage,
+  itemCount,
+  onPageChange,
+  className,
+}: BTPaginationProps) {
+  const goToPage = (page: number) => {
+    if (page >= 1 && (page <= currentPage || !isLastPage)) {
+      onPageChange(page);
+    }
+  };
+
+  return (
+    <div className={cx("flex items-center justify-center gap-2", className)}>
+      <BTPaginationButton
+        label="First page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(1)}
+      >
+        ««
+      </BTPaginationButton>
+      <BTPaginationButton
+        label="Previous page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(currentPage - 1)}
+      >
+        «
+      </BTPaginationButton>
+
+      <span className="text-[15px] text-neutral-300 px-2">
+        Page {currentPage}
+      </span>
+      <span className="text-[15px] text-neutral-500">({itemCount} items)</span>
+
+      <BTPaginationButton
+        label="Next page"
+        disabled={isLastPage}
+        onClick={() => goToPage(currentPage + 1)}
+      >
+        »
+      </BTPaginationButton>
+    </div>
+  );
+}
+
 export interface BTChipProps extends HTMLAttributes<HTMLSpanElement> {
   surface?: "default" | "flat";
   tone?: "default" | "soft" | "highlight";

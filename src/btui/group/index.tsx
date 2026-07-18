@@ -1059,12 +1059,7 @@ export default function GroupWindow() {
               className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between px-[4px] pb-[6px]">
-                <BTText
-                  bold
-                  size="text-sm"
-                  tone="gold"
-                  className="uppercase tracking-[0.12em]"
-                >
+                <BTText bold size="text-sm" tone="gold" className="uppercase">
                   My Group
                 </BTText>
                 <BTChip
@@ -1095,11 +1090,7 @@ export default function GroupWindow() {
                 </div>
               </BTContentWell>
               <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
-                <BTText
-                  size="text-sm"
-                  tone="muted"
-                  className="uppercase tracking-[0.1em]"
-                >
+                <BTText size="text-sm" tone="muted" className="uppercase">
                   Group XP Bonus
                 </BTText>
                 <div className="mt-[4px] flex items-end gap-[8px]">
@@ -1145,7 +1136,7 @@ export default function GroupWindow() {
                     as="div"
                     size="text-sm"
                     tone="muted"
-                    className="mb-[5px] uppercase tracking-[0.1em]"
+                    className="mb-[5px] uppercase"
                   >
                     Group Visibility
                   </BTText>
@@ -1357,7 +1348,7 @@ export default function GroupWindow() {
                     </div>
                   </div>
 
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div />
                     <div>Players Looking for Group</div>
                     <div>Buffer</div>
@@ -1415,7 +1406,7 @@ export default function GroupWindow() {
                       {`${publicGroups.length} available`}
                     </BTText>
                   </div>
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div>Group / Leader Zone</div>
                     <div>Levels</div>
                     <div className="text-right">Members</div>
@@ -1474,7 +1465,7 @@ export default function GroupWindow() {
                             as="div"
                             tone="subtle"
                             size="text-sm"
-                            className="mb-[7px] mt-[10px] uppercase tracking-[0.08em]"
+                            className="mb-[7px] mt-[10px] uppercase"
                           >
                             Members ({selectedPublicGroupMembers.length})
                           </BTText>
