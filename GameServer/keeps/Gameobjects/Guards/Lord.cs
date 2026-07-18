@@ -421,14 +421,6 @@ namespace DOL.GS.Keeps
             base.OnAttackedByEnemy(ad);
         }
 
-        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-        {
-            if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                return false;
-
-            return base.CheckRangedAttackInterrupt(attacker, attackType);
-        }
-
         /// <summary>
         /// Event handler for when the Keep Lord receives an item from a player
         /// </summary>
