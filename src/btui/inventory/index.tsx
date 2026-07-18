@@ -20,7 +20,9 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { WindowType, getItemImageUrl2 } from "../../util";
+import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
+import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
+import { useEquippedWeapons } from "../hooks/useEquippedWeapons";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
@@ -110,6 +112,20 @@ const FRAME_BORDER_TOTAL = FRAME_BORDER * 2;
 // rather than ones backed by a fixed, always-available slot range.
 const isTargetedVaultType = (type: string) =>
   type === "house" || type === "consignment";
+
+// Extra frame height taken by the equipped-weapons row shown inside the frame
+// above the Items/Enc header (row height plus its margins).
+const WEAPONS_TAB_HEIGHT = 68;
+const WEAPONS_TAB_KEY = "bt_inventory_show_weapons";
+
+// The four weapon slots shown in the tab, with the grayscale placeholder icon
+// used while a slot is empty (matching the template builder's weapon row).
+const WEAPON_TAB_SLOTS: { slot: eInventorySlot; placeholderModel: number }[] = [
+  { slot: eInventorySlot.RightHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.LeftHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.TwoHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.DistanceWeapon, placeholderModel: 471 },
+];
 
 type SortDirection = "asc" | "desc";
 
@@ -218,7 +234,19 @@ function InventoryWindow() {
   const [dropTargetContainer, setDropTargetContainer] = useState<string | null>(
     null,
   );
+  // Weapon-row slot currently hovered while dragging an inventory item.
+  const [dropTargetEquipSlot, setDropTargetEquipSlot] = useState<number | null>(
+    null,
+  );
   const [vaultMode, setVaultMode] = useState(false);
+  const [showWeaponsTab, setShowWeaponsTabState] = useState(
+    () => localStorage.getItem(WEAPONS_TAB_KEY) === "1",
+  );
+  const setShowWeaponsTab = (on: boolean) => {
+    localStorage.setItem(WEAPONS_TAB_KEY, on ? "1" : "0");
+    setShowWeaponsTabState(on);
+  };
+  const { weapons, refetchWeapons } = useEquippedWeapons(showWeaponsTab);
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
   const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
@@ -966,6 +994,8 @@ function InventoryWindow() {
   };
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
+  const windowHeight =
+    layout.windowHeight + (showWeaponsTab ? WEAPONS_TAB_HEIGHT : 0);
   const invColumnWidth = layout.windowWidth - FRAME_BORDER_TOTAL;
   const vaultColumnWidth = layout.windowWidth;
 
@@ -1344,16 +1374,19 @@ function InventoryWindow() {
     }
   };
 
-  const onEquipItem = async (item: InventoryItem) => {
+  const onEquipItem = async (item: InventoryItem, slot?: number) => {
     if (isEquipping) {
       return;
     }
 
     setIsEquipping(true);
     try {
-      await equipItem(item.objectId);
+      await equipItem(item.objectId, slot);
       setSelectedIds([]);
       await refetchInventory();
+      if (showWeaponsTab) {
+        await refetchWeapons();
+      }
     } finally {
       setIsEquipping(false);
     }
@@ -1651,8 +1684,8 @@ function InventoryWindow() {
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
         width={frameWidth}
-        height={layout.windowHeight}
-        parentSizes={frameWidth * 10000 + layout.windowHeight}
+        height={windowHeight}
+        parentSizes={frameWidth * 10000 + windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
         showCornerIcons
@@ -1663,7 +1696,7 @@ function InventoryWindow() {
             style={
               {
                 width: frameWidth,
-                height: layout.windowHeight,
+                height: windowHeight,
                 "--nine-slice-border": `${FRAME_BORDER}px`,
               } as CSSProperties
             }
@@ -1672,6 +1705,67 @@ function InventoryWindow() {
               className="relative flex min-h-0 flex-col"
               style={{ width: invColumnWidth }}
             >
+              {/* Pulled up into the frame's top border so the row sits nearly
+                  flush with the window top; the bottom margin clears the
+                  Items/Enc labels, which extend above their header row. The
+                  net flow height (-16 + 60 + 24) must equal WEAPONS_TAB_HEIGHT. */}
+              {showWeaponsTab && (
+                <div className="-mt-4 mb-6 flex h-[60px] select-none justify-center gap-[0px]">
+                  {WEAPON_TAB_SLOTS.map(({ slot, placeholderModel }) => {
+                    const item = weapons[slot] ?? null;
+                    const isEquipTarget = dropTargetEquipSlot === slot;
+                    const cell = (
+                      <div
+                        data-equip-slot={slot}
+                        className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
+                          isEquipTarget
+                            ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                            : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                        }`}
+                      >
+                        <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
+                          <div
+                            className={`h-9 w-9${item ? "" : " opacity-25 grayscale group-hover:opacity-40 transition-opacity"}`}
+                            style={{
+                              background: getItemImageUrl2(
+                                item ? item.model : placeholderModel,
+                                1.125,
+                                iconVersion,
+                              ),
+                              backgroundRepeat: "no-repeat",
+                            }}
+                          />
+                        </div>
+                        <div className="w-full truncate px-0.5 text-center text-[13px] leading-none text-neutral-300 transition-colors group-hover:text-white">
+                          {inventorySlotToName(slot)}
+                        </div>
+                      </div>
+                    );
+                    return (
+                      <div key={slot} className="h-full w-[71px] shrink-0">
+                        {item ? (
+                          <Tooltip
+                            overlayClassName="pop-in"
+                            destroyTooltipOnHide={true}
+                            placement="bottom"
+                            trigger={["hover"]}
+                            overlay={
+                              <ItemTooltip
+                                item={item}
+                                playerLevel={playerInfo?.level || 1}
+                              />
+                            }
+                          >
+                            {cell}
+                          </Tooltip>
+                        ) : (
+                          cell
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
                 <div className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
                   <div
@@ -1893,6 +1987,21 @@ function InventoryWindow() {
                         </div>
 
                         <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            showWeaponsTab
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setShowWeaponsTab(!showWeaponsTab);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Equipped Weapons</span>
+                          {showWeaponsTab && <span>✓</span>}
+                        </button>
+
+                        <button
                           className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                           onClick={() => {
                             onSelectAll();
@@ -1982,11 +2091,18 @@ function InventoryWindow() {
                     dropContainerId="inventory"
                     containerDropMode={containerDropMode}
                     onMoveItem={onMoveItem}
+                    onEquipToSlot={
+                      showWeaponsTab
+                        ? (item, slot) => void onEquipItem(item, slot)
+                        : undefined
+                    }
+                    onDragOverEquipSlotChange={setDropTargetEquipSlot}
                     onDragActiveChange={(active) => {
                       setIsDraggingItem(active);
                       if (!active) {
                         clearBagHoverTimer();
                         setDropTargetContainer(null);
+                        setDropTargetEquipSlot(null);
                       }
                     }}
                     dropTargetSlot={dropTargetSlot}
@@ -2344,6 +2460,14 @@ function InventoryWindow() {
                 className="relative flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
+                {/* Mirrors the inventory column's weapons row so the vault
+                    header and list line up with the inventory side. */}
+                {showWeaponsTab && (
+                  <div
+                    style={{ height: WEAPONS_TAB_HEIGHT }}
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
                     <button

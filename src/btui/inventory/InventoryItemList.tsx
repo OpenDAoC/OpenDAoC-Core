@@ -72,6 +72,11 @@ interface InventoryItemListProps {
   // Used for non-bag sorts where no per-slot targets are rendered.
   containerDropMode?: boolean;
   onDragOverContainerChange?: (container: string | null) => void;
+  // When set, elements carrying data-equip-slot (the equipped-weapons row) are
+  // drop targets too: releasing over one equips the dragged item into that
+  // slot instead of moving it.
+  onEquipToSlot?: (item: InventoryItem, slot: number) => void;
+  onDragOverEquipSlotChange?: (slot: number | null) => void;
 }
 
 const DRAG_THRESHOLD = 5;
@@ -109,6 +114,8 @@ export default function InventoryItemList({
   dropContainerId,
   containerDropMode = false,
   onDragOverContainerChange,
+  onEquipToSlot,
+  onDragOverEquipSlotChange,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
@@ -164,9 +171,30 @@ export default function InventoryItemList({
     return container && container !== dropContainerId ? container : null;
   };
 
-  // During a drag, highlight either the slot under the cursor (bag mode) or the
-  // destination container (container-drop mode).
+  // Resolve the equip slot (weapon row cell) under a point, if any.
+  const getEquipSlotAtPoint = (x: number, y: number): number | null => {
+    if (!onEquipToSlot) {
+      return null;
+    }
+    const el = document.elementFromPoint(x, y);
+    const slotEl = el?.closest("[data-equip-slot]");
+    if (!slotEl) {
+      return null;
+    }
+    const slot = Number(slotEl.getAttribute("data-equip-slot"));
+    return Number.isNaN(slot) ? null : slot;
+  };
+
+  // During a drag, highlight either the equip slot, the slot under the cursor
+  // (bag mode) or the destination container (container-drop mode).
   const updateDropHighlight = (x: number, y: number) => {
+    const equipSlot = getEquipSlotAtPoint(x, y);
+    onDragOverEquipSlotChange?.(equipSlot);
+    if (equipSlot != null) {
+      onDragOverSlotChange?.(null);
+      onDragOverContainerChange?.(null);
+      return;
+    }
     if (containerDropMode) {
       onDragOverContainerChange?.(getDropContainerAtPoint(x, y));
       onDragOverSlotChange?.(null);
@@ -175,14 +203,20 @@ export default function InventoryItemList({
     }
   };
 
-  // Commit a drop at a point: an exact slot in bag mode, or the next free slot
-  // of the destination container in container-drop mode.
+  // Commit a drop at a point: an equip slot in the weapons row, an exact slot
+  // in bag mode, or the next free slot of the destination container in
+  // container-drop mode.
   const commitDropAtPoint = (
     item: InventoryItem,
     x: number,
     y: number,
     count?: number,
   ) => {
+    const equipSlot = getEquipSlotAtPoint(x, y);
+    if (equipSlot != null) {
+      onEquipToSlot?.(item, equipSlot);
+      return;
+    }
     if (containerDropMode) {
       const container = getDropContainerAtPoint(x, y);
       if (container) {
@@ -267,6 +301,7 @@ export default function InventoryItemList({
         onDragActiveChange?.(false);
         onDragOverSlotChange?.(null);
         onDragOverContainerChange?.(null);
+        onDragOverEquipSlotChange?.(null);
       }
       if (!draggedRef.current || !pending) {
         return;
@@ -318,6 +353,7 @@ export default function InventoryItemList({
       onDragActiveChange?.(false);
       onDragOverSlotChange?.(null);
       onDragOverContainerChange?.(null);
+      onDragOverEquipSlotChange?.(null);
     };
 
     const onDown = (downEvent: globalThis.MouseEvent) => {

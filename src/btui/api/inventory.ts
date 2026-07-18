@@ -117,6 +117,31 @@ export const getEquippedGear = async (): Promise<EquippedGearResponse> => {
   return await httpGet(`inventory/equipped`);
 };
 
+export function normalizeEquippedGearResponse(
+  response: EquippedGearResponse | null | undefined,
+): InventoryItem[] {
+  if (!response) return [];
+
+  const mappedEntries =
+    response.equippedBySlot ?? response.itemsBySlot ?? undefined;
+  if (mappedEntries) {
+    const items: InventoryItem[] = [];
+    for (const [slotKey, item] of Object.entries(mappedEntries)) {
+      if (!item) continue;
+      const slot =
+        typeof item.slot === "number"
+          ? item.slot
+          : Number.parseInt(slotKey, 10);
+      if (!Number.isFinite(slot)) continue;
+      items.push({ ...item, slot } as InventoryItem);
+    }
+    return items;
+  }
+
+  const list = response.equippedItems ?? response.items ?? [];
+  return list.filter(Boolean) as InventoryItem[];
+}
+
 export const buyIngredients = async (missingIngredients: Array<any>) => {
   return await httpPost(`merchant/buy-ingredients`, {
     ingredients: missingIngredients,
@@ -145,9 +170,13 @@ export const sellItems = async (objectIds: string[]) => {
   });
 };
 
-export const equipItem = async (objectId: string) => {
+// Equip an inventory item. Without `slot` the server picks the natural slot
+// for the item; with it (e.g. a drag onto a specific weapon slot) the item is
+// equipped into that slot.
+export const equipItem = async (objectId: string, slot?: number) => {
   return await httpPost(`equip-item`, {
     objectId,
+    ...(slot != null ? { slot } : {}),
   });
 };
 
