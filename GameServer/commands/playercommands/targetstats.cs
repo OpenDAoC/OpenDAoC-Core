@@ -234,7 +234,7 @@ namespace DOL.GS.Commands
             {
                 info.Add("");
                 info.Add("+ Miscellaneous:");
-                info.Add($"Race:  {GetRaceName(target)}");
+                info.Add($"Race:  {SkillBase.GetRaceName(target.Race)}");
                 info.Add($"Level:  {target.Level}");
                 info.Add($"Health:  {target.Health} / {target.MaxHealth}");
 
@@ -249,15 +249,6 @@ namespace DOL.GS.Commands
 
                     if (bodyType is not eBodyType.None)
                         info.Add($"Type:  {bodyType}");
-                }
-
-                static string GetRaceName(GameLiving target)
-                {
-                    if (target.Race == 0)
-                        return "None";
-
-                    DbRace race = DOLDB<DbRace>.SelectObject(DB.Column("ID").IsEqualTo(target.Race));
-                    return race?.Name ?? $"Unknown ({target.Race})";
                 }
             }
         }

@@ -941,6 +941,11 @@ namespace DOL.GS
         protected static readonly Dictionary<int, int[]> m_raceResists = new();
 
 		/// <summary>
+		/// Table to hold race names for display.
+		/// </summary>
+		protected static readonly Dictionary<int, string> m_raceNames = new();
+
+		/// <summary>
 		/// Initialize the object type hashtable
 		/// </summary>
 		private static void InitializeObjectTypeToSpec()
@@ -1389,6 +1394,7 @@ namespace DOL.GS
 				catch
 				{
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 					return;
 				}
 
@@ -1396,10 +1402,12 @@ namespace DOL.GS
 				{
 
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 
 					foreach (DbRace race in races)
 					{
 						m_raceResists.Add(race.ID, new int[10]);
+						m_raceNames.Add(race.ID, race.Name);
 						m_raceResists[race.ID][0] = race.ResistBody;
 						m_raceResists[race.ID][1] = race.ResistCold;
 						m_raceResists[race.ID][2] = race.ResistCrush;
@@ -3069,6 +3077,14 @@ namespace DOL.GS
 				log.Warn($"No resists defined for race: {race}");
 
 			return resistValue;
+		}
+
+		public static string GetRaceName(int race)
+		{
+			if (race == 0)
+				return "None";
+
+			return m_raceNames.TryGetValue(race, out string name) ? name : $"Unknown ({race})";
 		}
 
 		/// <summary>
