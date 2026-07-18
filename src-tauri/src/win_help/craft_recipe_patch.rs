@@ -112,7 +112,7 @@ fn build_cave(
     Ok(code)
 }
 
-fn build_source_patch(source_address: usize, cave_address: usize) -> Result<[u8; 9], String> {
+fn build_source_patch(source_address: usize, cave_address: usize) -> Result<[u8; 6], String> {
     let mut patch = [0x90; SOURCE_EXPECTED.len()];
     patch[0] = 0xE9;
     patch[1..5].copy_from_slice(&rel32(source_address + 5, cave_address)?);
