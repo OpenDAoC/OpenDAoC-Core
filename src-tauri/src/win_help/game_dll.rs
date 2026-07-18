@@ -355,12 +355,6 @@ pub fn start_daoc(
         }
     }
 
-    if let Err(e) =
-        crate::win_help::craft_recipe_patch::apply_craft_recipe_visibility_patch(pi.dwProcessId)
-    {
-        log::error!("[CraftRecipePatch] Failed to apply patch: {}", e);
-    }
-
     if let Err(e) = crate::win_help::siege_vehicle_patch::apply_siege_vehicle_patch(pi.dwProcessId)
     {
         log::error!("[SiegeVehiclePatch] Failed to apply patch: {}", e);
