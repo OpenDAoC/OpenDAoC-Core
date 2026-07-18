@@ -143,6 +143,8 @@ The DAoC window remains physically focused. Input ownership is logical:
 - the topmost non-transparent BTUI pixel receives pointer input;
 - mouse-down raises and captures that BTUI window;
 - mouse-up returns to the window that received mouse-down;
+- Shift + left-drag repositions the grabbed BTUI window and consumes the drag
+  before it reaches React or DAoC;
 - focusing an input, textarea, or contenteditable element enables keyboard
   capture for that browser;
 - focusing a different BTUI window blurs the previous owner;

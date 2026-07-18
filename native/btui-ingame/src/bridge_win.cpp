@@ -70,6 +70,15 @@ std::atomic_uint32_t g_hover_window{};
 std::atomic_uint32_t g_pointer_window{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 
+struct WindowDragState
+{
+    std::uint32_t window_id{};
+    POINT pointer_origin{};
+    POINT window_origin{};
+};
+
+std::optional<WindowDragState> g_window_drag;
+
 void DebugMessage(const wchar_t* message)
 {
     OutputDebugStringW(L"[btui-game-bridge] ");
@@ -244,6 +253,47 @@ std::optional<HitResult> HitTest(POINT client)
     return std::nullopt;
 }
 
+bool BeginWindowDrag(std::uint32_t window_id, POINT client)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    if (found == g_windows.end() || !found->second->registered) return false;
+
+    found->second->state = found->second->surface.GetState();
+    g_window_drag = WindowDragState{
+        window_id,
+        client,
+        {found->second->state.x, found->second->state.y}};
+    return true;
+}
+
+bool UpdateWindowDrag(POINT client)
+{
+    if (!g_window_drag) return false;
+
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(g_window_drag->window_id);
+    if (found == g_windows.end() || !found->second->registered)
+    {
+        g_window_drag.reset();
+        return false;
+    }
+
+    const LONG x = g_window_drag->window_origin.x +
+        (client.x - g_window_drag->pointer_origin.x);
+    const LONG y = g_window_drag->window_origin.y +
+        (client.y - g_window_drag->pointer_origin.y);
+    found->second->surface.SetPosition(x, y);
+    found->second->state.x = x;
+    found->second->state.y = y;
+    return true;
+}
+
+void EndWindowDrag()
+{
+    g_window_drag.reset();
+}
+
 void SetFocusedWindow(std::uint32_t window_id)
 {
     const std::uint32_t modifiers = CurrentModifiers();
@@ -337,6 +387,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
 {
     if (message == WM_KILLFOCUS || message == WM_CANCELMODE || message == WM_CAPTURECHANGED)
     {
+        EndWindowDrag();
         g_pointer_window.store(0U, std::memory_order_release);
         if (message != WM_CAPTURECHANGED) ReleaseCapture();
         if (message == WM_KILLFOCUS) SetFocusedWindow(0);
@@ -354,6 +405,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
     if (message == WM_MOUSEMOVE)
     {
         const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        if (UpdateWindowDrag(client)) return 0;
+
         const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
@@ -384,6 +437,35 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
             : HitTest(client);
+        const bool shift_drag_start = hit &&
+            (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK) &&
+            (CurrentModifiers() & btui::protocol::ModifierShift) != 0U;
+        if (shift_drag_start)
+        {
+            SetFocusedWindow(hit->window_id);
+            if (BeginWindowDrag(hit->window_id, client))
+            {
+                const std::uint32_t previous_hover =
+                    g_hover_window.exchange(0U, std::memory_order_acq_rel);
+                if (previous_hover != 0U)
+                {
+                    btui::protocol::InputEvent leave{};
+                    leave.type = btui::protocol::InputEventType::MouseLeave;
+                    PushInput(previous_hover, leave);
+                }
+                g_pointer_window.store(hit->window_id, std::memory_order_release);
+                SetCapture(window);
+                return 0;
+            }
+        }
+        if (g_window_drag && message == WM_LBUTTONUP)
+        {
+            UpdateWindowDrag(client);
+            EndWindowDrag();
+            g_pointer_window.store(0U, std::memory_order_release);
+            ReleaseCapture();
+            return 0;
+        }
         if (hit)
         {
             if (mouse_down)

@@ -118,6 +118,9 @@ highest z-order down using the latest pixel alpha, so a transparent corner can
 fall through to a lower BTUI window or DAoC. Clicking raises the target and
 transfers the single logical keyboard owner. Mouse-up remains routed to the
 window that received mouse-down even after the pointer leaves its rectangle.
+Hold Shift and drag with the left mouse button over a visible BTUI pixel to
+reposition that CEF window. The bridge consumes the drag, so it does not click
+the React UI or pass the drag through to DAoC.
 
 ### Critical D3D9 rule
 
