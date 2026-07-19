@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable, isTauri } from "../../http/http";
+import { isCefInGame, isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
@@ -28,6 +28,7 @@ import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
@@ -47,7 +48,7 @@ const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
 const getMaxWebWindowScale = (width?: number, height?: number) => {
-  if (isTauri || !width || !height) {
+  if (isTauri || isCefInGame || !width || !height) {
     return MAX_SCALE;
   }
 
@@ -140,6 +141,10 @@ const readWindowResizeDeltaFromQuery = () => {
 };
 
 const readStoredWindowResizeDelta = (type: WindowType) => {
+  if (isCefInGame) {
+    return null;
+  }
+
   try {
     const storedValue = localStorage.getItem(
       getWindowResizeDeltaStorageKey(type),
@@ -189,7 +194,7 @@ const resolveInitialWindowScale = (
   const initialScale =
     readWindowScaleFromQuery() ??
     readStoredWindowScale(type) ??
-    (isTauri ? 1 : DEFAULT_WEB_WINDOW_SCALE);
+    (isTauri || isCefInGame ? 1 : DEFAULT_WEB_WINDOW_SCALE);
 
   return Math.min(initialScale, getMaxWebWindowScale(width, height));
 };
@@ -1213,6 +1218,16 @@ export default function BTUIWindow({
     }
   };
 
+  const closeWindow = async () => {
+    await onBeforeClose?.();
+    if (await hideCurrentBTUIWindow()) {
+      return;
+    }
+    if (!isTauri) {
+      navigate("/", { replace: true });
+    }
+  };
+
   const onMainMouseDown = async (
     e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
@@ -1343,22 +1358,10 @@ export default function BTUIWindow({
         {showDefaultCloseButton && (
           <button
             tabIndex={-1}
-            onClick={async () => {
-              await onBeforeClose?.();
-              if (!isTauri) {
-                navigate("/", { replace: true });
-                return;
-              }
-
-              try {
-                /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
-                const currentWindow = getCurrentWebviewWindow();
-                // currentWindow.close();
-                //currentWindow.setIgnoreCursorEvents(true);
-                const label = currentWindow.label;
-                invoke("hide_btui_window", { label });
-                //setIsClosed(true);
-              } catch (err) {}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              void closeWindow();
             }}
             className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
           ></button>

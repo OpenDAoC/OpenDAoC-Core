@@ -6,9 +6,11 @@ import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
 import { isTauri } from "../http/http";
 import { useListen } from "./useListen";
+import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory(includeVault: boolean = false) {
+  const { playerInfo } = usePlayerInfo();
   const [items, setItems] = useState<InventoryItem[]>(cachedInventory);
   const [error, setError] = useState<string>("");
 
@@ -21,8 +23,8 @@ export function usePlayerInventory(includeVault: boolean = false) {
   useEffect(() => {
     console.log("[Hooks: Inv] getInventoryItems useEffect");
     setItems([]);
-    refetch();
-  }, [includeVault]);
+    if (playerInfo?.name) void refetch();
+  }, [includeVault, playerInfo?.name]);
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
     if (message.Type === MessageType.PartialInventoryUpdate) {
@@ -174,7 +176,7 @@ export function usePlayerInventory(includeVault: boolean = false) {
     const { items, error } = await getInventoryItems(includeVault);
     console.log("[Hooks: Inv] refetch", JSON.stringify(items));
     console.log("[Hooks: Inv] getInventoryItems refetch", items);
-    setItems(items);
+    setItems(items || []);
     setError(error || "");
     //cachedInventory = items;
   };

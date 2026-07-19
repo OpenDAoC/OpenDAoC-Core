@@ -2124,17 +2124,52 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
 
     let runtime = btui_cef_runtime_dir()?;
     let registry = runtime.join("btui-mvp.registry");
+    let host_executable = runtime.join("btui_cef_host.exe");
+    let window_control = runtime.join("btui_window_control.exe");
+    let token = get_token(app.state::<AppState>());
     let mut system = System::new_all();
     system.refresh_all();
-    let host_running = system.processes().values().any(|process| {
-        process
-            .name()
-            .to_string_lossy()
-            .eq_ignore_ascii_case("btui_cef_host.exe")
-    });
+    let host_process_ids: Vec<_> = system
+        .processes()
+        .iter()
+        .filter_map(|(pid, process)| {
+            process
+                .exe()
+                .is_some_and(|path| {
+                    path.to_string_lossy()
+                        .eq_ignore_ascii_case(&host_executable.to_string_lossy())
+                })
+                .then_some(*pid)
+        })
+        .collect();
+    let mut host_running = !host_process_ids.is_empty();
+
+    if host_running {
+        let existing_host_compatible = Command::new(&window_control)
+            .current_dir(&runtime)
+            .env("BTUI_ACCESS_TOKEN", &token)
+            .arg(&registry)
+            .arg("@auth")
+            .arg("refresh")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+        if !existing_host_compatible {
+            log::warn!(
+                "[BTUI CEF] Existing host uses an incompatible control protocol; restarting it."
+            );
+            for pid in host_process_ids {
+                if let Some(process) = system.process(pid) {
+                    let _ = process.kill();
+                }
+            }
+            thread::sleep(Duration::from_millis(250));
+            host_running = false;
+        }
+    }
 
     if !host_running {
-        let token = get_token(app.state::<AppState>());
         let windows = [
             "map|http://localhost:1420/btui/map?btuiController=launcher|976|641|20|20",
             "craft|http://localhost:1420/btui/craft?btuiController=launcher|760|572|500|250",
@@ -2145,10 +2180,10 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
             "template|http://localhost:1420/btui/template?btuiController=launcher|1200|760|300|60",
             "minimenu|http://localhost:1420/btui/minimenu?btuiController=launcher|420|560|80|160",
         ];
-        let mut command = Command::new(runtime.join("btui_cef_host.exe"));
+        let mut command = Command::new(&host_executable);
         command
             .current_dir(&runtime)
-            .env("BTUI_ACCESS_TOKEN", token)
+            .env("BTUI_ACCESS_TOKEN", &token)
             .arg(format!("--registry={}", registry.display()));
         for window in windows {
             command.arg(format!("--window={window}"));
@@ -2161,6 +2196,60 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
 
     let injector = runtime.join("btui_bridge_injector.exe");
     thread::spawn(move || {
+        // The host may have survived a previous launcher login. Refresh its
+        // shared auth state before any surface can be shown or injected.
+        let mut auth_refreshed = false;
+        for _ in 0..200 {
+            auth_refreshed = Command::new(&window_control)
+                .current_dir(&runtime)
+                .env("BTUI_ACCESS_TOKEN", &token)
+                .arg(&registry)
+                .arg("@auth")
+                .arg("refresh")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success());
+            if auth_refreshed {
+                break;
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        if !auth_refreshed {
+            log::error!("[BTUI CEF] Could not refresh the host access token.");
+            return;
+        }
+
+        // A CEF host can outlive a DAoC session. Always begin a new injection
+        // with every preloaded surface hidden so stale visibility from the
+        // previous game cannot flash back on screen.
+        let window_keys = [
+            "map", "craft", "items", "command", "inventory", "group", "template",
+            "minimenu",
+        ];
+        let mut surfaces_hidden = false;
+        for _ in 0..200 {
+            surfaces_hidden = window_keys.iter().all(|key| {
+                Command::new(&window_control)
+                    .current_dir(&runtime)
+                    .arg(&registry)
+                    .arg(key)
+                    .arg("hide")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .is_ok_and(|status| status.success())
+            });
+            if surfaces_hidden {
+                break;
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        if !surfaces_hidden {
+            log::error!("[BTUI CEF] Could not reset preloaded surfaces to hidden.");
+            return;
+        }
+
         for _ in 0..240 {
             if let Ok(status) = Command::new(&injector)
                 .current_dir(&runtime)

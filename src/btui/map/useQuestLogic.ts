@@ -5,6 +5,7 @@ import { MapZone } from "../../models/MapZone";
 import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
 import { getConLevel } from "../../util";
+import { isAreaTaskQuest } from "../questState";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
@@ -132,15 +133,22 @@ export const useQuestLogic = ({
   ]);
 
   const questCategories = useMemo(() => {
-    const activeQuests = visibleQuests.filter(
+    // Area tasks ("skull" quests) are found via their map marker, so they are
+    // kept out of the list. Filtered here rather than in visibleQuests because
+    // useMapMarkers derives the map's quest markers from that same list.
+    const listedQuests = visibleQuests.filter(
+      (quest) => !isAreaTaskQuest(quest),
+    );
+
+    const activeQuests = listedQuests.filter(
       (quest) => !!quest.playerHas && !quest.isFinished,
     );
-    const currentZoneQuests = visibleQuests.filter(
+    const currentZoneQuests = listedQuests.filter(
       (quest) =>
         !(quest.playerHas && !quest.isFinished) &&
         isQuestInZone(quest, playerInfo?.zoneId),
     );
-    const otherQuests = visibleQuests.filter(
+    const otherQuests = listedQuests.filter(
       (quest) =>
         !(quest.playerHas && !quest.isFinished) &&
         !isQuestInZone(quest, playerInfo?.zoneId),

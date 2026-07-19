@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { getAvailableCommands, type CommandInfo } from "../api/commands";
@@ -10,6 +9,7 @@ import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { signalRService } from "../../services/signalRService";
 import "./../shared.css";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 const SIZE = {
   Width: 640,
@@ -369,12 +369,7 @@ export default function CommandCenter() {
   };
 
   const hideCommandCenter = useCallback(() => {
-    if (!isTauri) {
-      return;
-    }
-
-    const label = getCurrentWebviewWindow().label;
-    void invoke("hide_btui_window", { label });
+    void hideCurrentBTUIWindow();
   }, []);
 
   const openCommand = (command = selectedCommand) => {

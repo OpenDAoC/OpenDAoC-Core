@@ -11,7 +11,7 @@ import {
   defaultMarkerVisibility,
   MarkerVisibilitySettings,
 } from "./markerSettings";
-import { isQuestReadyToFinish } from "../questState";
+import { isAreaTaskQuestStart, isQuestReadyToFinish } from "../questState";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -56,9 +56,6 @@ const isVisibleMarkerType = (
 const isBTMapVisibleMarker = (marker: MapMarker) =>
   marker.type !== MapMarkerType.BindStone;
 
-const isAreaQuestValue = (value: unknown) =>
-  String(value ?? "").toLowerCase() === "areaquest";
-
 /**
  * Stamp dungeon bounds onto markers that lack their own mapArea fields,
  * using the bounds for the zone currently being viewed.
@@ -83,18 +80,6 @@ const applyDungeonBounds = (
     };
   });
 };
-
-const isAreaTaskQuestStart = (marker: MapMarker, quest: Quest) =>
-  marker.type === MapMarkerType.QuestAccept &&
-  (quest.isAreaQuest === true ||
-    isAreaQuestValue(quest.type) ||
-    isAreaQuestValue(quest.questType) ||
-    isAreaQuestValue(quest.category) ||
-    isAreaQuestValue(quest.customDesign) ||
-    marker.metadata?.isAreaTask === true ||
-    marker.metadata?.isAreaQuest === true ||
-    isAreaQuestValue(marker.metadata?.type) ||
-    isAreaQuestValue(marker.metadata?.questType));
 
 const isGreyQuestForPlayer = (quest: Quest, playerLevel?: number) => {
   if (quest.nameColor === "daoc-gray") {

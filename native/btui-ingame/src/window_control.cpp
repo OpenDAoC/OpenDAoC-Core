@@ -2,6 +2,7 @@
 #include "btui/window_registry.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -10,7 +11,8 @@ int main(int argc, char* argv[])
 {
     if (argc != 4)
     {
-        std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n";
+        std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
+                  << "       btui_window_control <registry> @auth refresh\n";
         return 2;
     }
 
@@ -24,6 +26,27 @@ int main(int argc, char* argv[])
     }
 
     const std::string key = argv[2];
+    const std::string action = argv[3];
+    if (key == "@auth")
+    {
+        if (action != "refresh")
+        {
+            std::cerr << "Unknown auth action '" << action << "'.\n";
+            return 6;
+        }
+        const char* token = std::getenv("BTUI_ACCESS_TOKEN");
+        if (token == nullptr || token[0] == '\0')
+        {
+            std::cerr << "BTUI_ACCESS_TOKEN is empty.\n";
+            return 7;
+        }
+        if (!registry.SetAccessToken(token))
+        {
+            std::cerr << "Could not publish BTUI access token.\n";
+            return 8;
+        }
+        return 0;
+    }
     const auto windows = registry.ListWindows();
     const auto match = std::find_if(windows.begin(), windows.end(), [&](const auto& window)
     {
@@ -42,7 +65,6 @@ int main(int argc, char* argv[])
         return 5;
     }
 
-    const std::string action = argv[3];
     const bool visible = action == "show" ||
         (action == "toggle" && !surface.GetState().visible);
     if (action != "show" && action != "hide" && action != "toggle")

@@ -302,6 +302,30 @@ std::uint32_t SharedWindowRegistry::FocusedWindowId() const
     return LoadAcquire(static_cast<const WindowRegistryHeader*>(mapping_)->focused_window_id);
 }
 
+AccessTokenState SharedWindowRegistry::GetAccessToken() const
+{
+    AccessTokenState result;
+    if (!IsOpen()) return result;
+    const auto& header = *static_cast<const WindowRegistryHeader*>(mapping_);
+    for (int attempt = 0; attempt < 4; ++attempt)
+    {
+        const std::uint32_t before = LoadAcquire(header.access_token_sequence);
+        if ((before & 1U) != 0U) continue;
+        const std::uint32_t length = std::min<std::uint32_t>(
+            header.access_token_length,
+            static_cast<std::uint32_t>(protocol::kAccessTokenBytes));
+        std::string token(header.access_token, header.access_token + length);
+        const std::uint32_t after = LoadAcquire(header.access_token_sequence);
+        if (before == after && (after & 1U) == 0U)
+        {
+            result.generation = after / 2U;
+            result.token = std::move(token);
+            return result;
+        }
+    }
+    return result;
+}
+
 std::uint32_t SharedWindowRegistry::RegisterWindow(
     std::string_view key,
     const std::filesystem::path& surface_path)
@@ -380,6 +404,21 @@ void SharedWindowRegistry::SetFocusedWindow(std::uint32_t window_id)
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     StoreRelease(header.focused_window_id, window_id);
     Increment(header.published_sequence);
+}
+
+bool SharedWindowRegistry::SetAccessToken(std::string_view token)
+{
+    if (!IsOpen() || token.size() >= protocol::kAccessTokenBytes) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    Increment(header.access_token_sequence);
+    std::memset(header.access_token, 0, sizeof(header.access_token));
+    if (!token.empty())
+    {
+        std::memcpy(header.access_token, token.data(), token.size());
+    }
+    header.access_token_length = static_cast<std::uint32_t>(token.size());
+    Increment(header.access_token_sequence);
+    return true;
 }
 
 void SharedWindowRegistry::Close()

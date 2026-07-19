@@ -101,6 +101,14 @@ int main()
         btui::SharedWindowRegistry reader =
             btui::SharedWindowRegistry::Open(registry_path, &error);
         passed &= Check(reader.IsOpen(), "window registry reader opens");
+        passed &= Check(writer.SetAccessToken("first-token"), "access token publishes");
+        btui::AccessTokenState token = reader.GetAccessToken();
+        passed &= Check(token.generation == 1 && token.token == "first-token",
+            "access token round-trips");
+        passed &= Check(writer.SetAccessToken("second-token"), "access token updates");
+        token = reader.GetAccessToken();
+        passed &= Check(token.generation == 2 && token.token == "second-token",
+            "updated access token round-trips");
 
         const std::filesystem::path map_path =
             std::filesystem::temp_directory_path() / "btui-map.surface";

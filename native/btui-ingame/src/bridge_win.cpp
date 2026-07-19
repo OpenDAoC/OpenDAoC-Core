@@ -10,9 +10,11 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -28,6 +30,10 @@ constexpr wchar_t kDummyWindowClass[] = L"BlackthornBtuiD3d9DummyWindow";
 constexpr std::size_t kResetVtableIndex = 16;
 constexpr std::size_t kEndSceneVtableIndex = 42;
 constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr LONG kCloseButtonPixels = 30;
+constexpr LONG kResizeGripPixels = 36;
+constexpr float kMinimumWindowScale = 0.5f;
+constexpr float kMaximumWindowScale = 1.5f;
 
 using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
@@ -57,6 +63,10 @@ struct WindowRenderState
     IDirect3DTexture9* texture{};
     std::uint32_t texture_width{};
     std::uint32_t texture_height{};
+    std::uint32_t display_width{};
+    std::uint32_t display_height{};
+    std::uint32_t content_width{};
+    std::uint32_t content_height{};
     bool registered{true};
 };
 
@@ -78,6 +88,17 @@ struct WindowDragState
 };
 
 std::optional<WindowDragState> g_window_drag;
+
+struct WindowResizeState
+{
+    std::uint32_t window_id{};
+    POINT pointer_origin{};
+    std::uint32_t display_width{};
+    std::uint32_t source_width{};
+    std::uint32_t source_height{};
+};
+
+std::optional<WindowResizeState> g_window_resize;
 
 void DebugMessage(const wchar_t* message)
 {
@@ -106,6 +127,48 @@ std::filesystem::path RegistryPath()
         g_module, module_path.data(), static_cast<DWORD>(module_path.size()));
     module_path.resize(length);
     return std::filesystem::path(module_path).parent_path() / L"btui-mvp.registry";
+}
+
+std::filesystem::path WindowScalePath(std::string_view key)
+{
+    const DWORD required = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+    std::filesystem::path root;
+    if (required > 1)
+    {
+        std::wstring value(required, L'\0');
+        const DWORD written = GetEnvironmentVariableW(L"LOCALAPPDATA", value.data(), required);
+        if (written > 0 && written < required)
+        {
+            value.resize(written);
+            root = value;
+        }
+    }
+    if (root.empty()) root = RegistryPath().parent_path();
+    return root / L"Blackthorn" / L"btui-cef-layout" /
+        (std::string(key) + ".scale");
+}
+
+float LoadWindowScale(std::string_view key)
+{
+    std::ifstream input(WindowScalePath(key));
+    float scale = 1.0f;
+    if (!(input >> scale)) return 1.0f;
+    return std::clamp(scale, kMinimumWindowScale, kMaximumWindowScale);
+}
+
+void SaveWindowScale(const WindowRenderState& window)
+{
+    if (window.state.width == 0U || window.display_width == 0U) return;
+    const std::filesystem::path path = WindowScalePath(window.descriptor.key);
+    std::error_code error;
+    std::filesystem::create_directories(path.parent_path(), error);
+    if (error) return;
+    std::ofstream output(path, std::ios::trunc);
+    if (output)
+    {
+        output << static_cast<float>(window.display_width) /
+            static_cast<float>(window.state.width);
+    }
 }
 
 bool EnsureRegistry()
@@ -152,6 +215,12 @@ void RefreshWindows()
         auto window = std::make_unique<WindowRenderState>();
         window->descriptor = descriptor;
         window->surface = std::move(surface);
+        window->state = window->surface.GetState();
+        const float scale = LoadWindowScale(window->descriptor.key);
+        window->display_width = static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(window->state.width * scale)));
+        window->display_height = static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(window->state.height * scale)));
         std::scoped_lock lock(g_windows_mutex);
         g_windows.emplace(descriptor.window_id, std::move(window));
     }
@@ -190,7 +259,54 @@ struct HitResult
 {
     std::uint32_t window_id{};
     POINT relative{};
+    POINT display_relative{};
+    SIZE display_size{};
+    SIZE content_size{};
 };
+
+bool IsCloseButton(const HitResult& hit);
+bool IsResizeGrip(const HitResult& hit);
+
+std::uint32_t DisplayWidth(const WindowRenderState& window)
+{
+    return window.display_width != 0U ? window.display_width : window.state.width;
+}
+
+std::uint32_t DisplayHeight(const WindowRenderState& window)
+{
+    return window.display_height != 0U ? window.display_height : window.state.height;
+}
+
+LONG ScaleCoordinate(LONG coordinate, std::uint32_t source, std::uint32_t destination)
+{
+    if (source == 0U || destination == 0U) return coordinate;
+    return static_cast<LONG>(static_cast<std::int64_t>(coordinate) * source / destination);
+}
+
+HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
+{
+    const std::uint32_t display_width = DisplayWidth(window);
+    const std::uint32_t display_height = DisplayHeight(window);
+    const std::uint32_t source_width = window.state.width;
+    const std::uint32_t source_height = window.state.height;
+    const std::uint32_t content_width = window.content_width != 0U
+        ? window.content_width : source_width;
+    const std::uint32_t content_height = window.content_height != 0U
+        ? window.content_height : source_height;
+    return HitResult{
+        window.descriptor.window_id,
+        {
+            ScaleCoordinate(display_relative.x, source_width, display_width),
+            ScaleCoordinate(display_relative.y, source_height, display_height),
+        },
+        display_relative,
+        {static_cast<LONG>(display_width), static_cast<LONG>(display_height)},
+        {
+            ScaleCoordinate(static_cast<LONG>(content_width), display_width, source_width),
+            ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
+        },
+    };
+}
 
 std::optional<HitResult> RelativePoint(std::uint32_t window_id, POINT client)
 {
@@ -198,9 +314,9 @@ std::optional<HitResult> RelativePoint(std::uint32_t window_id, POINT client)
     const auto found = g_windows.find(window_id);
     if (found == g_windows.end() || !found->second->registered) return std::nullopt;
     found->second->state = found->second->surface.GetState();
-    return HitResult{window_id, {
+    return MakeHitResult(*found->second, {
         client.x - found->second->state.x,
-        client.y - found->second->state.y}};
+        client.y - found->second->state.y});
 }
 
 std::optional<HitResult> HitTest(POINT client)
@@ -226,29 +342,38 @@ std::optional<HitResult> HitTest(POINT client)
         window->state = window->surface.GetState();
         const LONG x = client.x - window->state.x;
         const LONG y = client.y - window->state.y;
+        const std::uint32_t display_width = DisplayWidth(*window);
+        const std::uint32_t display_height = DisplayHeight(*window);
         if (!window->state.visible || x < 0 || y < 0 ||
-            x >= static_cast<LONG>(window->state.width) ||
-            y >= static_cast<LONG>(window->state.height))
+            x >= static_cast<LONG>(display_width) ||
+            y >= static_cast<LONG>(display_height))
         {
             continue;
         }
 
+        const HitResult hit = MakeHitResult(*window, {x, y});
+        const bool close_button = IsCloseButton(hit);
+        const bool resize_grip = IsResizeGrip(hit);
+
         // Once a frame exists, transparent pixels pass through to the next
         // BTUI window (or DAoC). Before the first upload, use the rectangle so
-        // a freshly opened window does not leak its first click.
-        if (window->snapshot.sequence != 0U &&
-            static_cast<std::uint32_t>(x) < window->snapshot.width &&
-            static_cast<std::uint32_t>(y) < window->snapshot.height)
+        // a freshly opened window does not leak its first click. The resize
+        // grip remains interactive even when its visual corner is transparent.
+        if (!close_button && !resize_grip && window->snapshot.sequence != 0U &&
+            hit.relative.x >= 0 && hit.relative.y >= 0 &&
+            static_cast<std::uint32_t>(hit.relative.x) < window->snapshot.width &&
+            static_cast<std::uint32_t>(hit.relative.y) < window->snapshot.height)
         {
-            const std::size_t alpha = static_cast<std::size_t>(y) *
-                window->snapshot.stride + static_cast<std::size_t>(x) * 4U + 3U;
+            const std::size_t alpha = static_cast<std::size_t>(hit.relative.y) *
+                window->snapshot.stride +
+                static_cast<std::size_t>(hit.relative.x) * 4U + 3U;
             if (alpha >= window->snapshot.pixels.size() ||
                 window->snapshot.pixels[alpha] < 8U)
             {
                 continue;
             }
         }
-        return HitResult{window->descriptor.window_id, {x, y}};
+        return hit;
     }
     return std::nullopt;
 }
@@ -292,6 +417,112 @@ bool UpdateWindowDrag(POINT client)
 void EndWindowDrag()
 {
     g_window_drag.reset();
+}
+
+bool IsResizeGrip(const HitResult& hit)
+{
+    return hit.display_relative.x >= hit.content_size.cx - kResizeGripPixels &&
+        hit.display_relative.x < hit.content_size.cx &&
+        hit.display_relative.y >= hit.content_size.cy - kResizeGripPixels &&
+        hit.display_relative.y < hit.content_size.cy;
+}
+
+bool IsCloseButton(const HitResult& hit)
+{
+    return hit.display_relative.x >= hit.content_size.cx - kCloseButtonPixels &&
+        hit.display_relative.x < hit.content_size.cx &&
+        hit.display_relative.y >= 0 && hit.display_relative.y < kCloseButtonPixels;
+}
+
+bool BeginWindowResize(std::uint32_t window_id, POINT client)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    if (found == g_windows.end() || !found->second->registered) return false;
+
+    WindowRenderState& window = *found->second;
+    window.state = window.surface.GetState();
+    if (window.state.width == 0U || window.state.height == 0U) return false;
+    if (window.display_width == 0U) window.display_width = window.state.width;
+    if (window.display_height == 0U) window.display_height = window.state.height;
+    g_window_resize = WindowResizeState{
+        window_id,
+        client,
+        window.display_width,
+        window.state.width,
+        window.state.height,
+    };
+    return true;
+}
+
+bool UpdateWindowResize(POINT client)
+{
+    if (!g_window_resize) return false;
+
+    SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
+
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(g_window_resize->window_id);
+    if (found == g_windows.end() || !found->second->registered)
+    {
+        g_window_resize.reset();
+        return false;
+    }
+
+    const LONG delta_x = client.x - g_window_resize->pointer_origin.x;
+    const LONG delta_y = client.y - g_window_resize->pointer_origin.y;
+    const LONG delta = std::abs(delta_x) > std::abs(delta_y) ? delta_x : delta_y;
+    const float initial_scale = static_cast<float>(g_window_resize->display_width) /
+        static_cast<float>(g_window_resize->source_width);
+    const float scale = std::clamp(
+        initial_scale + static_cast<float>(delta) /
+            static_cast<float>(g_window_resize->source_width),
+        kMinimumWindowScale,
+        kMaximumWindowScale);
+    found->second->display_width = static_cast<std::uint32_t>(
+        std::max(1.0f, std::round(g_window_resize->source_width * scale)));
+    found->second->display_height = static_cast<std::uint32_t>(
+        std::max(1.0f, std::round(g_window_resize->source_height * scale)));
+    return true;
+}
+
+void EndWindowResize()
+{
+    if (g_window_resize)
+    {
+        std::scoped_lock lock(g_windows_mutex);
+        const auto found = g_windows.find(g_window_resize->window_id);
+        if (found != g_windows.end() && found->second->registered)
+        {
+            SaveWindowScale(*found->second);
+        }
+    }
+    g_window_resize.reset();
+}
+
+bool WindowGestureActive()
+{
+    return g_window_drag.has_value() || g_window_resize.has_value();
+}
+
+void CancelWindowGesture(HWND window)
+{
+    EndWindowDrag();
+    EndWindowResize();
+    g_pointer_window.store(0U, std::memory_order_release);
+    if (GetCapture() == window) ReleaseCapture();
+}
+
+bool ResetWindowSize(std::uint32_t window_id)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    if (found == g_windows.end() || !found->second->registered) return false;
+    found->second->state = found->second->surface.GetState();
+    found->second->display_width = found->second->state.width;
+    found->second->display_height = found->second->state.height;
+    SaveWindowScale(*found->second);
+    return true;
 }
 
 void SetFocusedWindow(std::uint32_t window_id)
@@ -385,11 +616,21 @@ btui::protocol::MouseButton ButtonForMessage(UINT message)
 
 LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
 {
-    if (message == WM_KILLFOCUS || message == WM_CANCELMODE || message == WM_CAPTURECHANGED)
+    const bool app_deactivated = message == WM_ACTIVATEAPP && w_param == FALSE;
+    const bool window_deactivated = message == WM_ACTIVATE && LOWORD(w_param) == WA_INACTIVE;
+    if (message == WM_KILLFOCUS || message == WM_CANCELMODE ||
+        message == WM_CAPTURECHANGED || app_deactivated || window_deactivated)
     {
-        EndWindowDrag();
-        g_pointer_window.store(0U, std::memory_order_release);
-        if (message != WM_CAPTURECHANGED) ReleaseCapture();
+        if (message == WM_CAPTURECHANGED)
+        {
+            EndWindowDrag();
+            EndWindowResize();
+            g_pointer_window.store(0U, std::memory_order_release);
+        }
+        else
+        {
+            CancelWindowGesture(window);
+        }
         if (message == WM_KILLFOCUS) SetFocusedWindow(0);
     }
 
@@ -402,10 +643,27 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         message == WM_MBUTTONDOWN || message == WM_MBUTTONDBLCLK ||
         message == WM_RBUTTONDOWN || message == WM_RBUTTONDBLCLK;
 
+    // A fresh left press proves any older drag/resize already lost its release.
+    // Clear that stale gesture before hit-testing this click so controls such
+    // as the close button immediately become usable again.
+    if (WindowGestureActive() &&
+        (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK))
+    {
+        CancelWindowGesture(window);
+    }
+
     if (message == WM_MOUSEMOVE)
     {
         const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        // DAoC can occasionally steal/replace Win32 mouse capture while the
+        // button is released. If WM_LBUTTONUP is lost, do not leave the native
+        // gesture latched and consume every future click forever.
+        if (WindowGestureActive() && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
+        {
+            CancelWindowGesture(window);
+        }
         if (UpdateWindowDrag(client)) return 0;
+        if (UpdateWindowResize(client)) return 0;
 
         const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         const std::optional<HitResult> hit = captured != 0U
@@ -422,6 +680,14 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         }
         if (hit)
         {
+            if (IsResizeGrip(*hit))
+            {
+                SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
+            }
+            else
+            {
+                SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            }
             btui::protocol::InputEvent event{};
             event.type = btui::protocol::InputEventType::MouseMove;
             event.x = hit->relative.x;
@@ -465,6 +731,39 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             g_pointer_window.store(0U, std::memory_order_release);
             ReleaseCapture();
             return 0;
+        }
+        if (g_window_resize && message == WM_LBUTTONUP)
+        {
+            UpdateWindowResize(client);
+            EndWindowResize();
+            g_pointer_window.store(0U, std::memory_order_release);
+            ReleaseCapture();
+            return 0;
+        }
+        const bool resize_gesture = hit && IsResizeGrip(*hit) &&
+            (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK);
+        if (resize_gesture)
+        {
+            SetFocusedWindow(hit->window_id);
+            if (message == WM_LBUTTONDBLCLK)
+            {
+                ResetWindowSize(hit->window_id);
+                return 0;
+            }
+            if (BeginWindowResize(hit->window_id, client))
+            {
+                const std::uint32_t previous_hover =
+                    g_hover_window.exchange(0U, std::memory_order_acq_rel);
+                if (previous_hover != 0U)
+                {
+                    btui::protocol::InputEvent leave{};
+                    leave.type = btui::protocol::InputEventType::MouseLeave;
+                    PushInput(previous_hover, leave);
+                }
+                g_pointer_window.store(hit->window_id, std::memory_order_release);
+                SetCapture(window);
+                return 0;
+            }
         }
         if (hit)
         {
@@ -597,6 +896,43 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     if (!window.surface.ReadLatest(window.snapshot, previous_sequence))
     {
         return window.texture != nullptr;
+    }
+
+    std::uint32_t content_height = 0U;
+    for (std::uint32_t row = window.snapshot.height; row > 0U && content_height == 0U; --row)
+    {
+        const std::size_t row_start = static_cast<std::size_t>(row - 1U) *
+            window.snapshot.stride;
+        for (std::uint32_t column = 0; column < window.snapshot.width; ++column)
+        {
+            if (window.snapshot.pixels[row_start + static_cast<std::size_t>(column) * 4U + 3U]
+                >= 8U)
+            {
+                content_height = row;
+                break;
+            }
+        }
+    }
+    std::uint32_t content_width = 0U;
+    for (std::uint32_t column = window.snapshot.width;
+         column > 0U && content_width == 0U;
+         --column)
+    {
+        for (std::uint32_t row = 0; row < content_height; ++row)
+        {
+            const std::size_t alpha = static_cast<std::size_t>(row) *
+                window.snapshot.stride + static_cast<std::size_t>(column - 1U) * 4U + 3U;
+            if (window.snapshot.pixels[alpha] >= 8U)
+            {
+                content_width = column;
+                break;
+            }
+        }
+    }
+    if (content_width != 0U && content_height != 0U)
+    {
+        window.content_width = content_width;
+        window.content_height = content_height;
     }
 
     if (window.texture == nullptr || window.texture_width != window.snapshot.width ||
@@ -793,8 +1129,8 @@ void DrawSurfaces(IDirect3DDevice9* device)
     {
         const float left = static_cast<float>(window->state.x) - 0.5f;
         const float top = static_cast<float>(window->state.y) - 0.5f;
-        const float right = left + static_cast<float>(window->snapshot.width);
-        const float bottom = top + static_cast<float>(window->snapshot.height);
+        const float right = left + static_cast<float>(DisplayWidth(*window));
+        const float bottom = top + static_cast<float>(DisplayHeight(*window));
         const std::array<OverlayVertex, 4> vertices{{
             {left, top, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 0.0f},
             {right, top, 0.0f, 1.0f, 0xFFFFFFFFU, 1.0f, 0.0f},

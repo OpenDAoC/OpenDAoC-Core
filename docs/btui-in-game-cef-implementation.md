@@ -145,6 +145,11 @@ The DAoC window remains physically focused. Input ownership is logical:
 - mouse-up returns to the window that received mouse-down;
 - Shift + left-drag repositions the grabbed BTUI window and consumes the drag
   before it reaches React or DAoC;
+- dragging the bottom-right corner uniformly resizes only that BTUI surface;
+- the React close control hides its current CEF surface without destroying the
+  preloaded browser, allowing the matching slash command to reopen it;
+- launcher startup resets every preloaded surface to hidden before injecting,
+  including when reusing a CEF host left alive by an earlier game session;
 - focusing an input, textarea, or contenteditable element enables keyboard
   capture for that browser;
 - focusing a different BTUI window blurs the previous owner;
@@ -161,11 +166,17 @@ receive game commands, but their shared surfaces are hidden by default. The
 React `OpenWindowHandler` detects `btuiHost=cef` and sends the resolved route to
 the native CEF host instead of navigating the current browser.
 
-`BTUIProvider` starts the realtime connection for every CEF route and retries
-when another CEF page writes a launcher access token into shared local storage.
-The CEF profile must therefore have an authenticated launcher/website session;
-`mock=1` is suitable for rendering tests but does not manufacture an account
-token for live slash-command delivery.
+Launcher-controlled CEF routes receive the current game API token through the
+shared registry. The launcher republishes it on every game launch, including
+when reusing a CEF host from an earlier login. The host observes the registry
+generation, updates every browser's local storage, and emits an auth-change
+event without exposing the JWT in a command-line argument.
+
+Hidden launcher-controlled routes defer player-dependent API requests until
+their surface is shown. If DAoC is still connecting, `no player found` is
+treated as a valid authenticated session that is not ready yet and player info
+is retried while the window remains visible. This prevents failed preload
+responses from being cached as real inventory, quest, or crafting data.
 
 The plain legacy toggle commands are `Map`, `Craft`, `Group`, `Inventory`,
 `Items`, `Template`, and `MiniMenu`. With no payload, the first command shows
@@ -186,9 +197,11 @@ standalone rendering and input diagnostics.
 
 On Windows, `npm run local` now sets `BTUI_CEF_MODE=1` and
 `VITE_BTUI_CEF_MODE=true`. When the player launches or reconnects to DAoC, the
-Tauri backend starts the preloaded hidden CEF host, passes the current launcher
-token through the child environment, and retries bridge injection until the
-game process exists. Tauri remains the single SignalR command authority.
+Tauri backend starts the preloaded hidden CEF host, passes the current game API
+token through the child environment, republishes it through protocol-v2 shared
+auth state, and retries bridge injection until the game process exists. An
+older running host with an incompatible registry is restarted automatically.
+Tauri remains the single SignalR command authority.
 
 `OpenWindowHandler` routes supported windows to `request_cef_window`, which
 invokes the small cross-platform shared-surface control helper. Consequently a

@@ -14,7 +14,7 @@ import BTInput from "../components/BTInput";
 import { httpPost } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
@@ -417,7 +417,7 @@ function ItemDatabaseWindow() {
             className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
           ></button>
           <button
-            onClick={() => getCurrentWebviewWindow().hide()}
+            onClick={() => void hideCurrentBTUIWindow()}
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
           <ToastContainer />

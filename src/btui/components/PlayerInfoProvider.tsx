@@ -3,6 +3,7 @@ import { getPlayerInfo } from "../api/player";
 import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { clearExplorationPolygonsCache } from "../map/exploration";
+import { isCefInGame } from "../../http/http";
 
 type PlayerInfoContextType = {
   playerInfo: PlayerInfo | undefined;
@@ -25,8 +26,50 @@ export const PlayerInfoProvider = ({
   );
   const [authStatus, setAuthStatus] = useState(AuthStatus.NotChecked);
   const lastCharacterNameRef = useRef<string | undefined>(undefined);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const requestInFlightRef = useRef(false);
+  const launcherControlledCef =
+    isCefInGame &&
+    new URLSearchParams(window.location.search).get("btuiController") ===
+      "launcher";
+  const cefWindowVisibleRef = useRef(!launcherControlledCef);
+
   useEffect(() => {
-    refetch();
+    const handleVisibilityChanged = (event: Event) => {
+      const visible = Boolean(
+        (event as CustomEvent<{ visible?: boolean }>).detail?.visible,
+      );
+      cefWindowVisibleRef.current = visible;
+      if (!visible && retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = undefined;
+      }
+      if (visible) void refetch();
+    };
+    const handleTokenUpdated = () => {
+      if (cefWindowVisibleRef.current) void refetch();
+    };
+
+    if (launcherControlledCef) {
+      window.addEventListener(
+        "btui-window-visibility-changed",
+        handleVisibilityChanged,
+      );
+      window.addEventListener("btui-auth-token-updated", handleTokenUpdated);
+    } else {
+      void refetch();
+    }
+
+    return () => {
+      window.removeEventListener(
+        "btui-window-visibility-changed",
+        handleVisibilityChanged,
+      );
+      window.removeEventListener("btui-auth-token-updated", handleTokenUpdated);
+      if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -53,13 +96,32 @@ export const PlayerInfoProvider = ({
     lastCharacterNameRef.current = currentCharacterName;
   }, [playerInfo?.isValid, playerInfo?.name]);
 
-  const refetch = async () => {
+  async function refetch() {
+    if (requestInFlightRef.current) return;
+    requestInFlightRef.current = true;
     console.log("[PlayerInfoProvider] fetchPlayerInfo");
-    const info = await getPlayerInfo();
-    console.log("[PlayerInfoProvider] fetchPlayerInfo info", info);
-    setPlayerInfo(info);
-    setAuthStatus(info.isValid ? AuthStatus.Valid : AuthStatus.InValid);
-  };
+    try {
+      const info = await getPlayerInfo();
+      console.log("[PlayerInfoProvider] fetchPlayerInfo info", info);
+      const waitingForPlayer =
+        launcherControlledCef && info?.error === "no player found";
+      const hasActivePlayer = Boolean(info?.isValid && info?.name);
+      setPlayerInfo(
+        launcherControlledCef && !hasActivePlayer ? undefined : info,
+      );
+      setAuthStatus(info?.isValid ? AuthStatus.Valid : AuthStatus.InValid);
+
+      if (waitingForPlayer && cefWindowVisibleRef.current) {
+        if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = undefined;
+          void refetch();
+        }, 1000);
+      }
+    } finally {
+      requestInFlightRef.current = false;
+    }
+  }
 
   return (
     <PlayerInfoContext.Provider

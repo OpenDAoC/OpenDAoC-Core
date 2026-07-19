@@ -31,7 +31,9 @@
 namespace
 {
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
+constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
+constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
 
 struct WindowOptions
 {
@@ -451,6 +453,8 @@ public:
   sync();
 })();
 )JS", frame->GetURL(), 0);
+        load_complete_ = true;
+        PollHostState(true);
     }
 
     bool OnProcessMessageReceived(
@@ -470,6 +474,11 @@ public:
             surface_.SetKeyboardCapture(input_focused_ && capture);
             return true;
         }
+        if (message->GetName() == kWindowVisibilityMessage)
+        {
+            SetVisible(message->GetArgumentList()->GetBool(0));
+            return true;
+        }
         if (message->GetName() == kWindowRequestMessage)
         {
             CefRefPtr<CefListValue> arguments = message->GetArgumentList();
@@ -484,6 +493,12 @@ public:
     {
         CEF_REQUIRE_UI_THREAD();
         if (closing_ || browser_ == nullptr) return false;
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= next_host_state_poll_)
+        {
+            PollHostState(false);
+            next_host_state_poll_ = now + std::chrono::milliseconds(100);
+        }
         btui::protocol::InputEvent event{};
         int processed = 0;
         while (processed < 128 && surface_.PopInput(event))
@@ -516,6 +531,35 @@ public:
     }
 
 private:
+    void PollHostState(bool force)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (!load_complete_ || browser_ == nullptr) return;
+
+        const btui::AccessTokenState auth = registry_->GetAccessToken();
+        if (force || auth.generation != auth_generation_)
+        {
+            CefRefPtr<CefProcessMessage> message =
+                CefProcessMessage::Create(kAccessTokenChangedMessage);
+            message->GetArgumentList()->SetString(0, auth.token);
+            browser_->GetMainFrame()->SendProcessMessage(PID_RENDERER, message);
+            auth_generation_ = auth.generation;
+        }
+
+        const bool visible = surface_.GetState().visible;
+        if (force || !visibility_initialized_ || visible != observed_visible_)
+        {
+            browser_->GetMainFrame()->ExecuteJavaScript(
+                visible
+                    ? "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:true}}))"
+                    : "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:false}}))",
+                browser_->GetMainFrame()->GetURL(),
+                0);
+            observed_visible_ = visible;
+            visibility_initialized_ = true;
+        }
+    }
+
     void ApplyInput(const btui::protocol::InputEvent& event)
     {
         CefRefPtr<CefBrowserHost> host = browser_->GetHost();
@@ -597,6 +641,11 @@ private:
     bool closing_{};
     bool input_focused_{};
     bool closed_notified_{};
+    bool load_complete_{};
+    bool visibility_initialized_{};
+    bool observed_visible_{};
+    std::uint32_t auth_generation_{};
+    std::chrono::steady_clock::time_point next_host_state_poll_{};
 
     IMPLEMENT_REFCOUNTING(HostClient);
 };
@@ -735,6 +784,40 @@ private:
     IMPLEMENT_REFCOUNTING(WindowRequestV8Handler);
 };
 
+class WindowVisibilityV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "setVisible" || arguments.size() != 1 || !arguments[0]->IsBool())
+        {
+            exception = "setVisible expects one boolean";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(
+            kWindowVisibilityMessage);
+        message->GetArgumentList()->SetBool(0, arguments[0]->GetBoolValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowVisibilityV8Handler);
+};
+
 class HostApp final :
     public CefApp,
     public CefBrowserProcessHandler,
@@ -759,6 +842,10 @@ public:
             return;
         }
         registry_ = std::make_shared<btui::SharedWindowRegistry>(std::move(opened));
+        if (!registry_->SetAccessToken(options_.access_token))
+        {
+            std::cerr << "Could not publish the initial BTUI access token.\n";
+        }
         lifetime_ = std::make_shared<HostLifetime>(options_.windows.size());
         coordinator_ = std::make_shared<HostWindowCoordinator>();
         for (WindowOptions& window : options_.windows)
@@ -800,10 +887,53 @@ public:
             CefV8Value::CreateFunction("setKeyboardCapture", new KeyboardCaptureV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
+            "setVisible",
+            CefV8Value::CreateFunction("setVisible", new WindowVisibilityV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
             "requestWindow",
             CefV8Value::CreateFunction("requestWindow", new WindowRequestV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         context->GetGlobal()->SetValue("btuiHost", host, V8_PROPERTY_ATTRIBUTE_READONLY);
+    }
+
+    bool OnProcessMessageReceived(
+        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefFrame> frame,
+        CefProcessId source_process,
+        CefRefPtr<CefProcessMessage> message) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (source_process != PID_BROWSER ||
+            message->GetName() != kAccessTokenChangedMessage || frame == nullptr)
+        {
+            return false;
+        }
+
+        options_.access_token = message->GetArgumentList()->GetString(0).ToString();
+        CefRefPtr<CefV8Context> context = frame->GetV8Context();
+        if (context != nullptr && context->Enter())
+        {
+            CefRefPtr<CefV8Value> storage = context->GetGlobal()->GetValue("localStorage");
+            const char* method_name = options_.access_token.empty() ? "removeItem" : "setItem";
+            CefRefPtr<CefV8Value> method = storage != nullptr
+                ? storage->GetValue(method_name) : nullptr;
+            if (method != nullptr && method->IsFunction())
+            {
+                CefV8ValueList arguments{CefV8Value::CreateString("accessToken")};
+                if (!options_.access_token.empty())
+                {
+                    arguments.push_back(CefV8Value::CreateString(options_.access_token));
+                }
+                method->ExecuteFunction(storage, arguments);
+            }
+            context->Exit();
+        }
+        frame->ExecuteJavaScript(
+            "window.dispatchEvent(new Event('btui-auth-token-updated'))",
+            frame->GetURL(),
+            0);
+        return true;
     }
 
 private:

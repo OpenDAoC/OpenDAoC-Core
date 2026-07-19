@@ -1,6 +1,5 @@
 import "./../shared.css";
 import { useEffect, useMemo, useState } from "react";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
@@ -25,6 +24,7 @@ import {
   type MiniMenuSettings,
 } from "./settings";
 import { signalRService } from "../../services/signalRService";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 const SIZE = {
   Width: 320,
@@ -35,7 +35,7 @@ const scrollAreaClassName =
   "[scrollbar-color:#4b4b4b_rgba(0,0,0,0.45)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-[#191b1b] [&::-webkit-scrollbar-thumb]:bg-neutral-600 [&::-webkit-scrollbar-track]:bg-black/45";
 
 function closeMiniMenu() {
-  void getCurrentWebviewWindow().hide();
+  void hideCurrentBTUIWindow();
 }
 
 function openMenuItem(item: MiniMenuItemDefinition, hideAfterOpen: boolean) {

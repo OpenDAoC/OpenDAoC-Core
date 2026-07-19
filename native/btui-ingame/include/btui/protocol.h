@@ -12,10 +12,11 @@ constexpr std::uint32_t kVersion = 1;
 constexpr std::uint32_t kFrameSlotCount = 2;
 constexpr std::uint32_t kInputQueueCapacity = 256;
 constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian memory.
-constexpr std::uint32_t kRegistryVersion = 1;
+constexpr std::uint32_t kRegistryVersion = 2;
 constexpr std::uint32_t kMaxWindows = 16;
 constexpr std::size_t kWindowKeyBytes = 64;
 constexpr std::size_t kSurfacePathBytes = 512;
+constexpr std::size_t kAccessTokenBytes = 4096;
 
 enum class PixelFormat : std::uint32_t
 {
@@ -128,6 +129,11 @@ struct WindowRegistryHeader
     std::uint32_t next_z_order{};
     std::uint32_t focused_window_id{};
     std::uint32_t published_sequence{};
+    // Even values are stable. Writers make this odd while replacing the token
+    // and publish the next even value after the bytes have been copied.
+    std::uint32_t access_token_sequence{};
+    std::uint32_t access_token_length{};
+    char access_token[kAccessTokenBytes]{};
     WindowRegistryEntry windows[kMaxWindows]{};
 };
 
@@ -139,7 +145,7 @@ static_assert(sizeof(SurfaceHeader) == 12372, "Changing SurfaceHeader breaks the
 static_assert(std::is_standard_layout_v<WindowRegistryEntry>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
 static_assert(sizeof(WindowRegistryEntry) == 592, "Changing WindowRegistryEntry breaks the shared ABI");
-static_assert(sizeof(WindowRegistryHeader) == 9504, "Changing WindowRegistryHeader breaks the shared ABI");
+static_assert(sizeof(WindowRegistryHeader) == 13608, "Changing WindowRegistryHeader breaks the shared ABI");
 static_assert(alignof(SurfaceHeader) >= alignof(std::uint32_t));
 static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);
 

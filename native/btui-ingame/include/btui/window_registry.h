@@ -19,6 +19,12 @@ struct WindowDescriptor
     std::filesystem::path surface_path;
 };
 
+struct AccessTokenState
+{
+    std::uint32_t generation{};
+    std::string token;
+};
+
 class SharedWindowRegistry
 {
 public:
@@ -41,6 +47,7 @@ public:
     [[nodiscard]] const std::filesystem::path& Path() const;
     [[nodiscard]] std::vector<WindowDescriptor> ListWindows() const;
     [[nodiscard]] std::uint32_t FocusedWindowId() const;
+    [[nodiscard]] AccessTokenState GetAccessToken() const;
 
     // Returns zero when the registry is full or the key/path is invalid.
     std::uint32_t RegisterWindow(
@@ -49,6 +56,7 @@ public:
     bool UnregisterWindow(std::uint32_t window_id);
     bool RaiseWindow(std::uint32_t window_id);
     void SetFocusedWindow(std::uint32_t window_id);
+    bool SetAccessToken(std::string_view token);
 
 private:
     void Close();

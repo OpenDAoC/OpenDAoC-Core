@@ -1,12 +1,9 @@
-import { getBTToken } from "../../auth/token";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import { CraftQueueEntry } from "../utils/craftUtils";
 
 export const getInventoryItems = async (includeVault: boolean = false) => {
-  console.log("[API Inv] GetInventoryItems called", await getBTToken());
-
   const url = includeVault ? `inventory?includeVault=true` : `inventory`;
   const data = await httpGet(url);
   console.log("[API Inv] getInventoryItems", data);

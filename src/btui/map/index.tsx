@@ -5,7 +5,7 @@ import zoneData from "../../data/zone_data.json";
 import regionData from "../../data/region_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { useQuery } from "@tanstack/react-query";
 import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
 import {
@@ -1097,7 +1097,7 @@ function Map() {
             className="absolute left-[0px] top-0 h-[20px] w-[20px] cursor-move"
           ></button>
           <button
-            onClick={() => getCurrentWebviewWindow().hide()}
+            onClick={() => void hideCurrentBTUIWindow()}
             className="absolute right-[0px] top-0 h-[30px] w-[30px]"
           ></button>
 

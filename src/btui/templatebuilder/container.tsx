@@ -9,6 +9,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useListen } from "../../hooks/useListen";
 import TemplateBuilder from ".";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 const SIZE = {
   Width: 1000,
@@ -53,7 +54,7 @@ function TemplateBuilderContainer() {
         </div>
         {/* Close button */}
         <button
-          onClick={() => getCurrentWebviewWindow().hide()}
+          onClick={() => void hideCurrentBTUIWindow()}
           className="absolute right-[0px] top-0 w-[30px] h-[30px]"
         />
         {/* Content — explicit height so h-full resolves correctly inside */}
