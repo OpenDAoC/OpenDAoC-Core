@@ -21,6 +21,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -34,6 +35,56 @@ constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
+constexpr double kMaximumWindowScale = 1.5;
+
+#ifdef _WIN32
+void StartBridgeInjectionMonitor()
+{
+    std::wstring executable_path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(
+        nullptr, executable_path.data(), static_cast<DWORD>(executable_path.size()));
+    if (length == 0U || length >= executable_path.size()) return;
+    executable_path.resize(length);
+    const std::filesystem::path injector_path =
+        std::filesystem::path(executable_path).parent_path() / L"btui_bridge_injector.exe";
+    if (!std::filesystem::is_regular_file(injector_path))
+    {
+        std::cerr << "BTUI bridge injector is missing beside the CEF host.\n";
+        return;
+    }
+
+    std::thread([injector_path]
+    {
+        for (;;)
+        {
+            std::wstring command_line = L"\"" + injector_path.wstring() + L"\"";
+            STARTUPINFOW startup{};
+            startup.cb = sizeof(startup);
+            PROCESS_INFORMATION process{};
+            if (CreateProcessW(
+                    nullptr,
+                    command_line.data(),
+                    nullptr,
+                    nullptr,
+                    FALSE,
+                    CREATE_NO_WINDOW,
+                    nullptr,
+                    injector_path.parent_path().c_str(),
+                    &startup,
+                    &process))
+            {
+                WaitForSingleObject(process.hProcess, INFINITE);
+                DWORD exit_code = 1U;
+                GetExitCodeProcess(process.hProcess, &exit_code);
+                CloseHandle(process.hThread);
+                CloseHandle(process.hProcess);
+                if (exit_code == 0U) return;
+            }
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
+    }).detach();
+}
+#endif
 
 struct WindowOptions
 {
@@ -326,8 +377,19 @@ public:
     {
         std::string error;
         options_.surface_path = std::filesystem::absolute(options_.surface_path);
+        const std::uint32_t capacity_width = static_cast<std::uint32_t>(
+            std::ceil(options_.width * kMaximumWindowScale));
+        const std::uint32_t capacity_height = static_cast<std::uint32_t>(
+            std::ceil(options_.height * kMaximumWindowScale));
+        physical_width_ = options_.width;
+        physical_height_ = options_.height;
         surface_ = btui::SharedSurface::Create(
-            options_.surface_path, options_.width, options_.height, &error);
+            options_.surface_path,
+            capacity_width,
+            capacity_height,
+            &error,
+            options_.width,
+            options_.height);
         if (!surface_.IsOpen())
         {
             std::cerr << "Could not create shared BTUI surface: " << error << '\n';
@@ -371,7 +433,22 @@ public:
 
     void GetViewRect(CefRefPtr<CefBrowser>, CefRect& rect) override
     {
+        // CEF expects this rectangle in logical (DIP/CSS pixel) coordinates.
+        // The physical backing-buffer size is controlled separately through
+        // CefScreenInfo::device_scale_factor.
         rect = CefRect(0, 0, static_cast<int>(options_.width), static_cast<int>(options_.height));
+    }
+
+    bool GetScreenInfo(CefRefPtr<CefBrowser>, CefScreenInfo& screen_info) override
+    {
+        screen_info.device_scale_factor = device_scale_factor_;
+        screen_info.depth = 32;
+        screen_info.depth_per_component = 8;
+        screen_info.is_monochrome = false;
+        screen_info.rect = CefRect(
+            0, 0, static_cast<int>(physical_width_), static_cast<int>(physical_height_));
+        screen_info.available_rect = screen_info.rect;
+        return true;
     }
 
     void OnPaint(
@@ -546,7 +623,25 @@ private:
             auth_generation_ = auth.generation;
         }
 
-        const bool visible = surface_.GetState().visible;
+        const btui::SurfaceState surface_state = surface_.GetState();
+        if (surface_state.requested_view_width != 0U &&
+            surface_state.requested_view_height != 0U &&
+            (force || surface_state.requested_view_sequence != resize_generation_))
+        {
+            physical_width_ = surface_state.requested_view_width;
+            physical_height_ = surface_state.requested_view_height;
+            const float width_scale = static_cast<float>(physical_width_) /
+                static_cast<float>(options_.width);
+            const float height_scale = static_cast<float>(physical_height_) /
+                static_cast<float>(options_.height);
+            device_scale_factor_ = std::min(width_scale, height_scale);
+            browser_->GetHost()->NotifyScreenInfoChanged();
+            browser_->GetHost()->WasResized();
+            browser_->GetHost()->Invalidate(PET_VIEW);
+            resize_generation_ = surface_state.requested_view_sequence;
+        }
+
+        const bool visible = surface_state.visible;
         if (force || !visibility_initialized_ || visible != observed_visible_)
         {
             browser_->GetMainFrame()->ExecuteJavaScript(
@@ -564,8 +659,10 @@ private:
     {
         CefRefPtr<CefBrowserHost> host = browser_->GetHost();
         CefMouseEvent mouse{};
-        mouse.x = event.x;
-        mouse.y = event.y;
+        // Input arrives from the game in physical pixels, while CEF mouse
+        // events use the logical coordinates returned by GetViewRect.
+        mouse.x = static_cast<int>(static_cast<float>(event.x) / device_scale_factor_);
+        mouse.y = static_cast<int>(static_cast<float>(event.y) / device_scale_factor_);
         mouse.modifiers = CefModifiers(event.modifiers);
 
         switch (event.type)
@@ -645,6 +742,10 @@ private:
     bool visibility_initialized_{};
     bool observed_visible_{};
     std::uint32_t auth_generation_{};
+    std::uint32_t resize_generation_{};
+    std::uint32_t physical_width_{};
+    std::uint32_t physical_height_{};
+    float device_scale_factor_{1.0F};
     std::chrono::steady_clock::time_point next_host_state_poll_{};
 
     IMPLEMENT_REFCOUNTING(HostClient);
@@ -971,6 +1072,13 @@ int main(int argc, char* argv[])
         std::cerr << "CEF initialization failed.\n";
         return 1;
     }
+
+#ifdef _WIN32
+    // The launcher may be opened long before DAoC reaches the injectable game
+    // process. Keep the compositor attachment coupled to the CEF host lifetime
+    // so a slow login or a DAoC reload cannot leave valid surfaces invisible.
+    StartBridgeInjectionMonitor();
+#endif
 
     CefRunMessageLoop();
     app = nullptr;

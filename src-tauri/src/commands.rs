@@ -2250,7 +2250,11 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
             return;
         }
 
-        for _ in 0..240 {
+        // DAoC can take longer than a minute to reach the point where the
+        // game process exists (login, patching, character selection, etc.).
+        // Keep waiting for the lifetime of the launcher instead of silently
+        // leaving a healthy CEF host with no in-game compositor.
+        loop {
             if let Ok(status) = Command::new(&injector)
                 .current_dir(&runtime)
                 .stdout(Stdio::null())
@@ -2262,9 +2266,8 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
                     return;
                 }
             }
-            thread::sleep(Duration::from_millis(250));
+            thread::sleep(Duration::from_secs(1));
         }
-        log::error!("[BTUI CEF] Timed out waiting to inject the in-game bridge.");
     });
     Ok(())
 }

@@ -71,6 +71,16 @@ int main()
         const btui::SurfaceState state = reader.GetState();
         passed &= Check(state.x == 25 && state.y == 40, "surface position round-trips");
         passed &= Check(state.keyboard_capture, "keyboard capture round-trips");
+        passed &= Check(state.base_width == 8 && state.base_height == 4,
+            "base view dimensions round-trip");
+        passed &= Check(reader.RequestViewSize(6, 3), "view resize request publishes");
+        const btui::SurfaceState resized_state = writer.GetState();
+        passed &= Check(resized_state.requested_view_width == 6 &&
+            resized_state.requested_view_height == 3 &&
+            resized_state.requested_view_sequence == 1,
+            "view resize request round-trips");
+        passed &= Check(!reader.RequestViewSize(9, 3),
+            "view resize request cannot exceed surface capacity");
 
         btui::protocol::InputEvent outgoing{};
         outgoing.type = btui::protocol::InputEventType::Character;

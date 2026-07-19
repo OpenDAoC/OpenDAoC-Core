@@ -23,6 +23,13 @@ struct SurfaceState
     std::uint32_t input_write_sequence{};
     std::uint32_t input_read_sequence{};
     std::uint32_t dropped_input_events{};
+    std::uint32_t capacity_width{};
+    std::uint32_t capacity_height{};
+    std::uint32_t base_width{};
+    std::uint32_t base_height{};
+    std::uint32_t requested_view_width{};
+    std::uint32_t requested_view_height{};
+    std::uint32_t requested_view_sequence{};
 };
 
 struct FrameSnapshot
@@ -49,7 +56,9 @@ public:
         const std::filesystem::path& path,
         std::uint32_t capacity_width,
         std::uint32_t capacity_height,
-        std::string* error = nullptr);
+        std::string* error = nullptr,
+        std::uint32_t initial_width = 0,
+        std::uint32_t initial_height = 0);
 
     static SharedSurface Open(
         const std::filesystem::path& path,
@@ -69,6 +78,7 @@ public:
     void SetPosition(std::int32_t x, std::int32_t y);
     void SetVisible(bool visible);
     void SetKeyboardCapture(bool capture);
+    bool RequestViewSize(std::uint32_t width, std::uint32_t height);
     void TickHeartbeat();
     [[nodiscard]] SurfaceState GetState() const;
 

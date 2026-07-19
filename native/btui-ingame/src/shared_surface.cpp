@@ -93,13 +93,22 @@ SharedSurface SharedSurface::Create(
     const std::filesystem::path& path,
     std::uint32_t capacity_width,
     std::uint32_t capacity_height,
-    std::string* error)
+    std::string* error,
+    std::uint32_t initial_width,
+    std::uint32_t initial_height)
 {
     SharedSurface surface;
     if (capacity_width == 0 || capacity_height == 0 ||
         capacity_width > 8192 || capacity_height > 8192)
     {
         SetError(error, "surface dimensions must be between 1 and 8192 pixels");
+        return surface;
+    }
+    if (initial_width == 0U) initial_width = capacity_width;
+    if (initial_height == 0U) initial_height = capacity_height;
+    if (initial_width > capacity_width || initial_height > capacity_height)
+    {
+        SetError(error, "initial dimensions exceed surface capacity");
         return surface;
     }
 
@@ -200,9 +209,13 @@ SharedSurface SharedSurface::Create(
     header.capacity_height = capacity_height;
     header.capacity_stride = capacity_width * 4U;
     header.frame_slot_bytes = header.capacity_stride * capacity_height;
-    header.frame_width = capacity_width;
-    header.frame_height = capacity_height;
+    header.frame_width = initial_width;
+    header.frame_height = initial_height;
     header.frame_stride = header.capacity_stride;
+    header.base_width = initial_width;
+    header.base_height = initial_height;
+    header.requested_view_width = initial_width;
+    header.requested_view_height = initial_height;
     header.visible = 1U;
     StoreRelease(header.magic, protocol::kMagic);
     return surface;
@@ -398,6 +411,23 @@ void SharedSurface::SetKeyboardCapture(bool capture)
     StoreRelease(header.keyboard_capture, capture ? 1U : 0U);
 }
 
+bool SharedSurface::RequestViewSize(std::uint32_t width, std::uint32_t height)
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    if (width == 0U || height == 0U || width > header.capacity_width ||
+        height > header.capacity_height)
+    {
+        return false;
+    }
+    header.requested_view_width = width;
+    header.requested_view_height = height;
+    StoreRelease(
+        header.requested_view_sequence,
+        LoadAcquire(header.requested_view_sequence) + 1U);
+    return true;
+}
+
 void SharedSurface::TickHeartbeat()
 {
     if (!IsOpen()) return;
@@ -421,6 +451,13 @@ SurfaceState SharedSurface::GetState() const
     state.input_write_sequence = LoadAcquire(header.input_write_sequence);
     state.input_read_sequence = LoadAcquire(header.input_read_sequence);
     state.dropped_input_events = LoadAcquire(header.dropped_input_events);
+    state.capacity_width = header.capacity_width;
+    state.capacity_height = header.capacity_height;
+    state.base_width = header.base_width;
+    state.base_height = header.base_height;
+    state.requested_view_width = header.requested_view_width;
+    state.requested_view_height = header.requested_view_height;
+    state.requested_view_sequence = LoadAcquire(header.requested_view_sequence);
     return state;
 }
 

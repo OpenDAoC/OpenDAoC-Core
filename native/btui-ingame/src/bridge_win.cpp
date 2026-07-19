@@ -65,6 +65,8 @@ struct WindowRenderState
     std::uint32_t texture_height{};
     std::uint32_t display_width{};
     std::uint32_t display_height{};
+    std::uint32_t base_width{};
+    std::uint32_t base_height{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
     bool registered{true};
@@ -158,7 +160,7 @@ float LoadWindowScale(std::string_view key)
 
 void SaveWindowScale(const WindowRenderState& window)
 {
-    if (window.state.width == 0U || window.display_width == 0U) return;
+    if (window.base_width == 0U || window.display_width == 0U) return;
     const std::filesystem::path path = WindowScalePath(window.descriptor.key);
     std::error_code error;
     std::filesystem::create_directories(path.parent_path(), error);
@@ -167,7 +169,7 @@ void SaveWindowScale(const WindowRenderState& window)
     if (output)
     {
         output << static_cast<float>(window.display_width) /
-            static_cast<float>(window.state.width);
+            static_cast<float>(window.base_width);
     }
 }
 
@@ -216,11 +218,16 @@ void RefreshWindows()
         window->descriptor = descriptor;
         window->surface = std::move(surface);
         window->state = window->surface.GetState();
+        window->base_width = window->state.base_width != 0U
+            ? window->state.base_width : window->state.width;
+        window->base_height = window->state.base_height != 0U
+            ? window->state.base_height : window->state.height;
         const float scale = LoadWindowScale(window->descriptor.key);
         window->display_width = static_cast<std::uint32_t>(
-            std::max(1.0f, std::round(window->state.width * scale)));
+            std::max(1.0f, std::round(window->base_width * scale)));
         window->display_height = static_cast<std::uint32_t>(
-            std::max(1.0f, std::round(window->state.height * scale)));
+            std::max(1.0f, std::round(window->base_height * scale)));
+        window->surface.RequestViewSize(window->display_width, window->display_height);
         std::scoped_lock lock(g_windows_mutex);
         g_windows.emplace(descriptor.window_id, std::move(window));
     }
@@ -442,15 +449,15 @@ bool BeginWindowResize(std::uint32_t window_id, POINT client)
 
     WindowRenderState& window = *found->second;
     window.state = window.surface.GetState();
-    if (window.state.width == 0U || window.state.height == 0U) return false;
-    if (window.display_width == 0U) window.display_width = window.state.width;
-    if (window.display_height == 0U) window.display_height = window.state.height;
+    if (window.base_width == 0U || window.base_height == 0U) return false;
+    if (window.display_width == 0U) window.display_width = window.base_width;
+    if (window.display_height == 0U) window.display_height = window.base_height;
     g_window_resize = WindowResizeState{
         window_id,
         client,
         window.display_width,
-        window.state.width,
-        window.state.height,
+        window.base_width,
+        window.base_height,
     };
     return true;
 }
@@ -483,6 +490,9 @@ bool UpdateWindowResize(POINT client)
         std::max(1.0f, std::round(g_window_resize->source_width * scale)));
     found->second->display_height = static_cast<std::uint32_t>(
         std::max(1.0f, std::round(g_window_resize->source_height * scale)));
+    found->second->surface.RequestViewSize(
+        found->second->display_width,
+        found->second->display_height);
     return true;
 }
 
@@ -518,9 +528,11 @@ bool ResetWindowSize(std::uint32_t window_id)
     std::scoped_lock lock(g_windows_mutex);
     const auto found = g_windows.find(window_id);
     if (found == g_windows.end() || !found->second->registered) return false;
-    found->second->state = found->second->surface.GetState();
-    found->second->display_width = found->second->state.width;
-    found->second->display_height = found->second->state.height;
+    found->second->display_width = found->second->base_width;
+    found->second->display_height = found->second->base_height;
+    found->second->surface.RequestViewSize(
+        found->second->display_width,
+        found->second->display_height);
     SaveWindowScale(*found->second);
     return true;
 }
@@ -1015,6 +1027,9 @@ void ConfigureOverlayState(IDirect3DDevice9* device)
         device->SetTextureStageState(stage, D3DTSS_COLOROP, D3DTOP_DISABLE);
         device->SetTextureStageState(stage, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
     }
+    // Normally the CEF texture and display rectangle are now the same size.
+    // Linear filtering is retained only to keep the brief in-flight frame
+    // smooth while CEF repaints at a newly requested resize resolution.
     device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
     device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);

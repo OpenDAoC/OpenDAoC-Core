@@ -136,6 +136,10 @@ int main(int argc, char* argv[])
                   << " z=" << descriptor.z_order
                   << " position=" << state.x << ',' << state.y
                   << " size=" << snapshot.width << 'x' << snapshot.height
+                  << " visible=" << (state.visible ? "true" : "false")
+                  << " requested=" << state.requested_view_width << 'x'
+                  << state.requested_view_height
+                  << " frameSequence=" << state.published_sequence
                   << " nonzeroAlphaPixels=" << alpha << '\n';
         frames_valid &= alpha != 0U;
         if (exercise_input && descriptor.key == input_key)

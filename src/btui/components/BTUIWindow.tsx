@@ -1337,6 +1337,7 @@ export default function BTUIWindow({
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
         className={`${containerClassName} relative ${
+          isCefInGame ||
           alwaysShow ||
           alwaysShowContent ||
           ((isGameWindowActive || isBTUIWindowActive) && isIngame)
