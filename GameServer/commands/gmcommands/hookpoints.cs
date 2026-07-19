@@ -1,4 +1,4 @@
-/*using DOL.GS.Keeps;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -68,4 +68,4 @@ namespace DOL.GS.Commands
 				eChatLoc.CL_SystemWindow);
 		}
 	}
-}*/
+}

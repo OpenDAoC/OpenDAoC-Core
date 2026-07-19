@@ -1203,7 +1203,32 @@ namespace DOL.GS.Keeps
 			{
 				Release();
 			}
-			//destroy any siege on hook points, but keep walls/doors in current state
+
+			// A captured keep starts with fully repaired walls and towers.
+			// Clear the raised state first so destroyed tower components return to
+			// their normal structure state before the full-health update is sent.
+			foreach (GameKeepComponent component in this.KeepComponents)
+			{
+				bool wasDamaged = component.Health < component.MaxHealth;
+				bool wasRaized = component.IsRaized;
+
+				if (wasRaized)
+					component.IsRaized = false;
+
+				if (wasDamaged)
+				{
+					component.Health = component.MaxHealth;
+					component.SaveIntoDatabase();
+				}
+
+				if (wasDamaged || wasRaized)
+				{
+					foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(CurrentRegion))
+						player.Out.SendKeepComponentDetailUpdate(component);
+				}
+			}
+
+			//destroy any siege on hook points
 			foreach (GameKeepComponent component in this.KeepComponents)
 			{
 				foreach (GameKeepHookPoint hp in component.HookPoints.Values)
@@ -1290,6 +1315,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void ResetPlayersOfKeep()
 		{
+			return;
 			ushort distance = 0;
 			int id = 0;
 			if (this is GameKeepTower)
@@ -1316,7 +1342,8 @@ namespace DOL.GS.Keeps
 			if (component == null)
 				return;
 
-			GameKeepHookPoint hookpoint = component.HookPoints[97] as GameKeepHookPoint;
+			if (!component.HookPoints.TryGetValue(97, out GameKeepHookPoint hookpoint))
+				return;
 
 			if (hookpoint == null)
 				return;

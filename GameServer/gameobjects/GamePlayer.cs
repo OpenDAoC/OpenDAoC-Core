@@ -2877,8 +2877,6 @@ namespace DOL.GS
             }
         }
 
-        public override int MaxMana => base.MaxMana;
-
         public override int Endurance
         {
             get => DBCharacter != null ? DBCharacter.Endurance : base.Endurance;
@@ -2895,9 +2893,7 @@ namespace DOL.GS
             }
         }
 
-        public override int MaxEndurance => base.MaxEndurance;
         public override int Concentration => MaxConcentration - effectListComponent.UsedConcentration;
-        public override int MaxConcentration => base.MaxConcentration;
 
         #region Calculate Fall Damage
 
@@ -4700,7 +4696,6 @@ namespace DOL.GS
         
         private static readonly long[] XPForLevel =
         {
-
             0, // xp to level 1
             50, // xp to level 2
             250, // xp to level 3
@@ -4715,42 +4710,42 @@ namespace DOL.GS
             844050, // xp to level 12
             1414930, // xp to level 13
             2235610, // xp to level 14
-            3499690, // xp to level 15
-            5398090, // xp to level 16
-            8283410, // xp to level 17
-            12664480, // xp to level 18
-            19168880, // xp to level 19
-            29191630, // xp to level 20
-            44710110, // xp to level 21
-            66459530, // xp to level 22
-            92520229, // xp to level 23
-            133061509, // xp to level 24
-            187940409, // xp to level 25
-            262326489, // xp to level 26
-            363703769, // xp to level 27
-            500807235, // xp to level 28
-            686285391, // xp to level 29
-            934361551, // xp to level 30
-            1270110603, // xp to level 31
-            1719092877, // xp to level 32
-            2314888397, // xp to level 33
-            3098470498, // xp to level 34
-            4135434856, // xp to level 35
-            5505283816, // xp to level 36
-            7215692896, // xp to level 37
-            9283853562, // xp to level 38
-            11906271162, // xp to level 39
-            15128590714, // xp to level 40
-            19176094074, // xp to level 41
-            24054308949, // xp to level 42
-            30114495783, // xp to level 43
-            37743346983, // xp to level 44
-            47183130556, // xp to level 45
-            59011067836, // xp to level 46
-            74043197260, // xp to level 47
-            93413658160, // xp to level 48
-            119662608190, // xp to level 49
-            169999999950, // xp to level 50
+            3449690, // xp to level 15
+            5288090, // xp to level 16
+            8003410, // xp to level 17
+            12014480, // xp to level 18
+            17988880, // xp to level 19
+            26711630, // xp to level 20
+            39630110, // xp to level 21
+            57079530, // xp to level 22
+            77340229, // xp to level 23
+            106881509, // xp to level 24
+            146760409, // xp to level 25
+            199746489, // xp to level 26
+            269523769, // xp to level 27
+            362327235, // xp to level 28
+            486305391, // xp to level 29
+            650381551, // xp to level 30
+            869130603, // xp to level 31
+            1163112877, // xp to level 32
+            1558908397, // xp to level 33
+            2096490498, // xp to level 34
+            2823454856, // xp to level 35
+            3801303816, // xp to level 36
+            4990712896, // xp to level 37
+            6575873562, // xp to level 38
+            8658291162, // xp to level 39
+            11400610714, // xp to level 40
+            14918114074, // xp to level 41
+            19546328949, // xp to level 42
+            25551715783, // xp to level 43
+            33300566983, // xp to level 44
+            43100350556, // xp to level 45
+            55928287836, // xp to level 46
+            72960417260, // xp to level 47
+            97330878160, // xp to level 48
+            130779828190, // xp to level 49
+            179367688340, // xp to level 50
             999999999950, // xp to level 51
         };
 
@@ -5176,6 +5171,7 @@ namespace DOL.GS
                 MaxLevelTime.SecondsToLevel = PlayedTime;
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
                 MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
+                MaxLevelTime.DownlevelExperience = GetDownlevelExperienceForTimeXLevel();
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 
@@ -5337,6 +5333,11 @@ namespace DOL.GS
         protected virtual string GetExperienceSourceDataForTimeXLevel()
         {
             return "{}";
+        }
+
+        protected virtual long GetDownlevelExperienceForTimeXLevel()
+        {
+            return 0;
         }
 
         /// <summary>
@@ -6997,6 +6998,12 @@ namespace DOL.GS
             if (!CharacterModeRules.CanInteract(source, this))
                 return false;
 
+            if (CharacterModeRules.IsRaceTo50(this) && IsBuffPotion(item))
+            {
+                source.Out.SendMessage("Buff potions cannot be traded to Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             lock (_tradeLock)
             {
                 lock (source)
@@ -7042,6 +7049,22 @@ namespace DOL.GS
                     return true;
                 }
             }
+        }
+
+        private static bool IsBuffPotion(DbInventoryItem item)
+        {
+            if (item.Object_Type != (int)eObjectType.Magical
+                || (item.Item_Type != (int)eInventorySlot.FirstBackpack && item.Item_Type != 41)
+                || item.SpellID <= 0)
+            {
+                return false;
+            }
+
+            SpellLine spellLine = SkillBase.GetSpellLine(item.Item_Type == 41
+                ? GlobalSpellsLines.Item_Effects
+                : GlobalSpellsLines.Potions_Effects);
+            Spell spell = spellLine == null ? null : SkillBase.FindSpell(item.SpellID, spellLine);
+            return spell?.IsBuff == true;
         }
 
         /// <summary>
@@ -11029,6 +11052,9 @@ namespace DOL.GS
             lock (Inventory.Lock)
             {
                 item = Inventory.GetItem(slot);
+
+                if (ItemLock.IsBlocked(this, item, "dropped"))
+                    return false;
 
                 if (!item.IsDropable)
                 {

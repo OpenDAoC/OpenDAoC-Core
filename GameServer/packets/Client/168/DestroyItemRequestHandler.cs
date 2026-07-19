@@ -23,6 +23,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item == null)
 				return false;
 
+			if (ItemLock.IsBlocked(player, item, "destroyed"))
+				return false;
+
 			if (item.IsIndestructible)
 			{
 				player.Out.SendMessage($"You can't destroy {item.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

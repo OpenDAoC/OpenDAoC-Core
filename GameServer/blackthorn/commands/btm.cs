@@ -37,7 +37,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&btmold",
-        ePrivLevel.Player,
+        ePrivLevel.Admin,
         "btmold.",
         "btmold"
         )]

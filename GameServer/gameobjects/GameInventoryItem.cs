@@ -19,9 +19,6 @@ namespace DOL.GS
         public const int SalvageWearPercentPerMobKill = 2;
         public const int SalvageWearCapPercent = 100;
 
-        protected GamePlayer m_owner = null;
-
- 
         public GameInventoryItem()
             : base()
         {
@@ -83,7 +80,6 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual bool CheckValid(GamePlayer player)
         {
-            m_owner = player;
             return true;
         }
 
@@ -201,20 +197,14 @@ namespace DOL.GS
         /// Player receives this item (added to players inventory)
         /// </summary>
         /// <param name="player"></param>
-        public virtual void OnReceive(GamePlayer player)
-        {
-            m_owner = player;
-        }
+        public virtual void OnReceive(GamePlayer player) { }
 
 
         /// <summary>
         /// Player loses this item (removed from inventory)
         /// </summary>
         /// <param name="player"></param>
-        public virtual void OnLose(GamePlayer player)
-        {
-            m_owner = null;
-        }
+        public virtual void OnLose(GamePlayer player) { }
 
         public static int GetSalvageWornPercent(DbInventoryItem item)
         {

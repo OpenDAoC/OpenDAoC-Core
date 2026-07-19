@@ -97,6 +97,13 @@ namespace DOL.Database
         } = "{}";
 
         [DataElement(AllowDbNull = false)]
+        public long DownlevelExperienceThisLevel
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
         public long RealmHonorPoints
         {
             get;

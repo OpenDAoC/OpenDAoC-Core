@@ -26,6 +26,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (item == null)
 					return;
 
+				if (ItemLock.IsBlocked(client.Player, item, "sold"))
+					return;
+
 				int itemCount = Math.Max(1, item.Count);
 				int packSize = Math.Max(1, item.PackSize);
 

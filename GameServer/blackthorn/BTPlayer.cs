@@ -1326,18 +1326,6 @@ namespace DOL.GS
         {
             base.Die(killer);
 
-            // Check for Sputin's Legacy effect and trigger resurrection buff
-            if (effectListComponent != null)
-            {
-                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
-                if (sputinsEffect != null)
-                {
-                    // Remove the 30-second buff and create the 10-minute resurrection effect
-                    sputinsEffect.End();
-                    ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
-                }
-            }
-
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
             {
@@ -2240,6 +2228,9 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
+            if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
+                settings.DownlevelExperienceThisLevel += expTotal;
+
             string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
@@ -2258,6 +2249,11 @@ namespace DOL.GS
         {
             string data = Settings?.ExperienceSourceDataThisLevel;
             return string.IsNullOrWhiteSpace(data) ? "{}" : data;
+        }
+
+        protected override long GetDownlevelExperienceForTimeXLevel()
+        {
+            return Settings?.DownlevelExperienceThisLevel ?? 0;
         }
 
         private static string GetExperienceSourceName(eXPSource xpSource)
@@ -2385,6 +2381,7 @@ namespace DOL.GS
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExperienceSourceDataThisLevel = "{}";
+                settings.DownlevelExperienceThisLevel = 0;
                 settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
@@ -2529,7 +2526,14 @@ namespace DOL.GS
 
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
+            // Sputin's Legacy: remember whether the buff was up before death processing cancels all effects
+            bool sputinsLegacyActive = effectListComponent.ContainsEffectForEffectType(eEffect.SputinsLegacy);
+
             base.ProcessDeath(killer, performanceMeasurer);
+
+            // Create the 10-minute resurrection effect after the death wipe, so it survives on the corpse
+            if (sputinsLegacyActive)
+                ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
 
             OnDoAction(EPlayerAction.PlayerDeath, new PlayerDeathEventArgs(this, killer));
         }

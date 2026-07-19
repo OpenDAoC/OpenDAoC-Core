@@ -234,6 +234,7 @@ namespace DOL.GS.Commands
             {
                 info.Add("");
                 info.Add("+ Miscellaneous:");
+                info.Add($"Race:  {SkillBase.GetRaceName(target.Race)}");
                 info.Add($"Level:  {target.Level}");
                 info.Add($"Health:  {target.Health} / {target.MaxHealth}");
 

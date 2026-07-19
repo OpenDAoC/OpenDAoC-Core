@@ -46,13 +46,9 @@ namespace DOL.Database
         private string m_requestedStatsJson;
         private string m_crafterPlayerId;
         private string m_crafterName;
-        private string m_pveDropItemId;
-        private string m_pveDropItemName;
-        private string m_pveTargetKey;
         private string m_ownerGuildId;
         private string m_ownerGuildName;
         private string m_ownerAllianceName;
-        private DateTime m_priorityContractUntil;
         private DateTime m_createdAt;
         private DateTime m_startedAt;
         private DateTime m_completesAt;
@@ -163,15 +159,6 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string CrafterName { get => m_crafterName; set { Dirty = true; m_crafterName = value; } }
 
-        [DataElement(AllowDbNull = true)]
-        public string PveDropItemId { get => m_pveDropItemId; set { Dirty = true; m_pveDropItemId = value; } }
-
-        [DataElement(AllowDbNull = true)]
-        public string PveDropItemName { get => m_pveDropItemName; set { Dirty = true; m_pveDropItemName = value; } }
-
-        [DataElement(AllowDbNull = true, Index = true)]
-        public string PveTargetKey { get => m_pveTargetKey; set { Dirty = true; m_pveTargetKey = value; } }
-
         [DataElement(AllowDbNull = true, Index = true)]
         public string OwnerGuildId { get => m_ownerGuildId; set { Dirty = true; m_ownerGuildId = value; } }
 
@@ -180,9 +167,6 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public string OwnerAllianceName { get => m_ownerAllianceName; set { Dirty = true; m_ownerAllianceName = value; } }
-
-        [DataElement(AllowDbNull = false)]
-        public DateTime PriorityContractUntil { get => m_priorityContractUntil; set { Dirty = true; m_priorityContractUntil = value; } }
 
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt { get => m_createdAt; set { Dirty = true; m_createdAt = value; } }

@@ -1609,25 +1609,19 @@ namespace DOL.GS
 				if (_templateEquipmentIds == null || _templateEquipmentIds.Count <= 0)
 					return;
 
-				GameNpcInventoryTemplate inventoryTemplate = new();
-				bool foundEquipment = false;
-				List<string> templatedInventory = [];
-
 				// Try to load from the npcequipment table.
 				if (!template.Inventory.Contains(':'))
 				{
-					foreach (string str in _templateEquipmentIds)
-						templatedInventory.Add(str);
-
-					string equipmentId = templatedInventory[Util.Random(templatedInventory.Count - 1)];
-
-					if (inventoryTemplate.LoadFromDatabase(equipmentId))
-						foundEquipment = true;
+					string equipmentId = _templateEquipmentIds[Util.Random(_templateEquipmentIds.Count - 1)];
+					LoadEquipmentTemplateFromDatabase(equipmentId);
+					return;
 				}
 
-				// If that failed, parse it the old way (legacy entry).
-				if (!foundEquipment && template.Inventory.Contains(':'))
+				// Parse legacy slot:model entries.
+				if (template.Inventory.Contains(':'))
 				{
+					GameNpcInventoryTemplate inventoryTemplate = new();
+					bool foundEquipment = false;
 					List<int> tempModels = [];
 
 					foreach (string str in _templateEquipmentIds)
@@ -1650,12 +1644,11 @@ namespace DOL.GS
 							}
 						}
 					}
-				}
-
-				if (foundEquipment)
-				{
-					Inventory = new GameNPCInventory(inventoryTemplate);
-					InitializeActiveWeaponFromInventory();
+					if (foundEquipment)
+					{
+						Inventory = new GameNPCInventory(inventoryTemplate);
+						InitializeActiveWeaponFromInventory();
+					}
 				}
 			}
 		}
@@ -4139,12 +4132,18 @@ namespace DOL.GS
 
 		private static void RemoveTownNpcTurnInItem(GamePlayer player, DbInventoryItem item)
 		{
-			if (item.Count > 1)
-				player.Inventory.RemoveCountFromStack(item, 1);
-			else
-				player.Inventory.RemoveItem(item);
-
-			player.Inventory.CommitChanges();
+			player.Inventory.BeginChanges();
+			try
+			{
+				if (item.Count > 1)
+					player.Inventory.RemoveCountFromStack(item, 1);
+				else
+					player.Inventory.RemoveItem(item);
+			}
+			finally
+			{
+				player.Inventory.CommitChanges();
+			}
 		}
 
 		private static void AwardTownNpcCraftPoints(GamePlayer player, IReadOnlyList<eCraftingSkill> skills, int count)
@@ -5740,18 +5739,7 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get => m_campBonus; set => m_campBonus = value; }
-		public virtual double MaxHealthScalingFactor
-		{
-			get
-			{
-				if (this.IsNamed)
-				{ 
-					return 2;
-				}
-				return 1;
-			}
-		}
-
+		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
 
 		public override byte GetDisplayLevel(GamePlayer player)

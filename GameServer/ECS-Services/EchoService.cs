@@ -47,6 +47,10 @@ namespace DOL.GS
         // Configuration
         private const int CAMP_RADIUS = 1800;
         private const byte MINIMUM_ECHO_LEVEL = 10;
+        // Echo camps are intentionally disabled until their lifecycle/state handling is revisited.
+        // Keep this independent of the persisted server property so an existing True value cannot
+        // reactivate the feature during deployment.
+        private const bool ECHO_CAMPS_ENABLED = false;
         // Mob counts are now determined by GetMobCountForLevel method based on camp level
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 1;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
@@ -79,6 +83,7 @@ namespace DOL.GS
         // Public accessor for debug commands
         public Dictionary<ushort, List<EchoCamp>> EchoedCamps => _echoedCamps;
         public Dictionary<ushort, List<EchoCamp>> ZoneCamps => _zoneCamps;
+        public bool IsEnabled => ECHO_CAMPS_ENABLED && ServerProperties.Properties.FEATURE_ECHOES;
         public List<BTUIMapMarker> EchoCampMapMarkers
         {
             get
@@ -100,6 +105,11 @@ namespace DOL.GS
         private const int INTERVAL_MS = 60000;
         public override void Tick()
         {
+            if (!IsEnabled)
+            {
+                return;
+            }
+
             // Initialize on first tick
             if (!_initialized)
             {
@@ -112,10 +122,6 @@ namespace DOL.GS
                 _lastBroadcastTick = GameLoop.GameLoopTime;
                 _initialized = true;
                 log.Info("ExplorationManager: Initialized.");
-                return;
-            }
-            if (!ServerProperties.Properties.FEATURE_ECHOES)
-            {
                 return;
             }
             long currentTime = GameLoop.GameLoopTime;
@@ -327,6 +333,9 @@ namespace DOL.GS
 
         public void ScanForCamps()
         {
+            if (!IsEnabled)
+                return;
+
             // FIXED: Remove duplicate logging
             log.Info("ExplorationManager: Scanning for monster camps...");
             _zoneCamps.Clear();
@@ -429,6 +438,9 @@ namespace DOL.GS
 
         public void RotateEchoedCamps()
         {
+            if (!IsEnabled)
+                return;
+
             log.Info("ExplorationManager: Checking echo camp counts...");
             log.Info($"ExplorationManager: Processing {_zoneCamps.Count} zones");
 
@@ -444,6 +456,9 @@ namespace DOL.GS
         /// </summary>
         public void RotateSingleZone(ushort zoneId)
         {
+            if (!IsEnabled)
+                return;
+
             if (!_zoneCamps.TryGetValue(zoneId, out var camps) || camps.Count == 0)
             {
                 log.Warn($"ExplorationManager: Zone {zoneId} has no available camps to spawn.");

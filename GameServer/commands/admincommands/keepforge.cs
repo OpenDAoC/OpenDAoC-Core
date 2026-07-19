@@ -107,7 +107,6 @@ public sealed class KeepForgeCommandHandler : AbstractCommandHandler, ICommandHa
                 $"Resources: {order.AlbionResourcesStored}/{order.AlbionResourcesRequired} Highland Lumber, {order.MidgardResourcesStored}/{order.MidgardResourcesRequired} Runic Ore, {order.HiberniaResourcesStored}/{order.HiberniaResourcesRequired} Verdant Fiber",
                 $"Craft material: {order.MaterialsRequired} {order.RequiredMaterialName}",
                 $"Completes: {FormatDate(order.CompletesAt)}",
-                $"PvE drop: {(string.IsNullOrWhiteSpace(order.PveDropItemName) ? "(none)" : order.PveDropItemName)}",
                 $"Failure: {(string.IsNullOrWhiteSpace(order.FailureReason) ? "(none)" : order.FailureReason)}",
             ];
 

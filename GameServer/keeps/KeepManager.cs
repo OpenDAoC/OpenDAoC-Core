@@ -224,7 +224,7 @@ namespace DOL.GS.Keeps
 			return false;
 		}
 
-		/*public virtual bool ShowAllHookPointsForDebug { get; private set; }
+		public virtual bool ShowAllHookPointsForDebug { get; private set; }
 
 		public virtual void ReloadHookPointsFromDatabase(out int removedHookPointCount, out int loadedHookPointCount, out int loadedHookPointItemCount)
 		{
@@ -343,7 +343,7 @@ namespace DOL.GS.Keeps
 			int index = hookpointId & 0x1F;
 
 			return type <= 5 && index >= 1 && index <= 31;
-		}*/
+		}
 
 		protected virtual void LoadHookPoints()
 		{

@@ -322,6 +322,9 @@ namespace DOL.GS
 		{
 			lock(Lock)
 			{
+				if (ItemLock.IsBlocked(m_owner, itemForTrade, "traded"))
+					return false;
+
 				// allow admin and gm account opened windows to trade any item
 				if (this.m_owner.Client.Account.PrivLevel == 1)
 				{

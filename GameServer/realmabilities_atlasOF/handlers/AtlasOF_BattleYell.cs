@@ -69,6 +69,17 @@ namespace DOL.GS.RealmAbilities
                     continue;
                 }
 
+                // Instantly kill Bonedancer sub pets (not the commander)
+                if (npc.Brain is BdPetBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell shatters the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    npc.Die(null);
+                    continue;
+                }
+
                 // Apply 30-second forced taunt to other player pets (excluding necro pets)
                 if (npc.Brain is ControlledMobBrain petBrain && petBrain is not NecromancerPetBrain)
                 {
