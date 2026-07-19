@@ -1142,7 +1142,7 @@ namespace DOL.AI.Brain
             RemoveForcedReturnWalkBackImmunityFlag();
         }
 
-        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
+        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsAtSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
 
         private void UpdateForcedReturnImmunity()
         {

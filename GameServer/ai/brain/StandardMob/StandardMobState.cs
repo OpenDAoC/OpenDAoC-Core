@@ -78,17 +78,19 @@ namespace DOL.AI.Brain
             if (_brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
                 return;
 
+            GameNPC npc = _brain.Body;
+
             if (_brain.IsDefendingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
             else if (_brain.IsAttackingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
-            else if (_brain.Body.CanMoveOnPath)
+            else if (npc.CanMoveOnPath)
                 _brain.FSM.SetCurrentState(eFSMStateType.PATROLLING);
-            else if (!_brain.Body.IsNearSpawn && _brain.Body is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
+            else if ((!npc.IsAtSpawn || npc.Heading != npc.SpawnHeading) && npc is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
                 _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
             else if (_brain.CheckProximityAggro())
                 _brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-            else if (_brain.Body.CanRoam)
+            else if (npc.CanRoam)
                 _brain.FSM.SetCurrentState(eFSMStateType.ROAMING);
 
             base.Think();
@@ -230,7 +232,7 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (_brain.Body.IsNearSpawn)
+            if (_brain.Body.IsAtSpawn)
             {
                 _brain.EndForcedReturnToSpawn();
                 _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
