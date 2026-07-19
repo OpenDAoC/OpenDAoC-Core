@@ -54,11 +54,10 @@ namespace DOL.GS.Effects
 	{
 		public SputinsLegacyRezzEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
-		
-			//commenting this out may break the ability?
-			//AllowWhileDead = true; 
 			EffectType = eEffect.SputinsLegacyRezz;
 		}
+
+		public override bool AllowWhileDead => true;
 		public override void OnStartEffect()
 		{
 			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /resurrect or /rez to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
