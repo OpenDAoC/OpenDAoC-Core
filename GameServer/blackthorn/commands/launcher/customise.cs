@@ -37,8 +37,8 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&customise",
-        new[] { "&btcustomise" },
-        ePrivLevel.Player,
+        new[] { "&btcustomise", "&btcustomize", "&customize" },
+        ePrivLevel.Admin,
         "Open character customisation in a capital city.",
         "customise",
         "btcustomise"
