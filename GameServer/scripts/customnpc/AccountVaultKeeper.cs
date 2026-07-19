@@ -100,6 +100,8 @@ namespace DOL.GS
             CurrentHouse = new NullHouse(_vaultOwner, false);
         }
 
+        public override bool RejectsLockedItems => false;
+
         public override bool CanView(GamePlayer player)
         {
             return CharacterModeRules.CanUseSharedEconomy(player, true) && BuildOwnerId(player) == _vaultOwner;

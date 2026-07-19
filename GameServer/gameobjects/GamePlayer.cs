@@ -11053,6 +11053,9 @@ namespace DOL.GS
             {
                 item = Inventory.GetItem(slot);
 
+                if (ItemLock.IsBlocked(this, item, "dropped"))
+                    return false;
+
                 if (!item.IsDropable)
                 {
                     Out.SendMessage($"{item.GetName(0, true)} can not be dropped!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

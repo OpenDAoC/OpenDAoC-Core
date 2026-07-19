@@ -121,6 +121,15 @@ namespace DOL.GS
 		
 		public static int BeginWorkList(GamePlayer player, List<DbInventoryItem> itemList)
 		{
+			if (itemList != null)
+			{
+				for (int i = itemList.Count - 1; i >= 0; i--)
+				{
+					if (ItemLock.IsBlocked(player, itemList[i], "salvaged"))
+						itemList.RemoveAt(i);
+				}
+			}
+
 			player.TempProperties.SetProperty(SALVAGE_QUEUE,itemList);
 			EnhanceComplete.TryCancelScheduledEnhancement(player);
 			player.CraftTimer?.Stop();
@@ -403,6 +412,9 @@ namespace DOL.GS
 				return false;
 			}
 			if (item is BlackthornPattern) return false;
+
+			if (ItemLock.IsBlocked(player, item, "salvaged", mute))
+				return false;
 
             /*
 			if (player.InCombat && !player.IsSitting)

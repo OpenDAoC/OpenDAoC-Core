@@ -58,10 +58,24 @@ namespace DOL.GS
             return GameInventoryObjectExtensions.IsHousingInventorySlot(fromSlot) || GameInventoryObjectExtensions.IsHousingInventorySlot(toSlot);
         }
 
+        /// <summary>
+        /// Whether items the player has locked are refused when moved into this storage.
+        /// Personal and account vaults accept them, house vaults do not.
+        /// </summary>
+        public virtual bool RejectsLockedItems => false;
+
         public virtual bool MoveItem(GamePlayer player, eInventorySlot fromSlot, eInventorySlot toSlot, ushort count)
         {
             if (fromSlot == toSlot)
                 return false;
+
+            if (RejectsLockedItems &&
+                GameInventoryObjectExtensions.IsCharacterInventorySlot(fromSlot) &&
+                GameInventoryObjectExtensions.IsHousingInventorySlot(toSlot) &&
+                ItemLock.IsBlocked(player, player.Inventory.GetItem(fromSlot), "stored here"))
+            {
+                return false;
+            }
 
             return GetCache()?.MoveItem(player, this, fromSlot, toSlot, count) ?? false;
         }
