@@ -40,6 +40,7 @@ import {
   sellItems,
   setConsignmentMerchantPrice,
   startTrade,
+  toggleItemLock,
   useItem,
   withdrawConsignmentMerchantMoney,
 } from "../api/inventory";
@@ -304,6 +305,7 @@ function InventoryWindow() {
   const [isDroppingItem, setIsDroppingItem] = useState(false);
   const [isDestroyingItem, setIsDestroyingItem] = useState(false);
   const [isMovingItems, setIsMovingItems] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -391,10 +393,24 @@ function InventoryWindow() {
     [inventoryItems, selectedIds],
   );
 
+  // Locked items are excluded from every destructive/transfer action before the
+  // request is built, so a mixed selection still acts on the rest.
+  const unlockedSelectedItems = useMemo(
+    () => selectedItems.filter((item) => !item.isLocked),
+    [selectedItems],
+  );
+
+  const unlockedSelectedIds = useMemo(
+    () => unlockedSelectedItems.map((item) => item.objectId),
+    [unlockedSelectedItems],
+  );
+
   const salvageableSelectedIds = useMemo(
     () =>
-      selectedItems.filter((item) => item.salvage).map((item) => item.objectId),
-    [selectedItems],
+      unlockedSelectedItems
+        .filter((item) => item.salvage)
+        .map((item) => item.objectId),
+    [unlockedSelectedItems],
   );
 
   const salvagePreviewItems = useMemo(() => {
@@ -403,7 +419,7 @@ function InventoryWindow() {
       { id_nb: string; name: string; model: number; count: number }
     >();
 
-    for (const item of selectedItems) {
+    for (const item of unlockedSelectedItems) {
       if (!item.salvage) {
         continue;
       }
@@ -423,11 +439,12 @@ function InventoryWindow() {
     }
 
     return [...preview.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [selectedItems]);
+  }, [unlockedSelectedItems]);
 
   const totalSellGold = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
-    [selectedItems],
+    () =>
+      unlockedSelectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
+    [unlockedSelectedItems],
   );
 
   const contextMenuPosition = useMemo(() => {
@@ -816,10 +833,17 @@ function InventoryWindow() {
     : 0;
   const vaultUsedCount = vaultCapacity - emptyVaultSlots.length;
 
+  // House vaults and consignment merchants are shared storage, so locked items
+  // never travel there; the private vaults accept them normally.
+  const isSharedVaultActive = isTargetedVaultType(activeVaultConfig.type);
+  const movableSelectedItems = isSharedVaultActive
+    ? unlockedSelectedItems
+    : selectedItems;
+
   const canMoveToVault =
     activeSlotRange != null &&
-    selectedItems.length > 0 &&
-    selectedItems.length <= emptyVaultSlots.length;
+    movableSelectedItems.length > 0 &&
+    movableSelectedItems.length <= emptyVaultSlots.length;
 
   const canMoveToInventory =
     vaultSelectedItems.length > 0 &&
@@ -876,7 +900,7 @@ function InventoryWindow() {
     // For the consignment merchant, listing needs a price: prompt once and give
     // every selected item the same price as it moves into a free CM slot.
     if (isConsignmentActive) {
-      const targets = selectedItems.map((item, index) => ({
+      const targets = movableSelectedItems.map((item, index) => ({
         objectId: item.objectId,
         slot: emptyVaultSlots[index],
       }));
@@ -900,7 +924,7 @@ function InventoryWindow() {
     setIsMovingItems(true);
     try {
       await moveItemFromInventory(
-        selectedItems.map((item, index) => ({
+        movableSelectedItems.map((item, index) => ({
           objectId: item.objectId,
           slot: emptyVaultSlots[index],
         })),
@@ -1358,14 +1382,38 @@ function InventoryWindow() {
     }
   };
 
+  // Flip the lock on every selected item; the server toggles each one, so a
+  // mixed selection ends up inverted rather than uniformly locked.
+  const onToggleLock = async () => {
+    if (selectedIds.length === 0 || isTogglingLock) {
+      return;
+    }
+
+    // Items that just became locked are dropped from the selection, since most
+    // follow-up actions can't apply to them. Ones that became unlocked stay
+    // selected so they can be acted on right away.
+    const nowLockedIds = new Set(unlockedSelectedIds);
+
+    setIsTogglingLock(true);
+    try {
+      await toggleItemLock(selectedIds);
+      setSelectedIds((previous) =>
+        previous.filter((id) => !nowLockedIds.has(id)),
+      );
+      await refetchInventory();
+    } finally {
+      setIsTogglingLock(false);
+    }
+  };
+
   const onSellSelectedItems = async () => {
-    if (selectedIds.length === 0 || isSellingItems) {
+    if (unlockedSelectedIds.length === 0 || isSellingItems) {
       return false;
     }
 
     setIsSellingItems(true);
     try {
-      const response = await sellItems(selectedIds);
+      const response = await sellItems(unlockedSelectedIds);
       if (!response?.success) {
         const errorMessage = response?.error || "Failed to sell items.";
         setSellError({
@@ -1486,13 +1534,13 @@ function InventoryWindow() {
   };
 
   const onDropItem = async () => {
-    if (selectedIds.length === 0 || isDroppingItem) {
+    if (unlockedSelectedIds.length === 0 || isDroppingItem) {
       return;
     }
 
     setIsDroppingItem(true);
     try {
-      await dropItem(selectedIds);
+      await dropItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1501,13 +1549,13 @@ function InventoryWindow() {
   };
 
   const onDestroyItem = async () => {
-    if (selectedIds.length === 0 || isDestroyingItem) {
+    if (unlockedSelectedIds.length === 0 || isDestroyingItem) {
       return;
     }
 
     setIsDestroyingItem(true);
     try {
-      await destroyItem(selectedIds);
+      await destroyItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1536,6 +1584,16 @@ function InventoryWindow() {
     count?: number,
     dropContainer?: string | null,
   ) => {
+    // A locked item can't be dragged into shared storage either.
+    if (item.isLocked && isSharedVaultActive) {
+      const destination =
+        dropContainer ??
+        (targetSlot != null ? containerOfSlot(targetSlot) : null);
+      if (destination === "vault") {
+        return;
+      }
+    }
+
     // The consignment merchant uses its own listing endpoints whenever the move
     // touches the CM side; inventory-only reorders fall through to the generic
     // path below.
@@ -1688,7 +1746,9 @@ function InventoryWindow() {
             ? "bg-red-950/70 text-red-200"
             : "text-neutral-100 hover:bg-neutral-800"
         }`}
-        disabled={selectedIds.length === 0 || isSellingItems || !!sellError}
+        disabled={
+          unlockedSelectedIds.length === 0 || isSellingItems || !!sellError
+        }
         onClick={async () => {
           const soldSuccessfully = await onSellSelectedItems();
           if (soldSuccessfully) {
@@ -1705,7 +1765,7 @@ function InventoryWindow() {
             <div>
               {isSellingItems
                 ? "Selling items..."
-                : `Sell selected (${selectedIds.length})`}
+                : `Sell selected (${unlockedSelectedIds.length})`}
             </div>
             <DAoCGold price={totalSellGold} />
           </>
@@ -2272,7 +2332,7 @@ function InventoryWindow() {
                         className="flex justify-center rounded p-1 hover:bg-neutral-800"
                         title="Start trade with selected items and money. You can pay rent with this inside your house."
                         onClick={() => {
-                          void startTrade(tradeMoneyTotal, selectedIds);
+                          void startTrade(tradeMoneyTotal, unlockedSelectedIds);
                           closeMenus();
                         }}
                       >
@@ -2289,7 +2349,7 @@ function InventoryWindow() {
                   className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
                   title="Start trade with selected items, or give to a NPC"
                   onClick={() => {
-                    void startTrade(0, selectedIds);
+                    void startTrade(0, unlockedSelectedIds);
                   }}
                 >
                   <img
@@ -2301,16 +2361,18 @@ function InventoryWindow() {
               </div>
 
               <div
-                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] pr-[5px] ${
+                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[8px] pr-[5px] ${
                   selectedIds.length > 0 ? "" : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="absolute left-[-8px] flex items-center gap-[10px]">
+                <div className="absolute left-[-10px] flex items-center gap-[8px]">
                   <button
                     title="Sell selected item(s)"
                     disabled={
-                      selectedIds.length === 0 || isSellingItems || !!sellError
+                      unlockedSelectedIds.length === 0 ||
+                      isSellingItems ||
+                      !!sellError
                     }
                     onClick={() => {
                       void onSellSelectedItems();
@@ -2409,7 +2471,8 @@ function InventoryWindow() {
                       icon: "/client/ui/drop.webp",
                       title: "Drop select item(s)",
                       className: "text-neutral-100",
-                      disabled: selectedIds.length === 0 || isDroppingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDroppingItem,
                       onClick: () => {
                         void onDropItem();
                       },
@@ -2420,9 +2483,22 @@ function InventoryWindow() {
                       icon: "/client/ui/destroy.webp",
                       title: "Destroy selected item(s)",
                       className: "text-red-400",
-                      disabled: selectedIds.length === 0 || isDestroyingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDestroyingItem,
                       onClick: () => {
                         void onDestroyItem();
+                      },
+                    },
+                    {
+                      key: "lock",
+                      label: "L",
+                      icon: "/client/ui/lock.webp",
+                      title:
+                        "Lock / unlock selected item(s). Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage.",
+                      className: "text-neutral-100",
+                      disabled: selectedIds.length === 0 || isTogglingLock,
+                      onClick: () => {
+                        void onToggleLock();
                       },
                     },
                   ];

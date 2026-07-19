@@ -88,6 +88,9 @@ export class InventoryItem {
   isVaultItem?: boolean;
   slot?: number;
   isEmptySlot?: boolean;
+  // Player-set lock guarding the item against selling, dropping, destroying,
+  // trading, salvaging and moves into shared (house / consignment) storage.
+  isLocked?: boolean;
 
   enhancedBy?: string;
   enchancementType?: number;

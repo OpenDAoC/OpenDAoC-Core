@@ -557,6 +557,15 @@ export default function InventoryItemList({
                 <DAoCGold price={item.price || 0} />
               </div>
             )}
+            {item.isLocked && (
+              <img
+                src="/client/ui/lock.webp"
+                alt="Locked"
+                title="Locked — can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage"
+                draggable={false}
+                className="h-[14px] w-auto"
+              />
+            )}
           </div>
         </div>
         {/* Overlaid (absolute) so the status label never adds to the row's
@@ -725,13 +734,21 @@ export default function InventoryItemList({
   }
 
   if (columns > 1) {
-    const perColumn =
-      rowsPerColumn ?? Math.max(1, Math.ceil(items.length / columns));
+    // Never spill past the configured column count: a measured capacity a row
+    // or two short of what the list needs would otherwise open a third column
+    // and shrink every column to a third of the width.
+    const perColumn = Math.max(
+      rowsPerColumn ?? 0,
+      Math.ceil(items.length / columns),
+      1,
+    );
     const columnGroups: InventoryItem[][] = [];
     for (let i = 0; i < items.length; i += perColumn) {
       columnGroups.push(items.slice(i, i + perColumn));
     }
-    if (columnGroups.length === 0) {
+    // Always render the full set of columns so each keeps the same width even
+    // when the items all fit in the first one.
+    while (columnGroups.length < columns) {
       columnGroups.push([]);
     }
 

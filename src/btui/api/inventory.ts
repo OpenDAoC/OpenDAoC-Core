@@ -164,6 +164,13 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+// Flip the lock flag on each item: locked items become unlocked and vice versa.
+export const toggleItemLock = async (objectIds: string[]) => {
+  return await httpPost(`toggle-lock`, {
+    objectIds,
+  });
+};
+
 export const sellItems = async (objectIds: string[]) => {
   return await httpPost(`sell-items`, {
     objectIds,
