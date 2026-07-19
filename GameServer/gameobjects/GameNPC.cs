@@ -4132,18 +4132,10 @@ namespace DOL.GS
 
 		private static void RemoveTownNpcTurnInItem(GamePlayer player, DbInventoryItem item)
 		{
-			player.Inventory.BeginChanges();
-			try
-			{
-				if (item.Count > 1)
-					player.Inventory.RemoveCountFromStack(item, 1);
-				else
-					player.Inventory.RemoveItem(item);
-			}
-			finally
-			{
-				player.Inventory.CommitChanges();
-			}
+			if (item.Count > 1)
+				player.Inventory.RemoveCountFromStack(item, 1);
+			else
+				player.Inventory.RemoveItem(item);
 		}
 
 		private static void AwardTownNpcCraftPoints(GamePlayer player, IReadOnlyList<eCraftingSkill> skills, int count)
