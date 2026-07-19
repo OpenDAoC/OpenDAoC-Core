@@ -12,7 +12,15 @@ import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
 import { confirm } from "@tauri-apps/plugin-dialog";
 
-import { BTText, BTWindowShell } from "../design-system";
+import {
+  BTEmptyState,
+  BTPanel,
+  BTSectionLabel,
+  BTText,
+  BTTextButton,
+  BTWindowShell,
+} from "../design-system";
+import DAoCCheckbox from "../components/DAoCCheckbox";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { toggleTips } from "../api/tips";
 import { useListen } from "../../hooks/useListen";
@@ -162,15 +170,15 @@ function SettingRow({
   control: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-[#4a4540]/40 px-1 py-[14px] last:border-b-0">
+    <div className="bt-border-b flex items-center justify-between gap-4 px-1 py-[14px] last:border-b-0">
       <div className="min-w-0">
-        <div className="ysabeauBold text-[15px] leading-[18px] text-neutral-100">
+        <BTText as="div" size="text-sm" bold>
           {title}
-        </div>
+        </BTText>
         {description && (
-          <div className="mt-[3px] text-[12px] leading-[15px] text-neutral-400">
+          <BTText as="div" size="text-sm" tone="muted" className="mt-[3px]">
             {description}
-          </div>
+          </BTText>
         )}
       </div>
       <div className="shrink-0">{control}</div>
@@ -178,7 +186,7 @@ function SettingRow({
   );
 }
 
-function Toggle({
+function SettingToggle({
   checked,
   disabled,
   onChange,
@@ -188,32 +196,17 @@ function Toggle({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-[24px] w-[46px] rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-        checked
-          ? "border-[#c7a452]/80 bg-[#3b2d10]"
-          : "border-neutral-700 bg-black/60"
-      }`}
-    >
-      <span
-        className={`absolute top-[2px] h-[18px] w-[18px] rounded-full transition-all ${
-          checked ? "left-[24px] bg-[#f1d88a]" : "left-[2px] bg-neutral-400"
-        }`}
-      />
-    </button>
+    <DAoCCheckbox checked={checked} disabled={disabled} onToggled={onChange}>
+      <span />
+    </DAoCCheckbox>
   );
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-1 mt-5 px-1 text-[10px] uppercase tracking-[0.12em] text-[#8c8172] first:mt-0">
+    <BTSectionLabel className="mb-1 mt-5 px-1 text-base text-btgold first:mt-0">
       {children}
-    </div>
+    </BTSectionLabel>
   );
 }
 
@@ -261,12 +254,16 @@ function GameplayPanel({
       <SettingRow
         title="Show tips on login"
         description="Display the tips window when you log in and start horse routes."
-        control={<Toggle checked={tipsEnabled} onChange={onToggleTips} />}
+        control={
+          <SettingToggle checked={tipsEnabled} onChange={onToggleTips} />
+        }
       />
       <SettingRow
         title="Show BTUI Menu on login"
         description="Open the Blackthorn UI menu automatically when you log in."
-        control={<Toggle checked={showBteMenu} onChange={onToggleBteMenu} />}
+        control={
+          <SettingToggle checked={showBteMenu} onChange={onToggleBteMenu} />
+        }
       />
     </>
   );
@@ -320,17 +317,17 @@ function NameplatesPanel({
       <SectionLabel>Monster nameplates</SectionLabel>
       <div className="px-1 py-[14px]">
         <div className="flex items-center justify-between">
-          <div className="ysabeauBold text-[15px] leading-[18px] text-neutral-100">
+          <BTText as="div" size="text-sm" bold>
             Monster distance
-          </div>
-          <div className="ysabeauBold text-[14px] text-[#f1d88a]">
+          </BTText>
+          <div className="ysabeauBold text-[15px] text-btgold">
             {monsterRange}
           </div>
         </div>
-        <div className="mt-[3px] text-[12px] leading-[15px] text-neutral-400">
+        <BTText as="div" size="text-sm" tone="muted" className="mt-[3px]">
           How far away monster name plates are drawn. Applies to the running
           game immediately.
-        </div>
+        </BTText>
         <input
           type="range"
           className="mt-3 w-full accent-[#c7a452]"
@@ -344,7 +341,7 @@ function NameplatesPanel({
           onPointerUp={(event) => commit(Number(event.currentTarget.value))}
           onKeyUp={(event) => commit(Number(event.currentTarget.value))}
         />
-        <div className="mt-1 flex justify-between text-[11px] text-[#8c8172]">
+        <div className="mt-1 flex justify-between text-[13px] text-neutral-400">
           <span>{MIN_MONSTER_NAMEPLATE_RANGE} · DAoC default</span>
           <span>{MAX_MONSTER_NAMEPLATE_RANGE} · Max</span>
         </div>
@@ -361,13 +358,12 @@ function ControlsPanel() {
         title="Keybindings"
         description="Configure the global hotkeys used to open Blackthorn UI windows in-game."
         control={
-          <button
-            type="button"
+          <BTTextButton
+            className="w-[110px]"
             onClick={() => void openWindow({ WindowName: "KeyBindings" })}
-            className="border border-neutral-700/90 bg-black/60 px-4 py-[7px] text-[13px] font-semibold text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-900 hover:text-white"
           >
             Open
-          </button>
+          </BTTextButton>
         }
       />
     </>
@@ -398,7 +394,7 @@ function InterfacePanel({
         title="Floating UI"
         description="Show floating combat and status text over the game."
         control={
-          <Toggle
+          <SettingToggle
             checked={Boolean(config.uiOptions.floatingUiEnabled)}
             onChange={(next) => setUiOption("floatingUiEnabled", next)}
           />
@@ -410,7 +406,7 @@ function InterfacePanel({
         title="Keep visible outside the game"
         description="Blackthorn UI windows stay open when DAoC loses focus."
         control={
-          <Toggle
+          <SettingToggle
             checked={config.uiOptions.keepBtuiVisibleOnBlur}
             onChange={(next) => setUiOption("keepBtuiVisibleOnBlur", next)}
           />
@@ -515,9 +511,9 @@ function BackupsPanel() {
 
   if (!isTauri) {
     return (
-      <div className="px-1 py-[14px] text-[13px] text-neutral-400">
+      <BTEmptyState className="px-1 py-[14px]">
         UI backups are only available in the Blackthorn launcher app.
-      </div>
+      </BTEmptyState>
     );
   }
 
@@ -529,63 +525,68 @@ function BackupsPanel() {
       <SectionLabel>Your UI layout files</SectionLabel>
       <div className="px-1 py-[12px]">
         {data && !data.exists ? (
-          <div className="text-[13px] text-neutral-400">
+          <BTText as="div" size="text-sm" tone="muted">
             No Blackthorn UI folder found yet. Log in to the game once so the
             client creates your character layout files, then come back here.
-          </div>
+          </BTText>
         ) : (
-          <div className="text-[13px] text-neutral-300">
+          <BTText as="div" size="text-sm">
             {plural(iniCount, "character UI file")} found in your Blackthorn
             folder.
-          </div>
+          </BTText>
         )}
-        <button
-          type="button"
+        <BTTextButton
+          className="mt-3 w-[150px]"
+          colorScheme="yellow"
           disabled={busy || (data ? !data.exists || iniCount === 0 : true)}
           onClick={() => void onBackup()}
-          className="mt-3 border border-[#8d6821]/90 bg-[#261706]/90 px-4 py-[8px] text-[13px] font-semibold text-[#f0d58c] transition-colors hover:border-[#d3a13d] hover:bg-[#3b2408] hover:text-[#fff1c1] disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy ? "Working…" : "Back up now"}
-        </button>
+        </BTTextButton>
         {status && (
-          <div
-            className={`mt-2 text-[12px] ${
-              isError ? "text-red-300" : "text-[#b8d39b]"
-            }`}
+          <BTText
+            as="div"
+            size="text-sm"
+            tone={isError ? "danger" : "success"}
+            className="mt-2"
           >
             {status}
-          </div>
+          </BTText>
         )}
       </div>
 
       <SectionLabel>Saved backups</SectionLabel>
       {backups.length === 0 ? (
-        <div className="px-1 py-[10px] text-[13px] text-neutral-500">
+        <BTEmptyState className="justify-start px-1 py-[10px]">
           No backups yet.
-        </div>
+        </BTEmptyState>
       ) : (
         <div className="flex flex-col">
           {backups.map((entry) => (
             <div
               key={entry.name}
-              className="flex items-center justify-between gap-4 border-b border-[#4a4540]/40 px-1 py-[11px] last:border-b-0"
+              className="bt-border-b flex items-center justify-between gap-4 px-1 py-[11px] last:border-b-0"
             >
               <div className="min-w-0">
-                <div className="ysabeauBold text-[14px] leading-[17px] text-neutral-100">
+                <BTText as="div" size="text-sm" bold>
                   {formatBackupTime(entry)}
-                </div>
-                <div className="mt-[2px] text-[12px] text-neutral-400">
+                </BTText>
+                <BTText
+                  as="div"
+                  size="text-sm"
+                  tone="muted"
+                  className="mt-[2px]"
+                >
                   {plural(entry.fileCount, "file")}
-                </div>
+                </BTText>
               </div>
-              <button
-                type="button"
+              <BTTextButton
+                className="w-[110px] shrink-0"
                 disabled={busy}
                 onClick={() => void onRestore(entry)}
-                className="shrink-0 border border-neutral-700/90 bg-black/60 px-3 py-[6px] text-[12px] font-semibold text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Restore
-              </button>
+              </BTTextButton>
             </div>
           ))}
         </div>
@@ -653,57 +654,62 @@ export default function InGameSettings() {
         className="ysabeau nine-slice-frame h-full w-full text-white"
         style={{ "--nine-slice-border": "12px" } as CSSProperties}
       >
-        <div className="ysabeau flex h-full w-full flex-col bg-[#0f0d0b]/92 px-[16px] pb-[14px] pt-[30px] text-left">
-          <div className="mb-3">
-            <BTText as="h1" size="text-2xl" bold tone="gold">
-              In-Game Settings
-            </BTText>
+        <div className="ysabeau flex h-full w-full flex-col px-[16px] pb-[14px] pt-[16px] text-left">
+          <div className="relative flex h-[34px] shrink-0 items-center justify-between px-3">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="ysabeauBold text-lg text-white outlineText">
+                In-Game Settings
+              </div>
+            </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 gap-4">
+          <div className="mt-2 flex min-h-0 flex-1 gap-4">
             {/* Sidebar */}
-            <div className="w-[220px] shrink-0 overflow-y-auto border border-[#4a4540]/55 bg-black/30 p-2">
+            <BTPanel
+              variant="framed"
+              className="w-[200px] shrink-0 overflow-y-auto p-2"
+            >
               {grouped.map((group) => (
                 <div key={group.group} className="mb-3 last:mb-0">
-                  <div className="mb-1 px-2 text-[11px] uppercase tracking-[0.12em] text-[#c7a452]">
+                  <BTSectionLabel className="mb-1 px-2 text-base text-btgold">
                     {group.group}
-                  </div>
-                  {group.items.map((item) => {
-                    const isActive = item.id === selected;
-                    return (
-                      <button
+                  </BTSectionLabel>
+                  <div className="flex flex-col gap-1">
+                    {group.items.map((item) => (
+                      <BTTextButton
                         key={item.id}
-                        type="button"
+                        fullWidth
+                        active={selected === item.id}
                         onClick={() => setSelected(item.id)}
-                        className={`block w-full px-3 py-[7px] text-left text-[14px] transition-colors ${
-                          isActive
-                            ? "bg-[#332c22]/85 text-[#f1d88a] shadow-[inset_3px_0_0_rgba(199,164,82,0.85)]"
-                            : "text-neutral-300 hover:bg-[#2a2621]/70 hover:text-[#f1d88a]"
-                        }`}
                       >
                         {item.label}
-                      </button>
-                    );
-                  })}
+                      </BTTextButton>
+                    ))}
+                  </div>
                 </div>
               ))}
-            </div>
+            </BTPanel>
 
             {/* Content */}
-            <div className="flex min-h-0 flex-1 flex-col border border-[#4a4540]/55 bg-black/20">
-              <div className="border-b border-[#4a4540]/55 px-5 py-3">
-                <div className="ysabeauBold text-[18px] text-neutral-100">
+            <BTPanel variant="framed" className="flex min-h-0 flex-1 flex-col">
+              <div className="bt-border-b px-5 py-3">
+                <BTText as="div" size="text-lg" bold>
                   {activeCategory.label}
-                </div>
-                <div className="text-[12px] text-neutral-400">
+                </BTText>
+                <BTText as="div" size="text-sm" tone="muted">
                   {activeCategory.description}
-                </div>
+                </BTText>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">
                 {loadError && (
-                  <div className="mt-3 text-[12px] text-red-300">
+                  <BTText
+                    as="div"
+                    size="text-sm"
+                    tone="danger"
+                    className="mt-3"
+                  >
                     {loadError}
-                  </div>
+                  </BTText>
                 )}
                 {selected === "gameplay" && (
                   <GameplayPanel
@@ -726,7 +732,7 @@ export default function InGameSettings() {
                 )}
                 {selected === "backups" && <BackupsPanel />}
               </div>
-            </div>
+            </BTPanel>
           </div>
         </div>
       </div>

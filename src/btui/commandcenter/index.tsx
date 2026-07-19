@@ -1,8 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import BTUIWindow from "../components/BTUIWindow";
+import BTInput from "../components/BTInput";
+import {
+  BTChip,
+  BTEmptyState,
+  BTHeaderButton,
+  BTListRowButton,
+  BTSearchField,
+  BTTextButton,
+} from "../design-system";
 import { getAvailableCommands, type CommandInfo } from "../api/commands";
 import { isTauri } from "../../http/http";
 import { WindowType } from "../../util";
@@ -16,17 +32,20 @@ const SIZE = {
   Height: 456,
 };
 
-const inputFrameClasses =
-  "border border-[#5a534b]/70 bg-black/45 shadow-[inset_0_1px_2px_rgba(0,0,0,0.85),0_1px_0_rgba(255,255,255,0.06)]";
+const rowClasses = "grid w-full items-center gap-2";
 
-const rowBaseClasses =
-  "grid h-[34px] w-full grid-cols-[30px_minmax(0,1fr)_86px] items-center gap-[7px] px-[7px] text-left transition-colors";
+const rowWithBadgeClasses = "grid-cols-[26px_minmax(0,1fr)_96px]";
 
-const rowSelectedClasses =
-  "bg-[#332c22]/85 text-[#f1d88a] shadow-[inset_0_0_0_1px_rgba(199,164,82,0.52)]";
+const rowWithoutBadgeClasses = "grid-cols-[minmax(0,1fr)_96px]";
 
-const rowIdleClasses =
-  "bg-black/20 text-neutral-200 hover:bg-[#2a2621]/70 hover:text-[#f1d88a]";
+const badgeClasses =
+  "bt-border-strong flex h-[26px] w-[26px] items-center justify-center bg-black/45 text-[13px] leading-none";
+
+const getPrivLevelBadge = (privLevel: number) =>
+  privLevel > 1 ? String(privLevel) : "P";
+
+const hintChipClasses =
+  "bt-border px-[6px] py-[1px] text-[13px] leading-[16px]";
 
 interface CommandParameter {
   label: string;
@@ -268,6 +287,7 @@ export default function CommandCenter() {
   const previewCommand = activeAction
     ? buildCommand(activeAction, parameterValues)
     : (selected?.commandText ?? selectedCommand?.command.command ?? "");
+  const showPrivLevelBadge = (data?.privLevel ?? 1) > 1;
   const commandCount = commands.length;
   const actionCount = commands.reduce(
     (total, command) => total + Math.max(1, command.usage.length),
@@ -563,259 +583,233 @@ export default function CommandCenter() {
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      containerClassName=""
       type={WindowType.CommandCenter}
       stickyInputFocus
+      showCornerIcons
     >
       <div
-        className="ysabeau relative h-full w-full select-none overflow-hidden pl-[22px] pr-[30px] pt-[50px] pb-[22px] text-white"
-        onMouseDown={(event) => {
-          const target = event.target as HTMLElement | null;
-          if (target?.closest("input, textarea, [contenteditable='true']")) {
-            return;
-          }
-
-          event.preventDefault();
-          focusActiveInput();
-        }}
+        className="ysabeau relative nine-slice-frame select-none text-neutral-100"
+        style={
+          {
+            width: SIZE.Width,
+            height: SIZE.Height,
+            "--nine-slice-border": "8px",
+          } as CSSProperties
+        }
       >
-        <button
-          data-tauri-drag-region
-          className="absolute left-[0px] top-0 h-[20px] w-[20px] cursor-move"
-        ></button>
-        <button
-          onClick={hideCommandCenter}
-          className="absolute right-[0px] top-0 h-[30px] w-[30px]"
-        ></button>
-        <div className="flex h-full w-full flex-col overflow-hidden border border-[#4a4540]/65 bg-black/30 shadow-[inset_0_0_18px_rgba(0,0,0,0.74)]">
-          {!activeAction ? (
-            <>
-              <div className="grid h-[46px] grid-cols-[34px_minmax(0,1fr)_54px] items-center border-b border-[#4a4540]/65 bg-black/20 px-[10px]">
-                {selectedCommandId ? (
-                  <button
-                    onClick={closeCommand}
-                    className="charCreationButton flex h-[24px] w-[28px] items-center justify-center text-[14px] font-bold text-[#c7bca1] hover:text-[#f1d88a]"
+        <div
+          className="relative h-full w-full overflow-hidden"
+          onMouseDown={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("input, textarea, [contenteditable='true']")) {
+              return;
+            }
+
+            event.preventDefault();
+            focusActiveInput();
+          }}
+        >
+          <div className="flex h-full flex-col p-1">
+            <div className="relative flex h-[34px] shrink-0 items-center justify-between px-3">
+              <div className="relative z-10 flex items-center gap-2">
+                {(activeAction || selectedCommandId) && (
+                  <BTHeaderButton
+                    onClick={activeAction ? closeAction : closeCommand}
                   >
-                    {"<"}
-                  </button>
-                ) : (
-                  <div className="slot flex h-[28px] w-[28px] items-center justify-center text-[9px] font-bold text-[#f1d88a] outlineText">
-                    CMD
-                  </div>
+                    ← Back
+                  </BTHeaderButton>
                 )}
-                <input
-                  ref={searchRef}
-                  value={selectedCommandId ? actionQuery : query}
-                  onChange={(event) => {
-                    if (selectedCommandId) {
-                      setActionQuery(event.currentTarget.value);
-                    } else {
-                      setQuery(event.currentTarget.value);
-                    }
-                    setActiveActionId(null);
-                    setParameterValues([]);
-                    setStatus("");
-                  }}
-                  onKeyDown={handleSearchKeyDown}
-                  onMouseDown={activateInputMode}
-                  onFocus={activateInputMode}
-                  className={`h-[30px] min-w-0 px-[9px] text-[17px] font-semibold text-[#f4e5b1] outline-none placeholder:text-[#8c8172] ${inputFrameClasses}`}
-                  placeholder={selectedCommand?.command.command ?? "/"}
-                  spellCheck={false}
-                />
-                <div className="flex min-w-0 items-center justify-end gap-[6px] pl-[8px] text-[12px] text-[#a69a86]">
-                  <span>
+              </div>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="ysabeauBold text-lg text-white outlineText">
+                  {activeAction
+                    ? getActionTitle(activeAction)
+                    : "Command Center"}
+                </div>
+              </div>
+              <div className="relative z-10 flex items-center gap-2">
+                {activeAction ? (
+                  <BTTextButton height={24} onClick={runAction}>
+                    Send
+                  </BTTextButton>
+                ) : (
+                  <span className="pr-2 text-[13px] text-neutral-400">
                     {selectedCommandId && selectedCommand
                       ? selectedCommand.command.command
                       : `PL ${data?.privLevel ?? "-"}`}
                   </span>
-                </div>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto px-[8px] py-[8px]">
-                {isLoading ? (
-                  <div className="flex h-full items-center justify-center text-[14px] text-[#a69a86]">
-                    Loading
-                  </div>
-                ) : rowCount === 0 ? (
-                  <div className="flex h-full items-center justify-center text-[14px] text-[#a69a86]">
-                    No Results
-                  </div>
-                ) : !selectedCommandId ? (
-                  commandGroups.map((command, index) => {
-                    const selectedRow = index === selectedIndex;
-                    return (
-                      <button
-                        key={command.id}
-                        onMouseEnter={() => setSelectedIndex(index)}
-                        onClick={() => openCommand(command)}
-                        className={`${rowBaseClasses} ${
-                          selectedRow ? rowSelectedClasses : rowIdleClasses
-                        }`}
-                      >
-                        <span
-                          className={`slot flex h-[24px] w-[24px] items-center justify-center text-[9px] font-semibold outlineText ${
-                            selectedRow ? "text-[#f1d88a]" : "text-[#c7bca1]"
-                          }`}
-                        >
-                          {command.command.command.slice(1, 3).toUpperCase()}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="ysabeauBold block truncate text-[13px] leading-[16px]">
-                            {command.title}
-                          </span>
-                          <span
-                            className={`block truncate text-[11px] leading-[14px] ${
-                              selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
-                            }`}
-                          >
-                            {command.subtitle}
-                          </span>
-                        </span>
-                        <span
-                          className={`flex min-w-0 items-center justify-end gap-[6px] text-[11px] ${
-                            selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
-                          }`}
-                        >
-                          <span className="truncate">
-                            {command.actions.length} Actions
-                          </span>
-                          <span className="border border-[#4a4540]/70 bg-black/35 px-[6px] py-[1px] text-[10px]">
-                            Enter
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })
-                ) : (
-                  actions.map((action, index) => {
-                    const selectedRow = index === selectedIndex;
-                    return (
-                      <button
-                        key={action.id}
-                        onMouseEnter={() => setSelectedIndex(index)}
-                        onClick={() => openAction(action)}
-                        className={`${rowBaseClasses} ${
-                          selectedRow ? rowSelectedClasses : rowIdleClasses
-                        }`}
-                      >
-                        <span
-                          className={`slot flex h-[24px] w-[24px] items-center justify-center text-[9px] font-semibold outlineText ${
-                            selectedRow ? "text-[#f1d88a]" : "text-[#c7bca1]"
-                          }`}
-                        >
-                          {getActionTitle(action).slice(0, 2).toUpperCase()}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="ysabeauBold block truncate text-[13px] leading-[16px]">
-                            {getActionTitle(action)}
-                          </span>
-                          <span
-                            className={`block truncate font-mono text-[11px] leading-[14px] ${
-                              selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
-                            }`}
-                          >
-                            {action.commandText}
-                          </span>
-                        </span>
-                        <span
-                          className={`flex min-w-0 items-center justify-end gap-[6px] text-[11px] ${
-                            selectedRow ? "text-[#d9c797]" : "text-[#8c8172]"
-                          }`}
-                        >
-                          {action.parameters.length > 0 && (
-                            <span className="truncate">
-                              {action.parameters.length} Arg
-                            </span>
-                          )}
-                          <span className="border border-[#4a4540]/70 bg-black/35 px-[6px] py-[1px] text-[10px]">
-                            Enter
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })
                 )}
               </div>
+            </div>
 
-              {outputMessages.length > 0 && (
-                <div className="mx-[16px] mb-[10px] max-h-[96px] overflow-hidden border border-[#4a4540]/70 bg-black/35 px-[12px] py-[8px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
-                  {outputMessages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`truncate text-[12px] leading-[20px] ${
-                        message.severity === "error"
-                          ? "text-red-300"
-                          : message.severity === "warning"
-                            ? "text-amber-200"
-                            : "text-[#d7c7a3]"
-                      }`}
-                    >
-                      {message.message}
-                    </div>
-                  ))}
+            {!activeAction ? (
+              <>
+                <div className="shrink-0 px-2 pb-2">
+                  <BTSearchField
+                    ref={searchRef}
+                    value={selectedCommandId ? actionQuery : query}
+                    onChange={(event) => {
+                      if (selectedCommandId) {
+                        setActionQuery(event.currentTarget.value);
+                      } else {
+                        setQuery(event.currentTarget.value);
+                      }
+                      setActiveActionId(null);
+                      setParameterValues([]);
+                      setStatus("");
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    onMouseDown={activateInputMode}
+                    onFocus={activateInputMode}
+                    placeholder={selectedCommand?.command.command ?? "/"}
+                    spellCheck={false}
+                  />
                 </div>
-              )}
 
-              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-[#4a4540]/65 bg-black/20 px-[12px] text-[11px] text-[#8c8172]">
-                <span className="truncate">
-                  {status ||
-                    `${commandCount} commands - ${actionCount} actions`}
-                </span>
-                <span className="truncate font-mono text-[#b9a783]">
-                  {previewCommand}
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="grid h-[46px] grid-cols-[30px_minmax(0,1fr)_auto] items-center border-b border-[#4a4540]/65 bg-black/20 px-[12px]">
-                <button
-                  onClick={closeAction}
-                  className="charCreationButton flex h-[24px] w-[28px] items-center justify-center text-[14px] font-bold text-[#c7bca1] hover:text-[#f1d88a]"
-                >
-                  {"<"}
-                </button>
-                <div className="min-w-0">
-                  <div className="ysabeauBold truncate text-[17px] text-[#f1d88a] outlineText">
-                    {getActionTitle(activeAction)}
-                  </div>
-                  <div className="truncate text-[12px] text-[#9c907b]">
-                    {activeAction.subtitle}
-                  </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-2">
+                  {isLoading ? (
+                    <BTEmptyState className="h-full">Loading</BTEmptyState>
+                  ) : rowCount === 0 ? (
+                    <BTEmptyState className="h-full">No Results</BTEmptyState>
+                  ) : !selectedCommandId ? (
+                    commandGroups.map((command, index) => {
+                      const selectedRow = index === selectedIndex;
+                      return (
+                        <BTListRowButton
+                          key={command.id}
+                          surface="embedded"
+                          selected={selectedRow}
+                          onMouseEnter={() => setSelectedIndex(index)}
+                          onClick={() => openCommand(command)}
+                          className={`${rowClasses} ${
+                            showPrivLevelBadge
+                              ? rowWithBadgeClasses
+                              : rowWithoutBadgeClasses
+                          }`}
+                        >
+                          {showPrivLevelBadge && (
+                            <span className={badgeClasses}>
+                              {getPrivLevelBadge(command.command.privLevel)}
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="ysabeauBold block truncate text-sm leading-[17px]">
+                              {command.title}
+                            </span>
+                            <span className="block truncate text-[13px] leading-[16px] text-neutral-400">
+                              {command.subtitle}
+                            </span>
+                          </span>
+                          <span className="flex min-w-0 items-center justify-end gap-1.5 text-[13px] text-neutral-400">
+                            <span className="truncate">
+                              {command.actions.length} Actions
+                            </span>
+                            <BTChip
+                              surface="flat"
+                              className={hintChipClasses}
+                              tone={selectedRow ? "highlight" : "default"}
+                            >
+                              Enter
+                            </BTChip>
+                          </span>
+                        </BTListRowButton>
+                      );
+                    })
+                  ) : (
+                    actions.map((action, index) => {
+                      const selectedRow = index === selectedIndex;
+                      return (
+                        <BTListRowButton
+                          key={action.id}
+                          surface="embedded"
+                          selected={selectedRow}
+                          onMouseEnter={() => setSelectedIndex(index)}
+                          onClick={() => openAction(action)}
+                          className={`${rowClasses} ${
+                            showPrivLevelBadge
+                              ? rowWithBadgeClasses
+                              : rowWithoutBadgeClasses
+                          }`}
+                        >
+                          {showPrivLevelBadge && (
+                            <span className={badgeClasses}>
+                              {getPrivLevelBadge(action.command.privLevel)}
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="ysabeauBold block truncate text-sm leading-[17px]">
+                              {getActionTitle(action)}
+                            </span>
+                            <span className="block truncate font-mono text-[13px] leading-[16px] text-neutral-400">
+                              {action.commandText}
+                            </span>
+                          </span>
+                          <span className="flex min-w-0 items-center justify-end gap-1.5 text-[13px] text-neutral-400">
+                            {action.parameters.length > 0 && (
+                              <span className="truncate">
+                                {action.parameters.length} Arg
+                              </span>
+                            )}
+                            <BTChip
+                              surface="flat"
+                              className={hintChipClasses}
+                              tone={selectedRow ? "highlight" : "default"}
+                            >
+                              Enter
+                            </BTChip>
+                          </span>
+                        </BTListRowButton>
+                      );
+                    })
+                  )}
                 </div>
-                <button
-                  onClick={runAction}
-                  className="charCreationButton h-[26px] w-[86px] text-[12px] font-bold text-[#f1d88a]"
-                >
-                  Send
-                </button>
-              </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-[16px] py-[14px]">
-                <div className="mb-[14px] border border-[#4a4540]/70 bg-black/35 px-[10px] py-[8px] font-mono text-[12px] text-[#b9a783] shadow-[inset_0_1px_2px_rgba(0,0,0,0.75)]">
+                {outputMessages.length > 0 && (
+                  <div className="bt-border mx-2 mb-2 max-h-[96px] shrink-0 overflow-hidden bg-black/45 px-3 py-2">
+                    {outputMessages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`truncate text-[13px] leading-[20px] ${
+                          message.severity === "error"
+                            ? "text-red-300"
+                            : message.severity === "warning"
+                              ? "text-amber-200"
+                              : "text-neutral-300"
+                        }`}
+                      >
+                        {message.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+                <div className="bt-border mb-3 bg-black/45 px-2.5 py-2 font-mono text-[13px] text-neutral-300">
                   {activeAction.commandText}
                 </div>
 
+                <div className="mb-3 truncate text-[13px] text-neutral-400">
+                  {activeAction.subtitle}
+                </div>
+
                 {activeAction.parameters.length === 0 ? (
-                  <div className="pt-[106px] text-center text-[14px] text-[#8c8172]">
-                    Ready
-                  </div>
+                  <BTEmptyState className="pt-[86px]">Ready</BTEmptyState>
                 ) : (
-                  <div className="space-y-[14px]">
+                  <div className="space-y-3">
                     {activeAction.parameters.map((parameter, index) => (
                       <label
                         key={`${parameter.label}:${index}`}
                         className="block"
                       >
-                        <span className="mb-[7px] flex h-[16px] items-center justify-between text-[12px] text-[#a69a86]">
+                        <span className="mb-1.5 flex items-center justify-between text-[13px] text-neutral-400">
                           <span>{parameter.label}</span>
                           <span>
                             {parameter.optional ? "Optional" : "Required"}
                           </span>
                         </span>
-                        <input
+                        <BTInput
                           ref={(element) => {
                             parameterRefs.current[index] = element;
                           }}
@@ -833,7 +827,7 @@ export default function CommandCenter() {
                           }
                           onMouseDown={activateInputMode}
                           onFocus={activateInputMode}
-                          className={`h-[34px] w-full px-[10px] text-[13px] text-[#f4e5b1] outline-none placeholder:text-[#7e7465] focus:border-[#c7a452] ${inputFrameClasses}`}
+                          className="bt-field w-full"
                           placeholder={parameter.label}
                           spellCheck={false}
                         />
@@ -842,15 +836,17 @@ export default function CommandCenter() {
                   </div>
                 )}
               </div>
+            )}
 
-              <div className="grid h-[42px] grid-cols-[minmax(0,1fr)_auto] items-center border-t border-[#4a4540]/65 bg-black/20 px-[12px] text-[11px] text-[#8c8172]">
-                <span className="truncate font-mono text-[#b9a783]">
-                  {previewCommand}
-                </span>
-                <span>{status || "Command Center"}</span>
-              </div>
-            </>
-          )}
+            <div className="grid h-[30px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-3 border-t border-neutral-800 px-3 text-[13px] text-neutral-400">
+              <span className="truncate text-left">
+                {status || `${commandCount} commands - ${actionCount} actions`}
+              </span>
+              <span className="truncate pr-2 text-right font-mono text-neutral-300">
+                {previewCommand}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </BTUIWindow>

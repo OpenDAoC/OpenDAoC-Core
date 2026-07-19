@@ -6,6 +6,7 @@ import type {
   HTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   TextareaHTMLAttributes,
 } from "react";
 import { forwardRef } from "react";
@@ -1588,6 +1589,7 @@ export interface BTSearchFieldProps
   extends InputHTMLAttributes<HTMLInputElement> {
   containerClassName?: string;
   onSearch?: (value: string) => void;
+  ref?: Ref<HTMLInputElement>;
 }
 
 /**
