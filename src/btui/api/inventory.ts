@@ -164,19 +164,25 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+// Flip the lock flag on each item: locked items become unlocked and vice versa.
+export const toggleItemLock = async (objectIds: string[]) => {
+  return await httpPost(`toggle-lock`, {
+    objectIds,
+  });
+};
+
 export const sellItems = async (objectIds: string[]) => {
   return await httpPost(`sell-items`, {
     objectIds,
   });
 };
 
-// Equip an inventory item. Without `slot` the server picks the natural slot
-// for the item; with it (e.g. a drag onto a specific weapon slot) the item is
-// equipped into that slot.
-export const equipItem = async (objectId: string, slot?: number) => {
+// Equip an inventory item into the natural slot the server picks for it. To
+// equip into a specific slot (drag onto a weapon slot), use a move-item
+// request with the equip slot as the destination instead.
+export const equipItem = async (objectId: string) => {
   return await httpPost(`equip-item`, {
     objectId,
-    ...(slot != null ? { slot } : {}),
   });
 };
 

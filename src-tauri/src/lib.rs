@@ -962,6 +962,7 @@ pub fn run() {
             get_zone_bounds,
             get_all_zone_bounds,
             set_window_geometry,
+            raise_window_topmost,
             set_current_window_position,
             save_floating_ui_position,
             reset_floating_ui_position,

@@ -1,5 +1,5 @@
 import Tooltip from "rc-tooltip";
-import ItemTooltip from "../components/ItemTooltip";
+import ItemCompareTooltip from "../components/ItemCompareTooltip";
 import { getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import ItemDetailsPanel from "./ItemDetailsPanel";
@@ -21,6 +21,8 @@ interface ItemDBSearchResultsPanelProps {
   onSort: (column: string) => void;
   onZoneClick: (zoneId: number, zoneName: string) => void;
   onItemHover?: (item: InventoryItem | null) => void;
+  // Equipped item(s) the hovered item would replace, shown beside its tooltip.
+  getCompareItems?: (item: InventoryItem) => InventoryItem[];
 }
 
 export default function ItemDBSearchResultsPanel({
@@ -36,6 +38,7 @@ export default function ItemDBSearchResultsPanel({
   onSort,
   onZoneClick,
   onItemHover,
+  getCompareItems,
 }: ItemDBSearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
   return (
@@ -128,10 +131,11 @@ export default function ItemDBSearchResultsPanel({
                   placement="top"
                   trigger={["hover"]}
                   overlay={
-                    <ItemTooltip
+                    <ItemCompareTooltip
                       playerLevel={playerLevel}
                       showIcon={false}
                       item={item}
+                      compareItems={getCompareItems?.(item)}
                     />
                   }
                 >

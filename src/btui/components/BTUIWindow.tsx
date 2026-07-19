@@ -29,6 +29,9 @@ import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
 
+// Size of the move / close / resize corner hit areas
+const CORNER_HIT_AREA_SIZE = 25;
+
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
@@ -434,6 +437,11 @@ export default function BTUIWindow({
     isUniformDeltaResize && height != null
       ? height + windowResizeDelta
       : height;
+  // The drag/close hit areas live inside the scaled <main>, but the resize
+  // handle sits on the unscaled outer container, so it has to apply the scale
+  // itself to stay the same on-screen size as them.
+  const resizeHandleSize =
+    CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
 
   useEffect(() => {
     if (isUniformDeltaResize) {
@@ -1337,7 +1345,7 @@ export default function BTUIWindow({
             id="btuidrag"
             onMouseDown={(e) => onClickDragButton(e)}
             onKeyDown={stopKeyDown}
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
+            className="absolute left-[0px] top-0 w-[25px] h-[25px] cursor-move z-10 "
           ></button>
         )}
         {showDefaultCloseButton && (
@@ -1360,7 +1368,7 @@ export default function BTUIWindow({
                 //setIsClosed(true);
               } catch (err) {}
             }}
-            className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
+            className="absolute z-10 right-[0px] top-0 w-[25px] h-[25px]"
           ></button>
         )}
         {/* Corner button visuals. These are purely indicative (pointer-events
@@ -1518,8 +1526,8 @@ export default function BTUIWindow({
               position: "absolute",
               right: 0,
               bottom: 0,
-              width: "36px",
-              height: "36px",
+              width: `${resizeHandleSize}px`,
+              height: `${resizeHandleSize}px`,
               cursor: "nwse-resize",
               zIndex: 9999,
             }}

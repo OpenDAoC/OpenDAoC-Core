@@ -399,11 +399,6 @@ input[type="number"] {
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
-.bg {
-  background: url(/client/bg.webp);
-  background-size: cover;
-}
-
 .bg2 {
   background: url(/client/bg2.jpg);
   background-size: cover;
@@ -522,11 +517,6 @@ input[type="number"] {
   color: transparent;
 }
 
-.bg_80p {
-  background: url(/client/bg_80p.webp);
-  background-size: cover;
-  @apply pl-[11px] pr-[35px];
-}
 .bg_61p {
   background: url(/client/bg_61p.webp);
   background-size: cover;
@@ -1770,10 +1760,6 @@ input[type="number"] {
   border-bottom: 0;
 }
 
-.bg_61pN {
-  background: url(/client/bg_61pn.webp);
-  background-size: cover;
-}
 .bg_81p {
   background: url(/client/bg_81p.webp);
   background-size: cover;
@@ -2024,7 +2010,6 @@ input[type="number"] {
   align-items: stretch;
   justify-content: center;
   gap: 4px;
-  border-top: 1px solid #404040;
   padding-top: 4px;
 }
 
@@ -2038,11 +2023,22 @@ input[type="number"] {
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(90deg, rgba(14, 37, 38, 0.72), rgba(18, 14, 10, 0.64) 54%),
-    rgba(8, 8, 8, 0.72);
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(111, 35, 17, 0.24),
+      transparent 34%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 7, 7, 0.96),
+      rgba(20, 13, 10, 0.94) 58%,
+      rgba(33, 16, 10, 0.9)
+    ),
+    #070504;
   box-shadow:
     inset 3px 0 0 rgba(231, 154, 52, 0.64),
-    inset 0 -1px 0 rgba(97, 82, 50, 0.55);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.82),
+    inset 52px 0 72px rgba(0, 0, 0, 0.34);
 }
 
 .df-seal-item-row::after {
@@ -2052,19 +2048,33 @@ input[type="number"] {
   pointer-events: none;
   background: linear-gradient(
     100deg,
-    transparent,
-    rgba(128, 230, 220, 0.08) 44%,
-    rgba(247, 181, 83, 0.11) 56%,
-    transparent
+    transparent 0 42%,
+    rgba(255, 181, 89, 0.025) 52%,
+    transparent 66%
   );
-  opacity: 0.75;
+}
+
+.df-seal-item-row:hover {
+  background:
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(145, 48, 22, 0.28),
+      transparent 36%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(9, 9, 9, 0.97),
+      rgba(25, 15, 10, 0.95) 58%,
+      rgba(44, 20, 11, 0.92)
+    ),
+    #080504;
 }
 
 .df-seal-badge {
   border: 1px solid rgba(192, 138, 54, 0.42);
   background: rgba(28, 19, 10, 0.86);
   color: #f8ddb0;
-  box-shadow: inset 0 0 10px rgba(81, 220, 207, 0.08);
+  box-shadow: inset 0 0 10px rgba(192, 138, 54, 0.1);
 }
 
 .df-seal-option {
@@ -2237,7 +2247,8 @@ input[type="number"] {
 }
 
 .df-seal-panel {
-  min-height: 116px;
+  min-height: 134px;
+  margin-inline: -20px;
   display: grid;
   grid-template-columns: 82px minmax(0, 1fr);
   align-items: center;
@@ -2287,7 +2298,7 @@ input[type="number"] {
 
 .df-seal-metric {
   min-width: 0;
-  height: 62px;
+  min-height: 76px;
   display: grid;
   align-content: center;
   gap: 3px;

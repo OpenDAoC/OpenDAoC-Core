@@ -1587,6 +1587,24 @@ pub async fn open_webview_window(
             height = 657.0;
             window_name_label = "template".to_string();
         }
+        "TooltipOverlay" => {
+            // Transparent, permanently click-through window spanning the whole
+            // primary monitor. BTUI windows are native windows sized exactly to
+            // their frame, so tooltips cannot overflow them; instead they emit
+            // hover events and this overlay renders the tooltip at screen
+            // coordinates, above and outside the source window.
+            url = "/btui/tooltip-overlay".to_string();
+            type_str = "TooltipOverlay";
+            window_name_label = "TooltipOverlay".to_string();
+            if let Ok(Some(monitor)) = app.primary_monitor() {
+                let monitor_scale = monitor.scale_factor();
+                width = monitor.size().width as f64 / monitor_scale;
+                height = monitor.size().height as f64 / monitor_scale;
+            } else {
+                width = 1920.0;
+                height = 1080.0;
+            }
+        }
         "None" => {
             return Ok(());
         }
@@ -1628,6 +1646,15 @@ pub async fn open_webview_window(
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
         let is_visible = win.is_visible().unwrap_or(false);
+
+        if type_str == "TooltipOverlay" {
+            // Already running; hover events drive its content. Re-show in case
+            // it was hidden, without ever activating it.
+            let _ = win.set_always_on_top(true);
+            let _ = win.set_ignore_cursor_events(true);
+            show_window_without_activating(&win);
+            return Ok(());
+        }
 
         if type_str == "FloatingUi" && is_visible {
             if let Some((x, y)) = resolve_floating_ui_position(&app, width, height) {
@@ -1887,6 +1914,19 @@ pub async fn open_webview_window(
         }
     }
 
+    if type_str == "TooltipOverlay" {
+        // Pin the overlay to the primary monitor's origin so screen-space
+        // tooltip coordinates map 1:1 onto its client area.
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            pos.x = monitor.position().x as f64 / monitor_scale;
+            pos.y = monitor.position().y as f64 / monitor_scale;
+        } else {
+            pos.x = 0.0;
+            pos.y = 0.0;
+        }
+    }
+
     if type_str == "FloatingUiPositionEditor" {
         // Open the editor at the saved position when one exists.  Otherwise
         // center it on the user's monitor so it is easy to grab immediately.
@@ -2003,6 +2043,20 @@ pub async fn open_webview_window(
                     }
                 }
                 let _ = win.set_focus();
+                return Ok(());
+            }
+
+            if type_str == "TooltipOverlay" {
+                let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
+                let _ = win.set_always_on_top(true);
+                let _ = win.set_ignore_cursor_events(true);
+                show_window_without_activating(&win);
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = win.hwnd() {
+                    unsafe {
+                        crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                    }
+                }
                 return Ok(());
             }
 
@@ -3853,6 +3907,45 @@ pub fn get_zone_bounds(
 pub fn get_all_zone_bounds(state: State<ZoneBoundsState>) -> Vec<crate::zone_bounds::ZoneBounds> {
     let cache = state.0.lock().unwrap();
     cache.get_all_bounds()
+}
+
+/// Raise the calling window to the top of the always-on-top band without
+/// activating it. Tauri's set_always_on_top no-ops once the flag is already
+/// set, so re-asserting it never re-orders siblings; the tooltip overlay
+/// calls this on every tooltip show to get above the window the hover came
+/// from.
+#[tauri::command]
+pub fn raise_window_topmost(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        };
+        let raw = window.window_handle().map_err(|e| e.to_string())?;
+        let hwnd = match raw.as_raw() {
+            RawWindowHandle::Win32(h) => HWND(h.hwnd.get() as _),
+            _ => return Err("Not a Win32 window".to_string()),
+        };
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window.set_always_on_top(true);
+        Ok(())
+    }
 }
 
 /// Atomically resize and reposition a window in one Win32 call so there is

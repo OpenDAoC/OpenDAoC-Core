@@ -44,7 +44,8 @@
     "lootroll",
     "tips",
     "floatingui",
-    "floatinguipositioneditor"
+    "floatinguipositioneditor",
+    "tooltipoverlay"
   ],
   "permissions": [
     "http:default",
