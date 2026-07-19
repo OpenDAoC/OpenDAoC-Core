@@ -247,6 +247,13 @@ namespace DOL.GS
             if (CurrentHouse == null || !CanHandleMove(player, fromClientSlot, toClientSlot))
                 return false;
 
+            if (GameInventoryObjectExtensions.IsCharacterInventorySlot(fromClientSlot) &&
+                GameInventoryObjectExtensions.IsHousingInventorySlot(toClientSlot) &&
+                ItemLock.IsBlocked(player, player.Inventory.GetItem(fromClientSlot), "listed on a consignment merchant"))
+            {
+                return false;
+            }
+
             return GetState()?.ProcessMoveItem(player, this, fromClientSlot, toClientSlot, count) ?? false;
         }
 

@@ -749,6 +749,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool isLocked
+        {
+            get;
+            set;
+        }
 
 
         [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -1076,6 +1081,7 @@ namespace DOL.GS.API
             this.level = item.Level;
             this.isTradable = item.IsTradable;
             this.isTrash = item.PackageID?.Contains("trashloot") == true;
+            this.isLocked = item.IsLocked;
 
             DbItemData itemData = item.ItemData;
             if (itemData != null)

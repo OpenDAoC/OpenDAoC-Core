@@ -128,6 +128,8 @@ namespace DOL.GS
             return base.Interact(player);
         }
 
+        public override bool RejectsLockedItems => true;
+
         /// <summary>
         /// Whether or not this player can view the contents of this vault.
         /// </summary>
