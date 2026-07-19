@@ -399,11 +399,6 @@ input[type="number"] {
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
-.bg {
-  background: url(/client/bg.webp);
-  background-size: cover;
-}
-
 .bg2 {
   background: url(/client/bg2.jpg);
   background-size: cover;
@@ -522,11 +517,6 @@ input[type="number"] {
   color: transparent;
 }
 
-.bg_80p {
-  background: url(/client/bg_80p.webp);
-  background-size: cover;
-  @apply pl-[11px] pr-[35px];
-}
 .bg_61p {
   background: url(/client/bg_61p.webp);
   background-size: cover;
@@ -1770,10 +1760,6 @@ input[type="number"] {
   border-bottom: 0;
 }
 
-.bg_61pN {
-  background: url(/client/bg_61pn.webp);
-  background-size: cover;
-}
 .bg_81p {
   background: url(/client/bg_81p.webp);
   background-size: cover;

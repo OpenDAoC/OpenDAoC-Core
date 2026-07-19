@@ -20,9 +20,19 @@ export default function ItemCompareTooltip({
   extra,
   showIcon = true,
 }: Props) {
+  // Stat tinting only makes sense head-to-head. With two equipped candidates
+  // (a ring or bracer pair) there is no single item the hovered one is being
+  // measured against, so the comparison is left off.
+  const counterpart = compareItems.length === 1 ? compareItems[0] : undefined;
+
   const hovered = (
     <>
-      <ItemTooltip item={item} showIcon={showIcon} playerLevel={playerLevel} />
+      <ItemTooltip
+        item={item}
+        showIcon={showIcon}
+        playerLevel={playerLevel}
+        compareAgainst={counterpart}
+      />
       {extra}
     </>
   );
@@ -57,6 +67,7 @@ export default function ItemCompareTooltip({
             item={equipped}
             showIcon={showIcon}
             playerLevel={playerLevel}
+            compareAgainst={counterpart ? item : undefined}
           />
         </div>
       ))}

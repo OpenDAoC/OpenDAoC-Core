@@ -8,18 +8,75 @@ import {
 } from "../../util";
 import { InventoryItem } from "../auctionhouse";
 
+const isArmorItem = (item: InventoryItem) =>
+  item.object_type >= eObjectType.GenericArmor &&
+  item.object_type <= eObjectType.Scale;
+
+const isWeaponItem = (item: InventoryItem) =>
+  item.object_type >= eObjectType.GenericWeapon &&
+  item.object_type <= eObjectType.MaulerStaff;
+
+// Utility from the bonus fields, for items where it is not pre-calculated.
+function computeUtility(item: InventoryItem) {
+  if (item.utility != null && item.utility > 0) return item.utility;
+  let u = 0;
+  for (let i = 1; i <= 10; i++) {
+    const bType = (item as any)[`bonus${i}Type`] as number | undefined;
+    const bVal = (item as any)[`bonus${i}`] as number | undefined;
+    if (!bType || !bVal) continue;
+    if (bType >= 1 && bType <= 8)
+      u += (bVal * 2) / 3; // Stats
+    else if (bType === 9)
+      u += bVal * 2; // Power Pool
+    else if (bType === 10)
+      u += bVal * 0.25; // Hits
+    else if (bType >= 11 && bType <= 19)
+      u += bVal * 2; // Resists
+    else if (bType >= 20 && bType <= 115)
+      u += bVal * 5; // Skills
+    else if (
+      bType === 163 ||
+      bType === 164 ||
+      bType === 167 ||
+      bType === 168 ||
+      bType === 213
+    )
+      u += bVal * 10; // All-X skills
+  }
+  return u;
+}
+
+// The stats an item's tooltip actually puts on screen. Only these take part in
+// a comparison, so a value is never tinted against a number the other tooltip
+// does not show.
+function visibleStats(item: InventoryItem) {
+  const isArmor = isArmorItem(item);
+  const isWeapon = isWeaponItem(item);
+  const utility = computeUtility(item);
+  return {
+    level: item.level,
+    quality: (isArmor || isWeapon) && item.quality > 0 ? item.quality : null,
+    abs: isArmor ? item.spd_abs : null,
+    utility: utility > 0 ? utility : null,
+  };
+}
+
 interface Props {
   item?: InventoryItem;
   showIcon?: boolean;
   hideActions?: boolean;
   playerLevel: number;
   fallbackName?: string;
+  // The other item in a two-item comparison. When set, each stat both tooltips
+  // display is tinted green on the higher value and red on the lower one.
+  compareAgainst?: InventoryItem;
 }
 export default function ItemTooltip({
   item,
   showIcon,
   playerLevel,
   fallbackName,
+  compareAgainst,
 }: Props) {
   const iconUrl = item ? getItemImageUrl2(item.model, 1) : "";
 
@@ -81,35 +138,22 @@ export default function ItemTooltip({
     if (line) bonusLines.push(line);
   }
 
-  // Compute utility from bonus fields when item.utility is not pre-calculated
-  const displayUtility = (() => {
-    if (item.utility != null && item.utility > 0) return item.utility;
-    let u = 0;
-    for (let i = 1; i <= 10; i++) {
-      const bType = (item as any)[`bonus${i}Type`] as number | undefined;
-      const bVal = (item as any)[`bonus${i}`] as number | undefined;
-      if (!bType || !bVal) continue;
-      if (bType >= 1 && bType <= 8)
-        u += (bVal * 2) / 3; // Stats
-      else if (bType === 9)
-        u += bVal * 2; // Power Pool
-      else if (bType === 10)
-        u += bVal * 0.25; // Hits
-      else if (bType >= 11 && bType <= 19)
-        u += bVal * 2; // Resists
-      else if (bType >= 20 && bType <= 115)
-        u += bVal * 5; // Skills
-      else if (
-        bType === 163 ||
-        bType === 164 ||
-        bType === 167 ||
-        bType === 168 ||
-        bType === 213
-      )
-        u += bVal * 10; // All-X skills
+  const displayUtility = computeUtility(item);
+
+  const stats = visibleStats(item);
+  const otherStats = compareAgainst ? visibleStats(compareAgainst) : null;
+
+  const compareClass = (mine: number | null, theirs: number | null) => {
+    if (mine == null || theirs == null || mine === theirs) {
+      return "text-btgold";
     }
-    return u;
-  })();
+    return mine > theirs ? "text-green-400" : "text-red-300";
+  };
+
+  const levelClass = compareClass(stats.level, otherStats?.level ?? null);
+  const qualityClass = compareClass(stats.quality, otherStats?.quality ?? null);
+  const absClass = compareClass(stats.abs, otherStats?.abs ?? null);
+  const utilityClass = compareClass(stats.utility, otherStats?.utility ?? null);
 
   return (
     <div
@@ -151,11 +195,11 @@ export default function ItemTooltip({
           )}
           <div className="flex items-center gap-3 text-neutral-400 leading-tight">
             <span>
-              Level <span className="text-btgold">{item.level}</span>
+              Level <span className={levelClass}>{item.level}</span>
             </span>
             {(itemInfo.isArmor || itemInfo.isWeapon) && item.quality > 0 && (
               <span>
-                Quality <span className="text-btgold">{item.quality}%</span>
+                Quality <span className={qualityClass}>{item.quality}%</span>
               </span>
             )}
           </div>
@@ -165,7 +209,7 @@ export default function ItemTooltip({
                 AF <span className="text-btgold">{item.dps_af}</span>
               </span>
               <span>
-                Abs <span className="text-btgold">{item.spd_abs}%</span>
+                Abs <span className={absClass}>{item.spd_abs}%</span>
               </span>
             </div>
           )}
@@ -221,7 +265,7 @@ export default function ItemTooltip({
         {displayUtility > 0 && (
           <div className="border-t border-neutral-800/70 px-2 py-1 flex justify-between text-neutral-400">
             <span>Utility</span>
-            <span className="text-btgold">{displayUtility.toFixed(1)}</span>
+            <span className={utilityClass}>{displayUtility.toFixed(1)}</span>
           </div>
         )}
       </div>
