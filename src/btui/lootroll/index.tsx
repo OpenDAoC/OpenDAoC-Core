@@ -4,10 +4,11 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { InventoryItem } from "../auctionhouse";
 import { chooseLootRoll, getActiveLootRolls } from "../api/player";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { isTauri } from "../../http/http";
 import "../shared.css";
@@ -163,10 +164,12 @@ function LootRollRow({
   roll,
   onChoose,
   busy,
+  getCompareItems,
 }: {
   roll: LootRollState;
   onChoose: (rollId: string, choice: "Roll" | "Close") => void;
   busy: boolean;
+  getCompareItems: (item: InventoryItem) => InventoryItem[];
 }) {
   const { playerInfo } = usePlayerInfo();
   const remaining = secondsUntil(roll.endsAtUtc);
@@ -183,24 +186,16 @@ function LootRollRow({
     <div className="relative h-[64px] w-[426px] bg-[#0a0908]/95 shadow-[inset_0_0_0_1px_#050105,inset_0_0_0_2px_#561075,inset_0_0_0_3px_rgba(155,70,210,0.48),0_2px_8px_rgba(0,0,0,0.9)]">
       <div className="pointer-events-none absolute left-[58px] right-[74px] top-[8px] h-px bg-[#8f28c5]/70" />
       <div className="grid h-full grid-cols-[56px_1fr_64px] items-center gap-[6px] px-[7px]">
-        <Tooltip
-          overlayClassName="pop-in"
-          destroyTooltipOnHide={true}
-          placement="right"
-          trigger={["hover"]}
-          overlay={
-            <ItemTooltip
-              item={roll.item}
-              showIcon={true}
-              playerLevel={playerInfo?.level || 50}
-            />
-          }
+        <OverlayItemTooltip
+          item={roll.item}
+          playerLevel={playerInfo?.level || 50}
+          compareItems={roll.item ? getCompareItems(roll.item) : []}
         >
           <div
             className="slot h-[46px] w-[46px] shadow-[0_0_0_1px_#050505,0_0_7px_rgba(138,44,190,0.45)]"
             style={{ background: getItemImageUrl2(roll.item?.model, 1.36) }}
           />
-        </Tooltip>
+        </OverlayItemTooltip>
 
         <div className="min-w-0 self-stretch py-[8px]">
           <div className="flex h-[18px] items-center gap-[6px]">
@@ -272,6 +267,7 @@ export default function LootRollWindow() {
   const [busyRollId, setBusyRollId] = useState("");
   const [now, setNow] = useState(Date.now());
   const hasSeenRollRef = useRef((data.rolls || []).length > 0);
+  const getCompareItems = useTooltipCompareItems(!canUseMockData());
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -396,6 +392,7 @@ export default function LootRollWindow() {
                 roll={roll}
                 busy={busyRollId === roll.rollId}
                 onChoose={choose}
+                getCompareItems={getCompareItems}
               />
             ))
           )}

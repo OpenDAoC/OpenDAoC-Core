@@ -1,12 +1,12 @@
 import { CSSProperties, useEffect, useMemo, useState } from "react";
-import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import { BTTextButton } from "../design-system";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { InventoryItem } from "../auctionhouse";
 import { takeLootChestItem } from "../api/player";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { isTauri } from "../../http/http";
 import "react-toastify/dist/ReactToastify.css";
@@ -168,10 +168,12 @@ function LootChoice({
   item,
   selected,
   onSelect,
+  getCompareItems,
 }: {
   item: InventoryItem;
   selected: boolean;
   onSelect: () => void;
+  getCompareItems: (item: InventoryItem) => InventoryItem[];
 }) {
   const { playerInfo } = usePlayerInfo();
 
@@ -184,18 +186,10 @@ function LootChoice({
       }`}
       onClick={onSelect}
     >
-      <Tooltip
-        overlayClassName="pop-in"
-        destroyTooltipOnHide={true}
-        placement="right"
-        trigger={["hover"]}
-        overlay={
-          <ItemTooltip
-            item={item}
-            showIcon={true}
-            playerLevel={playerInfo?.level || 1}
-          />
-        }
+      <OverlayItemTooltip
+        item={item}
+        playerLevel={playerInfo?.level || 1}
+        compareItems={getCompareItems(item)}
       >
         <div className="flex h-[38px] w-[38px] items-center justify-center bt-border-strong bg-black/65">
           <div
@@ -203,7 +197,7 @@ function LootChoice({
             style={{ background: getItemImageUrl2(item.model, 1) }}
           />
         </div>
-      </Tooltip>
+      </OverlayItemTooltip>
       <div className="min-w-0">
         <div className="truncate text-sm leading-4 text-neutral-100">
           {item.name}
@@ -247,6 +241,7 @@ export default function LootChestWindow() {
   );
   const [selectedId, setSelectedId] = useState("");
   const [busy, setBusy] = useState(false);
+  const getCompareItems = useTooltipCompareItems(!canUseMockData());
 
   useEffect(() => {
     const applyExtraData = (event: Event) => {
@@ -339,6 +334,7 @@ export default function LootChestWindow() {
                   item={item}
                   selected={item.id_nb === selectedId}
                   onSelect={() => setSelectedId(item.id_nb)}
+                  getCompareItems={getCompareItems}
                 />
               ))
             )}
