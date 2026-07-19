@@ -530,12 +530,18 @@ namespace DOL.GS.Keeps
 
         private static void RemoveTurnInItem(GamePlayer player, DbInventoryItem item)
         {
-            if (item.Count > 1)
-                player.Inventory.RemoveCountFromStack(item, 1);
-            else
-                player.Inventory.RemoveItem(item);
-
-            player.Inventory.CommitChanges();
+            player.Inventory.BeginChanges();
+            try
+            {
+                if (item.Count > 1)
+                    player.Inventory.RemoveCountFromStack(item, 1);
+                else
+                    player.Inventory.RemoveItem(item);
+            }
+            finally
+            {
+                player.Inventory.CommitChanges();
+            }
         }
 
         private static void AwardGuardSupplyCraftPoint(GamePlayer player, eCraftingSkill skill, int count)
