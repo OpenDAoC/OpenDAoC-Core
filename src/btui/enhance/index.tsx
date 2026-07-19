@@ -1377,11 +1377,10 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         </div>
       </div>
       <section
-        className="h-[503px] overflow-hidden border border-neutral-600 bg-[linear-gradient(180deg,rgba(22,22,22,0.98),rgba(11,11,11,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
+        className="h-[503px] overflow-hidden border border-neutral-600 shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
         style={{
           backgroundImage:
-            "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), url('/client/card.webp')",
-          backgroundSize: "cover",
+            "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), linear-gradient(180deg, rgba(22,22,22,0.98), rgba(11,11,11,0.96))",
         }}
       >
         {/* How To overlay */}
@@ -1771,11 +1770,11 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             <div
               className={`grid min-h-0 flex-1 border border-neutral-700 bg-[rgba(12,12,12,0.78)] px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] enhance-detail ${
                 selectedOption
-                  ? "grid-rows-[72px_minmax(0,1fr)_64px]"
+                  ? "grid-rows-[72px_minmax(0,1fr)_88px]"
                   : "grid-rows-[72px_minmax(0,1fr)]"
               }`}
             >
-              <div className="relative grid grid-cols-[54px_minmax(0,1fr)] items-center gap-3">
+              <div className="relative grid grid-cols-[54px_minmax(0,1fr)_auto] items-center gap-3">
                 <div
                   style={{
                     background: getItemImageUrl2(
@@ -1795,12 +1794,28 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                     {getEnhancePlayerLabel(chosenItem.player, playerInfo)}
                   </div>
                 </div>
+
+                {selectedOption &&
+                  (enhanceError ||
+                    getEnhancementMaterialError(selectedOption)) && (
+                    <div
+                      className="max-w-[280px] text-right text-[16px] leading-tight text-red-500"
+                      role="alert"
+                    >
+                      {enhanceError ||
+                        getEnhancementMaterialError(selectedOption)}
+                    </div>
+                  )}
               </div>
 
-              <div className="min-h-0 overflow-hidden bg-[rgba(14,14,14,0.62)] px-3 py-2 text-[16px] leading-relaxed text-neutral-300">
+              <div
+                className={`relative z-10 min-h-0 bg-[rgba(14,14,14,0.62)] px-3 py-2 text-[16px] leading-relaxed text-neutral-300 ${
+                  selectedOption ? "overflow-visible" : "overflow-hidden"
+                }`}
+              >
                 {!selectedOption ? (
                   <div className="flex h-full min-h-0 flex-col">
-                    <div className="min-h-0 flex-1 space-y-1.5 overflow-hidden">
+                    <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
                       {selectedOptions.map((option) => {
                         const isDfOption = isDarknessFallsOption(option);
                         const actionText =
@@ -1896,13 +1911,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   </div>
                 ) : (
                   <div className="grid h-full min-h-0 grid-rows-[48px_minmax(0,1fr)] gap-2">
-                    <div
-                      className={`border-b pb-1 text-center ${
-                        isDarknessFallsOption(selectedOption)
-                          ? "border-[#8a6833]"
-                          : "border-neutral-700"
-                      }`}
-                    >
+                    <div className="relative -top-[25px] pb-1 text-center">
                       <div className="text-[13px] uppercase text-yellow-200">
                         {getEnhancementChoiceTitle(selectedOption)}
                       </div>
@@ -1992,9 +2001,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                             advances.
                           </div>
                         )}
-                        <div className="mt-1 text-center text-[16px] leading-snug text-neutral-500">
-                          {getEnhancementMaterialGuidance(selectedOption)}
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -2003,11 +2009,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
               {selectedOption && (
                 <div className="enhance-detail-actions">
-                  <div
-                    className="min-w-0 text-center text-[16px] leading-tight text-red-500"
-                    role="alert"
-                  >
-                    {enhanceError}
+                  <div className="text-center text-[16px] leading-snug text-neutral-500">
+                    {getEnhancementMaterialGuidance(selectedOption)}
                   </div>
                   <div className="enhance-detail-buttons">
                     <BTTextButton
