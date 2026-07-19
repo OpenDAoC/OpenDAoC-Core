@@ -134,6 +134,7 @@ function KeyBindingsWindow() {
       type={WindowType.KeyBindings}
       containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       stickyInputFocus
+      showCornerIcons
     >
       <KeyBindingsPanel
         keyBindings={keyBindings}
@@ -144,6 +145,7 @@ function KeyBindingsWindow() {
         onKeyBindingsChange={setKeyBindings}
         onSaveConfig={saveConfig}
         onBack={closeWindow}
+        inWindow
       />
     </BTUIWindow>
   );
