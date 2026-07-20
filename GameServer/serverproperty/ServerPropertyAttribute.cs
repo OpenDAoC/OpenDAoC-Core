@@ -89,5 +89,11 @@ namespace DOL.GS.ServerProperties
 				return m_defaultValue;
 			}
 		}
+
+		/// <summary>
+		/// Separator used to split the stored string into elements when the
+		/// backing field is an array type. Ignored for scalar properties.
+		/// </summary>
+		public string Separator { get; set; } = ",";
 	}
 }
