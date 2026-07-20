@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.PlayerTitles;
 
 namespace DOL.GS.Commands
 {
@@ -17,6 +18,10 @@ namespace DOL.GS.Commands
         "/race")]
     public class ModeCommandHandler : AbstractCommandHandler, ICommandHandler
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(
+            System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
+        );
+
         private const string PendingModeProperty = "PENDING_CHARACTER_MODE";
         private static readonly HashSet<string> AllowedRaceTo50ItemTemplates = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -48,6 +53,8 @@ namespace DOL.GS.Commands
             {
                 if (args.Length == 1 || args[1].Equals("on", StringComparison.OrdinalIgnoreCase))
                     RequestModeActivation(client, CharacterMode.RaceTo50);
+                else if (args[1].Equals("off", StringComparison.OrdinalIgnoreCase))
+                    DisplayRaceTo50CannotBeDisabled(client);
                 else
                     DisplaySyntax(client);
 
@@ -66,7 +73,19 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (!TryParseMode(args[1], out CharacterMode mode) || args.Length < 3 || !args[2].Equals("on", StringComparison.OrdinalIgnoreCase))
+            if (!TryParseMode(args[1], out CharacterMode mode))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            if (mode == CharacterMode.RaceTo50 && args.Length >= 3 && args[2].Equals("off", StringComparison.OrdinalIgnoreCase))
+            {
+                DisplayRaceTo50CannotBeDisabled(client);
+                return;
+            }
+
+            if (args.Length < 3 || !args[2].Equals("on", StringComparison.OrdinalIgnoreCase))
             {
                 DisplaySyntax(client);
                 return;
@@ -117,9 +136,27 @@ namespace DOL.GS.Commands
                 TaskmasterService.CancelPlayerTask(player as BTPlayer);
                 player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
+                ApplyRacerTitle(player);
+                log.Info($"Race to 50 activated by {player.Name} (account {player.Client?.Account?.Name}, character id {player.InternalID}).");
             }
 
             player.Out.SendMessage($"{GetModeName(mode)} mode is now active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void ApplyRacerTitle(GamePlayer player)
+        {
+            IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+
+            if (racerTitle == null)
+                return;
+
+            player.AddTitle(racerTitle);
+            player.CurrentTitle = racerTitle;
+        }
+
+        private static void DisplayRaceTo50CannotBeDisabled(GameClient client)
+        {
+            client.Out.SendMessage("Race to 50 mode cannot be turned off once it is active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static bool CanActivateMode(GamePlayer player, CharacterMode mode)

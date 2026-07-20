@@ -2,7 +2,7 @@ namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&classrog",
-        ePrivLevel.Player,
+        ePrivLevel.Admin,
         "change the chance% of getting ROGs outside of your current class at level 50," +
         " or the likelihood of getting items relevant to your spec while under 50",
         "/classrog <%chance>")]
@@ -32,6 +32,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            // Note: Currently not used by anything
             client.Player.OutOfClassROGPercent = cachedInput;
             
             if(client.Player.Level == 50)
