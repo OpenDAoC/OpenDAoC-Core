@@ -222,6 +222,7 @@ namespace DOL.GS
                 player = BlackthornWebSocket.GetPlayerFromToken(btToken);
                 if (player == null)
                 {
+                    c.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     await c.Response.WriteAsJsonAsync(
                         new { success = false, error = "no player found" }
                     );
@@ -230,6 +231,7 @@ namespace DOL.GS
             }
             else if (string.IsNullOrEmpty(btApiKey) || btApiKey != ServerProperties.Properties.BTAPI_KEY)
             {
+                c.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
@@ -238,18 +240,19 @@ namespace DOL.GS
                 return;
             }
 
-            await EnsureBugReportsCollectionExists();
-
             try
             {
                 // Deserialize the request body to ReportBugDto
                 var bugReport = JsonConvert.DeserializeObject<ReportBugDto>(body);
-                if (bugReport == null)
+                string title = bugReport?.title?.Trim();
+                string description = bugReport?.description?.Trim();
+                if (bugReport == null || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description))
                 {
+                    c.Response.StatusCode = StatusCodes.Status400BadRequest;
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Invalid request format"
+                        error = "Title and description are required"
                     });
                     return;
                 }
@@ -261,7 +264,16 @@ namespace DOL.GS
                 var metadata = player != null
                     ? new DBTicketMetadata(player)
                     : new DBTicketMetadata { Name = Safe(bugReport.reporterName, "Discord") };
-                metadata.Screenshots = await StoreScreenshotsAsync(bugReport.screenshots, ticketId);
+                try
+                {
+                    metadata.Screenshots = await StoreScreenshotsAsync(bugReport.screenshots, ticketId);
+                }
+                catch (Exception ex)
+                {
+                    // Screenshot storage must never prevent the ticket itself from being saved.
+                    log.Warn($"Bug report '{ticketId}' screenshots could not be stored: {ex.Message}", ex);
+                    metadata.Screenshots = new List<string>();
+                }
                 
                 // Create the DBTicket object
                 var dbTicket = new DBTicket
@@ -270,8 +282,8 @@ namespace DOL.GS
                     OwnerID = player?.InternalID ?? Safe(bugReport.reporterId, "discord-agent"),
                     OwnerName = player?.Name ?? Safe(bugReport.reporterName, "Discord"),
                     OwnerType = player != null ? "game" : "discord",
-                    Title = bugReport.title,
-                    Description = bugReport.description,
+                    Title = title,
+                    Description = description,
                     Type = 1,
                     Status = "Unset",
                     CreatedAt = DateTime.UtcNow,
@@ -283,35 +295,79 @@ namespace DOL.GS
                         : bugReport.discordThreadId.Trim()
                 };
 
-                // Convert the ticket to a Typesense document using the generic method
-                var document = TypesenseService.ConvertTicketToTypesenseDocument(dbTicket, player);
+                // Persist the source of truth before creating any external side effects.
+                bool inserted = GameServer.Database.AddObject(dbTicket);
+                if (!inserted || !dbTicket.IsPersisted)
+                {
+                    log.Error($"Bug report '{dbTicket.Title}' could not be persisted. AddObject={inserted}, IsPersisted={dbTicket.IsPersisted}");
+                    c.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Failed to save bug report"
+                    });
+                    return;
+                }
 
-                // Insert document into Typesense
-                await TypesenseService.CreateDocument("bugreports", document);
-                log.Info($"Bug report '{bugReport.title}' inserted into Typesense");
+                await TicketNotificationService.NotifyCreated(dbTicket);
 
-                // Get the Discord thread ID for the ticket
+                // Search indexing is best effort. A Typesense outage must not make a
+                // successfully persisted report look like it was never submitted.
+                try
+                {
+                    await EnsureBugReportsCollectionExists();
+                    var document = TypesenseService.ConvertTicketToTypesenseDocument(dbTicket, player);
+                    await TypesenseService.CreateDocument("bugreports", document);
+                    log.Info($"Bug report '{dbTicket.Title}' inserted into Typesense");
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Bug report '{dbTicket.ID}' was saved but could not be indexed in Typesense: {ex.Message}", ex);
+                }
+
+                // Discord is also best effort. The ticket already exists in MariaDB,
+                // so a Discord failure must not cause the client to submit it again.
                 if (string.IsNullOrWhiteSpace(dbTicket.DiscordThreadID))
                 {
-                    string threadId = await DiscordService.CreateThreadForTicket(dbTicket);
-                    dbTicket.DiscordThreadID = threadId;
+                    try
+                    {
+                        string threadId = await DiscordService.CreateThreadForTicket(dbTicket);
+                        if (!string.IsNullOrWhiteSpace(threadId))
+                        {
+                            dbTicket.DiscordThreadID = threadId;
+                            dbTicket.Dirty = true;
+                            bool linked = GameServer.Database.SaveObject(dbTicket);
+                            if (!linked)
+                            {
+                                log.Error($"Bug report '{dbTicket.ID}' was saved, but its Discord thread ID could not be persisted");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Bug report '{dbTicket.ID}' was saved but Discord thread creation failed: {ex.Message}", ex);
+                    }
                 }
                 else if (isAgentRequest)
                 {
-                    await DiscordService.SendMessageToThread(
-                        dbTicket.DiscordThreadID,
-                        $"**Bug ticket created**\n**Title:** {dbTicket.Title}\n**ID:** {dbTicket.ID}"
-                    );
+                    try
+                    {
+                        bool sent = await DiscordService.SendMessageToThread(
+                            dbTicket.DiscordThreadID,
+                            $"**Bug ticket created**\n**Title:** {dbTicket.Title}\n**ID:** {dbTicket.ID}"
+                        );
+                        if (!sent)
+                        {
+                            log.Warn($"Bug report '{dbTicket.ID}' was saved but the Discord creation message could not be sent");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Bug report '{dbTicket.ID}' was saved but the Discord creation message failed: {ex.Message}", ex);
+                    }
                 }
 
-                bool inserted = GameServer.Database.AddObject(dbTicket);
-                await TicketNotificationService.NotifyCreated(dbTicket);
-                
-                // Clone the character and their inventory for bug investigation
-              //  CloneCharacterForBugReport(player, ticketId);
-                log.Info($"Bug report '{bugReport.title}' inserted into DBTicket table "  + inserted.ToString());
-
-            
+                log.Info($"Bug report '{dbTicket.Title}' inserted into DBTicket table");
 
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -327,9 +383,20 @@ namespace DOL.GS
                     }
                 });
             }
+            catch (JsonException ex)
+            {
+                log.Warn($"Invalid bug report request: {ex.Message}");
+                c.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request format"
+                });
+            }
             catch (Exception ex)
             {
-                log.Error($"Error inserting bug report: {ex.Message}");
+                log.Error($"Error inserting bug report: {ex.Message}", ex);
+                c.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
@@ -354,7 +421,8 @@ namespace DOL.GS
             var bunnyConfig = LoadBunnyConfig();
             if (bunnyConfig == null)
             {
-                return sanitized;
+                log.Warn($"Screenshot storage is not configured for bug report '{ticketId}'; saving the report without screenshots");
+                return new List<string>();
             }
 
             var storedUrls = new List<string>();
@@ -363,11 +431,13 @@ namespace DOL.GS
             {
                 if (!TryDecodeImageDataUrl(screenshot, out var mimeType, out var imageBytes))
                 {
+                    log.Warn($"Skipping invalid screenshot for bug report '{ticketId}'");
                     continue;
                 }
 
                 if (imageBytes.Length > MaxScreenshotBytes)
                 {
+                    log.Warn($"Skipping oversized screenshot for bug report '{ticketId}'");
                     continue;
                 }
 
@@ -377,14 +447,16 @@ namespace DOL.GS
                 index++;
 
                 var uploadedUrl = await TryUploadToBunnyAsync(bunnyConfig, objectPath, mimeType, imageBytes);
-                if (!string.IsNullOrWhiteSpace(uploadedUrl))
+                if (string.IsNullOrWhiteSpace(uploadedUrl))
                 {
-                    storedUrls.Add(uploadedUrl);
+                    log.Warn($"Skipping screenshot that could not be uploaded for bug report '{ticketId}'");
+                    continue;
                 }
+
+                storedUrls.Add(uploadedUrl);
             }
 
-            // If uploads failed for any reason, retain sanitized data URLs.
-            return storedUrls.Count > 0 ? storedUrls : sanitized;
+            return storedUrls;
         }
 
         private static List<string> SanitizeScreenshots(List<string> screenshots)
