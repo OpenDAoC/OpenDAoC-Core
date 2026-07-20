@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using System;
 using System.Linq;
 
 namespace DOL.GS
