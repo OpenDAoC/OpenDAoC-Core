@@ -27,13 +27,15 @@ namespace Blackthorn.GS
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int MinQuestCountPerZone = 17;
+        private const int MaxAreaQuestsPerZone = 12;
+        private const int MaxNpcQuestsPerZone = 18;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
         private const int AreaQuestMaxLevelOffset = 10;
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
-        private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
+        private static readonly ConcurrentDictionary<ushort, ZoneQuestIndexEntry> _questsByZone = new();
 
         public static void Tick()
         {
@@ -76,9 +78,14 @@ namespace Blackthorn.GS
                     zonesChecked++;
 
                     try
-                    { 
-                        int activeQuestCount = CountActiveGeneratedZoneQuests(zone.ID);
-                        if (activeQuestCount >= GetMinQuestsPerZone(zone))
+                    {
+                        ZoneQuestQuota quota = GetQuestQuotaForZone(zone);
+                        int activeAreaQuests = CountActiveGeneratedZoneQuests(zone.ID, areaQuests: true);
+                        int activeNpcQuests = CountActiveGeneratedZoneQuests(zone.ID, areaQuests: false);
+
+                        bool needsArea = activeAreaQuests < quota.AreaQuests;
+                        bool needsNpc = activeNpcQuests < quota.NpcQuests;
+                        if (!needsArea && !needsNpc)
                         {
                             continue;
                         }
@@ -89,37 +96,26 @@ namespace Blackthorn.GS
                             continue;
                         }
 
-                        int areaCreated = 0;
-                        int npcCreated = 0;
+                        // Keep the 40/60 split while both types have room, but only ever roll for a
+                        // type that is actually under quota.
+                        bool preferArea = needsArea && (!needsNpc || Util.Chance(40));
 
-                        if (Util.Chance(65))
+                        bool created = await TryGenerateQuestOfType(zone, targetPool, preferArea);
+                        bool createdArea = created && preferArea;
+
+                        // A failed attempt used to burn the whole tick for this zone, which quietly
+                        // starved whichever type failed more often. Fall through to the other type instead.
+                        if (!created && needsArea && needsNpc)
                         {
-                            var questSw = Stopwatch.StartNew();
-                            bool created = await TryGenerateAreaQuest(zone, targetPool);
-                            questSw.Stop();
-                            if (created)
-                            {
-                                areaCreated++;
-                                questsCreated++;
-                                log.Debug($"ZoneTaskGen area task generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
-                            }
-                        }
-                        else
-                        {
-                            var questSw = Stopwatch.StartNew();
-                            bool created = await TryGenerateNpcQuest(zone, targetPool);
-                            questSw.Stop();
-                            if (created)
-                            {
-                                npcCreated++;
-                                questsCreated++;
-                                log.Debug($"ZoneTaskGen NPC task generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
-                            }
+                            created = await TryGenerateQuestOfType(zone, targetPool, !preferArea);
+                            createdArea = created && !preferArea;
                         }
 
-                        if (areaCreated > 0 || npcCreated > 0)
+                        if (created)
                         {
-                            log.Info($"ZoneTaskGen created {areaCreated} area + {npcCreated} NPC tasks in zone {zone.Description} ({zone.ID})");
+                            questsCreated++;
+                            log.Info($"ZoneTaskGen created {(createdArea ? "area" : "NPC")} task in zone {zone.Description} ({zone.ID}) " +
+                                $"[area {activeAreaQuests + (createdArea ? 1 : 0)}/{quota.AreaQuests}, npc {activeNpcQuests + (createdArea ? 0 : 1)}/{quota.NpcQuests}]");
                         }
                     }
                     catch (Exception ex)
@@ -144,13 +140,34 @@ namespace Blackthorn.GS
             }
         }
 
-        static int GetMinQuestsPerZone(Zone zone)
+        /// <summary>
+        /// Per-zone cap, tracked separately per task type so a type that fails to generate
+        /// cannot eat into the other type's budget.
+        /// </summary>
+        private readonly record struct ZoneQuestQuota(int AreaQuests, int NpcQuests)
         {
-            if (zone.IsDungeon)
+            public int Total => AreaQuests + NpcQuests;
+        }
+
+        private static ZoneQuestQuota GetQuestQuotaForZone(Zone zone)
+        {
+            return new ZoneQuestQuota(MaxAreaQuestsPerZone, MaxNpcQuestsPerZone);
+        }
+
+        private static async Task<bool> TryGenerateQuestOfType(Zone zone, ZoneTargetPool targetPool, bool areaQuest)
+        {
+            var questSw = Stopwatch.StartNew();
+            bool created = areaQuest
+                ? await TryGenerateAreaQuest(zone, targetPool)
+                : await TryGenerateNpcQuest(zone, targetPool);
+            questSw.Stop();
+
+            if (created)
             {
-                return 4;
+                log.Debug($"ZoneTaskGen {(areaQuest ? "area" : "NPC")} task generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
             }
-            return 11;
+
+            return created;
         }
 
         private static bool IsValidGenerationZone(Zone zone)
@@ -173,24 +190,85 @@ namespace Blackthorn.GS
             return ResolveZoneGenerationRealm(zone) != eRealm.None;
         }
 
+        /// <summary>
+        /// A zone's generated tasks, split by type so quota checks are a straight count lookup.
+        /// Immutable: mutations publish a replacement entry, so readers never see a torn state.
+        /// </summary>
+        private sealed class ZoneQuestIndexEntry
+        {
+            public static readonly ZoneQuestIndexEntry Empty = new(Array.Empty<DQRewardQ>(), Array.Empty<DQRewardQ>());
+
+            public ZoneQuestIndexEntry(DQRewardQ[] areaQuests, DQRewardQ[] npcQuests)
+            {
+                AreaQuests = areaQuests ?? Array.Empty<DQRewardQ>();
+                NpcQuests = npcQuests ?? Array.Empty<DQRewardQ>();
+
+                All = new DQRewardQ[AreaQuests.Length + NpcQuests.Length];
+                Array.Copy(AreaQuests, All, AreaQuests.Length);
+                Array.Copy(NpcQuests, 0, All, AreaQuests.Length, NpcQuests.Length);
+            }
+
+            public DQRewardQ[] AreaQuests { get; }
+            public DQRewardQ[] NpcQuests { get; }
+            public DQRewardQ[] All { get; }
+
+            public int AreaQuestCount => AreaQuests.Length;
+            public int NpcQuestCount => NpcQuests.Length;
+            public int TotalCount => All.Length;
+
+            public bool Contains(int questId)
+            {
+                for (int i = 0; i < All.Length; i++)
+                {
+                    if (All[i]?.ID == questId)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public ZoneQuestIndexEntry Add(DQRewardQ quest, bool isAreaQuest)
+            {
+                DQRewardQ[] bucket = isAreaQuest ? AreaQuests : NpcQuests;
+                DQRewardQ[] updated = new DQRewardQ[bucket.Length + 1];
+                Array.Copy(bucket, updated, bucket.Length);
+                updated[bucket.Length] = quest;
+
+                return isAreaQuest
+                    ? new ZoneQuestIndexEntry(updated, NpcQuests)
+                    : new ZoneQuestIndexEntry(AreaQuests, updated);
+            }
+        }
+
+        private static ZoneQuestIndexEntry GetZoneQuestIndexEntry(ushort zoneId)
+        {
+            return _questsByZone.TryGetValue(zoneId, out ZoneQuestIndexEntry entry) && entry != null
+                ? entry
+                : ZoneQuestIndexEntry.Empty;
+        }
+
         private static int CountActiveGeneratedZoneQuests(ushort zoneId)
         {
-            return GetActiveGeneratedZoneQuests(zoneId).Length;
+            return GetZoneQuestIndexEntry(zoneId).TotalCount;
+        }
+
+        private static int CountActiveGeneratedZoneQuests(ushort zoneId, bool areaQuests)
+        {
+            ZoneQuestIndexEntry entry = GetZoneQuestIndexEntry(zoneId);
+            return areaQuests ? entry.AreaQuestCount : entry.NpcQuestCount;
         }
 
         public static DQRewardQ[] GetActiveGeneratedZoneQuests(ushort zoneId)
         {
-            if (!_questsByZone.TryGetValue(zoneId, out DQRewardQ[] quests) || quests == null)
-            {
-                return Array.Empty<DQRewardQ>();
-            }
-
-            return quests;
+            return GetZoneQuestIndexEntry(zoneId).All;
         }
 
         private static void ReconcileZoneQuestIndex()
         {
-            Dictionary<ushort, List<DQRewardQ>> activeQuestsByZone = new();
+            Dictionary<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> activeQuestsByZone = new();
+            log.Info($"ReconcileZoneQuestIndex");
             foreach (DQRewardQ quest in GameObject.DataQuestCache)
             {
                 if (!IsActiveGeneratedZoneQuest(quest))
@@ -203,18 +281,29 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!activeQuestsByZone.TryGetValue(zoneId, out List<DQRewardQ> zoneQuests))
+                if (!activeQuestsByZone.TryGetValue(zoneId, out var zoneQuests))
                 {
-                    zoneQuests = new List<DQRewardQ>();
+                    zoneQuests = (new List<DQRewardQ>(), new List<DQRewardQ>());
                     activeQuestsByZone[zoneId] = zoneQuests;
                 }
+                if (zoneId == 220)
+                {
+                    log.Info($"Coruscating {quest.Name} > {quest.EndTime}");
+                }
 
-                zoneQuests.Add(quest);
+                if (GetQuests.IsAreaQuest(quest))
+                {
+                    zoneQuests.Area.Add(quest);
+                }
+                else
+                {
+                    zoneQuests.Npc.Add(quest);
+                }
             }
 
-            foreach (KeyValuePair<ushort, List<DQRewardQ>> pair in activeQuestsByZone)
+            foreach (KeyValuePair<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> pair in activeQuestsByZone)
             {
-                _questsByZone[pair.Key] = pair.Value.ToArray();
+                _questsByZone[pair.Key] = new ZoneQuestIndexEntry(pair.Value.Area.ToArray(), pair.Value.Npc.ToArray());
             }
 
             foreach (ushort staleZoneId in _questsByZone.Keys)
@@ -233,28 +322,19 @@ namespace Blackthorn.GS
                 return;
             }
 
+            bool isAreaQuest = GetQuests.IsAreaQuest(quest);
+
             _questsByZone.AddOrUpdate(
                 zoneId,
-                _ => new[] { quest },
+                _ => ZoneQuestIndexEntry.Empty.Add(quest, isAreaQuest),
                 (_, existing) =>
                 {
-                    for (int i = 0; i < existing.Length; i++)
-                    {
-                        if (existing[i]?.ID == quest.ID)
-                        {
-                            return existing;
-                        }
-                    }
-
-                    if (!IsActiveGeneratedZoneQuest(quest))
+                    if (existing.Contains(quest.ID) || !IsActiveGeneratedZoneQuest(quest))
                     {
                         return existing;
                     }
 
-                    DQRewardQ[] updated = new DQRewardQ[existing.Length + 1];
-                    Array.Copy(existing, updated, existing.Length);
-                    updated[existing.Length] = quest;
-                    return updated;
+                    return existing.Add(quest, isAreaQuest);
                 });
         }
 
@@ -276,9 +356,14 @@ namespace Blackthorn.GS
             return false;
         }
 
-        private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
+        /// <summary>
+        /// Recommended levels already taken in this zone, per task type. Area and NPC tasks keep
+        /// separate sets so an area task at a given level does not block an NPC task at that level.
+        /// </summary>
+        private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId, bool areaQuests)
         {
-            DQRewardQ[] quests = GetActiveGeneratedZoneQuests(zoneId);
+            ZoneQuestIndexEntry entry = GetZoneQuestIndexEntry(zoneId);
+            DQRewardQ[] quests = areaQuests ? entry.AreaQuests : entry.NpcQuests;
             HashSet<int> levels = new();
 
             for (int i = 0; i < quests.Length; i++)
@@ -389,7 +474,7 @@ namespace Blackthorn.GS
 
         private static async Task<bool> TryGenerateAreaQuest(Zone zone, ZoneTargetPool pool)
         {
-            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0);
+            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0, areaQuests: true);
             ZoneQuestObjective objective = SelectObjective(pool, usedLevels);
             if (objective == null)
             {
@@ -436,19 +521,22 @@ namespace Blackthorn.GS
 
         private static async Task<bool> TryGenerateNpcQuest(Zone zone, ZoneTargetPool pool)
         {
-            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0);
+            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0, areaQuests: false);
             ZoneQuestObjective objective = SelectObjective(pool, usedLevels);
             if (objective == null)
             {
+                log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed objective find {zone.Description}... {string.Join(',', usedLevels)}");
                 return false;
             }
 
             GameNPC giver = FindClosestQuestGiverWithoutQuests(zone, objective.Target);
             if (giver == null)
             {
+                log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed giver find in {zone.Description} - {objective.Target?.Name} (dungeon={zone.IsDungeon})");
                 return false;
             }
 
+            log.Info($"ZoneTaskGen - TryGenerateNpcQuest building narrative in {zone.Description} - {objective.Target?.Name}");
             ZoneQuestNarrative narrative = await BuildNarrative(
                 fallbackName: objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup",
                 fallbackStory: objective.IsNamed
@@ -473,6 +561,7 @@ namespace Blackthorn.GS
         {
             if (pool == null || !pool.HasAnyTargets)
             {
+                log.Info($"No pool, or no targets");
                 return null;
             }
 
@@ -484,6 +573,7 @@ namespace Blackthorn.GS
                     GameNPC target = camp.FirstOrDefault();
                     if (target == null)
                     {
+                        log.Info($"No camp");
                         return null;
                     }
 
@@ -503,6 +593,7 @@ namespace Blackthorn.GS
 
             if (!canPickCamp && !canPickNamed)
             {
+                log.Info($"cant pickcamp, cant pick named poolCampGrps: {pool.CampGroups.Count}... poolNamedTargets: {pool.NamedTargets.Count}.. usedLevels: {string.Join(',', usedLevels)}");
                 return null;
             }
 
@@ -590,8 +681,28 @@ namespace Blackthorn.GS
                 return null;
             }
 
+            GameNPC closest = FindClosestQuestGiverInZone(zone, npc => npc.GetDistanceTo(target), eRealm.None, out _);
+            if (closest != null)
+            {
+                return closest;
+            }
+
+            // Dungeons carry no town NPCs of their own, so nothing in-zone ever qualifies.
+            // Fall back to the closest eligible giver standing outside an entrance that leads here.
+            return FindQuestGiverOutsideDungeon(zone);
+        }
+
+        private static GameNPC FindClosestQuestGiverInZone(Zone zone, Func<GameNPC, double> distanceTo, eRealm requiredRealm, out double bestDistance)
+        {
+            bestDistance = double.MaxValue;
+            if (zone == null)
+            {
+                return null;
+            }
+
             List<GameNPC> candidates = NpcMgr.GetNPCOfZoneID(zone.ID)
                 .Where(IsTownQuestStarterCandidate)
+                .Where(npc => requiredRealm == eRealm.None || npc.Realm == requiredRealm)
                 .Where(EnsureNpcHasInternalId)
                 .ToList();
 
@@ -601,7 +712,6 @@ namespace Blackthorn.GS
             }
 
             GameNPC closest = null;
-            double bestDistance = double.MaxValue;
 
             foreach (GameNPC candidate in candidates)
             {
@@ -610,7 +720,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                double distance = candidate.GetDistanceTo(target);
+                double distance = distanceTo(candidate);
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
@@ -619,6 +729,93 @@ namespace Blackthorn.GS
             }
 
             return closest;
+        }
+
+        private static GameNPC FindQuestGiverOutsideDungeon(Zone dungeonZone)
+        {
+            ushort dungeonRegionId = dungeonZone?.ZoneRegion?.ID ?? 0;
+            if (dungeonRegionId == 0)
+            {
+                return null;
+            }
+
+            eRealm realm = ResolveZoneGenerationRealm(dungeonZone);
+            GameNPC bestGiver = null;
+            double bestDistance = double.MaxValue;
+
+            foreach (NPCArea_ZonePoint entrance in GetEntrancesLeadingToRegion(dungeonRegionId))
+            {
+                Point3D entrancePosition = new Point3D(entrance.X, entrance.Y, entrance.Z);
+                Zone entranceZone = entrance.CurrentZone;
+
+                // The entrance's own zone first, then the rest of its region if that turns up nothing.
+                List<Zone> searchZones = new();
+                if (entranceZone != null)
+                {
+                    searchZones.Add(entranceZone);
+                }
+
+                foreach (Zone regionZone in WorldMgr.Zones.Values)
+                {
+                    if (regionZone?.ZoneRegion?.ID == entrance.CurrentRegionID && regionZone.ID != entranceZone?.ID)
+                    {
+                        searchZones.Add(regionZone);
+                    }
+                }
+
+                foreach (Zone searchZone in searchZones)
+                {
+                    GameNPC giver = FindClosestQuestGiverInZone(searchZone, npc => npc.GetDistanceTo(entrancePosition), realm, out double distance);
+                    if (giver != null && distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        bestGiver = giver;
+                    }
+
+                    if (bestGiver != null && searchZone == entranceZone)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            return bestGiver;
+        }
+
+        /// <summary>
+        /// Zone points sitting outside <paramref name="regionId"/> whose jump targets land inside it.
+        /// </summary>
+        private static IEnumerable<NPCArea_ZonePoint> GetEntrancesLeadingToRegion(ushort regionId)
+        {
+            foreach (NPCArea_ZonePoint zonePoint in NPCArea_ZonePoint.AllZonePoints.ToList())
+            {
+                if (zonePoint == null || zonePoint.CurrentRegionID == regionId)
+                {
+                    continue;
+                }
+
+                List<ZonePointTarget> targets = zonePoint.jumpToNPCs;
+                if (targets == null)
+                {
+                    try
+                    {
+                        zonePoint.RelinkJumpTo();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Warn($"ZoneTaskGen failed to relink zone point {zonePoint.Name}: {ex.Message}");
+                    }
+
+                    targets = zonePoint.jumpToNPCs;
+                }
+
+                if (targets == null || !targets.Any(t => t != null && t.CurrentRegionID == regionId))
+                {
+                    continue;
+                }
+
+                yield return zonePoint;
+            }
         }
 
         private static bool HasNoExistingQuestAssignments(GameNPC npc)
@@ -809,10 +1006,10 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questZoneId);
+            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questZoneId, isAreaQuest);
             if (!IsRecommendedLevelAllowed(recommendedLevel, usedLevels))
             {
-                log.Debug($"ZoneTaskGen skipped task in zone {questZoneId} because recommended level {recommendedLevel} is already in use.");
+                log.Debug($"ZoneTaskGen skipped {(isAreaQuest ? "area" : "NPC")} task in zone {questZoneId} because recommended level {recommendedLevel} is already in use.");
                 return false;
             }
 
