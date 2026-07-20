@@ -117,6 +117,34 @@ starts this host and the injector automatically, while `btui_window_control`
 applies launcher-owned show/toggle requests to the shared surfaces. Do not also
 start a separate Vite or CEF host process in that mode.
 
+### Adding a CEF BTUI window
+
+The CEF host is deliberately generic. Its surface definitions live in
+`src/btui/runtime/cefWindowManifest.json`, rather than in C++. Add one entry
+there for the new key, route, default dimensions, and the server window-name
+aliases that should open it. `toggle: true` makes a payload-free repeat command
+hide an already-open window; commands carrying data always show it.
+
+For example, a new `/guildbank` server command can be wired to a new React
+route without rebuilding `btui_cef_host.exe`:
+
+```json
+{
+  "key": "guildbank",
+  "path": "/btui/guildbank",
+  "width": 900,
+  "height": 650,
+  "x": 240,
+  "y": 110,
+  "aliases": [{ "windowName": "GuildBank", "toggle": true }]
+}
+```
+
+The launcher reads this manifest when it starts the host and React reads the
+same file when it resolves an incoming server window command. Rebuild the
+launcher/frontend to publish that change, but the installed CEF sidecar runtime
+does not change.
+
 The bridge discovers new registry entries on a background thread. It uploads
 only windows with a newer frame sequence, draws visible textures back-to-front,
 and removes textures whose entries disappear. Clicks are resolved from the

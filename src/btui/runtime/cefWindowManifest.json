@@ -1,0 +1,92 @@
+{
+  "$schema": "./cefWindowManifest.schema.json",
+  "version": 1,
+  "windows": [
+    {
+      "key": "map",
+      "path": "/btui/map",
+      "width": 976,
+      "height": 641,
+      "x": 20,
+      "y": 20,
+      "aliases": [
+        { "windowName": "Map", "toggle": true },
+        { "windowName": "Journal" },
+        {
+          "windowName": "RealmWarMap",
+          "localStorage": { "Map": { "map": "Frontiers" } }
+        }
+      ]
+    },
+    {
+      "key": "craft",
+      "path": "/btui/craft",
+      "width": 760,
+      "height": 572,
+      "x": 500,
+      "y": 250,
+      "aliases": [
+        { "windowName": "Craft", "tab": "Craft", "toggle": true },
+        { "windowName": "Enhance", "tab": "Enhance" }
+      ]
+    },
+    {
+      "key": "items",
+      "path": "/btui/itemdatabase",
+      "width": 950,
+      "height": 620,
+      "x": 900,
+      "y": 80,
+      "aliases": [{ "windowName": "Items", "toggle": true }]
+    },
+    {
+      "key": "command",
+      "path": "/btui/commandcenter",
+      "width": 640,
+      "height": 456,
+      "x": 300,
+      "y": 100,
+      "aliases": [
+        { "windowName": "CommandCenter" },
+        { "windowName": "Command Centre" },
+        { "windowName": "Commands" }
+      ]
+    },
+    {
+      "key": "inventory",
+      "path": "/btui/inventory",
+      "width": 462,
+      "height": 790,
+      "x": 80,
+      "y": 80,
+      "aliases": [{ "windowName": "Inventory", "toggle": true }]
+    },
+    {
+      "key": "group",
+      "path": "/btui/group",
+      "width": 520,
+      "height": 650,
+      "x": 650,
+      "y": 120,
+      "aliases": [{ "windowName": "Group", "toggle": true }]
+    },
+    {
+      "key": "template",
+      "path": "/btui/template",
+      "width": 1200,
+      "height": 760,
+      "x": 300,
+      "y": 60,
+      "aliases": [{ "windowName": "Template", "toggle": true }]
+    },
+    {
+      "key": "minimenu",
+      "path": "/btui/minimenu",
+      "width": 420,
+      "height": 560,
+      "x": 80,
+      "y": 160,
+      "aliases": [{ "windowName": "MiniMenu", "toggle": true }]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
+import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
 
 type WindowRoute = {
   path: string;
@@ -10,6 +11,19 @@ type WindowRoute = {
 
 type OpenWindowOptions = {
   forceShow?: boolean;
+};
+
+type CefWindowAlias = {
+  windowName: string;
+  tab?: string;
+  toggle?: boolean;
+  localStorage?: Record<string, unknown>;
+};
+
+type CefWindowDefinition = {
+  key: string;
+  path: string;
+  aliases: CefWindowAlias[];
 };
 
 const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
@@ -70,17 +84,27 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Template: { path: "/btui/template" },
 };
 
-// Keep this aligned with the plain toggle requests in the legacy Tauri host.
-// Commands which carry payload data always show/update their target instead.
-const PLAIN_TOGGLE_WINDOWS = new Set([
-  "Map",
-  "Craft",
-  "Group",
-  "Inventory",
-  "Items",
-  "Template",
-  "MiniMenu",
-]);
+function getCefWindowRoute(
+  windowName: string,
+): { route: WindowRoute; toggle: boolean } | undefined {
+  const definitions = cefWindowManifest.windows as CefWindowDefinition[];
+  for (const definition of definitions) {
+    const alias = definition.aliases.find(
+      (candidate) => candidate.windowName === windowName,
+    );
+    if (alias) {
+      return {
+        route: {
+          path: definition.path,
+          tab: alias.tab,
+          localStorage: alias.localStorage,
+        },
+        toggle: alias.toggle === true,
+      };
+    }
+  }
+  return undefined;
+}
 
 function getWebRoute(windowName: string): WindowRoute | undefined {
   return WINDOW_ROUTES[windowName];
@@ -133,14 +157,14 @@ function requestCefWindow(
   windowName: string,
   route: WindowRoute,
   extraData?: unknown,
+  toggle = false,
 ) {
   const host = window.btuiHost;
   if (!host?.requestWindow) {
     throw new Error("CEF BTUI host does not expose requestWindow");
   }
 
-  const isPlainToggle =
-    extraData == null && PLAIN_TOGGLE_WINDOWS.has(windowName);
+  const isPlainToggle = extraData == null && toggle;
   const routePath = new URL(route.path, window.location.origin).pathname;
   const signature = JSON.stringify([
     windowName,
@@ -162,9 +186,9 @@ export const openWindow = async (
   );
 
   if (isCefInGame) {
-    const route = getWebRoute(dto.WindowName);
-    if (!route) {
-      const message = `Internal launcher error: no BTUI route registered for server window '${dto.WindowName}'`;
+    const cefWindow = getCefWindowRoute(dto.WindowName);
+    if (!cefWindow) {
+      const message = `Internal launcher error: no CEF window descriptor registered for server window '${dto.WindowName}'`;
       console.warn("[WindowHandler] no web route for window", {
         dto,
         extraData,
@@ -176,9 +200,14 @@ export const openWindow = async (
       return;
     }
 
-    persistWebWindowData(route, extraData);
+    persistWebWindowData(cefWindow.route, extraData);
     try {
-      requestCefWindow(dto.WindowName, route, extraData);
+      requestCefWindow(
+        dto.WindowName,
+        cefWindow.route,
+        extraData,
+        cefWindow.toggle,
+      );
     } catch (error) {
       const message = `Internal CEF host error opening ${dto.WindowName}: ${error}`;
       console.error("[WindowHandler] CEF window request failed", error);
@@ -191,15 +220,17 @@ export const openWindow = async (
   }
 
   if (isLauncherCefMode) {
-    const route = getWebRoute(dto.WindowName);
-    if (!route) {
-      console.warn("[WindowHandler] no CEF route for window", dto.WindowName);
+    const cefWindow = getCefWindowRoute(dto.WindowName);
+    if (!cefWindow) {
+      console.warn(
+        "[WindowHandler] no CEF window descriptor for window",
+        dto.WindowName,
+      );
       return;
     }
-    const isPlainToggle =
-      extraData == null && PLAIN_TOGGLE_WINDOWS.has(dto.WindowName);
+    const isPlainToggle = extraData == null && cefWindow.toggle;
     await invoke("request_cef_window", {
-      routePath: new URL(route.path, window.location.origin).pathname,
+      routePath: new URL(cefWindow.route.path, window.location.origin).pathname,
       forceShow: !isPlainToggle,
     });
     return;

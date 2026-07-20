@@ -1,4 +1,4 @@
-use ::serde::Serialize;
+use ::serde::{Deserialize, Serialize};
 use pathdiff::diff_paths;
 use serde_json::json;
 #[cfg(windows)]
@@ -2088,6 +2088,75 @@ fn btui_cef_mode_enabled() -> bool {
     env::var("BTUI_CEF_MODE").ok().as_deref() == Some("1")
 }
 
+/// Data-only description of each CEF surface. Keeping this in the frontend
+/// manifest means a new slash-command window never requires a CEF host rebuild.
+#[cfg(target_os = "windows")]
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CefWindowManifest {
+    version: u32,
+    windows: Vec<CefWindowDefinition>,
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Debug, Deserialize)]
+struct CefWindowDefinition {
+    key: String,
+    path: String,
+    width: u32,
+    height: u32,
+    x: i32,
+    y: i32,
+}
+
+#[cfg(target_os = "windows")]
+fn cef_window_manifest() -> Result<CefWindowManifest, String> {
+    const MANIFEST: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../src/btui/runtime/cefWindowManifest.json"
+    ));
+    let manifest: CefWindowManifest = serde_json::from_str(MANIFEST)
+        .map_err(|error| format!("Invalid bundled CEF window manifest: {error}"))?;
+    if manifest.version != 1 {
+        return Err(format!(
+            "Unsupported CEF window manifest version {}",
+            manifest.version
+        ));
+    }
+    if manifest.windows.is_empty() {
+        return Err("CEF window manifest contains no windows.".to_string());
+    }
+    for window in &manifest.windows {
+        let valid_key = !window.key.is_empty()
+            && window.key.len() < 64
+            && window
+                .key
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
+        if !valid_key
+            || !window.path.starts_with("/btui/")
+            || window.width == 0
+            || window.height == 0
+            || window.width > 8192
+            || window.height > 8192
+        {
+            return Err(format!(
+                "CEF window manifest has an invalid entry for key '{}'.",
+                window.key
+            ));
+        }
+    }
+    Ok(manifest)
+}
+
+#[cfg(target_os = "windows")]
+fn cef_ui_origin() -> String {
+    env::var("BTUI_CEF_UI_ORIGIN")
+        .unwrap_or_else(|_| "http://localhost:1420".to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
 #[cfg(target_os = "windows")]
 fn btui_cef_runtime_dir() -> Result<PathBuf, String> {
     let relative = Path::new("native")
@@ -2170,23 +2239,22 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
     }
 
     if !host_running {
-        let windows = [
-            "map|http://localhost:1420/btui/map?btuiController=launcher|976|641|20|20",
-            "craft|http://localhost:1420/btui/craft?btuiController=launcher|760|572|500|250",
-            "items|http://localhost:1420/btui/itemdatabase?btuiController=launcher|950|620|900|80",
-            "command|http://localhost:1420/btui/commandcenter?btuiController=launcher|640|456|300|100",
-            "inventory|http://localhost:1420/btui/inventory?btuiController=launcher|462|790|80|80",
-            "group|http://localhost:1420/btui/group?btuiController=launcher|520|650|650|120",
-            "template|http://localhost:1420/btui/template?btuiController=launcher|1200|760|300|60",
-            "minimenu|http://localhost:1420/btui/minimenu?btuiController=launcher|420|560|80|160",
-        ];
+        let manifest = cef_window_manifest()?;
+        let ui_origin = cef_ui_origin();
         let mut command = Command::new(&host_executable);
         command
             .current_dir(&runtime)
             .env("BTUI_ACCESS_TOKEN", &token)
             .arg(format!("--registry={}", registry.display()));
-        for window in windows {
-            command.arg(format!("--window={window}"));
+        for window in manifest.windows {
+            let url = format!(
+                "{}{}?btuiController=launcher",
+                ui_origin, window.path
+            );
+            command.arg(format!(
+                "--window={}|{}|{}|{}|{}|{}",
+                window.key, url, window.width, window.height, window.x, window.y
+            ));
         }
         command
             .spawn()
@@ -2223,10 +2291,13 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
         // A CEF host can outlive a DAoC session. Always begin a new injection
         // with every preloaded surface hidden so stale visibility from the
         // previous game cannot flash back on screen.
-        let window_keys = [
-            "map", "craft", "items", "command", "inventory", "group", "template",
-            "minimenu",
-        ];
+        let window_keys: Vec<String> = match cef_window_manifest() {
+            Ok(manifest) => manifest.windows.into_iter().map(|window| window.key).collect(),
+            Err(error) => {
+                log::error!("[BTUI CEF] {error}");
+                return;
+            }
+        };
         let mut surfaces_hidden = false;
         for _ in 0..200 {
             surfaces_hidden = window_keys.iter().all(|key| {
@@ -2278,17 +2349,13 @@ pub fn request_cef_window(route_path: String, force_show: bool) -> Result<(), St
     if !btui_cef_mode_enabled() {
         return Err("CEF mode is not enabled.".to_string());
     }
-    let key = match route_path.as_str() {
-        "/btui/map" => "map",
-        "/btui/craft" => "craft",
-        "/btui/itemdatabase" => "items",
-        "/btui/commandcenter" => "command",
-        "/btui/inventory" => "inventory",
-        "/btui/group" => "group",
-        "/btui/template" => "template",
-        "/btui/minimenu" => "minimenu",
-        _ => return Err(format!("No preloaded CEF surface for route {route_path}")),
-    };
+    let manifest = cef_window_manifest()?;
+    let key = manifest
+        .windows
+        .iter()
+        .find(|window| window.path == route_path)
+        .map(|window| window.key.as_str())
+        .ok_or_else(|| format!("No configured CEF surface for route {route_path}"))?;
     let runtime = btui_cef_runtime_dir()?;
     let status = Command::new(runtime.join("btui_window_control.exe"))
         .current_dir(&runtime)
