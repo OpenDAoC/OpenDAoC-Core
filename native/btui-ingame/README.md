@@ -69,6 +69,12 @@ the mapped-file ABI is fixed-width and verified at compile time. The first
 Windows smoke test used a Windows x86 CEF distribution; the intended native
 Linux host uses a Linux x64 distribution with the same ABI.
 
+`build-cef-win32` is a generated CMake directory and is intentionally not
+committed. On a fresh clone, run the configure command before invoking
+`cmake --build`; otherwise CMake will report that the directory does not
+exist. For the Windows launcher runtime, use the Windows **32-bit** CEF binary
+distribution because the game bridge is x86.
+
 ```powershell
 cmake -S native/btui-ingame -B native/btui-ingame/build-cef-win32 `
   -A Win32 `
