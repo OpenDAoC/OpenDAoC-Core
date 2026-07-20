@@ -632,7 +632,7 @@ namespace DOL.GS.API.Routes
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "That account name is already taken."
+                        error = "That username is already taken."
                     });
                     return;
                 }
