@@ -27,8 +27,8 @@ namespace Blackthorn.GS
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int MinQuestCountPerZone = 17;
-        private const int MaxAreaQuestsPerZone = 12;
-        private const int MaxNpcQuestsPerZone = 18;
+        private const int MaxAreaQuestsPerZone = 5;
+        private const int MaxNpcQuestsPerZone = 5;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
@@ -151,6 +151,15 @@ namespace Blackthorn.GS
 
         private static ZoneQuestQuota GetQuestQuotaForZone(Zone zone)
         {
+            if (zone.IsDungeon)
+            {
+                return new ZoneQuestQuota(4, 4);
+            }
+            if (zone.ID == 200) //lough derg needs extra) 
+            {
+                return new ZoneQuestQuota(MaxAreaQuestsPerZone * 3, MaxNpcQuestsPerZone * 3);
+
+            }
             return new ZoneQuestQuota(MaxAreaQuestsPerZone, MaxNpcQuestsPerZone);
         }
 
@@ -268,7 +277,6 @@ namespace Blackthorn.GS
         private static void ReconcileZoneQuestIndex()
         {
             Dictionary<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> activeQuestsByZone = new();
-            log.Info($"ReconcileZoneQuestIndex");
             foreach (DQRewardQ quest in GameObject.DataQuestCache)
             {
                 if (!IsActiveGeneratedZoneQuest(quest))
@@ -286,11 +294,6 @@ namespace Blackthorn.GS
                     zoneQuests = (new List<DQRewardQ>(), new List<DQRewardQ>());
                     activeQuestsByZone[zoneId] = zoneQuests;
                 }
-                if (zoneId == 220)
-                {
-                    log.Info($"Coruscating {quest.Name} > {quest.EndTime}");
-                }
-
                 if (GetQuests.IsAreaQuest(quest))
                 {
                     zoneQuests.Area.Add(quest);
@@ -525,18 +528,18 @@ namespace Blackthorn.GS
             ZoneQuestObjective objective = SelectObjective(pool, usedLevels);
             if (objective == null)
             {
-                log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed objective find {zone.Description}... {string.Join(',', usedLevels)}");
+                //log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed objective find {zone.Description}... {string.Join(',', usedLevels)}");
                 return false;
             }
 
             GameNPC giver = FindClosestQuestGiverWithoutQuests(zone, objective.Target);
             if (giver == null)
             {
-                log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed giver find in {zone.Description} - {objective.Target?.Name} (dungeon={zone.IsDungeon})");
+                //log.Info($"ZoneTaskGen - TryGenerateNpcQuest failed giver find in {zone.Description} - {objective.Target?.Name} (dungeon={zone.IsDungeon})");
                 return false;
             }
 
-            log.Info($"ZoneTaskGen - TryGenerateNpcQuest building narrative in {zone.Description} - {objective.Target?.Name}");
+            //log.Info($"ZoneTaskGen - TryGenerateNpcQuest building narrative in {zone.Description} - {objective.Target?.Name}");
             ZoneQuestNarrative narrative = await BuildNarrative(
                 fallbackName: objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup",
                 fallbackStory: objective.IsNamed
@@ -573,7 +576,7 @@ namespace Blackthorn.GS
                     GameNPC target = camp.FirstOrDefault();
                     if (target == null)
                     {
-                        log.Info($"No camp");
+                        //log.Info($"No camp");
                         return null;
                     }
 
@@ -593,7 +596,7 @@ namespace Blackthorn.GS
 
             if (!canPickCamp && !canPickNamed)
             {
-                log.Info($"cant pickcamp, cant pick named poolCampGrps: {pool.CampGroups.Count}... poolNamedTargets: {pool.NamedTargets.Count}.. usedLevels: {string.Join(',', usedLevels)}");
+                //log.Info($"cant pickcamp, cant pick named poolCampGrps: {pool.CampGroups.Count}... poolNamedTargets: {pool.NamedTargets.Count}.. usedLevels: {string.Join(',', usedLevels)}");
                 return null;
             }
 
