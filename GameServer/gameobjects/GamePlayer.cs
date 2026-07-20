@@ -12428,6 +12428,18 @@ namespace DOL.GS
                     m_titles.Add(title);
 
                 m_currentTitle = PlayerTitleMgr.GetTitleByTypeName(DBCharacter.CurrentTitleType) ?? PlayerTitleMgr.ClearTitle;
+
+                // Race to 50 is permanent, so the Racer title is always shown.
+                if (CharacterModeRules.IsRaceTo50(this))
+                {
+                    IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+
+                    if (racerTitle != null)
+                    {
+                        m_titles.Add(racerTitle);
+                        m_currentTitle = racerTitle;
+                    }
+                }
             }
 
             //bt
