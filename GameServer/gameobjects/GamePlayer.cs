@@ -11313,6 +11313,9 @@ namespace DOL.GS
             if (!CharacterModeRules.CanPickUpPlayerDiscardedItem(this, item))
                 return TryPickUpResult.Blocked;
 
+            if (!CharacterModeRules.CanPickUpGroundItem(this, item.Item))
+                return TryPickUpResult.Blocked;
+
             if (!GiveItem(this, item.Item))
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
