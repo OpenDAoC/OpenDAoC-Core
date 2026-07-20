@@ -515,6 +515,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether the Blackthorn UI menu is hidden on login for this player
+        /// (delegate to property in DBCharacter)
+        /// </summary>
+        public bool HideBtuiMenu
+        {
+            get { return DBCharacter != null && DBCharacter.HideBtuiMenu; }
+            set { if (DBCharacter != null) DBCharacter.HideBtuiMenu = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
