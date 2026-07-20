@@ -49,6 +49,20 @@ namespace DOL.GS.Commands
             BlackthornWebSocket.PushOpenWindow(token, dto);
         }
 
+        public static void SetBtuiMenuOnLoginEnabled(GamePlayer player, bool btuiMenuEnabled)
+        {
+            if (player == null)
+                return;
+
+            player.HideBtuiMenu = !btuiMenuEnabled;
+            GameServer.Database.SaveObject(player.DBCharacter);
+            player.Out.SendMessage(
+                btuiMenuEnabled
+                    ? "The Blackthorn UI menu will open on login."
+                    : "The Blackthorn UI menu will no longer open on login. Use /bto to open it manually.",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public static void OpenMiniMenu(GamePlayer gamePlayer)
         {
             if (gamePlayer is not BTPlayer player)

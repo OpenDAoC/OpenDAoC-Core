@@ -1,12 +1,16 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using System.Linq;
+using System;
 
 namespace DOL.GS
 {
     public static class CharacterModeRules
     {
         private const int RaceTo50MaximumHelperLevelDifference = 10;
+        private const int RaceTo50RestrictedPickupLevel = 20;
+        private const int RaceTo50MaximumEarlyItemLevelDifference = 5;
+        private const long RaceTo50MaximumEarlyItemValue = 10 * 10000;
 
         public static bool IsRaceTo50(GamePlayer player)
         {
@@ -99,6 +103,31 @@ namespace DOL.GS
 
             if (!quiet)
                 player.Out.SendMessage("Race to 50 characters cannot pick up player-dropped items from other characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            return false;
+        }
+
+        public static bool CanPickUpGroundItem(GamePlayer player, DbInventoryItem item, bool quiet = false)
+        {
+            if (!IsRaceTo50(player) || player.Level >= RaceTo50RestrictedPickupLevel || item == null)
+                return true;
+
+            int itemCount = Math.Max(1, item.Count);
+            bool exceedsValueLimit = item.Price > RaceTo50MaximumEarlyItemValue / itemCount;
+            bool exceedsLevelLimit = item.Level > player.Level + RaceTo50MaximumEarlyItemLevelDifference;
+
+            if (!exceedsValueLimit && !exceedsLevelLimit)
+                return true;
+
+            if (!quiet)
+            {
+                string reason = exceedsValueLimit && exceedsLevelLimit
+                    ? "it is worth more than 10 gold and more than 5 levels above you"
+                    : exceedsValueLimit
+                        ? "it is worth more than 10 gold"
+                        : "it is more than 5 levels above you";
+                player.Out.SendMessage($"Race to 50 characters below level 20 cannot pick up this item because {reason}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             return false;
         }

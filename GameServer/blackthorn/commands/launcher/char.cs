@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
     [Cmd(
         "&cheagar",
         new[] { "&btcheagar", "&btchar" },
-        ePrivLevel.Player,
+        ePrivLevel.Admin,
         "Open the BTUI character sheet.",
         "char",
         "btchar",

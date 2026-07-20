@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -65,21 +64,12 @@ namespace DOL.GS
 
         private static double[] ParseGroupSizeBonuses()
         {
-            try
-            {
-                string[] values = (Properties.GROUP_SIZE_XP_BONUS ?? string.Empty).Split(',');
-                double[] bonuses = new double[values.Length];
-                for (int index = 0; index < values.Length; index++)
-                {
-                    bonuses[index] = double.Parse(values[index].Trim(), CultureInfo.InvariantCulture);
-                }
+            double[] bonuses = Properties.GROUP_SIZE_XP_BONUS;
 
-                return bonuses;
-            }
-            catch
-            {
+            if (bonuses == null || bonuses.Length == 0)
                 return new[] { 0.5, 0.35, 0.20, 0.10, 0.05, 0.025, 0.01, 0.01 };
-            }
+
+            return bonuses;
         }
     }
 

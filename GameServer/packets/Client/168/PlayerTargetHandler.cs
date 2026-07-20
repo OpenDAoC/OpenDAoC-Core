@@ -91,6 +91,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                     foreach (string message in target.GetExamineMessages(actionSource))
                         actionSource.Out.SendMessage(message, eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+
+                    // Race to 50 blocks most interaction with non-racers, so call it out in a color that stands out.
+                    if (target is GamePlayer targetPlayer && CharacterModeRules.IsRaceTo50(targetPlayer))
+                    {
+                        actionSource.Out.SendMessage($"You target [{targetPlayer.GetName(0, false)}] who is doing a Race to 50.",
+                            eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    }
                 }
 
                 // No LOS message. Not sure which bit to use so use both.

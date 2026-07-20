@@ -515,6 +515,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether the Blackthorn UI menu is hidden on login for this player
+        /// (delegate to property in DBCharacter)
+        /// </summary>
+        public bool HideBtuiMenu
+        {
+            get { return DBCharacter != null && DBCharacter.HideBtuiMenu; }
+            set { if (DBCharacter != null) DBCharacter.HideBtuiMenu = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -11303,6 +11313,9 @@ namespace DOL.GS
             if (!CharacterModeRules.CanPickUpPlayerDiscardedItem(this, item))
                 return TryPickUpResult.Blocked;
 
+            if (!CharacterModeRules.CanPickUpGroundItem(this, item.Item))
+                return TryPickUpResult.Blocked;
+
             if (!GiveItem(this, item.Item))
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -12418,6 +12431,18 @@ namespace DOL.GS
                     m_titles.Add(title);
 
                 m_currentTitle = PlayerTitleMgr.GetTitleByTypeName(DBCharacter.CurrentTitleType) ?? PlayerTitleMgr.ClearTitle;
+
+                // Race to 50 is permanent, so the Racer title is always shown.
+                if (CharacterModeRules.IsRaceTo50(this))
+                {
+                    IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+
+                    if (racerTitle != null)
+                    {
+                        m_titles.Add(racerTitle);
+                        m_currentTitle = racerTitle;
+                    }
+                }
             }
 
             //bt

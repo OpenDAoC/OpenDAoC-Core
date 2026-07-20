@@ -259,7 +259,7 @@ namespace DOL.GS
         public override void Die(GameObject killer)
         {
 			if(killer != null)
-				BroadcastMessage(String.Format("{0} says, \"I will return some day.Be warned!\"",Name));
+				BroadcastMessage(String.Format("{0} says, \"I will return some day. Be warned!\"",Name));
 			base.Die(killer);
         }
     }
