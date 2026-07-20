@@ -2258,13 +2258,14 @@ namespace DOL.GS
                 && string.Equals(task.taskType, taskType, StringComparison.OrdinalIgnoreCase)
                 && task.locationId == locationId;
 
+            // Each delivered frontier resource is worth three yellow-con mob kills.
+            long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * resourceCount * 3;
+            if (xp > 0)
+                player.GainExperience(eXPSource.Task, xp, false);
+
             for (int i = 0; i < completions; i++)
             {
                 player.FrontierParticipant?.AddEffort(50);
-                long xp = (long)Math.Max(0, Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.10 * (1 - player.Level / 100.0)));
-                if (xp > 0)
-                    player.GainExperience(eXPSource.Task, xp, false);
-
                 player.GainBountyPoints(500, false, false, true);
                 player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
             }
