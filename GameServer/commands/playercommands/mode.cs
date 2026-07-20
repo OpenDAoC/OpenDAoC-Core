@@ -137,10 +137,29 @@ namespace DOL.GS.Commands
                 player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
                 ApplyRacerTitle(player);
+                RefreshRaceTo50ClientState(player);
                 log.Info($"Race to 50 activated by {player.Name} (account {player.Client?.Account?.Name}, character id {player.InternalID}).");
             }
 
             player.Out.SendMessage($"{GetModeName(mode)} mode is now active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void RefreshRaceTo50ClientState(GamePlayer player)
+        {
+            _ = new ECSGameTimer(player, _ =>
+            {
+                if (player.Client?.Player != player)
+                    return 0;
+
+                player.Out.SendUpdateMoney();
+                player.Out.SendUpdatePlayer();
+                player.Out.SendUpdateCraftingSkills();
+
+                if (player is BTPlayer btPlayer)
+                    btPlayer.WebSocket?.SendPlayerMoneyWeight();
+
+                return 0;
+            }, 1);
         }
 
         private static void ApplyRacerTitle(GamePlayer player)
