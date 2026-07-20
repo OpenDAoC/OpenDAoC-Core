@@ -515,6 +515,7 @@ namespace DOL.GS
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
                 isTipsEnabled = !HideTips,
+                isBtuiMenuEnabled = !HideBtuiMenu,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
@@ -2098,7 +2099,8 @@ namespace DOL.GS
                         TipsCommandHandler.SendTipWindow(this, -1);
 
                     // open the mini menu on login
-                    BTMiniMenuCommandHandler.OpenMiniMenu(this);
+                    if (!HideBtuiMenu)
+                        BTMiniMenuCommandHandler.OpenMiniMenu(this);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 

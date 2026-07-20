@@ -161,6 +161,7 @@ namespace DOL.Database
 		private bool m_showXFireInfo;
 		private bool m_showGuildLogins;
 		private bool m_hideTips;
+		private bool m_hideBtuiMenu;
 
 		private string m_guildNote = string.Empty;
 		
@@ -2337,7 +2338,18 @@ namespace DOL.Database
 			get { return m_hideTips; }
 			set { Dirty = true; m_hideTips = value; }
 		}
-		
+
+		/// <summary>
+		/// Whether the Blackthorn UI menu is hidden on login for this character.
+		/// Stored inverted so the SQL column's forced DEFAULT 0 means the menu is shown.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool HideBtuiMenu
+		{
+			get { return m_hideBtuiMenu; }
+			set { Dirty = true; m_hideBtuiMenu = value; }
+		}
+
 		/// <summary>
 		/// Is Champion level activated
 		/// </summary>
