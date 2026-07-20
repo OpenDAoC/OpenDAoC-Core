@@ -39,8 +39,6 @@ export interface UiOptions {
   linuxGameCustomCommand: string;
   floatingUiEnabled?: boolean;
   floatingUiPosition?: FloatingUiPosition;
-  // Whether to open the Blackthorn UI menu automatically when logging in.
-  showBtuiMenuOnLogin?: boolean;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   floatingUiAppearance: Record<
     string,

@@ -23,6 +23,7 @@ import {
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { toggleTips } from "../api/tips";
+import { toggleBtuiMenuOnLogin } from "../api/btuiMenu";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
@@ -61,7 +62,6 @@ const DEFAULT_CONFIG: Config = {
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
     floatingUiEnabled: false,
-    showBtuiMenuOnLogin: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
       enabled: true,
@@ -212,13 +212,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 
 // -- Category panels ---------------------------------------------------------
 
-function GameplayPanel({
-  config,
-  onConfigChange,
-}: {
-  config: Config;
-  onConfigChange: (next: Config) => void;
-}) {
+function GameplayPanel() {
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
 
   const [tipsEnabled, setTipsEnabled] = useState(
@@ -240,12 +234,25 @@ function GameplayPanel({
     );
   };
 
-  const showBteMenu = Boolean(config.uiOptions.showBtuiMenuOnLogin);
-  const onToggleBteMenu = (next: boolean) => {
-    onConfigChange({
-      ...config,
-      uiOptions: { ...config.uiOptions, showBtuiMenuOnLogin: next },
-    });
+  // Persisted per character on the game server: the menu is pushed by the
+  // server on login, so a launcher-local flag could not gate it.
+  const [btuiMenuEnabled, setBtuiMenuEnabled] = useState(
+    () => playerInfo?.isBtuiMenuEnabled ?? true,
+  );
+  useEffect(() => {
+    if (playerInfo?.isBtuiMenuEnabled !== undefined) {
+      setBtuiMenuEnabled(playerInfo.isBtuiMenuEnabled);
+    }
+  }, [playerInfo?.isBtuiMenuEnabled]);
+
+  const onToggleBtuiMenu = (next: boolean) => {
+    setBtuiMenuEnabled(next);
+    if (playerInfo) {
+      setPlayerInfo({ ...playerInfo, isBtuiMenuEnabled: next });
+    }
+    void toggleBtuiMenuOnLogin(next).catch((err) =>
+      console.warn("[InGameSettings] Failed to toggle BTUI menu on login", err),
+    );
   };
 
   return (
@@ -262,7 +269,10 @@ function GameplayPanel({
         title="Show BTUI Menu on login"
         description="Open the Blackthorn UI menu automatically when you log in."
         control={
-          <SettingToggle checked={showBteMenu} onChange={onToggleBteMenu} />
+          <SettingToggle
+            checked={btuiMenuEnabled}
+            onChange={onToggleBtuiMenu}
+          />
         }
       />
     </>
@@ -711,12 +721,7 @@ export default function InGameSettings() {
                     {loadError}
                   </BTText>
                 )}
-                {selected === "gameplay" && (
-                  <GameplayPanel
-                    config={config}
-                    onConfigChange={onConfigChange}
-                  />
-                )}
+                {selected === "gameplay" && <GameplayPanel />}
                 {selected === "nameplates" && (
                   <NameplatesPanel
                     config={config}
