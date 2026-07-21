@@ -294,6 +294,14 @@ unsafe extern "system" fn event_callback(
             set_btui_active(&true, state.clone());
             // Keep daoc=true: overlay content visibility depends on this flag.
             set_daoc_active(&true, state.clone());
+        } else if crate::win_help::overlay_focus::is_drag_mode_active() {
+            // The user is Shift-dragging this overlay. Windows runs the move in
+            // a modal loop that only survives while the window keeps the
+            // foreground, so returning focus to the game here would cancel the
+            // drag before it moved a pixel — the same reason the Floating UI
+            // position editor is exempted above.
+            log::debug!("[Listener] BTUI Shift-drag in progress — leaving focus alone");
+            let _ = LockSetForegroundWindow(LSFW_UNLOCK);
         } else {
             // Unexpected focus gain (WS_EX_NOACTIVATE should normally prevent
             // this).  Return focus to the game immediately without a state change.

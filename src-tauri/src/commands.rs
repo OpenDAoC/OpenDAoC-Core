@@ -2134,12 +2134,43 @@ pub async fn open_webview_window(
 pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            GetAsyncKeyState, VK_LBUTTON, VK_SHIFT,
+        };
 
-        if unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0 {
-            window
-                .start_dragging()
-                .map_err(|error| format!("Failed to start Shift-drag: {error}"))?;
+        let shift_held = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0;
+        log::info!(
+            "[ShiftDrag] requested by {} shift_held={}",
+            window.label(),
+            shift_held
+        );
+
+        if shift_held {
+            // Tell the foreground hook to stand down: the move is a modal loop
+            // that dies the moment focus goes back to the game.
+            crate::win_help::overlay_focus::begin_drag_mode();
+
+            // The modal loop gives us no completion callback, so watch the
+            // mouse button instead and stand the hook back up on release.
+            let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
+            std::thread::spawn(move || {
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 {
+                    if std::time::Instant::now() > deadline {
+                        log::warn!("[ShiftDrag] release watch timed out; ending drag mode");
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(40));
+                }
+                crate::win_help::overlay_focus::end_drag_mode();
+                focus_game_window(pid);
+                log::info!("[ShiftDrag] drag finished; focus returned to game");
+            });
+
+            if let Err(error) = window.start_dragging() {
+                crate::win_help::overlay_focus::end_drag_mode();
+                return Err(format!("Failed to start Shift-drag: {error}"));
+            }
             return Ok(true);
         }
     }

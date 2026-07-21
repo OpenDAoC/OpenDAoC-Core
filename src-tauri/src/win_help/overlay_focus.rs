@@ -50,6 +50,16 @@ static INPUT_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// `force_disable_input` to restore the style without needing a parameter.
 static INPUT_HWND: AtomicIsize = AtomicIsize::new(0);
 
+/// `true` while the user is Shift-dragging a BTUI overlay to reposition it.
+///
+/// Windows moves a window through a modal drag loop that only runs while that
+/// window keeps the foreground. `window_listener` normally hands the foreground
+/// straight back to the game whenever a BTUI window gains it, which cancels the
+/// drag before it starts — the same reason the Floating UI position editor is
+/// exempted there. This flag marks the drag as legitimate so the listener
+/// leaves the foreground alone until the mouse button is released.
+static DRAG_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -59,6 +69,24 @@ static INPUT_HWND: AtomicIsize = AtomicIsize::new(0);
 #[inline]
 pub fn is_input_mode_active() -> bool {
     INPUT_MODE_ACTIVE.load(Ordering::Acquire)
+}
+
+/// Returns `true` while a Shift-drag of a BTUI overlay is in progress.
+#[inline]
+pub fn is_drag_mode_active() -> bool {
+    DRAG_MODE_ACTIVE.load(Ordering::Acquire)
+}
+
+/// Mark the start of a Shift-drag. Cleared by `end_drag_mode`.
+#[inline]
+pub fn begin_drag_mode() {
+    DRAG_MODE_ACTIVE.store(true, Ordering::Release);
+}
+
+/// Mark the end of a Shift-drag.
+#[inline]
+pub fn end_drag_mode() {
+    DRAG_MODE_ACTIVE.store(false, Ordering::Release);
 }
 
 /// Apply `WS_EX_NOACTIVATE` to a freshly created BTUI overlay window.
