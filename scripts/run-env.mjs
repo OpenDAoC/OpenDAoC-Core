@@ -66,12 +66,68 @@ function getLatestMsvcToolPath(relativeToolPath) {
   }
 }
 
+// The workaround below exists because aws-lc-sys (rustls' crypto backend) asks
+// CMake for the Visual Studio generator matching the newest installed VS. A
+// CMake older than that VS release does not know the generator and the build
+// dies with "Could not create named generator Visual Studio <major> <year>".
+// When CMake does know it, prefer it: the NMake fallback builds serially and is
+// dramatically slower.
+function cmakeSupportsLatestVisualStudioGenerator() {
+  const vsMajor = getLatestVisualStudioMajorVersion();
+
+  if (!vsMajor) {
+    return false;
+  }
+
+  try {
+    const help = execFileSync("cmake", ["--help"], { encoding: "utf8" });
+    return new RegExp(`Visual Studio ${vsMajor} \\d{4}`).test(help);
+  } catch {
+    return false;
+  }
+}
+
+// -prerelease matters: cc-rs and CMake both see Insiders/preview installs, so a
+// check that ignores them would report the wrong Visual Studio version.
+function getLatestVisualStudioMajorVersion() {
+  const vswherePath =
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe";
+
+  if (!existsSync(vswherePath)) {
+    return null;
+  }
+
+  try {
+    const version = execFileSync(
+      vswherePath,
+      [
+        "-latest",
+        "-prerelease",
+        "-products",
+        "*",
+        "-property",
+        "installationVersion",
+      ],
+      { encoding: "utf8" },
+    ).trim();
+
+    const [major] = version.split(".");
+    return /^\d+$/.test(major) ? major : null;
+  } catch {
+    return null;
+  }
+}
+
 function applyWindowsTauriToolchainWorkaround(env, target) {
   if (process.platform !== "win32" || target !== "tauri") {
     return;
   }
 
   if (env.CMAKE_GENERATOR || env.AWS_LC_SYS_CMAKE_GENERATOR) {
+    return;
+  }
+
+  if (cmakeSupportsLatestVisualStudioGenerator()) {
     return;
   }
 
