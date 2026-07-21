@@ -380,8 +380,9 @@ namespace DOL.GS.Keeps
                                 break;
                         }
 
-                        if (DoorIndex == 1 && keepdistance < gatedistance)
-                            keepz = Z + 92;//checked in game with lvl 1 keep
+                        // Dont get that, works better without
+                        //if (DoorIndex == 1 && keepdistance < gatedistance)
+                        //    keepz = Z + 92;//checked in game with lvl 1 keep
                     }
                 }
 
