@@ -448,15 +448,15 @@ namespace DOL.GS.Spells
 				return true;
 
 			// Get con level from the caster's perspective using effective levels
-			int conLevel = GameObject.GetCharacterConLevel(caster.LevelToUse, attacker.LevelToUse);
+			int conLevel = GameObject.GetConLevel(caster.LevelToUse, attacker.LevelToUse);
 
 			// Only attackers that con orange or higher can penetrate MoC
-			if (conLevel > (int)ConColor.YELLOW)
+			if (conLevel > (int)ConColor.Yellow)
 			{
 				// Scale penetration chance based on con color:
 				// Orange (+1) = 16.67%, Red (+2) = 33.33%, Purple (+3) = 50%
 				const double MAX_PENETRATE_CHANCE = 50.0;
-				double penetrateChance = (conLevel / (double)ConColor.PURPLE) * MAX_PENETRATE_CHANCE;
+				double penetrateChance = (conLevel / (double)ConColor.Purple) * MAX_PENETRATE_CHANCE;
 
 				if (Util.Chance((int)Math.Round(penetrateChance)))
 				{

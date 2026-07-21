@@ -70,13 +70,13 @@ namespace DOL.GS
                                 {
                                     item = new GeneratedUniqueItem(true, client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, 51);
-                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 60));
+                                    item.GenerateItemQuality((int)ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(client.Player.Level, 60)));
                                 }
                                 else if (Convert.ToString(args[1]).ToUpper() == "L51")
                                 {
                                     item = new GeneratedUniqueItem(client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, 51);
-                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 51));
+                                    item.GenerateItemQuality((int)ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(client.Player.Level, 51)));
                                 }
                                 else if (Convert.ToString(args[1]).ToUpper() == "SELF")
                                 {
@@ -153,7 +153,7 @@ namespace DOL.GS
                     classForLoot = GetRandomClassFromGroup(player.Group);
                 }
 
-                int killedCon = player.GetCharacterConLevel(mob);
+                int killedCon = player.GetConLevel(mob);
 
                 //grey don't loot RoG
                 if (killedCon <= -3)

@@ -1828,8 +1828,8 @@ namespace Blackthorn.GS
 
         private static bool IsBlueToRedConForNpc(GameNPC npc, GameNPC target)
         {
-            int conLevel = ConLevels.GetCharacterConLevel(npc.LevelToUse, target.LevelToUse);
-            return conLevel >= (int)ConColor.BLUE && conLevel < (int)ConColor.PURPLE;
+            int conLevel = CharacterConLevelGrid.GetConLevel(npc.LevelToUse, target.LevelToUse);
+            return conLevel >= (int)ConColor.Blue && conLevel < (int)ConColor.Purple;
         }
 
         private static int GetSingleCampKillCount(GameNPC npc)

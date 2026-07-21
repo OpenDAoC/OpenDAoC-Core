@@ -162,9 +162,9 @@ namespace DOL.AI.Brain
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference <= ConColor.GREEN) continue;
-                    if (conDifference >= ConColor.PURPLE) continue;
+                    var conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(this.Body));
+                    if (conDifference <= ConColor.Green) continue;
+                    if (conDifference >= ConColor.Purple) continue;
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);

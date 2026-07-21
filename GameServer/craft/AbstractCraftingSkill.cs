@@ -674,25 +674,25 @@ namespace DOL.GS
 			switch (con)
 			{
 				// Chance to MAKE ! (100 - chance to fail)
-				case ConColor.GREY:
+				case ConColor.Grey:
                     value = 100;
 					break;
-				case ConColor.GREEN:
+				case ConColor.Green:
                     value = 100;
                     break;
-                case ConColor.BLUE:
+                case ConColor.Blue:
                     value = 100;
                     break;
-                case ConColor.YELLOW:
+                case ConColor.Yellow:
                     value = 100 - 8;
                     break;
-                case ConColor.ORANGE:
+                case ConColor.Orange:
                     value = 100 - 16;
                     break;
-                case ConColor.RED:
+                case ConColor.Red:
                     value = 100 - 32;
                     break;
-                case ConColor.PURPLE:
+                case ConColor.Purple:
                     value = 0;
                     break;
                 default:
@@ -729,24 +729,24 @@ namespace DOL.GS
 
 			switch (con)
 			{
-				case ConColor.GREY:
+				case ConColor.Grey:
 					return 0;
-				case ConColor.GREEN:
+				case ConColor.Green:
 					chance = 15;
 					break;
-				case ConColor.BLUE:
+				case ConColor.Blue:
 					chance = 30;
 					break;
-				case ConColor.YELLOW:
+				case ConColor.Yellow:
 					chance = 45;
 					break;
-				case ConColor.ORANGE:
+				case ConColor.Orange:
 					chance = 55;
 					break;
-				case ConColor.RED:
+				case ConColor.Red:
 					chance = 65;
 					break;
-				case ConColor.PURPLE:
+				case ConColor.Purple:
 					return 0;
 				default:
 					return 0;
@@ -823,25 +823,25 @@ namespace DOL.GS
 			double mod = 1.0;
 			switch (con)
 			{
-				case ConColor.GREY:
+				case ConColor.Grey:
 					mod = 0.4;
 					break;
-				case ConColor.GREEN:
+				case ConColor.Green:
 					mod = 0.6;
 					break;
-				case ConColor.BLUE:
+				case ConColor.Blue:
 					mod = 0.8;
 					break;
-				case ConColor.YELLOW:
+				case ConColor.Yellow:
 					mod = 1.0;
 					break;
-				case ConColor.ORANGE:
+				case ConColor.Orange:
 					mod = 1.0;
 					break;
-				case ConColor.RED:
+				case ConColor.Red:
 					mod = 1.0;
 					break;
-				case ConColor.PURPLE:
+				case ConColor.Purple:
 					mod = 1.0;
 					break;
 			}
@@ -900,7 +900,7 @@ namespace DOL.GS
 			}
 
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
-			if (con < ConColor.GREEN)
+			if (con < ConColor.Green)
 			{
 				if (Util.Chance(masterpieceChance))
 					return 100; // grey items get 2% chance to be master piece
@@ -953,19 +953,19 @@ namespace DOL.GS
 		{
 			int diff = itemCraftingLevel - crafterSkill;
 			if (diff <= -50)
-				return ConColor.GREY; // grey
+				return ConColor.Grey; // grey
 			else if (diff <= -31)
-				return ConColor.GREEN; // green
+				return ConColor.Green; // green
 			else if (diff <= -11)
-				return ConColor.BLUE; // blue
+				return ConColor.Blue; // blue
 			else if (diff <= 0)
-				return ConColor.YELLOW; // yellow
+				return ConColor.Yellow; // yellow
 			else if (diff <= 19)
-				return ConColor.ORANGE; // orange
+				return ConColor.Orange; // orange
 			else if (diff <= 49)
-				return ConColor.RED; // red
+				return ConColor.Red; // red
 			else
-				return ConColor.PURPLE; // impossible
+				return ConColor.Purple; // impossible
 		}
         #endregion
 

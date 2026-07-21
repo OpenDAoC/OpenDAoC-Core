@@ -10853,8 +10853,8 @@ namespace DOL.GS
                 }
                 else if (item.IsMagical)
                 {
-                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-                    if (itemConLevel >= ConColor.PURPLE && Level < 36)
+                    ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(Level, item.Level));
+                    if (itemConLevel >= ConColor.Purple && Level < 36)
                         continue;
 
                     if (item.Bonus1 != 0)

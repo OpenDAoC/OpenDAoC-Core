@@ -1383,7 +1383,7 @@ namespace DOL.GS
                     return loot;
                 }
 
-                int killedcon = player.GetCharacterConLevel(mob);
+                int killedcon = player.GetConLevel(mob);
 
                 //grey con dont drop loot
                 if (killedcon <= -3)

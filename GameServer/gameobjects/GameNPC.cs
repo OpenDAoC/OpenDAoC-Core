@@ -2840,7 +2840,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
+						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
@@ -2916,7 +2916,7 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestsPartOf.Count > 0 && player.GetCharacterConLevel(this) > (int)ConColor.GREY)
+			if (QuestsPartOf.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
             {
                 var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive && a.CheckQuestQualification(this, player)).ToArray();
                 if (activeQuests.Length == 1)
@@ -5725,8 +5725,8 @@ namespace DOL.GS
         {
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
-				int conLevel = GameObject.GetCharacterConLevel(player.LevelToUse, this.Level);
-				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
+				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
+				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 				}

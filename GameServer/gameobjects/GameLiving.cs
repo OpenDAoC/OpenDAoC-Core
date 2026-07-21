@@ -688,8 +688,8 @@ namespace DOL.GS
 		/// <param name="obj"></param>
 		/// <returns></returns>
 		public virtual bool IsObjectGreyCon(GameObject obj)
-        {
-            return (ConColor)GetCharacterConLevel(EffectiveLevel, obj.EffectiveLevel) <= ConColor.GREY;
+		{
+			return (ConColor) GetConLevel(obj) <= ConColor.Grey;
 		}
 
 		/// <summary>

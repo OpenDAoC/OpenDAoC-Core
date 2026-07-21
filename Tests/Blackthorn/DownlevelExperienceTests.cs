@@ -42,8 +42,8 @@ namespace DOL.GS
                 yellowToNormalPlayer,
                 out ConColor normalConColor);
 
-            ClassicAssert.AreEqual(ConColor.YELLOW, downleveledConColor);
-            ClassicAssert.AreEqual(ConColor.YELLOW, normalConColor);
+            ClassicAssert.AreEqual(ConColor.Yellow, downleveledConColor);
+            ClassicAssert.AreEqual(ConColor.Yellow, normalConColor);
             ClassicAssert.AreEqual(normalMobExperience, downleveledMobExperience);
             ClassicAssert.AreNotEqual(yellowToDownleveledPlayer.ExperienceValue, downleveledMobExperience);
         }

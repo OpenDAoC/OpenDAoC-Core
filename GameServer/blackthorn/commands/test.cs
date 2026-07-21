@@ -373,8 +373,8 @@ namespace DOL.GS.Commands
                             if (item2.Level < player.Level) continue;
                         if (args.Length > 2 && item2.Level > int.Parse(args[2])) continue;
 
-                            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item2.Level);
-                            if (itemConLevel >= ConColor.PURPLE)
+                            ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item2.Level));
+                            if (itemConLevel >= ConColor.Purple)
                             {
                               //  continue;
                             }
@@ -504,9 +504,9 @@ namespace DOL.GS.Commands
 
                         if (true)
                         {
-                            var highestConLvl = ConLevels.GetCharacterConLevel(35, 35);
-                            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(player.Level, highestConLvl);
-                            var conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+                            var highestConLvl = CharacterConLevelGrid.GetConLevel(35, 35);
+                            int lvlFromCon = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, highestConLvl);
+                            var conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestConLvl);
 
                             mobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(lvlFromCon);
                             long reward = (long)Math.Ceiling((double)mobExperienceValue / 3);
