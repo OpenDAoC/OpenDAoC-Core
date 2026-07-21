@@ -23,6 +23,7 @@ namespace DOL.GS.Commands
 		"GMCommands.Keep.Usage.BaseLevel",
 		"/keep move {[x,y,z,h] [amount]} - admin only",
 		"/keep skintype [0 = any, 1 = old, 2 = new] - force keep to use old or new skins",
+		"/keep doorfix - target a keep door, move to its correct location, and accept the dialog",
 		"/keep setup - show loaded guard counts for keeps",
 		//"GMCommands.Keep.Usage.AddComponent",
 		"GMCommands.Keep.Usage.Save",
@@ -2585,6 +2586,41 @@ namespace DOL.GS.Commands
 				case "setup":
 					{
 						client.Out.SendCustomTextWindow("Keep Setup", BuildKeepSetupLines());
+						break;
+					}
+				case "doorfix":
+					{
+						if (client.Player.CurrentRegion.IsInstance)
+						{
+							DisplayMessage(client, "You can't fix keep doors inside an instance.");
+							return;
+						}
+
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						if (keepDoor != null)
+						{
+							if (keepDoor.Position == null)
+							{
+								DisplayMessage(client, "Target a keep door that was loaded from keepposition.");
+								return;
+							}
+
+							client.Player.TempProperties.RemoveProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS);
+							PositionMgr.ShowKeepDoorPositionFixDialog(client.Player, keepDoor);
+							return;
+						}
+
+						if (client.Player.TempProperties.GetProperty<bool>(DoorMgr.WANT_TO_FIX_KEEP_DOORS))
+						{
+							client.Player.TempProperties.RemoveProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS);
+							DisplayMessage(client, "Keep door position fix mode disabled.");
+						}
+						else
+						{
+							client.Player.TempProperties.SetProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS, true);
+							DisplayMessage(client, "Target a keep door and interact with it to open the position-fix dialog.");
+						}
+
 						break;
 					}
 				case "registerpostern":

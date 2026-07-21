@@ -502,9 +502,6 @@ namespace DOL.GS
             if (!DiscordRuntimeSettings.NotificationsEnabled)
                 return;
 
-            if (!Properties.DISCORD_COMMANDS_ENABLED)
-                return;
-
             try
             {
                 // Ignore messages from bots (including our own bot)
@@ -519,22 +516,6 @@ namespace DOL.GS
                 {
                     log.Error("Discord message missing channel_id");
                     return;
-                }
-
-                // Check if commands are restricted to a specific channel
-                if (!bypassCommandChannelRestriction && !string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID))
-                {
-                    // If a command channel is specified, only process commands from that channel
-                    if (channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
-                    {
-                        // Skip processing if not in the designated command channel
-                        // But still allow link channel and advice channel to work
-                        if (channelId != Properties.DISCORD_LINK_CHANNEL_ID && 
-                            channelId != "1259966168463183893") // advice channel
-                        {
-                            return;
-                        }
-                    }
                 }
 
                 // Get the message content
@@ -553,7 +534,17 @@ namespace DOL.GS
                 {
                     log.Error("Discord message missing author information");
                     return;
-                } 
+                }
+
+                // Ticket-thread ingestion is independent of Discord command handling.
+                // Command settings must not prevent regular Discord users from having
+                // their ticket-thread messages displayed in the dbeditor.
+                if (message.Channel is SocketThreadChannel threadChannel)
+                {
+                    string threadId = threadChannel.Id.ToString();
+                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
+                    return;
+                }
 
                 // Check if this is a message in the Discord link channel
                 if (channelId == Properties.DISCORD_LINK_CHANNEL_ID)
@@ -578,6 +569,9 @@ namespace DOL.GS
                     }
                     return; // Don't process as regular commands
                 }
+
+                if (!Properties.DISCORD_COMMANDS_ENABLED)
+                    return;
 
                 // Only process commands if we're in the allowed channel (unless bypass)
                 if (!bypassCommandChannelRestriction &&
@@ -821,12 +815,6 @@ namespace DOL.GS
                     }
                 }
 
-                // Process thread messages
-                if (message.Channel is SocketThreadChannel threadChannel)
-                {
-                    string threadId = threadChannel.Id.ToString();
-                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
-                }
             }
             catch (Exception ex)
             {

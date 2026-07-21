@@ -345,7 +345,11 @@ namespace DOL.GS.Keeps
                 {
                     //when entering a tower, we need to raise Z
                     //portal keeps are considered towers too, so we check component count
-                    if (IsObjectInFront(player, 180))
+                    // Do not use IsObjectInFront's default near-range tolerance here. It treats
+                    // players within 32 units as being in front regardless of which side of the
+                    // door they are on, which reverses the teleport when a player clicks from
+                    // inside while standing against the door.
+                    if (IsObjectInFront(player, 180, 0))
                     {
                         if (DoorId == 1)
                             keepz = Z + 83;
@@ -356,7 +360,7 @@ namespace DOL.GS.Keeps
                 else
                 {
                     //when entering a keeps inner door, we need to raise Z
-                    if (IsObjectInFront(player, 180))
+                    if (IsObjectInFront(player, 180, 0))
                     {
                         //To find out if a door is the keeps inner door, we compare the distance between
                         //the component for the keep and the component for the gate
@@ -376,21 +380,22 @@ namespace DOL.GS.Keeps
                                 break;
                         }
 
-                        if (DoorIndex == 1 && keepdistance < gatedistance)
-                            keepz = Z + 92;//checked in game with lvl 1 keep
+                        // Dont get that, works better without
+                        //if (DoorIndex == 1 && keepdistance < gatedistance)
+                        //    keepz = Z + 92;//checked in game with lvl 1 keep
                     }
                 }
 
                 Point2D keepPoint;
 
                 //calculate x y
-                if (IsObjectInFront(player, 180))
+                if (IsObjectInFront(player, 180, 0))
                     keepPoint = GetPointFromHeading(Heading, -distance );
                 else
                     keepPoint = GetPointFromHeading(Heading, distance );
 
                 // [BT] Debug
-                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
+                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180, 0)}");
                 player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
                 //move player
 

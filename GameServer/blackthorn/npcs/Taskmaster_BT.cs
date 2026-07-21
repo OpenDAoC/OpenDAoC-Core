@@ -38,6 +38,12 @@ namespace DOL.GS
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer == null) return false;
 
+            if (CharacterModeRules.IsRaceTo50(btPlayer))
+            {
+                SayTo(btPlayer, "Race to 50 characters cannot use the Taskmaster.");
+                return false;
+            }
+
             if (TaskmasterService.IsTaskmasterActive && TaskmasterService.ActiveTaskmasterBt == this)
             {
                 TaskmasterQuest currentTask = TaskmasterService.GetPlayerTask(btPlayer);
@@ -77,6 +83,12 @@ namespace DOL.GS
 
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer == null) return false;
+
+            if (CharacterModeRules.IsRaceTo50(btPlayer))
+            {
+                SayTo(btPlayer, "Race to 50 characters cannot use the Taskmaster.");
+                return false;
+            }
 
             if (!IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
             {

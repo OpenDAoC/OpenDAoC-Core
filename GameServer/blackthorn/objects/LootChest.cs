@@ -52,18 +52,22 @@ namespace DOL.GS
         {
             get
             {
-                string keySourceId = IsHiddenExplorationChest && !string.IsNullOrWhiteSpace(HiddenExploreKeySourceAreaId)
-                    ? HiddenExploreKeySourceAreaId
+                string keySourceId = IsHiddenExplorationChest && HiddenExploreKeyZoneId != 0
+                    ? $"zone_{HiddenExploreKeyZoneId}"
                     : InternalID;
 
                 return $"treasure_{keySourceId}_key";
             }
         }
 
-        private string KeyItemName => $"{Name} Key";
+        private string KeyItemName => IsHiddenExplorationChest && !string.IsNullOrWhiteSpace(HiddenExploreKeyZoneName)
+            ? $"{HiddenExploreKeyZoneName} Treasure Chest Key"
+            : $"{Name} Key";
         public bool IsHiddenExplorationChest { get; private set; }
         public string HiddenExploreKeySourceAreaId { get; private set; }
         public string HiddenExploreKeySourceAreaName { get; private set; }
+        public ushort HiddenExploreKeyZoneId { get; private set; }
+        public string HiddenExploreKeyZoneName { get; private set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
         private ECSGameTimer _emptyAreaTimer;
 
@@ -547,6 +551,19 @@ namespace DOL.GS
                 return false;
             }
 
+            if (area is global::Blackthorn.GS.NPCArea_TownInfluence)
+            {
+                message = "Hidden loot chests do not spawn in towns.";
+                return false;
+            }
+
+            Zone zone = area.CurrentZone;
+            if (zone == null)
+            {
+                message = "No valid zone found for the exploration area.";
+                return false;
+            }
+
             if (!force && !Util.Chance(HiddenChestSpawnChance))
             {
                 message = "The hidden chest spawn roll failed.";
@@ -599,6 +616,8 @@ namespace DOL.GS
                 IsHiddenExplorationChest = true,
                 HiddenExploreKeySourceAreaId = area.InternalID,
                 HiddenExploreKeySourceAreaName = area.Name,
+                HiddenExploreKeyZoneId = zone.ID,
+                HiddenExploreKeyZoneName = zone.Description,
                 LootChoices = lootChoices
             };
             chest.SnapToGround(area.Z);
@@ -685,7 +704,7 @@ namespace DOL.GS
                     GameInventoryItem key = GameInventoryItem.Create(chest.keyItem);
                     if (recipient.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, key))
                     {
-                        recipient.Out.SendMessage($"{mob.Name} was carrying a key for the hidden chest near {chest.HiddenExploreKeySourceAreaName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        recipient.Out.SendMessage($"{mob.Name} was carrying a key for treasure chests in {chest.HiddenExploreKeyZoneName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     }
                     else
                     {
@@ -910,7 +929,9 @@ namespace DOL.GS
                     Id_nb = keyIdnb,
                     Model = 583,
                     Name = keyName,
-                    Description = $"Opens the {this.Name}!",
+                    Description = IsHiddenExplorationChest
+                        ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
+                        : $"Opens the {this.Name}!",
                     PackageID = "Treasure_chest_keys",
                     Price = HiddenChestKeyPrice
 
@@ -920,9 +941,13 @@ namespace DOL.GS
             }
             else
             {
-                if (keyItem.Name != keyName || keyItem.Price != HiddenChestKeyPrice)
+                string keyDescription = IsHiddenExplorationChest
+                    ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
+                    : $"Opens the {this.Name}!";
+                if (keyItem.Name != keyName || keyItem.Description != keyDescription || keyItem.Price != HiddenChestKeyPrice)
                 {
                     keyItem.Name = keyName;
+                    keyItem.Description = keyDescription;
                     keyItem.Price = HiddenChestKeyPrice;
                     keyItem.Dirty = true;
                     GameServer.Database.SaveObject(keyItem);
@@ -1143,7 +1168,11 @@ namespace DOL.GS
                 return false;
             }
 
-            player.Inventory.RemoveItem(key);
+            // Hidden-chest keys are zone permits: one key opens every hidden chest in its zone.
+            if (!IsHiddenExplorationChest)
+            {
+                player.Inventory.RemoveItem(key);
+            }
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));

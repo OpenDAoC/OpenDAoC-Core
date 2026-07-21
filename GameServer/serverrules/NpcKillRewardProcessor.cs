@@ -425,7 +425,7 @@ namespace DOL.GS.ServerRules
 
         private long CalculateGroupBonus(out double groupBonusPerc)
         {
-            var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS.Split(',').Select(double.Parse).ToArray();
+            var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS;
             groupBonusPerc = 0;
             if (_player.Group == null)
             {

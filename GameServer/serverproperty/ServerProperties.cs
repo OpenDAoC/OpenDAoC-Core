@@ -3367,7 +3367,7 @@ namespace DOL.GS.ServerProperties
         public static double UNIQUE_CLASS_XP_BONUS;
         
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
-        public static string GROUP_SIZE_XP_BONUS;
+        public static double[] GROUP_SIZE_XP_BONUS;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.
@@ -3735,16 +3735,7 @@ namespace DOL.GS.ServerProperties
 								serverProp.Category = att.Category;
 								serverProp.Key = att.Key;
 								serverProp.Description = att.Description;
-								if (att.DefaultValue is double)
-								{
-									CultureInfo myCIintl = new CultureInfo("en-US", false);
-									IFormatProvider provider = myCIintl.NumberFormat;
-									serverProp.DefaultValue = ((double)att.DefaultValue).ToString(provider);
-								}
-								else
-								{
-									serverProp.DefaultValue = att.DefaultValue.ToString();
-								}
+								serverProp.DefaultValue = FormatServerPropertyValue(att.DefaultValue, att.Separator);
 								serverProp.Value = serverProp.DefaultValue;
 							}
 							
@@ -3784,11 +3775,8 @@ namespace DOL.GS.ServerProperties
 			{
 				if (field.IsInitOnly && log.IsWarnEnabled)
 					log.WarnFormat("Property {0} is ReadOnly, Value won't be changed - {1} !", key, field.GetValue(null));
-				
-				//we do this because we need "1.0" to be considered double sometimes its "1,0" in other countries
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				IFormatProvider provider = myCIintl.NumberFormat;
-				field.SetValue(null, Convert.ChangeType(prop.Value, attrib.DefaultValue.GetType(), provider));
+
+				field.SetValue(null, ConvertPropertyValue(prop.Value, attrib, field));
 			}
 			catch (Exception e)
 			{
@@ -3832,10 +3820,8 @@ namespace DOL.GS.ServerProperties
 
 			try
 			{
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				IFormatProvider provider = myCIintl.NumberFormat;
-				object convertedValue = Convert.ChangeType(value, attrib.DefaultValue.GetType(), provider);
-				prop.Value = FormatServerPropertyValue(convertedValue);
+				object convertedValue = ConvertPropertyValue(value, attrib, field);
+				prop.Value = FormatServerPropertyValue(convertedValue, attrib.Separator);
 
 				if (!prop.IsPersisted)
 					GameServer.Database.AddObject(prop);
@@ -3860,7 +3846,74 @@ namespace DOL.GS.ServerProperties
 			}
 		}
 
+		/// <summary>
+		/// Culture used for every property conversion, so that "1.0" is always a
+		/// double regardless of the culture the server happens to run under.
+		/// </summary>
+		private static readonly IFormatProvider PROPERTY_PROVIDER = new CultureInfo("en-US", false).NumberFormat;
+
+		/// <summary>
+		/// Converts a raw (database) property value to the type of the backing field.
+		/// Array fields are supported natively: the stored string is split on the
+		/// attribute separator (a comma unless overriden) and each element is
+		/// converted to the array's element type.
+		/// </summary>
+		private static object ConvertPropertyValue(object value, ServerPropertyAttribute attrib, FieldInfo field)
+		{
+			Type targetType = field.FieldType;
+
+			try
+			{
+				return ConvertToType(value, targetType, attrib.Separator);
+			}
+			catch (Exception)
+			{
+				// Fall back to the legacy behaviour (convert to the default value's type
+				// and let reflection widen it) so that a field/default type mismatch keeps
+				// loading the way it used to.
+				Type defaultType = attrib.DefaultValue?.GetType();
+
+				if (defaultType == null || defaultType == targetType)
+					throw;
+
+				return Convert.ChangeType(value, defaultType, PROPERTY_PROVIDER);
+			}
+		}
+
+		private static object ConvertToType(object value, Type targetType, string separator)
+		{
+			if (targetType.IsInstanceOfType(value))
+				return value;
+
+			if (targetType.IsArray)
+			{
+				Type elementType = targetType.GetElementType();
+				string raw = value == null ? string.Empty : FormatServerPropertyValue(value);
+
+				if (string.IsNullOrWhiteSpace(raw))
+					return Array.CreateInstance(elementType, 0);
+
+				string[] parts = raw.Split([string.IsNullOrEmpty(separator) ? "," : separator], StringSplitOptions.None);
+				Array result = Array.CreateInstance(elementType, parts.Length);
+
+				for (int i = 0; i < parts.Length; i++)
+					result.SetValue(ConvertToType(parts[i].Trim(), elementType, separator), i);
+
+				return result;
+			}
+
+			if (targetType == typeof(string))
+				return value == null ? string.Empty : FormatServerPropertyValue(value);
+
+			return Convert.ChangeType(value, targetType, PROPERTY_PROVIDER);
+		}
+
 		private static string FormatServerPropertyValue(object value)
+		{
+			return FormatServerPropertyValue(value, ",");
+		}
+
+		private static string FormatServerPropertyValue(object value, string separator)
 		{
 			if (value == null)
 			{
@@ -3869,8 +3922,27 @@ namespace DOL.GS.ServerProperties
 
 			if (value is double d)
 			{
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				return d.ToString(myCIintl.NumberFormat);
+				return d.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is float f)
+			{
+				return f.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is string s)
+			{
+				return s;
+			}
+
+			if (value is Array array)
+			{
+				string[] parts = new string[array.Length];
+
+				for (int i = 0; i < array.Length; i++)
+					parts[i] = FormatServerPropertyValue(array.GetValue(i), separator);
+
+				return string.Join(string.IsNullOrEmpty(separator) ? "," : separator, parts);
 			}
 
 			return value.ToString();

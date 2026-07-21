@@ -534,8 +534,6 @@ namespace DOL.GS.Keeps
                 player.Inventory.RemoveCountFromStack(item, 1);
             else
                 player.Inventory.RemoveItem(item);
-
-            player.Inventory.CommitChanges();
         }
 
         private static void AwardGuardSupplyCraftPoint(GamePlayer player, eCraftingSkill skill, int count)

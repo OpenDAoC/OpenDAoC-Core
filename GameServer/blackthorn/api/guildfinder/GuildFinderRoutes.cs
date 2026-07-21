@@ -247,7 +247,8 @@ namespace DOL.GS
 					{
 						GuildId = guild.GuildID,
 						GuildName = guild.Name,
-						CreatedAt = now
+						CreatedAt = now,
+						AllowAdd = true
 					};
 				}
 

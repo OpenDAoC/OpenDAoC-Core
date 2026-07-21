@@ -578,6 +578,218 @@ namespace Blackthorn.GS
             }
         }
 
+        /// <summary>
+        /// One stage of a multi-step quest arc, as handed to the narrative model.
+        /// </summary>
+        public sealed class QuestArcObjective
+        {
+            public string TargetName { get; set; }
+            public int Count { get; set; }
+            public bool IsNamed { get; set; }
+            public string ZoneName { get; set; }
+        }
+
+        /// <summary>
+        /// A generated multi-step arc: one title, one framing story, and one description per stage.
+        /// <see cref="StepDescriptions"/> is aligned by index with the objectives that were passed in,
+        /// and may be short or empty when the model misbehaves; callers must supply their own fallback.
+        /// </summary>
+        public sealed class QuestArcInfo
+        {
+            public string name { get; set; }
+            public string story { get; set; }
+            public List<string> steps { get; set; } = new List<string>();
+        }
+
+        /// <summary>
+        /// Generates a title, framing story, and per-stage objective text for a chained quest.
+        /// Returns null when narratives are disabled or the call fails, so the caller falls back
+        /// to its own deterministic text rather than shipping half an arc.
+        /// </summary>
+        public static async Task<QuestArcInfo> GenerateQuestArcInfo(
+            string startnpc,
+            string zone,
+            string race,
+            IReadOnlyList<QuestArcObjective> objectives,
+            int maxStoryChars = 400)
+        {
+            if (objectives == null || objectives.Count == 0)
+            {
+                return null;
+            }
+
+            string apiKey = OpenAiRuntimeSettings.ApiKey;
+            if (string.IsNullOrEmpty(apiKey) || !OpenAiRuntimeSettings.QuestNarrativesEnabled)
+            {
+                Debug("OpenAI quest narratives unavailable, skipping arc generation");
+                return null;
+            }
+
+            try
+            {
+                string prompt = BuildArcPrompt(startnpc, zone, race, objectives, maxStoryChars);
+                if (!Directory.Exists("questdump"))
+                {
+                    Directory.CreateDirectory("questdump");
+                }
+
+                string filekey = $"arc_{objectives[0].TargetName}_{startnpc}";
+                File.WriteAllText($"questdump/prompt_{SanitizeFileKey(filekey)}.txt", prompt);
+
+                string raw = await CallOpenAIRaw(
+                    prompt,
+                    apiKey,
+                    SanitizeFileKey(filekey),
+                    systemPrompt: "You roleplay as quest givers in Dark Age of Camelot, a low-fantasy Arthurian/Norse/Celtic MMORPG. The 'story' field is always spoken dialogue in first person ('I', 'we', 'my') addressed to the adventurer as 'you' - never third-person narration, and never state your own name. You write multi-stage quests where each stage follows from the last. Return ONLY valid JSON. No markdown, no code blocks.",
+                    maxTokens: 700);
+
+                return ParseArcResponse(raw, objectives.Count);
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"Quest arc generation failed for {startnpc}: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Parses an arc response. Pure and public so the tolerated response shapes are testable.
+        /// Returns null when the payload is unusable, which makes the caller fall back.
+        /// </summary>
+        public static QuestArcInfo ParseArcResponse(string raw, int expectedStepCount)
+        {
+            string jsonContent = ExtractJsonFromMarkdown(raw);
+
+            try
+            {
+                dynamic parsed = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonContent);
+                if (parsed == null)
+                {
+                    return null;
+                }
+
+                var arc = new QuestArcInfo
+                {
+                    name = parsed.name?.ToString(),
+                    story = parsed.story?.ToString()
+                };
+
+                if (parsed.steps != null)
+                {
+                    foreach (var step in parsed.steps)
+                    {
+                        // Accept both a bare string and { "description": "..." }.
+                        string text = step?.Type == Newtonsoft.Json.Linq.JTokenType.String
+                            ? step.ToString()
+                            : step?.description?.ToString();
+
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            arc.steps.Add(text.Trim());
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(arc.name) || string.IsNullOrWhiteSpace(arc.story))
+                {
+                    return null;
+                }
+
+                if (arc.steps.Count != expectedStepCount)
+                {
+                    // Title and story are still usable; the caller fills stage text deterministically.
+                    Debug($"Quest arc returned {arc.steps.Count} step descriptions, expected {expectedStepCount}");
+                }
+
+                return arc;
+            }
+            catch (Exception ex)
+            {
+                Debug($"Failed to parse quest arc JSON: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static string SanitizeFileKey(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return "quest";
+            }
+
+            var sb = new StringBuilder(value.Length);
+            foreach (char c in value)
+            {
+                sb.Append(char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_');
+            }
+
+            return sb.ToString();
+        }
+
+        private static string BuildArcPrompt(
+            string startnpc,
+            string zone,
+            string race,
+            IReadOnlyList<QuestArcObjective> objectives,
+            int maxStoryChars)
+        {
+            string[] arcShapes =
+            {
+                "the giver underestimates the problem at first, and each stage reveals it runs deeper",
+                "the giver is settling a debt or a grudge, and each stage gets closer to the one responsible",
+                "the giver is protecting someone specific, and each stage buys that person more time",
+                "the giver lost someone to this threat, and each stage walks back the path they took",
+                "the giver needs the road or the field usable again, and each stage clears one obstacle",
+                "the giver is acting without permission from their betters, and each stage raises the risk"
+            };
+            string arcShape = arcShapes[Util.Random(0, arcShapes.Length - 1)];
+
+            var prompt = new StringBuilder();
+            prompt.AppendLine($"Write a {objectives.Count}-stage MMORPG quest for Dark Age of Camelot.");
+            prompt.AppendLine("Return ONLY compact JSON in exactly this shape:");
+            prompt.AppendLine("{\"name\":\"...\",\"story\":\"...\",\"steps\":[\"stage 1 text\",\"stage 2 text\"]}");
+            prompt.AppendLine($"The steps array MUST contain exactly {objectives.Count} strings, in order.");
+            prompt.AppendLine($"Hard limits: name <= 30 chars, story <= {Math.Max(60, maxStoryChars)} chars, each step <= 120 chars.");
+            prompt.AppendLine();
+            prompt.AppendLine($"Arc shape to follow: {arcShape}.");
+            prompt.AppendLine();
+            prompt.AppendLine("Context (target names must be kept exactly as written; do NOT write the speaker's own name):");
+            prompt.AppendLine($"- You are speaking AS: '{startnpc}'");
+            prompt.AppendLine($"- You are standing in: '{zone}'");
+            if (!string.IsNullOrEmpty(race) && race != "Unknown")
+            {
+                prompt.AppendLine($"- Your race: '{race}'");
+            }
+
+            prompt.AppendLine();
+            prompt.AppendLine("Stages, in order. Each stage's text must describe ONLY that stage's objective:");
+            for (int i = 0; i < objectives.Count; i++)
+            {
+                QuestArcObjective objective = objectives[i];
+                string where = string.IsNullOrWhiteSpace(objective.ZoneName) ? "" : $" in '{objective.ZoneName}'";
+
+                if (objective.IsNamed)
+                {
+                    prompt.AppendLine($"- Stage {i + 1}: slay the single named enemy '{objective.TargetName}'{where}");
+                }
+                else
+                {
+                    prompt.AppendLine($"- Stage {i + 1}: kill {Math.Max(1, objective.Count)} of '{objective.TargetName}'{where}");
+                }
+            }
+
+            prompt.AppendLine();
+            prompt.AppendLine("Stage text rules:");
+            prompt.AppendLine("- Each stage must state its own target and exact count so a player knows what to do.");
+            prompt.AppendLine("- Stage text is an instruction, not narration. Second person imperative.");
+            prompt.AppendLine("- Later stages should read as a consequence of the earlier ones, not a repeat.");
+            prompt.AppendLine("- The 'story' field is what the giver says when offering the whole quest, before any stage.");
+            prompt.AppendLine();
+            prompt.AppendLine(BuildWritingRules());
+            Debug($"arc prompt: {prompt}");
+            return prompt.ToString();
+        }
+
         private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC, int maxStoryChars)
         {
             var prompt = new StringBuilder();
@@ -600,12 +812,12 @@ namespace Blackthorn.GS
             prompt.AppendLine("Emotion to emphasize:");
             prompt.AppendLine($"- {emotionalAngle}");
             prompt.AppendLine();
-            prompt.AppendLine("Quest metadata (keep quoted names exactly as written):");
-            prompt.AppendLine($"- Quest giver: '{startnpc}'");
-            prompt.AppendLine($"- Giver location: '{zone}'");
+            prompt.AppendLine("Context (target names must be kept exactly as written; do NOT write the speaker's own name):");
+            prompt.AppendLine($"- You are speaking AS: '{startnpc}'");
+            prompt.AppendLine($"- You are standing in: '{zone}'");
             if (!string.IsNullOrEmpty(race) && race != "Unknown")
             {
-                prompt.AppendLine($"- Giver race: '{race}'");
+                prompt.AppendLine($"- Your race: '{race}'");
             }
 
             switch (questType.ToLowerInvariant())
@@ -645,30 +857,87 @@ namespace Blackthorn.GS
             }
 
             prompt.AppendLine();
-            prompt.AppendLine("Writing rules:");
-            prompt.AppendLine("- The story must mention the giver location and emotional stakes.");
-            prompt.AppendLine("- Keep names in single quotes unchanged.");
-            prompt.AppendLine("- Keep the title evocative but concise.");
-            prompt.AppendLine("- Do not start the title with Echo, Echoes, Shadow, Shadows, Darkness, Whisper, or Whispers.");
-            prompt.AppendLine("- Avoid title formulas like '[word] of The ...' or '[word] of the ...'.");
-            prompt.AppendLine("- Prefer concrete titles using a place, threat, duty, person, object, or action.");
-            prompt.AppendLine("- Do not include markdown, explanations, or extra keys.");
+            prompt.AppendLine(BuildWritingRules());
             Debug($"prompt.ToString() {prompt.ToString()}");
             return prompt.ToString();
         }
 
+        /// <summary>
+        /// Shared voice/title rules. Generic AI fantasy titles are the main quality problem, so the
+        /// rules lead with concrete examples of good and bad output rather than bare prohibitions.
+        /// </summary>
+        private static string BuildWritingRules()
+        {
+            var rules = new StringBuilder();
+            rules.AppendLine("Voice (this is the most important rule):");
+            rules.AppendLine("- The 'story' is DIALOGUE. The quest giver is speaking out loud, in first person, directly to the adventurer.");
+            rules.AppendLine("- Write 'I' and 'we' and 'my'. Address the adventurer as 'you'.");
+            rules.AppendLine("- NEVER narrate the giver in third person and NEVER state the giver's own name in the story.");
+            rules.AppendLine("- WRONG (third person narration): \"Sydney in Vendo Caverns needs your help. Her sister is trapped inside.\"");
+            rules.AppendLine("- RIGHT (first person dialogue): \"My sister is trapped in the caverns, hiding from the Vendo guards. Buy her enough time to get out.\"");
+            rules.AppendLine("- Do not open by naming anyone as needing help. Open with what the giver wants, fears, or lost.");
+            rules.AppendLine();
+            rules.AppendLine("Style:");
+            rules.AppendLine("- Ground it in something specific: a named person, a trade, a season, a debt, a wound, a missing thing.");
+            rules.AppendLine("- Low fantasy. Villagers, soldiers, farmers, and hunters, not prophecies or chosen ones.");
+            rules.AppendLine("- Reference the giver location by name and give the stakes a human cost.");
+            rules.AppendLine("- No purple prose. No rhetorical questions. Do not address the reader as 'brave adventurer' or 'hero'.");
+            rules.AppendLine();
+            rules.AppendLine("Title rules:");
+            rules.AppendLine("- Concrete and specific. A place, a trade, an object, a person, or a blunt action.");
+            rules.AppendLine("- Never begin with Echo, Echoes, Shadow, Shadows, Darkness, Whisper, or Whispers.");
+            rules.AppendLine("- Never use the '<Noun> of the <Noun>' formula.");
+            rules.AppendLine("- Do not reuse the target's name verbatim as the whole title.");
+            rules.AppendLine("- GOOD titles: 'Salt for the Widow', 'They Took the Mill Road', 'Nine Head of Cattle', 'Cut the Bridge Camp', 'Bram Never Came Home'.");
+            rules.AppendLine("- BAD titles: 'Echoes of the Fallen', 'Shadow of the Ancient Wolf', 'The Darkness Within', 'Whispers of the Forest'.");
+            rules.AppendLine();
+            rules.AppendLine("- Keep quoted names exactly as written. Do not include markdown, explanations, or extra keys.");
+            return rules.ToString();
+        }
+
         private static async Task<QuestInfo> CallOpenAIAPI(string prompt, string apiKey, string filekey)
+        {
+            string raw = await CallOpenAIRaw(
+                prompt,
+                apiKey,
+                filekey,
+                systemPrompt: "You roleplay as quest givers in Dark Age of Camelot, a low-fantasy Arthurian/Norse/Celtic MMORPG. The 'story' field is always spoken dialogue in first person ('I', 'we', 'my') addressed to the adventurer as 'you' - never third-person narration, and never state your own name. Return ONLY valid JSON with 'name' and 'story' fields. No markdown, no code blocks.",
+                maxTokens: 400);
+
+            string jsonContent = ExtractJsonFromMarkdown(raw);
+
+            // Try to parse as JSON first
+            try
+            {
+                dynamic questData = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonContent);
+                return new QuestInfo
+                {
+                    name = questData.name?.ToString() ?? "Unknown Quest",
+                    story = questData.story?.ToString() ?? "A mysterious quest awaits."
+                };
+            }
+            catch
+            {
+                // If JSON parsing fails, try to extract name and story from text
+                return ParseTextResponse(raw);
+            }
+        }
+
+        /// <summary>
+        /// Shared OpenAI chat-completions call. Returns the raw assistant message content.
+        /// </summary>
+        private static async Task<string> CallOpenAIRaw(string prompt, string apiKey, string filekey, string systemPrompt, int maxTokens)
         {
             var requestBody = new
             {
-                model = "gpt-4o-mini",
+                model = OpenAiRuntimeSettings.QuestModel,
                 messages = new[]
                 {
-                    new { role = "system", content = "You are a quest generator for Dark Age of Camelot. Generate creative quest names and stories. Return ONLY valid JSON with 'name' and 'story' fields. Do not use markdown formatting or code blocks." },
+                    new { role = "system", content = systemPrompt },
                     new { role = "user", content = prompt }
                 },
-                max_tokens = 200,
-                temperature = 0.8
+                max_tokens = maxTokens,
+                temperature = 0.9
             };
 
             var json = Newtonsoft.Json.JsonConvert.SerializeObject(requestBody);
@@ -693,25 +962,7 @@ namespace Blackthorn.GS
             string aiResponse = apiResponse.choices[0].message.content;
 
             Debug($"AI Response: {aiResponse}");
-            
-            // Extract JSON from markdown code blocks if present
-            string jsonContent = ExtractJsonFromMarkdown(aiResponse);
-            
-            // Try to parse as JSON first
-            try
-            {
-                dynamic questData = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonContent);
-                return new QuestInfo
-                {
-                    name = questData.name?.ToString() ?? "Unknown Quest",
-                    story = questData.story?.ToString() ?? "A mysterious quest awaits."
-                };
-            }
-            catch
-            {
-                // If JSON parsing fails, try to extract name and story from text
-                return ParseTextResponse(aiResponse);
-            }
+            return aiResponse;
         }
 
         private static void LogOpenAiCall([CallerMemberName] string caller = null)

@@ -515,6 +515,7 @@ namespace DOL.GS
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
                 isTipsEnabled = !HideTips,
+                isBtuiMenuEnabled = !HideBtuiMenu,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
@@ -1326,18 +1327,6 @@ namespace DOL.GS
         {
             base.Die(killer);
 
-            // Check for Sputin's Legacy effect and trigger resurrection buff
-            if (effectListComponent != null)
-            {
-                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
-                if (sputinsEffect != null)
-                {
-                    // Remove the 30-second buff and create the 10-minute resurrection effect
-                    sputinsEffect.End();
-                    ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
-                }
-            }
-
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
             {
@@ -2110,7 +2099,8 @@ namespace DOL.GS
                         TipsCommandHandler.SendTipWindow(this, -1);
 
                     // open the mini menu on login
-                    BTMiniMenuCommandHandler.OpenMiniMenu(this);
+                    if (!HideBtuiMenu)
+                        BTMiniMenuCommandHandler.OpenMiniMenu(this);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 
@@ -2191,9 +2181,12 @@ namespace DOL.GS
             }
             if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
             {
-                if (!this.HasPlayerKilledMob(arguments.Source.Name))
+                string firstKillKey = npc.GetFirstKillTrackingKey(this);
+                if (!this.HasPlayerKilledMob(firstKillKey))
                 {
-                    this.AddPlayerKilledMob(arguments.Source.Name);
+                    this.AddPlayerKilledMob(firstKillKey);
+                    if (firstKillKey != arguments.Source.Name)
+                        this.AddPlayerKilledMob(arguments.Source.Name);
                     if (npc.IsNamed && npc.CurrentZone != null)
                     {
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
@@ -2538,7 +2531,14 @@ namespace DOL.GS
 
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
+            // Sputin's Legacy: remember whether the buff was up before death processing cancels all effects
+            bool sputinsLegacyActive = effectListComponent.ContainsEffectForEffectType(eEffect.SputinsLegacy);
+
             base.ProcessDeath(killer, performanceMeasurer);
+
+            // Create the 10-minute resurrection effect after the death wipe, so it survives on the corpse
+            if (sputinsLegacyActive)
+                ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
 
             OnDoAction(EPlayerAction.PlayerDeath, new PlayerDeathEventArgs(this, killer));
         }

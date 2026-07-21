@@ -114,7 +114,10 @@ namespace DOL.GS.Keeps
             {
                 Point2D point;
                 //calculate x y
-                if (IsObjectInFront(player, 180))
+                // A player can be within 32 units on either side of the gate. The default
+                // IsObjectInFront tolerance would classify both sides as the front side and
+                // send an inside player back toward the gate.
+                if (IsObjectInFront(player, 180, 0))
                     point = this.GetPointFromHeading(this.Heading, -500);
                 else
                     point = this.GetPointFromHeading(this.Heading, 500);

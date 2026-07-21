@@ -67,6 +67,13 @@ namespace DOL.Database
 			set { Dirty = true; m_isROG = value; }
 		}
 		
+		protected bool m_isLocked;			// player locked the item against salvage/sell/drop/destroy/trade/consignment/house vault
+		[DataElement(AllowDbNull = false)]
+		public virtual bool IsLocked {
+			get { return m_isLocked; }
+			set { Dirty = true; m_isLocked = value; }
+		}
+
 		protected string m_creator;			// crafter or mob dropping it, but also quest, etc...
 		[DataElement(AllowDbNull = true)]
 		public virtual string Creator
@@ -376,6 +383,7 @@ namespace DOL.Database
 			m_count = dbInventoryItem.Count;
 			m_creator = dbInventoryItem.Creator;
 			m_iscrafted = dbInventoryItem.IsCrafted;
+			m_isLocked = dbInventoryItem.IsLocked;
 			m_sellPrice = dbInventoryItem.SellPrice;
 			m_condition = dbInventoryItem.Condition;
 			m_durability = dbInventoryItem.Durability;

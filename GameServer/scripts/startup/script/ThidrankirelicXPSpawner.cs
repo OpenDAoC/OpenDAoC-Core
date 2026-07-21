@@ -11,6 +11,7 @@ namespace DOL.GS.Scripts
     public static class ThidrankirelicXPSpawner
     {
         private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
+        private const bool SPAWN_ENABLED = false;
 
         private const ushort THIDRANKI_REGION = 238;
         // Global locs
@@ -22,6 +23,9 @@ namespace DOL.GS.Scripts
         [GameServerStartedEvent]
         public static void OnServerStart(DOLEvent e, object sender, EventArgs args)
         {
+            if (!SPAWN_ENABLED)
+                return;
+
             try
             {
                 // Get the Thidranki region

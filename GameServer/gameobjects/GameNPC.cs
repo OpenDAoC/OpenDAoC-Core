@@ -2840,7 +2840,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
+						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
@@ -2971,6 +2971,8 @@ namespace DOL.GS
             return list;
 		}
 		private bool m_isNamed = false;
+		public virtual string GetFirstKillTrackingKey(GamePlayer player) => Name;
+
 		public virtual bool IsNamed
 		{
 			get
@@ -4137,8 +4139,6 @@ namespace DOL.GS
 				player.Inventory.RemoveCountFromStack(item, 1);
 			else
 				player.Inventory.RemoveItem(item);
-
-			player.Inventory.CommitChanges();
 		}
 
 		private static void AwardTownNpcCraftPoints(GamePlayer player, IReadOnlyList<eCraftingSkill> skills, int count)

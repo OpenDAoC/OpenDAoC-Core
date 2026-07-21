@@ -81,6 +81,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                     return;
                 }
 
+                if (door is GameKeepDoor keepDoor && client.Player.TempProperties.GetProperty<bool>(DoorMgr.WANT_TO_FIX_KEEP_DOORS))
+                {
+                    client.Player.TempProperties.RemoveProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS);
+                    PositionMgr.ShowKeepDoorPositionFixDialog(client.Player, keepDoor);
+                    return;
+                }
+
                 if (doorType is 7 or 9)
                 {
                     UseDoor();

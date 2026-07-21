@@ -71,6 +71,7 @@ namespace DOL.GS
 
         // Actionability properties.
         public bool CanStart => _state is State.None && CanChangeState;
+        public virtual bool AllowWhileDead => false;
         public bool CanBeDisabled => IsActive && CanChangeState;
         public bool CanBeEnabled => IsDisabled && CanChangeState;
         public bool CanBeEnded => (IsActive || IsDisabled) && CanChangeState;
@@ -95,7 +96,7 @@ namespace DOL.GS
 
         public bool Start()
         {
-            if (!CanStart || !Owner.IsAlive)
+            if (!CanStart || (!Owner.IsAlive && !AllowWhileDead))
                 return false;
 
             lock (_stateLock)

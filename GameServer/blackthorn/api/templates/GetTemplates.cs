@@ -119,6 +119,10 @@ namespace DOL.GS
 
                 foreach (var t in templates)
                 {
+                    bool isOwner = string.Equals(t.AccountName, myAccountName, StringComparison.OrdinalIgnoreCase);
+                    if (!t.IsPublic && !isOwner)
+                        continue;
+
                     var loadedItems = new Dictionary<string, object>();
 
                     try
@@ -211,11 +215,13 @@ namespace DOL.GS
                     {
                         id = t.ObjectId,
                         name = t.Name,
+                        description = t.Description,
                         classId = t.ClassID,
                         level = t.Level,
                         accountName = t.AccountName,
                         displayName = t.DisplayName,
-                        isOwner = string.Equals(t.AccountName, myAccountName, StringComparison.OrdinalIgnoreCase),
+                        isPublic = t.IsPublic,
+                        isOwner = isOwner,
                         isFavourite = favouriteIds.Contains(t.ObjectId),
                         lastTimeRowUpdated = t.LastTimeRowUpdated.ToString("o"),
                         items = loadedItems
