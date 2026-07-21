@@ -400,7 +400,6 @@ namespace DOL.GS.Keeps
                 //move player
 
                 player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
-                }
             }
 
             return base.Interact(player);
