@@ -1,7 +1,14 @@
-import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
@@ -89,20 +96,31 @@ function BTUIMenu() {
   const [keyBindings, setKeyBindings] =
     useState<KeyBindings>(DEFAULT_KEY_BINDINGS);
   const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
+  const windowType = useBTIconVariant ? WindowType.BTMenu : WindowType.Menu;
+  // Armed once the user starts a Shift-drag so that the debounced onMoved
+  // handler only persists user-initiated moves, never the initial placement
+  // the Rust side gives the window on open.
+  const hasUserDraggedRef = useRef(false);
+  const persistPositionTimerRef = useRef<number | null>(null);
 
   const refreshKeyBindings = useCallback(() => {
     void readKeyBindings().then(setKeyBindings);
   }, []);
 
-  const startShiftDrag = (event: MouseEvent<HTMLDivElement>) => {
+  const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
     if (!isTauri || event.button !== 0) return;
 
     // BTUI overlays deliberately leave keyboard focus with DAoC, so React's
     // event.shiftKey is not reliable. The native command checks Windows'
     // physical Shift key state and starts a drag only when it is held.
-    void invoke<boolean>("start_shift_drag").catch((error) => {
+    try {
+      const started = await invoke<boolean>("start_shift_drag");
+      if (started) {
+        hasUserDraggedRef.current = true;
+      }
+    } catch (error) {
       console.warn("[BTUIMenu] Failed to start Shift-drag", error);
-    });
+    }
   };
 
   const hideMenu = (event: MouseEvent<HTMLDivElement>) => {
@@ -129,6 +147,34 @@ function BTUIMenu() {
     };
   }, [refreshKeyBindings]);
 
+  useEffect(() => {
+    if (!isTauri) return;
+
+    // The menu is moved with a native Shift-drag, so it never triggers the
+    // resize/scale flow that persists geometry for other windows. Debounce on
+    // onMoved and hand the position to the window-state plugin once a user drag
+    // settles; the plugin restores it (keyed by window label) on the next open.
+    const unlistenPromise = getCurrentWebviewWindow().onMoved(() => {
+      if (!hasUserDraggedRef.current) return;
+
+      if (persistPositionTimerRef.current !== null) {
+        window.clearTimeout(persistPositionTimerRef.current);
+      }
+      persistPositionTimerRef.current = window.setTimeout(() => {
+        persistPositionTimerRef.current = null;
+        void saveWindowState(StateFlags.POSITION);
+      }, 250);
+    });
+
+    return () => {
+      if (persistPositionTimerRef.current !== null) {
+        window.clearTimeout(persistPositionTimerRef.current);
+        persistPositionTimerRef.current = null;
+      }
+      void unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, []);
+
   return (
     <BTUIWindow
       width={SIZE.Width}
@@ -137,7 +183,7 @@ function BTUIMenu() {
       showDefaultCloseButton={false}
       showDragHandle={false}
       showResizeHandle={false}
-      type={WindowType.Menu}
+      type={windowType}
     >
       <div
         className="relative h-full w-full select-none overflow-hidden text-white"

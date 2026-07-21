@@ -11,6 +11,7 @@ export const CHARGES_DATA = {
     "Ablative",
     "Lifedrain",
     "Heal",
+    "CombatSpeedBuff",
   ],
   _FirstPlayerRealm: [
     "Ablative",
@@ -24,6 +25,7 @@ export const CHARGES_DATA = {
     "DamageShield",
     "Lifedrain",
     "Heal",
+    "CombatSpeedBuff",
   ],
   Midgard: [
     "Ablative",
@@ -37,6 +39,7 @@ export const CHARGES_DATA = {
     "DamageShield",
     "Heal",
     "Lifedrain",
+    "CombatSpeedBuff",
   ],
   _LastPlayerRealm: [
     "HealthRegenBuff",
@@ -50,5 +53,6 @@ export const CHARGES_DATA = {
     "DamageShield",
     "Lifedrain",
     "Heal",
+    "CombatSpeedBuff",
   ],
 };

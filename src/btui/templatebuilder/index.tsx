@@ -73,6 +73,8 @@ import {
   ACUITY_EXCLUDED_CLASS_IDS,
   getTemplateCapForProperty,
   getTemplateSkillCap,
+  MIN_ITEMS_TO_SAVE,
+  MIN_ITEMS_TO_PUBLISH,
 } from "./shared";
 import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
@@ -857,6 +859,10 @@ const getMinCraftLevel = (totalImbue: number, quality: number): number => {
   return 51;
 };
 
+const countTemplateItems = (
+  items: Record<string, InventoryItem | null>,
+): number => Object.values(items).filter((v) => v !== null).length;
+
 // ── localStorage helpers for classId/level (server ignores these on updates) ──
 const TML_META_KEY = (id: string) => `btui_tpl_meta_${id}`;
 function saveLocalMeta(id: string, classId: number, level: number) {
@@ -1436,6 +1442,8 @@ function TemplateBuilder() {
   // Template description
   const [templateDescription, setTemplateDescription] = useState("");
   const [showDescriptionEditor, setShowDescriptionEditor] = useState(false);
+  // Whether the loaded template is shared publicly (owner-only toggle)
+  const [templateIsPublic, setTemplateIsPublic] = useState(false);
 
   // SC Gems popup (all slots)
   const [showScGemsModal, setShowScGemsModal] = useState(false);
@@ -1576,6 +1584,8 @@ function TemplateBuilder() {
 
   autoSaveCallbackRef.current = async () => {
     if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
+    // Don't auto-save a build that hasn't reached the minimum item count
+    if (equippedItemCount < MIN_ITEMS_TO_SAVE) return;
     // Skip if nothing has changed since the last save
     const current = JSON.stringify({
       items,
@@ -1584,6 +1594,10 @@ function TemplateBuilder() {
     });
     if (current === lastSavedItemsRef.current) return;
     setIsAutoSaving(true);
+    // A template can only stay public while it still has enough items.
+    const isPublicToSave =
+      templateIsPublic && equippedItemCount >= MIN_ITEMS_TO_PUBLISH;
+    if (templateIsPublic && !isPublicToSave) setTemplateIsPublic(false);
     // Strip null slots so the server treats missing keys as cleared
     const itemsToSave = Object.fromEntries(
       Object.entries(items).filter(([, v]) => v !== null),
@@ -1595,6 +1609,8 @@ function TemplateBuilder() {
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId,
         templateLevel,
+        templateDescription,
+        isPublicToSave,
       );
       if (result.success) {
         lastSavedItemsRef.current = JSON.stringify({
@@ -1732,6 +1748,18 @@ function TemplateBuilder() {
       return;
     }
 
+    if (equippedItemCount < MIN_ITEMS_TO_SAVE) {
+      toast.error(
+        `A template needs at least ${MIN_ITEMS_TO_SAVE} items before it can be saved.`,
+      );
+      return;
+    }
+
+    // A template can only stay public while it still has enough items.
+    const isPublicToSave =
+      templateIsPublic && equippedItemCount >= MIN_ITEMS_TO_PUBLISH;
+    if (templateIsPublic && !isPublicToSave) setTemplateIsPublic(false);
+
     try {
       // Strip null slots so the server treats missing keys as cleared
       const itemsToSave = Object.fromEntries(
@@ -1743,6 +1771,8 @@ function TemplateBuilder() {
         builderClassId || playerInfo?.classId || 0,
         loadedTemplateId || undefined,
         templateLevel,
+        templateDescription,
+        isPublicToSave,
       );
       if (result.success) {
         toast.success("Template saved!");
@@ -1772,6 +1802,12 @@ function TemplateBuilder() {
         }
         if (result.templateId) {
           setLoadedTemplateId(result.templateId);
+          // First save of a new template: deep-link it so a reload restores it.
+          if (!loadedTemplateId) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("templateId", result.templateId);
+            window.history.replaceState({}, "", url.toString());
+          }
         }
       } else {
         toast.error(result.error || "Failed to save template");
@@ -1779,6 +1815,89 @@ function TemplateBuilder() {
     } catch (e) {
       console.error(e);
       toast.error("Failed to save template");
+    }
+  };
+
+  // Persist a public/private change for a saved template (works from a card or
+  // the builder header). Only owners can call this; making a template public
+  // requires it to have at least MIN_ITEMS_TO_PUBLISH items.
+  const setTemplatePublic = async (template: Template, next: boolean) => {
+    if (next && countTemplateItems(template.items) < MIN_ITEMS_TO_PUBLISH) {
+      toast.error(
+        `A template needs at least ${MIN_ITEMS_TO_PUBLISH} items to be made public.`,
+      );
+      return;
+    }
+    try {
+      const result = await saveTemplate(
+        template.name,
+        template.items,
+        template.classId,
+        template.id,
+        template.level,
+        template.description ?? undefined,
+        next,
+      );
+      if (result.success) {
+        setTemplates((prev) =>
+          prev.map((t) =>
+            t.id === template.id ? { ...t, isPublic: next } : t,
+          ),
+        );
+        if (loadedTemplateId === template.id) setTemplateIsPublic(next);
+        toast.success(
+          next ? "Template is now public." : "Template is now private.",
+        );
+      } else {
+        toast.error(result.error || "Failed to update template");
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to update template");
+    }
+  };
+
+  // Toggle public/private for the template currently open in the builder,
+  // saving the live build so the change persists immediately.
+  const toggleCurrentTemplatePublic = async (next: boolean) => {
+    if (next && equippedItemCount < MIN_ITEMS_TO_PUBLISH) {
+      toast.error(
+        `A template needs at least ${MIN_ITEMS_TO_PUBLISH} items to be made public.`,
+      );
+      return;
+    }
+    if (!loadedTemplateId) {
+      setTemplateIsPublic(next);
+      return;
+    }
+    setTemplateIsPublic(next);
+    try {
+      const itemsToSave = Object.fromEntries(
+        Object.entries(items).filter(([, v]) => v !== null),
+      ) as Record<string, InventoryItem>;
+      const result = await saveTemplate(
+        templateName,
+        itemsToSave,
+        builderClassId || playerInfo?.classId || 0,
+        loadedTemplateId,
+        templateLevel,
+        templateDescription,
+        next,
+      );
+      if (result.success) {
+        setTemplates((prev) =>
+          prev.map((t) =>
+            t.id === loadedTemplateId ? { ...t, isPublic: next } : t,
+          ),
+        );
+      } else {
+        toast.error(result.error || "Failed to update template");
+        setTemplateIsPublic(!next);
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to update template");
+      setTemplateIsPublic(!next);
     }
   };
 
@@ -1883,6 +2002,8 @@ function TemplateBuilder() {
     setLoadedTemplateId(template.id);
     setIsTemplateOwner(template.isOwner);
     setTemplateName(template.name);
+    setTemplateDescription(template.description ?? "");
+    setTemplateIsPublic(template.isPublic ?? false);
     itemsHistoryRef.current = [];
     itemsFutureRef.current = [];
     setCanUndo(false);
@@ -1960,6 +2081,7 @@ function TemplateBuilder() {
         builderClassId || playerInfo?.classId || 0,
         undefined,
         templateLevel,
+        templateDescription,
       );
       if (result.success) {
         toast.success("Template cloned successfully!");
@@ -1973,6 +2095,12 @@ function TemplateBuilder() {
       toast.error("Failed to clone template");
     }
   };
+
+  // Number of equipped items in the current build
+  const equippedItemCount = useMemo(
+    () => Object.values(items).filter((v) => v !== null).length,
+    [items],
+  );
 
   // Calculate bonuses from all equipped items
   const bonuses = useMemo(
@@ -3835,47 +3963,31 @@ function TemplateBuilder() {
     return btn;
   };
 
-  const startNewTemplate = async (classId: number, name: string) => {
+  const startNewTemplate = (classId: number, name: string) => {
     urlLoadCancelledRef.current = true; // cancel any in-flight URL-based template load
     setBuilderClassId(classId);
     setItems({});
     setLoadedTemplateId(null);
     setIsTemplateOwner(true);
     setTemplateName(name);
+    setTemplateDescription("");
+    setTemplateIsPublic(false);
     setAutoSave(false);
     setLastAutoSave(null);
 
-    // Auto-save the new template
-    try {
-      const result = await saveTemplate(name, {}, classId);
-      if (result.success && result.templateId) {
-        setLoadedTemplateId(result.templateId);
-        saveLocalMeta(result.templateId, classId, 50);
-        // Mark as clean so the UI shows the correct save time immediately
-        lastSavedItemsRef.current = JSON.stringify({
-          items: {},
-          classId,
-          level: 50,
-        });
-        if (result.lastTimeRowUpdated) {
-          try {
-            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-          } catch {
-            /* ignore */
-          }
-        }
-        // Update URL with template ID
-        const url = new URL(window.location.href);
-        url.searchParams.set("templateId", result.templateId);
-        window.history.replaceState({}, "", url.toString());
-        toast.success("Created new template");
-      } else {
-        toast.error("Failed to auto-save template");
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error("Failed to create template");
-    }
+    // Don't persist yet — a template isn't saved until it has at least
+    // MIN_ITEMS_TO_SAVE items. The first save (once enough items are added)
+    // creates the row on the server and assigns its id.
+    lastSavedItemsRef.current = JSON.stringify({
+      items: {},
+      classId,
+      level: 50,
+    });
+    // Clear any stale templateId from the URL so a reload doesn't revive an
+    // old build under this new, not-yet-saved one.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("templateId");
+    window.history.replaceState({}, "", url.toString());
 
     setView("builder");
   };
@@ -4285,9 +4397,40 @@ function TemplateBuilder() {
                           })()}
                         </span>
                       </div>
+                      {t.description && (
+                        <div className="text-sm text-neutral-400/80 mt-1 truncate text-left">
+                          {t.description}
+                        </div>
+                      )}
                     </div>
                     {/* Actions */}
                     <div className="flex items-center gap-2 flex-shrink-0">
+                      {t.isOwner && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          title={
+                            !t.isPublic &&
+                            countTemplateItems(t.items) < MIN_ITEMS_TO_PUBLISH
+                              ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
+                              : t.isPublic
+                                ? "Visible to everyone — click to make private"
+                                : "Only you can see this — click to make public"
+                          }
+                        >
+                          <DAoCCheckbox
+                            checked={t.isPublic}
+                            disabled={
+                              !t.isPublic &&
+                              countTemplateItems(t.items) < MIN_ITEMS_TO_PUBLISH
+                            }
+                            onToggled={(on) => void setTemplatePublic(t, on)}
+                          >
+                            <span className="text-[13px] text-neutral-400">
+                              Public
+                            </span>
+                          </DAoCCheckbox>
+                        </div>
+                      )}
                       <button
                         onClick={(e) => handleToggleFavourite(t, e)}
                         className={`p-1.5 hover:bg-neutral-700 transition-colors ${
@@ -4407,6 +4550,8 @@ function TemplateBuilder() {
       setLoadedTemplateId(null);
       setIsTemplateOwner(true);
       setTemplateName(cloneName);
+      setTemplateDescription(template.description ?? "");
+      setTemplateIsPublic(false);
       setView("builder");
       try {
         const result = await saveTemplate(
@@ -4415,6 +4560,7 @@ function TemplateBuilder() {
           template.classId,
           undefined,
           template.level,
+          template.description ?? undefined,
         );
         if (result.success && result.templateId) {
           setLoadedTemplateId(result.templateId);
@@ -4864,6 +5010,8 @@ function TemplateBuilder() {
                               setLoadedTemplateId(null);
                               setIsTemplateOwner(true);
                               setTemplateName(cloneName);
+                              setTemplateDescription(t.description ?? "");
+                              setTemplateIsPublic(false);
                               setView("builder");
                               try {
                                 const result = await saveTemplate(
@@ -4872,6 +5020,7 @@ function TemplateBuilder() {
                                   t.classId,
                                   undefined,
                                   t.level,
+                                  t.description ?? undefined,
                                 );
                                 if (result.success && result.templateId) {
                                   setLoadedTemplateId(result.templateId);
@@ -5061,16 +5210,39 @@ function TemplateBuilder() {
                   Template Description
                 </h3>
               </div>
-              <textarea
-                value={templateDescription}
-                onChange={(e) => setTemplateDescription(e.target.value)}
-                placeholder="Describe this template... (playstyle, RA recommendations, etc.)"
-                className="w-full h-32 bg-neutral-900 border border-neutral-700 p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
-              />
+              {isTemplateOwner ? (
+                <>
+                  <textarea
+                    value={templateDescription}
+                    onChange={(e) => setTemplateDescription(e.target.value)}
+                    maxLength={350}
+                    placeholder="Describe this template... (playstyle, RA recommendations, etc.)"
+                    className="w-full h-32 bg-neutral-900 border border-neutral-700 p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
+                  />
+                  <div className="mt-1 text-right text-sm text-neutral-500">
+                    {templateDescription.length}/350
+                  </div>
+                </>
+              ) : (
+                <div className="w-full h-32 overflow-y-auto bg-neutral-900 border border-neutral-700 p-3 text-sm text-neutral-200 whitespace-pre-wrap">
+                  {templateDescription || (
+                    <span className="text-neutral-500">
+                      No description provided.
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="flex justify-end gap-3 mt-4">
-                <DAoCButton onClick={() => setShowDescriptionEditor(false)}>
+                <BTTextButton
+                  onClick={async () => {
+                    setShowDescriptionEditor(false);
+                    // Persist the edited description for owners so it survives
+                    // a reload; non-owners can only view.
+                    if (isTemplateOwner) await handleSaveTemplate();
+                  }}
+                >
                   Done
-                </DAoCButton>
+                </BTTextButton>
               </div>
             </div>
           </div>
@@ -5576,6 +5748,30 @@ function TemplateBuilder() {
                       ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
                       : "Never saved"}
                 </span>
+              </div>
+            )}
+            {/* Public toggle */}
+            {isTemplateOwner && loadedTemplateId && (
+              <div
+                className="mr-2 select-none"
+                title={
+                  !templateIsPublic && equippedItemCount < MIN_ITEMS_TO_PUBLISH
+                    ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
+                    : templateIsPublic
+                      ? "Visible to everyone — click to make private"
+                      : "Only you can see this — click to make public"
+                }
+              >
+                <DAoCCheckbox
+                  checked={templateIsPublic}
+                  disabled={
+                    !templateIsPublic &&
+                    equippedItemCount < MIN_ITEMS_TO_PUBLISH
+                  }
+                  onToggled={(on) => void toggleCurrentTemplatePublic(on)}
+                >
+                  <span className="text-[13px] text-neutral-400">Public</span>
+                </DAoCCheckbox>
               </div>
             )}
             {/* Save */}

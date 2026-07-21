@@ -2,6 +2,8 @@ import Tooltip from "rc-tooltip";
 import ItemCompareTooltip from "../components/ItemCompareTooltip";
 import { getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
+
+type MobDrop = NonNullable<InventoryItem["mobsThatDrop"]>[number];
 import ItemDetailsPanel from "./ItemDetailsPanel";
 import { useIconVersion } from "../hooks/useIconVersion";
 
@@ -23,6 +25,8 @@ interface ItemDBSearchResultsPanelProps {
   onItemHover?: (item: InventoryItem | null) => void;
   // Equipped item(s) the hovered item would replace, shown beside its tooltip.
   getCompareItems?: (item: InventoryItem) => InventoryItem[];
+  // Picks which mob drop's zone/monster to display, preferring the active realm.
+  getDisplayDrop?: (item: InventoryItem) => MobDrop | undefined;
 }
 
 export default function ItemDBSearchResultsPanel({
@@ -39,6 +43,7 @@ export default function ItemDBSearchResultsPanel({
   onZoneClick,
   onItemHover,
   getCompareItems,
+  getDisplayDrop,
 }: ItemDBSearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
   return (
@@ -109,107 +114,111 @@ export default function ItemDBSearchResultsPanel({
             </div>
           )}
           {!isSearching &&
-            results?.map((item: InventoryItem, key) => (
-              <button
-                key={key}
-                className={`${
-                  selectedItem === item
-                    ? "text-yellow-500"
-                    : item.unlockMessage
-                      ? "text-purple-500"
-                      : "text-gray-200"
-                } flex justify-start items-center px-2 text-left w-full bg-transparent`}
-                onContextMenu={(e) => onContextMenu(e, item)}
-                onClick={() => setSelectedItem(item)}
-                onMouseEnter={() => onItemHover?.(item)}
-                onMouseLeave={() => onItemHover?.(null)}
-              >
-                <Tooltip
+            results?.map((item: InventoryItem, key) => {
+              const displayDrop = getDisplayDrop
+                ? getDisplayDrop(item)
+                : item.mobsThatDrop?.[0];
+              return (
+                <button
                   key={key}
-                  overlayClassName="pop-in pointer-events-none"
-                  destroyTooltipOnHide={true}
-                  placement="top"
-                  trigger={["hover"]}
-                  overlay={
-                    <ItemCompareTooltip
-                      playerLevel={playerLevel}
-                      showIcon={false}
-                      item={item}
-                      compareItems={getCompareItems?.(item)}
-                    />
-                  }
+                  className={`${
+                    selectedItem === item
+                      ? "text-yellow-500"
+                      : item.unlockMessage
+                        ? "text-purple-500"
+                        : "text-gray-200"
+                  } flex justify-start items-center px-2 text-left w-full bg-transparent`}
+                  onContextMenu={(e) => onContextMenu(e, item)}
+                  onClick={() => setSelectedItem(item)}
+                  onMouseEnter={() => onItemHover?.(item)}
+                  onMouseLeave={() => onItemHover?.(null)}
                 >
-                  <div
-                    style={{
-                      background: getItemImageUrl2(item?.model, 1, iconVersion),
-                    }}
-                    className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
-                  ></div>
-                </Tooltip>
-                <div className="w-[238px] whitespace-nowrap overflow-hidden text-ellipsis">
-                  {item.level === -1 ? (
-                    <span className="text-purple-500">
-                      <Tooltip
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <div className="bg-black py-1 px-2">
-                            Tomes can be obtained from slaying monsters.
-                          </div>
-                        }
-                      >
-                        <span>[{item.unlockMessage}]</span>
-                      </Tooltip>
-                    </span>
-                  ) : (
-                    <>
-                      {item.count > 1
-                        ? item.count + " " + item.name
-                        : item.name}
-                    </>
-                  )}
-                </div>
-
-                <div className="w-[70px]">
-                  {item.level === -1
-                    ? "-"
-                    : Math.round((item.utility ?? 0) * 10) / 10}
-                </div>
-                <div
-                  className={`${selectedItem ? "w-[120px]" : "w-[160px]"} whitespace-nowrap overflow-hidden text-ellipsis`}
-                >
-                  {item.level === -1 ? (
-                    "-"
-                  ) : (
-                    <span
-                      className="hover:text-yellow-500 hover:underline cursor-pointer"
-                      onClick={(e) => {
-                        console.log("zoneId");
-                        const zoneId = item.mobsThatDrop?.[0]?.zoneID;
-                        const zoneName = item.mobsThatDrop?.[0]?.zoneName;
-                        console.log("mobThatDrop", {
-                          zoneId,
-                          zoneName,
-                        });
-                        if (zoneId && zoneName) {
-                          e.stopPropagation();
-                          onZoneClick(zoneId, zoneName);
-                        }
+                  <Tooltip
+                    key={key}
+                    overlayClassName="pop-in pointer-events-none"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={["hover"]}
+                    overlay={
+                      <ItemCompareTooltip
+                        playerLevel={playerLevel}
+                        showIcon={false}
+                        item={item}
+                        compareItems={getCompareItems?.(item)}
+                      />
+                    }
+                  >
+                    <div
+                      style={{
+                        background: getItemImageUrl2(
+                          item?.model,
+                          1,
+                          iconVersion,
+                        ),
                       }}
-                    >
-                      {item.mobsThatDrop?.[0]?.zoneName}
-                    </span>
-                  )}
-                </div>
-                {!selectedItem && (
-                  <div className="w-[160px] whitespace-nowrap overflow-hidden text-ellipsis">
-                    {item.level === -1 ? "-" : item.mobsThatDrop?.[0]?.name}
+                      className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
+                    ></div>
+                  </Tooltip>
+                  <div className="w-[238px] whitespace-nowrap overflow-hidden text-ellipsis">
+                    {item.level === -1 ? (
+                      <span className="text-purple-500">
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          overlay={
+                            <div className="bg-black py-1 px-2">
+                              Tomes can be obtained from slaying monsters.
+                            </div>
+                          }
+                        >
+                          <span>[{item.unlockMessage}]</span>
+                        </Tooltip>
+                      </span>
+                    ) : (
+                      <>
+                        {item.count > 1
+                          ? item.count + " " + item.name
+                          : item.name}
+                      </>
+                    )}
                   </div>
-                )}
-              </button>
-            ))}
+
+                  <div className="w-[70px]">
+                    {item.level === -1
+                      ? "-"
+                      : Math.round((item.utility ?? 0) * 10) / 10}
+                  </div>
+                  <div
+                    className={`${selectedItem ? "w-[120px]" : "w-[160px]"} whitespace-nowrap overflow-hidden text-ellipsis`}
+                  >
+                    {item.level === -1 ? (
+                      "-"
+                    ) : (
+                      <span
+                        className="hover:text-yellow-500 hover:underline cursor-pointer"
+                        onClick={(e) => {
+                          const zoneId = displayDrop?.zoneID;
+                          const zoneName = displayDrop?.zoneName;
+                          if (zoneId && zoneName) {
+                            e.stopPropagation();
+                            onZoneClick(zoneId, zoneName);
+                          }
+                        }}
+                      >
+                        {displayDrop?.zoneName}
+                      </span>
+                    )}
+                  </div>
+                  {!selectedItem && (
+                    <div className="w-[160px] whitespace-nowrap overflow-hidden text-ellipsis">
+                      {item.level === -1 ? "-" : displayDrop?.name}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
         </div>
       </div>
 

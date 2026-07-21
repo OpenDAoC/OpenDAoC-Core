@@ -1246,6 +1246,20 @@ fn compute_bt_menu_position(
     None
 }
 
+/// Reads a window's persisted position (written by the frontend) if one exists.
+/// Both the BTMenu re-show path and the window-creation path use this so a
+/// position the user has dragged the menu to survives re-shows and restarts.
+fn read_saved_window_position(app: &AppHandle, type_str: &str) -> Option<WindowPosConfig> {
+    #[cfg(target_os = "linux")]
+    let data_dir = app.path().app_local_data_dir().ok()?;
+    #[cfg(not(target_os = "linux"))]
+    let data_dir = app.path().resource_dir().ok()?;
+
+    let file_path = data_dir.join("data").join(format!("window_{}", type_str));
+    let content = std::fs::read_to_string(file_path).ok()?;
+    serde_json::from_str::<WindowPosConfig>(&content).ok()
+}
+
 fn resolve_floating_ui_position(
     app: &AppHandle,
     final_width: f64,
@@ -1741,11 +1755,12 @@ pub async fn open_webview_window(
             return Ok(());
         }
 
-        if type_str == "BTMenu" {
-            if let Some((x, y)) = compute_bt_menu_position(&app, width * scale, height * scale) {
-                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
-            }
-        }
+        // NOTE: BTMenu is intentionally NOT repositioned here on re-show. The
+        // window already exists with a valid position (from creation, the
+        // window-state plugin's restore, or a prior user drag), so re-snapping
+        // it to the game corner every time it is shown would defeat position
+        // persistence across logout/login and hide/show. The default corner
+        // placement happens once, in the window-creation path below.
 
         // Disable animations FIRST before any other window operations
         #[cfg(target_os = "windows")]
@@ -1838,22 +1853,10 @@ pub async fn open_webview_window(
     };
     let mut loaded_saved_position = false;
 
-    #[cfg(target_os = "linux")]
-    let window_state_data_dir = app.path().app_local_data_dir();
-    #[cfg(not(target_os = "linux"))]
-    let window_state_data_dir = app.path().resource_dir();
-
-    if let Ok(data_dir) = window_state_data_dir {
-        let file_path = data_dir.join("data").join(format!("window_{}", type_str));
-        if file_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(file_path) {
-                if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
-                    pos = parsed;
-                    loaded_saved_position = true;
-                    log::info!("Read file :) {:?}", pos);
-                }
-            }
-        }
+    if let Some(parsed) = read_saved_window_position(&app, type_str) {
+        pos = parsed;
+        loaded_saved_position = true;
+        log::info!("Read saved window position {:?}", pos);
     }
 
     if let Some(extra) = &extra_data {
@@ -1938,7 +1941,7 @@ pub async fn open_webview_window(
         }
     }
 
-    if type_str == "BTMenu" {
+    if type_str == "BTMenu" && !loaded_saved_position {
         if let Some((x, y)) = compute_bt_menu_position(&app, final_width, final_height) {
             pos.x = x;
             pos.y = y;
