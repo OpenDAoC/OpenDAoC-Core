@@ -49,7 +49,11 @@ jobs:
           cache: npm
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+        # Pinned to a specific stable release so the Swatinem/rust-cache key stays
+        # stable. Using @stable lets a new Rust release change the toolchain hash,
+        # which busts the entire Rust cache and forces a cold rebuild of all crates.
+        # Bump this deliberately.
+        uses: dtolnay/rust-toolchain@1.96.1
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
