@@ -399,36 +399,7 @@ namespace DOL.GS.Keeps
                 player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
                 //move player
 
-                // [BT] sad workaround to fix postern doors in thid
-                switch (this.KeepPositionID)
-                {
-                    case "26d9aca6-66d4-4e38-bbb8-0c1616d41858":
-                        player.MoveTo(CurrentRegionID, 549663, 621610, 4881, 1272);
-                        break;
-                    case "dc0ecde2-705e-4d80-afa6-d38cf4fda09d":
-                        player.MoveTo(CurrentRegionID, 549852, 621632, 4977, 3325);
-                        break;
-                    case "c87d18ea-1bba-431d-b3b0-36b97dcd9ad3":
-                        player.MoveTo(CurrentRegionID, 548895, 621329, 4881, 3308);
-                        break;
-                    case "cb1374a2-8e95-49e8-9bf8-df5209733a0f":
-                        player.MoveTo(CurrentRegionID, 548730, 621224, 4977, 1219);
-                        break;
-
-                    //lower posterns
-                    case "46fb91fe-6fb0-4c23-ba89-f87a2d43815d":
-                        player.MoveTo(CurrentRegionID, 548889, 621329, 4637, 3281);
-                        break;
-                    case "fef14cd3-f5ee-4e91-92e3-06463154a1e9":
-                        player.MoveTo(CurrentRegionID, 549662, 621611, 4637, 1274);
-                        break;
-                    case "db1776bb-1eb2-4849-a815-d6e1b744ec12":
-                        player.MoveTo(CurrentRegionID, 549950, 621672, 4627, 3315);
-                        break;
-
-                    default:
-                        player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
-                        break;
+                player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
                 }
             }
 
