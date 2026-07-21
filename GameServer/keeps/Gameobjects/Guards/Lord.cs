@@ -21,6 +21,22 @@ namespace DOL.GS.Keeps
         private eRealm m_lastRealm = eRealm.None;
         private long m_lastSpawnTime = 0;
 
+        public override bool IsNamed
+        {
+            get => CurrentZone is { ID: 299 };
+            set { }
+        }
+
+        public override string GetFirstKillTrackingKey(GamePlayer player)
+        {
+            if (!IsNamed)
+                return base.GetFirstKillTrackingKey(player);
+
+            // Treat each Thidranki lord respawn as a new named encounter so the
+            // named XP bonus is awarded on every lord kill.
+            return $"{Name}@{InternalID}@{LastKilledTime}";
+        }
+
         public override double MaxHealthScalingFactor => 3.0;
 
         public override double GetArmorAbsorb(eArmorSlot slot)

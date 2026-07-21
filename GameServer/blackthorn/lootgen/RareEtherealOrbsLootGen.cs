@@ -113,6 +113,11 @@ namespace DOL.GS
                     return loot;
                 }
 
+                if (Orbs == null || Orbs.Count == 0)
+                {
+                    return loot;
+                }
+
                 int chance = 1;
 
                 switch (killedcon)
@@ -137,28 +142,28 @@ namespace DOL.GS
                         break;
                 }
 
-                if (mob is GameGuard)
+                bool isThidrankiKeepGuard = mob is GameKeepGuard && mob.CurrentZone is { ID: 299 };
+                bool isThidrankiKeepLord = isThidrankiKeepGuard && mob is GuardLord;
+
+                if (isThidrankiKeepLord)
                 {
-                    chance += 20;
+                    loot.AddFixed(Orbs[Util.Random(Orbs.Count - 1)], 1);
                 }
-                if (mob is GuardLord)
-                {
-                    chance = 100;
-                    foreach (var orb in Orbs)
-                    {
-                        loot.AddFixed(orb, Util.Random(1, 2));
-                    }
-                }
+                else if (isThidrankiKeepGuard)
+                    chance *= 2;
 
                 // Thidranki relic: additive bonus on mob kills.
                 if (GroupHasRelic(player))
                     chance += ThidrankirelicXP.ORB_CHANCE_MOB;
 
-                if (!Util.Chance(chance))
+                if (!isThidrankiKeepLord && !Util.Chance(chance))
                     return loot;
 
-                DbItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-                loot.AddFixed(item, 1);
+                if (!isThidrankiKeepLord)
+                {
+                    DbItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    loot.AddFixed(item, 1);
+                }
             }
             catch
             {

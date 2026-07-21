@@ -20,8 +20,8 @@ namespace DOL.GS.Keeps
 		protected Dictionary<int, AbstractGameKeep> m_keepList = new();
 		private static readonly HashSet<int> DisabledKeepIds = new()
 		{
-			124, 126, 125, 134, 127, 128, 129
-			// Lamfhota, Dagda, Mjollner, Grallarhorn, Excalibur, Myrddin, Thidranki
+			124, 126, 125, 134, 127, 128
+			// Lamfhota, Dagda, Mjollner, Grallarhorn, Excalibur, Myrddin
 		};
 
 		public virtual Dictionary<int, AbstractGameKeep> Keeps => m_keepList;
