@@ -1,3 +1,4 @@
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -284,8 +285,37 @@ namespace DOL.GS
 
 				spell.Duration = ushort.MaxValue * 1000;
                 ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
-		
+
 				spellHandler?.StartSpell(player, item);
+				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
+			}
+		}
+
+		private static IEnumerable<GameLiving> GetPets(GamePlayer player)
+		{
+			GameNPC pet = player?.ControlledBrain?.Body;
+
+			if (pet == null)
+				yield break;
+
+			yield return pet;
+
+			foreach (IControlledBrain subPet in pet.ControlledNpcList ?? [])
+			{
+				if (subPet?.Body != null)
+					yield return subPet.Body;
+			}
+		}
+
+		private static void ApplySpellcraftEnhancementSpellToPets(GamePlayer player, Spell spell, SpellLine spellLine)
+		{
+			if (ScriptMgr.CreateSpellHandler(player, spell, spellLine) is not SpellHandler spellHandler)
+				return;
+
+			foreach (GameLiving pet in GetPets(player))
+			{
+				if (!HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(pet, spell))
+					spellHandler.ApplyEffectOnTarget(pet);
 			}
 		}
 
@@ -325,6 +355,8 @@ namespace DOL.GS
 			foreach (var bestSpell in bestSpellsBySlot.Values)
 			{
 				Spell spell = bestSpell.Spell;
+				spell.Duration = ushort.MaxValue * 1000;
+				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
 
 				ECSGameSpellEffect existingEffect = player.effectListComponent
 					.GetSpellEffects()
@@ -338,7 +370,6 @@ namespace DOL.GS
 					continue;
 				}
 
-				spell.Duration = ushort.MaxValue * 1000;
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
@@ -379,12 +410,12 @@ namespace DOL.GS
 			return false;
 		}
 
-		private static bool HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(GamePlayer player, Spell spell)
+		private static bool HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(GameLiving living, Spell spell)
 		{
-			if (player?.effectListComponent == null || spell == null)
+			if (living?.effectListComponent == null || spell == null)
 				return false;
 
-			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects())
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
 			{
 				if (!effect.IsActive)
 					continue;
@@ -459,15 +490,17 @@ namespace DOL.GS
 			if (item == null || player == null)
 				return;
 
-			List<ECSGameSpellEffect> spellEffects = player.effectListComponent.GetSpellEffects();
 			HashSet<int> spellIds = GetSpellcraftEnhancementSpells(item).Select(spell => spell.ID).ToHashSet();
 
-			foreach (ECSGameSpellEffect effect in spellEffects)
+			foreach (GameLiving living in GetPets(player).Prepend(player))
 			{
-				if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
-					continue;
+				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+				{
+					if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
+						continue;
 
-				effect.End();
+					effect.End();
+				}
 			}
 		}
 
@@ -500,12 +533,15 @@ namespace DOL.GS
 			if (player?.effectListComponent == null)
 				return;
 
-			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects().ToList())
+			foreach (GameLiving living in GetPets(player).Prepend(player))
 			{
-				if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
-					continue;
+				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects().ToList())
+				{
+					if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
+						continue;
 
-				effect.End();
+					effect.End();
+				}
 			}
 		}
 

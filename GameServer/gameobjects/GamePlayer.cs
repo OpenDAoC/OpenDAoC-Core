@@ -14722,6 +14722,10 @@ namespace DOL.GS
             {
                 CharacterClass.SetControlledBrain(controlledBrain);
                 RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
+
+                if (controlledBrain != null)
+                    SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+
                 return true;
             }
             catch (Exception e)
