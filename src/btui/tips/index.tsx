@@ -358,7 +358,7 @@ function TipsWindow() {
               {currentTip.CanOpenUI && (
                 <BTTextButton
                   tabIndex={-1}
-                  className="w-[170px]"
+                  className="w-[140px]"
                   onClick={() => openTipFeature(currentTip)}
                 >
                   Go To Feature
@@ -367,7 +367,7 @@ function TipsWindow() {
               {currentTip.WikiURL && (
                 <BTTextButton
                   tabIndex={-1}
-                  className="w-[170px]"
+                  className="w-[140px]"
                   onClick={onViewWiki}
                 >
                   View Wiki

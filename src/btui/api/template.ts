@@ -4,6 +4,7 @@ import { InventoryItem } from "../auctionhouse";
 export interface Template {
   id: string;
   name: string;
+  description?: string | null;
   classId: number;
   level?: number;
   accountName: string;
@@ -11,6 +12,7 @@ export interface Template {
   creatorDisplayName?: string | null;
   isOwner: boolean;
   isFavourite: boolean;
+  isPublic: boolean;
   items: Record<string, InventoryItem | null>;
   lastTimeRowUpdated?: string;
 }
@@ -28,6 +30,8 @@ export const saveTemplate = async (
   classId: number,
   id?: string,
   level?: number,
+  description?: string,
+  isPublic?: boolean,
 ): Promise<{
   success: boolean;
   templateId?: string;
@@ -106,6 +110,8 @@ export const saveTemplate = async (
     classId,
     id,
     level,
+    description,
+    isPublic,
   });
 };
 

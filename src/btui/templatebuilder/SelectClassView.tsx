@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ALBION_CLASSES, MIDGARD_CLASSES, HIBERNIA_CLASSES } from "./ClassData";
 import BTInput from "../components/BTInput";
+import { MIN_ITEMS_TO_SAVE } from "./shared";
 
 interface SelectClassViewProps {
   isBrowseMode: boolean;
@@ -65,6 +66,9 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
             {templateName.trim()
               ? "Now select a class below"
               : "Enter a name first, then select your class"}
+          </p>
+          <p className="ysabeauBold text-sm text-neutral-400 mt-1.5">
+            Templates cannot be saved with less than {MIN_ITEMS_TO_SAVE} items.
           </p>
         </div>
       )}

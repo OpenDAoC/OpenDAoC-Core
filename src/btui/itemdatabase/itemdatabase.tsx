@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -79,6 +79,27 @@ const EXCLUDED_ZONE_NAMES = new Set([
 
   "Thidranki",
 ]);
+
+// Frontier (RvR) zones drop items for every realm. When choosing which zone to
+// display for an item, they're only used as a fallback — a realm-matching PvE
+// zone is always preferred over a frontier one.
+const FRONTIER_ZONE_NAMES_RAW = [
+  // Albion
+  "Hadrian's Wall",
+  "Pennine Mountains",
+  "Forest Sauvage",
+  "Snowdonia",
+  // Midgard
+  "Odin's Gate",
+  "Jamtland Mountains",
+  "Yggdra Forest",
+  "Uppland",
+  // Hibernia
+  "Emain Macha",
+  "Breifine",
+  "Cruachan Gorge",
+  "Mount Collory",
+];
 
 interface Props {
   onItemSelect?: (item: InventoryItem) => void;
@@ -252,6 +273,45 @@ function ItemDatabase({
     }
     return map;
   }, []);
+
+  const frontierZoneNames = useMemo(
+    () => new Set(FRONTIER_ZONE_NAMES_RAW.map((n) => normalizeZoneName(n))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Choose which mob drop's zone to display for an item row. Prefer the first
+  // drop whose zone belongs to the active realm; frontier zones (valid for all
+  // realms) are only used when no realm-matching zone drops the item. Items
+  // already flagged to a realm skip the search entirely for efficiency.
+  const getDisplayDrop = useCallback(
+    (item: InventoryItem) => {
+      const drops = item.mobsThatDrop;
+      if (!drops || drops.length === 0) return undefined;
+      if (!effectiveRealm || effectiveRealm <= 0) return drops[0];
+
+      const itemRealm = normalizeRealm(
+        (item as any).realm ?? (item as any).realmId ?? (item as any).Realm,
+      );
+      if (itemRealm > 0) return drops[0];
+
+      let frontierMatch: (typeof drops)[number] | undefined;
+      for (const drop of drops) {
+        if (frontierZoneNames.has(normalizeZoneName(drop.zoneName))) {
+          if (!frontierMatch) frontierMatch = drop;
+          continue;
+        }
+        if (
+          canonicalZoneRealmById.get(Number(drop.zoneID)) === effectiveRealm
+        ) {
+          return drop;
+        }
+      }
+      return frontierMatch ?? drops[0];
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effectiveRealm, canonicalZoneRealmById, frontierZoneNames],
+  );
 
   /**
    * If `value` looks like a tome-unlock string (e.g. "Required Tome of Llyn Barfog"),
@@ -1158,6 +1218,7 @@ function ItemDatabase({
               onZoneClick={handleZoneClick}
               onItemHover={handleItemHover}
               getCompareItems={getCompareItems}
+              getDisplayDrop={getDisplayDrop}
             />
           </div>
 

@@ -138,6 +138,11 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                         </>
                       )}
                     </div>
+                    {t.description && (
+                      <div className="text-sm text-neutral-400/80 mt-1 truncate text-left">
+                        {t.description}
+                      </div>
+                    )}
                   </div>
 
                   {/* Actions */}

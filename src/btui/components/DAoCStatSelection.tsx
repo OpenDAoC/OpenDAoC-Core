@@ -3,11 +3,14 @@ import propertyData from "./../../data/property_data.json";
 import { getPropertiesForRealm } from "../../util";
 import { usePlayerRealm } from "./PlayerInfoProvider";
 import BTInput from "./BTInput";
+// "ALL ... Skills/Lines" bonuses that live above the standard cutoff but are
+// still searchable (Magic, Melee Weapon, Spell Lines).
+const ALL_SKILLS_PROPERTIES = new Set([163, 164, 165]);
 const getAvailableProperties = (realm: number) =>
   getPropertiesForRealm(realm)
     .filter((a) => {
       if (a.name >= 98 && a.name <= 114) return false; //catacombs
-      return a.name <= 115;
+      return a.name <= 115 || ALL_SKILLS_PROPERTIES.has(a.name);
     })
     .sort((a, b) => a.value.localeCompare(b.value));
 export const getPropertyName = (property: number) => {

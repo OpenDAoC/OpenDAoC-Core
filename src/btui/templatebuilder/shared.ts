@@ -1,6 +1,10 @@
 import { eProperty } from "../../util";
 import classDataJson from "../../data/class_data.json";
 
+// Minimum equipped items required to save a template, and to share it publicly.
+export const MIN_ITEMS_TO_SAVE = 2;
+export const MIN_ITEMS_TO_PUBLISH = 12;
+
 export type StatImportance = "primary" | "secondary" | "tertiary";
 
 export type CharacterAttributeKey =
