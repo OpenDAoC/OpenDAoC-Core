@@ -10,6 +10,7 @@ import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
+import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
@@ -336,12 +337,18 @@ export class SignalRService {
 
         if (!this.btMenuAutoOpenedForSession) {
           this.btMenuAutoOpenedForSession = true;
-          void openWindow({ WindowName: "BTMenu" }, undefined, {
-            forceShow: true,
-          }).catch((error) => {
-            this.btMenuAutoOpenedForSession = false;
-            console.warn("[SignalR] failed to auto-open BTMenu", error);
-          });
+          void waitForBtuiMenuOnLoginEnabled()
+            .then((menuEnabled) => {
+              if (!menuEnabled) return;
+
+              return openWindow({ WindowName: "BTMenu" }, undefined, {
+                forceShow: true,
+              });
+            })
+            .catch((error) => {
+              this.btMenuAutoOpenedForSession = false;
+              console.warn("[SignalR] failed to auto-open BTMenu", error);
+            });
         }
       } else {
         this.btMenuAutoOpenedForSession = false;

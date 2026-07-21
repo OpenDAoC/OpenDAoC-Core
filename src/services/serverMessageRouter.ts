@@ -5,6 +5,7 @@ import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
+import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -279,6 +280,12 @@ export function handleServerMessage(message: any): void {
       break;
     case MessageType.FloatingUiEvent:
       emit("floatinguievent", message.Data);
+      break;
+    case MessageType.PlayerInfo:
+      // Cache the login preference for the auto-open paths, which run outside
+      // React and so cannot reach the PlayerInfo context.
+      setBtuiMenuOnLoginEnabled(message.Data?.isBtuiMenuEnabled);
+      emit("btwebsocketmessage", message);
       break;
     default:
       emit("btwebsocketmessage", message);

@@ -15,6 +15,7 @@ import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
+import { waitForBtuiMenuOnLoginEnabled } from "../services/btuiMenuOnLogin";
 import { websocketService } from "../services/websocketService";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
@@ -718,8 +719,15 @@ export function useLoginActions({
                 label: "minimenutoggle",
               }).catch(() => {});
             }
-            void openWindow({ WindowName: "BTMenu" }, undefined, {
-              forceShow: true,
+            // This timer can beat PlayerInfo to the punch, so wait for the
+            // character's "Show BTUI Menu on login" preference rather than
+            // opening a menu the user turned off.
+            void waitForBtuiMenuOnLoginEnabled().then((menuEnabled) => {
+              if (!menuEnabled) return;
+
+              return openWindow({ WindowName: "BTMenu" }, undefined, {
+                forceShow: true,
+              });
             });
           }, 1200);
           setError("");
