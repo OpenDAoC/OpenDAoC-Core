@@ -24,10 +24,25 @@ namespace DOL.GS
 
             }
             public string Name { get; set; }
+            public string Description { get; set; }
+            public bool IsPublic { get; set; }
             public string AccountName { get; set; }
             public int ClassId { get; set; }
             public int Level { get; set; }
             public object Items { get; set; }
+        }
+
+        private const int MaxDescriptionLength = 350;
+
+        private static string TruncateDescription(string description)
+        {
+            if (string.IsNullOrEmpty(description))
+                return description;
+
+            if (description.Length <= MaxDescriptionLength)
+                return description;
+
+            return description.Substring(0, MaxDescriptionLength - 3) + "...";
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -123,6 +138,7 @@ namespace DOL.GS
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
+                var description = TruncateDescription(request.Description);
                 var now = DateTime.UtcNow;
                 var displayName = Player?.Client?.Account?.DisplayName?.Trim();
                 if (string.IsNullOrWhiteSpace(displayName))
@@ -144,6 +160,8 @@ namespace DOL.GS
                         }
 
                         template.Name = request.Name;
+                        template.Description = description;
+                        template.IsPublic = request.IsPublic;
                         template.ClassID = request.ClassId;
                         template.Level = request.Level;
                         template.DisplayName = displayName;
@@ -157,6 +175,8 @@ namespace DOL.GS
                     template = new DBTemplate
                     {
                         Name = request.Name,
+                        Description = description,
+                        IsPublic = request.IsPublic,
                         AccountName = accountName,
                         DisplayName = displayName,
                         ClassID = request.ClassId,

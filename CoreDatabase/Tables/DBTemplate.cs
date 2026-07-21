@@ -9,6 +9,8 @@ namespace DOL.Database
 		private string m_name;
 		private string m_accountName;
 		private string m_displayName;
+		private string m_description;
+		private bool m_isPublic;
 		private int m_classID;
 		private int m_level;
 		private string m_templateData; // JSON string of the items
@@ -47,6 +49,28 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_displayName = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true)]
+		public string Description
+		{
+			get { return m_description; }
+			set
+			{
+				Dirty = true;
+				m_description = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public bool IsPublic
+		{
+			get { return m_isPublic; }
+			set
+			{
+				Dirty = true;
+				m_isPublic = value;
 			}
 		}
 
