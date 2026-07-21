@@ -7,7 +7,7 @@ use std::{
     env::{self},
     ffi::OsStr,
     fs::{create_dir_all, File},
-    io::Write,
+    io::{Read, Write},
     net::{Ipv4Addr, ToSocketAddrs},
     ops::Deref,
     path::{Path, PathBuf},
@@ -37,6 +37,8 @@ use tokio;
 #[cfg(target_os = "windows")]
 use mslnk::ShellLink;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+#[cfg(target_os = "windows")]
+use sha2::{Digest, Sha256};
 #[cfg(target_os = "windows")]
 use windows::{
     core::{BOOL, BSTR, HSTRING, PCWSTR},
@@ -2088,6 +2090,177 @@ fn btui_cef_mode_enabled() -> bool {
     env::var("BTUI_CEF_MODE").ok().as_deref() == Some("1")
 }
 
+#[cfg(target_os = "windows")]
+const BTUI_CEF_RUNTIME_MANIFEST_URL: &str =
+    "https://patch.blackthorn-daoc.com/btui-cef/windows-x86/manifest.json";
+
+#[cfg(target_os = "windows")]
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CefRuntimeManifest {
+    version: String,
+    archive_url: String,
+    sha256: String,
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_cache_root() -> Result<PathBuf, String> {
+    env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .map(|path| path.join("Blackthorn").join("btui-cef"))
+        .ok_or_else(|| "LOCALAPPDATA is not set; cannot install the BTUI CEF runtime.".to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_runtime_is_valid(runtime: &Path) -> bool {
+    runtime.join("btui_cef_host.exe").is_file()
+        && runtime.join("btui_game_bridge.dll").is_file()
+        && runtime.join("btui_bridge_injector.exe").is_file()
+        && runtime.join("btui_window_control.exe").is_file()
+        && runtime.join("libcef.dll").is_file()
+        && runtime.join("resources.pak").is_file()
+        && runtime.join("locales").is_dir()
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_active_runtime_dir() -> Option<PathBuf> {
+    let cache_root = btui_cef_cache_root().ok()?;
+    let version = std::fs::read_to_string(cache_root.join("active-version.txt"))
+        .ok()?
+        .trim()
+        .to_string();
+    if !is_valid_cef_runtime_version(&version) {
+        return None;
+    }
+    let runtime = cache_root.join(version);
+    btui_cef_runtime_is_valid(&runtime).then_some(runtime)
+}
+
+#[cfg(target_os = "windows")]
+fn is_valid_cef_runtime_version(version: &str) -> bool {
+    !version.is_empty()
+        && version.len() <= 80
+        && version.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-' || byte == b'_'
+        })
+}
+
+#[cfg(target_os = "windows")]
+fn is_valid_sha256_hash(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_runtime_manifest_url() -> String {
+    env::var("BTUI_CEF_RUNTIME_MANIFEST_URL")
+        .unwrap_or_else(|_| BTUI_CEF_RUNTIME_MANIFEST_URL.to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn download_cef_runtime_manifest() -> Result<CefRuntimeManifest, String> {
+    let manifest_url = btui_cef_runtime_manifest_url();
+    let parsed_url = url::Url::parse(&manifest_url)
+        .map_err(|error| format!("Invalid BTUI CEF runtime manifest URL: {error}"))?;
+    if parsed_url.scheme() != "https" {
+        return Err("BTUI CEF runtime manifest URL must use HTTPS.".to_string());
+    }
+    let response = reqwest::blocking::get(&manifest_url)
+        .and_then(|response| response.error_for_status())
+        .map_err(|error| format!("Failed to download BTUI CEF runtime manifest: {error}"))?;
+    let manifest: CefRuntimeManifest = response
+        .json()
+        .map_err(|error| format!("Invalid BTUI CEF runtime manifest: {error}"))?;
+    if !is_valid_cef_runtime_version(&manifest.version) {
+        return Err("BTUI CEF runtime manifest has an invalid version.".to_string());
+    }
+    if !is_valid_sha256_hash(&manifest.sha256) {
+        return Err("BTUI CEF runtime manifest has an invalid SHA-256 hash.".to_string());
+    }
+    let archive_url = url::Url::parse(&manifest.archive_url)
+        .map_err(|error| format!("Invalid BTUI CEF runtime archive URL: {error}"))?;
+    if archive_url.scheme() != "https" {
+        return Err("BTUI CEF runtime archive URL must use HTTPS.".to_string());
+    }
+    Ok(manifest)
+}
+
+#[cfg(target_os = "windows")]
+fn download_cef_runtime_archive(manifest: &CefRuntimeManifest, destination: &Path) -> Result<(), String> {
+    let mut response = reqwest::blocking::get(&manifest.archive_url)
+        .and_then(|response| response.error_for_status())
+        .map_err(|error| format!("Failed to download BTUI CEF runtime {}: {error}", manifest.version))?;
+    let mut output = File::create(destination).map_err(|error| {
+        format!(
+            "Failed to create BTUI CEF runtime download '{}': {error}",
+            destination.display()
+        )
+    })?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let read = response
+            .read(&mut buffer)
+            .map_err(|error| format!("Failed while downloading BTUI CEF runtime: {error}"))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+        output
+            .write_all(&buffer[..read])
+            .map_err(|error| format!("Failed to cache BTUI CEF runtime download: {error}"))?;
+    }
+    output
+        .flush()
+        .map_err(|error| format!("Failed to finalize BTUI CEF runtime download: {error}"))?;
+    let actual = format!("{:x}", hasher.finalize());
+    if !actual.eq_ignore_ascii_case(&manifest.sha256) {
+        let _ = std::fs::remove_file(destination);
+        return Err(format!(
+            "BTUI CEF runtime download failed integrity verification (expected {}, got {}).",
+            manifest.sha256, actual
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn extract_cef_runtime_archive(archive_path: &Path, destination: &Path) -> Result<(), String> {
+    let archive_file = File::open(archive_path).map_err(|error| {
+        format!(
+            "Failed to open BTUI CEF runtime archive '{}': {error}",
+            archive_path.display()
+        )
+    })?;
+    let mut archive = zip::ZipArchive::new(archive_file)
+        .map_err(|error| format!("BTUI CEF runtime archive is not a valid ZIP: {error}"))?;
+    for index in 0..archive.len() {
+        let mut entry = archive
+            .by_index(index)
+            .map_err(|error| format!("Failed to read BTUI CEF runtime archive entry: {error}"))?;
+        let Some(relative_path) = entry.enclosed_name() else {
+            return Err("BTUI CEF runtime archive contains an unsafe path.".to_string());
+        };
+        let output_path = destination.join(relative_path);
+        if entry.is_dir() {
+            std::fs::create_dir_all(&output_path).map_err(|error| {
+                format!("Failed to create BTUI CEF runtime directory '{}': {error}", output_path.display())
+            })?;
+            continue;
+        }
+        if let Some(parent) = output_path.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| {
+                format!("Failed to create BTUI CEF runtime directory '{}': {error}", parent.display())
+            })?;
+        }
+        let mut output = File::create(&output_path).map_err(|error| {
+            format!("Failed to extract BTUI CEF runtime file '{}': {error}", output_path.display())
+        })?;
+        std::io::copy(&mut entry, &mut output)
+            .map_err(|error| format!("Failed to extract BTUI CEF runtime file: {error}"))?;
+    }
+    Ok(())
+}
+
 /// Data-only description of each CEF surface. Keeping this in the frontend
 /// manifest means a new slash-command window never requires a CEF host rebuild.
 #[cfg(target_os = "windows")]
@@ -2158,7 +2331,7 @@ fn cef_ui_origin() -> String {
 }
 
 #[cfg(target_os = "windows")]
-fn btui_cef_runtime_dir() -> Result<PathBuf, String> {
+fn btui_cef_development_runtime_dir() -> Option<PathBuf> {
     let relative = Path::new("native")
         .join("btui-ingame")
         .join("build-cef-win32")
@@ -2179,9 +2352,99 @@ fn btui_cef_runtime_dir() -> Result<PathBuf, String> {
 
     candidates
         .into_iter()
-        .find(|candidate| candidate.join("btui_cef_host.exe").is_file())
+        .find(|candidate| btui_cef_runtime_is_valid(candidate))
+}
+
+#[cfg(target_os = "windows")]
+fn install_btui_cef_runtime(manifest: &CefRuntimeManifest) -> Result<PathBuf, String> {
+    let cache_root = btui_cef_cache_root()?;
+    std::fs::create_dir_all(&cache_root).map_err(|error| {
+        format!(
+            "Failed to create BTUI CEF cache directory '{}': {error}",
+            cache_root.display()
+        )
+    })?;
+    let final_runtime = cache_root.join(&manifest.version);
+    if btui_cef_runtime_is_valid(&final_runtime) {
+        std::fs::write(cache_root.join("active-version.txt"), &manifest.version)
+            .map_err(|error| format!("Failed to activate cached BTUI CEF runtime: {error}"))?;
+        return Ok(final_runtime);
+    }
+
+    let download_path = cache_root.join(format!("{}.zip.part", manifest.version));
+    let staging_path = cache_root.join(format!("{}.installing", manifest.version));
+    let _ = std::fs::remove_file(&download_path);
+    let _ = std::fs::remove_dir_all(&staging_path);
+
+    log::info!(
+        "[BTUI CEF] Downloading runtime version {} to {}",
+        manifest.version,
+        cache_root.display()
+    );
+    download_cef_runtime_archive(manifest, &download_path)?;
+    std::fs::create_dir_all(&staging_path).map_err(|error| {
+        format!(
+            "Failed to create BTUI CEF staging directory '{}': {error}",
+            staging_path.display()
+        )
+    })?;
+    let extraction_result = extract_cef_runtime_archive(&download_path, &staging_path);
+    let _ = std::fs::remove_file(&download_path);
+    if let Err(error) = extraction_result {
+        let _ = std::fs::remove_dir_all(&staging_path);
+        return Err(error);
+    }
+    if !btui_cef_runtime_is_valid(&staging_path) {
+        let _ = std::fs::remove_dir_all(&staging_path);
+        return Err("BTUI CEF runtime archive is missing required runtime files.".to_string());
+    }
+
+    if final_runtime.exists() {
+        std::fs::remove_dir_all(&final_runtime).map_err(|error| {
+            format!(
+                "Failed to replace invalid BTUI CEF runtime '{}': {error}",
+                final_runtime.display()
+            )
+        })?;
+    }
+    std::fs::rename(&staging_path, &final_runtime).map_err(|error| {
+        format!(
+            "Failed to activate BTUI CEF runtime '{}': {error}",
+            final_runtime.display()
+        )
+    })?;
+    std::fs::write(cache_root.join("active-version.txt"), &manifest.version)
+        .map_err(|error| format!("Failed to mark BTUI CEF runtime active: {error}"))?;
+    log::info!("[BTUI CEF] Installed runtime version {}", manifest.version);
+    Ok(final_runtime)
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_btui_cef_runtime() -> Result<PathBuf, String> {
+    // A source checkout with an already-built runtime is the intended local
+    // development path. Installed launchers do not contain this directory and
+    // therefore use the separately versioned cache below.
+    if let Some(runtime) = btui_cef_development_runtime_dir() {
+        return Ok(runtime);
+    }
+
+    let manifest = download_cef_runtime_manifest()?;
+    if let Some(runtime) = btui_cef_active_runtime_dir() {
+        let active_version = std::fs::read_to_string(btui_cef_cache_root()?.join("active-version.txt"))
+            .unwrap_or_default();
+        if active_version.trim() == manifest.version {
+            return Ok(runtime);
+        }
+    }
+    install_btui_cef_runtime(&manifest)
+}
+
+#[cfg(target_os = "windows")]
+fn btui_cef_runtime_dir() -> Result<PathBuf, String> {
+    btui_cef_active_runtime_dir()
+        .or_else(btui_cef_development_runtime_dir)
         .ok_or_else(|| {
-            "CEF mode is enabled, but native/btui-ingame/build-cef-win32/bin/Release/btui_cef_host.exe was not found. Build the btui_cef_host target first.".to_string()
+            "BTUI CEF runtime is not installed. Start DAoC once with CEF mode enabled so the launcher can download it.".to_string()
         })
 }
 
@@ -2191,7 +2454,7 @@ fn start_btui_cef_runtime(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    let runtime = btui_cef_runtime_dir()?;
+    let runtime = ensure_btui_cef_runtime()?;
     let registry = runtime.join("btui-mvp.registry");
     let host_executable = runtime.join("btui_cef_host.exe");
     let window_control = runtime.join("btui_window_control.exe");

@@ -145,6 +145,41 @@ same file when it resolves an incoming server window command. Rebuild the
 launcher/frontend to publish that change, but the installed CEF sidecar runtime
 does not change.
 
+### Separate CEF runtime distribution
+
+CEF is not bundled into `BlackthornLauncher.exe`. When CEF mode is enabled, an
+installed launcher fetches the small runtime manifest at:
+
+```text
+https://patch.blackthorn-daoc.com/btui-cef/windows-x86/manifest.json
+```
+
+It downloads the requested ZIP only when the active cached version differs,
+validates the SHA-256 before extraction, and installs it atomically under:
+
+```text
+%LOCALAPPDATA%\Blackthorn\btui-cef\<version>
+```
+
+The archive must contain the _contents_ of the CMake `bin/Release` directory:
+the BTUI executables/DLL plus CEF's `libcef.dll`, `resources.pak`, and `locales`
+directory. Do not ship the full CEF SDK. A source checkout with a valid
+`native/btui-ingame/build-cef-win32/bin/Release` directory uses that development
+runtime and never downloads the sidecar.
+
+After building the native runtime, create the uploadable archive and manifest:
+
+```powershell
+.\scripts\create-cef-runtime-package.ps1 `
+  -Version 1.0.0 `
+  -ArchiveUrl https://patch.blackthorn-daoc.com/btui-cef/windows-x86/btui-cef-windows-x86-1.0.0.zip
+```
+
+Upload both generated files to the matching CDN paths. Publish the ZIP first,
+then replace `manifest.json`; that ordering prevents a launcher from observing
+a manifest for an archive that is not yet available. Set
+`BTUI_CEF_RUNTIME_MANIFEST_URL` only for staging or local integration testing.
+
 The bridge discovers new registry entries on a background thread. It uploads
 only windows with a newer frame sequence, draws visible textures back-to-front,
 and removes textures whose entries disappear. Clicks are resolved from the
