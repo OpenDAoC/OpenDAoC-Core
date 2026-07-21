@@ -2783,7 +2783,7 @@ namespace DOL.GS.ServerProperties
 
 		#region SPELLS
 
-		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", false)]
+		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", true)]
 		public static bool HARD_INTERRUPT_ON_ATTACKED;
 
 		[ServerProperty("spells", "spell_interrupt_duration", "How long does an interrupt last", 3000)]
