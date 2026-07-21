@@ -77,8 +77,8 @@ namespace DOL.GS
                     // Get the total vote count for this ticket
                     var voteCount = GameServer.Database.GetObjectCount<DBTicketVote>($"TicketID = '{GameServer.Database.Escape(bug.ID)}'");
 
-                    // Fetch comments from Typesense
-                    var comments = await GetCommentsFromTypesense(bug.ID);
+                    // Read comments from the database so every stored message is returned.
+                    var comments = TypesenseService.GetCommentsFromDatabase(bug.ID);
 
                     DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
                     DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
@@ -115,9 +115,5 @@ namespace DOL.GS
             }
         }
 
-        private static async Task<List<CommentData>> GetCommentsFromTypesense(string ticketId)
-        {
-            return await TypesenseService.GetCommentsForTicket(ticketId);
-        }
     }
 }

@@ -12,7 +12,6 @@ namespace DOL.GS
     {
         private const int DefaultLimit = 5;
         private const int MaxLimit = 25;
-        private const int MaxCommentsPerTicket = 20;
         private const string DefaultAgentOwnerId = "agent-bug-triage";
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
@@ -164,7 +163,6 @@ namespace DOL.GS
                     screenshots = metadata.Screenshots ?? new List<string>()
                 },
                 comments = comments
-                    .TakeLast(MaxCommentsPerTicket)
                     .Select(comment => new
                     {
                         id = comment.ObjectId,
