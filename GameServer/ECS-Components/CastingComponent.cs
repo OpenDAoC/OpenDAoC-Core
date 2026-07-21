@@ -188,16 +188,6 @@ namespace DOL.GS
             // [BT] Stuff
             if (Owner is GamePlayer player)
             {
-                // Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
-                if (spell.InstrumentRequirement != 0)
-                {
-                    if (!TryAutoEquipInstrument(player, spell.InstrumentRequirement))
-                    {
-                        // If we can't auto-equip the right instrument, let the normal spell casting flow handle the error
-                        // The CheckInstrument() method will provide the appropriate error message
-                    }
-                }
-
                 if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
@@ -665,110 +655,6 @@ namespace DOL.GS
         protected virtual bool CanCastSpell()
         {
             return !Owner.IsCrowdControlled && !Owner.IsSilenced;
-        }
-
-        private static bool IsMatchingInstrument(DbInventoryItem item, int instrumentRequirement)
-        {
-            return item != null
-                && item.Object_Type == (int)eObjectType.Instrument
-                && (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement);
-        }
-
-        /// <summary>
-        /// Attempts to auto-equip the proper instrument for a song in the ranged slot.
-        /// Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
-        /// </summary>
-        /// <param name="player">The player casting the song</param>
-        /// <param name="instrumentRequirement">The required instrument type (1=Drum, 2=Lute, 3=Flute, 4=Harp/Universal)</param>
-        /// <returns>True if the correct instrument is equipped or successfully auto-equipped</returns>
-        private bool TryAutoEquipInstrument(GamePlayer player, int instrumentRequirement)
-        {
-            // Respect the instrument the player is already actively holding.
-            if (IsMatchingInstrument(player.ActiveWeapon, instrumentRequirement))
-                return true;
-
-            // Check if the player already has the correct instrument equipped in ranged slot
-            var currentRangedWeapon = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-            if (IsMatchingInstrument(currentRangedWeapon, instrumentRequirement))
-            {
-                if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                    return true; // Already have the correct instrument equipped and active
-                else
-                {
-                    // they have a correct instrument in the ranged slot, but it's not active, so switch to it
-                    player.SwitchWeapon(eActiveWeaponSlot.Distance);
-                    return true;
-                }
-            }
-
-            // Check if the player already has the correct instrument equipped in twohanded slot
-            var currentTwoHandedItem = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            if (IsMatchingInstrument(currentTwoHandedItem, instrumentRequirement))
-            {
-                if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
-                    return true; // Already have the correct instrument equipped and active
-                else
-                {
-                    // they have a correct instrument in the two-handed slot, but it's not active, so switch to it
-                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
-                    return true;
-                }
-            }
-
-            // Search backpack for a matching instrument.
-            DbInventoryItem matchingInstrument = null;
-            foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (IsMatchingInstrument(item, instrumentRequirement))
-                {
-                    matchingInstrument = item;
-                    break; // Take the first matching instrument found
-                }
-            }
-
-            // If no matching instrument found, return false
-            if (matchingInstrument == null)
-                return false;
-
-            // Auto-equip the instrument by moving it to the ranged slot
-            try
-            {
-                eInventorySlot oldDistance = eInventorySlot.Invalid;
-                // If there's already something in the ranged slot, we need to swap
-                if (currentRangedWeapon != null)
-                {
-                    var emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                    
-                    if(emptySlot == eInventorySlot.Invalid)
-                    {
-                        // No empty slot found, cannot auto-equip
-                        player.Out.SendMessage("You have no empty inventory slots to swap the instrument.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-                    
-                    oldDistance = emptySlot;
-
-                    // Move current ranged weapon to empty inventory slot
-                    player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlot, 1);
-                }
-                
-                var newPosition = (eInventorySlot)matchingInstrument.SlotPosition;
-                // Move the matching instrument to the ranged slot
-                player.Inventory.MoveItem((eInventorySlot)matchingInstrument.SlotPosition, eInventorySlot.DistanceWeapon, 1);
-                if(oldDistance != eInventorySlot.Invalid)
-                    player.Inventory.MoveItem(oldDistance, newPosition, 1);
-
-                // Notify the player about the auto-equip
-                string instrumentType = GlobalConstants.InstrumentTypeToName(instrumentRequirement);
-                player.Out.SendMessage($"Auto-equipped {matchingInstrument.Name} for casting {instrumentType} songs.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                return true;
-            }
-            catch
-            {
-                // If something went wrong with the inventory manipulation, return false
-                return false;
-            }
         }
 
         public void ReturnToPool(CastSpellRequest request)
