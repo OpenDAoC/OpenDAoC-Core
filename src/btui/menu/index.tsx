@@ -21,15 +21,30 @@ import {
   type HotkeyActionId,
   type KeyBindings,
 } from "../../hotkeys/hotkeyActions";
+import { useListen } from "../../hooks/useListen";
+import type { BtuiMenuOrientation, Config } from "../../models/config";
 import { launcherConfigBaseDir } from "../../storage";
 import { WindowType } from "../../util";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import BTUIWindow from "../components/BTUIWindow";
+import {
+  BTUI_MENU_ORIENTATION_EVENT,
+  normalizeMenuOrientation,
+} from "../menuOrientation";
 
-const SIZE = {
-  Width: 430,
-  Height: 84,
-};
+// One menu entry: the icon circle, the gap under it and the keybind chip.
+const ITEM_BLOCK = 50 + 4 + 16;
+const ITEM_WIDTH = 56;
+const ITEM_GAP = 9;
+const EDGE_PADDING = 9;
+const ROW_EDGE_PADDING = 10;
+// The short side of the bar, whichever way it is turned.
+const MENU_THICKNESS = 84;
+
+const CONTEXT_MENU_WIDTH = 148;
+const CONTEXT_MENU_ITEM_HEIGHT = 31;
+// 1px top + bottom border, which the window has to make room for as well.
+const CONTEXT_MENU_BORDER = 2;
 
 type MenuItem = {
   label: string;
@@ -64,11 +79,6 @@ const MENU_ITEMS: MenuItem[] = [
     hotkeyAction: "map",
   },
   {
-    label: "Settings",
-    icon: "/btui-menu/settings.png",
-    windowName: "InGameSettings",
-  },
-  {
     label: "Wiki",
     icon: "/btui-menu/wiki.png",
     windowName: "Items",
@@ -76,25 +86,39 @@ const MENU_ITEMS: MenuItem[] = [
   },
 ];
 
-async function readKeyBindings(): Promise<KeyBindings> {
-  if (!isTauri) return DEFAULT_KEY_BINDINGS;
+type MenuSettings = {
+  keyBindings: KeyBindings;
+  orientation: BtuiMenuOrientation;
+};
+
+const DEFAULT_MENU_SETTINGS: MenuSettings = {
+  keyBindings: DEFAULT_KEY_BINDINGS,
+  orientation: "horizontal",
+};
+
+async function readMenuSettings(): Promise<MenuSettings> {
+  if (!isTauri) return DEFAULT_MENU_SETTINGS;
 
   try {
     const contents = await readTextFile("config.json", {
       baseDir: launcherConfigBaseDir(),
     });
-    const config = JSON.parse(contents) as { keyBindings?: KeyBindings };
-    return normalizeKeyBindings(config.keyBindings);
+    const config = JSON.parse(contents) as Partial<Config>;
+    return {
+      keyBindings: normalizeKeyBindings(config.keyBindings),
+      orientation: normalizeMenuOrientation(
+        config.uiOptions?.btuiMenuOrientation,
+      ),
+    };
   } catch (error) {
-    console.warn("[BTUIMenu] Failed to read keybindings", error);
-    return DEFAULT_KEY_BINDINGS;
+    console.warn("[BTUIMenu] Failed to read menu settings", error);
+    return DEFAULT_MENU_SETTINGS;
   }
 }
 
 function BTUIMenu() {
   const [searchParams] = useSearchParams();
-  const [keyBindings, setKeyBindings] =
-    useState<KeyBindings>(DEFAULT_KEY_BINDINGS);
+  const [settings, setSettings] = useState<MenuSettings>(DEFAULT_MENU_SETTINGS);
   const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
   const windowType = useBTIconVariant ? WindowType.BTMenu : WindowType.Menu;
   // Armed once the user starts a Shift-drag so that the debounced onMoved
@@ -102,13 +126,56 @@ function BTUIMenu() {
   // the Rust side gives the window on open.
   const hasUserDraggedRef = useRef(false);
   const persistPositionTimerRef = useRef<number | null>(null);
+  const { keyBindings } = settings;
+  // The query param wins so the layout can be previewed outside the launcher.
+  const orientationOverride = searchParams.get("orientation");
+  const isVertical =
+    (orientationOverride ?? settings.orientation) === "vertical";
 
-  const refreshKeyBindings = useCallback(() => {
-    void readKeyBindings().then(setKeyBindings);
+  const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+
+  // The menu is a native window sized exactly to its content, so switching
+  // orientation has to swap the window frame too — BTUIWindow does that for us
+  // whenever these props change. Sizing off the item count also keeps the
+  // transparent window from covering game pixels it draws nothing into.
+  const barSize = isVertical
+    ? {
+        Width: MENU_THICKNESS,
+        Height:
+          EDGE_PADDING * 2 +
+          MENU_ITEMS.length * ITEM_BLOCK +
+          (MENU_ITEMS.length - 1) * ITEM_GAP,
+      }
+    : {
+        Width:
+          ROW_EDGE_PADDING * 2 +
+          MENU_ITEMS.length * ITEM_WIDTH +
+          (MENU_ITEMS.length - 1) * ITEM_GAP,
+        Height: MENU_THICKNESS,
+      };
+
+  const refreshSettings = useCallback(() => {
+    void readMenuSettings().then(setSettings);
   }, []);
+
+  // The settings window writes config.json and then broadcasts, so the open
+  // menu re-lays out without needing to be reopened.
+  useListen(BTUI_MENU_ORIENTATION_EVENT, (event: any) => {
+    setSettings((current) => ({
+      ...current,
+      orientation: normalizeMenuOrientation(event?.payload?.orientation),
+    }));
+  });
 
   const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
     if (!isTauri || event.button !== 0) return;
+
+    // Keep this mousedown away from BTUIWindow's own Shift-drag handler. Both
+    // would ask Windows to start a drag on the same click, and the second
+    // WM_NCLBUTTONDOWN re-enters the modal move loop the first one opened, so
+    // the window ends up not moving at all.
+    event.stopPropagation();
+    event.nativeEvent.stopImmediatePropagation();
 
     // BTUI overlays deliberately leave keyboard focus with DAoC, so React's
     // event.shiftKey is not reliable. The native command checks Windows'
@@ -123,9 +190,15 @@ function BTUIMenu() {
     }
   };
 
-  const hideMenu = (event: MouseEvent<HTMLDivElement>) => {
+  // Captured so BTUIWindow's own right-click menu never opens on top of ours.
+  const openContextMenu = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    setIsContextMenuOpen(true);
+  };
+
+  const hideMenu = () => {
+    setIsContextMenuOpen(false);
 
     if (!isTauri) return;
 
@@ -136,16 +209,44 @@ function BTUIMenu() {
     });
   };
 
+  const contextMenuItems = [
+    {
+      label: "Settings",
+      onClick: () => {
+        setIsContextMenuOpen(false);
+        void openWindow({ WindowName: "InGameSettings" });
+      },
+    },
+    { label: "Hide menu", onClick: hideMenu },
+    { label: "Close", onClick: () => setIsContextMenuOpen(false) },
+  ];
+
+  // The popup has to fit inside the bar's own window: this is a native window
+  // with overflow hidden, and growing it on demand does not reliably take
+  // effect on the live overlay, so anything drawn outside these bounds is
+  // silently clipped away. It therefore overlays the icons rather than
+  // extending past them, and the rows shrink if that is what it takes to fit —
+  // the horizontal bar is only 84px tall.
+  const contextMenuWidth = Math.min(CONTEXT_MENU_WIDTH, barSize.Width);
+  const contextMenuItemHeight = Math.min(
+    CONTEXT_MENU_ITEM_HEIGHT,
+    Math.floor(
+      (barSize.Height - CONTEXT_MENU_BORDER) / contextMenuItems.length,
+    ),
+  );
+  const contextMenuHeight =
+    contextMenuItems.length * contextMenuItemHeight + CONTEXT_MENU_BORDER;
+
   useEffect(() => {
-    refreshKeyBindings();
-    window.addEventListener("focus", refreshKeyBindings);
-    window.addEventListener("force_show", refreshKeyBindings);
+    refreshSettings();
+    window.addEventListener("focus", refreshSettings);
+    window.addEventListener("force_show", refreshSettings);
 
     return () => {
-      window.removeEventListener("focus", refreshKeyBindings);
-      window.removeEventListener("force_show", refreshKeyBindings);
+      window.removeEventListener("focus", refreshSettings);
+      window.removeEventListener("force_show", refreshSettings);
     };
-  }, [refreshKeyBindings]);
+  }, [refreshSettings]);
 
   useEffect(() => {
     if (!isTauri) return;
@@ -177,9 +278,9 @@ function BTUIMenu() {
 
   return (
     <BTUIWindow
-      width={SIZE.Width}
-      height={SIZE.Height}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      width={barSize.Width}
+      height={barSize.Height}
+      containerClassName={`w-[${barSize.Width}px] h-[${barSize.Height}px]`}
       showDefaultCloseButton={false}
       showDragHandle={false}
       showResizeHandle={false}
@@ -189,9 +290,17 @@ function BTUIMenu() {
         className="relative h-full w-full select-none overflow-hidden text-white"
         aria-label="Blackthorn menu"
         onMouseDownCapture={startShiftDrag}
-        onContextMenuCapture={hideMenu}
+        onContextMenuCapture={openContextMenu}
+        onClick={() => isContextMenuOpen && setIsContextMenuOpen(false)}
       >
-        <div className="relative flex h-full items-start justify-center gap-[9px] px-[10px] pt-[9px]">
+        <div
+          className={`relative flex gap-[9px] ${
+            isVertical
+              ? "flex-col items-center justify-start px-[9px] py-[9px]"
+              : "items-start justify-center px-[10px] pt-[9px]"
+          }`}
+          style={{ height: `${barSize.Height}px`, width: `${barSize.Width}px` }}
+        >
           {MENU_ITEMS.map((item) => {
             const binding = item.hotkeyAction
               ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
@@ -233,6 +342,32 @@ function BTUIMenu() {
             );
           })}
         </div>
+
+        {isContextMenuOpen && (
+          <div
+            className="absolute left-0 top-0 z-30 overflow-hidden text-left text-sm text-neutral-100"
+            style={{
+              width: `${contextMenuWidth}px`,
+              height: `${contextMenuHeight}px`,
+              background: "rgba(10,10,10,0.96)",
+              border: "1px solid rgba(76,72,68,0.72)",
+              boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            {contextMenuItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className="block w-full truncate whitespace-nowrap border-b border-neutral-800/80 px-2 text-left text-[12px] text-neutral-100 transition-colors last:border-b-0 hover:bg-[#4a4540]/20 hover:text-white"
+                style={{ height: `${contextMenuItemHeight}px` }}
+                onClick={item.onClick}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </BTUIWindow>
   );

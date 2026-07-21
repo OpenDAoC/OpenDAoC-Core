@@ -29,10 +29,15 @@ import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { isTauri } from "../../http/http";
 import {
+  BtuiMenuOrientation,
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   LogFilter,
 } from "../../models/config";
+import {
+  emitMenuOrientation,
+  normalizeMenuOrientation,
+} from "../menuOrientation";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 import { launcherConfigBaseDir } from "../../storage";
@@ -58,6 +63,7 @@ const DEFAULT_CONFIG: Config = {
   loginOptions: { autoLogin: false },
   uiOptions: {
     keepBtuiVisibleOnBlur: false,
+    btuiMenuOrientation: "horizontal",
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
@@ -419,6 +425,27 @@ function InterfacePanel({
           <SettingToggle
             checked={config.uiOptions.keepBtuiVisibleOnBlur}
             onChange={(next) => setUiOption("keepBtuiVisibleOnBlur", next)}
+          />
+        }
+      />
+      <SettingRow
+        title="Vertical BTUI menu"
+        description="Stack the BTUI menu icons in a column instead of a row."
+        control={
+          <SettingToggle
+            checked={
+              normalizeMenuOrientation(config.uiOptions.btuiMenuOrientation) ===
+              "vertical"
+            }
+            onChange={(next) => {
+              const orientation: BtuiMenuOrientation = next
+                ? "vertical"
+                : "horizontal";
+              setUiOption("btuiMenuOrientation", orientation);
+              // The menu lives in its own window, so tell it to relay out now
+              // rather than only after the next time it re-reads config.json.
+              emitMenuOrientation(orientation);
+            }}
           />
         }
       />

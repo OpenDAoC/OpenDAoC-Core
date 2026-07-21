@@ -32,8 +32,12 @@ export interface LoginOptions {
   realm?: number;
 }
 
+export type BtuiMenuOrientation = "horizontal" | "vertical";
+
 export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
+  /** Lay the BTUI menu icons out in a row (default) or a column. */
+  btuiMenuOrientation?: BtuiMenuOrientation;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
