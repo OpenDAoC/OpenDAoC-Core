@@ -311,6 +311,8 @@ namespace DOL.GS
 		public virtual void OnPlayerSell(GamePlayer player, DbInventoryItem item)
 		{
 			if (item == null || player == null) return;
+			if (ItemLock.IsBlocked(player, item, "sold"))
+				return;
 			if (!item.IsDropable)
 			{
 				player.Out.SendMessage(
