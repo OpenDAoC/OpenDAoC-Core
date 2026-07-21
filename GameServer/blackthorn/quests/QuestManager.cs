@@ -30,11 +30,24 @@ namespace Blackthorn.GS
             //typeof(QuestGen_InfiltrateAndCollect)
         };
 
+        /// <summary>
+        /// True when a loaded quest already uses this name. Comparison ignores case and surrounding
+        /// whitespace: generated titles that differ only in casing still read as duplicates to players.
+        /// </summary>
         public static bool DoesQuestExistWithName(string name)
         {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return false;
+            }
+
+            string candidate = name.Trim();
             foreach (var q in GameObject.DataQuestCache)
             {
-                if (q.Name == name) return true;
+                if (q?.Name != null && string.Equals(q.Name.Trim(), candidate, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
             return false;
         }
