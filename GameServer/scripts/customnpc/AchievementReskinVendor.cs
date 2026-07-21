@@ -190,6 +190,20 @@ public class AchievementReskinVendor : GameNPC
         };
     }
 
+    /// <summary>
+    /// Shortbows (eObjectType.Fired) have no skins of their own, so they fall back to the
+    /// bow skins of the player's realm. The realm filter applied alongside this check keeps
+    /// the offered models to the realm the player belongs to.
+    /// </summary>
+    private static bool MatchesObjectType(int vendorObjectType, int itemObjectType)
+    {
+        if (vendorObjectType == itemObjectType)
+            return true;
+
+        return itemObjectType == (int)eObjectType.Fired
+            && vendorObjectType is (int)eObjectType.Longbow or (int)eObjectType.RecurveBow or (int)eObjectType.CompositeBow;
+    }
+
     private List<DbSkinVendorItem> FindAllAvailableOptionsInstruments(DbInventoryItem item, int playerRealm, int noneRealm, int damageType, int characterClassUnknown, int playerClass, int playerRealmRank, int accountRealmRank, int playerDragonKills, int playerOrbs, int epicBossPlayerKills, int masteredCrafts, bool isGm)
     {
         if (isGm)
@@ -197,7 +211,7 @@ public class AchievementReskinVendor : GameNPC
             return VendorItemList.FindAll(x => (x.ItemType == item.Item_Type)
              && (x.Realm == playerRealm || x.Realm == noneRealm)
              && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
-             && x.ObjectType == item.Object_Type
+             && MatchesObjectType(x.ObjectType, item.Object_Type)
              && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
         else
@@ -211,7 +225,7 @@ public class AchievementReskinVendor : GameNPC
                          && x.Drake <= playerDragonKills
                          && x.EpicBossKills <= epicBossPlayerKills
                          && x.MasteredCrafts <= masteredCrafts
-                         && x.ObjectType == item.Object_Type
+                         && MatchesObjectType(x.ObjectType, item.Object_Type)
                          && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
     }
@@ -224,7 +238,7 @@ public class AchievementReskinVendor : GameNPC
              && (x.Realm == playerRealm || x.Realm == noneRealm)
              && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
              && x.DamageType == damageType
-             && x.ObjectType == item.Object_Type
+             && MatchesObjectType(x.ObjectType, item.Object_Type)
              && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
         else
@@ -239,7 +253,7 @@ public class AchievementReskinVendor : GameNPC
                          && x.EpicBossKills <= epicBossPlayerKills
                          && x.MasteredCrafts <= masteredCrafts
                          && x.DamageType == damageType
-                         && x.ObjectType == item.Object_Type
+                         && MatchesObjectType(x.ObjectType, item.Object_Type)
                          && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
     }
@@ -252,7 +266,7 @@ public class AchievementReskinVendor : GameNPC
                          && (x.Realm == playerRealm || x.Realm == noneRealm)
                          && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
                          && x.DamageType == damageType
-                         && x.ObjectType == item.Object_Type
+                         && MatchesObjectType(x.ObjectType, item.Object_Type)
                          && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
         else
@@ -267,7 +281,7 @@ public class AchievementReskinVendor : GameNPC
                          && x.EpicBossKills <= epicBossPlayerKills
                          && x.MasteredCrafts <= masteredCrafts
                          && x.DamageType == damageType
-                         && x.ObjectType == item.Object_Type
+                         && MatchesObjectType(x.ObjectType, item.Object_Type)
                          && x.Price != 2500).OrderBy(o => o.Price).ToList();
         }
     }
@@ -831,7 +845,7 @@ public class AchievementReskinVendor : GameNPC
                   && x.Name == str
                   && (x.Realm == playerRealm || x.Realm == noneRealm)
                   && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
-                  && x.ObjectType == item.Object_Type);
+                  && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
         else
         {
@@ -845,7 +859,7 @@ public class AchievementReskinVendor : GameNPC
                    && x.Drake <= playerDragonKills
                    && x.EpicBossKills <= epicBossPlayerKills
                    && x.MasteredCrafts <= masteredCrafts
-                   && x.ObjectType == item.Object_Type);
+                   && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
 
     }
@@ -860,7 +874,7 @@ public class AchievementReskinVendor : GameNPC
                   && (x.Realm == playerRealm || x.Realm == noneRealm)
                   && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
                   && x.DamageType == damageType
-                  && x.ObjectType == item.Object_Type);
+                  && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
         else
         {
@@ -875,7 +889,7 @@ public class AchievementReskinVendor : GameNPC
                    && x.EpicBossKills <= epicBossPlayerKills
                    && x.MasteredCrafts <= masteredCrafts
                    && x.DamageType == damageType
-                   && x.ObjectType == item.Object_Type);
+                   && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
 
     }
@@ -887,7 +901,7 @@ public class AchievementReskinVendor : GameNPC
         {
             return VendorItemList.Find(x => x.ModelID == cachedModelID
        && (x.ItemType == item.Item_Type || x.ItemType == Slot.RIGHTHAND)
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && x.DamageType == damageType
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
@@ -902,7 +916,7 @@ public class AchievementReskinVendor : GameNPC
        && x.Drake <= playerDragonKills
        && x.EpicBossKills <= epicBossPlayerKills
        && x.MasteredCrafts <= masteredCrafts
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && x.DamageType == damageType
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
@@ -917,7 +931,7 @@ public class AchievementReskinVendor : GameNPC
         {
             return VendorItemList.Find(x => x.ModelID == cachedModelID
        && x.ItemType == item.Item_Type
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
         }
@@ -931,7 +945,7 @@ public class AchievementReskinVendor : GameNPC
        && x.Drake <= playerDragonKills
        && x.EpicBossKills <= epicBossPlayerKills
        && x.MasteredCrafts <= masteredCrafts
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
         }
@@ -945,7 +959,7 @@ public class AchievementReskinVendor : GameNPC
         {
             return VendorItemList.Find(x => x.ModelID == cachedModelID
        && x.ItemType == item.Item_Type
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && x.DamageType == damageType
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
@@ -960,7 +974,7 @@ public class AchievementReskinVendor : GameNPC
        && x.Drake <= playerDragonKills
        && x.EpicBossKills <= epicBossPlayerKills
        && x.MasteredCrafts <= masteredCrafts
-       && x.ObjectType == item.Object_Type
+       && MatchesObjectType(x.ObjectType, item.Object_Type)
        && x.DamageType == damageType
        && (x.Realm == playerRealm || x.Realm == noneRealm)
        && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown));
@@ -978,7 +992,7 @@ public class AchievementReskinVendor : GameNPC
             && (x.Realm == playerRealm || x.Realm == noneRealm)
             && (x.CharacterClass == playerClass || x.CharacterClass == characterClassUnknown)
             && x.DamageType == damageType
-            && x.ObjectType == item.Object_Type);
+            && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
         else
         {
@@ -993,7 +1007,7 @@ public class AchievementReskinVendor : GameNPC
             && x.EpicBossKills <= epicBossPlayerKills
             && x.MasteredCrafts <= masteredCrafts
             && x.DamageType == damageType
-            && x.ObjectType == item.Object_Type);
+            && MatchesObjectType(x.ObjectType, item.Object_Type));
         }
 
     }

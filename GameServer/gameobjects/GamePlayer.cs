@@ -6518,10 +6518,13 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                if(killer.CurrentZone.ID == 299)
-                    ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
-                else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
-                    FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                if (ReleaseType != eReleaseType.Duel)
+                {
+                    if (killer.CurrentZone.ID == 299)
+                        ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                    else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
+                        FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                }
             }
 
             // [BT]

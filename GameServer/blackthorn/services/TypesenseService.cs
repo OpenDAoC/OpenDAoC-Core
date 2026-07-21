@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Net.Http;
 using System.Text;
@@ -265,6 +266,7 @@ namespace DOL.GS.Services
                                     TicketId = document.TicketId,
                                     OwnerId = document.OwnerId,
                                     OwnerName = document.OwnerName,
+                                    OwnerType = document.OwnerType,
                                     Text = document.Text,
                                     CreatedAt = document.CreatedAt
                                 });
@@ -280,6 +282,36 @@ namespace DOL.GS.Services
             catch (Exception ex)
             {
                 log.Error($"Exception fetching comments from Typesense: {ex.Message}");
+            }
+
+            return comments;
+        }
+
+        /// <summary>
+        /// Retrieves all comments for a ticket from the database.
+        /// The database is the source of truth; Typesense is only an index.
+        /// </summary>
+        public static List<CommentData> GetCommentsFromDatabase(string ticketId)
+        {
+            var comments = new List<CommentData>();
+            if (string.IsNullOrWhiteSpace(ticketId))
+                return comments;
+
+            var storedComments = GameServer.Database.SelectObjects<DBTicketComment>(
+                DB.Column("TicketID").IsEqualTo(ticketId));
+
+            foreach (DBTicketComment comment in storedComments.OrderByDescending(comment => comment.CreatedAt))
+            {
+                comments.Add(new CommentData
+                {
+                    Id = comment.ObjectId,
+                    TicketId = comment.TicketID,
+                    OwnerId = comment.OwnerID,
+                    OwnerName = comment.OwnerName,
+                    OwnerType = comment.OwnerType,
+                    Text = comment.Text,
+                    CreatedAt = new DateTimeOffset(comment.CreatedAt).ToUnixTimeSeconds()
+                });
             }
 
             return comments;

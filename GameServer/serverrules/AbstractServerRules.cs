@@ -2350,10 +2350,13 @@ namespace DOL.GS.ServerRules
             {
                 if (playerToAward is BTPlayer b)
                 {
-                    if (b.CurrentZone.ID == 299)
-                        ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
-                    else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
-                        FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    if (killedPlayer.ReleaseType != eReleaseType.Duel)
+                    {
+                        if (b.CurrentZone.ID == 299)
+                            ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                        else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
+                            FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    }
                 }
                 
                 if (killer is GamePlayer p)
