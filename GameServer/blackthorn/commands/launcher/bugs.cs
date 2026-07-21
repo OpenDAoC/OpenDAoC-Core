@@ -41,7 +41,8 @@ namespace DOL.GS.Commands
         ePrivLevel.Player,
         "Open the bug report window.",
         "bugs",
-        "btbugs"
+        "btbugs",
+        "report"
         )]
     public class BugWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
