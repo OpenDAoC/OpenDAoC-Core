@@ -305,6 +305,30 @@ namespace DOL.GS
             AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Mob);
         }
 
+        public static void PlayerKillsNamedMob(BTPlayer killer, int points)
+        {
+            if (killer == null || killer.CurrentZone?.ID != 299 || points <= 0)
+                return;
+
+            ThidParticipant participant = killer.ThidParticipant;
+            int before = participant.TotalEffort;
+            participant.TotalEffort = Math.Min(100, before + points);
+            int gained = participant.TotalEffort - before;
+            if (gained <= 0)
+                return;
+
+            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {participant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            if (participant.Participator is BTPlayer btPlayer && btPlayer.WebSocket != null)
+                btPlayer.WebSocket.SendPlayerInfo();
+
+            if (killer.Settings != null)
+            {
+                killer.Settings.ThidTotalEffort = participant.TotalEffort;
+                killer.Settings.LastThidUpdate = DateTime.UtcNow;
+                killer.Settings.Dirty = true;
+            }
+        }
+
         public static void DiesToPlayer(BTPlayer deadGuy)
         { 
             AddPlayerParticipation(deadGuy.ThidParticipant, eParticipationType.PlayerDeath);

@@ -2181,9 +2181,12 @@ namespace DOL.GS
             }
             if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
             {
-                if (!this.HasPlayerKilledMob(arguments.Source.Name))
+                string firstKillKey = npc.GetFirstKillTrackingKey(this);
+                if (!this.HasPlayerKilledMob(firstKillKey))
                 {
-                    this.AddPlayerKilledMob(arguments.Source.Name);
+                    this.AddPlayerKilledMob(firstKillKey);
+                    if (firstKillKey != arguments.Source.Name)
+                        this.AddPlayerKilledMob(arguments.Source.Name);
                     if (npc.IsNamed && npc.CurrentZone != null)
                     {
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
