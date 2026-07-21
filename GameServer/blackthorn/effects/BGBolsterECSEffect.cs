@@ -10,6 +10,8 @@ namespace DOL.GS
 {
     public class Blackthorn_BGBolsterECSEffect : ECSGameAbilityEffect, IZoneRestricted
     {
+        private bool _suppressClientUpdatesOnStop;
+
         public Blackthorn_BGBolsterECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
@@ -22,14 +24,21 @@ namespace DOL.GS
             if (player == null)
                 return;
 
-            bool shouldBeActiveInNewZone = newZone != null && newZone.IsOF &&
-                                          (newZone.ZoneRegion?.ID == 239 || newZone.ZoneRegion?.ID == 240 || newZone.ZoneRegion?.ID == 241);
+            ushort newRegionId = newZone?.ZoneRegion?.ID ?? 0;
+            bool isThidranki = newRegionId == 238;
+            bool isEligibleOldFrontiers = newZone?.IsOF == true &&
+                                          (newRegionId == 239 || newRegionId == 240 || newRegionId == 241);
+            bool shouldBeActiveInNewZone = isThidranki || isEligibleOldFrontiers;
 
             if (!shouldBeActiveInNewZone && IsActive)
             {
+                // Removing a player from the world (logout/linkdeath) must not send an
+                // unbolstered skill list just before the client persists its quickbars.
+                _suppressClientUpdatesOnStop = newZone == null;
                 End();
                 player.PlayerObjectCache.Clear();
-                player.Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (newZone != null)
+                    player.Out.SendMessage("You have left the bolster region. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -399,9 +408,13 @@ namespace DOL.GS
         //    OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
-            //SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer, otherwise quickbars will be broken
-            OwnerPlayer.Out.SendUpdatePlayerSkills(true);
-            OwnerPlayer.Out.SendUpdatePlayer();
+            if (!_suppressClientUpdatesOnStop)
+            {
+                // SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer,
+                // otherwise the client can persist broken quickbar indices.
+                OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+                OwnerPlayer.Out.SendUpdatePlayer();
+            }
             OwnerPlayer.PlayerObjectCache.Clear();
 
         }
