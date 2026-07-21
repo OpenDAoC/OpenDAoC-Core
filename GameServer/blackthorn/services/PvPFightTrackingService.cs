@@ -728,6 +728,15 @@ namespace DOL.GS.Services
 					RecordedDate = DateTime.UtcNow.Date
 				};
 
+				if (isFairFight)
+				{
+					foreach (var playerName in context.Players.Keys)
+					{
+						GamePlayer participant = ClientService.Instance.GetPlayerByExactName(playerName);
+						participant?.Out.SendMessage("You participated in a fair fight!", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+					}
+				}
+
 				var participantRecords = new List<DbGroupFightParticipant>();
 
 				foreach (var kvp in context.Players)
