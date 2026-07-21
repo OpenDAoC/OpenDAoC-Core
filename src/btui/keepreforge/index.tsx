@@ -320,7 +320,7 @@ function statUtility(line: KeepReforgeStatLine) {
   const property = line.property;
   const value = Number(line.value) || 0;
   if (isStatProperty(property)) {
-    return value * 0.6667;
+    return (value * 2) / 3;
   }
   if (property === eProperty.MaxHealth) return value * 0.25;
   if (property === eProperty.MaxMana) return value * 2;
@@ -694,10 +694,15 @@ export default function KeepReforgeWindow() {
     ? (selectedOrder?.originalUtility ?? Number(selectedItem?.utility || 0))
     : 0;
   const visibleStats = canEditStats ? stats : [];
-  const usedUtility = visibleStats.reduce(
+  const rawUsedUtility = visibleStats.reduce(
     (sum, line) => sum + statUtility(line),
     0,
   );
+  // The server stores each item's utility budget floored to one decimal (e.g.
+  // an item worth 51.3333 becomes a 51.30 budget). Floor the spent utility the
+  // same way so re-selecting the item's original stats reads as exactly on
+  // budget instead of a fraction over.
+  const usedUtility = Math.floor(rawUsedUtility * 10) / 10;
   const remainingUtility = utilityBudget - usedUtility;
   const displayRemainingUtility =
     Math.abs(remainingUtility) < 0.005 ? 0 : remainingUtility;
