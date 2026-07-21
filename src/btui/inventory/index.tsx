@@ -11,6 +11,7 @@ import { ToastContainer } from "react-toastify";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
+import { BTTextButton } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { useVaultInventory } from "../../hooks/useVaultInventory";
@@ -1224,11 +1225,6 @@ function InventoryWindow() {
     return () => container.removeEventListener("wheel", onWheel);
   }, [bagMode, isScrollable, getBagMetrics, scrollToBag]);
 
-  const moneyMax = useMemo(
-    () => breakdownMoney(playerInfo?.playerMoney || 0),
-    [playerInfo?.playerMoney],
-  );
-
   const tradeMoneyTotal = useMemo(
     () =>
       CURRENCIES.reduce(
@@ -1239,8 +1235,31 @@ function InventoryWindow() {
     [tradeMoney],
   );
 
+  // The most of `key` that can still be traded given what the other fields
+  // already claim, bounded by the player's total money. Coin types are
+  // fungible, so there is no fixed per-currency cap — 1 platinum can be traded
+  // as up to 1000 gold — only the shared total the player holds constrains each
+  // field.
+  const tradeCurrencyMax = useCallback(
+    (key: CurrencyKey) => {
+      const otherTotal = CURRENCIES.reduce(
+        (sum, currency) =>
+          currency.key === key
+            ? sum
+            : sum + tradeMoney[currency.key] * CURRENCY_VALUES[currency.key],
+        0,
+      );
+      const remaining = Math.max(
+        0,
+        (playerInfo?.playerMoney || 0) - otherTotal,
+      );
+      return Math.floor(remaining / CURRENCY_VALUES[key]);
+    },
+    [tradeMoney, playerInfo?.playerMoney],
+  );
+
   const setTradeCurrency = (key: CurrencyKey, value: number) => {
-    const clamped = Math.max(0, Math.min(value || 0, moneyMax[key]));
+    const clamped = Math.max(0, Math.min(value || 0, tradeCurrencyMax(key)));
     setTradeMoney((previous) => ({ ...previous, [key]: clamped }));
   };
 
@@ -2299,7 +2318,7 @@ function InventoryWindow() {
                           <input
                             type="number"
                             min={0}
-                            max={moneyMax[currency.key]}
+                            max={tradeCurrencyMax(currency.key)}
                             value={tradeMoney[currency.key]}
                             onFocus={(event) => event.target.select()}
                             onChange={(event) =>
@@ -2310,9 +2329,6 @@ function InventoryWindow() {
                             }
                             className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                           />
-                          <span className="w-[48px] text-right text-xs text-neutral-500">
-                            /{moneyMax[currency.key]}
-                          </span>
                         </div>
                       ))}
                     </div>
@@ -2322,26 +2338,24 @@ function InventoryWindow() {
                       <div className="mb-1">
                         <DAoCGold price={tradeMoneyTotal} small />
                       </div>
-                      <DAoCButton
-                        className="mt-[15px] w-[90px] h-[24px]"
+                      <BTTextButton
+                        className="mt-[15px] w-[90px]"
+                        height={24}
                         onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
                       >
                         Reset
-                      </DAoCButton>
-                      <button
-                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                        title="Start trade with selected items and money. You can pay rent with this inside your house."
+                      </BTTextButton>
+                      <BTTextButton
+                        className="w-[90px]"
+                        height={24}
+                        tooltip="Start trade with selected items and money. You can pay rent with this inside your house."
                         onClick={() => {
                           void startTrade(tradeMoneyTotal, unlockedSelectedIds);
                           closeMenus();
                         }}
                       >
-                        <img
-                          src="/client/ui/bag_trade_arrows.webp"
-                          alt="Trade"
-                          className="h-[24px] w-auto"
-                        />
-                      </button>
+                        Trade
+                      </BTTextButton>
                     </div>
                   </div>
                 )}
@@ -2910,7 +2924,7 @@ function InventoryWindow() {
                 onClick={() => setShowWithdrawPopup(false)}
               >
                 <div
-                  className="w-[300px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  className="w-[270px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="mb-2 text-center text-sm ysabeauBold text-neutral-100">
@@ -2943,9 +2957,6 @@ function InventoryWindow() {
                           }
                           className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                         />
-                        <span className="w-[40px] text-right text-xs text-neutral-500">
-                          /{withdrawCurrencyMax(currency.key)}
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -2954,24 +2965,25 @@ function InventoryWindow() {
                     <DAoCGold price={withdrawTotal} small />
                   </div>
                   <div className="mt-3 flex items-center justify-end gap-2">
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-300 hover:bg-neutral-800"
+                    <BTTextButton
+                      height={28}
                       onClick={() => setWithdrawMoney(withdrawMax)}
                     >
                       All
-                    </button>
-                    <DAoCButton
-                      className="h-[28px] w-[90px]"
+                    </BTTextButton>
+                    <BTTextButton
+                      className="w-[100px]"
+                      height={28}
                       onClick={() => void onWithdraw()}
                     >
                       Withdraw
-                    </DAoCButton>
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                    </BTTextButton>
+                    <BTTextButton
+                      height={28}
                       onClick={() => setShowWithdrawPopup(false)}
                     >
                       Cancel
-                    </button>
+                    </BTTextButton>
                   </div>
                 </div>
               </div>
