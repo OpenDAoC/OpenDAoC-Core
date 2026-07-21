@@ -1243,6 +1243,13 @@ namespace DOL.GS
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
+
+            // Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item state.
+            if (item.IsStackable)
+            {
+                return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
+            }
+
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
 			if (!IsEnhancementSkill(eSkill))
