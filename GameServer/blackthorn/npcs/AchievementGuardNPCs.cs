@@ -7,6 +7,7 @@ namespace Blackthorn.GS
 {
     //   Blackthorn.GS.AchievementGuardLWRP  — top guilds by weekly RP
     //   Blackthorn.GS.AchievementGuardSolo   — top players by weekly solo kills
+    //   Blackthorn.GS.AchievementGuardFairFight — top players by rolling fair-fight victories
 
     public class AchievementGuardLWRP : GameNPC
     {
@@ -349,6 +350,117 @@ namespace Blackthorn.GS
             player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             return true;
         }
+    }
+
+    // Displays the equipment of the player with the most successful fair-fight victories
+    // in the rolling seven-day window.
+    public class AchievementGuardFairFight : GameNPC
+    {
+        internal static string GetFixedTemplateId(eRealm realm) => realm switch
+        {
+            eRealm.Albion   => "bt_achievement_fairfight_alb",
+            eRealm.Midgard  => "bt_achievement_fairfight_mid",
+            eRealm.Hibernia => "bt_achievement_fairfight_hib",
+            _               => null,
+        };
+
+        public override bool AddToWorld()
+        {
+            Name            = "Top Guard";
+            Level           = 65;
+            Size            = 55;
+            Flags          |= eFlags.PEACE;
+            MaxSpeedBase    = 0;
+            RespawnInterval = -1;
+
+            string fixedTpl = GetFixedTemplateId(Realm);
+            bool dbStateValid = fixedTpl != null
+                && EquipmentTemplateID == fixedTpl
+                && Inventory           != null;
+
+            if (!dbStateValid)
+            {
+                var tpl = AchievementGuardSolo.BuildDefaultTemplate(Realm, out ushort defaultModel);
+                if (tpl == null) return base.AddToWorld();
+
+                GuildName           = string.Empty;
+                Model               = defaultModel;
+                EquipmentTemplateID = fixedTpl;
+                Inventory           = tpl.CloseTemplate();
+            }
+
+            bool added = base.AddToWorld();
+            if (added)
+            {
+                InitializeActiveWeaponFromInventory();
+                AchievementGuardService.Instance.RegisterFairFightNpc(this);
+            }
+            return added;
+        }
+
+        public override bool RemoveFromWorld()
+        {
+            bool removed = base.RemoveFromWorld();
+            if (removed)
+                AchievementGuardService.Instance.UnregisterFairFightNpc(this);
+            return removed;
+        }
+
+        public void RestoreDefaultAppearance()
+        {
+            var tpl = AchievementGuardSolo.BuildDefaultTemplate(Realm, out ushort defaultModel);
+            if (tpl == null) return;
+
+            GuildName = string.Empty;
+            Model     = defaultModel;
+            Inventory = tpl.CloseTemplate();
+            InitializeActiveWeaponFromInventory();
+            UpdateNPCEquipmentAppearance();
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            TurnTo(player, 5000);
+
+            var snap = AchievementGuardService.Instance.GetSnapshot(Realm);
+            string realmName = Realm switch
+            {
+                eRealm.Albion   => "Albion",
+                eRealm.Midgard  => "Midgard",
+                eRealm.Hibernia => "Hibernia",
+                _               => "Unknown",
+            };
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Hail, brave defenders of {realmName}! I bear the image of the warrior who has prevailed most often in fair combat.");
+            sb.AppendLine();
+            sb.AppendLine("Fair-fight victories recorded during the past seven days:");
+            sb.AppendLine();
+
+            if (snap.FairFightTop.Count == 0)
+            {
+                sb.AppendLine("No successful fair-fight victories have been recorded in the past seven days.");
+            }
+            else
+            {
+                for (int i = 0; i < snap.FairFightTop.Count; i++)
+                    sb.AppendLine($"{i + 1}. [{snap.FairFightTop[i].Name}] - {snap.FairFightTop[i].Victories} fair-fight victories");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("Victories expire seven days after they are recorded, and this ranking is refreshed automatically.");
+
+            player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            return true;
+        }
+    }
+
+    // Alias for Mob rows authored with the player-facing "Top Guard" class name.
+    public class AchievementGuardTop : AchievementGuardFairFight
+    {
     }
 }
 
