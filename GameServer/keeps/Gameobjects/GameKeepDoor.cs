@@ -515,6 +515,12 @@ namespace DOL.GS.Keeps
                 }
             }
 
+            if (IsPostern)
+            {
+                m_health = 0;
+                UpdateCachedHealthPercent(MaxHealth);
+            }
+
             // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
             // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
             // Postern doors are always closed.
@@ -541,7 +547,7 @@ namespace DOL.GS.Keeps
             component.Keep.Doors[m_templateID] = this;
 
             _oldMaxHealth = MaxHealth;
-            m_health = MaxHealth;
+            m_health = IsAttackableDoor ? MaxHealth : 0;
             m_name = "Keep Door";
             _oldHealthPercent = HealthPercent;
             DoorId = GenerateDoorID();
