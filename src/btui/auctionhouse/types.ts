@@ -146,8 +146,8 @@ export class SearchFilter {
 }
 
 export const DefaultSearchFilter: SearchFilter = {
-  minLevel: 1,
-  maxLevel: 51,
+  minLevel: 0,
+  maxLevel: 90,
   minQuality: 90,
   searchTerm: "",
   searchType: "",
