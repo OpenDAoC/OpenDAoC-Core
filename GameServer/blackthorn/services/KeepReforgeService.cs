@@ -2265,7 +2265,7 @@ namespace DOL.GS
 
             // Each delivered frontier resource is worth three yellow-con mob kills.
             long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * resourceCount * 3;
-            if (xp > 0 && !CharacterModeRules.IsRaceTo50(player))
+            if (xp > 0)
                 player.GainExperience(eXPSource.Task, xp, false);
 
             for (int i = 0; i < completions; i++)
