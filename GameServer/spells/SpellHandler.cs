@@ -129,11 +129,6 @@ namespace DOL.GS.Spells
 		/// </summary>
 		protected AttackData m_lastAttackData = null;
 
-		/// <summary>
-		/// The property key for the interrupt timeout
-		/// </summary>
-		public const string INTERRUPT_TIMEOUT_PROPERTY = "CAST_INTERRUPT_TIMEOUT";
-
 		private long _lastDuringCastLosCheckTime;
 
 		/// <summary>
@@ -352,7 +347,44 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		public virtual bool CasterIsAttacked(GameLiving attacker)
+		private bool _halfwayCastChecked;
+
+		private bool HasPassedHalfCastTime => _castStartTick + _calculatedCastTime * 0.5 <= GameLoop.GameLoopTime;
+
+		public bool PerformOnAttackedInterruptCheck(GameLiving attacker)
+		{
+			if (CastState is not eCastState.Focusing)
+			{
+				if (!Properties.HARD_INTERRUPT_ON_ATTACKED)
+					return false;
+
+				if (!IsInCastingPhase || HasPassedHalfCastTime)
+					return false;
+			}
+
+			return TryInterruptCaster(attacker);
+		}
+
+		private bool PerformDuringCastInterruptCheck(GameLiving attacker)
+		{
+			// If we reach the half cast time while an interrupt timer is running, initiate a self interrupt.
+
+			if (Properties.HARD_INTERRUPT_ON_ATTACKED)
+				return false;
+
+			if (_halfwayCastChecked || !HasPassedHalfCastTime)
+				return false;
+
+			_halfwayCastChecked = true;
+
+			if (!Caster.IsInterrupted || !TryInterruptCaster(attacker))
+				return false;
+
+			Caster.StartInterruptTimer(Caster.SpellSelfInterruptDuration, AttackData.eAttackType.Spell, Caster);
+			return true;
+		}
+
+		protected virtual bool TryInterruptCaster(GameLiving attacker)
 		{
 			if (Spell.Uninterruptible)
 				return false;
@@ -373,18 +405,14 @@ namespace DOL.GS.Spells
 			// Check for Mastery of Concentration
 			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
 			{
+				// [BT]
 				if (!CanPenetrateMasteryOfConcentration(attacker, Caster as GamePlayer))
 					return false;
 			}
 			else if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking)
 				|| IsQuickCasting)
-				return false;
-
-			if (CastState is not eCastState.Focusing)
 			{
-				// Only interrupt if we're under 50% of the way through the cast.
-				if (!IsInCastingPhase || GameLoop.GameLoopTime >= _castStartTick + _calculatedCastTime * 0.5)
-					return false;
+				return false;
 			}
 
 			if (Caster is GameSummonedPet petCaster && petCaster.Owner is GamePlayer casterOwner)
@@ -420,15 +448,15 @@ namespace DOL.GS.Spells
 				return true;
 
 			// Get con level from the caster's perspective using effective levels
-			int conLevel = GameObject.GetCharacterConLevel(caster.LevelToUse, attacker.LevelToUse);
+			int conLevel = GameObject.GetConLevel(caster.LevelToUse, attacker.LevelToUse);
 
 			// Only attackers that con orange or higher can penetrate MoC
-			if (conLevel > (int)ConColor.YELLOW)
+			if (conLevel > (int)ConColor.Yellow)
 			{
 				// Scale penetration chance based on con color:
 				// Orange (+1) = 16.67%, Red (+2) = 33.33%, Purple (+3) = 50%
 				const double MAX_PENETRATE_CHANCE = 50.0;
-				double penetrateChance = (conLevel / (double)ConColor.PURPLE) * MAX_PENETRATE_CHANCE;
+				double penetrateChance = (conLevel / (double)ConColor.Purple) * MAX_PENETRATE_CHANCE;
 
 				if (Util.Chance((int)Math.Round(penetrateChance)))
 				{
@@ -568,7 +596,7 @@ namespace DOL.GS.Spells
 			{
 				long nextSpellAvailTime = m_caster.TempProperties.GetProperty<long>(GamePlayer.NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION);
 
-				if (nextSpellAvailTime > m_caster.CurrentRegion.Time && Spell.CastTime > 0) // instant spells ignore the potion cast delay
+				if (nextSpellAvailTime > GameLoop.GameLoopTime && Spell.CastTime > 0) // instant spells ignore the potion cast delay
 				{
 					playerCaster.Out.SendMessage(LanguageMgr.GetTranslation(playerCaster.Client, "GamePlayer.CastSpell.MustWaitBeforeCast", (nextSpellAvailTime - m_caster.CurrentRegion.Time) / 1000), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return false;
@@ -649,7 +677,8 @@ namespace DOL.GS.Spells
 
 				if (interruptRemainingDuration > 0)
 				{
-					interruptRemainingDuration /= 1000 + 1;
+					interruptRemainingDuration /= 1000;
+					interruptRemainingDuration++;
 
 					if (playerCaster != null)
 					{
@@ -1133,7 +1162,7 @@ namespace DOL.GS.Spells
 
 		public virtual bool CheckDuringCast(GameLiving target, bool quiet)
 		{
-			if (m_interrupted)
+			if (PerformDuringCastInterruptCheck(Caster.LastInterrupter))
 				return false;
 
 			bool checkLos = false;
@@ -1201,18 +1230,16 @@ namespace DOL.GS.Spells
 						}
 						else
 						{
+							_calculatedCastTime = CalculateCastingTime();
+							_castEndTick = _castStartTick + _calculatedCastTime;
+
 							SendSpellMessages();
-							SendCastAnimation();
+							SendCastAnimation((ushort) (_calculatedCastTime * 0.01));
 							CastState = eCastState.Casting;
 						}
 					}
 					else
-					{
-						if (Caster.IsBeingInterrupted)
-							CastState = eCastState.Interrupted;
-						else
-							CastState = eCastState.Cleanup;
-					}
+						CastState = Caster.IsBeingInterrupted ? eCastState.Interrupted : eCastState.Cleanup;
 
 					break;
 				}
@@ -1405,23 +1432,9 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Sends the cast animation
 		/// </summary>
-		public virtual void SendCastAnimation()
-		{
-			if (Spell.CastTime == 0)
-				SendCastAnimation(0);
-			else
-				SendCastAnimation((ushort)(CalculateCastingTime() / 100));
-		}
-
-		/// <summary>
-		/// Sends the cast animation
-		/// </summary>
 		/// <param name="castTime">The cast time</param>
 		public virtual void SendCastAnimation(ushort castTime)
 		{
-			_calculatedCastTime = castTime * 100;
-			_castEndTick = _castStartTick + _calculatedCastTime;
-
 			foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 			{
 				if (player == null)

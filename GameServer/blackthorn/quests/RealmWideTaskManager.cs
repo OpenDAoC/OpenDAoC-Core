@@ -84,7 +84,7 @@ namespace Blackthorn.GS
                 MobType = chosenBodyType,
                 TargetCount = countToKill,
                 RealmCurrentCount = 0,
-                MinColor = ConColor.GREEN
+                MinColor = ConColor.Green
             };
 
             if (addToExisting)

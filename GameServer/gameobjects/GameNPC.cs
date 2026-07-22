@@ -24,6 +24,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.EchoService;
 
 namespace DOL.GS
@@ -824,7 +825,7 @@ namespace DOL.GS
 			set => movementComponent.RoamingRange = value;
 		}
 		public bool IsMovingOnPath => movementComponent.IsMovingOnPath;
-		public bool IsNearSpawn => movementComponent.IsNearSpawn;
+		public bool IsAtSpawn => IsWithinRadius(SpawnPoint, 0);
 		public bool IsDestinationValid => movementComponent.IsDestinationValid;
 		public bool IsAtDestination => movementComponent.IsAtDestination;
 		public bool CanRoam => movementComponent.CanRoam;
@@ -855,7 +856,7 @@ namespace DOL.GS
 			movementComponent.StopMoving();
 		}
 
-		public virtual void Follow(GameObject target, int minDistance, int maxDistance)
+		public virtual void Follow(GameObject target, long minDistance, long maxDistance)
 		{
 			movementComponent.Follow(target as GameLiving, minDistance, maxDistance);
 		}
@@ -2839,7 +2840,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
+						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
@@ -2915,7 +2916,7 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestsPartOf.Count > 0 && player.GetCharacterConLevel(this) > (int)ConColor.GREY)
+			if (QuestsPartOf.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
             {
                 var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive && a.CheckQuestQualification(this, player)).ToArray();
                 if (activeQuests.Length == 1)
@@ -4548,22 +4549,6 @@ namespace DOL.GS
 			base.StartInterruptTimer(duration, attackType, attacker);
 		}
 
-		protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-		{
-			// Immobile NPCs can only be interrupted by their own target, and in melee range.
-			if (MaxSpeedBase == 0 && (attacker != TargetObject || !IsWithinRadius(attacker, MeleeAttackRange)))
-				return false;
-
-			bool interrupted = base.CheckRangedAttackInterrupt(attacker, attackType);
-
-			if (interrupted)
-				attackComponent.attackAction.OnAimInterrupt(attacker);
-
-			return interrupted;
-		}
-
-		public override int SelfInterruptDurationOnMeleeAttack => AttackSpeed(ActiveWeapon);
-
 		/// <summary>
 		/// The time to wait before each mob respawn
 		/// </summary>
@@ -5740,8 +5725,8 @@ namespace DOL.GS
         {
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
-				int conLevel = GameObject.GetCharacterConLevel(player.LevelToUse, this.Level);
-				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
+				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
+				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 				}

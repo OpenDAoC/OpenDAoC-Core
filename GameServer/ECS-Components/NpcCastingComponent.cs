@@ -47,23 +47,7 @@ namespace DOL.GS
 
         protected override GamePlayer GetLosChecker(GameLiving target)
         {
-            if (target == Owner || target == null)
-                return null;
-
-            GamePlayer losChecker = target as GamePlayer;
-
-            if (losChecker == null && _npcOwner.Brain is IControlledBrain controlledBrain)
-                losChecker = controlledBrain.GetPlayerOwner();
-
-            if (losChecker == null && _npcOwner.Brain is StandardMobBrain)
-            {
-                List<GamePlayer> playersInRadius = _npcOwner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
-
-                if (playersInRadius.Count > 0)
-                    losChecker = playersInRadius[Util.Random(playersInRadius.Count - 1)];
-            }
-
-            return losChecker;
+            return _npcOwner.Brain.GetLosChecker(target);
         }
 
         public override void OnSpellCast(Spell spell)
@@ -123,18 +107,19 @@ namespace DOL.GS
                         if (spellLine != null && spell != null)
                             base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
                     }
+                }
+                else
+                {
+                    OnOutOfRangeOrNoLos(target);
 
-                    return;
+                    if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
+                    {
+                        string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
+                        NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
+                    }
                 }
 
                 list.Clear();
-                OnOutOfRangeOrNoLos(target);
-
-                if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-                {
-                    string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
-                    NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
-                }
             }
         }
 

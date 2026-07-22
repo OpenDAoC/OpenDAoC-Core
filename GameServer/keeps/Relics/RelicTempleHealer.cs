@@ -423,7 +423,7 @@ namespace DOL.GS
                 {
                     FSM.SetCurrentState(eFSMStateType.AGGRO);
                 }
-                else if (!HasAggro && !healer.IsNearSpawn &&
+                else if (!HasAggro && !healer.IsAtSpawn &&
                          FSM.GetCurrentState()?.StateType != eFSMStateType.RETURN_TO_SPAWN)
                 {
                     FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);

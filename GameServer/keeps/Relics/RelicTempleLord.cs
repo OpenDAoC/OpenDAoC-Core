@@ -223,7 +223,7 @@ namespace DOL.GS
 
             if (_isReturningFromTether)
             {
-                if (IsNearSpawn)
+                if (IsAtSpawn)
                 {
                     EndTetherReturn();
                     brain.FSM?.SetCurrentState(eFSMStateType.IDLE);
@@ -295,7 +295,7 @@ namespace DOL.GS
 
                 base.Think();
 
-                if (Body is RelicTempleLord returningLord && returningLord._isReturningFromTether && !returningLord.IsNearSpawn)
+                if (Body is RelicTempleLord returningLord && returningLord._isReturningFromTether && !returningLord.IsAtSpawn)
                     returningLord.IsImmuneWalkingBack = true;
             }
         }

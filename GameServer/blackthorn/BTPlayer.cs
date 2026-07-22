@@ -201,13 +201,13 @@ namespace DOL.GS
             }
         }
 
-        public override int GetCharacterConLevel(GameObject compare)
+        public override int GetConLevel(GameObject compare)
         {
             if (Bolstered)
             {
-                return GameObject.GetCharacterConLevel(LevelToUse, compare.LevelToUse);
+                return GameObject.GetConLevel(LevelToUse, compare.LevelToUse);
             }
-            return base.GetCharacterConLevel(compare);
+            return base.GetConLevel(compare);
         }
         protected override void CreateInventory()
         {
@@ -409,7 +409,7 @@ namespace DOL.GS
                         Dictionary<ConColor, int> conColorXCount = new Dictionary<ConColor, int>();
                         foreach (GameNPC npc in npcs)
                         {
-                             var color = (ConColor)this.GetCharacterConLevel(npc);
+                             var color = (ConColor)this.GetConLevel(npc);
                             //var color = (ConColor)npc.GetCharacterConLevel(this);
                             if (!conColorXCount.ContainsKey(color))
                             {
@@ -418,7 +418,7 @@ namespace DOL.GS
                             conColorXCount[color] += 1;
                         }
                         var highest = conColorXCount.OrderByDescending(a => a.Value).FirstOrDefault();
-                        if (highest.Key == ConColor.GREY) continue;
+                        if (highest.Key == ConColor.Grey) continue;
                         heatmap.Add(new HeatmapBlob()
                         {
                             X = x,

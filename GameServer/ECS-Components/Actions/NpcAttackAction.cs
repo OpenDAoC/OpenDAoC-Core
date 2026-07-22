@@ -24,42 +24,6 @@ namespace DOL.GS
             _npcOwner = owner;
         }
 
-        public override void OnAimInterrupt(GameObject attacker)
-        {
-            // Use the follow target or current target (maybe redundant) instead of the interrupter.
-            // We really don't want guards to move because a pet attacked them in melee.
-            GameObject target = _npcOwner.TargetObject ?? _npcOwner.FollowTarget;
-
-            if (target is not GameLiving livingFollowTarget)
-                return;
-
-            if (!_npcOwner.IsAllowedToFollow(livingFollowTarget))
-            {
-                _npcOwner.StopFollowing();
-                return;
-            }
-
-            SwitchToMeleeAndTick();
-        }
-
-        public override void OnForcedWeaponSwitch()
-        {
-            switch (_npcOwner.ActiveWeaponSlot)
-            {
-                case eActiveWeaponSlot.Standard:
-                case eActiveWeaponSlot.TwoHanded:
-                {
-                    _wasMeleeWeaponSwitchForced = true;
-                    break;
-                }
-                case eActiveWeaponSlot.Distance:
-                {
-                    _wasMeleeWeaponSwitchForced = false;
-                    break;
-                }
-            }
-        }
-
         protected override bool PrepareMeleeAttack()
         {
             // Check spells before attacking to allow spell casting opportunity.
@@ -107,16 +71,16 @@ namespace DOL.GS
                 !_npcOwner.IsWithinRadius(_target, meleeAttackRange) &&
                 !_wasMeleeWeaponSwitchForced)
             {
-                bool timerInactive = _checkLosTimer == null || !_checkLosTimer.IsAlive;
+                bool timerActive = _checkLosTimer != null && _checkLosTimer.IsAlive;
                 bool targetChanged = _losCheckTarget != _target;
 
-                if (!timerInactive && targetChanged)
+                if (timerActive && targetChanged)
                 {
                     _hasLos = false;
                     _checkLosTimer.ChangeTarget(_target);
                 }
 
-                if (timerInactive || targetChanged || _hasLos)
+                if (!timerActive || targetChanged || _hasLos)
                 {
                     SwitchToRangedAndTick();
                     return false;
@@ -203,6 +167,49 @@ namespace DOL.GS
             return base.FinalizeRangedAttack();
         }
 
+        public override void OnForcedWeaponSwitch()
+        {
+            switch (_npcOwner.ActiveWeaponSlot)
+            {
+                case eActiveWeaponSlot.Standard:
+                case eActiveWeaponSlot.TwoHanded:
+                {
+                    _wasMeleeWeaponSwitchForced = true;
+                    break;
+                }
+                case eActiveWeaponSlot.Distance:
+                {
+                    _wasMeleeWeaponSwitchForced = false;
+                    break;
+                }
+            }
+        }
+
+        protected override void InterruptAim(GameLiving attacker)
+        {
+            // Lords can only be interrupted by their own target, and in melee range.
+            if (_npcOwner is GuardLord &&
+                _npcOwner.MaxSpeedBase == 0 &&
+                (attacker != _npcOwner.TargetObject || !_npcOwner.IsWithinRadius(attacker, _npcOwner.MeleeAttackRange)))
+            {
+               return;
+            }
+
+            _npcOwner.StopAttack();
+            GameObject target = _npcOwner.TargetObject ?? _npcOwner.FollowTarget;
+
+            if (target is not GameLiving livingFollowTarget)
+                return;
+
+            if (!_npcOwner.IsAllowedToFollow(livingFollowTarget))
+            {
+                _npcOwner.StopFollowing();
+                return;
+            }
+
+            SwitchToMeleeAndTick();
+        }
+
         public override void CleanUp()
         {
             if (_npcOwner.Brain is NecromancerPetBrain necroBrain)
@@ -231,6 +238,13 @@ namespace DOL.GS
                 return;
             }
 
+            // Refresh the LoS checker if the current one stops responding, and wait for a reply.
+            if (response is LosCheckResponse.Timeout && _checkLosTimer != null && _checkLosTimer.IsAlive)
+            {
+                _checkLosTimer.RefreshLosCheckerForCurrentTarget();
+                return;
+            }
+
             _hasLos = response is LosCheckResponse.True;
 
             // Only react immediately if we aren't currently waiting for a bow draw completion.
@@ -252,12 +266,6 @@ namespace DOL.GS
                 return;
 
             _npcOwner.StartAttackWithRangedWeapon(_target);
-        }
-
-        private void ForceLos()
-        {
-            _hasLos = true;
-            _npcOwner.TurnTo(_losCheckTarget);
         }
 
         private void OnOutOfRangeOrNoLosRangedAttack()
@@ -304,30 +312,15 @@ namespace DOL.GS
                     return;
                 }
 
-                if (_target != newTarget)
-                {
-                    _target = newTarget;
-
-                    if (_npcOwner.Brain is IControlledBrain brain)
-                        _losChecker = brain.GetPlayerOwner();
-                    else if (_target is GamePlayer targetPlayer)
-                        _losChecker = targetPlayer;
-                    else if (_target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
-                        _losChecker = targetBrain.GetPlayerOwner();
-                    else
-                        _losChecker = null;
-                }
-
-                // If there's no LoS checker, stop the timer and force LoS.
-                if (_losChecker == null)
-                {
-                    _attackAction.ForceLos();
-                    Stop();
-                    return;
-                }
-
+                _target = newTarget;
+                RefreshLosCheckerForCurrentTarget();
                 Start(0);
                 Interval = LosCheckInterval;
+            }
+
+            public void RefreshLosCheckerForCurrentTarget()
+            {
+                _losChecker = _npcOwner.Brain.GetLosChecker(_target);
             }
 
             protected override int OnTick(ECSGameTimer timer)

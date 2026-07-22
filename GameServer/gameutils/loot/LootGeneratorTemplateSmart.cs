@@ -260,7 +260,7 @@ namespace DOL.GS
         public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
         {
             if (player == null) return 0;
-            int con = player.GetCharacterConLevel(mob);
+            int con = player.GetConLevel(mob);
             double chanceMult = 1.0;
       
             switch (con)

@@ -345,10 +345,6 @@ namespace DOL.GS.Keeps
                 {
                     //when entering a tower, we need to raise Z
                     //portal keeps are considered towers too, so we check component count
-                    // Do not use IsObjectInFront's default near-range tolerance here. It treats
-                    // players within 32 units as being in front regardless of which side of the
-                    // door they are on, which reverses the teleport when a player clicks from
-                    // inside while standing against the door.
                     if (IsObjectInFront(player, 180, 0))
                     {
                         if (DoorId == 1)

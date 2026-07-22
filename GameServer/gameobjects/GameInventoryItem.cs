@@ -334,8 +334,8 @@ namespace DOL.GS
             if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2 && owner is GamePlayer player)
             {
                 int oldPercent = ConditionPercent;
-                ConColor itemColor = ItemConColorGrid.GetItemConColor(player.Level, Level);
-                if (itemColor != ConColor.UNKNOWN)
+                ConColor itemColor = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, Level));
+                if (itemColor != ConColor.Unknown)
                 {
                     int con = (int)itemColor;
                     int sub = con + 4;
@@ -382,7 +382,7 @@ namespace DOL.GS
                 if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
-                    int con = GameObject.GetCharacterConLevel(player.Level, Level);
+                    int con = GameObject.GetConLevel(player.Level, Level);
                     int sub = con + 4;
 
                     if (oldPercent < 91)
@@ -439,8 +439,8 @@ namespace DOL.GS
             if (IsPotion(item))
                 return item.LevelRequirement <= 0 || player.LevelToUse >= item.LevelRequirement;
 
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-            return itemConLevel < ConColor.PURPLE || player.LevelToUse >= 36;
+            ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+            return itemConLevel < ConColor.Purple || player.LevelToUse >= 36;
         }
 
         public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
@@ -1594,7 +1594,7 @@ namespace DOL.GS
                 delve.Add("   Sell Price: " + SellPrice);
             }
             delve.Add("");
-            delve.Add("        Level: " + Level);
+            delve.Add($"        Level: {Level} ({ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(client.Player.Level, Level))})");
             delve.Add("       Object: " + GlobalConstants.ObjectTypeToName(Object_Type) + " (" + Object_Type + ")");
             delve.Add("         Type: " + GlobalConstants.SlotToName(Item_Type) + " (" + Item_Type + ")");
             delve.Add("");

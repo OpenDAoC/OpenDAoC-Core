@@ -1768,8 +1768,8 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(npc));
-            if (conDifference < ConColor.GREEN || (conDifference >= ConColor.PURPLE && player.Group == null))
+            ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(npc));
+            if (conDifference < ConColor.Green || (conDifference >= ConColor.Purple && player.Group == null))
             {
                 return false;
             }
@@ -1886,8 +1886,8 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
-                if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE)
+                ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(questObjective));
+                if (conDifference <= ConColor.Green || conDifference >= ConColor.Purple)
                 {
                     continue;
                 }

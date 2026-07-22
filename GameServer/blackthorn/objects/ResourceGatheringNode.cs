@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.Scripts;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
