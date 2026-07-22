@@ -1067,7 +1067,12 @@ namespace DOL.GS.API
             this.conditionPercent = item.ConditionPercent;
             this.quality = item.Quality;
 
-            this.price = CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
+            // Listed market items carry the seller's ask in SellPrice; show that as the pre-tax price
+            // (sellPrice below is the same ask plus the market fee). Unlisted inventory items have no
+            // ask, so fall back to the vendor buyback value.
+            this.price = item.SellPrice > 0
+                ? item.SellPrice
+                : CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
             this.sellPrice = item.SellPrice;
             sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
             if (item.ListedTime > 0)
