@@ -71,8 +71,26 @@ fn should_keep_btui_visible_on_blur() -> bool {
     get_keep_btui_visible_on_blur(app_handle().state::<ConfigState>())
 }
 
-fn is_game_window_title(window_title: &str) -> bool {
-    window_title.contains("Dark Age of Camelot") || window_title.contains("Blackthorn DAoC")
+fn is_game_process(window_process_id: u32, game_process_id: u32) -> bool {
+    game_process_id != 0 && window_process_id == game_process_id
+}
+
+fn is_game_window(hwnd: HWND, game_process_id: u32) -> bool {
+    let mut window_process_id = 0;
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut window_process_id)) };
+    is_game_process(window_process_id, game_process_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_game_process;
+
+    #[test]
+    fn only_the_tracked_process_is_the_game() {
+        assert!(is_game_process(42, 42));
+        assert!(!is_game_process(41, 42));
+        assert!(!is_game_process(42, 0));
+    }
 }
 
 struct EnumData {
@@ -193,7 +211,10 @@ unsafe extern "system" fn event_callback(
         String::from("[No Title]")
     };
 
-    if is_game_window_title(&window_title) {
+    // The title is only diagnostic data. It is not a reliable game identifier:
+    // browser tabs, search results, and Explorer folders can all contain the
+    // game's title. The tracked DAoC process ID is the authoritative signal.
+    if is_game_window(hwnd, pid) {
         log::info!("Got game focus");
         // If a BTUI text-input was active when the game regained focus
         // (e.g. Alt+Tab, direct click on game), clean up immediately so

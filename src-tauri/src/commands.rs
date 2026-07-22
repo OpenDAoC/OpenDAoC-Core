@@ -58,7 +58,6 @@ use windows::{
     },
     Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, EnumWindows, GetCursorPos, GetForegroundWindow, GetWindowRect,
-        GetWindowTextW,
         GetWindowThreadProcessId, IsIconic, IsWindowVisible, SendMessageW, SetForegroundWindow,
         ShowWindow, SW_RESTORE, SW_SHOW, SW_SHOWNA, WM_SYSCOMMAND,
     },
@@ -841,28 +840,10 @@ pub fn is_daoc_foreground(state: State<DAOCProcessId>) -> bool {
     #[cfg(target_os = "windows")]
     {
         let pid = get_daoc_pid(state);
-        if pid != 0 && is_process_foreground(pid) {
-            return true;
-        }
-
-        let foreground = unsafe { GetForegroundWindow() };
-        if foreground.0.is_null() {
-            return false;
-        }
-
-        // The known DAoC PID check above is the cheap and authoritative path.
-        // Do not rebuild/refresh the complete process list here: this command
-        // is polled by the floating UI while the launcher is visible, and a
-        // full sysinfo refresh every 250ms makes window dragging stutter.
-        let mut title_buffer: Vec<u16> = vec![0; 512];
-        let title_length = unsafe { GetWindowTextW(foreground, &mut title_buffer) };
-        if title_length <= 0 {
-            return false;
-        }
-
-        let foreground_title = String::from_utf16_lossy(&title_buffer[..title_length as usize]);
-        return foreground_title.contains("Dark Age of Camelot")
-            || foreground_title.contains("Blackthorn DAoC");
+        // Window titles are not unique. A browser tab or an Explorer folder
+        // can contain "Dark Age of Camelot", so only the tracked game PID can
+        // identify the real game window.
+        return pid != 0 && is_process_foreground(pid);
     }
 
     #[cfg(not(target_os = "windows"))]
