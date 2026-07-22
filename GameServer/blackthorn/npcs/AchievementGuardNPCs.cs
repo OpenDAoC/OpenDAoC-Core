@@ -14,6 +14,8 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log =
             DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+        protected override bool SupportsTownNpcCraftedSupply => false;
+
         internal static string GetFixedTemplateId(eRealm realm) => realm switch
         {
             eRealm.Albion   => "bt_achievement_lwrp_alb",
@@ -167,6 +169,8 @@ namespace Blackthorn.GS
     {
         private static readonly DOL.Logging.Logger log =
             DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        protected override bool SupportsTownNpcCraftedSupply => false;
 
         internal static string GetFixedTemplateId(eRealm realm) => realm switch
         {
@@ -356,6 +360,8 @@ namespace Blackthorn.GS
     // in the rolling seven-day window.
     public class AchievementGuardFairFight : GameNPC
     {
+        protected override bool SupportsTownNpcCraftedSupply => false;
+
         internal static string GetFixedTemplateId(eRealm realm) => realm switch
         {
             eRealm.Albion   => "bt_achievement_fairfight_alb",

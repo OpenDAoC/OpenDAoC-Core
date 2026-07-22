@@ -51,6 +51,12 @@ namespace DOL.GS
 		private const int TownCraftPromptPositiveCacheMilliseconds = 60000;
 		private const int TownCraftOrderCacheMilliseconds = 1800000;
 
+		/// <summary>
+		/// Whether this NPC participates in the generic town crafting supply system.
+		/// Specialized NPCs can opt out while retaining normal interaction behavior.
+		/// </summary>
+		protected virtual bool SupportsTownNpcCraftedSupply => true;
+
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
 		#region Formations/Spacing
@@ -3689,7 +3695,7 @@ namespace DOL.GS
 
 		public bool TrySendTownCraftPromptTo(GamePlayer player)
 		{
-			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
 				return false;
 
 			if (player == null || player.ObjectState != eObjectState.Active || !CanUseTownNpcCraftedSupply(player))
@@ -3994,7 +4000,7 @@ namespace DOL.GS
 
 		private bool CanUseTownNpcCraftedSupply(GamePlayer player)
 		{
-			if (player == null || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || player == null || this is GameKeepGuard)
 				return false;
 
 			if (Realm != eRealm.None && player.Realm != Realm)
