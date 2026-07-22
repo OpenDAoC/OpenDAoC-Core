@@ -556,12 +556,12 @@ const getSpellcraftEffects = (tier?: number): SpellcraftEffectPreview[] => {
     {
       name: "Spellcraft Damage Shield",
       description: `Returns ${damageValue} matter damage to attackers while equipped.`,
-      icon: 1207,
+      icon: 10304,
     },
     {
       name: "Spellcraft Health Regeneration",
       description: `Improves health regeneration by ${healthRegen} while equipped.`,
-      icon: 144,
+      icon: 1302,
     },
     {
       name: "Spellcraft Traveler's Speed",
@@ -575,12 +575,12 @@ const getSpellcraftEffects = (tier?: number): SpellcraftEffectPreview[] => {
       {
         name: "Spellcraft Power Regeneration",
         description: "Adds power regeneration while equipped.",
-        icon: 148,
+        icon: 4435,
       },
       {
         name: "Spellcraft Endurance Regeneration",
         description: "Adds endurance regeneration while equipped.",
-        icon: 149,
+        icon: 3294,
       },
     );
   }
@@ -1098,7 +1098,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             style={{
               background: renderSpellIcon(
                 icon_data.find((a) => a.spellId === spellId)?.iconLocation,
-                32,
+                30,
                 iconVersion,
               ),
             }}
@@ -1151,7 +1151,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         <div className="mb-1 bg-neutral-800 px-2 py-1 text-left text-[14px] text-yellow-100">
           Receives 1 random spell from the list below while equipped.
         </div>
-        <div className="grid max-h-[76px] w-full grid-cols-2 gap-1 overflow-hidden">
+        <div className="grid max-h-[120px] w-full grid-cols-2 gap-1 overflow-hidden">
           {spellcraftEffects.map((effect) => (
             <div className="w-full" key={effect.name}>
               <div className="grid h-[36px] grid-cols-[26px_minmax(0,1fr)] items-center gap-2 bg-[rgba(24,24,24,0.72)] px-2 text-left">
@@ -1160,7 +1160,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                     background: renderSpellIcon(
                       icon_data.find((a) => a.spellId === effect.icon)
                         ?.iconLocation,
-                      32,
+                      26,
                       iconVersion,
                     ),
                   }}
@@ -1938,7 +1938,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                           </div>
                         )}
 
-                        <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[14px]">
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-[14px]">
                           <div className="bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200">
                             {isDarknessFallsOption(selectedOption)
                               ? `Cost: ${getSealCostText(selectedOption)}`

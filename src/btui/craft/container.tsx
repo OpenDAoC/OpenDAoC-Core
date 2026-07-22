@@ -196,6 +196,23 @@ function CraftContainer() {
         message.Data,
       );
       setPlayerInfo(message.Data);
+    } else if (message.Type == MessageType.PlayerMoneyWeight) {
+      // Money/weight arrive on a separate message; merge them into the existing
+      // player info so the affordability check for buying ingredients stays live.
+      const data = message.Data;
+      const [money, weight, maxCarryingCapacity] = Array.isArray(data)
+        ? data
+        : [data.money, data.inventoryWeight, data.maxCarryingCapacity];
+      setPlayerInfo((previous) =>
+        previous
+          ? {
+              ...previous,
+              playerMoney: money,
+              inventoryWeight: weight,
+              inventoryWeightMax: maxCarryingCapacity,
+            }
+          : previous,
+      );
     }
   };
   useListen("btwebsocketmessage", handlebtwebsocketmessage);

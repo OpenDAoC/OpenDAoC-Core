@@ -966,10 +966,10 @@ function ItemDatabase({
     const parsed = Number(trimmed);
     const final =
       trimmed === ""
-        ? 1
+        ? 0
         : Number.isFinite(parsed)
-          ? Math.max(1, Math.min(51, Math.floor(parsed)))
-          : 1;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 0;
     setMinLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, minLevel: final }));
   };
@@ -979,10 +979,10 @@ function ItemDatabase({
     const parsed = Number(trimmed);
     const final =
       trimmed === ""
-        ? 51
+        ? 90
         : Number.isFinite(parsed)
-          ? Math.max(1, Math.min(51, Math.floor(parsed)))
-          : 51;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 90;
     setMaxLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
   };
@@ -1071,8 +1071,8 @@ function ItemDatabase({
                   onChange={(e) => setMinLevelInput(e.target.value)}
                   onFocus={(e) => e.target.select()}
                   onBlur={commitMinLevel}
-                  min={1}
-                  max={51}
+                  min={0}
+                  max={90}
                 />
                 <div>-</div>
                 <BTInput
@@ -1082,8 +1082,8 @@ function ItemDatabase({
                   onChange={(e) => setMaxLevelInput(e.target.value)}
                   onFocus={(e) => e.target.select()}
                   onBlur={commitMaxLevel}
-                  min={1}
-                  max={51}
+                  min={0}
+                  max={90}
                 />
               </div>
             </div>

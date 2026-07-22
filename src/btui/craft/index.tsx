@@ -1431,10 +1431,44 @@ function Craft({
       0,
     );
 
-  const isBuyButtonDisabled =
+  // Cost of the missing ingredients that "Buy Missing" would actually purchase
+  // (the queue's combined ingredients when a queue exists, otherwise the
+  // selected recipe's missing ingredients shown as "Total").
+  const buyMissingTotalPrice =
     craftQueue.length > 0
+      ? calculateQueueIngredients
+          .filter((ing) => ing.needed > ing.currentCount)
+          .reduce(
+            (acc, ing) =>
+              acc + (ing.info?.price || 0) * (ing.needed - ing.currentCount),
+            0,
+          )
+      : totalIngredientsPrice || 0;
+
+  const cannotAffordBuy =
+    typeof playerInfo?.playerMoney === "number" &&
+    playerInfo.playerMoney < buyMissingTotalPrice;
+
+  // Cost of the full ingredient set that "Buy full set" would purchase
+  // (every ingredient at its full needed count, regardless of what's owned).
+  const buyFullTotalPrice =
+    craftQueue.length > 0
+      ? calculateQueueIngredients
+          .filter((ing) => ing.needed > 0)
+          .reduce((acc, ing) => acc + (ing.info?.price || 0) * ing.needed, 0)
+      : selectedRecipe?.ingredients.reduce(
+          (acc, a) => acc + (a.info?.price || 0) * a.needed,
+          0,
+        ) || 0;
+
+  const cannotAffordFullSet =
+    typeof playerInfo?.playerMoney === "number" &&
+    playerInfo.playerMoney < buyFullTotalPrice;
+
+  const isBuyButtonDisabled =
+    (craftQueue.length > 0
       ? calculateQueueIngredients.every((ing) => ing.currentCount >= ing.needed)
-      : selectedRecipe?.buyButtonDisabled;
+      : selectedRecipe?.buyButtonDisabled) || cannotAffordBuy;
 
   const visibleBrowsePlayers = browsePlayers.filter(
     (p: any) =>
@@ -2587,22 +2621,26 @@ function Craft({
                                 style={{
                                   background: getItemImageUrl2(
                                     queueItem?.item?.item?.model,
-                                    0.675,
+                                    0.75,
                                     iconVersion,
                                   ),
                                 }}
                                 className="h-[24px] w-[24px] cursor-pointer border-r border-neutral-900/95 bg-black/70"
                               ></div>
                             </Tooltip>
-                            <BTButton
-                              variant="danger"
-                              surface="flat"
+                            <button
+                              type="button"
                               onClick={() => removeFromQueue(index)}
-                              className="h-[20px] min-w-0 px-[6px]"
+                              className="flex h-[22px] w-[22px] shrink-0 items-center justify-center transition-colors hover:opacity-80"
                               title="Remove from queue"
                             >
-                              ×
-                            </BTButton>
+                              <img
+                                src="/client/ui/destroy.webp"
+                                alt="Remove from queue"
+                                draggable={false}
+                                className="h-[22px] w-[22px] shrink-0 object-contain"
+                              />
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -3121,7 +3159,7 @@ function Craft({
                           {({ focus }) => (
                             <BTMenuItemButton
                               data-focus={focus ? "" : undefined}
-                              disabled={!selectedRecipe}
+                              disabled={!selectedRecipe || cannotAffordFullSet}
                               onClick={() =>
                                 onBuyIngredients(
                                   craftQueue,
@@ -3157,7 +3195,7 @@ function Craft({
                       height={35}
                       disabled={false && !isBuyButtonDisabled}
                       onClick={() => onClickCraft()}
-                      className="w-[90px] !text-[14px]"
+                      className="w-[110px] !text-[14px]"
                     >
                       {isProcessingQueue
                         ? "Cancel Queue"

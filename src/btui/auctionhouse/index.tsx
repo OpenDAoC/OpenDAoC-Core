@@ -379,8 +379,8 @@ function AuctionHouse() {
       trimmed === ""
         ? 0
         : Number.isFinite(parsed)
-          ? Math.max(0, Math.min(51, Math.floor(parsed)))
-          : 1;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 0;
     setMinLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, minLevel: final }));
   };
@@ -390,10 +390,10 @@ function AuctionHouse() {
     const parsed = Number(trimmed);
     const final =
       trimmed === ""
-        ? 51
+        ? 90
         : Number.isFinite(parsed)
-          ? Math.max(0, Math.min(51, Math.floor(parsed)))
-          : 51;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 90;
     setMaxLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
   };
@@ -498,7 +498,7 @@ function AuctionHouse() {
                       onBlur={commitMinLevel}
                       onFocus={(e) => e.target.select()}
                       min={0}
-                      max={51}
+                      max={90}
                     />
                     <div>-</div>
                     <BTInput
@@ -509,7 +509,7 @@ function AuctionHouse() {
                       onBlur={commitMaxLevel}
                       onFocus={(e) => e.target.select()}
                       min={0}
-                      max={51}
+                      max={90}
                     />
                   </div>
                 </div>

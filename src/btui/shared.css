@@ -2010,7 +2010,7 @@ input[type="number"] {
   align-items: stretch;
   justify-content: center;
   gap: 4px;
-  padding-top: 4px;
+  padding-top: 30px;
 }
 
 .enhance-detail-buttons {
