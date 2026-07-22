@@ -7320,6 +7320,8 @@ namespace DOL.GS
             {
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
             }
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
             return true;
         }
         #endregion
