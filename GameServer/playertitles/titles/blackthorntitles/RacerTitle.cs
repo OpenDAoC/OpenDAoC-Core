@@ -5,7 +5,7 @@ namespace DOL.GS.PlayerTitles
     /// </summary>
     public class RacerTitle : SimplePlayerTitle
     {
-        public const string TitleValue = "Racer";
+        public const string TitleValue = "Racing";
 
         public override string GetDescription(GamePlayer player)
         {

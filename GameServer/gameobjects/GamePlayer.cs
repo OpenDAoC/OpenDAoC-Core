@@ -5182,6 +5182,9 @@ namespace DOL.GS
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
                 MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
                 MaxLevelTime.DownlevelExperience = GetDownlevelExperienceForTimeXLevel();
+                MaxLevelTime.AccountName = Client?.Account?.Name ?? string.Empty;
+                MaxLevelTime.CharacterModes = DBCharacter?.CharacterModes ?? 0;
+                MaxLevelTime.RecordedAt = DateTime.UtcNow;
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 

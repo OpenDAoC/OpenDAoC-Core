@@ -21,6 +21,7 @@ using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
@@ -4389,6 +4390,28 @@ namespace DOL.GS
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();
 
+			if (IsNamed && killer is GamePlayer namedKiller)
+			{
+				AuditLogService.Record(namedKiller, AuditLogService.KilledNamed, new
+				{
+					player = AuditLogService.SnapshotPlayer(namedKiller),
+					named = new
+					{
+						internalId = InternalID,
+						name = Name,
+						level = Level,
+						realm = Realm.ToString()
+					},
+					zone = CurrentZone == null ? null : (object)new
+					{
+						id = CurrentZone.ID,
+						name = CurrentZone.Description,
+						regionId = CurrentRegionID
+					},
+					position = new { x = X, y = Y, z = Z }
+				});
+			}
+
 			if (killer != null)
 			{
 				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
@@ -4779,22 +4802,6 @@ namespace DOL.GS
 			}
 
 			return 0;
-		}
-
-		/// <summary>
-		/// The chance for a critical hit
-		/// </summary>
-		public int AttackCriticalChance(DbInventoryItem weapon)
-		{
-			if (m_activeWeaponSlot == eActiveWeaponSlot.Distance)
-			{
-				if (rangeAttackComponent.RangedAttackType == eRangedAttackType.Critical)
-					return 0; // no crit damage for crit shots
-				else
-					return GetModified(eProperty.CriticalArcheryHitChance);
-			}
-
-			return GetModified(eProperty.CriticalMeleeHitChance);
 		}
 
 		public override void OnAttackedByEnemy(AttackData ad)

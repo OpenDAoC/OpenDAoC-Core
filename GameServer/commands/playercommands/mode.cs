@@ -200,6 +200,12 @@ namespace DOL.GS.Commands
                 return false;
             }
 
+            if (mode == CharacterMode.RaceTo50 && HasItemsInPersonalVault(player))
+            {
+                player.Out.SendMessage("You cannot activate Race to 50 while your personal vault contains items.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             if (mode == CharacterMode.Hardcore && player.HCCompleted)
             {
                 player.Out.SendMessage("You have already completed Hardcore mode.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -213,6 +219,11 @@ namespace DOL.GS.Commands
         {
             item = player.Inventory.AllItems.FirstOrDefault(inventoryItem => inventoryItem != null && !IsAllowedRaceTo50Item(inventoryItem));
             return item != null;
+        }
+
+        private static bool HasItemsInPersonalVault(GamePlayer player)
+        {
+            return player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault).Any();
         }
 
         private static bool IsAllowedRaceTo50Item(DbInventoryItem item)
