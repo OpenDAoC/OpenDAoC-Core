@@ -364,9 +364,17 @@ namespace Blackthorn.GS
             _               => null,
         };
 
+        private static string GetGuardName(eRealm realm) => realm switch
+        {
+            eRealm.Albion   => "Sir Tristam",
+            eRealm.Midgard  => "Ketill Ironhand",
+            eRealm.Hibernia => "Fionn mac Cian",
+            _               => "Renegade Top Fair Fights",
+        };
+
         public override bool AddToWorld()
         {
-            Name            = "Top Guard";
+            Name            = GetGuardName(Realm);
             Level           = 65;
             Size            = 55;
             Flags          |= eFlags.PEACE;
@@ -456,11 +464,6 @@ namespace Blackthorn.GS
             player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             return true;
         }
-    }
-
-    // Alias for Mob rows authored with the player-facing "Top Guard" class name.
-    public class AchievementGuardTop : AchievementGuardFairFight
-    {
     }
 }
 
