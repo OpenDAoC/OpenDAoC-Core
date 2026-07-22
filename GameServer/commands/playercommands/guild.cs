@@ -2463,7 +2463,7 @@ namespace DOL.GS.Commands
 									return;
 								}
 
-								guildToJoin.AddPlayer(player);
+								guildToJoin.AddPlayer(player, sourceRank);
 							});
 
 						break;
