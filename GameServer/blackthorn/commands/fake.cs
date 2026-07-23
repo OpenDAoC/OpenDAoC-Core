@@ -422,16 +422,8 @@ namespace DOL.GS.Commands
 
     public class FakePlayerGuardian : GameNPC
     {
-        public override bool AddToWorld()
-        {
-            if (!base.AddToWorld())
-                return false;
+        public FakePlayerGuardian() : base(new FakePlayerGuardianBrain()) { }
 
-            if (Brain is not FakePlayerGuardianBrain)
-                SetOwnBrain(new FakePlayerGuardianBrain());
-
-            return true;
-        }
         public void ClearChat(GamePlayer player)
         {
             GameObject obj = player.TargetObject;

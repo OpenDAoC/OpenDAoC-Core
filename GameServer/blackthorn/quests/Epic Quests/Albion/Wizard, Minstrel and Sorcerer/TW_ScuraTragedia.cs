@@ -143,7 +143,7 @@ namespace Blackthorn.GS
     {
         private const int SALISBURY_REGION = 239;
 
-        public SummoningCircleArea()
+        public SummoningCircleArea() : base(new NPCAreaBrain { AggroRange = 400 })
         {
             this.Name = "Ancient Summoning Circle";
             this.GuildName = "Mystical Area";
@@ -162,22 +162,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                // Set up the NPCAreaBrain with appropriate range
-                if (Brain is NPCAreaBrain areaBrain)
-                {
-                    areaBrain.AggroRange = 400;
-                }
-                else
-                {
-                    NPCAreaBrain brain = new NPCAreaBrain();
-                    brain.AggroRange = 400;
-                    SetOwnBrain(brain);
-                }
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 400;
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)
