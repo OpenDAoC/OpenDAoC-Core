@@ -145,6 +145,7 @@ namespace DOL.AI.Brain
             UpdateForcedReturnImmunity();
 
             FSM.Think();
+            TryCallForHelp();
             ThinkTownCraftPrompt();
 
             #region Blackthorn Stuff
@@ -1286,18 +1287,37 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // BaF only happens once.
-            if (!CanBaf)
+            // Social mobs bring friends when combat begins. Callers wait until low health.
+            if (!CanBaf || Body.NPCTemplate?.BAF != eBAF.Social)
                 return;
 
-            // Only templates explicitly configured as social or callers can initiate BaF.
-            // Friend selection below supports both faction relationships and matching NPC models.
-            if (Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call) || Body.attackComponent.AttackerTracker.Count == 0)
+            TryBringFriends(puller, false);
+        }
+
+        private void TryCallForHelp()
+        {
+            int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
+
+            if (!CanBaf ||
+                !Body.IsAlive ||
+                Body.NPCTemplate?.BAF != eBAF.Call ||
+                callHealthPercent <= 0 ||
+                !HasAggro ||
+                Body.HealthPercent > Math.Min(100, callHealthPercent))
             {
-                _canBaf = false;
                 return;
             }
 
+            GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
+
+            if (puller == null)
+                return;
+
+            TryBringFriends(puller, true);
+        }
+
+        private void TryBringFriends(GameLiving puller, bool isCallForHelp)
+        {
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -1318,8 +1338,20 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Mobs only BAF once per fight.
+            CanBaf = false; // Consume the one attempt before messaging or recruiting.
+
+            if (isCallForHelp)
+            {
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
+                    nearbyPlayer.Out.SendMessage($"The {Body.GetName(0, false, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
+
+            // A successful low-health call should recruit at least one eligible friend.
+            if (isCallForHelp)
+                maxAdds = Math.Max(1, maxAdds);
+
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
 
             if (Body.CurrentZone.IsDungeon)
