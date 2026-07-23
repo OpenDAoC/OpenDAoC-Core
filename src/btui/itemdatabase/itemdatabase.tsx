@@ -101,12 +101,26 @@ const FRONTIER_ZONE_NAMES_RAW = [
   "Mount Collory",
 ];
 
+// Depth-first search for a menu by name, including nested submenus
+// (e.g. "Instrument" lives under the top-level "Weapons" menu).
+function findMenuByName(menus: Menu[], name: string): Menu | undefined {
+  for (const menu of menus) {
+    if (menu.name === name) return menu;
+    if (menu.children) {
+      const found = findMenuByName(menu.children, name);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
 interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
   defaultMenuName?: string;
   templateRealm?: number;
+  characterClass?: number;
 }
 
 type ItemDbZone = {
@@ -122,6 +136,7 @@ type TemplateBuilderItemDbFilter = {
   objectTypeToFind: eObjectType | null;
   defaultMenuName: string | undefined;
   templateRealm?: number;
+  characterClass?: number;
 };
 
 function ItemDatabase({
@@ -130,6 +145,7 @@ function ItemDatabase({
   objectTypeToFind,
   defaultMenuName,
   templateRealm,
+  characterClass,
 }: Props) {
   const [menus, setMenus] = useState<Menu[]>([]);
 
@@ -149,12 +165,19 @@ function ItemDatabase({
     Map<string, { items: InventoryItem[]; timestamp: number }>
   >(new Map());
 
+  // Key of the last template-builder filter applied. Re-opening the search for
+  // the same slot yields identical params, so we skip re-applying (which would
+  // clear results without the menu-selection effect re-running a search).
+  const lastAppliedFilterRef = useRef<string | null>(null);
+
   const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
-  const [searchFilter, setSearchFilter] =
-    useState<SearchFilter>(DefaultSearchFilter);
+  const [searchFilter, setSearchFilter] = useState<SearchFilter>(() => ({
+    ...DefaultSearchFilter,
+    characterClass: characterClass ?? 0,
+  }));
 
   // Filter save/load state
   const [showSaveFilterModal, setShowSaveFilterModal] =
@@ -456,12 +479,19 @@ function ItemDatabase({
         setToggledType(newMenu.key);
         search(1, undefined, newMenu);
       } else if (effectiveDefaultMenuName) {
-        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
-        const fallback = menus.find((m) => m.name === effectiveDefaultMenuName);
+        // fallback: select a menu by name (e.g. "Weapons", or a submenu like
+        // "Instrument") and, for top-level menus, inject itemTypeToFind.
+        const isTopLevel = menus.some(
+          (m) => m.name === effectiveDefaultMenuName,
+        );
+        const fallback = findMenuByName(menus, effectiveDefaultMenuName);
         if (fallback) {
-          const overrideSearchData = effectiveItemTypeToFind
-            ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
-            : fallback.searchData;
+          // Submenus carry their own objectType (e.g. Instrument), so search on
+          // that alone rather than forcing the slot's itemType.
+          const overrideSearchData =
+            isTopLevel && effectiveItemTypeToFind
+              ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
+              : fallback.searchData;
           const overrideMenu = { ...fallback, searchData: overrideSearchData };
           setSelectedMenu(fallback);
           setToggledType(fallback.key);
@@ -501,6 +531,7 @@ function ItemDatabase({
         setStoredObjectTypeToFind(null);
         setStoredDefaultMenuName(undefined);
         setStoredTemplateRealm(null);
+        lastAppliedFilterRef.current = null;
         return;
       }
       setOpenedByTemplateBuilder(true);
@@ -509,7 +540,16 @@ function ItemDatabase({
         objectTypeToFind: otf,
         defaultMenuName: dmn,
         templateRealm: tr,
+        characterClass: cc,
       } = filter;
+      // Re-opening the same slot carries identical params. The menu-selection
+      // effect keys off the stored values, so it won't re-run — meaning a reset
+      // here would just blank the results. Keep the existing search instead.
+      const filterKey = JSON.stringify({ itf, otf, dmn, tr, cc });
+      if (lastAppliedFilterRef.current === filterKey) {
+        return;
+      }
+      lastAppliedFilterRef.current = filterKey;
       searchCacheRef.current.clear();
       setResults(null);
       setCurrentPage(1);
@@ -521,10 +561,40 @@ function ItemDatabase({
       setStoredTemplateRealm(
         parsedTemplateRealm > 0 ? parsedTemplateRealm : null,
       );
+      const parsedCharacterClass =
+        typeof cc === "number" && Number.isFinite(cc) ? cc : 0;
+      // Opening from the template builder must start from a clean slate — stale
+      // advanced options left over from a previous search can silently filter out
+      // every result for the new slot.
       setSearchFilter((prev) => ({
         ...prev,
+        // Seed the "Search for Class" dropdown from the template's class so the
+        // search is scoped to it, while remaining user-editable/resettable.
+        characterClass: parsedCharacterClass,
+        minQuality: DefaultSearchFilter.minQuality,
+        // Template-builder searches target a specific class/slot, so only items
+        // the character can actually use are relevant.
+        useableOnly: false,
+        handFilter: 0,
+        useableInLeftHandOnly: false,
+        btProcType: undefined,
+        btChargeType: undefined,
+        btBonus1: undefined,
+        btBonus1Value: undefined,
+        btBonus2: undefined,
+        btBonus2Value: undefined,
+        btBonus3: undefined,
+        btBonus3Value: undefined,
         unlockedItems: false,
       }));
+      // The stat selections live in DOM refs that search() reads directly, so they
+      // must be cleared alongside the searchFilter state.
+      if (stat1Ref.current) stat1Ref.current.value = "";
+      if (stat1TypeRef.current) stat1TypeRef.current.value = 0;
+      if (stat2Ref.current) stat2Ref.current.value = "";
+      if (stat2TypeRef.current) stat2TypeRef.current.value = 0;
+      if (stat3Ref.current) stat3Ref.current.value = "";
+      if (stat3TypeRef.current) stat3TypeRef.current.value = 0;
     } catch {}
   };
 
@@ -1200,6 +1270,7 @@ function ItemDatabase({
               stat3Ref={stat3Ref}
               stat3TypeRef={stat3TypeRef}
               realm={effectiveRealm}
+              showClassFilter={true}
             />
             <ItemDBSearchResultsPanel
               visible={!showAdvancedFilters}

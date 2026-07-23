@@ -1476,6 +1476,7 @@ function TemplateBuilder() {
     objectTypeToFind: eObjectType | null;
     defaultMenuName: string | undefined;
     templateRealm?: number;
+    characterClass?: number;
   } | null>(null);
 
   // Chatlog import
@@ -2664,6 +2665,7 @@ function TemplateBuilder() {
         objectTypeToFind: getObjectTypeToFind(slot),
         defaultMenuName: getDefaultMenuName(slot),
         templateRealm,
+        characterClass: builderClassId,
       });
       setShowInlineItemDB(true);
       return;
@@ -2674,6 +2676,7 @@ function TemplateBuilder() {
       objectTypeToFind: getObjectTypeToFind(slot),
       defaultMenuName: getDefaultMenuName(slot),
       templateRealm,
+      characterClass: builderClassId,
     });
   };
 
@@ -3203,10 +3206,24 @@ function TemplateBuilder() {
   };
 
   const builderClass = ALL_CLASSES.find((c) => c.id === builderClassId);
+
+  // Bards and Minstrels equip instruments in both the two-handed and ranged
+  // slots, so their Search Item Database defaults to the Instrument weapon type
+  // for those slots.
+  const usesInstrument =
+    builderClass?.name === "Bard" || builderClass?.name === "Minstrel";
+  const isInstrumentSlot = (slot: eInventorySlot | null): boolean =>
+    usesInstrument &&
+    (slot === eInventorySlot.TwoHandWeapon ||
+      slot === eInventorySlot.DistanceWeapon);
+
   const getObjectTypeToFind = (
     slotOverride?: eInventorySlot | null,
   ): eObjectType | null => {
     const slot = slotOverride ?? selectedSlot;
+    if (isInstrumentSlot(slot)) {
+      return eObjectType.Instrument;
+    }
     switch (slot) {
       case eInventorySlot.HeadArmor:
       case eInventorySlot.TorsoArmor:
@@ -3242,6 +3259,11 @@ function TemplateBuilder() {
     slotOverride?: eInventorySlot | null,
   ): eInventorySlot | null => {
     const slot = slotOverride ?? selectedSlot;
+    // Instruments carry item_type 12 (two-handed) even when equipped in the
+    // ranged slot, so match on that for Bard/Minstrel instrument slots.
+    if (isInstrumentSlot(slot)) {
+      return eInventorySlot.TwoHandWeapon;
+    }
     switch (slot) {
       case eInventorySlot.RightRing:
         return eInventorySlot.LeftRing;
@@ -3262,6 +3284,9 @@ function TemplateBuilder() {
     slotOverride?: eInventorySlot | null,
   ): string | undefined => {
     const slot = slotOverride ?? selectedSlot;
+    if (isInstrumentSlot(slot)) {
+      return "Instrument";
+    }
     switch (slot) {
       case eInventorySlot.RightHandWeapon:
       case eInventorySlot.LeftHandWeapon:
@@ -5181,6 +5206,7 @@ function TemplateBuilder() {
                   objectTypeToFind={inlineItemDBFilter.objectTypeToFind}
                   defaultMenuName={inlineItemDBFilter.defaultMenuName}
                   templateRealm={inlineItemDBFilter.templateRealm}
+                  characterClass={inlineItemDBFilter.characterClass}
                 />
               </div>
             </div>
