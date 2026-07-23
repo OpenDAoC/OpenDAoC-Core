@@ -67,6 +67,9 @@ namespace DOL.GS.SkillHandler
             //	return;
             //}
             ECSGameEffect bolster = EffectListService.GetEffectOnTarget(player, eEffect.BGBolster);
+            if (bolster?.IsActive == true)
+                return;
+
             if (bolster != null)
                 bolster.End();
 

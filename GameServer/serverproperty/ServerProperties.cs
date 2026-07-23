@@ -459,6 +459,12 @@ namespace DOL.GS.ServerProperties
 		public static double PVE_MOB_DAMAGE_F2;
 
 		/// <summary>
+		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
+		/// </summary>
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.25 increases damage by 25%.", 1.25)]
+		public static double PVE_MOB_DAMAGE_MULTIPLIER;
+
+		/// <summary>
 		/// Enable integrated serverlistupdate script?
 		/// </summary>
 		[ServerProperty("server", "serverlistupdate_enabled", "Enable in-built serverlistupdate script?", false)]
@@ -3362,9 +3368,15 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
         public static double UNIQUE_CLASS_XP_BONUS;
-        
-        [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
+
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Deprecated legacy group-size XP bonuses. Grouped PvE kills now use group_xp_scaling.", "0,0,0,0,0,0,0,0")]
         public static double[] GROUP_SIZE_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_xp_scaling", "Per-player mob XP factors for 1-8 eligible contributors. Defaults to a 9% reduction per grouped player.", "1.0,0.82,0.73,0.64,0.55,0.46,0.37,0.28")]
+        public static double[] GROUP_XP_SCALING;
+
+        [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
+        public static double SOLO_XP_BONUS;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.

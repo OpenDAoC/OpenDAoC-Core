@@ -1547,6 +1547,7 @@ namespace DOL.GS.ServerRules
             EntityCountTotalDamagePair entityStats;
             bool isGrouped = playerToAward.Group != null;
 
+            log.Info($"isGrouped? {isGrouped}");
             if (isGrouped)
                 groupCountAndDamage.TryGetValue(playerToAward.Group, out entityStats);
             else

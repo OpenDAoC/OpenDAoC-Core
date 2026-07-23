@@ -1290,8 +1290,9 @@ namespace DOL.AI.Brain
             if (!CanBaf)
                 return;
 
-            // BaF only happens if the NPC has a faction, and if it was attacked (no BAF on body pull).
-            if (Body.Faction == null || Body.attackComponent.AttackerTracker.Count == 0)
+            // Only templates explicitly configured as social or callers can initiate BaF.
+            // Friend selection below supports both faction relationships and matching NPC models.
+            if (Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call) || Body.attackComponent.AttackerTracker.Count == 0)
             {
                 _canBaf = false;
                 return;

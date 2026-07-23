@@ -1,0 +1,90 @@
+{
+  "id": "albion_lore_21_wax_for_a_dead_magistrate",
+  "name": "Wax for a Dead Magistrate",
+  "storytext": "The muryan tally did not end at their camp. Tricksters carry its figures south, passing them to Cornwall hunters who stamp the numbers into counterfeit road warrants. A dead seal is buying living obedience one scrap of wax at a time.",
+  "summary": "Break the courier line and take a counterfeit warrant from the hunters receiving it.",
+  "acceptText": "The trail on the tally is still fresh. Follow it south before the count becomes law in a hunter's hands.",
+  "finishText": "The hunter's warrant promises safe passage under the authority of Arisus princeps, a magistrate dead for centuries. Its route leads directly toward Castrum Arisus. The pursuit continues from here.",
+  "minLevel": 20,
+  "maxLevel": 26,
+  "recommendedLevel": 21,
+  "moneyReward": 0,
+  "expReward": 2000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_20_the_hollow_road_tally",
+  "startQuestOnFinishId": "albion_lore_22_the_legions_empty_signature",
+  "startNpcIds": [
+    "c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
+  ],
+  "startNpcNames": [
+    "Commander Hayward"
+  ],
+  "metadata": {
+    "chain": "The Dead Magistrate's Road",
+    "chapterRole": "The living accomplices",
+    "overarchingStory": "A dead Roman magistrate beneath Castrum Arisus is using muryan couriers, hired hunters, and an undead garrison to resurrect his authority over Cornwall's roads. The player follows his paper empire from tally to writ to command tablet, then proves that Albion's living peace cannot be inherited by a corpse.",
+    "route": "Auto-starts at Muryan Camp. Muryan tricksters lie south around 403000-406000,663000-669000; the targeted Cornwall hunter is farther south at 403696,675182. Quest 3 auto-starts where the warrant drops.",
+    "dbAnchors": "Verified in production MariaDB: Commander Hayward has allowed friendly ClassType DOL.GS.GameNPC; muryan trickster Realm=0 Region=239 level 20-21; the targeted cornwall hunter Mob_ID=83d957d5-8249-43d7-a4f1-9d0e28e71028 Realm=0 ClassType=DOL.GS.GameNPC level 23 at 403696,675182."
+  },
+  "steps": [
+    {
+      "stepId": "alb-dead-wax-21-tricksters",
+      "order": 1,
+      "type": "kill_enemies",
+      "description": "Follow the tally south and intercept three muryan tricksters carrying the survey onward.",
+      "targetCount": 3,
+      "mobName": "muryan trickster",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The last trickster carries a strip of red sealing wax and a hunter's knot. The courier line continues south toward a lone Cornwall hunter."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-dead-wax-21-warrant",
+      "order": 2,
+      "type": "recover_item_from_enemy",
+      "description": "Continue south along the red-wax trail and seize a counterfeit road warrant from the Cornwall hunter.",
+      "targetCount": 1,
+      "npcId": "83d957d5-8249-43d7-a4f1-9d0e28e71028",
+      "mobName": "cornwall hunter",
+      "regionId": 239,
+      "itemId": "BT_Counterfeit_Road_Writ",
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Hollow_Road_Tally",
+          "data2": "3"
+        },
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":150,\"type\":\"player_emote\",\"data\":\"Ponder\"},{\"delayMs\":450,\"type\":\"send_message\",\"data\":\"CT_Important\",\"data2\":\"The warrant names no king. Its first line reads: Roads remember their first master.\"},{\"delayMs\":1100,\"type\":\"send_message\",\"data\":\"CT_Important\",\"data2\":\"Below it, newer ink grants toll rights in the name of Arisus princeps and marks his castrum to the southeast, well south of here.\"}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The warrant grants its bearer toll rights over Cornwall in the name of Arisus princeps. The ink is new. The magistrate named by it is not."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Counterfeit_Road_Writ",
+      "Name": "Counterfeit Road Warrant",
+      "Level": 21,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 498,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

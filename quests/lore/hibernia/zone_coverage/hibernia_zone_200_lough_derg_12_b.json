@@ -1,0 +1,61 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_12_b",
+    "name":  "Shore Echo",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Rolney has heard the same complaint repeated along the Lough Derg shore: traps appear where fishers and travellers once crossed freely, while moss sheeries gather around the disturbed ground. The trouble is not a forgotten spirit grievance, but a living claim made too aggressively. Break the trappers and scatter the sheeries before the whole waterline becomes hostile to ordinary passage.",
+    "summary":  "Rolney has heard the same complaint repeated along the Lough Derg shore: traps appear where fishers and travellers once crossed freely, while moss sheeries gather around the disturbed ground. The trouble is not a forgotten spirit grievance, but a living claim made too aggressively. Break the trappers and scatter the sheeries before the whole waterline becomes hostile to ordinary passage.",
+    "acceptText":  "Rolney asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  9,
+    "maxLevel":  17,
+    "recommendedLevel":  12,
+    "moneyReward":  1656,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "b581a9f7-5395-49a1-b193-dbefc3667e57"
+                    ],
+    "startNpcNames":  [
+                          "Rolney"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_12_b",
+                     "dbAnchors":  "Verified production: ghostly siabra and moss sheerie are Realm=0, level 12, populations 25 and 20 inside ZoneID 200."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-12-b-siabras",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse three curmudgeon trapper carrying a false debt.",
+                      "targetCount":  3,
+                      "mobName":  "curmudgeon trapper"
+                  },
+                  {
+                      "stepId":  "hib-200-12-b-sheeries",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Cut back three moss sheeries calling growth a payment.",
+                      "targetCount":  3,
+                      "mobName":  "moss sheerie",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The claims collapse together. Courtesy is reciprocal; the moment only one side may demand, the bargain has already been broken."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Clikkfire_Staff979",
+                                  "BT_Honeyfang_Blade673",
+                                  "BT_Cliks_Shadowblade491",
+                                  "Hunting_Spear",
+                                  "BT_Celestial_Grasp870",
+                                  "BT_Eirebugs_Embrace903"
+                              ]
+}

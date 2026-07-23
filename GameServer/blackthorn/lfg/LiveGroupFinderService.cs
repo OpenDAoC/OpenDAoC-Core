@@ -38,38 +38,28 @@ namespace DOL.GS
                 {
                     memberCount = classes.Count,
                     uniqueClassCount = uniqueClasses.Count,
-                    groupSizeBonusPercent = 0,
+                    groupSizeBonusPercent = classes.Count == 1 ? Properties.SOLO_XP_BONUS : 0,
+                    groupXpScalingPercent = 1,
                     uniqueClassBonusPercent = 0,
-                    totalBonusPercent = 0
+                    totalBonusPercent = classes.Count == 1 ? Properties.SOLO_XP_BONUS : 0
                 };
             }
 
-            var groupSizeBonuses = ParseGroupSizeBonuses();
-            double groupBase = classes.Count <= groupSizeBonuses.Length
-                ? groupSizeBonuses[classes.Count - 1]
-                : 0;
-
             int uniqueClassCount = uniqueClasses.Count;
             double uniqueClassBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS;
+            double groupXpScaling = ServerRules.GroupExperienceScaling.GetFactor(
+                classes.Count,
+                Properties.GROUP_XP_SCALING);
 
             return new GroupBonusBreakdownDto
             {
                 memberCount = classes.Count,
                 uniqueClassCount = uniqueClassCount,
-                groupSizeBonusPercent = groupBase,
+                groupSizeBonusPercent = 0,
+                groupXpScalingPercent = groupXpScaling,
                 uniqueClassBonusPercent = uniqueClassBonus,
-                totalBonusPercent = groupBase + uniqueClassBonus
+                totalBonusPercent = uniqueClassBonus
             };
-        }
-
-        private static double[] ParseGroupSizeBonuses()
-        {
-            double[] bonuses = Properties.GROUP_SIZE_XP_BONUS;
-
-            if (bonuses == null || bonuses.Length == 0)
-                return new[] { 0.5, 0.35, 0.20, 0.10, 0.05, 0.025, 0.01, 0.01 };
-
-            return bonuses;
         }
     }
 
@@ -1185,6 +1175,7 @@ namespace DOL.GS
         public int memberCount { get; set; }
         public int uniqueClassCount { get; set; }
         public double groupSizeBonusPercent { get; set; }
+        public double groupXpScalingPercent { get; set; }
         public double uniqueClassBonusPercent { get; set; }
         public double totalBonusPercent { get; set; }
     }

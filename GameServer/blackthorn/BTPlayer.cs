@@ -712,19 +712,26 @@ namespace DOL.GS
             }
 
             if (newZone?.ZoneRegion.ID == 238)
-            { 
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
+            {
+                // Keep an existing Thidranki bolster across zone boundaries. Ending and
+                // recreating it sends unbolstered and bolstered skill lists back-to-back,
+                // which can corrupt the client's index-based quickbars.
+                ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (existingBolster == null)
                 {
-                    handler.Execute(null, this);
+                    IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                    if (handler != null)
+                    {
+                        handler.Execute(null, this);
+                    }
                 }
                 PlayerObjectCache.Clear();
             } else if (oldZone?.ZoneRegion.ID == 238)
             {
-
-                // Remove bolster if not in any bolster zone
+                // HandleZoneChange normally removes this. Keep this fallback for a real
+                // transition out of Thidranki, but retain it when entering eligible OF.
                 ECSGameEffect bolsterEffect2 = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                if (bolsterEffect2 != null)
+                if (bolsterEffect2 != null && !ShouldApplyOFBolster())
                     bolsterEffect2.End();
             }
 

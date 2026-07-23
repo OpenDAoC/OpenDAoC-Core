@@ -1,0 +1,98 @@
+{
+  "id": "midgard_mularn_06_the_little_cats_boast",
+  "name": "The Little Cat's Boast",
+  "storytext": "Thrand believes Spat's hunting boast is the loudest vessel for the lie that erased Mularn's tenth name. The small hill cats and young grendelorms around Spat now measure all worth by pursuit and conquest. Breaking that chorus may expose the older voice beneath it.",
+  "summary": "Challenge the creatures around Spat, silence the little cat's boast, and discover who first taught the Vale to despise its keepers.",
+  "acceptText": "Thrand asks you to travel to Spat the Little Cat, break the boast among the surrounding hunters, and face Spat when the older voice finally answers.",
+  "finishText": "Spat's boast collapses, revealing the name Snaebjorn beneath it. The lie began as one proud creature's claim that only those who take and conquer deserve remembrance.",
+  "minLevel": 1,
+  "maxLevel": 8,
+  "recommendedLevel": 7,
+  "moneyReward": 0,
+  "expReward": 84600,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "What the Wood-Eaters Kept",
+  "startNpcNames": [
+    "Thrand"
+  ],
+  "metadata": {
+    "chain": "The Tenth Name of Mularn",
+    "chapterRole": "Pattern reveal",
+    "overarchingStory": "An old Mularn counting-song honored nine who went out to face danger and a tenth who remained to preserve guest-right, memory, and return. Snaebjorn's proud version has erased the keeper and taught the Vale that only conquest deserves a name.",
+    "levelMilestone": "Designed as chapter 3 of a fresh-character arc; its milestone XP carries a character from the level-6 band to the level-9 band.",
+    "dbAnchors": "Verified in production: Thrand Realm=2 Region=240; Spat the Little Cat exploration controller Realm=0 Region=240; small hill cat Realm=0 level 7 and young grendelorm Realm=0 levels 7-8 within roughly 0.8-3.4k units; Spat Realm=0 level 8 at the landmark."
+  },
+  "steps": [
+    {
+      "stepId": "mularn-tenth-name-06-thrand",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Thrand how Spat's boast is connected to the erased keeper.",
+      "targetCount": 1,
+      "npcName": "Thrand",
+      "regionId": 240,
+      "phrase": "strength must have a home",
+      "prompt": "Spat did not invent the lie, but Spat made it entertaining, and an entertaining lie travels farther than a dull truth. Around that hunting ground, small hill cats and young grendelorms have learned a simple measure: whatever can be chased down has value, whatever remains behind deserves none. That is the nine-name boast stripped of every excuse. Break the chorus and face Spat, but remember why you go. We are not proving that your violence is worthier than theirs. If you understand the difference, answer with [strength must have a home].",
+      "response": "Exactly. Strength without a home becomes hunger wearing a proud name. Travel to Spat the Little Cat and press through the small hill cats and young grendelorms gathered there. Their defeat will not teach them philosophy, but it will quiet the borrowed boast long enough for its source to become clear. When Spat falls, listen for the name that remains beneath all that swagger. Carr found the duty; you found its surviving answer; now you must expose the voice that taught the Vale to mock it. That voice is the final burden of this chain.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Thrand warns that an entertaining lie can travel farther than an honest custom and asks you to expose the voice beneath Spat's boast."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-06-spat-area",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Travel to Spat the Little Cat in the Vale of Mularn.",
+      "targetCount": 1,
+      "areaName": "Spat the Little Cat",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Near Spat, every cry seems to repeat the same shallow law: only the pursuer matters, and whatever remains behind deserves no name."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-06-cats",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat small hill cats carrying Spat's nine-name boast.",
+      "targetCount": 5,
+      "mobName": "small hill cat",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-06-grendelorms",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat young grendelorms echoing the same contempt for the keeper.",
+      "targetCount": 4,
+      "mobName": "young grendelorm",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-06-spat",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Defeat Spat and expose the older voice beneath the little cat's boast.",
+      "targetCount": 1,
+      "mobName": "Spat",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Spat's boast breaks. Beneath it, one older name answers from farther south: Snaebjorn, who made remembrance a prize for conquest and called every keeper weak."
+        }
+      ]
+    }
+  ]
+}
