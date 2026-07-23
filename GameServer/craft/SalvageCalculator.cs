@@ -2549,6 +2549,16 @@ namespace DOL.GS.SalvageCalc
 
             //Make underscores in to spaces
             Yield.MaterialType = MaterialType;
+            if (string.IsNullOrEmpty(Yield.ID))
+            {
+
+                return new SalvageReturn()
+                {
+                    Count = 0,
+                    MaterialType = 0,
+                    Material = ""
+                };
+            }
             Yield.Material = Yield.ID.Replace("_", " ");
             //Strip out any special character or number
             Yield.Material = Regex.Replace(Yield.Material,@"[\d-]",string.Empty);

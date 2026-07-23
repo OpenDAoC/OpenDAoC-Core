@@ -1,0 +1,61 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_12_a",
+    "name":  "Dergan Warning",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Enchanters and roane maidens gather for violence.",
+    "summary":  "Enchanters and roane maidens gather for violence.",
+    "acceptText":  "Aziliz asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  9,
+    "maxLevel":  17,
+    "recommendedLevel":  12,
+    "moneyReward":  1656,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "bc051b2d-edc1-4e3d-92b7-9f221a7e3501"
+                    ],
+    "startNpcNames":  [
+                          "Aziliz"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_12_a",
+                     "dbAnchors":  "Verified production: dergan enchanter and roane maiden are Realm=0, level 12, populations 32 and 31 inside ZoneID 200."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-12-a-dergan",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Break three dergan enchanters imposing their lesson.",
+                      "targetCount":  3,
+                      "mobName":  "dergan enchanter"
+                  },
+                  {
+                      "stepId":  "hib-200-12-a-roane",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Drive back three roane maidens caught in its wake.",
+                      "targetCount":  3,
+                      "mobName":  "roane maiden",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The pressure lifts. The land accepts guidance freely given, but it has no need of a lesson that arrives as a demand."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Clikkfire_Staff979",
+                                  "BT_Honeyfang_Blade673",
+                                  "BT_Cliks_Shadowblade491",
+                                  "Hunting_Spear",
+                                  "BT_Celestial_Grasp870",
+                                  "BT_Eirebugs_Embrace903"
+                              ]
+}

@@ -43,6 +43,7 @@ namespace DOL.Database
 		private string m_abilities = string.Empty;
 		private byte m_aggroLevel = 0;
 		private int m_aggroRange = 0;
+		private short m_baf = (short)eBAF.None;
 		private int m_race = 0;
 		private int m_bodyType = 0;
 		private int m_maxdistance = 0;
@@ -527,6 +528,20 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_aggroRange = value;
+			}
+		}
+
+		/// <summary>
+		/// Controls how this NPC participates in bring-a-friend behavior.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public short BAF
+		{
+			get { return m_baf; }
+			set
+			{
+				Dirty = true;
+				m_baf = value;
 			}
 		}
 

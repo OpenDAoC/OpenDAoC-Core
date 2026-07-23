@@ -36,8 +36,10 @@ namespace DOL.GS.Scripts
         public static void ScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
             //legionArea.UnRegisterPlayerEnter(new DOLEventHandler(PlayerEnterLegionArea));
-            WorldMgr.GetRegion(249).RemoveArea(legionArea);
-
+            if (legionArea != null)
+            {
+                WorldMgr.GetRegion(249).RemoveArea(legionArea);
+            }
             //GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(PlayerKilledByLegion));
         }
 

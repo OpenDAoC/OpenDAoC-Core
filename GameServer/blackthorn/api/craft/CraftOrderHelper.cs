@@ -2,6 +2,7 @@ using DOL.Database;
 using Newtonsoft.Json.Linq;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System;
 using System.Threading;
 
 namespace DOL.GS
@@ -9,7 +10,7 @@ namespace DOL.GS
     /// <summary>
     /// Shared utilities for the Craft Orders API endpoints.
     /// </summary>
-    internal static class CraftOrderHelper
+    public static class CraftOrderHelper
     {
         private sealed class OrderLockEntry
         {
@@ -110,6 +111,15 @@ namespace DOL.GS
                     return false;
             }
 
+            // Equipment requests use craftedItem instead of the legacy armor block.
+            JObject craftedItem = spec["craftedItem"] as JObject;
+            if (craftedItem != null &&
+                craftedItem["minQuality"] != null &&
+                item.Quality < craftedItem["minQuality"].Value<int>())
+            {
+                return false;
+            }
+
             // ── Gems section (order-independent bonus matching) ───────────────
             JArray gems = spec["gems"] as JArray;
             if (gems != null && gems.Count > 0)
@@ -153,6 +163,33 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        public static bool TryGetRequiredCraftSkill(string orderStatsJson, out eCraftingSkill skill)
+        {
+            skill = eCraftingSkill.NoCrafting;
+            if (string.IsNullOrWhiteSpace(orderStatsJson))
+                return false;
+
+            try
+            {
+                JToken token = JObject.Parse(orderStatsJson)["requiredCraftSkill"];
+                if (token == null || !int.TryParse(token.ToString(), out int value) ||
+                    value <= (int)eCraftingSkill.NoCrafting || value > (int)eCraftingSkill._Last)
+                    return false;
+
+                skill = (eCraftingSkill)value;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsVisibleForCraftSkill(string orderStatsJson, eCraftingSkill requestedSkill)
+        {
+            return !TryGetRequiredCraftSkill(orderStatsJson, out eCraftingSkill required) || required == requestedSkill;
         }
     }
 }

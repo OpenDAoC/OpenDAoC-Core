@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_08_a",
+  "name": "The Queen Beneath the Splintered Hill",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "The wood-eater queen has begun sending her brood toward the old hill, and older young grendelorms are answering from the stone. Thrand says the Vale is watching a small court form in the wrong place, with hunger serving as its law.",
+  "summary": "Break the wood-eater queen's brood and the grendelorms answering its call.",
+  "acceptText": "Thrand asks you to break the gathering before the splintered hill gains a queen, a court, and a law no one chose.",
+  "finishText": "The splintered hill has no court tonight. Hunger may return, but it will not return to a throne built by neglect.",
+  "minLevel": 5,
+  "maxLevel": 13,
+  "recommendedLevel": 8,
+  "moneyReward": 1023,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["a37d152c-7474-43eb-b89e-4d2b91cc2469"],
+  "startNpcNames": ["Thrand"],
+  "metadata": {
+    "chain": "Mularn Splintered Hill",
+    "chapterRole": "brood court",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_08_a",
+    "experienceBrief": "Player fantasy: interrupt a small monstrous court before it becomes local law. Hook: a wood-eater queen and young grendelorms are gathering beneath one hill. Gameplay promise: break the brood and its answering chorus. Reveal: authority can grow out of repetition and appetite. Payoff: the hill is left without a throne or a court.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Thrand Mob_ID=a37d152c-7474-43eb-b89e-4d2b91cc2469, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 796069,720744; wood-eater queen Realm=0, Flags=0, level 8, population 3 and young grendelorm Realm=0, Flags=0, level 8, population 51 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-08-a-queen", "order": 1, "type": "kill_enemies", "description": "Break three wood-eater queens establishing a court beneath the hill.", "targetCount": 3, "mobName": "wood-eater queen"},
+    {"stepId": "midgard-zone-100-08-a-grendelorms", "order": 2, "type": "kill_enemies", "description": "Drive back eight young grendelorms answering the queen's hunger-law.", "targetCount": 8, "mobName": "young grendelorm", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The brood scatters and the hill is crownless. No hunger has the right to become a law merely because it gathers followers."}]}
+  ],
+  "rewardForLevelXp": 33,
+  "optionalRewardItemIds": ["BT_Thornblade_Sylphora.304", "BT_Timberbane_Protector124", "BT_Thornweave_Circlet255", "Ring_of_Quickening", "BT_Fangwood_Maul758", "BT_Timberbane_Cleaver169"]
+}

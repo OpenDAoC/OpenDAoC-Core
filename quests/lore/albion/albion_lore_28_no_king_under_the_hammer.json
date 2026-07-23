@@ -1,0 +1,109 @@
+{
+  "id": "albion_lore_28_no_king_under_the_hammer",
+  "name": "No King Under the Hammer",
+  "storytext": "Croaker Jigdorn has agreed to guarantee Berik's sale by raising a skeletal court around the winning bidder. The bidder needs no courage, mercy, victory, or bloodline of their own; purchased contracts and obedient corpses will acclaim them. Jigdorn waits southeast among his crew with one final bone bid, ready to declare the empty crown sold.",
+  "summary": "Carry Berik's seal southeast, expose Jigdorn's final bid, and end the auction of the empty crown.",
+  "acceptText": "Berik's seal points southeast to Jigdorn's skeletal crew. Break the final bid before a bought lineage is acclaimed by bought witnesses.",
+  "finishText": "Croaker Jigdorn falls, Berik's seal splits, and the empty crown remains exactly that: a pattern without a wearer, a price, or a kingdom obliged to believe in it. Salisbury's dead keep their names.",
+  "minLevel": 25,
+  "maxLevel": 33,
+  "recommendedLevel": 28,
+  "moneyReward": 0,
+  "expReward": 24000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_27_beriks_final_lot",
+  "startNpcIds": [
+    "a71c4f09-3711-4e18-be2b-49656a628b82"
+  ],
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
+  "metadata": {
+    "chain": "The Auction of the Empty Crown",
+    "chapterRole": "The purchased coronation broken",
+    "overarchingStory": "Mercenary tomb raiders are manufacturing a saleable royal pedigree from Salisbury's graves. Their auction treats memory as merchandise, hires the dead as unwilling witnesses, and promises a crown to whoever can afford enough fragments. The player follows the lots from chalk rubbings to contracts, breaks the auctioneer's seal, and prevents Croaker Jigdorn from raising a purchased king.",
+    "route": "Auto-starts at Berik Liglim at 600453,603751. Jigdorn And His Skeletal Crew is southeast at 606238,605972, approximately 6200 coordinate units away. The final objectives are within the same encounter cluster.",
+    "dbAnchors": "Verified in production MariaDB: Jigdorn And His Skeletal Crew is an exploration area controller at 606238,605972; targeted giant skeleton Mob_ID=8f129152-2240-4cdc-b1c7-557171e9899f Realm=0 ClassType=DOL.GS.NightSpawn level=28 at 605555,605927; Croaker Jigdorn Mob_ID=43a146b6-62c9-4c90-ae2f-f6b51edd45db Realm=0 ClassType=DOL.GS.GameNPC level=31 at 606236,606008."
+  },
+  "steps": [
+    {
+      "stepId": "alb-empty-crown-28-crew",
+      "order": 1,
+      "type": "travel_to_area",
+      "description": "Follow Berik's seal southeast to Jigdorn And His Skeletal Crew.",
+      "targetCount": 1,
+      "areaName": "Jigdorn And His Skeletal Crew",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Skeletons stand in two rows like courtiers awaiting a coronation. One giant skeleton carries the final bone bid against its ribs."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-28-bid",
+      "order": 2,
+      "type": "recover_item_from_enemy",
+      "description": "Tear the final bone bid from the giant skeleton beside Jigdorn.",
+      "targetCount": 1,
+      "npcId": "8f129152-2240-4cdc-b1c7-557171e9899f",
+      "mobName": "giant skeleton",
+      "regionId": 239,
+      "itemId": "BT_Jigdorns_Final_Bid",
+      "triggerResults": [
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"43a146b6-62c9-4c90-ae2f-f6b51edd45db\",\"npcName\":\"Croaker Jigdorn\",\"radius\":4000},{\"delayMs\":600,\"type\":\"npc_emote\",\"data\":\"Roar\",\"npcId\":\"43a146b6-62c9-4c90-ae2f-f6b51edd45db\",\"npcName\":\"Croaker Jigdorn\",\"radius\":4000},{\"delayMs\":950,\"type\":\"say_to_player\",\"data\":\"Bid accepted! Payment shall be taken in blood, and the dead shall witness it!\",\"npcId\":\"43a146b6-62c9-4c90-ae2f-f6b51edd45db\",\"npcName\":\"Croaker Jigdorn\",\"radius\":4000},{\"delayMs\":1500,\"type\":\"npc_attack_player\",\"data\":\"250\",\"npcId\":\"43a146b6-62c9-4c90-ae2f-f6b51edd45db\",\"npcName\":\"Croaker Jigdorn\",\"radius\":4000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The final bid comes free. Jigdorn croaks the auction closed and charges to collect payment himself."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-28-jigdorn",
+      "order": 3,
+      "type": "kill_enemies",
+      "description": "Defeat Croaker Jigdorn and end the purchased coronation.",
+      "targetCount": 1,
+      "npcId": "43a146b6-62c9-4c90-ae2f-f6b51edd45db",
+      "mobName": "Croaker Jigdorn",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Jigdorns_Final_Bid"
+        },
+        {
+          "type": "DestroyItem",
+          "data": "BT_Beriks_Bone_Seal"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jigdorn collapses before his silent court. No corpse acclaims a buyer, and the empty crown has no kingdom in which to become real."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Jigdorns_Final_Bid",
+      "Name": "Jigdorn's Final Bone Bid",
+      "Level": 28,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 499,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}
