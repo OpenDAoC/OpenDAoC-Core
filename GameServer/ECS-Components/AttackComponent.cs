@@ -434,7 +434,10 @@ namespace DOL.GS
 
         private double CalculateNpcDamage(DbInventoryItem weapon)
         {
-            double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
+            double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2)
+                * Properties.PVE_MOB_DAMAGE_MULTIPLIER
+                * NpcWeaponSpeed(weapon)
+                * 0.1;
 
             if (owner is GameNPC npc)
                 damage *= npc.DamageFactor;

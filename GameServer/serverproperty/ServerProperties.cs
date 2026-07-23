@@ -459,6 +459,12 @@ namespace DOL.GS.ServerProperties
 		public static double PVE_MOB_DAMAGE_F2;
 
 		/// <summary>
+		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
+		/// </summary>
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.3 increases damage by 30%.", 1.3)]
+		public static double PVE_MOB_DAMAGE_MULTIPLIER;
+
+		/// <summary>
 		/// Enable integrated serverlistupdate script?
 		/// </summary>
 		[ServerProperty("server", "serverlistupdate_enabled", "Enable in-built serverlistupdate script?", false)]
