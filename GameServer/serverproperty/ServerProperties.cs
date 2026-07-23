@@ -3338,7 +3338,10 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
-        
+
+        [ServerProperty("blackthorn", "lord_thidranki_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for Thidranki lord kills", 15)]
+        public static int LORD_THIDRANKI_KILL_XP_MOB_COUNT;
+
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 
