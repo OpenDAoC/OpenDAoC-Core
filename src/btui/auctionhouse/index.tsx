@@ -625,6 +625,7 @@ function AuctionHouse() {
                     stat3TypeRef={stat3TypeRef}
                     visible={true}
                     realm={playerInfo?.realm}
+                    showClassFilter={true}
                   />
                 ) : (
                   <SearchResultsPanel

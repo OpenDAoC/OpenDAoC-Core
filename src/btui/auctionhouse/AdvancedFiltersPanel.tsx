@@ -5,6 +5,12 @@ import BTInput from "../components/BTInput";
 import { SearchFilter } from "./types";
 import { CHARGES_DATA } from "../itemdatabase/charges";
 import { PROCS_DATA } from "../itemdatabase/procs";
+import {
+  ALBION_CLASSES,
+  MIDGARD_CLASSES,
+  HIBERNIA_CLASSES,
+  ALL_CLASSES,
+} from "../templatebuilder/ClassData";
 
 // Map realm numbers to data keys
 const REALM_KEY_MAP: Record<number, keyof typeof PROCS_DATA> = {
@@ -12,6 +18,13 @@ const REALM_KEY_MAP: Record<number, keyof typeof PROCS_DATA> = {
   1: "_FirstPlayerRealm",
   2: "Midgard",
   3: "_LastPlayerRealm",
+};
+
+// Classes available for the "Search for Class" dropdown, keyed by realm.
+const REALM_CLASSES: Record<number, { id: number; name: string }[]> = {
+  1: ALBION_CLASSES,
+  2: MIDGARD_CLASSES,
+  3: HIBERNIA_CLASSES,
 };
 
 interface AdvancedFiltersPanelProps {
@@ -34,6 +47,7 @@ interface AdvancedFiltersPanelProps {
     text: string;
   } | null>;
   realm?: number;
+  showClassFilter?: boolean;
 }
 
 export default function AdvancedFiltersPanel({
@@ -47,6 +61,7 @@ export default function AdvancedFiltersPanel({
   stat3Ref,
   stat3TypeRef,
   realm = 0,
+  showClassFilter = false,
 }: AdvancedFiltersPanelProps) {
   const [showProcDropdown, setShowProcDropdown] = useState(false);
   const [showChargeDropdown, setShowChargeDropdown] = useState(false);
@@ -82,6 +97,13 @@ export default function AdvancedFiltersPanel({
       ...new Set(procs.filter((p): p is string => p !== null)),
     ];
     return uniqueProcs.sort();
+  }, [realm]);
+
+  // Classes to offer in the "Search for Class" dropdown for the current realm.
+  // Falls back to every class when no realm is known.
+  const classOptions = useMemo(() => {
+    const classes = REALM_CLASSES[realm] ?? ALL_CLASSES;
+    return [...classes].sort((a, b) => a.name.localeCompare(b.name));
   }, [realm]);
 
   // Get unique charge types for the current realm
@@ -132,23 +154,49 @@ export default function AdvancedFiltersPanel({
         <select
           value={
             searchFilter.handFilter ??
-            (searchFilter.useableInLeftHandOnly ? 1 : 0)
+            (searchFilter.useableInLeftHandOnly ? 2 : 0)
           }
           onChange={(e) => {
             const handFilter = Number(e.target.value);
             setSearchFilter({
               ...searchFilter,
               handFilter,
-              useableInLeftHandOnly: handFilter === 1,
+              useableInLeftHandOnly: handFilter === 2,
             });
           }}
           className="bt-field w-[180px]"
         >
           <option value={0}>Any</option>
-          <option value={1}>Left Hand</option>
-          <option value={2}>Two-Handed</option>
+          <option value={1}>Two-Handed</option>
+          <option value={2}>Left Hand</option>
+          <option value={3}>Right Hand Only</option>
         </select>
       </div>
+
+      {showClassFilter && (
+        <div className="mt-2 flex items-center justify-start gap-px">
+          <div className="mr-2 w-24 text-left text-neutral-200">
+            Search for Class
+          </div>
+          <select
+            value={searchFilter.characterClass ?? 0}
+            onChange={(e) =>
+              setSearchFilter({
+                ...searchFilter,
+                characterClass: Number(e.target.value),
+              })
+            }
+            className="bt-field w-[180px]"
+          >
+            <option value={0}>Any</option>
+            {classOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="flex justify-start items-center gap-px mt-4">
         <div className="mr-2 w-24 text-left text-neutral-200">Proc Type</div>

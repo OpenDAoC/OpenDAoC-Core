@@ -68,8 +68,7 @@
     {
       "name": "Jewelry",
       "objectTypeDumps": [
-        { "name": "Magical", "objectType": 41, "itemTypes": [] },
-        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
+        { "name": "Magical", "objectType": 41, "itemTypes": [] }
       ]
     },
     {
@@ -85,7 +84,8 @@
         { "name": "Twohanded", "objectType": 6, "itemTypes": [] },
         { "name": "Flexible", "objectType": 24, "itemTypes": [] },
         { "name": "Polearm", "objectType": 7, "itemTypes": [] },
-        { "name": "Crossbow", "objectType": 10, "itemTypes": [] }
+        { "name": "Crossbow", "objectType": 10, "itemTypes": [] },
+        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
       ]
     }
   ],
@@ -221,8 +221,7 @@
     {
       "name": "Jewelry",
       "objectTypeDumps": [
-        { "name": "Magical", "objectType": 41, "itemTypes": [] },
-        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
+        { "name": "Magical", "objectType": 41, "itemTypes": [] }
       ]
     },
     {
@@ -237,7 +236,8 @@
         { "name": "Piercing", "objectType": 21, "itemTypes": [] },
         { "name": "Fired", "objectType": 5, "itemTypes": [] },
         { "name": "Recurve Bow", "objectType": 18, "itemTypes": [] },
-        { "name": "Celtic Spear", "objectType": 23, "itemTypes": [] }
+        { "name": "Celtic Spear", "objectType": 23, "itemTypes": [] },
+        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
       ]
     }
   ]
