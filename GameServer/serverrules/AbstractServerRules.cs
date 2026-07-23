@@ -1198,11 +1198,8 @@ namespace DOL.GS.ServerRules
                     itemOwners.Add(mostDamagingPlayer);
 
                 measure?.Start("droploot");
-                List<DbItemTemplate> uniqueItemsForChests = DropLoot(killedNpc, killer, itemOwners, measure);
+                DropLoot(killedNpc, killer, itemOwners, measure);
                 measure?.End("droploot");
-
-                // Spawn exploration chest if eligible (now with unique items)
-                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
 
@@ -1651,27 +1648,14 @@ namespace DOL.GS.ServerRules
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
-            List<DbItemTemplate> uniqueItemsForChests = new List<DbItemTemplate>(); // Collect equippable items for chest distribution
-
-            // Only route equippables to chests if this mob spawns exploration chests
-            bool shouldRouteToChests = killedNpc.ShouldSpawnExplorationChest;
-             
             Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            bool anyPurple = false;
-            foreach (var kvp in playerConMap)
-            {
-                if (kvp.Value >= ConColor.Purple)
-                {
-                    anyPurple = true;
-                    break;
-                }
-            }
-
-            if (shouldRouteToChests && !anyPurple)
-            {
-                shouldRouteToChests = false;
-            }
+            // Configured chest mobs above level 70 that are purple to a contributor
+            // use group loot rolls instead of personal exploration chests.
+            bool shouldUseLootRoll = killedNpc.Level > 70 &&
+                killedNpc.ShouldSpawnExplorationChest &&
+                playerConMap.Values.Any(color => color >= ConColor.Purple);
+            IEnumerable<GamePlayer> lootRollPlayers = shouldUseLootRoll ? playerConMap.Keys : null;
 
             performance?.Start($"getloot");
             //var lll = LootMgr.GetLoot(killedNpc, killer);
@@ -1682,16 +1666,12 @@ namespace DOL.GS.ServerRules
                 performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
-                else if (shouldRouteToChests && IsEquippableOrPattern(itemTemplate))
-                {
-                    // For exploration chest mobs: save equippable items for chest distribution
-                    uniqueItemsForChests.Add(itemTemplate);
-                }
                 else
                 {
-                    // For normal mobs OR non-equippable items: drop to ground as usual
+                    // All item drops remain normal world drops. Eligible high-utility
+                    // drops start a group loot roll before the normal auto-pickup pass.
                     performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
-                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+                    worldLootDrops.Add(CreateItem(killedNpc, killer, itemTemplate, itemOwners, playersInRadius, lootRollPlayers));
                     performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
                 }
 
@@ -1713,7 +1693,7 @@ namespace DOL.GS.ServerRules
 
             performance?.End($"DropLoot 2");
 
-            return uniqueItemsForChests;
+            return new List<DbItemTemplate>();
         
 
         static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
@@ -1743,7 +1723,7 @@ namespace DOL.GS.ServerRules
                 money.AddToWorld();
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, GameObject killer, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers, IEnumerable<GamePlayer> lootRollPlayers)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1776,12 +1756,20 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-                // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
+                // Preserve normal ownership before exposing the item to the world. The
+                // item remains available if nobody rolls or the winner is full.
+                foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
+                    item.AddOwner(itemOwner.Owner);
+
+                item.AddToWorld();
+
+                GamePlayer rollSource = killer as GamePlayer ?? lootRollPlayers?.FirstOrDefault();
+                if (lootRollPlayers != null && GroupLootRollService.TryStartRoll(rollSource, item, lootRollPlayers, killedNpc.Name))
+                    return item;
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
-                    item.AddOwner(itemOwner.Owner);
                     TryPickUpResult result = item.TryAutoPickUp(itemOwner.Owner);
 
                     if (result is TryPickUpResult.Success)
@@ -1798,7 +1786,6 @@ namespace DOL.GS.ServerRules
                         break;
                 }
 
-                item.AddToWorld();
                 return item;
             }
 
