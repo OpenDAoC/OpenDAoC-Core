@@ -2192,8 +2192,8 @@ namespace DOL.GS
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 
-                    // Only award First Kill bonus if player has XP gain enabled
-                    if (GainXP)
+                    // Only award First Kill bonus from level 5 onward if XP gain is enabled.
+                    if (GainXP && Level >= 5)
                     {
                         long expMult = 1;
                         if (npc.IsNamed) {

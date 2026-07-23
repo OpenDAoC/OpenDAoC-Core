@@ -2840,7 +2840,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
+						if (player.Level >= 5 && !player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
