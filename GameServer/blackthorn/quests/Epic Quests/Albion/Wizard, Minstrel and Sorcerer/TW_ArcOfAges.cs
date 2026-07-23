@@ -225,7 +225,7 @@ namespace Blackthorn.GS
     {
         private string questPlayerName;
 
-        public LadyNimue(string playerName) : base()
+        public LadyNimue(string playerName) : base(new StandardMobBrain())
         {
             questPlayerName = playerName;
             
@@ -247,14 +247,6 @@ namespace Blackthorn.GS
             Charisma = 200;
 
             MaxSpeedBase = 0;
-        }
-
-        public override bool AddToWorld()
-        {
-            if (!base.AddToWorld()) return false;
-            SetOwnBrain(new StandardMobBrain());
-            
-            return true;
         }
 
         /// <summary>
@@ -302,6 +294,7 @@ namespace Blackthorn.GS
     {
         private readonly string platformType;
         public LethantisPlatformArea(string type, int regionId, int x, int y, int z)
+            : base(new NPCAreaBrain { AggroRange = 300 })
         {
             platformType = type;
             
@@ -322,14 +315,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 300; // Set aggro range to match size
-                SetOwnBrain(brain);
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 300; // Set aggro range to match size
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)
@@ -407,7 +396,7 @@ namespace Blackthorn.GS
     {
         private const int FOREST_SAUVAGE_REGION = 239; // Forest Sauvage region ID
 
-        public ForestSauvagePlatformArea()
+        public ForestSauvagePlatformArea() : base(new NPCAreaBrain { AggroRange = 500 })
         {
             this.Name = "Ancient Teleport Platform";
             this.GuildName = "Forest Sauvage";
@@ -427,14 +416,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 500;
-                SetOwnBrain(brain);
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 500;
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)
@@ -477,7 +462,7 @@ namespace Blackthorn.GS
         private static GameNPC[] centurions = new GameNPC[5];
         private static bool centurionsSpawned = false;
 
-        public ArcOfAgesArea()
+        public ArcOfAgesArea() : base(new NPCAreaBrain { AggroRange = 250 })
         {
             this.Name = "Arc of Ages";
             this.GuildName = "Ancient Ruins";
@@ -497,14 +482,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 250; // Increased aggro range to match the larger size
-                SetOwnBrain(brain);
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 250; // Increased aggro range to match the larger size
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)
