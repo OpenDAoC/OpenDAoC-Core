@@ -61,6 +61,64 @@ struct Patch {
     description: String,
 }
 
+/// Fixed-size, NUL-terminated text slots in the current game1127.dll build.
+///
+/// These are deliberately runtime-only patches: the DLL on disk is never
+/// changed. The `expected` bytes provide a version guard, while `replacement`
+/// is the value to write later when the client terminology is customized.
+struct RuntimeStringPatch {
+    label: &'static str,
+    rva: usize,
+    slot_size: usize,
+    expected: &'static [u8],
+    replacement: &'static [u8],
+}
+
+const SPELL_TARGET_LABEL_PATCHES: &[RuntimeStringPatch] = &[
+    RuntimeStringPatch {
+        label: "spell area-effect suffix",
+        rva: 0x563024,
+        slot_size: 16,
+        expected: b" area effect",
+        replacement: b" area effect",
+    },
+    RuntimeStringPatch {
+        label: "spell area target",
+        rva: 0x563034,
+        slot_size: 8,
+        expected: b"Area",
+        replacement: b"Ground",
+    },
+    RuntimeStringPatch {
+        label: "spell targeted",
+        rva: 0x563148,
+        slot_size: 12,
+        expected: b"Targeted",
+        replacement: b"Targeted",
+    },
+    RuntimeStringPatch {
+        label: "spell point-blank area",
+        rva: 0x563154,
+        slot_size: 20,
+        expected: b"Point-blank Area",
+        replacement: b"Point-blank Area",
+    },
+    RuntimeStringPatch {
+        label: "spell cone area",
+        rva: 0x563168,
+        slot_size: 12,
+        expected: b"\xB0 Cone Area",
+        replacement: b"\xB0 Cone Area",
+    },
+    RuntimeStringPatch {
+        label: "spell frontal arc",
+        rva: 0x563174,
+        slot_size: 16,
+        expected: b"\xB0 Frontal Arc",
+        replacement: b"\xB0 Frontal Arc",
+    },
+];
+
 const CLASSIC_ICONS_RUNTIME_SOURCE: usize = 0x4FB6F2;
 const CLASSIC_ICONS_RUNTIME_CAVE: usize = 0x5DFB05;
 const CLASSIC_ICONS_OPTIONS_SOURCE: usize = 0x55F4FB;
@@ -75,6 +133,115 @@ fn bytes_to_hex(bytes: &[u8]) -> String {
         .map(|byte| format!("{:02X}", byte))
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+fn build_runtime_string_bytes(patch: &RuntimeStringPatch) -> Result<Vec<u8>, String> {
+    if patch.expected.len() + 1 > patch.slot_size {
+        return Err(format!(
+            "{} expected value does not fit in its {}-byte slot",
+            patch.label, patch.slot_size
+        ));
+    }
+    if patch.replacement.len() + 1 > patch.slot_size {
+        return Err(format!(
+            "{} replacement is too large: {} bytes plus NUL > {}-byte slot",
+            patch.label,
+            patch.replacement.len(),
+            patch.slot_size
+        ));
+    }
+
+    let mut bytes = vec![0u8; patch.slot_size];
+    bytes[..patch.replacement.len()].copy_from_slice(patch.replacement);
+    Ok(bytes)
+}
+
+fn current_runtime_string_matches(current: &[u8], expected: &[u8]) -> bool {
+    current.len() > expected.len()
+        && &current[..expected.len()] == expected
+        && current[expected.len()] == 0
+}
+
+fn apply_spell_target_label_patches(process_id: u32) -> Result<(), String> {
+    let module_name = "game1127.dll";
+    let start_time = Instant::now();
+    let timeout = Duration::from_secs(30);
+    let base_address = loop {
+        if let Some(address) = patcher::get_module_base_address(process_id, module_name) {
+            break address;
+        }
+
+        if start_time.elapsed() >= timeout {
+            return Err(format!(
+                "Failed to get base address for module '{}' after {} seconds",
+                module_name,
+                timeout.as_secs()
+            ));
+        }
+
+        log::debug!("Waiting for module '{}' to load...", module_name);
+        thread::sleep(Duration::from_millis(250));
+    };
+
+    // Preflight every slot before writing any of them. This prevents a partial
+    // patch if the client build has moved or changed one of these strings.
+    let mut patches_to_write = Vec::new();
+    for patch in SPELL_TARGET_LABEL_PATCHES {
+        let address = base_address
+            .checked_add(patch.rva)
+            .ok_or_else(|| format!("{} address overflow", patch.label))?;
+        let replacement = build_runtime_string_bytes(patch)?;
+        let current = patcher::read_memory(process_id, address, patch.slot_size)?;
+
+        if current == replacement {
+            log::debug!(
+                "[SpellTargetLabels] {} already has the requested value at 0x{:X}",
+                patch.label,
+                address
+            );
+            continue;
+        }
+
+        if !current_runtime_string_matches(&current, patch.expected) {
+            return Err(format!(
+                "{} bytes at 0x{:X} did not match expected value. expected=[{}] current=[{}]",
+                patch.label,
+                address,
+                bytes_to_hex(patch.expected),
+                bytes_to_hex(&current)
+            ));
+        }
+
+        patches_to_write.push((patch.label, address, replacement));
+    }
+
+    for (label, address, replacement) in patches_to_write {
+        patcher::write_memory(process_id, address, &replacement)
+            .map_err(|error| format!("Failed to write {} at 0x{:X}: {}", label, address, error))?;
+
+        let written = patcher::read_memory(process_id, address, replacement.len())?;
+        if written != replacement {
+            return Err(format!(
+                "Verification failed for {} at 0x{:X}. expected=[{}] current=[{}]",
+                label,
+                address,
+                bytes_to_hex(&replacement),
+                bytes_to_hex(&written)
+            ));
+        }
+
+        log::info!(
+            "[SpellTargetLabels] Applied runtime patch '{}' at module+0x{:X}",
+            label,
+            address - base_address
+        );
+    }
+
+    log::info!(
+        "[SpellTargetLabels] Runtime label patch pass completed for {}",
+        module_name
+    );
+    Ok(())
 }
 
 fn write_checked_memory_patch(
@@ -405,6 +572,16 @@ pub fn start_daoc(
     log::debug!("Resuming process...");
     unsafe { ResumeThread(pi.hThread) };
     crate::win_help::game_icon_patch::spawn_live_window_icon_patch(pi.dwProcessId);
+
+    log::debug!("Applying runtime spell target-label patches after game has been resumed.");
+    let cloned_pid = pi.dwProcessId.clone();
+
+    if let Err(e) = apply_spell_target_label_patches(cloned_pid) {
+        log::error!(
+            "[SpellTargetLabels] Failed to apply runtime label patches: {}",
+            e
+        );
+    }
 
     log::debug!("Applying char patches after game has been resumed.");
     let cloned_pid = pi.dwProcessId.clone();
