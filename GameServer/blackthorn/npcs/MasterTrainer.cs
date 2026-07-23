@@ -277,6 +277,12 @@ namespace Blackthorn.GS
 
         private static bool CanOfferI50(GamePlayer player, out string reason)
         {
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                reason = "Race to 50 characters cannot activate i50 mode.";
+                return false;
+            }
+
             if (player.Level != 1)
             {
                 reason = "Character modes must be activated at level 1.";

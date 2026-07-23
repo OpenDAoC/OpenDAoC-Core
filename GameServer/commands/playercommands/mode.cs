@@ -23,6 +23,7 @@ namespace DOL.GS.Commands
         );
 
         private const string PendingModeProperty = "PENDING_CHARACTER_MODE";
+        private const string RaceTo50ActivatedAtUtcKey = "RaceTo50ActivatedAtUtc";
         private static readonly HashSet<string> AllowedRaceTo50ItemTemplates = new(StringComparer.OrdinalIgnoreCase)
         {
             "Personal_Bind_Recall_Stone",
@@ -136,6 +137,9 @@ namespace DOL.GS.Commands
                 TaskmasterService.CancelPlayerTask(player as BTPlayer);
                 player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
+                player.RestedExperience.RestedBuffer = 0;
+                player.UpdateRestedEffect();
+                RecordRaceTo50ActivationUtc(player);
                 ApplyRacerTitle(player);
                 RefreshRaceTo50ClientState(player);
                 log.Info($"Race to 50 activated by {player.Name} (account {player.Client?.Account?.Name}, character id {player.InternalID}).");
@@ -178,8 +182,41 @@ namespace DOL.GS.Commands
             client.Out.SendMessage("Race to 50 mode cannot be turned off once it is active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
+        private static void RecordRaceTo50ActivationUtc(GamePlayer player)
+        {
+            DbCoreCharacterXCustomParam param = Array.Find(player.DBCharacter.CustomParams ?? [], customParam =>
+                customParam.KeyName.Equals(RaceTo50ActivatedAtUtcKey, StringComparison.Ordinal));
+            string activatedAtUtc = DateTime.UtcNow.ToString("O");
+
+            if (param != null)
+            {
+                param.Value = activatedAtUtc;
+                GameServer.Database.SaveObject(param);
+                return;
+            }
+
+            param = new DbCoreCharacterXCustomParam(player.ObjectId, RaceTo50ActivatedAtUtcKey, activatedAtUtc);
+            GameServer.Database.AddObject(param);
+            DbCoreCharacterXCustomParam[] customParams = player.DBCharacter.CustomParams ?? [];
+            Array.Resize(ref customParams, customParams.Length + 1);
+            customParams[^1] = param;
+            player.DBCharacter.CustomParams = customParams;
+        }
+
         private static bool CanActivateMode(GamePlayer player, CharacterMode mode)
         {
+            if (mode == CharacterMode.RaceTo50 && HasAnyOtherCharacterMode(player))
+            {
+                player.Out.SendMessage("You cannot activate Race to 50 while another character mode is active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (mode != CharacterMode.RaceTo50 && player.HasCharacterMode(CharacterMode.RaceTo50))
+            {
+                player.Out.SendMessage("Race to 50 characters cannot activate other character modes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             if (player.RealmPoints > 0)
             {
                 player.Out.SendMessage("Character modes must be activated before earning realm points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -213,6 +250,11 @@ namespace DOL.GS.Commands
             }
 
             return true;
+        }
+
+        private static bool HasAnyOtherCharacterMode(GamePlayer player)
+        {
+            return player.HCFlag || (player.CharacterModes & ~CharacterMode.RaceTo50) != CharacterMode.None;
         }
 
         private static bool HasDisallowedRaceTo50Item(GamePlayer player, out DbInventoryItem item)

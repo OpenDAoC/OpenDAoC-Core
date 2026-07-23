@@ -55,18 +55,17 @@ namespace DOL.AI
         /// <returns>true if started</returns>
         public virtual bool Start()
         {
+            // [BT]
             if (NpcBrainRegionOverrides.IsForcedOff(Body))
                 return false;
 
-            if (ServiceObjectStore.Add(this))
-            {
-                // Offset the first think tick by a random amount so that not too many are grouped in one server tick.
-                // We also delay the first think tick a bit because clients tend to send positive LoS checks when they shouldn't.
-                NextThinkTick = GameLoop.GameLoopTime + ThinkOffsetOnStart;
-                return true;
-            }
+            if (!ServiceObjectStore.Add(this))
+                return false;
 
-            return false;
+            // Offset the first think tick by a random amount so that not too many are grouped in one server tick.
+            // We also delay the first think tick a bit because clients tend to send positive LoS checks when they shouldn't.
+            NextThinkTick = GameLoop.GameLoopTime + ThinkOffsetOnStart;
+            return true;
         }
 
         /// <summary>
@@ -75,17 +74,17 @@ namespace DOL.AI
         /// <returns>true if stopped</returns>
         public virtual bool Stop()
         {
-            if (ServiceObjectId.PeekAction() is ServiceObjectId.PendingAction.Remove)
-                return false; // Prevents overrides from doing any redundant work. Maybe counter intuitive.
+            if (!ServiceObjectStore.Remove(this))
+                return false;
 
             // Without `IsActive` check, charming a NPC that's returning to spawn would teleport it.
             // [BT] Region-forced-off brains should stop thinking without moving every mob back home.
             if (!NpcBrainRegionOverrides.IsForcedOff(Body) && !Body.IsAtSpawn && !IsActive)
-                Body.MoveTo(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
+                Body.MoveInRegion(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading, true);
 
             Body.ClearObjectsInRadiusCache();
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
-            return ServiceObjectStore.Remove(this);
+            return true;
         }
 
         public GamePlayer GetLosChecker(GameObject target)
