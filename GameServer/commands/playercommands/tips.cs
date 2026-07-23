@@ -67,7 +67,7 @@ namespace DOL.GS.Commands
                 return;
 
             player.HideTips = !tipsEnabled;
-            GameServer.Database.SaveObject(player.DBCharacter);
+            GameServer.Database.SaveObject(player.Client.Account);
             player.Out.SendMessage(
                 tipsEnabled ? "Tips are now enabled." : "Tips are now disabled.",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
