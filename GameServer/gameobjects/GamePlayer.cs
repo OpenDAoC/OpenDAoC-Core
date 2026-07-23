@@ -567,6 +567,9 @@ namespace DOL.GS
                 if (DBCharacter == null)
                     return;
 
+                if (value && HasCharacterMode(CharacterMode.RaceTo50))
+                    return;
+
                 DBCharacter.HCFlag = value;
                 SetCharacterMode(CharacterMode.Hardcore, value);
             }
@@ -613,6 +616,15 @@ namespace DOL.GS
         public void SetCharacterMode(CharacterMode mode, bool enabled)
         {
             CharacterMode modes = CharacterModes;
+
+            if (mode == CharacterMode.RaceTo50 && !enabled && (modes & CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
+
+            if (enabled && mode == CharacterMode.RaceTo50 && (modes & ~CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
+
+            if (enabled && mode != CharacterMode.RaceTo50 && (modes & CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
 
             if (enabled)
                 modes |= mode;
