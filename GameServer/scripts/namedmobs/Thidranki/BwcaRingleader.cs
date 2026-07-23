@@ -289,6 +289,7 @@ namespace DOL.GS.Scripts
     public sealed class BwcaRingleaderBrain : StandardMobBrain
     {
         private const int TARGET_SCAN_RADIUS = 1500;
+        private bool _isReturningFromTether;
 
         public BwcaRingleaderBrain()
         {
@@ -298,16 +299,22 @@ namespace DOL.GS.Scripts
 
         public override void Think()
         {
-            if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+            if (_isReturningFromTether)
             {
-                // Reset the encounter before walking back so the boss cannot be killed
-                // outside its arena or return with the previous fight's health/DoTs.
+                // Allow the encounter to resume while the boss is walking back.
+                // The leash is armed again once the boss is back inside the area.
+                if (!Body.IsOutOfTetherRange)
+                    _isReturningFromTether = false;
+            }
+            else if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+            {
+                _isReturningFromTether = true;
                 Body.Health = Body.MaxHealth;
                 Disengage();
 
                 foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
                 {
-                    if (effect.SpellHandler.Spell.IsHarmful)
+                    if (effect.SpellHandler?.Spell?.IsHarmful == true)
                         effect.End();
                 }
 
