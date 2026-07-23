@@ -88,6 +88,8 @@ namespace DOL.GS.Spells
 
             if (ad.CriticalDamage > 0)
                 MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({m_caster.DebuffCriticalChance}%)", eChatType.CT_Spell);
+
+            SendDamageFloatingUiEvent(ad);
         }
 
         public override void ApplyEffectOnTarget(GameLiving target)

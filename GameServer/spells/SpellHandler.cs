@@ -3412,25 +3412,35 @@ namespace DOL.GS.Spells
 			else if (Caster is GameNPC)
 				MessageToCaster(string.Format("Your {0} hits {1} for {2}{3} damage!", Caster.Name, ad.Target.GetName(0, false), ad.Damage, modMessage), eChatType.CT_YouHit);
 
-			if (Caster is BTPlayer btPlayer)
-			{
-				btPlayer.WebSocket?.SendFloatingUiEvent(
-					API.Realtime.FloatingUiEventType.DamageDone,
-					ad.Damage,
-					false);
-			}
+			SendDamageFloatingUiEvent(ad);
 
 			if (ad.CriticalDamage > 0)
 			{
 				MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({ad.CriticalChance}%)", eChatType.CT_YouHit);
+			}
+		}
 
-				if (Caster is BTPlayer criticalBtPlayer)
-				{
-					criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
-						API.Realtime.FloatingUiEventType.DamageDone,
-						ad.CriticalDamage,
-						true);
-				}
+		protected void SendDamageFloatingUiEvent(AttackData ad)
+		{
+			GamePlayer player = Caster as GamePlayer;
+
+			if (player == null && Caster is GameNPC npc && npc.Brain is IControlledBrain brain)
+				player = brain.GetPlayerOwner();
+
+			if (player is not BTPlayer btPlayer)
+				return;
+
+			btPlayer.WebSocket?.SendFloatingUiEvent(
+				API.Realtime.FloatingUiEventType.DamageDone,
+				ad.Damage,
+				false);
+
+			if (ad.CriticalDamage > 0)
+			{
+				btPlayer.WebSocket?.SendFloatingUiEvent(
+					API.Realtime.FloatingUiEventType.DamageDone,
+					ad.CriticalDamage,
+					true);
 			}
 		}
 
