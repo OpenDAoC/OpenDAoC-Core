@@ -419,36 +419,100 @@ namespace DOL.GS
             return ClientService.Instance.GetPlayerByDBID(request.CharacterId) as BTPlayer;
         }
 
+        // Does not count savage
 
-        //For a skald, this'll only return true for Chain etc, but not Studded.
-        //
+        public static bool IsDualWielder(BTPlayer player)
+        {
+            return IsDualWielder((eCharacterClass)player.CharacterClass.ID);
+        }
+
+        public static bool IsDualWielder(eCharacterClass characterClass)
+        {
+            switch (characterClass)
+            {
+                case eCharacterClass.Infiltrator:
+                case eCharacterClass.Mercenary:
+                case eCharacterClass.Shadowblade:
+                case eCharacterClass.Berserker:
+                case eCharacterClass.Nightshade:
+                case eCharacterClass.Blademaster:
+                case eCharacterClass.Ranger:
+                    return true;
+            }
+
+            return false;
+        }
+
+        // For a skald, this'll only return true for Chain etc, but not Studded.
         public static bool IsItemGoodForPlayer(BTPlayer player, DbItemTemplate item)
+        {
+            return IsItemGoodForRealmClass(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level, item);
+        }
+
+        public static bool IsItemGoodForClass(int characterClass, DbItemTemplate item)
+        {
+            eCharacterClass playerClass = (eCharacterClass)characterClass;
+            eRealm realm = GetRealmForClass(playerClass);
+            if (realm is < eRealm._FirstPlayerRealm or > eRealm._LastPlayerRealm)
+                return false;
+
+            // No player context, so evaluate against the class's max-level armor set.
+            return IsItemGoodForRealmClass(realm, playerClass, 50, item);
+        }
+
+        private static bool IsItemGoodForRealmClass(eRealm realm, eCharacterClass characterClass, int level, DbItemTemplate item)
         {
             if (item.Object_Type == 0) return false;
             if (GlobalConstants.IsArmor(item.Object_Type))
             {
-                eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
-                return playerArmorType == (eObjectType)item.Object_Type;
+                eObjectType armorType = LootGeneratorUniqueItem.GetArmorType(realm, characterClass, (byte)level);
+                return armorType == (eObjectType)item.Object_Type;
+            }
+            else if (GlobalConstants.IsInstrument(item.Object_Type) 
+                     && (characterClass == eCharacterClass.Minstrel || characterClass == eCharacterClass.Bard))
+            {
+                return true;
             }
             else if (GlobalConstants.IsWeapon(item.Object_Type))
             {
                 List<eObjectType> weaponTypes = new();
-                switch (player.Realm)
+                switch (realm)
                 {
                     case eRealm.Albion:
-                        weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes(characterClass);
                         break;
                     case eRealm.Midgard:
-                        weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes(characterClass);
                         break;
                     case eRealm.Hibernia:
-                        weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes(characterClass);
                         break;
                 }
                 return weaponTypes.Contains((eObjectType)item.Object_Type);
             }
             return false;
         }
+
+        private static eRealm GetRealmForClass(eCharacterClass characterClass)
+        {
+            ICharacterClass charClass = ScriptMgr.FindCharacterClass((int)characterClass);
+            if (charClass == null)
+                return eRealm.None;
+
+            var races = charClass.EligibleRaces;
+            if (races == null || races.Count == 0)
+                return eRealm.None;
+
+            eRealm realm = races[0].Realm;
+            for (int i = 1; i < races.Count; i++)
+            {
+                if (races[i].Realm != realm)
+                    return eRealm.None;
+            }
+
+            return realm;
+        }
+
         public static void MeasurePerformance(
         Action action,
         [CallerArgumentExpression("action")] string actionName = "")
