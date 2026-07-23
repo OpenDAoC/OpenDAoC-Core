@@ -378,6 +378,9 @@ namespace DOL.GS.ServerRules
         {
             lfgBufferBonusPercent = 0;
 
+            if (CharacterModeRules.IsRaceTo50(_player))
+                return 0;
+
             if (_player.Group == null || _player.Group.MemberCount <= 1)
                 return 0;
 
