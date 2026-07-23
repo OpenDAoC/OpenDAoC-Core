@@ -52,10 +52,10 @@ function getFilterDescription(filter: SearchFilter): string {
   }
 
   const handFilter =
-    filter.handFilter ?? (filter.useableInLeftHandOnly ? 1 : 0);
-  if (handFilter === 1) {
+    filter.handFilter ?? (filter.useableInLeftHandOnly ? 2 : 0);
+  if (handFilter === 2) {
     parts.push("Left Hand");
-  } else if (handFilter === 2) {
+  } else if (handFilter === 1) {
     parts.push("Two-Handed");
   }
 

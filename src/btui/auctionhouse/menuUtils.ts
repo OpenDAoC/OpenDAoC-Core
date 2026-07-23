@@ -8,13 +8,30 @@ import {
   SHIELD_TYPES,
 } from "./types";
 
+function getParentObjectType(parentName: string): number | undefined {
+  if (parentName === "Armor") {
+    return eObjectType.GenericArmor;
+  }
+  if (parentName === "Weapons") {
+    return eObjectType.GenericWeapon;
+  }
+  if (parentName === "Jewelry") {
+    return eObjectType.Magical;
+  }
+  return undefined;
+}
+
 function createMenuFromParent(parent: ParentCategory): Menu {
+  const parentObjectType = getParentObjectType(parent.name);
   const menu: Menu = {
     name: parent.name,
     value: parent.name,
     key: parent.name,
     children: [],
-    searchData: { name: parent.name },
+    searchData: {
+      name: parent.name,
+      ...(parentObjectType !== undefined && { objectType: parentObjectType }),
+    },
   };
 
   if (parent.name === "Jewelry") {

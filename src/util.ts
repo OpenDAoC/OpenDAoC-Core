@@ -1210,7 +1210,7 @@ export function getItemHandLabel(hand?: number | null) {
 }
 
 export function canUseItemInLeftHand(hand?: number | null) {
-  return hand !== 2;
+  return hand === 2;
 }
 
 export enum eCraftingSkill {

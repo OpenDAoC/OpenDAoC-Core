@@ -130,6 +130,8 @@ export class SearchFilter {
   handFilter?: number;
   useableInLeftHandOnly?: boolean;
 
+  characterClass?: number;
+
   btBonus1Value?: number;
   btBonus1?: number;
 
@@ -157,6 +159,7 @@ export const DefaultSearchFilter: SearchFilter = {
   useableOnly: false,
   handFilter: 0,
   useableInLeftHandOnly: false,
+  characterClass: 0,
   sortBy: "level",
   sortByDirection: "desc",
   page: 1,
