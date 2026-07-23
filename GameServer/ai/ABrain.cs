@@ -80,7 +80,7 @@ namespace DOL.AI
             // Without `IsActive` check, charming a NPC that's returning to spawn would teleport it.
             // [BT] Region-forced-off brains should stop thinking without moving every mob back home.
             if (!NpcBrainRegionOverrides.IsForcedOff(Body) && !Body.IsAtSpawn && !IsActive)
-                Body.MoveTo(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
+                Body.MoveInRegion(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading, true);
 
             Body.ClearObjectsInRadiusCache();
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
