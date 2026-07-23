@@ -158,6 +158,7 @@ namespace DOL.GS
             get;
             set;
         }
+        public int characterClass { get; set; }
     }
     public class BlackthornMarketSearch
     {
@@ -209,8 +210,8 @@ namespace DOL.GS
                 btHandFilter = search.handFilter,
                 btUseableInLeftHandOnly = search.useableInLeftHandOnly,
                 btDamageType = search.typeDamage,
+                characterClass = search.characterClass,
                 isBtSearch = true
-
             };
 
             // Use MarketSearch.FindItems to get filtered results
