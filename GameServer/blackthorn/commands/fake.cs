@@ -424,12 +424,13 @@ namespace DOL.GS.Commands
     {
         public override bool AddToWorld()
         {
-            if (base.AddToWorld())
-            {
+            if (!base.AddToWorld())
+                return false;
+
+            if (Brain is not FakePlayerGuardianBrain)
                 SetOwnBrain(new FakePlayerGuardianBrain());
-                return true;
-            }
-            return false;
+
+            return true;
         }
         public void ClearChat(GamePlayer player)
         {
