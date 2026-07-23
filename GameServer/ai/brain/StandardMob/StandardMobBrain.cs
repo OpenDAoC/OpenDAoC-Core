@@ -853,6 +853,7 @@ namespace DOL.AI.Brain
         public virtual void ClearAggroList()
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
+            _hasCalledForHelp = false;
             AggroList.Clear();
             _tempAggroList = null;
 
@@ -1268,6 +1269,7 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         private bool _canBaf = true;
+        private bool _hasCalledForHelp;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
@@ -1287,8 +1289,8 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // Social mobs bring friends when combat begins. Callers wait until low health.
-            if (!CanBaf || Body.NPCTemplate?.BAF != eBAF.Social)
+            // Both social mobs and callers bring friends when combat begins.
+            if (!CanBaf || Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call))
                 return;
 
             TryBringFriends(puller, false);
@@ -1298,11 +1300,12 @@ namespace DOL.AI.Brain
         {
             int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
 
-            if (!CanBaf ||
+            if (_hasCalledForHelp ||
                 !Body.IsAlive ||
                 Body.NPCTemplate?.BAF != eBAF.Call ||
                 callHealthPercent <= 0 ||
                 !HasAggro ||
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP) ||
                 Body.HealthPercent > Math.Min(100, callHealthPercent))
             {
                 return;
@@ -1338,13 +1341,16 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Consume the one attempt before messaging or recruiting.
 
             if (isCallForHelp)
             {
+                _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
+
                 foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
                     nearbyPlayer.Out.SendMessage($"The {Body.GetName(0, false, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             }
+            else
+                CanBaf = false;
 
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
 
@@ -1365,6 +1371,7 @@ namespace DOL.AI.Brain
             {
                 StandardMobBrain brain = npc.Brain as StandardMobBrain; // Guaranteed by GetFriendlyAndAvailableNpcsInRadiusOrderedByDistance.
                 brain.CanBaf = false;
+                brain._hasCalledForHelp = true;
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
