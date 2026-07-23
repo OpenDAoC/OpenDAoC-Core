@@ -2199,8 +2199,9 @@ namespace DOL.GS
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 
-                    // Only award First Kill bonus from level 5 onward if XP gain is enabled.
-                    if (GainXP && Level >= 5)
+                    // Award First Kill bonus when XP gain is enabled. Players below level 5
+                    // receive half of the normal bonus to avoid overwhelming early progression.
+                    if (GainXP)
                     {
                         long expMult = 1;
                         if (npc.IsNamed) {
@@ -2212,6 +2213,10 @@ namespace DOL.GS
 
 
                         long experienceValue = arguments.ExpTotal * expMult;
+                        if (Level < 5)
+                        {
+                            experienceValue /= 2;
+                        }
 
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
