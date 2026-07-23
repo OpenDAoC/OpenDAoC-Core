@@ -165,7 +165,7 @@ namespace DOL.GS.Quests
                         {
                             if (gainer is GamePlayer)
                             {
-                                int con = gainer.GetCharacterConLevel(target);
+                                int con = gainer.GetConLevel(target);
 
                                 if (con < lowestCon)
                                 {

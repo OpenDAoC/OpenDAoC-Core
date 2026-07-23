@@ -180,7 +180,7 @@ namespace Blackthorn.GS
             if (target is GamePlayer)
                 return true;
 
-            return player.GetCharacterConLevel(target) >= -2;
+            return player.GetConLevel(target) >= -2;
         }
 
         internal static void SendRewardOverview(BTPlayer player)

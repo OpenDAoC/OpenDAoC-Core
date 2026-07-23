@@ -83,7 +83,7 @@ namespace Blackthorn.GS
                     if (npc.BTBodyTypes == null || npc.BTBodyTypes.Count == 0) return false;
                     if (!npc.BTBodyTypes.Contains(MobType)) return false;
 
-                    ConColor color = (ConColor)ConLevels.GetCharacterConLevel(btPlayer.LevelToUse, npc.LevelToUse);
+                    ConColor color = (ConColor)CharacterConLevelGrid.GetConLevel(btPlayer.LevelToUse, npc.LevelToUse);
                     if (color < MinColor)
                     {
                         killer.Out.SendMessage($"You must kill monsters that are at least {MinColor.ToString().ToLower()} to you!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);

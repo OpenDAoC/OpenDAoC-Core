@@ -2789,11 +2789,14 @@ namespace DOL.GS.ServerProperties
 
 		#region SPELLS
 
-		/// <summary>
-		/// Spells-related properties
-		/// </summary>
-		[ServerProperty("spells", "spell_interrupt_duration", "", 3000)]
+		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", true)]
+		public static bool HARD_INTERRUPT_ON_ATTACKED;
+
+		[ServerProperty("spells", "spell_interrupt_duration", "How long does an interrupt last", 3000)]
 		public static int SPELL_INTERRUPT_DURATION;
+
+		[ServerProperty("spells", "spell_self_interrupt_duration", "How long does a self interrupt lasts", 2200)]
+		public static int SPELL_SELF_INTERRUPT_DURATION;
 
 		[ServerProperty("spells", "spell_charm_named_check", "Prevents charm spell to work on Named Mobs, 0 = disable, 1 = enable", 1)]
 		public static int SPELL_CHARM_NAMED_CHECK;
@@ -3341,7 +3344,10 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
-        
+
+        [ServerProperty("blackthorn", "lord_thidranki_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for Thidranki lord kills", 15)]
+        public static int LORD_THIDRANKI_KILL_XP_MOB_COUNT;
+
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 

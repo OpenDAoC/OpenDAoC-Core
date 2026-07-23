@@ -27,6 +27,7 @@ namespace DOL.GS.Scripts
         private const int RESPAWN_INTERVAL_MS = 20 * 60 * 1000;
         private const int SPAWN_WARNING_MS = 90 * 1000;
         private const int TARGET_SCAN_RADIUS = 1500;
+        private const int MAX_COMBAT_RANGE = 5000;
         private const int MAX_HEALTH = 20000;
         private const int PARTICIPATION_POINTS = 50;
         private const byte MOB_LEVEL = 45;
@@ -53,6 +54,7 @@ namespace DOL.GS.Scripts
             Realm = eRealm.None;
             IsNamed = true;
             DamageFactor = DAMAGE_FACTOR;
+            TetherRange = MAX_COMBAT_RANGE;
         }
 
         public override bool IsNamed
@@ -106,7 +108,7 @@ namespace DOL.GS.Scripts
             };
 
             _instance = bwca;
-            bwca.BroadcastToThidranki($"{bwca.Name} will spawn in the battleground in 90 seconds.");
+            bwca.BroadcastToThidranki($"{bwca.Name} will spawn in 90 seconds.");
             bwca._spawnWarningTimer = new ECSGameTimer(bwca, new ECSGameTimer.ECSTimerCallback(bwca.SpawnInitial), SPAWN_WARNING_MS);
         }
 
@@ -136,7 +138,7 @@ namespace DOL.GS.Scripts
         {
             _spawnWarningTimer = null;
             if (IsRespawning)
-                BroadcastToThidranki($"{Name} will return to the battleground in 90 seconds.");
+                BroadcastToThidranki($"{Name} will return in 90 seconds.");
 
             return 0;
         }
@@ -266,7 +268,10 @@ namespace DOL.GS.Scripts
                 return;
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayersOfZone(zone))
+            {
                 player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(message, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            }
         }
 
         private static string GetRealmName(eRealm realm)
@@ -284,11 +289,39 @@ namespace DOL.GS.Scripts
     public sealed class BwcaRingleaderBrain : StandardMobBrain
     {
         private const int TARGET_SCAN_RADIUS = 1500;
+        private bool _isReturningFromTether;
 
         public BwcaRingleaderBrain()
         {
             AggroLevel = 100;
             AggroRange = TARGET_SCAN_RADIUS;
+        }
+
+        public override void Think()
+        {
+            if (_isReturningFromTether)
+            {
+                // Allow the encounter to resume while the boss is walking back.
+                // The leash is armed again once the boss is back inside the area.
+                if (!Body.IsOutOfTetherRange)
+                    _isReturningFromTether = false;
+            }
+            else if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+            {
+                _isReturningFromTether = true;
+                Body.Health = Body.MaxHealth;
+                Disengage();
+
+                foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
+                {
+                    if (effect.SpellHandler?.Spell?.IsHarmful == true)
+                        effect.End();
+                }
+
+                FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+            }
+
+            base.Think();
         }
 
         protected override GameLiving CalculateNextAttackTarget()

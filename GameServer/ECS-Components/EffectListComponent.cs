@@ -867,9 +867,13 @@ namespace DOL.GS
                 if (!effectA.SpellHandler.Spell.IsHelpful || !effectB.SpellHandler.Spell.IsHelpful)
                     return false;
 
+                // Potion and item effects are temporary effects. Keep them in the effect list when
+                // they replace a same-caster buff so the weaker/longer-lived buff can be enabled again
+                // after the temporary effect expires. Without the Item Effects case, weapon haste
+                // procs and haste charges end the concentration buff instead of disabling it.
                 return effectA.SpellHandler.Caster != effectB.SpellHandler.Caster ||
-                    effectA.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects ||
-                    effectB.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects;
+                    effectA.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects ||
+                    effectB.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects;
             }
 
             static bool HandleConcentration(ECSGameSpellEffect spellEffect)

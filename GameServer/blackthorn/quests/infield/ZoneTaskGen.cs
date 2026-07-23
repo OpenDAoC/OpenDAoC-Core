@@ -1372,7 +1372,7 @@ namespace Blackthorn.GS
             // The anchor still sets the level band so the per-zone level spacing rules are unchanged
             // by chaining; extra stages are constrained to a nearby level band when they are chosen.
             int targetLevel = anchor.Target.LevelToUse > 0 ? anchor.Target.LevelToUse : anchor.Target.Level;
-            int recommendedLevel = Math.Max(1, targetLevel + (anchor.IsNamed ? 1 : 0));
+            int recommendedLevel = Math.Max(1, targetLevel);
 
             // Rewards scale with the whole chain, not just the anchor stage.
             double rewardForLevelXp = 0;
@@ -1705,7 +1705,7 @@ namespace Blackthorn.GS
                 KillCount = Math.Max(1, killCount);
                 IsNamed = isNamed;
                 int targetLevel = target?.LevelToUse > 0 ? target.LevelToUse : target?.Level ?? 1;
-                RecommendedLevel = Math.Max(1, targetLevel + (isNamed ? 1 : 0));
+                RecommendedLevel = Math.Max(1, targetLevel);
             }
 
             public GameNPC Target { get; }
@@ -1768,8 +1768,8 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(npc));
-            if (conDifference < ConColor.GREEN || (conDifference >= ConColor.PURPLE && player.Group == null))
+            ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(npc));
+            if (conDifference < ConColor.Green || (conDifference >= ConColor.Purple && player.Group == null))
             {
                 return false;
             }
@@ -1886,8 +1886,8 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
-                if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE)
+                ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(questObjective));
+                if (conDifference <= ConColor.Green || conDifference >= ConColor.Purple)
                 {
                     continue;
                 }

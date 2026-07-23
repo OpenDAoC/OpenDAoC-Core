@@ -55,7 +55,7 @@ namespace DOL.GS.Commands
                 return;
 
             player.HideBtuiMenu = !btuiMenuEnabled;
-            GameServer.Database.SaveObject(player.DBCharacter);
+            GameServer.Database.SaveObject(player.Client.Account);
             player.Out.SendMessage(
                 btuiMenuEnabled
                     ? "The Blackthorn UI menu will open on login."

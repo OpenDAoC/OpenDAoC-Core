@@ -751,28 +751,28 @@ namespace DOL.GS
                     if (zoneMob.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS) || zoneMob.Flags.HasFlag(GameNPC.eFlags.PEACE) || zoneMob is GameTrainingDummy)
                         continue;
 
-                    ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
+                    ConColor conColor = (ConColor)GameObject.GetConLevel(playerLevel, zoneMob.LevelToUse);
                     switch (conColor)
                     {
-                        case ConColor.GREY:
+                        case ConColor.Grey:
                             monsterSummary.greyCount++;
                             break;
-                        case ConColor.GREEN:
+                        case ConColor.Green:
                             monsterSummary.greenCount++;
                             break;
-                        case ConColor.BLUE:
+                        case ConColor.Blue:
                             monsterSummary.blueCount++;
                             break;
-                        case ConColor.YELLOW:
+                        case ConColor.Yellow:
                             monsterSummary.yellowCount++;
                             break;
-                        case ConColor.ORANGE:
+                        case ConColor.Orange:
                             monsterSummary.orangeCount++;
                             break;
-                        case ConColor.RED:
+                        case ConColor.Red:
                             monsterSummary.redCount++;
                             break;
-                        case ConColor.PURPLE:
+                        case ConColor.Purple:
                             monsterSummary.purpleCount++;
                             break;
                     }

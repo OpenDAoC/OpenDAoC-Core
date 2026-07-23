@@ -257,8 +257,8 @@ namespace Blackthorn.GS
             // Handle player kills
             if (args.Target is GamePlayer victim && victim.Realm != player.Realm)
             {
-                int conLevel = ConLevels.GetCharacterConLevel(player.LevelToUse, victim.LevelToUse);
-                var isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                int conLevel = CharacterConLevelGrid.GetConLevel(player.LevelToUse, victim.LevelToUse);
+                var isGreyCon = CharacterConLevelGrid.GetConColor(conLevel) == ConColor.Grey;
                 if (isGreyCon)
                 {
                     return;

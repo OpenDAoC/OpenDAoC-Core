@@ -506,22 +506,22 @@ namespace DOL.GS
 
         /// <summary>
         /// Gets or sets whether tips are shown to this player
-        /// (delegate to property in DBCharacter)
+        /// (delegate to property on the account)
         /// </summary>
         public bool HideTips
         {
-            get { return DBCharacter == null || DBCharacter.HideTips; }
-            set { if (DBCharacter != null) DBCharacter.HideTips = value; }
+            get { return Client?.Account == null || Client.Account.HideTips; }
+            set { if (Client?.Account != null) Client.Account.HideTips = value; }
         }
 
         /// <summary>
         /// Gets or sets whether the Blackthorn UI menu is hidden on login for this player
-        /// (delegate to property in DBCharacter)
+        /// (delegate to property on the account)
         /// </summary>
         public bool HideBtuiMenu
         {
-            get { return DBCharacter != null && DBCharacter.HideBtuiMenu; }
-            set { if (DBCharacter != null) DBCharacter.HideBtuiMenu = value; }
+            get { return Client?.Account != null && Client.Account.HideBtuiMenu; }
+            set { if (Client?.Account != null) Client.Account.HideBtuiMenu = value; }
         }
 
         /// <summary>
@@ -5871,22 +5871,6 @@ namespace DOL.GS
                 Out.SendCloseTimerWindow();
             }
         }
-        /// <summary>
-        /// Does needed interrupt checks and interrupts if needed
-        /// </summary>
-        /// <param name="attacker">the attacker that is interrupting</param>
-        /// <param name="attackType">The attack type</param>
-        /// <returns>true if interrupted successfully</returns>
-        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-        {
-            if (base.CheckRangedAttackInterrupt(attacker, attackType))
-            {
-                attackComponent.attackAction.OnAimInterrupt(attacker);
-                return true;
-            }
-
-            return false;
-        }
 
         public override void ModifyAttack(AttackData attackData)
         {
@@ -6549,10 +6533,13 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                if(killer.CurrentZone.ID == 299)
-                    ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
-                else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
-                    FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                if (ReleaseType != eReleaseType.Duel)
+                {
+                    if (killer.CurrentZone.ID == 299)
+                        ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                    else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
+                        FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                }
             }
 
             // [BT]
@@ -7332,6 +7319,8 @@ namespace DOL.GS
             {
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
             }
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
             return true;
         }
         #endregion
@@ -10884,8 +10873,8 @@ namespace DOL.GS
                 }
                 else if (item.IsMagical)
                 {
-                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-                    if (itemConLevel >= ConColor.PURPLE && Level < 36)
+                    ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(Level, item.Level));
+                    if (itemConLevel >= ConColor.Purple && Level < 36)
                         continue;
 
                     if (item.Bonus1 != 0)
@@ -14339,40 +14328,35 @@ namespace DOL.GS
             get
             {
                 double speed = Properties.CRAFTING_SPEED;
-                var craftSpeedBonus = false;
-                ushort[] keepIDs = {50, 75, 100, 57, 111, 198};
 
                 if (speed <= 0)
-                    speed = 1.0;
+                    speed = 1;
 
-                if (Guild != null && Guild.BonusType == Guild.eBonusType.CraftingHaste)
+                if (Guild != null && Guild.BonusType is Guild.eBonusType.CraftingHaste)
+                    speed *= 1 + Properties.GUILD_BUFF_CRAFTING * 0.01;
+
+                if (CurrentRegion.IsCapitalCity)
                 {
-                    speed *= (1.0 + Properties.GUILD_BUFF_CRAFTING * .01);
+                    if (Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
+                        speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
                 }
-
-                if (CurrentRegion.IsCapitalCity && Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
-                {
-                    speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
-                } 
                 else if (CurrentZone.IsOF && _currentAreas.Count > 0)
                 {
                     foreach (var area in _currentAreas)
                     {
-                        if (area is KeepArea kA)
+                        if (area is not KeepArea keepArea)
+                            continue;
+
+                        if (keepArea.Keep.KeepID is 50 or 75 or 100 or 57 or 111 or 198 &&
+                            keepArea.Keep.Realm == Realm)
                         {
-                            if (keepIDs.Contains(kA.Keep.KeepID) && kA.Keep.Realm == Realm)
-                            {
-                                craftSpeedBonus = true;
-                                break;
-                            }
+                            speed *= Properties.KEEP_CRAFTING_SPEED_BONUS;
+                            break;
                         }
                     }
-                    if (craftSpeedBonus)
-                    {
-                        speed = speed * Properties.KEEP_CRAFTING_SPEED_BONUS;
-                    }
                 }
-                
+
+                // [BT]
                 if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     bool hasSub1000Skill = false;

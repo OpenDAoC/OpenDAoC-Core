@@ -295,7 +295,7 @@ namespace DOL.GS.Services
 
             sb.AppendLine(isUpdate ? "**Bug Report Updated**" : "**New Bug Report**");
             sb.AppendLine($"**Title:** {ticket.Title}");
-            sb.AppendLine($"**Reported By:** {ticket.OwnerName ?? ticket.OwnerID}");
+            sb.AppendLine($"**Reported By:** {GetTicketReporterName(ticket)}");
             
             // Only include creation date for new tickets, not updates
             if (!isUpdate)
@@ -337,6 +337,37 @@ namespace DOL.GS.Services
             }
 
             return sb.ToString();
+        }
+
+        private static string GetTicketReporterName(DBTicket ticket)
+        {
+            if (ticket == null)
+                return string.Empty;
+
+            string fallbackName = !string.IsNullOrWhiteSpace(ticket.OwnerName)
+                ? ticket.OwnerName
+                : ticket.OwnerID;
+
+            bool isGameTicket = string.Equals(ticket.OwnerType, "game", StringComparison.OrdinalIgnoreCase);
+            bool isWebsiteTicket = string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase);
+            if (!isGameTicket && !isWebsiteTicket)
+                return fallbackName;
+
+            string accountName = ticket.OwnerID;
+            if (isGameTicket && !string.IsNullOrWhiteSpace(ticket.OwnerID))
+            {
+                DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(ticket.OwnerID);
+                if (!string.IsNullOrWhiteSpace(character?.AccountName))
+                    accountName = character.AccountName;
+            }
+
+            if (string.IsNullOrWhiteSpace(accountName))
+                return fallbackName;
+
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+            return string.IsNullOrWhiteSpace(account?.DisplayName)
+                ? accountName
+                : account.DisplayName.Trim();
         }
 
         /// <summary>

@@ -3,9 +3,7 @@ using System;
 namespace DOL.GS.ServerRules
 {
     /// <summary>
-    /// Calculates the per-player share of a monster's experience for an eligible
-    /// group. Solo rewards are unchanged. Groups of two through eight lose nine
-    /// percentage points of the monster's value per eligible contributor.
+    /// Calculates the per-player share of a monster's experience for an eligible group.
     /// </summary>
     public static class GroupExperienceScaling
     {

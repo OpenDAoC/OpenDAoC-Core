@@ -498,6 +498,11 @@ namespace DOL.GS
             if (player == null)
                 return null;
 
+            // Battleground central keeps use the same keep/lord infrastructure as
+            // frontier keeps, but they are not valid keep-reforge locations.
+            if (GameServer.KeepManager.GetBattleground(player.CurrentRegionID) != null)
+                return null;
+
             AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
                 player.CurrentRegionID,
                 player.X,

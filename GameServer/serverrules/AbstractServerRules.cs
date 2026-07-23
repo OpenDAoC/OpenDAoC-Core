@@ -1439,7 +1439,7 @@ namespace DOL.GS.ServerRules
             bool anyPurple = false;
             foreach (var kvp in playerConMap)
             {
-                if (kvp.Value >= ConColor.PURPLE)
+                if (kvp.Value >= ConColor.Purple)
                 {
                     anyPurple = true;
                     break;
@@ -1569,7 +1569,7 @@ namespace DOL.GS.ServerRules
 
         public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
         {
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestLevelPlayer.GetConLevel(killedNpc));
             long mobExperienceValue = killedNpc.ExperienceValue;
 
             if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
@@ -1582,14 +1582,14 @@ namespace DOL.GS.ServerRules
                 return killedNpc.GetExperienceValueForLevel(scaledLevel);
             }
 
-            var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-            if (highestConLvl >= (int)ConColor.ORANGE)
+            var highestConLvl = CharacterConLevelGrid.GetConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+            if (highestConLvl >= (int)ConColor.Orange)
             {
-                highestConLvl = (int)ConColor.ORANGE;
+                highestConLvl = (int)ConColor.Orange;
             }
 
-            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+            int lvlFromCon = CharacterConLevelGrid.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestConLvl);
 
             return killedNpc.GetExperienceValueForLevel(lvlFromCon);
         }
@@ -1638,7 +1638,7 @@ namespace DOL.GS.ServerRules
                         player.Client.Account.PrivLevel == (uint)ePrivLevel.Player &&
                         player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                     {
-                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(mob)); 
+                        var color = CharacterConLevelGrid.GetConColor(player.GetConLevel(mob)); 
                         players.Add(player, color);
                     }
                 }
@@ -1661,7 +1661,7 @@ namespace DOL.GS.ServerRules
             bool anyPurple = false;
             foreach (var kvp in playerConMap)
             {
-                if (kvp.Value >= ConColor.PURPLE)
+                if (kvp.Value >= ConColor.Purple)
                 {
                     anyPurple = true;
                     break;
@@ -2129,8 +2129,8 @@ namespace DOL.GS.ServerRules
             bool isGreyCon = false;
             if (playerToAward != null && killedPlayer != null)
             {
-                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
-                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                int conLevel = CharacterConLevelGrid.GetConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
+                isGreyCon = CharacterConLevelGrid.GetConColor(conLevel) == ConColor.Grey;
                 if (isGreyCon)
                 {
                     isWorthAnything = false;
@@ -2351,10 +2351,13 @@ namespace DOL.GS.ServerRules
             {
                 if (playerToAward is BTPlayer b)
                 {
-                    if (b.CurrentZone.ID == 299)
-                        ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
-                    else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
-                        FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    if (killedPlayer.ReleaseType != eReleaseType.Duel)
+                    {
+                        if (b.CurrentZone.ID == 299)
+                            ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                        else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
+                            FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    }
                 }
                 
                 if (killer is GamePlayer p)

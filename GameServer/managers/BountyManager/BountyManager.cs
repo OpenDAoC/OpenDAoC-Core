@@ -69,7 +69,7 @@ public class BountyManager
 
         if (player.Realm == killer?.Realm) return;
 
-        if (!(killer?.GetCharacterConLevel(player) <= -3)) return;
+        if (!(killer?.GetConLevel(player) <= -3)) return;
 
         player.TempProperties.SetProperty(KILLEDBY, killer);
         player.Out.SendMessage($"Use /bounty add <amount> if you want to call a bounty for {killer.Name}'s head!",
@@ -153,7 +153,7 @@ public class BountyManager
         var activeBounties = GetActiveBountiesForPlayer(player);
 
         if (activeBounties == null || activeBounties.Count <= 0) return;
-        if (player.GetCharacterConLevel(eArgs.Target as GamePlayer) != 0) return;
+        if (player.GetConLevel(eArgs.Target as GamePlayer) != 0) return;
 
         foreach (BountyPoster activeBounty in activeBounties.ToList())
         {

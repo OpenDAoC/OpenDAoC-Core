@@ -50,6 +50,22 @@ namespace DOL.GS.PacketHandler.Client.v168
                // actionSource.Out.SendChangeTarget(actionSource);
             }
 
+            if (target is GameKeepComponent component &&
+                component.Keep != null &&
+                component.Skin is
+                    (int)GameKeepComponent.eComponentSkin.WallInclined or
+                    (int)GameKeepComponent.eComponentSkin.WallInclined2 or
+                    (int)GameKeepComponent.eComponentSkin.WallAngle or
+                    (int)GameKeepComponent.eComponentSkin.WallAngleInternal or
+                    (int)GameKeepComponent.eComponentSkin.WallHalfAngle or
+                    (int)GameKeepComponent.eComponentSkin.Wall or
+                    (int)GameKeepComponent.eComponentSkin.WallWithDoorLow or
+                    (int)GameKeepComponent.eComponentSkin.WallWithDoorHigh or
+                    (int)GameKeepComponent.eComponentSkin.WallInclinedLow)
+            {
+                actionSource.Out.SendMessage("A hole can be made in this wall!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
+
             // [BT]
             if (target is GameKeepComponent keepComponent)
             {

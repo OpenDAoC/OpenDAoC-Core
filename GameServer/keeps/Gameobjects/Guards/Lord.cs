@@ -259,12 +259,18 @@ namespace DOL.GS.Keeps
                 }
 
             if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
+            {
+                int lordKillXpMobCount = CurrentZone is { ID: 299 }
+                    ? ServerProperties.Properties.LORD_THIDRANKI_KILL_XP_MOB_COUNT
+                    : ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+
                 foreach (var player in alliedPlayersInRange)
                 {
                     // Lord kill XP reward based on yellow con mob kills
-                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * lordKillXpMobCount;
                     player.GainExperience(eXPSource.Keep, awardXP, false);
                 }
+            }
 
             // Handle taskmaster quest rewards for allied players in range
             var killArg = new EnemyKilledEventArgs(this);
@@ -435,14 +441,6 @@ namespace DOL.GS.Keeps
             }
 
             base.OnAttackedByEnemy(ad);
-        }
-
-        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-        {
-            if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                return false;
-
-            return base.CheckRangedAttackInterrupt(attacker, attackType);
         }
 
         /// <summary>
@@ -664,7 +662,7 @@ namespace DOL.GS.Keeps
             }
         }
 
-        private string GetKeepShortName(string KeepName)
+        private static string GetKeepShortName(string KeepName)
         {
             string ShortName;
             if (KeepName.StartsWith("Caer"))//Albion

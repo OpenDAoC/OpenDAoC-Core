@@ -33,13 +33,13 @@ namespace DOL.GS
             
             if (mob.IsNamed && killer != null)
             {
-                return (ConColor)killer.GetCharacterConLevel(mob) switch
+                return (ConColor)killer.GetConLevel(mob) switch
                 {
-                    ConColor.GREY or ConColor.GREEN or ConColor.BLUE => 0.125,
-                    ConColor.YELLOW => 0.25,
-                    ConColor.ORANGE => 0.5,
-                    ConColor.RED => 0.75,
-                    ConColor.PURPLE => 1.0,
+                    ConColor.Grey or ConColor.Green or ConColor.Blue => 0.125,
+                    ConColor.Yellow => 0.25,
+                    ConColor.Orange => 0.5,
+                    ConColor.Red => 0.75,
+                    ConColor.Purple => 1.0,
                     _ => 0.0
                 };
             }

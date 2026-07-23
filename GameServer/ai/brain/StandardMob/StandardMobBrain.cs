@@ -162,9 +162,9 @@ namespace DOL.AI.Brain
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference <= ConColor.GREEN) continue;
-                    if (conDifference >= ConColor.PURPLE) continue;
+                    var conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(this.Body));
+                    if (conDifference <= ConColor.Green) continue;
+                    if (conDifference >= ConColor.Purple) continue;
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
@@ -1142,7 +1142,7 @@ namespace DOL.AI.Brain
             RemoveForcedReturnWalkBackImmunityFlag();
         }
 
-        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
+        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsAtSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
 
         private void UpdateForcedReturnImmunity()
         {
@@ -1612,7 +1612,7 @@ namespace DOL.AI.Brain
             bool isInterruptible = spell.CastTime > 0 && !spell.Uninterruptible;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted)
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1627,7 +1627,7 @@ namespace DOL.AI.Brain
                     return false;
             }
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted)
             {
                 blockedBySelfInterrupt = true;
                 return false;
@@ -1678,7 +1678,7 @@ namespace DOL.AI.Brain
             target = null;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted)
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1689,7 +1689,7 @@ namespace DOL.AI.Brain
             if (target == null)
                 return false;
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted)
             {
                 blockedBySelfInterrupt = true;
                 return false;

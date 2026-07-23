@@ -1,3 +1,4 @@
+using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
@@ -14,6 +15,10 @@ namespace Blackthorn.GS
 {
     public class NPCArea : GameNPC
     {
+        public NPCArea() : base() { }
+
+        public NPCArea(ABrain brain) : base(brain) { }
+
         public override bool AddToWorld()
         {
             /*
