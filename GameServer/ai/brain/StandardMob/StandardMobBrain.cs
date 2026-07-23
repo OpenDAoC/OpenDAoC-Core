@@ -854,6 +854,7 @@ namespace DOL.AI.Brain
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
             _hasCalledForHelp = false;
+            _wasPulledByAoEDot = false;
             AggroList.Clear();
             _tempAggroList = null;
 
@@ -1104,6 +1105,13 @@ namespace DOL.AI.Brain
             if (IsUnderForcedReturnImmunity)
                 return;
 
+            if (ad.CausesCombat &&
+                ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
+                spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
+            {
+                _wasPulledByAoEDot = true;
+            }
+
             ConvertAttackToAggroAmount(ad);
         }
 
@@ -1270,6 +1278,7 @@ namespace DOL.AI.Brain
 
         private bool _canBaf = true;
         private bool _hasCalledForHelp;
+        private bool _wasPulledByAoEDot;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
@@ -1356,8 +1365,8 @@ namespace DOL.AI.Brain
 
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
 
-            // A successful low-health call should recruit at least one eligible friend.
-            if (isCallForHelp)
+            // Calls always recruit at least one friend. AoE DoTs do the same for a solo pull.
+            if (isCallForHelp || (_wasPulledByAoEDot && attackersCount == 1))
                 maxAdds = Math.Max(1, maxAdds);
 
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
