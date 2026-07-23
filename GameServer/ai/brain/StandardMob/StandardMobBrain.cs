@@ -1347,7 +1347,7 @@ namespace DOL.AI.Brain
                 _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
 
                 foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
-                    nearbyPlayer.Out.SendMessage($"The {Body.GetName(0, false, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+                    nearbyPlayer.Out.SendMessage($"{Body.GetName(0, true, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             }
             else
                 CanBaf = false;
