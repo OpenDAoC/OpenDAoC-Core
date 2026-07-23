@@ -1275,6 +1275,7 @@ namespace DOL.AI.Brain
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
+        private const int BAF_CALL_CHANCE_PER_THINK = 30;
 
         public virtual bool CanBaf
         {
@@ -1306,7 +1307,8 @@ namespace DOL.AI.Brain
                 callHealthPercent <= 0 ||
                 !HasAggro ||
                 GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP) ||
-                Body.HealthPercent > Math.Min(100, callHealthPercent))
+                Body.HealthPercent >= Math.Min(100, callHealthPercent) ||
+                !Util.Chance(BAF_CALL_CHANCE_PER_THINK))
             {
                 return;
             }
