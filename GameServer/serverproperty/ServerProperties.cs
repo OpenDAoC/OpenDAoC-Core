@@ -461,7 +461,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
 		/// </summary>
-		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.3 increases damage by 30%.", 1.3)]
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.25 increases damage by 25%.", 1.25)]
 		public static double PVE_MOB_DAMAGE_MULTIPLIER;
 
 		/// <summary>
