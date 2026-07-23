@@ -40,6 +40,13 @@ namespace DOL.GS
         GamePlayer battlegroupTreasurer = null;
         int battlegroupLootTypeThreshold = 0;
 
+        // Loot roll mode for BTUI group loot rolls. Lives only as long as the battlegroup and takes
+        // precedence over any member group's mode. A leader change does not reset it.
+        public LootRollMode LootRollMode { get; set; } = LootRollMode.Raid;
+
+        // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
+        public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
+
 		/// <summary>
 		/// constructor of battlegroup
 		/// </summary>

@@ -53,6 +53,14 @@ namespace DOL.GS
 
         public bool AutosplitLoot { get; set; } = true;
         public bool AutosplitCoins { get; set; } = true;
+
+        // Loot roll mode for BTUI group loot rolls. Lives only as long as the group; a leader
+        // change does not reset it, and disbanding the group discards it. Ignored while the
+        // group is part of a battlegroup (the battlegroup's mode takes precedence).
+        public LootRollMode LootRollMode { get; set; } = LootRollMode.Raid;
+
+        // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
+        public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 

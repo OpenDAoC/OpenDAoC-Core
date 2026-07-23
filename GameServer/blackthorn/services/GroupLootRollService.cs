@@ -20,6 +20,12 @@ namespace DOL.GS
         public const int RollsPerCooldownWindow = 2;
         public const int PityBonusPerPoint = 10;
 
+        // The roll timer can be set per group/battlegroup but never below DecisionSeconds (the default/minimum)
+        // and never above how long the item would survive on the ground (WORLD_ITEM_DECAY_TIME).
+        public static int MaxDecisionSeconds => Math.Max(DecisionSeconds, (int) (ServerProperties.Properties.WORLD_ITEM_DECAY_TIME / 1000));
+
+        public static int ClampDecisionSeconds(int seconds) => Math.Clamp(seconds, DecisionSeconds, MaxDecisionSeconds);
+
         private static readonly object Sync = new();
         private static readonly object RollQuotaSync = new();
         private static readonly Dictionary<string, LootRollSession> Sessions = new();
@@ -27,12 +33,61 @@ namespace DOL.GS
 
         public static bool TryStartTestRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
         {
-            return TryStartGroupRoll(source, worldItem, eligiblePlayers, sourceName);
+            return TryStartGroupRoll(worldItem, eligiblePlayers, sourceName, GetEffectiveMode(source), GetEffectiveTimerSeconds(source));
         }
 
-        private static bool TryStartGroupRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        // Production entry point for the mob loot-drop path. Opens a NeedGreed roll for the highest-priority
+        // group/battlegroup owner of the drop (which is the entity that would otherwise receive the item),
+        // but only when that owner's loot mode is NeedGreed. Battlegroups always outrank their member groups,
+        // so this naturally enforces "battlegroup mode wins over group mode".
+        public static bool TryStartNeedGreedRoll(WorldInventoryItem worldItem, SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners, string sourceName)
         {
-            if (source == null || worldItem?.Item == null || worldItem.IsPlayerDiscarded || GetUtility(worldItem.Item) < MinimumUtility)
+            if (worldItem?.Item == null || itemOwners == null)
+                return false;
+
+            foreach (IGameStaticItemOwner.ItemOwnerTotalDamagePair pair in itemOwners)
+            {
+                // Only the highest-priority owner decides, mirroring how the item would normally be distributed.
+                switch (pair.Owner)
+                {
+                    case BattleGroup battleGroup:
+                        return battleGroup.LootRollMode == LootRollMode.NeedGreed
+                            && TryStartGroupRoll(worldItem, GetEligibleBattleGroupPlayers(battleGroup), sourceName, LootRollMode.NeedGreed, ClampDecisionSeconds(battleGroup.LootRollTimerSeconds));
+                    case Group group:
+                        return group.LootRollMode == LootRollMode.NeedGreed
+                            && TryStartGroupRoll(worldItem, group.GetPlayersInTheGroup(), sourceName, LootRollMode.NeedGreed, ClampDecisionSeconds(group.LootRollTimerSeconds));
+                    default:
+                        // A solo player outdamaged every group; no group roll.
+                        return false;
+                }
+            }
+
+            return false;
+        }
+
+        private static List<GamePlayer> GetEligibleBattleGroupPlayers(BattleGroup battleGroup)
+        {
+            List<GamePlayer> players = new();
+            foreach (GamePlayer member in battleGroup.Members.Keys)
+            {
+                if (member is { ObjectState: eObjectState.Active })
+                    players.Add(member);
+            }
+
+            return players;
+        }
+
+        private static bool TryStartGroupRoll(WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName, LootRollMode mode, int timerSeconds)
+        {
+            if (worldItem?.Item == null || worldItem.IsPlayerDiscarded)
+                return false;
+
+            // Salvage/material "trashloot" is never rolled for; it falls through to normal autosplit/ground.
+            if (TrashlootLootGen.IsTrashloot(worldItem.Item))
+                return false;
+
+            // Raid rolls keep the minimum-utility gate. NeedGreed rolls for any non-trash drop regardless of utility.
+            if (mode == LootRollMode.Raid && GetUtility(worldItem.Item) < MinimumUtility)
                 return false;
 
             List<BTPlayer> players = new();
@@ -66,17 +121,60 @@ namespace DOL.GS
                     return true;
             }
 
-            LootRollSession session = new(Guid.NewGuid().ToString("N"), worldItemId, worldItem, sourceName, players);
+            int decisionSeconds = ClampDecisionSeconds(timerSeconds);
+            LootRollSession session = new(Guid.NewGuid().ToString("N"), worldItemId, worldItem, sourceName, players, mode, decisionSeconds);
             lock (Sync)
             {
                 Sessions[session.RollId] = session;
                 WorldItemSessionIds[worldItemId] = session.RollId;
             }
 
+            // Make sure the contested item is visible on the ground to every participant while the roll is open.
+            // AddOwner de-duplicates and AddToWorld is a no-op if it's already in the world, so this is safe
+            // regardless of whether the caller already placed the item.
+            foreach (BTPlayer participant in players)
+                worldItem.AddOwner(participant);
+
+            if (worldItem.ObjectState is not eObjectState.Active)
+                worldItem.AddToWorld();
+
             BroadcastOpen(session);
-            SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {DecisionSeconds} seconds to roll. Use /lootroll roll or /lootroll close if the BTUI window is unavailable.");
-            _ = ResolveAfterDelay(session.RollId);
+            string howToRoll = mode == LootRollMode.NeedGreed
+                ? "Use /lootroll need #, /lootroll greed #, or /lootroll pass # if the BTUI window is unavailable."
+                : "Use /lootroll roll # or /lootroll pass # if the BTUI window is unavailable.";
+            SendGroupMessage(players, $"Loot roll started for {worldItem.Item.GetName(1, true)}. You have {decisionSeconds} seconds to decide. {howToRoll}");
+            _ = ResolveAfterDelay(session.RollId, decisionSeconds);
             return true;
+        }
+
+        public static LootRollMode GetEffectiveMode(GamePlayer player)
+        {
+            if (player == null)
+                return LootRollMode.Raid;
+
+            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            if (battleGroup != null)
+                return battleGroup.LootRollMode;
+
+            if (player.Group != null)
+                return player.Group.LootRollMode;
+
+            return LootRollMode.Raid;
+        }
+
+        public static int GetEffectiveTimerSeconds(GamePlayer player)
+        {
+            if (player == null)
+                return DecisionSeconds;
+
+            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            if (battleGroup != null)
+                return ClampDecisionSeconds(battleGroup.LootRollTimerSeconds);
+
+            if (player.Group != null)
+                return ClampDecisionSeconds(player.Group.LootRollTimerSeconds);
+
+            return DecisionSeconds;
         }
 
         public static bool TrySubmitChoice(BTPlayer player, string rollId, string choice, out string error, out LootRollPlayerState state)
@@ -120,12 +218,42 @@ namespace DOL.GS
                     return false;
                 }
 
-                if (string.Equals(choice, "Close", StringComparison.OrdinalIgnoreCase))
+                LootRollChoice desiredChoice;
+                bool consumesRollQuota = false;
+
+                if (session.Mode == LootRollMode.NeedGreed)
                 {
-                    participant.Choice = LootRollChoice.Closed;
-                    state = BuildPlayerState(session, participant);
+                    if (string.Equals(choice, "Need", StringComparison.OrdinalIgnoreCase))
+                        desiredChoice = LootRollChoice.Need;
+                    else if (string.Equals(choice, "Greed", StringComparison.OrdinalIgnoreCase))
+                        desiredChoice = LootRollChoice.Greed;
+                    else if (string.Equals(choice, "Pass", StringComparison.OrdinalIgnoreCase) || string.Equals(choice, "Close", StringComparison.OrdinalIgnoreCase))
+                        desiredChoice = LootRollChoice.Pass;
+                    else
+                    {
+                        error = "Choose Need, Greed, or Pass";
+                        return false;
+                    }
                 }
-                else if (string.Equals(choice, "Roll", StringComparison.OrdinalIgnoreCase))
+                else
+                {
+                    if (string.Equals(choice, "Close", StringComparison.OrdinalIgnoreCase) || string.Equals(choice, "Pass", StringComparison.OrdinalIgnoreCase))
+                    {
+                        desiredChoice = LootRollChoice.Pass;
+                    }
+                    else if (string.Equals(choice, "Roll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        desiredChoice = LootRollChoice.Roll;
+                        consumesRollQuota = true;
+                    }
+                    else
+                    {
+                        error = "Choose Roll or Close";
+                        return false;
+                    }
+                }
+
+                if (consumesRollQuota)
                 {
                     DateTime now = DateTime.UtcNow;
                     if (!TryConsumeRollQuota(player, now, out DateTime cooldownUntil))
@@ -135,19 +263,37 @@ namespace DOL.GS
                         return false;
                     }
 
-                    participant.Choice = LootRollChoice.Roll;
                     participant.CooldownUntilUtc = cooldownUntil;
-                    state = BuildPlayerState(session, participant);
                 }
-                else
-                {
-                    error = "Choose Roll or Close";
-                    return false;
-                }
+
+                participant.Choice = desiredChoice;
+                state = BuildPlayerState(session, participant);
             }
 
             BroadcastUpdate(session);
+
+            // Resolve early once every eligible player has made a choice, instead of waiting for the timer.
+            if (AllPlayersChosen(session))
+                Resolve(session.RollId);
+
             return true;
+        }
+
+        private static bool AllPlayersChosen(LootRollSession session)
+        {
+            lock (session.Sync)
+            {
+                if (session.Resolved)
+                    return false;
+
+                foreach (LootRollParticipant participant in session.Players.Values)
+                {
+                    if (participant.Choice == LootRollChoice.Pending)
+                        return false;
+                }
+
+                return true;
+            }
         }
 
         public static List<LootRollPlayerState> GetActiveRollsForPlayer(BTPlayer player)
@@ -203,9 +349,9 @@ namespace DOL.GS
             }
         }
 
-        private static async Task ResolveAfterDelay(string rollId)
+        private static async Task ResolveAfterDelay(string rollId, int delaySeconds)
         {
-            await Task.Delay(TimeSpan.FromSeconds(DecisionSeconds));
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
             Resolve(rollId);
         }
 
@@ -219,30 +365,14 @@ namespace DOL.GS
             }
 
             List<LootRollParticipant> rollers;
+            bool forcedAllPass;
             lock (session.Sync)
             {
                 if (session.Resolved)
                     return;
 
                 session.Resolved = true;
-                rollers = new();
-                foreach (LootRollParticipant participant in session.Players.Values)
-                {
-                    if (participant.Choice == LootRollChoice.Roll)
-                    {
-                        rollers.Add(participant);
-                    }
-                }
-            }
-
-            if (rollers.Count == 0)
-            {
-                session.ResultText = $"No one rolled for {session.ItemName}.";
-                BroadcastUpdate(session);
-                SendGroupMessageToParticipants(session.Players.Values, session.ResultText);
-                RecordLootRollOutcome(session, delivered: false);
-                Cleanup(session, removeWorldItem: false);
-                return;
+                rollers = GatherRollers(session, out forcedAllPass);
             }
 
             List<LootRollRound> rounds = new();
@@ -262,6 +392,7 @@ namespace DOL.GS
                     {
                         CharacterId = participant.CharacterId,
                         Name = participant.Name,
+                        Choice = participant.Choice.ToString(),
                         RawRoll = raw,
                         PityBonus = participant.PityBonus,
                         Bonus = bonus,
@@ -284,17 +415,21 @@ namespace DOL.GS
                     winner = tied[0];
             }
 
-            foreach (LootRollParticipant participant in rollers)
+            // Pity is only tracked and adjusted in Raid mode. NeedGreed rolls never read or write pity.
+            if (session.Mode == LootRollMode.Raid)
             {
-                if (participant == winner)
+                foreach (LootRollParticipant participant in rollers)
                 {
-                    PersistPityBonus(participant.Player, session.ItemPityKey, 0);
-                    participant.PityBonus = 0;
-                }
-                else
-                {
-                    participant.PityBonus += 1;
-                    PersistPityBonus(participant.Player, session.ItemPityKey, participant.PityBonus);
+                    if (participant == winner)
+                    {
+                        PersistPityBonus(participant.Player, session.ItemPityKey, 0);
+                        participant.PityBonus = 0;
+                    }
+                    else
+                    {
+                        participant.PityBonus += 1;
+                        PersistPityBonus(participant.Player, session.ItemPityKey, participant.PityBonus);
+                    }
                 }
             }
 
@@ -309,14 +444,56 @@ namespace DOL.GS
 
             session.WinnerName = winner.Name;
             session.Rounds = rounds;
-            session.ResultText = delivered
+            string winText = delivered
                 ? $"{winner.Name} won {session.ItemName}."
                 : $"{winner.Name} won {session.ItemName}, but their backpack was full. The item remains on the ground.";
+
+            // NeedGreed: when everyone passed, we still force a greed roll so the item isn't lost. Say so.
+            if (forcedAllPass && session.Mode == LootRollMode.NeedGreed)
+                winText = $"All players passed, a greed roll was made and {winText}";
+
+            session.ResultText = winText;
 
             BroadcastUpdate(session);
             SendResultMessages(session);
             RecordLootRollOutcome(session, delivered);
             Cleanup(session, removeWorldItem: delivered);
+        }
+
+        // Determines who actually rolls when a session resolves.
+        // NeedGreed: Need choices win outright; if there are none, Greed choices roll; a Pass never rolls.
+        // Raid: only Roll choices roll.
+        // In either mode, if nobody would roll (everyone passed), every participant is forced to roll so the item is awarded rather than dropped.
+        private static List<LootRollParticipant> GatherRollers(LootRollSession session, out bool forcedAllPass)
+        {
+            List<LootRollParticipant> allParticipants = new(session.Players.Count);
+            List<LootRollParticipant> needRollers = new();
+            List<LootRollParticipant> greedRollers = new();
+            List<LootRollParticipant> raidRollers = new();
+
+            foreach (LootRollParticipant participant in session.Players.Values)
+            {
+                allParticipants.Add(participant);
+                switch (participant.Choice)
+                {
+                    case LootRollChoice.Need:
+                        needRollers.Add(participant);
+                        break;
+                    case LootRollChoice.Greed:
+                        greedRollers.Add(participant);
+                        break;
+                    case LootRollChoice.Roll:
+                        raidRollers.Add(participant);
+                        break;
+                }
+            }
+
+            List<LootRollParticipant> rollers = session.Mode == LootRollMode.NeedGreed
+                ? (needRollers.Count > 0 ? needRollers : greedRollers)
+                : raidRollers;
+
+            forcedAllPass = rollers.Count == 0;
+            return forcedAllPass ? allParticipants : rollers;
         }
 
         private static bool GiveItemToWinner(BTPlayer winner, DbInventoryItem item)
@@ -372,6 +549,7 @@ namespace DOL.GS
                 item = new DOL.GS.API.AppInventoryItem(session.WorldItem.Item),
                 itemName = session.ItemName,
                 sourceName = session.SourceName,
+                mode = session.Mode.ToString(),
                 endsAtUtc = session.EndsAtUtc,
                 serverNowUtc = DateTime.UtcNow,
                 cooldownUntilUtc = GetCooldownUntil(participant.Player),
@@ -399,14 +577,14 @@ namespace DOL.GS
             foreach (LootRollRound round in session.Rounds)
             {
                 string prefix = round.Round == 1 ? "Rolls" : $"Tie reroll {round.Round - 1}";
-                lines.Add($"{prefix}: {FormatRollResults(round.Results)}");
+                lines.Add($"{prefix}: {FormatRollResults(round.Results, session.Mode)}");
             }
 
             foreach (string line in lines)
                 SendGroupMessageToParticipants(session.Players.Values, line);
         }
 
-        private static string FormatRollResults(List<LootRollResult> results)
+        private static string FormatRollResults(List<LootRollResult> results, LootRollMode mode)
         {
             if (results == null || results.Count == 0)
             {
@@ -422,14 +600,30 @@ namespace DOL.GS
                 }
 
                 LootRollResult result = results[i];
-                builder.Append(result.Name);
-                builder.Append(' ');
-                builder.Append(result.Total);
-                builder.Append(" (");
-                builder.Append(result.RawRoll);
-                builder.Append('+');
-                builder.Append(result.Bonus);
-                builder.Append(')');
+                if (mode == LootRollMode.NeedGreed)
+                {
+                    // "PlayerName (Need/Greed) Number" - no pity breakdown. Anything that isn't Need
+                    // (an explicit Greed, or a forced roll after everyone passed) reads as a greed roll.
+                    string choiceLabel = string.Equals(result.Choice, nameof(LootRollChoice.Need), StringComparison.OrdinalIgnoreCase)
+                        ? "Need"
+                        : "Greed";
+                    builder.Append(result.Name);
+                    builder.Append(" (");
+                    builder.Append(choiceLabel);
+                    builder.Append(") ");
+                    builder.Append(result.Total);
+                }
+                else
+                {
+                    builder.Append(result.Name);
+                    builder.Append(' ');
+                    builder.Append(result.Total);
+                    builder.Append(" (");
+                    builder.Append(result.RawRoll);
+                    builder.Append('+');
+                    builder.Append(result.Bonus);
+                    builder.Append(')');
+                }
             }
 
             return builder.ToString();
@@ -666,15 +860,18 @@ namespace DOL.GS
         {
             public readonly object Sync = new();
 
-            public LootRollSession(string rollId, string worldItemId, WorldInventoryItem worldItem, string sourceName, List<BTPlayer> players)
+            public LootRollSession(string rollId, string worldItemId, WorldInventoryItem worldItem, string sourceName, List<BTPlayer> players, LootRollMode mode, int decisionSeconds)
             {
                 RollId = rollId;
                 WorldItemId = worldItemId;
                 WorldItem = worldItem;
                 SourceName = sourceName;
-                EndsAtUtc = DateTime.UtcNow.AddSeconds(DecisionSeconds);
+                Mode = mode;
+                DecisionSeconds = decisionSeconds;
+                EndsAtUtc = DateTime.UtcNow.AddSeconds(decisionSeconds);
                 ItemName = worldItem.Item.GetName(1, true);
-                ItemPityKey = GetItemPityKey(worldItem.Item);
+                // NeedGreed never uses pity, so skip the pity key (and the pity load query) entirely.
+                ItemPityKey = mode == LootRollMode.Raid ? GetItemPityKey(worldItem.Item) : string.Empty;
                 Dictionary<string, int> pityBonuses = LoadPityBonuses(players, ItemPityKey);
                 Players = new Dictionary<string, LootRollParticipant>(StringComparer.OrdinalIgnoreCase);
                 foreach (BTPlayer player in players)
@@ -689,6 +886,8 @@ namespace DOL.GS
 
             public string RollId { get; }
             public string WorldItemId { get; }
+            public LootRollMode Mode { get; }
+            public int DecisionSeconds { get; }
             public string ItemPityKey { get; }
             public WorldInventoryItem WorldItem { get; }
             public string SourceName { get; }
@@ -724,8 +923,16 @@ namespace DOL.GS
         {
             Pending,
             Roll,
-            Closed
+            Need,
+            Greed,
+            Pass
         }
+    }
+
+    public enum LootRollMode
+    {
+        Raid,
+        NeedGreed
     }
 
     public sealed class LootRollWindowState
@@ -739,6 +946,7 @@ namespace DOL.GS
         public DOL.GS.API.AppInventoryItem item { get; set; }
         public string itemName { get; set; }
         public string sourceName { get; set; }
+        public string mode { get; set; }
         public DateTime endsAtUtc { get; set; }
         public DateTime serverNowUtc { get; set; }
         public DateTime cooldownUntilUtc { get; set; }
@@ -760,6 +968,7 @@ namespace DOL.GS
     {
         public string CharacterId { get; set; }
         public string Name { get; set; }
+        public string Choice { get; set; }
         public int RawRoll { get; set; }
         public int PityBonus { get; set; }
         public int Bonus { get; set; }

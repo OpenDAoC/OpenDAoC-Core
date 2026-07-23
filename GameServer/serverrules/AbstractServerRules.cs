@@ -1777,6 +1777,12 @@ namespace DOL.GS.ServerRules
 
                 // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
 
+                // [BT] NeedGreed group loot roll: for a group/battlegroup in NeedGreed mode, open a roll
+                // window for this drop instead of the normal random autosplit. The service places the item
+                // in the world and hands it to the winner when the roll resolves.
+                if (GroupLootRollService.TryStartNeedGreedRoll(item, itemOwners, killedNpc.Name))
+                    return item;
+
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
