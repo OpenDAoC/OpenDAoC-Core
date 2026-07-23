@@ -1362,6 +1362,9 @@ namespace DOL.AI.Brain
 
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
 
+            if (isCallForHelp)
+                bafRadius += 300;
+
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
 
