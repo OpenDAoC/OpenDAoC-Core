@@ -36,28 +36,55 @@ namespace DOL.GS
             return TryStartGroupRoll(worldItem, eligiblePlayers, sourceName, GetEffectiveMode(source), GetEffectiveTimerSeconds(source));
         }
 
-        // Production entry point for the mob loot-drop path. Opens a NeedGreed roll for the highest-priority
-        // group/battlegroup owner of the drop (which is the entity that would otherwise receive the item),
-        // but only when that owner's loot mode is NeedGreed. Battlegroups always outrank their member groups,
-        // so this naturally enforces "battlegroup mode wins over group mode".
-        public static bool TryStartNeedGreedRoll(WorldInventoryItem worldItem, SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners, string sourceName)
+        /// <summary>
+        /// Production entry point for the mob loot-drop path. A group/battlegroup set to NeedGreed rolls for
+        /// every non-trash drop it earns, whatever was killed. Otherwise a Raid roll is started only for mobs
+        /// that qualify (<paramref name="raidRollPlayers"/> non-null), among everyone who earned the drop.
+        /// Returns false when no roll was started, leaving the item to normal auto-pickup.
+        /// </summary>
+        public static bool TryStartDropRoll(WorldInventoryItem worldItem, SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners, string sourceName, IEnumerable<GamePlayer> raidRollPlayers)
         {
             if (worldItem?.Item == null || itemOwners == null)
                 return false;
 
+            bool hasOwner = TryResolveRollOwner(itemOwners, out LootRollMode mode, out IEnumerable<GamePlayer> owningPlayers, out int timerSeconds);
+
+            // NeedGreed groups roll on every non-trash drop they earn, regardless of the mob.
+            if (hasOwner && mode == LootRollMode.NeedGreed)
+                return TryStartGroupRoll(worldItem, owningPlayers, sourceName, LootRollMode.NeedGreed, timerSeconds);
+
+            // Raid rolls only happen for qualifying mobs, and include everyone who earned the drop.
+            if (raidRollPlayers == null)
+                return false;
+
+            return TryStartGroupRoll(worldItem, raidRollPlayers, sourceName, LootRollMode.Raid, timerSeconds);
+        }
+
+        // The highest-priority owner of the drop decides the mode and timer, mirroring how the item would
+        // otherwise be distributed. Battlegroups always outrank their member groups, so this naturally
+        // enforces "battlegroup mode wins over group mode".
+        private static bool TryResolveRollOwner(SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners, out LootRollMode mode, out IEnumerable<GamePlayer> owningPlayers, out int timerSeconds)
+        {
+            mode = LootRollMode.Raid;
+            owningPlayers = null;
+            timerSeconds = DecisionSeconds;
+
             foreach (IGameStaticItemOwner.ItemOwnerTotalDamagePair pair in itemOwners)
             {
-                // Only the highest-priority owner decides, mirroring how the item would normally be distributed.
                 switch (pair.Owner)
                 {
                     case BattleGroup battleGroup:
-                        return battleGroup.LootRollMode == LootRollMode.NeedGreed
-                            && TryStartGroupRoll(worldItem, GetEligibleBattleGroupPlayers(battleGroup), sourceName, LootRollMode.NeedGreed, ClampDecisionSeconds(battleGroup.LootRollTimerSeconds));
+                        mode = battleGroup.LootRollMode;
+                        owningPlayers = GetEligibleBattleGroupPlayers(battleGroup);
+                        timerSeconds = ClampDecisionSeconds(battleGroup.LootRollTimerSeconds);
+                        return true;
                     case Group group:
-                        return group.LootRollMode == LootRollMode.NeedGreed
-                            && TryStartGroupRoll(worldItem, group.GetPlayersInTheGroup(), sourceName, LootRollMode.NeedGreed, ClampDecisionSeconds(group.LootRollTimerSeconds));
+                        mode = group.LootRollMode;
+                        owningPlayers = group.GetPlayersInTheGroup();
+                        timerSeconds = ClampDecisionSeconds(group.LootRollTimerSeconds);
+                        return true;
                     default:
-                        // A solo player outdamaged every group; no group roll.
+                        // A solo player outdamaged every group.
                         return false;
                 }
             }
