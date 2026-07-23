@@ -136,6 +136,8 @@ namespace DOL.GS.Commands
                 TaskmasterService.CancelPlayerTask(player as BTPlayer);
                 player.InitializeRaceTo50FreshStart();
                 player.CancelRaceTo50ActivationBuffs();
+                player.RestedExperience.RestedBuffer = 0;
+                player.UpdateRestedEffect();
                 ApplyRacerTitle(player);
                 RefreshRaceTo50ClientState(player);
                 log.Info($"Race to 50 activated by {player.Name} (account {player.Client?.Account?.Name}, character id {player.InternalID}).");

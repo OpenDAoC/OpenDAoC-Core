@@ -4924,7 +4924,7 @@ namespace DOL.GS
                     relicXpPercent = relicBonus * 0.01;
                 }
 
-                if (RestedExperience.RestedBuffer > 0)
+                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     bonusXP = expTotal / 2; // 50% bonus
                     long drain = 0;
@@ -14358,7 +14358,7 @@ namespace DOL.GS
                     }
                 }
                 
-                if (RestedExperience.RestedBuffer > 0)
+                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     bool hasSub1000Skill = false;
                     foreach (var skill in m_craftingSkills)
