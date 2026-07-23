@@ -243,6 +243,12 @@ namespace DOL.GS.Commands
                 return false;
             }
 
+            if (mode == CharacterMode.RaceTo50 && player.Guild != null)
+            {
+                player.Out.SendMessage("You must leave your guild before activating Race to 50.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             if (mode == CharacterMode.Hardcore && player.HCCompleted)
             {
                 player.Out.SendMessage("You have already completed Hardcore mode.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
