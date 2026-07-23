@@ -40,6 +40,8 @@ namespace DOL.Database
 		private DateTime m_friendStatusUpdatedAt;
 		private bool m_friendPrivacyMode;
 		private bool m_tipsVeteran;
+		private bool m_hideTips;
+		private bool m_hideBtuiMenu;
 
         // Lock for thread-safe access to achievement and badge arrays.
         private readonly Lock m_achievementsLock = new();
@@ -392,6 +394,28 @@ namespace DOL.Database
 		{
 			get { return m_tipsVeteran; }
 			set { Dirty = true; m_tipsVeteran = value; }
+		}
+
+		/// <summary>
+		/// Whether in-game tips are hidden for this account.
+		/// Stored inverted so the SQL column's forced DEFAULT 0 means tips are shown.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool HideTips
+		{
+			get { return m_hideTips; }
+			set { Dirty = true; m_hideTips = value; }
+		}
+
+		/// <summary>
+		/// Whether the Blackthorn UI menu is hidden on login for this account.
+		/// Stored inverted so the SQL column's forced DEFAULT 0 means the menu is shown.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool HideBtuiMenu
+		{
+			get { return m_hideBtuiMenu; }
+			set { Dirty = true; m_hideBtuiMenu = value; }
 		}
 
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]

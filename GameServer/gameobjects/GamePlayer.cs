@@ -506,22 +506,22 @@ namespace DOL.GS
 
         /// <summary>
         /// Gets or sets whether tips are shown to this player
-        /// (delegate to property in DBCharacter)
+        /// (delegate to property on the account)
         /// </summary>
         public bool HideTips
         {
-            get { return DBCharacter == null || DBCharacter.HideTips; }
-            set { if (DBCharacter != null) DBCharacter.HideTips = value; }
+            get { return Client?.Account == null || Client.Account.HideTips; }
+            set { if (Client?.Account != null) Client.Account.HideTips = value; }
         }
 
         /// <summary>
         /// Gets or sets whether the Blackthorn UI menu is hidden on login for this player
-        /// (delegate to property in DBCharacter)
+        /// (delegate to property on the account)
         /// </summary>
         public bool HideBtuiMenu
         {
-            get { return DBCharacter != null && DBCharacter.HideBtuiMenu; }
-            set { if (DBCharacter != null) DBCharacter.HideBtuiMenu = value; }
+            get { return Client?.Account != null && Client.Account.HideBtuiMenu; }
+            set { if (Client?.Account != null) Client.Account.HideBtuiMenu = value; }
         }
 
         /// <summary>
