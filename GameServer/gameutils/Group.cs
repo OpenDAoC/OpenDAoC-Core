@@ -112,10 +112,17 @@ namespace DOL.GS
 
         public List<GamePlayer> GetPlayersInTheGroup()
         {
+            return GetPlayersInTheGroup(out _);
+        }
+
+        public List<GamePlayer> GetPlayersInTheGroup(out GamePlayer leader)
+        {
             List<GamePlayer> temp = GameLoop.GetListForTick<GamePlayer>();
 
             lock (_groupMembersLock)
             {
+                leader = LivingLeader as GamePlayer;
+
                 foreach (GameLiving groupMember in _groupMembers)
                 {
                     if (groupMember is GamePlayer player)
