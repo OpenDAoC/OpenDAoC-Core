@@ -19,12 +19,15 @@ namespace DOL.GS
         public string CharacterName { get; set; }
         public int Realm { get; set; }
         public string ClassName { get; set; }
+        public int Level { get; set; }
         public long SecondsTo50 { get; set; }
         public DateTime ReachedAt { get; set; }
+        public bool IsFinished { get; set; }
+        public bool IsOnline { get; set; }
         public long TotalExperience { get; set; }
         public long GroupedExperience { get; set; }
         public Dictionary<string, long> GroupMembers { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public bool IsSolo => TotalExperience > 0 && GroupedExperience == 0;
+        public bool IsSolo => GroupedExperience == 0;
         public bool IsGrouped => GroupedExperience > 0;
     }
 
@@ -33,8 +36,11 @@ namespace DOL.GS
         public string playerName { get; set; }
         public string className { get; set; }
         public int realm { get; set; }
+        public int level { get; set; }
         public long secondsTo50 { get; set; }
-        public DateTime reachedAt { get; set; }
+        public DateTime? reachedAt { get; set; }
+        public bool finished { get; set; }
+        public bool online { get; set; }
         public List<string> groupMembers { get; set; }
     }
 
@@ -50,9 +56,12 @@ namespace DOL.GS
         public string playerName { get; set; }
         public string className { get; set; }
         public int realm { get; set; }
+        public int level { get; set; }
         public long secondsTo50 { get; set; }
         public int rank { get; set; }
         public int totalCompetitors { get; set; }
+        public bool finished { get; set; }
+        public bool online { get; set; }
     }
 
     internal static class RaceTo50LeaderboardService
@@ -69,14 +78,27 @@ namespace DOL.GS
             Dictionary<int, List<RaceTo50EntryDto>> solo = EmptyRealmMap();
             for (int realm = 1; realm <= 3; realm++)
             {
-                grouped[realm] = runs.Where(r => r.Realm == realm && r.IsGrouped)
-                    .OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).Take(10).Select(ToEntry).ToList();
-                solo[realm] = runs.Where(r => r.Realm == realm && r.IsSolo)
-                    .GroupBy(r => r.ClassName, StringComparer.OrdinalIgnoreCase)
+                List<RaceTo50Run> groupedRuns = runs.Where(r => r.Realm == realm && r.IsGrouped)
+                    .OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).ToList();
+                grouped[realm] = groupedRuns.Take(10).Select(ToEntry).ToList();
+
+                List<RaceTo50Run> soloRuns = runs.Where(r => r.Realm == realm && r.IsSolo).ToList();
+                solo[realm] = soloRuns.GroupBy(r => r.ClassName, StringComparer.OrdinalIgnoreCase)
                     .Select(g => g.OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).First())
-                    .OrderBy(r => r.ClassName).Select(ToEntry).ToList();
+                    .OrderBy(r => r.ClassName).ThenBy(r => r.SecondsTo50).Select(ToEntry).ToList();
             }
             return new RaceTo50LeaderboardDto { generatedAt = DateTime.UtcNow, grouped = grouped, solo = solo };
+        }
+
+        public static RaceTo50LeaderboardDto RebuildLeaderboard()
+        {
+            lock (CacheLock)
+            {
+                _cachedRuns = null;
+                _cacheExpiresAt = DateTime.MinValue;
+            }
+
+            return GetLeaderboard();
         }
 
         public static object GetAccountRanking(string accountName)
@@ -100,7 +122,8 @@ namespace DOL.GS
         private static RaceTo50RankingDto Rank(RaceTo50Run run, List<RaceTo50Run> track) => new()
         {
             playerName = run.CharacterName, className = run.ClassName, realm = run.Realm,
-            secondsTo50 = run.SecondsTo50,
+            level = run.Level, secondsTo50 = run.SecondsTo50,
+            finished = run.IsFinished, online = run.IsOnline,
             rank = track.FindIndex(candidate => candidate.CharacterId == run.CharacterId) + 1,
             totalCompetitors = track.Count
         };
@@ -113,7 +136,9 @@ namespace DOL.GS
         private static RaceTo50EntryDto ToEntry(RaceTo50Run run) => new()
         {
             playerName = run.CharacterName, className = run.ClassName, realm = run.Realm,
-            secondsTo50 = run.SecondsTo50, reachedAt = run.ReachedAt,
+            level = run.Level, secondsTo50 = run.SecondsTo50,
+            reachedAt = run.IsFinished ? run.ReachedAt : null,
+            finished = run.IsFinished, online = run.IsOnline,
             groupMembers = run.GroupMembers.OrderByDescending(m => m.Value).Select(m => m.Key).Take(7).ToList()
         };
 
@@ -134,25 +159,98 @@ namespace DOL.GS
                     values.Add(row);
                 }
 
-                List<RaceTo50Run> runs = new();
-                foreach (var character in byCharacter)
+                Dictionary<string, GamePlayer> onlinePlayers = new(StringComparer.OrdinalIgnoreCase);
+                foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                 {
-                    DbTimeXLevel finish = character.Value.Where(r => r.Character_Level == 50)
-                        .OrderBy(r => r.SecondsToLevel).FirstOrDefault();
-                    if (finish == null || finish.SecondsToLevel <= 0) continue;
+                    if (player?.DBCharacter == null || !player.HasCharacterMode(CharacterMode.RaceTo50))
+                        continue;
+
+                    onlinePlayers[player.ObjectId] = player;
+                }
+
+                var characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("CharacterModes").IsNotEqualTo(0));
+                List<RaceTo50Run> runs = new();
+                HashSet<string> includedCharacterIds = new(StringComparer.OrdinalIgnoreCase);
+                foreach (DbCoreCharacter character in characters)
+                {
+                    if ((character.CharacterModes & RaceMode) == 0 || string.IsNullOrWhiteSpace(character.ObjectId))
+                        continue;
+
+                    byCharacter.TryGetValue(character.ObjectId, out List<DbTimeXLevel> characterRows);
+                    characterRows ??= new List<DbTimeXLevel>();
+                    characterRows.Sort((first, second) => first.SecondsToLevel.CompareTo(second.SecondsToLevel));
+                    DbTimeXLevel finish = characterRows.Find(row => row.Character_Level == 50 && row.SecondsToLevel > 0);
+                    onlinePlayers.TryGetValue(character.ObjectId, out GamePlayer onlinePlayer);
+
                     RaceTo50Run run = new()
                     {
-                        AccountName = finish.AccountName ?? string.Empty, CharacterId = finish.Character_ID,
-                        CharacterName = finish.Character_Name, Realm = finish.Character_Realm,
-                        ClassName = finish.Character_Class, SecondsTo50 = finish.SecondsToLevel, ReachedAt = finish.RecordedAt
+                        AccountName = finish?.AccountName ?? character.AccountName ?? string.Empty,
+                        CharacterId = character.ObjectId,
+                        CharacterName = finish?.Character_Name ?? character.Name,
+                        Realm = finish?.Character_Realm ?? character.Realm,
+                        ClassName = finish?.Character_Class ?? ((eCharacterClass)character.Class).ToString(),
+                        Level = onlinePlayer?.Level ?? character.Level,
+                        SecondsTo50 = finish?.SecondsToLevel ?? onlinePlayer?.PlayedTime ?? character.PlayedTime,
+                        ReachedAt = finish?.RecordedAt ?? DateTime.MinValue,
+                        IsFinished = finish != null,
+                        IsOnline = onlinePlayer != null
                     };
-                    foreach (DbTimeXLevel row in character.Value) AddExperience(row.ExperienceSourceData, run);
+
+                    includedCharacterIds.Add(character.ObjectId);
+                    if (IsBaseClass(run.ClassName))
+                        continue;
+
+                    foreach (DbTimeXLevel row in characterRows)
+                        AddExperience(row.ExperienceSourceData, run);
+
+                    if (onlinePlayer is BTPlayer btPlayer)
+                        AddExperience(btPlayer.Settings?.ExperienceSourceDataThisLevel, run);
+
+                    runs.Add(run);
+                }
+
+                foreach (GamePlayer onlinePlayer in onlinePlayers.Values)
+                {
+                    if (includedCharacterIds.Contains(onlinePlayer.ObjectId))
+                        continue;
+
+                    RaceTo50Run run = new()
+                    {
+                        AccountName = onlinePlayer.AccountName,
+                        CharacterId = onlinePlayer.ObjectId,
+                        CharacterName = onlinePlayer.Name,
+                        Realm = onlinePlayer.DBCharacter.Realm,
+                        ClassName = ((eCharacterClass)onlinePlayer.CharacterClass.ID).ToString(),
+                        Level = onlinePlayer.Level,
+                        SecondsTo50 = onlinePlayer.PlayedTime,
+                        IsOnline = true
+                    };
+
+                    if (IsBaseClass(run.ClassName))
+                        continue;
+
+                    if (byCharacter.TryGetValue(onlinePlayer.ObjectId, out List<DbTimeXLevel> onlineRows))
+                        foreach (DbTimeXLevel row in onlineRows)
+                            AddExperience(row.ExperienceSourceData, run);
+
+                    if (onlinePlayer is BTPlayer btPlayer)
+                        AddExperience(btPlayer.Settings?.ExperienceSourceDataThisLevel, run);
+
                     runs.Add(run);
                 }
                 _cachedRuns = runs;
-                _cacheExpiresAt = DateTime.UtcNow.AddSeconds(30);
+                _cacheExpiresAt = DateTime.UtcNow.AddMinutes(5);
                 return _cachedRuns;
             }
+        }
+
+        private static bool IsBaseClass(string className)
+        {
+            if (!Enum.TryParse(className, true, out eCharacterClass classId))
+                return false;
+
+            ICharacterClass characterClass = ScriptMgr.FindCharacterClass((int)classId);
+            return characterClass != null && !characterClass.HasAdvancedFromBaseClass();
         }
 
         private static void AddExperience(string json, RaceTo50Run run)
