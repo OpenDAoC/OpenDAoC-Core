@@ -19,7 +19,8 @@ namespace DOL.GS.Commands
         "/lootroll mode [raid|needgreed|treasurer]",
         "/lootroll timer [seconds]",
         "/lootroll level [#|default]",
-        "/lootroll maxrolls [#]")]
+        "/lootroll maxrolls [#]",
+        "/lootroll utility [#]")]
     public class LootRollCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -77,6 +78,12 @@ namespace DOL.GS.Commands
             if (action == "maxrolls")
             {
                 HandleMaxRollsCommand(client, player, args);
+                return;
+            }
+
+            if (action == "utility")
+            {
+                HandleUtilityCommand(client, player, args);
                 return;
             }
 
@@ -168,7 +175,10 @@ namespace DOL.GS.Commands
             };
 
             if (mode == LootRollMode.Raid)
+            {
                 lines.Add($"  Max rolls per {timerSeconds}s quota window: {GroupLootRollService.GetEffectiveMaxRolls(player)}");
+                lines.Add($"  Minimum item utility: {GroupLootRollService.GetEffectiveMinUtility(player)} (default {GroupLootRollService.MinimumUtility})");
+            }
 
             foreach (string line in lines)
                 client.Out.SendMessage(line, eChatType.CT_Group, eChatLoc.CL_ChatWindow);
@@ -257,6 +267,27 @@ namespace DOL.GS.Commands
                 DisplayMessage(client, error);
         }
 
+        private void HandleUtilityCommand(GameClient client, BTPlayer player, string[] args)
+        {
+            int minUtility = GroupLootRollService.MinLootRollUtility;
+            int maxUtility = GroupLootRollService.MaxLootRollUtility;
+
+            if (args.Length < 3)
+            {
+                DisplayMessage(client, $"Current minimum item utility for Raid loot rolls: {GroupLootRollService.GetEffectiveMinUtility(player)} (default {GroupLootRollService.MinimumUtility}). Use /lootroll utility <{minUtility}-{maxUtility}> to change.");
+                return;
+            }
+
+            if (!int.TryParse(args[2], out int utility))
+            {
+                DisplayMessage(client, $"Choose a minimum roll utility between {minUtility} and {maxUtility}.");
+                return;
+            }
+
+            if (!GroupLootRollService.TrySetMinUtility(player, utility, out string error))
+                DisplayMessage(client, error);
+        }
+
         private static void ShowUsage(GameClient client)
         {
             int minSeconds = GroupLootRollService.DecisionSeconds;
@@ -283,7 +314,8 @@ namespace DOL.GS.Commands
                 "  /lootroll level [#|default] - View or set the minimum mob level whose loot is rolled for.",
                 $"    Defaults: Raid {GroupLootRollService.RaidDefaultMinimumLevel}, Need/Greed {GroupLootRollService.NeedGreedDefaultMinimumLevel}.",
                 $"  /lootroll maxrolls [#] - View or set Raid rolls allowed per quota window ({GroupLootRollService.MinRollsPerCooldownWindow}-{GroupLootRollService.MaxRollsPerCooldownWindow}, default {GroupLootRollService.RollsPerCooldownWindow}).",
-                "    The quota window length always matches the roll timer above."
+                "    The quota window length always matches the roll timer above.",
+                $"  /lootroll utility [#] - View or set the minimum item utility a Raid drop needs to be rolled for ({GroupLootRollService.MinLootRollUtility}-{GroupLootRollService.MaxLootRollUtility}, default {GroupLootRollService.MinimumUtility})."
             };
 
             foreach (string line in lines)

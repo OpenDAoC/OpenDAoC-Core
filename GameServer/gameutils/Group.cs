@@ -67,6 +67,9 @@ namespace DOL.GS
 
         // Raid roll quota: max rolls a member may make per quota window. Same lifetime/precedence rules.
         public int LootRollMaxRolls { get; set; } = GroupLootRollService.RollsPerCooldownWindow;
+
+        // Minimum item utility a Raid drop must have before it is rolled for. Same lifetime/precedence rules.
+        public int LootRollMinUtility { get; set; } = GroupLootRollService.MinimumUtility;
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 

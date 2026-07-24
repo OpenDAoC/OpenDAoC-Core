@@ -98,6 +98,9 @@ namespace DOL.GS
                     errors.Add(levelError);
             }
 
+            if (dto.minUtility.HasValue && !GroupLootRollService.TrySetMinUtility(player, dto.minUtility.Value, out string minUtilityError))
+                errors.Add(minUtilityError);
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = errors.Count == 0,
@@ -124,5 +127,8 @@ namespace DOL.GS
 
         // Null leaves the level unchanged; a negative value resets the override to the mode default.
         public int? level { get; set; }
+
+        // Minimum item utility for Raid rolls. Null leaves it unchanged.
+        public int? minUtility { get; set; }
     }
 }

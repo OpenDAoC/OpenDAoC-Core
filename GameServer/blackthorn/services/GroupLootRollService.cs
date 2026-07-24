@@ -27,6 +27,12 @@ namespace DOL.GS
 
         public static int ClampMaxRolls(int maxRolls) => Math.Clamp(maxRolls, MinRollsPerCooldownWindow, MaxRollsPerCooldownWindow);
 
+        // Minimum item utility a Raid drop must have before it is rolled for. MinimumUtility is the default;
+        // a leader can raise or lower it per group/battlegroup within these bounds. NeedGreed ignores utility.
+        public const int MinLootRollUtility = 0;
+        public const int MaxLootRollUtility = 1000;
+        public static int ClampLootRollUtility(int utility) => Math.Clamp(utility, MinLootRollUtility, MaxLootRollUtility);
+
         // Default minimum mob level for a drop to be rolled for, per mode. A group/battlegroup leader can
         // override this with /lootroll level; clearing the override restores the mode's default.
         public const int RaidDefaultMinimumLevel = 70;
@@ -46,7 +52,7 @@ namespace DOL.GS
 
         public static bool TryStartTestRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
         {
-            return TryStartGroupRoll(worldItem, eligiblePlayers, sourceName, GetEffectiveMode(source), GetEffectiveTimerSeconds(source), GetEffectiveMaxRolls(source));
+            return TryStartGroupRoll(worldItem, eligiblePlayers, sourceName, GetEffectiveMode(source), GetEffectiveTimerSeconds(source), GetEffectiveMaxRolls(source), GetEffectiveMinUtility(source));
         }
 
         /// <summary>
@@ -77,7 +83,7 @@ namespace DOL.GS
             // NeedGreed groups roll on every non-trash drop they earn, but only the members who actually
             // earned it - a member out of range or contributing nothing is not part of the roll.
             if (hasOwner && mode == LootRollMode.NeedGreed)
-                return TryStartGroupRoll(worldItem, FilterToContributors(owner.Players, contributors), sourceName, LootRollMode.NeedGreed, owner.TimerSeconds, owner.MaxRolls);
+                return TryStartGroupRoll(worldItem, FilterToContributors(owner.Players, contributors), sourceName, LootRollMode.NeedGreed, owner.TimerSeconds, owner.MaxRolls, owner.MinUtility);
 
             return TryStartGroupRoll(
                 worldItem,
@@ -85,7 +91,8 @@ namespace DOL.GS
                 sourceName,
                 LootRollMode.Raid,
                 hasOwner ? owner.TimerSeconds : DecisionSeconds,
-                hasOwner ? owner.MaxRolls : RollsPerCooldownWindow);
+                hasOwner ? owner.MaxRolls : RollsPerCooldownWindow,
+                hasOwner ? owner.MinUtility : MinimumUtility);
         }
 
         // Minimum mob level a drop must come from before it is rolled for. Raid is meant for high-level
@@ -184,7 +191,8 @@ namespace DOL.GS
                             GetEligibleBattleGroupPlayers(battleGroup),
                             ClampDecisionSeconds(battleGroup.LootRollTimerSeconds),
                             battleGroup.LootRollMobMinimumLevel ?? GetDefaultMinimumLevel(battleGroup.LootRollMode),
-                            ClampMaxRolls(battleGroup.LootRollMaxRolls));
+                            ClampMaxRolls(battleGroup.LootRollMaxRolls),
+                            ClampLootRollUtility(battleGroup.LootRollMinUtility));
                         return true;
                     case Group group:
                         owner = new RollOwnerSettings(
@@ -192,7 +200,8 @@ namespace DOL.GS
                             group.GetPlayersInTheGroup(),
                             ClampDecisionSeconds(group.LootRollTimerSeconds),
                             group.LootRollMobMinimumLevel ?? GetDefaultMinimumLevel(group.LootRollMode),
-                            ClampMaxRolls(group.LootRollMaxRolls));
+                            ClampMaxRolls(group.LootRollMaxRolls),
+                            ClampLootRollUtility(group.LootRollMinUtility));
                         return true;
                     default:
                         // A solo player outdamaged every group.
@@ -205,13 +214,14 @@ namespace DOL.GS
 
         private readonly struct RollOwnerSettings
         {
-            public RollOwnerSettings(LootRollMode mode, IEnumerable<GamePlayer> players, int timerSeconds, int minimumLevel, int maxRolls)
+            public RollOwnerSettings(LootRollMode mode, IEnumerable<GamePlayer> players, int timerSeconds, int minimumLevel, int maxRolls, int minUtility)
             {
                 Mode = mode;
                 Players = players;
                 TimerSeconds = timerSeconds;
                 MinimumLevel = minimumLevel;
                 MaxRolls = maxRolls;
+                MinUtility = minUtility;
             }
 
             public LootRollMode Mode { get; }
@@ -219,6 +229,7 @@ namespace DOL.GS
             public int TimerSeconds { get; }
             public int MinimumLevel { get; }
             public int MaxRolls { get; }
+            public int MinUtility { get; }
         }
 
         // Keeps only the owning group/battlegroup members who earned kill credit within range of the mob.
@@ -250,7 +261,7 @@ namespace DOL.GS
             return players;
         }
 
-        private static bool TryStartGroupRoll(WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName, LootRollMode mode, int timerSeconds, int maxRolls)
+        private static bool TryStartGroupRoll(WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName, LootRollMode mode, int timerSeconds, int maxRolls, int minUtility)
         {
             if (worldItem?.Item == null || worldItem.IsPlayerDiscarded)
                 return false;
@@ -264,7 +275,7 @@ namespace DOL.GS
                 return false;
 
             // Raid rolls keep the minimum-utility gate. NeedGreed rolls for any non-trash drop regardless of utility.
-            if (mode == LootRollMode.Raid && GetUtility(worldItem.Item) < MinimumUtility)
+            if (mode == LootRollMode.Raid && GetUtility(worldItem.Item) < minUtility)
                 return false;
 
             List<BTPlayer> players = new();
@@ -410,6 +421,21 @@ namespace DOL.GS
                 return ClampMaxRolls(player.Group.LootRollMaxRolls);
 
             return RollsPerCooldownWindow;
+        }
+
+        public static int GetEffectiveMinUtility(GamePlayer player)
+        {
+            if (player == null)
+                return MinimumUtility;
+
+            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            if (battleGroup != null)
+                return ClampLootRollUtility(battleGroup.LootRollMinUtility);
+
+            if (player.Group != null)
+                return ClampLootRollUtility(player.Group.LootRollMinUtility);
+
+            return MinimumUtility;
         }
 
         public static bool TryParseMode(string value, out LootRollMode mode)
@@ -583,6 +609,35 @@ namespace DOL.GS
             return true;
         }
 
+        // Only gates which Raid drops start a roll, so like the level it does not disturb rolls in flight.
+        public static bool TrySetMinUtility(BTPlayer player, int utility, out string error)
+        {
+            if (utility < MinLootRollUtility || utility > MaxLootRollUtility)
+            {
+                error = $"Choose a minimum roll utility between {MinLootRollUtility} and {MaxLootRollUtility}.";
+                return false;
+            }
+
+            if (!TryResolveSettingsLeader(player, "minimum roll utility", out BattleGroup battleGroup, out Group group, out error))
+                return false;
+
+            if (utility == (battleGroup != null ? battleGroup.LootRollMinUtility : group.LootRollMinUtility))
+                return true;
+
+            if (battleGroup != null)
+            {
+                battleGroup.LootRollMinUtility = utility;
+                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} set the minimum item utility for Raid loot rolls to {utility}.", eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                group.LootRollMinUtility = utility;
+                group.SendMessageToGroupMembers($"{player.Name} set the minimum item utility for Raid loot rolls to {utility}.", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+            }
+
+            return true;
+        }
+
         // Resolves the scope that owns the player's loot roll settings (battlegroup over group) and confirms
         // the player leads it, mirroring the checks in the /lootroll command handlers.
         private static bool TryResolveSettingsLeader(BTPlayer player, string settingName, out BattleGroup battleGroup, out Group group, out string error)
@@ -637,6 +692,8 @@ namespace DOL.GS
                 levelOverride = GetMinimumLevelOverride(player),
                 raidDefaultLevel = RaidDefaultMinimumLevel,
                 needGreedDefaultLevel = NeedGreedDefaultMinimumLevel,
+                minUtility = GetEffectiveMinUtility(player),
+                minUtilityDefault = MinimumUtility,
             };
         }
 
@@ -1482,6 +1539,11 @@ namespace DOL.GS
         public int? levelOverride { get; set; }
         public int raidDefaultLevel { get; set; }
         public int needGreedDefaultLevel { get; set; }
+
+        // Minimum item utility a Raid drop must have before it is rolled for (NeedGreed ignores it), with the
+        // server default alongside so the client can show/reset it.
+        public int minUtility { get; set; }
+        public int minUtilityDefault { get; set; }
     }
 
     public sealed class LootRollWindowState
