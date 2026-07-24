@@ -852,6 +852,8 @@ namespace DOL.AI.Brain
         public virtual void ClearAggroList()
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
+            _hasCalledForHelp = false;
+            _wasPulledByAoEDot = false;
             AggroList.Clear();
             _tempAggroList = null;
 
@@ -878,7 +880,6 @@ namespace DOL.AI.Brain
 
             if (Body.TargetObject == null)
             {
-                BringFriends(newTarget);
                 Body.FireAmbientSentence(GameNPC.eAmbientTrigger.aggroing, newTarget);
 
                 // Don't immediately cast instant harmful spells. It's annoying.
@@ -1102,12 +1103,25 @@ namespace DOL.AI.Brain
             if (IsUnderForcedReturnImmunity)
                 return;
 
+            if (ad.CausesCombat &&
+                ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
+                spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
+            {
+                _wasPulledByAoEDot = true;
+            }
+
             ConvertAttackToAggroAmount(ad);
         }
 
         public void OnAggroStateEntered()
         {
             _aggroStartTick = GameLoop.GameLoopTime;
+            _hasCalledForHelp = false;
+
+            GameLiving puller = CalculateNextAttackTarget();
+
+            if (puller != null)
+                BringFriends(puller);
         }
 
         public bool ShouldForceReturnToSpawnFromNoDamage()
@@ -1267,11 +1281,14 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         private bool _canBaf = true;
+        private bool _hasCalledForHelp;
+        private bool _wasPulledByAoEDot;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
+        private const int BAF_CALL_MAX_DELAY = 10_000;
 
         public virtual bool CanBaf
         {
@@ -1286,18 +1303,46 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // BaF only happens once.
-            if (!CanBaf)
+            // Both social mobs and callers bring friends when combat begins.
+            if (!CanBaf || Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call))
                 return;
 
-            // Only templates explicitly configured as social or callers can initiate BaF.
-            // Friend selection below supports both faction relationships and matching NPC models.
-            if (Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call) || Body.attackComponent.AttackerTracker.Count == 0)
+            TryBringFriends(puller, false);
+        }
+
+        internal void TryCallForHelp(ref long? callForHelpAt)
+        {
+            int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
+
+            if (_hasCalledForHelp ||
+                Body.NPCTemplate?.BAF != eBAF.Call ||
+                callHealthPercent <= 0 ||
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
             {
-                _canBaf = false;
                 return;
             }
 
+            if (Body.HealthPercent >= Math.Min(100, callHealthPercent))
+            {
+                callForHelpAt = null;
+                return;
+            }
+
+            callForHelpAt ??= GameLoop.GameLoopTime + Util.Random(0, BAF_CALL_MAX_DELAY);
+
+            if (!GameServiceUtils.ShouldTick(callForHelpAt.Value) || Body.IsCrowdControlled)
+                return;
+
+            GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
+
+            if (puller == null)
+                return;
+
+            TryBringFriends(puller, true);
+        }
+
+        private void TryBringFriends(GameLiving puller, bool isCallForHelp)
+        {
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -1318,9 +1363,31 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Mobs only BAF once per fight.
+
+            if (isCallForHelp)
+            {
+                _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
+                    nearbyPlayer.Out.SendMessage($"{Body.GetName(0, true, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+                CanBaf = false;
+
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
+
+            // Calls always recruit at least one friend.
+            if (isCallForHelp)
+                maxAdds = Math.Max(1, maxAdds);
+
+            // Discourage solo mass pulling by making an AoE DoT recruit at least two or three friends.
+            if (_wasPulledByAoEDot && attackersCount == 1)
+                maxAdds = Math.Max(Util.Random(2, 3), maxAdds);
+
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
+
+            if (isCallForHelp)
+                bafRadius += 300;
 
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
