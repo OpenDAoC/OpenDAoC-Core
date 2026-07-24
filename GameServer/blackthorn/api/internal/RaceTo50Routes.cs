@@ -78,13 +78,12 @@ namespace DOL.GS
             Dictionary<int, List<RaceTo50EntryDto>> solo = EmptyRealmMap();
             for (int realm = 1; realm <= 3; realm++)
             {
-                List<RaceTo50Run> groupedRuns = runs.Where(r => r.Realm == realm && r.IsGrouped)
-                    .OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).ToList();
+                List<RaceTo50Run> groupedRuns = OrderForRanking(runs.Where(r => r.Realm == realm && r.IsGrouped)).ToList();
                 grouped[realm] = groupedRuns.Take(10).Select(ToEntry).ToList();
 
                 List<RaceTo50Run> soloRuns = runs.Where(r => r.Realm == realm && r.IsSolo).ToList();
                 solo[realm] = soloRuns.GroupBy(r => r.ClassName, StringComparer.OrdinalIgnoreCase)
-                    .Select(g => g.OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).First())
+                    .Select(g => OrderForRanking(g).First())
                     .OrderBy(r => r.ClassName).ThenBy(r => r.SecondsTo50).Select(ToEntry).ToList();
             }
             return new RaceTo50LeaderboardDto { generatedAt = DateTime.UtcNow, grouped = grouped, solo = solo };
@@ -109,12 +108,10 @@ namespace DOL.GS
             foreach (RaceTo50Run run in runs.Where(r => r.AccountName.Equals(accountName, StringComparison.OrdinalIgnoreCase)))
             {
                 if (run.IsGrouped)
-                    grouped.Add(Rank(run, runs.Where(r => r.Realm == run.Realm && r.IsGrouped)
-                        .OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).ToList()));
+                    grouped.Add(Rank(run, OrderForRanking(runs.Where(r => r.Realm == run.Realm && r.IsGrouped)).ToList()));
                 if (run.IsSolo)
-                    solo.Add(Rank(run, runs.Where(r => r.Realm == run.Realm && r.IsSolo &&
-                        r.ClassName.Equals(run.ClassName, StringComparison.OrdinalIgnoreCase))
-                        .OrderBy(r => r.SecondsTo50).ThenBy(r => r.ReachedAt).ToList()));
+                    solo.Add(Rank(run, OrderForRanking(runs.Where(r => r.Realm == run.Realm && r.IsSolo &&
+                        r.ClassName.Equals(run.ClassName, StringComparison.OrdinalIgnoreCase))).ToList()));
             }
             return new { success = true, grouped = grouped.OrderBy(r => r.rank), solo = solo.OrderBy(r => r.realm).ThenBy(r => r.className) };
         }
@@ -127,6 +124,11 @@ namespace DOL.GS
             rank = track.FindIndex(candidate => candidate.CharacterId == run.CharacterId) + 1,
             totalCompetitors = track.Count
         };
+
+        private static IOrderedEnumerable<RaceTo50Run> OrderForRanking(IEnumerable<RaceTo50Run> runs) => runs
+            .OrderByDescending(r => r.Level)
+            .ThenBy(r => r.SecondsTo50)
+            .ThenBy(r => r.ReachedAt);
 
         private static Dictionary<int, List<RaceTo50EntryDto>> EmptyRealmMap() => new()
         {
