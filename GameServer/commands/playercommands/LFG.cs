@@ -324,6 +324,10 @@ namespace DOL.GS.Commands
             fakeClient.Player = fakePlayer;
             fakePlayer.LoadFromDatabase(character);
             fakePlayer.SetCharacterClass((int)characterClass);
+            fakePlayer.X = owner.X;
+            fakePlayer.Y = owner.Y;
+            fakePlayer.Z = owner.Z;
+            fakePlayer.CurrentRegionID = owner.CurrentRegionID;
             fakePlayer.Realm = owner.Realm;
             fakePlayer.Level = (byte)level;
             fakePlayer.Health = fakePlayer.MaxHealth;

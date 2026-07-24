@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Styles;
 
 namespace DOL.GS
@@ -86,6 +87,7 @@ namespace DOL.GS
 		/// </summary>
 		byte AggroLevel { get;}
 		int AggroRange { get;}
+		eBAF BAF { get; }
 
 		/// <summary>
 		/// The mob's tether range; if mob is pulled farther than this distance

@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_10_b",
+  "name": "Snaebjorn's Unquiet Hill",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Snaebjorn's hill has begun answering every warning in the Vale with a challenge. Hill cats gather below it, and the old name itself has become a threat repeated by creatures that do not understand what they serve. Arnkatla says some hills must be faced before their stories harden into fate.",
+  "summary": "Break the hill cats and confront Snaebjorn before his challenge becomes Mularn's fate.",
+  "acceptText": "Arnkatla asks you to climb against the gathered cats, then face the name at the center of the hill's unrest.",
+  "finishText": "Snaebjorn's challenge is broken. The hill remains dangerous, but its story is no longer allowed to speak for every road below it.",
+  "minLevel": 7,
+  "maxLevel": 15,
+  "recommendedLevel": 10,
+  "moneyReward": 1848,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["808bc51c-6f2d-49cc-b607-40e6095e7e7f"],
+  "startNpcNames": ["Arnkatla"],
+  "metadata": {
+    "chain": "Mularn Unquiet Hill",
+    "chapterRole": "named hill challenge",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_10_b",
+    "experienceBrief": "Player fantasy: confront a named challenge before it becomes a realm-wide story. Hook: Snaebjorn's hill is turning every warning into a dare. Gameplay promise: break the gathered hill cats, then face the voice at the center. Reveal: a name can become dangerous when others repeat it without understanding. Payoff: the player breaks the hill's story at its source.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Arnkatla Mob_ID=808bc51c-6f2d-49cc-b607-40e6095e7e7f, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 806237,701623; Snaebjorn Mob_ID=da06d9dd-26f2-4c4c-8e6f-20e4bc8fc39a and hill cat Realm=0, Flags=0, level 10 targets in Region 240, with Snaebjorn at 788505,686733 and hill cat population 66 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-10-b-cats", "order": 1, "type": "kill_enemies", "description": "Drive back ten hill cats gathered beneath Snaebjorn's challenge.", "targetCount": 10, "mobName": "hill cat"},
+    {"stepId": "midgard-zone-100-10-b-snaebjorn", "order": 2, "type": "kill_enemies", "description": "Defeat Snaebjorn and break the challenge speaking through the hill.", "targetCount": 1, "mobName": "Snaebjorn", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "Snaebjorn's challenge ends here. The hill may keep its old grudges, but it no longer gets to name the fate of everyone below."}]}
+  ],
+  "rewardForLevelXp": 33,
+  "optionalRewardItemIds": ["Snaebjorn's_Hammer", "Snaebjorn's_Axe", "Snaebjorn's_Claw", "Snaebjorn's_Bow", "Snaebjorn's_Midnight_Staff", "Snaebjorn's_Blade"]
+}

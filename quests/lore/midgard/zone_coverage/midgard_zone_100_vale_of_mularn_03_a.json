@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_03_a",
+  "name": "The Wood-Eaters' First Claim",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "The wood-eaters have reached the paths east of Mularn, and carrion lizards are gathering where their splinters fall. Carr says the creatures are not simply hungry. They are testing whether a living settlement can be made to step aside from its own road.",
+  "summary": "Break the wood-eaters and carrion lizards testing Mularn's road.",
+  "acceptText": "Carr asks you to answer the first claim before hunger becomes a custom the Vale must live around.",
+  "finishText": "The road remains a road. The wood-eaters have learned that Mularn does not surrender its paths merely because something reaches them first.",
+  "minLevel": 0,
+  "maxLevel": 8,
+  "recommendedLevel": 3,
+  "moneyReward": 90,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["ae4b7daf-faa7-4774-bfdd-ab77cd7f123c"],
+  "startNpcNames": ["Carr"],
+  "metadata": {
+    "chain": "Mularn Road Claim",
+    "chapterRole": "roadside refusal",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_03_a",
+    "experienceBrief": "Player fantasy: keep a living road from becoming a creature's first kingdom. Hook: wood-eaters and carrion lizards are crowding a Mularn route. Gameplay promise: break the pressure at both ends of the claim. Reveal: possession begins as an expectation that others will move. Payoff: the road stays open because the player refuses the first inch.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Carr Mob_ID=ae4b7daf-faa7-4774-bfdd-ab77cd7f123c, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 799949,722402; wood-eater Realm=0, Flags=0, level 3, population 48 and carrion lizard Realm=0, Flags=0, level 3, population 9 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-03-a-wood", "order": 1, "type": "kill_enemies", "description": "Drive back four wood-eaters cutting into Mularn's road.", "targetCount": 4, "mobName": "wood-eater"},
+    {"stepId": "midgard-zone-100-03-a-lizards", "order": 2, "type": "kill_enemies", "description": "Disperse five carrion lizards feeding on the road's disturbance.", "targetCount": 5, "mobName": "carrion lizard", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The claim breaks at both ends. The road remembers its people, not the hunger that tried to rename it."}]}
+  ],
+  "rewardForLevelXp": 27,
+  "optionalRewardItemIds": ["BT_Timbergrasp_Bracelet645", "BT_Woodbane_Staff201", "BT_Timbercleaver951", "BT_Splintergrasp_Gloves967", "BT_Barkstrider508", "BT_Thornweave_Harness662"]
+}

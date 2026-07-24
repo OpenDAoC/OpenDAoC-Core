@@ -1,0 +1,62 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_09_a",
+    "name":  "Grove Reckoning",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Wild lucradans shelter behind hostile blackthorn.",
+    "summary":  "Wild lucradans shelter behind hostile blackthorn.",
+    "acceptText":  "Ebril asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  6,
+    "maxLevel":  14,
+    "recommendedLevel":  9,
+    "moneyReward":  762,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "393d04d5-e8f7-4f62-a4bf-82eac0b68b45"
+                    ],
+    "startNpcNames":  [
+                          "Ebril"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_09_a",
+                     "dbAnchors":  "Verified production: wild lucradan Realm=0, level 9, population 24 inside ZoneID 200; Anice is an eligible Realm=3 GameNPC."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-09-a",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Drive back three wild lucradans profiting from the disturbance.",
+                      "targetCount":  3,
+                      "mobName":  "wild lucradan",
+                      "triggerResults":  null
+                  },
+                  {
+                      "stepId":  "hibernia-zone-200-09_a-second",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Clear three blackthorn growths that shelter the lucradans.",
+                      "targetCount":  3,
+                      "mobName":  "blackthorn",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The second pressure breaks as well. Lough Derg gives no answer to a claim made without courtesy."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Lugradans_Emberstaff983",
+                                  "BT_Spackits_Thorn419",
+                                  "BT_Eirethorn_Smasher687",
+                                  "BT_Scorching_Glaive116",
+                                  "BT_Eirethorn_Axe558",
+                                  "BT_Soulweave_Cowl453"
+                              ]
+}

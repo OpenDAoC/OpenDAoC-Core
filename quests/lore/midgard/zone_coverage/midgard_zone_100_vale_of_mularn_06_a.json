@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_06_a",
+  "name": "The Hill People Do Not Yield",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Hill people have begun crowding the eastern rises, while wood-eater soldiers are guarding the lower paths as if the hills have already changed hands. Arnkatla says the danger is measured less by its numbers than by the confidence behind it.",
+  "summary": "Drive hill people and wood-eater soldiers from Mularn's eastern rises.",
+  "acceptText": "Arnkatla asks you to break the confidence of the advance before the hills acquire a new owner by repetition.",
+  "finishText": "The eastern rises remain Mularn's. The hill people and their guards have learned that pressure is not the same thing as dominion.",
+  "minLevel": 3,
+  "maxLevel": 11,
+  "recommendedLevel": 6,
+  "moneyReward": 484,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["808bc51c-6f2d-49cc-b607-40e6095e7e7f"],
+  "startNpcNames": ["Arnkatla"],
+  "metadata": {
+    "chain": "Mularn Eastern Rises",
+    "chapterRole": "advance denied",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_06_a",
+    "experienceBrief": "Player fantasy: deny an advance that has begun to mistake persistence for fate. Hook: hill people and wood-eater soldiers are holding the same rises. Gameplay promise: break the line and its guarded pressure. Reveal: an occupation begins in the mind before it begins on a map. Payoff: the eastern rises remain Midgard's because the player makes the claim fail visibly.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Arnkatla Mob_ID=808bc51c-6f2d-49cc-b607-40e6095e7e7f, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 806237,701623; hill person Realm=0, Flags=0, level 6, population 128 and wood-eater soldier Realm=0, Flags=0, level 6, population 21 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-06-a-hill", "order": 1, "type": "kill_enemies", "description": "Drive back four hill people pressing onto Mularn's rises.", "targetCount": 4, "mobName": "hill person"},
+    {"stepId": "midgard-zone-100-06-a-soldiers", "order": 2, "type": "kill_enemies", "description": "Break seven wood-eater soldiers guarding the advance.", "targetCount": 7, "mobName": "wood-eater soldier", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The line collapses. The hills do not belong to whoever stands on them longest; they belong to those who can keep them free."}]}
+  ],
+  "rewardForLevelXp": 33,
+  "optionalRewardItemIds": ["Ring_of_Quickening", "vom_khertiks_staff", "Ring_of_Surefooting", "BT_Whisperwood_Splitter756", "BT_Whiskerstone_Pendant537", "BT_Hillstriders_Embrace828"]
+}

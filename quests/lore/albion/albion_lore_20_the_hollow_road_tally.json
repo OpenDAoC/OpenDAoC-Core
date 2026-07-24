@@ -1,0 +1,100 @@
+{
+  "id": "albion_lore_20_the_hollow_road_tally",
+  "name": "The Hollow Road Tally",
+  "storytext": "Commander Hayward has caught muryan watching Cornwall's roads with the patience of toll collectors. They steal no carts and challenge no patrols. Instead, they count riders, copy heraldry, and carry wax tablets onward. Hayward fears someone is rehearsing authority over Albion's roads: not an invasion yet, but the paperwork for one.",
+  "summary": "Follow a false road survey from Cornwall Station to Muryan Camp and seize three of its tallies.",
+  "acceptText": "Hayward asks for proof that the muryan are counting Albion's roads rather than merely hunting beside them.",
+  "finishText": "Placed together, the three captured tallies form one route beneath a dead Roman seal. Their freshest marks lead south from the camp, where muryan tricksters are carrying the count onward. The pursuit continues immediately.",
+  "minLevel": 20,
+  "maxLevel": 25,
+  "recommendedLevel": 20,
+  "moneyReward": 0,
+  "expReward": 1300000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "startQuestOnFinishId": "albion_lore_21_wax_for_a_dead_magistrate",
+  "startNpcIds": [
+    "c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
+  ],
+  "startNpcNames": [
+    "Commander Hayward"
+  ],
+  "metadata": {
+    "chain": "The Dead Magistrate's Road",
+    "chapterRole": "The counterfeit survey",
+    "overarchingStory": "A dead Roman magistrate beneath Castrum Arisus is using muryan couriers, hired hunters, and an undead garrison to resurrect his authority over Cornwall's roads. The player follows his paper empire from tally to writ to command tablet, then proves that Albion's living peace cannot be inherited by a corpse.",
+    "route": "Commander Hayward at Cornwall Station (408681,652409) to Muryan Camp (404873,657266), approximately 6200 coordinate units. Quest 2 auto-starts at the field finish.",
+    "dbAnchors": "Verified in production MariaDB: Commander Hayward Mob_ID=c8a03e0b-cf81-4a84-94dc-f4d551c1e76e Realm=1 ClassType=DOL.GS.GameNPC Region=239 at 408681,652409; Muryan Camp is an exploration area controller in Region=239 at 404873,657266; muryan Realm=0 Region=239 level 18-20."
+  },
+  "steps": [
+    {
+      "stepId": "alb-hollow-road-20-hayward",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Commander Hayward why the muryan are counting travelers.",
+      "targetCount": 1,
+      "npcId": "c8a03e0b-cf81-4a84-94dc-f4d551c1e76e",
+      "npcName": "Commander Hayward",
+      "regionId": 239,
+      "phrase": "a road serves the living",
+      "prompt": "They have taken no coin, yet they count every wheel and banner. That is a toll without a collector and a law without a king. Tell me whose authority matters here: [a road serves the living].",
+      "response": "Then go to Muryan Camp. Do not waste steel clearing every burrow. Find the creature carrying their road tally and learn who taught vermin to keep a magistrate's books.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Hayward points southwest. Muryan Camp is only a short march from Cornwall Station."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-hollow-road-20-camp",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Muryan Camp, a short march southwest of Cornwall Station.",
+      "targetCount": 1,
+      "areaName": "Muryan Camp",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Scratches on stones divide the road into watches. This is not a raider's camp; it is a survey office built from mud and stolen wax."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-hollow-road-20-tally",
+      "order": 3,
+      "type": "recover_item_from_enemy",
+      "description": "Recover three hollow road tallies from muryan at the camp.",
+      "targetCount": 3,
+      "mobName": "muryan",
+      "regionId": 239,
+      "itemId": "BT_Hollow_Road_Tally",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You recover another wax tally recording banners, patrol gaps, and the weight of passing carts. The fragments of its seal show a laurel-crowned skull."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Hollow_Road_Tally",
+      "Name": "Hollow Road Tally",
+      "Level": 20,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 498,
+      "MaxCount": 5,
+      "PackSize": 1,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

@@ -53,6 +53,7 @@ namespace DOL.GS
 		protected List<Ability> m_abilities;
 		protected byte m_aggroLevel;
 		protected int m_aggroRange;
+		protected eBAF m_baf;
 		protected ushort m_race;
 		protected ushort m_bodyType;
 		protected int m_maxdistance;
@@ -171,6 +172,7 @@ namespace DOL.GS
 			m_inventory = data.EquipmentTemplateID;
 			m_aggroLevel = data.AggroLevel;
 			m_aggroRange = data.AggroRange;
+			m_baf = (eBAF)data.BAF;
 			m_race = (ushort)data.Race;
 			m_bodyType = (ushort)data.BodyType;
 			m_maxdistance = data.MaxDistance;
@@ -616,6 +618,12 @@ namespace DOL.GS
 			set { m_aggroRange = value; }
 		}
 
+		public eBAF BAF
+		{
+			get { return m_baf; }
+			set { m_baf = value; }
+		}
+
 		public ushort Race
 		{
 			get { return m_race; }
@@ -684,6 +692,7 @@ namespace DOL.GS
             tmp.TranslationId = TranslationId;
 			tmp.AggroLevel = AggroLevel;
 			tmp.AggroRange = AggroRange;
+			tmp.BAF = (short)BAF;
 			tmp.BlockChance = BlockChance;
 			tmp.BodyType = BodyType;
 			tmp.Charisma = Charisma;

@@ -1,0 +1,105 @@
+{
+  eo  "id": "albion_lore_25_the_crown_sold_by_the_inch",
+  "name": "The Crown Sold by the Inch",
+  "storytext": "Laius' Spirit has watched mercenary tomb raiders make chalk rubbings from graves around southern Salisbury. They are not searching for treasure. They are copying fragments of royal burial marks, measuring each curve and selling the pieces as proof that any buyer might claim an ancient crown. Albion has endured false kings before, but never one assembled by auction.",
+  "summary": "Follow Laius' warning to the southeastern stone circle and recover three stolen grave rubbings.",
+  "acceptText": "Laius says the dead can forgive a stolen cup more readily than a stolen lineage. The raiders southwest of him are copying a crown from the graves one inch at a time.",
+  "finishText": "Laid together, the three rubbings form the upper edge of a crown and an auctioneer's route leading southwest to the tomb-raider tent camp. The bidding has already begun.",
+  "minLevel": 25,
+  "maxLevel": 30,
+  "recommendedLevel": 25,
+  "moneyReward": 0,
+  "expReward": 7500000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "startQuestOnFinishId": "albion_lore_26_bidders_at_the_open_grave",
+  "startNpcIds": [
+    "a71c4f09-3711-4e18-be2b-49656a628b82"
+  ],
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
+  "metadata": {
+    "chain": "The Auction of the Empty Crown",
+    "chapterRole": "The stolen royal pattern",
+    "overarchingStory": "Mercenary tomb raiders are manufacturing a saleable royal pedigree from Salisbury's graves. Their auction treats memory as merchandise, hires the dead as unwilling witnesses, and promises a crown to whoever can afford enough fragments. The player follows the lots from chalk rubbings to contracts, breaks the auctioneer's seal, and prevents Croaker Jigdorn from raising a purchased king.",
+    "route": "Laius' Spirit at 606540,588308 to Plains South East Stone Circle at 603489,592215 is about 5000 coordinate units southwest. Quest 2 auto-starts at the field finish.",
+    "dbAnchors": "Verified in production MariaDB: Laius' Spirit Mob_ID=a71c4f09-3711-4e18-be2b-49656a628b82 Realm=1 ClassType=DOL.GS.GameNPC Region=239; Plains South East Stone Circle is an exploration area controller at 603489,592215; mercenary tomb raider Realm=0 Region=239 level 26-28 with a nearby cluster."
+  },
+  "steps": [
+    {
+      "stepId": "alb-empty-crown-25-laius",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Laius' Spirit what the tomb raiders are stealing from the dead.",
+      "targetCount": 1,
+      "npcId": "a71c4f09-3711-4e18-be2b-49656a628b82",
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "phrase": "memory is not merchandise",
+      "prompt": "Gold leaves a tomb only once. A copied claim can be sold forever. If you understand why the chalk matters, answer [memory is not merchandise].",
+      "response": "Go southwest to the Plains South East Stone Circle. The mercenaries there carry separate rubbings so no single thief appears to possess a crown. Recover three and lay their lies beside one another.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The southeastern stone circle lies roughly 5,000 units southwest of Laius."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-25-circle",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Walk southwest to the Plains South East Stone Circle.",
+      "targetCount": 1,
+      "areaName": "Plains South East Stone Circle",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Chalk dust lies in the carved grooves. The raiders have divided one royal mark across several buyers' packets."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-25-rubbings",
+      "order": 3,
+      "type": "recover_item_from_enemy",
+      "description": "Recover three stolen grave rubbings from mercenary tomb raiders around the circle.",
+      "targetCount": 3,
+      "mobName": "mercenary tomb raider",
+      "regionId": 239,
+      "itemId": "BT_Stolen_Grave_Rubbing",
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Plains South East Stone Circle",
+        "failMessage": "The rubbings you need are carried by the mercenaries working around the southeastern stone circle."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Another chalked fragment joins the stack. Alone it resembles ornament; together the pieces are becoming a crown."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Stolen_Grave_Rubbing",
+      "Name": "Stolen Grave Rubbing",
+      "Level": 25,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 498,
+      "MaxCount": 5,
+      "PackSize": 1,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

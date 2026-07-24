@@ -1,0 +1,257 @@
+{
+  "id": "midgard_lore_33_a_dawn_rehearsed_in_ash",
+  "name": "A Dawn Rehearsed in Ash",
+  "storytext": "Gerda, a merchant on the road to Muspelheim, has received an impossible purchase order from the Dverge Smithy: one bridled dawn, sized for a young wyrm, payment due after the end of the world. The fire giants mean to feed that counterfeit sunrise to the Young Wyrm Lord, proclaim the sun swallowed, and stage a private Ragnarok with themselves as masters of the ending. Midgard does not fear the doom that fate has measured. It refuses a cheap rehearsal sold by creatures who want to own tomorrow.",
+  "summary": "Gerda asks you to follow an impossible purchase order into Muspelheim and deny the Young Wyrm Lord its staged apocalypse.",
+  "acceptText": "Gerda says she has sold dangerous goods before, but never tomorrow—and never on credit to a fire giant.",
+  "finishText": "Gerda weighs the false dawn's ash and declares the order undeliverable. It leaves soot, not prophecy. Muspelheim still burns, Ragnarok still waits beyond mortal choosing, and tomorrow remains emphatically not for sale.",
+  "minLevel": 5,
+  "maxLevel": 37,
+  "recommendedLevel": 33,
+  "moneyReward": 0,
+  "expReward": 115000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "questDependency": "midgard_lore_28_dvalins_smith_word",
+  "startNpcIds": [
+    "bc13c272-970a-4737-bf21-8e4e4de7b947"
+  ],
+  "startNpcNames": [
+    "Gerda"
+  ],
+  "metadata": {
+    "chain": "The Hearth-Rune Ledger",
+    "chapterRole": "Counterfeit doom exposed through craft",
+    "overarchingStory": "The restored smith-word must survive its most dangerous misuse: craftsmen attempting to manufacture fate itself and sell ownership of tomorrow to Muspelheim.",
+    "dbAnchors": "Verified in production MariaDB: Gerda Mob_ID=bc13c272-970a-4737-bf21-8e4e4de7b947 Realm=2 ClassType=DOL.GS.GameMerchant Region=240, approximately 23126 coordinate units from the Entrance to Muspelheim; Muspelheim ZoneID=104 Region=240 InGame=true; Entrance to Muspelheim, Dverge Smithy, Muspelheims Highest Mountain, and Young Wyrm Lord Hillside are exploration area controllers Realm=0 Region=240; dverge fire-eater Realm=0 level=30 count=16 in Muspelheim; Ember Realm=0 level=30 Region=240 near Muspelheims Highest Mountain; Young Wyrm Lord Mob_ID=aa308570-dc29-4304-8929-b9c15fc2d053 Realm=0 level=33 Region=240."
+  },
+  "steps": [
+    {
+      "stepId": "mid-false-dawn-33-gerda",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Gerda who tried to purchase a second dawn.",
+      "targetCount": 1,
+      "npcId": "bc13c272-970a-4737-bf21-8e4e4de7b947",
+      "npcName": "Gerda",
+      "regionId": 240,
+      "phrase": "doom comes once, not by rehearsal",
+      "prompt": "The order is genuine dverge work: one dawn, bridled; one young wyrm, hungry; payment after Ragnarok. I will not honor a contract whose customer intends to destroy the market, the road, and everyone capable of collecting the debt. If you understand the deeper objection, answer with [doom comes once, not by rehearsal].",
+      "response": "Enter Muspelheim and find the Dverge Smithy. Take the bit with which its fire-eaters bridled the false sunrise. The maker's mark will lead you to the creature carrying the imitation. After that, climb. Counterfeit goods always fail inspection eventually—even counterfeit mornings.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gerda marks the Dverge Smithy on the purchase order. The bridle-bit there is the surest trail to the counterfeit dawn's bearer."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-smithy",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach the Dverge Smithy in Muspelheim and find where the false dawn was bridled.",
+      "targetCount": 1,
+      "areaName": "Dverge Smithy",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The smithy rings with an impossible rhythm: hammer, breath, sunrise; hammer, breath, sunrise. Something here has been taught to begin on command."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-bit",
+      "order": 3,
+      "type": "recover_item_from_enemy",
+      "description": "Recover the counterfeit dawn-bit from a dverge fire-eater.",
+      "targetCount": 1,
+      "mobName": "dverge fire-eater",
+      "regionId": 240,
+      "itemId": "BT_Counterfeit_Dawn_Bit",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The little iron bit is engraved on the inside. Whatever wore it was never meant to shine freely; it was meant to rise when pulled."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-mountain",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Follow the dawn-bit's maker mark to Muspelheims Highest Mountain.",
+      "targetCount": 1,
+      "areaName": "Muspelheims Highest Mountain",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At the summit, the dawn-bit pulls toward a lone creature called Ember. Its glow rises and falls with an impossible rhythm: hammer, breath, sunrise."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-ember",
+      "order": 5,
+      "type": "recover_item_from_enemy",
+      "description": "Defeat Ember and tear the counterfeit dawn out of its living disguise.",
+      "targetCount": 1,
+      "mobName": "Ember",
+      "regionId": 240,
+      "itemId": "BT_Unmasked_False_Dawn",
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Counterfeit_Dawn_Bit"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Ember splits open. A fist-sized sunrise claws free—and casts its light downward. It is not a dawn at all, only a hungry forge-flame taught to imitate beginning. Far to the east, a young wyrm answers with a roar."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-hillside",
+      "order": 6,
+      "type": "travel_to_area",
+      "description": "Take the unmasked false dawn to the Young Wyrm Lord Hillside.",
+      "targetCount": 1,
+      "areaName": "Young Wyrm Lord Hillside",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The wyrm waits above scorched stone, jaws lifted toward the ember in your hands. This is not the wolf that fate appointed to chase the sun. It is a young beast being taught someone else's ending."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-extinguish",
+      "order": 7,
+      "type": "use_item",
+      "description": "Extinguish the unmasked false dawn before the Young Wyrm Lord can swallow it.",
+      "targetCount": 1,
+      "itemId": "BT_Unmasked_False_Dawn",
+      "regionId": 240,
+      "prerequisite": {
+        "type": "BeInArea",
+        "areaName": "Young Wyrm Lord Hillside",
+        "failMessage": "You must stand on the Young Wyrm Lord Hillside to end Muspelheim's rehearsal where its audience can see it fail."
+      },
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Unmasked_False_Dawn"
+        },
+        {
+          "type": "GiveItem",
+          "data": "BT_Ash_of_Counterfeit_Dawn"
+        },
+        {
+          "type": "PlayerEmote",
+          "data": "ThrowDirt"
+        },
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"aa308570-dc29-4304-8929-b9c15fc2d053\",\"npcName\":\"Young Wyrm Lord\",\"radius\":5000},{\"delayMs\":500,\"type\":\"npc_emote\",\"data\":\"Roar\",\"npcId\":\"aa308570-dc29-4304-8929-b9c15fc2d053\",\"npcName\":\"Young Wyrm Lord\",\"radius\":5000},{\"delayMs\":850,\"type\":\"say_to_player\",\"data\":\"THIEF OF MY SUN! I WILL SWALLOW YOUR NAME INSTEAD!\",\"npcId\":\"aa308570-dc29-4304-8929-b9c15fc2d053\",\"npcName\":\"Young Wyrm Lord\",\"radius\":5000},{\"delayMs\":1400,\"type\":\"npc_attack_player\",\"data\":\"250\",\"npcId\":\"aa308570-dc29-4304-8929-b9c15fc2d053\",\"npcName\":\"Young Wyrm Lord\",\"radius\":5000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "You crush the false dawn into ordinary ash. No sky darkens. No horn sounds. Robbed of its rehearsed triumph, the Young Wyrm Lord lowers its head and comes for the hand that denied it."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-wyrm-lord",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat the Young Wyrm Lord and end Muspelheim's counterfeit Ragnarok.",
+      "targetCount": 1,
+      "npcId": "aa308570-dc29-4304-8929-b9c15fc2d053",
+      "mobName": "Young Wyrm Lord",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The wyrm falls as what it truly was: dangerous, proud, and mortal—not the devourer of the final sun. Muspelheim's staged ending dies without ever becoming fate."
+        }
+      ]
+    },
+    {
+      "stepId": "mid-false-dawn-33-return",
+      "order": 9,
+      "type": "give_item_to_npc",
+      "description": "Bring the ash of the counterfeit dawn back to Gerda on the Muspelheim road.",
+      "targetCount": 1,
+      "npcId": "bc13c272-970a-4737-bf21-8e4e4de7b947",
+      "npcName": "Gerda",
+      "regionId": 240,
+      "itemId": "BT_Ash_of_Counterfeit_Dawn",
+      "triggerResults": [
+        {
+          "type": "NPCWalkToPlayer",
+          "data": "160"
+        },
+        {
+          "type": "NPCEmote",
+          "data": "Ponder"
+        },
+        {
+          "type": "NPCSay",
+          "data": "Soot. Nothing more. The order is cancelled: goods misrepresented, delivery beast deceased, apocalypse not observed. Ragnarok needs no rehearsal, fate needs no salesman, and dawn has never asked a merchant for permission to rise. You did not prevent the ending today. You prevented fraud, which is often the more practical kind of heroism."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Muspelheim's counterfeit Ragnarok is broken. The false dawn leaves only ash, and the true ending remains beyond ownership."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Counterfeit_Dawn_Bit",
+      "Name": "Counterfeit Dawn-Bit",
+      "Level": 33,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 583,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    },
+    {
+      "Id_nb": "BT_Unmasked_False_Dawn",
+      "Name": "Unmasked False Dawn",
+      "Level": 33,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 101,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    },
+    {
+      "Id_nb": "BT_Ash_of_Counterfeit_Dawn",
+      "Name": "Ash of a Counterfeit Dawn",
+      "Level": 33,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 118,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

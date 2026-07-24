@@ -136,7 +136,7 @@ namespace DOL.GS.Quests
 
         public virtual bool UsesInFieldFinishCommand
         {
-            get { return IsInFieldQuest; }
+            get { return IsInFieldQuest || DBDataQuest?.Creator == "ZoneTaskGen"; }
         }
 
         public Dictionary<string, object> StartCriteria

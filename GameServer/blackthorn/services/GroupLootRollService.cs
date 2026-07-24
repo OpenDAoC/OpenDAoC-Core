@@ -27,10 +27,14 @@ namespace DOL.GS
 
         public static bool TryStartTestRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
         {
-            return TryStartGroupRoll(source, worldItem, eligiblePlayers, sourceName);
+            return TryStartRoll(source, worldItem, eligiblePlayers, sourceName);
         }
 
-        private static bool TryStartGroupRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
+        /// <summary>
+        /// Starts a loot roll for an eligible world drop. Returns false when the item or
+        /// participant list does not meet the loot-roll requirements.
+        /// </summary>
+        public static bool TryStartRoll(GamePlayer source, WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName)
         {
             if (source == null || worldItem?.Item == null || worldItem.IsPlayerDiscarded || GetUtility(worldItem.Item) < MinimumUtility)
                 return false;
