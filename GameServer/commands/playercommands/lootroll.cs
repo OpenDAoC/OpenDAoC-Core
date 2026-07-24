@@ -7,15 +7,19 @@ namespace DOL.GS.Commands
     [Cmd(
         "&lootroll",
         ePrivLevel.Player,
-        "Participate in active loot rolls without BTUI.",
+        "Participate in active loot rolls without BTUI, or change lootroll settings.",
         "/lootroll",
         "/lootroll list",
+        "/lootroll info",
+        "/lootroll window",
         "/lootroll roll [#]",
         "/lootroll need [#]",
         "/lootroll greed [#]",
         "/lootroll pass [#]",
-        "/lootroll mode [raid|needgreed]",
-        "/lootroll timer [seconds]")]
+        "/lootroll mode [raid|needgreed|treasurer]",
+        "/lootroll timer [seconds]",
+        "/lootroll level [#|default]",
+        "/lootroll maxrolls [#]")]
     public class LootRollCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -39,6 +43,19 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (action == "info")
+            {
+                HandleInfoCommand(client, player);
+                return;
+            }
+
+            if (action == "window")
+            {
+                GroupLootRollService.OpenWindowForPlayer(player);
+                DisplayMessage(client, "Opening the loot roll window.");
+                return;
+            }
+
             if (action == "mode")
             {
                 HandleModeCommand(client, player, args);
@@ -48,6 +65,18 @@ namespace DOL.GS.Commands
             if (action == "timer")
             {
                 HandleTimerCommand(client, player, args);
+                return;
+            }
+
+            if (action == "level")
+            {
+                HandleLevelCommand(client, player, args);
+                return;
+            }
+
+            if (action == "maxrolls")
+            {
+                HandleMaxRollsCommand(client, player, args);
                 return;
             }
 
@@ -112,55 +141,59 @@ namespace DOL.GS.Commands
             });
         }
 
-        private void HandleModeCommand(GameClient client, BTPlayer player, string[] args)
+        private void HandleInfoCommand(GameClient client, BTPlayer player)
         {
             BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
 
+            if (battleGroup == null && player.Group == null)
+            {
+                DisplayMessage(client, "Loot roll settings are not applicable - you are not in a group or battlegroup.");
+                return;
+            }
+
+            // The effective getters already enforce battlegroup-over-group precedence, so a battlegroup member
+            // sees battlegroup settings even while grouped.
+            string scope = battleGroup != null ? "battlegroup" : "group";
+            LootRollMode mode = GroupLootRollService.GetEffectiveMode(player);
+            int timerSeconds = GroupLootRollService.GetEffectiveTimerSeconds(player);
+            int minimumLevel = GroupLootRollService.GetEffectiveMinimumLevel(player);
+            int defaultMinimumLevel = GroupLootRollService.GetDefaultMinimumLevel(mode);
+
+            List<string> lines = new()
+            {
+                $"Loot roll settings ({scope}):",
+                $"  Mode: {mode}",
+                $"  Roll timer: {timerSeconds} seconds",
+                $"  Minimum mob level: {minimumLevel} ({mode} default is {defaultMinimumLevel})"
+            };
+
+            if (mode == LootRollMode.Raid)
+                lines.Add($"  Max rolls per {timerSeconds}s quota window: {GroupLootRollService.GetEffectiveMaxRolls(player)}");
+
+            foreach (string line in lines)
+                client.Out.SendMessage(line, eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+        }
+
+        private void HandleModeCommand(GameClient client, BTPlayer player, string[] args)
+        {
             if (args.Length < 3)
             {
-                DisplayMessage(client, $"Current loot roll mode: {GroupLootRollService.GetEffectiveMode(player)}. Use /lootroll mode <raid|needgreed> to change.");
+                DisplayMessage(client, $"Current loot roll mode: {GroupLootRollService.GetEffectiveMode(player)}. Use /lootroll mode <raid|needgreed|treasurer> to change.");
                 return;
             }
 
-            if (!TryParseMode(args[2], out LootRollMode mode))
+            if (!GroupLootRollService.TryParseMode(args[2], out LootRollMode mode))
             {
-                DisplayMessage(client, "Choose raid or needgreed.");
+                DisplayMessage(client, "Choose raid, needgreed, or treasurer.");
                 return;
             }
 
-            if (battleGroup != null)
-            {
-                if (!battleGroup.IsBGLeader(player))
-                {
-                    DisplayMessage(client, "Only the battlegroup leader can change the loot roll mode.");
-                    return;
-                }
-
-                battleGroup.LootRollMode = mode;
-                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} set the loot roll mode to {mode}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            if (player.Group != null)
-            {
-                if (player.Group.Leader != player)
-                {
-                    DisplayMessage(client, "Only the group leader can change the loot roll mode.");
-                    return;
-                }
-
-                player.Group.LootRollMode = mode;
-                player.Group.SendMessageToGroupMembers($"{player.Name} set the loot roll mode to {mode}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            DisplayMessage(client, "You must be in a group or battlegroup to set the loot roll mode.");
+            if (!GroupLootRollService.TrySetMode(player, mode, out string error))
+                DisplayMessage(client, error);
         }
 
         private void HandleTimerCommand(GameClient client, BTPlayer player, string[] args)
         {
-            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
-
             int minSeconds = GroupLootRollService.DecisionSeconds;
             int maxSeconds = GroupLootRollService.MaxDecisionSeconds;
 
@@ -170,57 +203,58 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (!int.TryParse(args[2], out int seconds) || seconds < minSeconds || seconds > maxSeconds)
+            if (!int.TryParse(args[2], out int seconds))
             {
                 DisplayMessage(client, $"Choose a loot roll timer between {minSeconds} and {maxSeconds} seconds.");
                 return;
             }
 
-            if (battleGroup != null)
-            {
-                if (!battleGroup.IsBGLeader(player))
-                {
-                    DisplayMessage(client, "Only the battlegroup leader can change the loot roll timer.");
-                    return;
-                }
-
-                battleGroup.LootRollTimerSeconds = seconds;
-                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} set the loot roll timer to {seconds} seconds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            if (player.Group != null)
-            {
-                if (player.Group.Leader != player)
-                {
-                    DisplayMessage(client, "Only the group leader can change the loot roll timer.");
-                    return;
-                }
-
-                player.Group.LootRollTimerSeconds = seconds;
-                player.Group.SendMessageToGroupMembers($"{player.Name} set the loot roll timer to {seconds} seconds.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            DisplayMessage(client, "You must be in a group or battlegroup to set the loot roll timer.");
+            if (!GroupLootRollService.TrySetTimerSeconds(player, seconds, out string error))
+                DisplayMessage(client, error);
         }
 
-        private static bool TryParseMode(string value, out LootRollMode mode)
+        private void HandleLevelCommand(GameClient client, BTPlayer player, string[] args)
         {
-            switch (value.ToLowerInvariant())
+            if (args.Length < 3)
             {
-                case "raid":
-                    mode = LootRollMode.Raid;
-                    return true;
-                case "needgreed":
-                case "need-greed":
-                case "ng":
-                    mode = LootRollMode.NeedGreed;
-                    return true;
-                default:
-                    mode = LootRollMode.Raid;
-                    return false;
+                LootRollMode currentMode = GroupLootRollService.GetEffectiveMode(player);
+                DisplayMessage(client, $"Current minimum mob level for loot rolls: {GroupLootRollService.GetEffectiveMinimumLevel(player)} ({currentMode} default is {GroupLootRollService.GetDefaultMinimumLevel(currentMode)}). Use /lootroll level <0-{GroupLootRollService.MaxMinimumLevel}> or /lootroll level default.");
+                return;
             }
+
+            // "default" clears the override so the level follows whichever mode is active.
+            bool clearOverride = string.Equals(args[2], "default", StringComparison.OrdinalIgnoreCase);
+            int level = 0;
+
+            if (!clearOverride && !int.TryParse(args[2], out level))
+            {
+                DisplayMessage(client, $"Choose a minimum mob level between 0 and {GroupLootRollService.MaxMinimumLevel}, or 'default'.");
+                return;
+            }
+
+            if (!GroupLootRollService.TrySetMinimumLevel(player, clearOverride ? null : level, out string error))
+                DisplayMessage(client, error);
+        }
+
+        private void HandleMaxRollsCommand(GameClient client, BTPlayer player, string[] args)
+        {
+            int minRolls = GroupLootRollService.MinRollsPerCooldownWindow;
+            int maxRolls = GroupLootRollService.MaxRollsPerCooldownWindow;
+
+            if (args.Length < 3)
+            {
+                DisplayMessage(client, $"Current max rolls per {GroupLootRollService.GetEffectiveTimerSeconds(player)}s quota window: {GroupLootRollService.GetEffectiveMaxRolls(player)}. Use /lootroll maxrolls <{minRolls}-{maxRolls}> to change.");
+                return;
+            }
+
+            if (!int.TryParse(args[2], out int rolls))
+            {
+                DisplayMessage(client, $"Choose a max roll count between {minRolls} and {maxRolls}.");
+                return;
+            }
+
+            if (!GroupLootRollService.TrySetMaxRolls(player, rolls, out string error))
+                DisplayMessage(client, error);
         }
 
         private static void ShowUsage(GameClient client)
@@ -232,6 +266,8 @@ namespace DOL.GS.Commands
             {
                 "Loot roll commands (use these when the BTUI window is unavailable):",
                 "/lootroll list - Show your active loot rolls.",
+                "/lootroll info - Show your group's or battlegroup's loot roll settings.",
+                "/lootroll window - Open the loot roll window even with no active rolls.",
                 "Raid mode:",
                 "  /lootroll roll [#] - Roll for an item.",
                 "  /lootroll pass [#] - Decline (do not roll).",
@@ -241,8 +277,13 @@ namespace DOL.GS.Commands
                 "  /lootroll pass [#] - Decline (do not roll).",
                 "The [#] is optional when you have a single active roll; otherwise use the number shown in /lootroll list.",
                 "Group/battlegroup leaders only:",
-                "  /lootroll mode [raid|needgreed] - View or set the loot roll mode.",
-                $"  /lootroll timer [seconds] - View or set the roll timer ({minSeconds}-{maxSeconds}s)."
+                "  /lootroll mode [raid|needgreed|treasurer] - View or set the loot roll mode.",
+                "    treasurer - No loot rolls; loot goes to the battlegroup treasurer if set, otherwise autosplit.",
+                $"  /lootroll timer [seconds] - View or set the roll timer ({minSeconds}-{maxSeconds}s).",
+                "  /lootroll level [#|default] - View or set the minimum mob level whose loot is rolled for.",
+                $"    Defaults: Raid {GroupLootRollService.RaidDefaultMinimumLevel}, Need/Greed {GroupLootRollService.NeedGreedDefaultMinimumLevel}.",
+                $"  /lootroll maxrolls [#] - View or set Raid rolls allowed per quota window ({GroupLootRollService.MinRollsPerCooldownWindow}-{GroupLootRollService.MaxRollsPerCooldownWindow}, default {GroupLootRollService.RollsPerCooldownWindow}).",
+                "    The quota window length always matches the roll timer above."
             };
 
             foreach (string line in lines)

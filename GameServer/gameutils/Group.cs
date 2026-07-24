@@ -61,6 +61,12 @@ namespace DOL.GS
 
         // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
         public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
+
+        // Minimum mob level for a drop to be rolled for. Null means "use the current mode's default".
+        public int? LootRollMobMinimumLevel { get; set; }
+
+        // Raid roll quota: max rolls a member may make per quota window. Same lifetime/precedence rules.
+        public int LootRollMaxRolls { get; set; } = GroupLootRollService.RollsPerCooldownWindow;
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 
