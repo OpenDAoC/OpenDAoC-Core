@@ -74,8 +74,6 @@ namespace DOL.AI.Brain
     {
         public const int MAX_AGGRO_DISTANCE = 3600;
         public const int MAX_AGGRO_LIST_DISTANCE = 6000;
-        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
-        public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
       
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
@@ -116,7 +114,6 @@ namespace DOL.AI.Brain
             if (!base.Stop())
                 return false;
 
-            EndForcedReturnToSpawn();
             ClearAggroList();
             return true;
         }
@@ -137,12 +134,6 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             m_totalThinks += 1;
-
-            if (_wasMezzed && !Body.IsMezzed)
-                _lastDamagedTick = GameLoop.GameLoopTime;
-
-            _wasMezzed = Body.IsMezzed;
-            UpdateForcedReturnImmunity();
 
             FSM.Think();
             ThinkTownCraftPrompt();
@@ -662,12 +653,6 @@ namespace DOL.AI.Brain
         protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
         protected readonly Lock _orderedAggroListLock = new();
         public GameLiving LastHighestThreatInAttackRange { get; private set; }
-        private long _aggroStartTick;
-        private long _lastDamagedTick;
-        private long _forcedReturnImmunityEndTick;
-        private bool _isForcedReturningToSpawn;
-        private bool _wasMezzed;
-
         public class AggroAmount
         {
             public AggroAmount(long baseAggro = 0)
@@ -711,9 +696,6 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
-            if (IsUnderForcedReturnImmunity)
-                return;
-
             if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
                 return;
 
@@ -1061,9 +1043,6 @@ namespace DOL.AI.Brain
 
         public virtual bool CanAggroTarget(GameLiving target)
         {
-            if (IsUnderForcedReturnImmunity)
-                return false;
-
             if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true))
                 return false;
 
@@ -1097,12 +1076,6 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
-            if (ad != null && ((ad.IsHit && ad.Damage + ad.CriticalDamage > 0) || (ad.CausesCombat && ad.IsSpellResisted)))
-                _lastDamagedTick = GameLoop.GameLoopTime;
-
-            if (IsUnderForcedReturnImmunity)
-                return;
-
             if (ad.CausesCombat &&
                 ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
                 spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
@@ -1115,71 +1088,12 @@ namespace DOL.AI.Brain
 
         public void OnAggroStateEntered()
         {
-            _aggroStartTick = GameLoop.GameLoopTime;
             _hasCalledForHelp = false;
 
             GameLiving puller = CalculateNextAttackTarget();
 
             if (puller != null)
                 BringFriends(puller);
-        }
-
-        public bool ShouldForceReturnToSpawnFromNoDamage()
-        {
-            //Npcs which have been damaged are exempt from this mechanic
-            if (Body.Health < Body.MaxHealth)
-            {
-                return false;
-            }
-            if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
-                RemoveForcedReturnWalkBackImmunityFlag();
-
-            if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
-                return false;
-
-            long referenceTick = Math.Max(Math.Max(_aggroStartTick, _lastDamagedTick), Body.LastAttackTick);
-            return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
-        }
-
-        public void BeginForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = true;
-            _forcedReturnImmunityEndTick = GameLoop.GameLoopTime + FORCED_RETURN_IMMUNITY_DURATION;
-            ApplyForcedReturnWalkBackImmunityFlag();
-            Disengage();
-        }
-
-        public void EndForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = false;
-            _forcedReturnImmunityEndTick = 0;
-            RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsAtSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
-
-        private void UpdateForcedReturnImmunity()
-        {
-            if (!_isForcedReturningToSpawn)
-            {
-                RemoveForcedReturnWalkBackImmunityFlag();
-                return;
-            }
-
-            if (IsUnderForcedReturnImmunity)
-                ApplyForcedReturnWalkBackImmunityFlag();
-            else
-                RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        private void ApplyForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = true;
-        }
-
-        private void RemoveForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = false;
         }
 
         /// <summary>
