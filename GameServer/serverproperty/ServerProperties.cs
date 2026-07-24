@@ -2394,9 +2394,9 @@ namespace DOL.GS.ServerProperties
 		public static int BAF_ADDITIONAL_CHANCE;
 
 		/// <summary>
-		/// Health percentage below which an NPC configured to call for help begins rolling its chance to call.
+		/// Health percentage below which an NPC configured to call for help schedules its call.
 		/// </summary>
-		[ServerProperty("pve", "baf_call_health_percent", "Health percentage below which an NPC with BAF set to Call has a 30% chance each brain think to call nearby friends. Set to 0 to disable calls for help.", 50)]
+		[ServerProperty("pve", "baf_call_health_percent", "Health percentage below which an NPC with BAF set to Call schedules a call to nearby friends within 10 seconds. Set to 0 to disable calls for help.", 50)]
 		public static int BAF_CALL_HEALTH_PERCENT;
 
 		/// <summary>

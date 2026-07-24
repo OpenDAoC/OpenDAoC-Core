@@ -145,7 +145,6 @@ namespace DOL.AI.Brain
             UpdateForcedReturnImmunity();
 
             FSM.Think();
-            TryCallForHelp();
             ThinkTownCraftPrompt();
 
             #region Blackthorn Stuff
@@ -881,7 +880,6 @@ namespace DOL.AI.Brain
 
             if (Body.TargetObject == null)
             {
-                BringFriends(newTarget);
                 Body.FireAmbientSentence(GameNPC.eAmbientTrigger.aggroing, newTarget);
 
                 // Don't immediately cast instant harmful spells. It's annoying.
@@ -1118,6 +1116,12 @@ namespace DOL.AI.Brain
         public void OnAggroStateEntered()
         {
             _aggroStartTick = GameLoop.GameLoopTime;
+            _hasCalledForHelp = false;
+
+            GameLiving puller = CalculateNextAttackTarget();
+
+            if (puller != null)
+                BringFriends(puller);
         }
 
         public bool ShouldForceReturnToSpawnFromNoDamage()
@@ -1284,7 +1288,7 @@ namespace DOL.AI.Brain
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
-        private const int BAF_CALL_CHANCE_PER_THINK = 30;
+        private const int BAF_CALL_MAX_DELAY = 10_000;
 
         public virtual bool CanBaf
         {
@@ -1306,21 +1310,28 @@ namespace DOL.AI.Brain
             TryBringFriends(puller, false);
         }
 
-        private void TryCallForHelp()
+        internal void TryCallForHelp(ref long? callForHelpAt)
         {
             int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
 
             if (_hasCalledForHelp ||
-                !Body.IsAlive ||
                 Body.NPCTemplate?.BAF != eBAF.Call ||
                 callHealthPercent <= 0 ||
-                !HasAggro ||
-                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP) ||
-                Body.HealthPercent >= Math.Min(100, callHealthPercent) ||
-                !Util.Chance(BAF_CALL_CHANCE_PER_THINK))
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
             {
                 return;
             }
+
+            if (Body.HealthPercent >= Math.Min(100, callHealthPercent))
+            {
+                callForHelpAt = null;
+                return;
+            }
+
+            callForHelpAt ??= GameLoop.GameLoopTime + Util.Random(0, BAF_CALL_MAX_DELAY);
+
+            if (!GameServiceUtils.ShouldTick(callForHelpAt.Value) || Body.IsCrowdControlled)
+                return;
 
             GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
 
@@ -1385,7 +1396,6 @@ namespace DOL.AI.Brain
             {
                 StandardMobBrain brain = npc.Brain as StandardMobBrain; // Guaranteed by GetFriendlyAndAvailableNpcsInRadiusOrderedByDistance.
                 brain.CanBaf = false;
-                brain._hasCalledForHelp = true;
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
