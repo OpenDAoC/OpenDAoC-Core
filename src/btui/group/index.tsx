@@ -21,6 +21,7 @@ import {
   GiMagicPalm,
 } from "react-icons/gi";
 import { type IconType } from "react-icons";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -751,7 +752,8 @@ export default function GroupWindow() {
         minLevel: normalizedLevelFilter.min,
         maxLevel: normalizedLevelFilter.max,
       }),
-    refetchInterval: 20000,
+    enabled: authStatus === AuthStatus.Valid,
+    refetchInterval: 180000,
   });
 
   useEffect(() => {
