@@ -1376,9 +1376,13 @@ namespace DOL.AI.Brain
 
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
 
-            // Calls always recruit at least one friend. AoE DoTs do the same for a solo pull.
-            if (isCallForHelp || (_wasPulledByAoEDot && attackersCount == 1))
+            // Calls always recruit at least one friend.
+            if (isCallForHelp)
                 maxAdds = Math.Max(1, maxAdds);
+
+            // Discourage solo mass pulling by making an AoE DoT recruit at least two or three friends.
+            if (_wasPulledByAoEDot && attackersCount == 1)
+                maxAdds = Math.Max(Util.Random(2, 3), maxAdds);
 
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
 
