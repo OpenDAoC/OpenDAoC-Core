@@ -3301,6 +3301,10 @@
   background: #f87171;
 }
 
+.login-status-dot-staff {
+  background: #fbbf24;
+}
+
 .login-status-dot-checking {
   background: rgba(185, 172, 148, 0.5);
 }

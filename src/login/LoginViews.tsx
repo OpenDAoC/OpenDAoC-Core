@@ -483,7 +483,9 @@ export function LoginForm({
                 ? "login-status-dot-checking"
                 : isOffline
                   ? "login-status-dot-offline"
-                  : "login-status-dot-online"
+                  : isStaffOnly
+                    ? "login-status-dot-staff"
+                    : "login-status-dot-online"
             }`}
           />
           <span>
@@ -491,7 +493,9 @@ export function LoginForm({
               ? "Connecting\u2026"
               : isOffline
                 ? "Blackthorn is Offline"
-                : "Blackthorn is Online"}
+                : isStaffOnly
+                  ? "Staff Only"
+                  : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>
