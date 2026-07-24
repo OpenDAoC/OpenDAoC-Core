@@ -14223,11 +14223,11 @@ namespace DOL.GS
             if (DBCharacter == null)
                 return;
 
-            m_Copper = DBCharacter.Copper;
-            m_Silver = DBCharacter.Silver;
-            m_Gold = DBCharacter.Gold;
-            m_Platinum = DBCharacter.Platinum;
-            m_Mithril = DBCharacter.Mithril;
+            Copper = 0;
+            Silver = 0;
+            Gold = 0;
+            Platinum = 0;
+            Mithril = 0;
 
             lock (_craftingLock)
             {
