@@ -8,8 +8,8 @@ using DOL.GS.PlayerTitles;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&mode",
-        new[] { "&race" },
+        "&race",
+        new[] { "&mode" },
         ePrivLevel.Player,
         "View or activate character modes.",
         "/mode",

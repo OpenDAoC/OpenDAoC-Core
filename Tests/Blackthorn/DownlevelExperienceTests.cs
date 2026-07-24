@@ -58,12 +58,12 @@ namespace DOL.GS
         }
 
         [Test]
-        public void RepeatKillPenaltyStartsAfterFiftyKillsAndCapsAtEightyPercent()
+        public void RepeatKillPenaltyStartsAfterThirtyKillsAndCapsAtEightyPercent()
         {
-            ClassicAssert.AreEqual(0, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(50));
-            ClassicAssert.AreEqual(1, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(51));
-            ClassicAssert.AreEqual(79, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(129));
-            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(130));
+            ClassicAssert.AreEqual(0, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(30));
+            ClassicAssert.AreEqual(1, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(31));
+            ClassicAssert.AreEqual(79, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(109));
+            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(110));
             ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(500));
         }
 
@@ -72,7 +72,7 @@ namespace DOL.GS
         {
             var tracker = new DownlevelMobKillTracker();
 
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < 30; i++)
                 ClassicAssert.AreEqual(0, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
 
             ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
@@ -84,7 +84,7 @@ namespace DOL.GS
         {
             var tracker = new DownlevelMobKillTracker();
 
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < 30; i++)
                 tracker.RecordKillAndGetPenaltyPercent("Drakulv");
 
             ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));

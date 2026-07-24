@@ -106,6 +106,7 @@ namespace DOL.AI.Brain
     {
         private const int LEAVE_WHEN_OUT_OF_COMBAT_FOR = 25000;
         private long _aggroEndTime; // Used to prevent leaving on the first think tick, due to `InCombatInLast` returning false.
+        private long? _callForHelpAt;
 
         public override eFSMStateType StateType => eFSMStateType.AGGRO;
 
@@ -115,6 +116,7 @@ namespace DOL.AI.Brain
         {
             _brain.Body.Flags &= ~GameNPC.eFlags.STEALTH;
             _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
+            _callForHelpAt = null;
             _brain.OnAggroStateEntered();
             base.Enter();
         }
@@ -152,6 +154,7 @@ namespace DOL.AI.Brain
             }
 
             _brain.AttackMostWanted();
+            _brain.TryCallForHelp(ref _callForHelpAt);
 
             if (!_brain.HasAggro)
             {

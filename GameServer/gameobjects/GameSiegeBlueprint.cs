@@ -105,6 +105,30 @@ namespace DOL.GS
 			return GameSiegeRam.GetAttackRangeForLevel(level);
 		}
 
+		private static GameKeepDoor FindNearestKeepDoor(GamePlayer player)
+		{
+			if (player == null)
+				return null;
+
+			GameKeepDoor nearestDoor = null;
+			int nearestDistance = WorldMgr.INTERACT_DISTANCE + 1;
+
+			foreach (GameDoorBase door in player.GetDoorsInRadius((ushort)WorldMgr.INTERACT_DISTANCE))
+			{
+				if (door is not GameKeepDoor keepDoor || keepDoor.IsPostern || !keepDoor.IsAttackableDoor)
+					continue;
+
+				int distance = player.GetDistanceTo(keepDoor);
+				if (distance < nearestDistance)
+				{
+					nearestDistance = distance;
+					nearestDoor = keepDoor;
+				}
+			}
+
+			return nearestDoor;
+		}
+
 		private static GameKeepDoor FindNearestValidRamDoor(GamePlayer player, KeepArea keepArea)
 		{
 			if (player == null || keepArea?.Keep == null)
@@ -166,10 +190,13 @@ namespace DOL.GS
 				return true;
 			}
 
+			KeepArea enemyKeepArea = null;
+			GameKeepDoor ramDoor = null;
+
 			// Rams must be placed inside an enemy keep area.
 			if (siegeType == eObjectType.SiegeRam)
 			{
-				KeepArea enemyKeepArea = player.CurrentAreas?
+				enemyKeepArea = player.CurrentAreas?
 					.OfType<KeepArea>()
 					.FirstOrDefault(area => area.Keep != null && area.Keep.Realm != player.Realm);
 
@@ -179,8 +206,8 @@ namespace DOL.GS
 					return true;
 				}
 
-				GameKeepDoor nearestDoor = FindNearestValidRamDoor(player, enemyKeepArea);
-				if (nearestDoor == null)
+				ramDoor = FindNearestValidRamDoor(player, enemyKeepArea);
+				if (ramDoor == null)
 				{
 					player.Out.SendMessage("No valid enemy keep door could be found for this ram!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return true;
@@ -195,17 +222,50 @@ namespace DOL.GS
 
 				if (!hasAvailableDoor)
 				{
-					if (HasSameRealmRamAtDoor(nearestDoor, player.Realm))
+					if (HasSameRealmRamAtDoor(ramDoor, player.Realm))
 					{
 						player.Out.SendMessage("There is already a ram at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						return true;
 					}
 
-					if (HasSameRealmRamBuildSiteAtDoor(nearestDoor, player.Realm))
+					if (HasSameRealmRamBuildSiteAtDoor(ramDoor, player.Realm))
 					{
 						player.Out.SendMessage("There is already a ram blueprint being built at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						return true;
 					}
+				}
+			}
+
+			GameKeepDoor nearbyKeepDoor = siegeType == eObjectType.SiegeRam
+				? player.IsWithinRadius(ramDoor, WorldMgr.INTERACT_DISTANCE) ? ramDoor : null
+				: FindNearestKeepDoor(player);
+			Point3D placementPosition;
+
+			if (siegeType == eObjectType.SiegeRam && nearbyKeepDoor != null)
+			{
+				if (!GameSiegeRam.TryGetDoorDestination(
+					player.CurrentZone,
+					player.X,
+					player.Y,
+					GetRamRangeForLevel(SiegeLevel),
+					nearbyKeepDoor,
+					out placementPosition))
+				{
+					player.Out.SendMessage("The ram cannot find a safe position to attack that door from.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
+				}
+			}
+			else
+			{
+				placementPosition = nearbyKeepDoor == null
+					? new Point3D(player.X, player.Y, player.Z)
+					: new Point3D(nearbyKeepDoor.X, nearbyKeepDoor.Y, nearbyKeepDoor.Z);
+
+				if (siegeType == eObjectType.SiegeRam
+					&& GameSiegeRam.IsTooCloseToKeepComponent(enemyKeepArea?.Keep, placementPosition))
+				{
+					player.Out.SendMessage("The ram cannot be placed this close to a keep wall.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
 				}
 			}
 
@@ -217,10 +277,10 @@ namespace DOL.GS
 				ItemId = Template.Id_nb,
 				Placer = player,
 				CurrentRegion = player.CurrentRegion,
-				Heading = player.Heading,
-				X = player.X,
-				Y = player.Y,
-				Z = player.Z,
+				Heading = nearbyKeepDoor?.Heading ?? player.Heading,
+				X = placementPosition.X,
+				Y = placementPosition.Y,
+				Z = placementPosition.Z,
 				Realm = player.Realm,
 				Name = $"{Template.Name} Build Site"
 			};
