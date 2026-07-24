@@ -82,20 +82,15 @@ namespace DOL.GS
 
         public GroupWindowDto BuildWindow(string accountName, BTPlayer currentPlayer, int? minLevel = null, int? maxLevel = null)
         {
-            CleanupExpiredFlags();
-            if (currentPlayer?.Group != null)
-                RemoveFlagsForAccount(accountName);
-
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
             DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters);
-            RemoveUnavailableFlags(accountName, myCharacters, currentCharacter);
 
             List<DbLfgFlag> myFlags = GetFlagsForAccount(accountName);
-            UpdateBufferAccrual(myFlags);
             HashSet<string> myFlaggedCharacterIds = BuildFlaggedCharacterIds(myFlags);
             Dictionary<string, DbLfgFlag> myFlagsByCharacterId = BuildFlagsByCharacterId(myFlags);
 
-            List<GroupWindowMemberDto> groupMembers = BuildGroupMembers(currentPlayer, currentCharacter);
+            Group currentGroup = currentPlayer?.Group;
+            List<GroupWindowMemberDto> groupMembers = BuildGroupMembers(currentPlayer, currentCharacter, currentGroup, out GamePlayer groupLeader);
             GroupBonusBreakdownDto currentBonusBreakdown = GroupBonusCalculator.GetBreakdown(
                 GetMemberClassIds(groupMembers),
                 groupMembers.Count > 1);
@@ -117,6 +112,7 @@ namespace DOL.GS
                 GamePlayer onlinePlayer = ClientService.Instance.GetPlayerByDBID(character.ObjectId);
                 myFlagsByCharacterId.TryGetValue(character.ObjectId, out DbLfgFlag characterFlag);
                 string unavailableReason = GetLfgUnavailableReason(character, currentCharacter, onlinePlayer);
+                bool isFlaggedLfg = unavailableReason == null && myFlaggedCharacterIds.Contains(character.ObjectId);
                 myCharacterDtos.Add(new GroupWindowCharacterDto
                 {
                     characterId = character.ObjectId,
@@ -125,7 +121,7 @@ namespace DOL.GS
                     classId = character.Class,
                     realm = character.Realm,
                     isCurrent = currentCharacter != null && character.ObjectId == currentCharacter.ObjectId,
-                    isFlaggedLfg = myFlaggedCharacterIds.Contains(character.ObjectId),
+                    isFlaggedLfg = isFlaggedLfg,
                     isOnline = onlinePlayer != null,
                     isGrouped = onlinePlayer?.Group != null,
                     canFlagLfg = unavailableReason == null,
@@ -155,10 +151,10 @@ namespace DOL.GS
                         classId = currentCharacter.Class,
                         realm = currentCharacter.Realm,
                         isCurrent = true,
-                        isFlaggedLfg = myFlaggedCharacterIds.Contains(currentCharacter.ObjectId),
+                        isFlaggedLfg = currentGroup == null && myFlaggedCharacterIds.Contains(currentCharacter.ObjectId),
                         isOnline = currentPlayer != null,
-                        isGrouped = currentPlayer?.Group != null,
-                        canFlagLfg = true,
+                        isGrouped = currentGroup != null,
+                        canFlagLfg = currentGroup == null,
                         lfgBufferPercent = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out DbLfgFlag flag)
                             ? GetBufferPercent(flag)
                             : 0,
@@ -174,17 +170,17 @@ namespace DOL.GS
                     memberCount = groupMembers.Count,
                     bonusPercent = currentGroupBonus,
                     bonusBreakdown = currentBonusBreakdown,
-                    lfgBufferBonusPercent = GetLfgBufferExperienceBonusPercent(GetMemberCharacterIds(groupMembers)),
+                    lfgBufferBonusPercent = GetProjectedLfgBufferExperienceBonusPercent(GetMemberCharacterIds(groupMembers)),
                     isFull = groupMembers.Count >= 8,
-                    isLeader = currentPlayer?.Group?.Leader == currentPlayer,
-                    isPublic = GetGroupVisibility(currentPlayer?.Group),
+                    isLeader = groupLeader == currentPlayer,
+                    isPublic = GetGroupVisibility(currentGroup, groupLeader),
                     members = groupMembers
                 },
                 myCharacters = myCharacterDtos,
                 lfgCandidates = visibleCandidates,
                 publicGroups = currentCharacter == null
                     ? new List<PublicGroupDto>()
-                    : BuildPublicGroups(currentPlayer?.Group, currentCharacter.Realm)
+                    : BuildPublicGroups(currentGroup, currentCharacter.Realm)
             };
         }
 
@@ -201,9 +197,9 @@ namespace DOL.GS
             return BuildWindow(accountName, currentPlayer);
         }
 
-        private bool GetGroupVisibility(Group group)
+        private bool GetGroupVisibility(Group group, GamePlayer leader = null)
         {
-            if (group?.Leader == null)
+            if (group == null || (leader ?? group.Leader) == null)
                 return false;
 
             return !_groupVisibility.TryGetValue(group, out GroupVisibility visibility) || visibility.isPublic;
@@ -216,14 +212,16 @@ namespace DOL.GS
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
                 Group group = player?.Group;
-                if (group == null || group == currentGroup || !seenGroups.Add(group) || !GetGroupVisibility(group))
+                if (group == null || group == currentGroup || !seenGroups.Add(group))
                     continue;
 
-                GamePlayer leader = group.Leader;
+                List<GamePlayer> members = group.GetPlayersInTheGroup(out GamePlayer leader);
+                if (!GetGroupVisibility(group, leader))
+                    continue;
+
                 if ((int?)leader?.Realm != realm)
                     continue;
 
-                List<GamePlayer> members = group.GetPlayersInTheGroup();
                 if (members.Count == 0)
                     continue;
 
@@ -283,6 +281,8 @@ namespace DOL.GS
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, IDictionary<string, string> notesByCharacterId, string fallbackNote = null)
         {
+            CleanupExpiredFlags();
+
             if (currentPlayer?.Group != null)
             {
                 RemoveFlagsForAccount(accountName);
@@ -294,6 +294,8 @@ namespace DOL.GS
             }
 
             List<DbCoreCharacter> myCharacters = LoadAccountCharacters(accountName);
+            DbCoreCharacter currentCharacter = currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters);
+            RemoveUnavailableFlags(accountName, myCharacters, currentCharacter);
             Dictionary<string, DbCoreCharacter> charactersById = BuildCharactersById(myCharacters);
 
             HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
@@ -303,7 +305,7 @@ namespace DOL.GS
                 {
                     string unavailableReason = GetLfgUnavailableReason(
                         character,
-                        currentPlayer?.DBCharacter ?? GetLastPlayedCharacter(myCharacters),
+                        currentCharacter,
                         ClientService.Instance.GetPlayerByDBID(character.ObjectId));
 
                     if (unavailableReason == null)
@@ -442,6 +444,7 @@ namespace DOL.GS
 
         public GroupWindowDto RemoveFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds)
         {
+            CleanupExpiredFlags();
             HashSet<string> requestedIds = BuildNonEmptyStringSet(characterIds);
 
             List<DbLfgFlag> flags = GetFlagsForAccount(accountName);
@@ -558,8 +561,6 @@ namespace DOL.GS
                 }
             }
 
-            UpdateBufferAccrual(activeFlags);
-
             HashSet<string> groupedFlagAccounts = new(StringComparer.OrdinalIgnoreCase);
             foreach (DbLfgFlag flag in activeFlags)
             {
@@ -568,9 +569,6 @@ namespace DOL.GS
                     groupedFlagAccounts.Add(flag.AccountName ?? string.Empty);
                 }
             }
-
-            foreach (string groupedAccountName in groupedFlagAccounts)
-                RemoveFlagsForAccount(groupedAccountName);
 
             HashSet<string> currentGroupMemberIds = BuildMemberIdSet(groupMembers);
 
@@ -727,6 +725,26 @@ namespace DOL.GS
             return 0;
         }
 
+        private static double GetProjectedLfgBufferExperienceBonusPercent(IEnumerable<string> characterIds)
+        {
+            HashSet<string> ids = BuildNonEmptyStringSet(characterIds);
+            if (ids.Count == 0)
+                return 0;
+
+            DateTime now = DateTime.UtcNow;
+            foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsGreaterThan(now)))
+            {
+                if (flag != null &&
+                    ids.Contains(flag.CharacterId) &&
+                    GetProjectedBufferSeconds(flag, now) >= MaxBufferSeconds)
+                {
+                    return FullBufferExperienceBonusPercent;
+                }
+            }
+
+            return 0;
+        }
+
         private static void UpdateBufferAccrual(IEnumerable<DbLfgFlag> flags)
         {
             if (flags == null)
@@ -783,7 +801,28 @@ namespace DOL.GS
             if (flag == null)
                 return 0;
 
-            return Math.Clamp((double)flag.BufferSeconds / MaxBufferSeconds, 0, 1);
+            return Math.Clamp((double)GetProjectedBufferSeconds(flag, DateTime.UtcNow) / MaxBufferSeconds, 0, 1);
+        }
+
+        private static int GetProjectedBufferSeconds(DbLfgFlag flag, DateTime now)
+        {
+            int storedSeconds = Math.Clamp(flag?.BufferSeconds ?? 0, 0, MaxBufferSeconds);
+            if (flag == null || storedSeconds >= MaxBufferSeconds || IsBufferPaused(flag, now))
+                return storedSeconds;
+
+            GamePlayer player = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
+            if (player == null || player.Group != null)
+                return storedSeconds;
+
+            DateTime lastTickAt = flag.LastBufferTickAt == DateTime.MinValue
+                ? (flag.FlaggedAt == DateTime.MinValue ? now : AsUtc(flag.FlaggedAt))
+                : AsUtc(flag.LastBufferTickAt);
+            DateTime pausedUntil = flag.LastGroupInviteDeclinedAt == DateTime.MinValue
+                ? DateTime.MinValue
+                : AsUtc(flag.LastGroupInviteDeclinedAt).AddSeconds(DeclinePauseSeconds);
+            DateTime accrualStart = pausedUntil > lastTickAt ? pausedUntil : lastTickAt;
+            int elapsedSeconds = Math.Max(0, (int)Math.Floor((now - accrualStart).TotalSeconds));
+            return Math.Min(MaxBufferSeconds, storedSeconds + elapsedSeconds);
         }
 
         private static DateTime? GetBufferPausedUntil(DbLfgFlag flag)
@@ -803,18 +842,18 @@ namespace DOL.GS
             return AsUtc(flag.LastGroupInviteDeclinedAt).AddSeconds(DeclinePauseSeconds) > now;
         }
 
-        private static List<GroupWindowMemberDto> BuildGroupMembers(BTPlayer currentPlayer, DbCoreCharacter currentCharacter)
+        private static List<GroupWindowMemberDto> BuildGroupMembers(
+            BTPlayer currentPlayer,
+            DbCoreCharacter currentCharacter,
+            Group currentGroup,
+            out GamePlayer groupLeader)
         {
-            if (currentPlayer?.Group != null)
+            groupLeader = null;
+            if (currentGroup != null)
             {
                 List<GroupWindowMemberDto> members = new();
-                foreach (object groupMember in currentPlayer.Group.GetPlayersInTheGroup())
+                foreach (GamePlayer player in currentGroup.GetPlayersInTheGroup(out groupLeader))
                 {
-                    if (groupMember is not GamePlayer player)
-                    {
-                        continue;
-                    }
-
                     members.Add(new GroupWindowMemberDto
                     {
                         characterId = player.InternalID,
@@ -822,7 +861,7 @@ namespace DOL.GS
                         level = player.Level,
                         classId = player.CharacterClass?.ID ?? 0,
                         realm = (int)player.Realm,
-                        isLeader = currentPlayer.Group.Leader == player,
+                        isLeader = groupLeader == player,
                         isMe = currentPlayer.InternalID == player.InternalID,
                         isOnline = true,
                         bonusContributionPercent = 0
