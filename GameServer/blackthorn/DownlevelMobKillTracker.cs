@@ -6,7 +6,7 @@ namespace DOL.GS
 {
     public sealed class DownlevelMobKillTracker
     {
-        public const int FreeKillCount = 50;
+        public const int FreeKillCount = 30;
         public const int MaximumPenaltyPercent = 80;
 
         private readonly Dictionary<string, int> _killCounts = new(StringComparer.OrdinalIgnoreCase);

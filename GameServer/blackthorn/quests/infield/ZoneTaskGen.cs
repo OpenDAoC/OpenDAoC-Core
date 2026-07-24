@@ -494,7 +494,9 @@ namespace Blackthorn.GS
         {
             // Area tasks have no giver NPC to anchor a conversation, so talk stages are excluded.
             HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0, areaQuests: true);
-            ZoneQuestPlan plan = BuildObjectivePlan(pool, usedLevels);
+            // AreaQuest is a single-objective task. NPC tasks may use the multi-step plan,
+            // but AreaQuest's area-wide completion flow must always have exactly one step.
+            ZoneQuestPlan plan = BuildObjectivePlan(pool, usedLevels, maxSteps: 1);
             if (plan == null || plan.StageCount == 0)
             {
                 return false;
@@ -659,7 +661,7 @@ namespace Blackthorn.GS
         /// strictly in order. Camp clears come first and any named target is placed last so the
         /// chain escalates instead of opening on the hardest fight.
         /// </summary>
-        private static ZoneQuestPlan BuildObjectivePlan(ZoneTargetPool pool, HashSet<int> usedLevels)
+        private static ZoneQuestPlan BuildObjectivePlan(ZoneTargetPool pool, HashSet<int> usedLevels, int maxSteps = int.MaxValue)
         {
             ZoneQuestObjective anchor = SelectObjective(pool, usedLevels);
             if (anchor == null)
@@ -668,7 +670,7 @@ namespace Blackthorn.GS
             }
 
             List<ZoneQuestObjective> stages = new() { anchor };
-            int desiredSteps = GetStepCountForLevel(anchor.RecommendedLevel);
+            int desiredSteps = Math.Min(GetStepCountForLevel(anchor.RecommendedLevel), Math.Max(1, maxSteps));
 
             if (desiredSteps > 1)
             {

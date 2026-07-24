@@ -2082,7 +2082,20 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
+                    DateTime eligibilityCutoffUtc = new(2026, 7, 24, 17, 0, 0, DateTimeKind.Utc);
+                    bool isRaceEligible = CreationDate.ToUniversalTime() > eligibilityCutoffUtc;
+                    string eligibilityMessage;
+                    if (CharacterModeRules.IsRaceTo50(this))
+                    {
+                        eligibilityMessage = $"{Name}, you ride in the Race to 50. Even if you do not win, reaching level 50 will grant RR6 to all your characters during the Instant 50 phase.";
+                    }
+                    else
+                    {
+                        eligibilityMessage = isRaceEligible
+                            ? $"{Name}, your tale is entered in the Trailblazer track. Reach level 50 to earn RR6 for the Instant 50 phase."
+                            : $"{Name}, your tale began before the Trailblazer call. Only characters created after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
+                    }
+                    string message = $"Race to 50 is live! On a fresh level 1 character, type /race to join. Read #announcements on Discord for details.\nLevel a fresh character to 50 to earn RR6 for the Instant 50 phase.\n{eligibilityMessage}";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
