@@ -58,8 +58,8 @@ namespace DOL.GS
         /// <summary>
         /// Production entry point for the mob loot-drop path. A group/battlegroup set to NeedGreed rolls for
         /// every non-trash drop it earns; one set to Treasurer never rolls at all. Otherwise a Raid roll is
-        /// started only when <paramref name="raidEligible"/>, among everyone who earned the drop. Either mode
-        /// also requires the mob to meet the owner's minimum level.
+        /// started among everyone who earned the drop when the mob meets the owner's minimum level OR the item
+        /// meets the owner's minimum utility. NeedGreed instead requires only the mob's minimum level.
         /// <paramref name="contributors"/> is the set of players who earned kill credit and were in range of
         /// the mob, so members who were absent or idle never end up in a roll.
         /// Returns false when no roll was started, leaving the item to normal auto-pickup.
@@ -77,13 +77,22 @@ namespace DOL.GS
             if (mode == LootRollMode.Treasurer)
                 return false;
 
-            if (mobLevel < (hasOwner ? owner.MinimumLevel : GetDefaultMinimumLevel(mode)))
-                return false;
+            bool meetsLevel = mobLevel >= (hasOwner ? owner.MinimumLevel : GetDefaultMinimumLevel(mode));
 
-            // NeedGreed groups roll on every non-trash drop they earn, but only the members who actually
-            // earned it - a member out of range or contributing nothing is not part of the roll.
+            // NeedGreed groups roll on every non-trash drop they earn (gated only by mob level), but only the
+            // members who actually earned it - a member out of range or contributing nothing is not part of the roll.
             if (hasOwner && mode == LootRollMode.NeedGreed)
+            {
+                if (!meetsLevel)
+                    return false;
+
                 return TryStartGroupRoll(worldItem, FilterToContributors(owner.Players, contributors), sourceName, LootRollMode.NeedGreed, owner.TimerSeconds, owner.MaxRolls, owner.MinUtility);
+            }
+
+            // Raid rolls when the drop comes from a high enough mob OR carries enough utility. When the mob
+            // clears the level bar we waive the utility requirement (pass 0); otherwise TryStartGroupRoll's
+            // utility gate must carry it.
+            int minUtility = hasOwner ? owner.MinUtility : MinimumUtility;
 
             return TryStartGroupRoll(
                 worldItem,
@@ -92,7 +101,7 @@ namespace DOL.GS
                 LootRollMode.Raid,
                 hasOwner ? owner.TimerSeconds : DecisionSeconds,
                 hasOwner ? owner.MaxRolls : RollsPerCooldownWindow,
-                hasOwner ? owner.MinUtility : MinimumUtility);
+                meetsLevel ? MinLootRollUtility : minUtility); // TODO: If I want to go back to AND, change this.
         }
 
         // Minimum mob level a drop must come from before it is rolled for. Raid is meant for high-level
@@ -274,7 +283,8 @@ namespace DOL.GS
             if (TrashlootLootGen.IsTrashloot(worldItem.Item))
                 return false;
 
-            // Raid rolls keep the minimum-utility gate. NeedGreed rolls for any non-trash drop regardless of utility.
+            // Raid rolls keep the minimum-utility gate; the drop path passes 0 here when the mob already cleared
+            // the level bar, so a high-level drop still rolls even below this utility. NeedGreed ignores utility.
             if (mode == LootRollMode.Raid && GetUtility(worldItem.Item) < minUtility)
                 return false;
 
