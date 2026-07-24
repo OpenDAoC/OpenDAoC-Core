@@ -4390,26 +4390,38 @@ namespace DOL.GS
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();
 
-			if (IsNamed && killer is GamePlayer namedKiller)
+			if (IsNamed)
 			{
-				AuditLogService.Record(namedKiller, AuditLogService.KilledNamed, new
+				List<GamePlayer> auditPlayers;
+				lock (XpGainersLock)
 				{
-					player = AuditLogService.SnapshotPlayer(namedKiller),
-					named = new
+					auditPlayers = XPGainers.Keys.OfType<GamePlayer>().ToList();
+				}
+
+				if (killer is GamePlayer directKiller)
+					auditPlayers.Add(directKiller);
+
+				foreach (GamePlayer auditPlayer in auditPlayers.Distinct())
+				{
+					AuditLogService.Record(auditPlayer, AuditLogService.KilledNamed, new
 					{
-						internalId = InternalID,
-						name = Name,
-						level = Level,
-						realm = Realm.ToString()
-					},
-					zone = CurrentZone == null ? null : (object)new
-					{
-						id = CurrentZone.ID,
-						name = CurrentZone.Description,
-						regionId = CurrentRegionID
-					},
-					position = new { x = X, y = Y, z = Z }
-				});
+						player = AuditLogService.SnapshotPlayer(auditPlayer),
+						named = new
+						{
+							internalId = InternalID,
+							name = Name,
+							level = Level,
+							realm = Realm.ToString()
+						},
+						zone = CurrentZone == null ? null : (object)new
+						{
+							id = CurrentZone.ID,
+							name = CurrentZone.Description,
+							regionId = CurrentRegionID
+						},
+						position = new { x = X, y = Y, z = Z }
+					});
+				}
 			}
 
 			if (killer != null)
