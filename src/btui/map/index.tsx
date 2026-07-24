@@ -6,7 +6,6 @@ import regionData from "../../data/region_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useQuery } from "@tanstack/react-query";
 import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
 import {
   Suspense,
@@ -49,9 +48,7 @@ import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
-import { httpGet } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
-import type { ActivePosting, ActivePostingsResponse } from "../lfg";
 import {
   MAP_MARKER_VISIBILITY_STORAGE_KEY,
   MarkerVisibilitySettings,
@@ -235,50 +232,6 @@ const getRealmForMap = (
   return Number.isFinite(realm) && realm > 0 ? realm : fallbackRealm;
 };
 
-const getAcceptedGroupSize = (posting: ActivePosting) =>
-  Math.max(posting.currentSize || 0, posting.creatorCharacterId ? 1 : 0);
-
-const getOpenSlotCount = (posting: ActivePosting) =>
-  Math.max(
-    0,
-    (posting.neededRoles || []).reduce(
-      (count, role) =>
-        count +
-        Math.max(
-          0,
-          (role.dbRole?.countNeeded || 0) -
-            role.joinRequests.filter((request) => request.isAccepted).length,
-        ),
-      0,
-    ),
-  );
-
-const isPostingExpired = (posting: ActivePosting) => {
-  if (typeof posting.minutesUntilExpiration === "number") {
-    return posting.minutesUntilExpiration <= 0;
-  }
-
-  const expiresAt = new Date(posting.expiresAt);
-  if (Number.isNaN(expiresAt.getTime())) {
-    return false;
-  }
-
-  return expiresAt.getTime() <= Date.now();
-};
-
-const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
-  try {
-    return await httpGet("lfg/active-postings");
-  } catch (_err) {
-    return {
-      success: false,
-      count: 0,
-      realm: 0,
-      postings: [],
-    };
-  }
-};
-
 function Map() {
   const persistedMapView = useMemo(readPersistedMapView, []);
   const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
@@ -287,14 +240,6 @@ function Map() {
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
   const { showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems } = usePlayerInventory();
-  const { data: activePostings } = useQuery({
-    queryKey: ["lfg-active-postings"],
-    queryFn: fetchActivePostings,
-    enabled: !!playerInfo,
-    refetchInterval: 30000,
-    staleTime: 15000,
-  });
-
   // Fetch entity influences data when component loads
   useEffect(() => {
     refetchEntityInfluences();
@@ -835,31 +780,6 @@ function Map() {
     );
   }, [visibleMapMarkers, markerSearch, customRightSide]);
 
-  const activeGroupsNeedingPlayers = useMemo(() => {
-    const playerLevel = playerInfo?.level ?? 0;
-
-    if (playerLevel <= 0) {
-      return [];
-    }
-
-    return (activePostings?.postings || [])
-      .filter((posting) => {
-        if (posting.isFull || isPostingExpired(posting)) {
-          return false;
-        }
-
-        if (getOpenSlotCount(posting) <= 0) {
-          return false;
-        }
-
-        return (
-          playerLevel >= posting.minLevel && playerLevel <= posting.maxLevel
-        );
-      })
-      .sort((a, b) => getAcceptedGroupSize(b) - getAcceptedGroupSize(a))
-      .slice(0, 5);
-  }, [activePostings, playerInfo?.level]);
-
   useEffect(() => {
     if (hasRestoredPersistedMarker) {
       return;
@@ -1299,9 +1219,6 @@ function Map() {
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
-                          activeGroupsNeedingPlayers={
-                            activeGroupsNeedingPlayers
-                          }
                           zoneExploreProgress={zoneExploreProgress}
                           onShowMissingExploration={
                             handleShowMissingExploration

@@ -4,7 +4,6 @@ import BoringCheckbox from "../components/BoringCheckbox";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
-import type { ActivePosting } from "../lfg";
 import { isQuestReadyToFinish } from "../questState";
 import { getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -19,8 +18,6 @@ interface QuestPanelProps {
   isFetched: boolean;
   refetchQuests: () => void;
   playerInfo: any;
-  activeGroupsNeedingPlayers: ActivePosting[];
-  onSelectLfgPosting?: (posting: ActivePosting) => void;
   zoneExploreProgress: {
     percent: string;
     current: number;
@@ -49,28 +46,6 @@ interface QuestPanelProps {
   setShowAllQuests: (value: boolean) => void;
 }
 
-const getOpenSlotCount = (posting: ActivePosting) =>
-  Math.max(
-    0,
-    (posting.neededRoles || []).reduce(
-      (count, role) =>
-        count +
-        Math.max(
-          0,
-          (role.dbRole?.countNeeded || 0) -
-            role.joinRequests.filter((request) => request.isAccepted).length,
-        ),
-      0,
-    ),
-  );
-
-const isServerEventPosting = (posting: ActivePosting) => {
-  const activityType = posting.activityType?.toLowerCase().replace(/\s+/g, "");
-  const groupSize = posting.groupSize?.toLowerCase();
-
-  return activityType === "serverevent" || groupSize === "server gathering";
-};
-
 const QuestPanel: React.FC<QuestPanelProps> = ({
   questCategories,
   selectedQuestId,
@@ -79,8 +54,6 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   isFetched,
   refetchQuests,
   playerInfo,
-  activeGroupsNeedingPlayers,
-  onSelectLfgPosting,
   zoneExploreProgress,
   onShowMissingExploration,
   namedTomeProgress,
@@ -355,60 +328,6 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       >
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
-        )}
-
-        {/* Active LFG postings */}
-        {activeGroupsNeedingPlayers.length > 0 && (
-          <div className="border-b border-neutral-800">
-            <div className="flex h-[27px] items-center justify-between bg-neutral-900/80 px-2">
-              <span className="ysabeauBold text-[13px] leading-none text-emerald-300">
-                Active LFG
-              </span>
-              <span className="min-w-[26px] border border-neutral-700 bg-black px-1 text-center text-[11px] leading-[17px] text-neutral-300">
-                {activeGroupsNeedingPlayers.length}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              {activeGroupsNeedingPlayers.map((posting) => {
-                const openSlotCount = getOpenSlotCount(posting);
-                const isServerEvent = isServerEventPosting(posting);
-                return (
-                  <button
-                    key={posting.postingId}
-                    type="button"
-                    onClick={() => onSelectLfgPosting?.(posting)}
-                    className="w-full border-b border-neutral-900 bg-black/55 px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-neutral-900/90"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 truncate text-sm text-neutral-100">
-                        {posting.creatorName}'s Group
-                      </div>
-                      <div className="shrink-0 text-xs text-green-300">
-                        {isServerEvent
-                          ? "Server Event"
-                          : `Lvl ${posting.minLevel}-${posting.maxLevel}`}
-                      </div>
-                    </div>
-                    <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-neutral-400">
-                      <span className="min-w-0 truncate">
-                        {isServerEvent
-                          ? "Server Event"
-                          : `${posting.activityType} - ${posting.groupSize}`}
-                      </span>
-                      <span className="shrink-0">
-                        {isServerEvent ? "Event" : `${openSlotCount} open`}
-                      </span>
-                    </div>
-                    {posting.objective && (
-                      <div className="mt-1 line-clamp-2 text-xs text-neutral-500">
-                        {posting.objective}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         )}
 
         {/* Empty state */}
