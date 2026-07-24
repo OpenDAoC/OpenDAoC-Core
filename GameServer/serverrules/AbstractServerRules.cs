@@ -1650,16 +1650,9 @@ namespace DOL.GS.ServerRules
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
             Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            // Configured chest mobs above level 70 that are purple to a contributor
-            // use group loot rolls instead of personal exploration chests.
-            bool shouldUseLootRoll = killedNpc.Level > 70 &&
-                killedNpc.ShouldSpawnExplorationChest &&
-                playerConMap.Values.Any(color => color >= ConColor.Purple);
-            IEnumerable<GamePlayer> lootRollPlayers = shouldUseLootRoll ? playerConMap.Keys : null;
-
-            performance?.Start($"getloot");
-            //var lll = LootMgr.GetLoot(killedNpc, killer);
-            performance?.End($"getloot");
+            // Only players who earned kill credit while in range of the mob may take part in a loot roll,
+            // so a group/battlegroup member who was absent or idle never gets a share.
+            ICollection<GamePlayer> lootRollContributors = playerConMap.Keys;
 
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))
             {
@@ -1671,7 +1664,7 @@ namespace DOL.GS.ServerRules
                     // All item drops remain normal world drops. Eligible high-utility
                     // drops start a group loot roll before the normal auto-pickup pass.
                     performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
-                    worldLootDrops.Add(CreateItem(killedNpc, killer, itemTemplate, itemOwners, playersInRadius, lootRollPlayers));
+                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius, lootRollContributors));
                     performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
                 }
 
@@ -1723,7 +1716,7 @@ namespace DOL.GS.ServerRules
                 money.AddToWorld();
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, GameObject killer, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers, IEnumerable<GamePlayer> lootRollPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers, ICollection<GamePlayer> lootRollContributors)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1763,8 +1756,10 @@ namespace DOL.GS.ServerRules
 
                 item.AddToWorld();
 
-                GamePlayer rollSource = killer as GamePlayer ?? lootRollPlayers?.FirstOrDefault();
-                if (lootRollPlayers != null && GroupLootRollService.TryStartRoll(rollSource, item, lootRollPlayers, killedNpc.Name))
+                // [BT] Group loot roll. A group/battlegroup set to NeedGreed rolls for every non-trash drop;
+                // otherwise a Raid roll is started only for qualifying mobs. Only players who earned kill
+                // credit in range take part. The service hands the item to the winner when the roll resolves.
+                if (GroupLootRollService.TryStartDropRoll(item, itemOwners, killedNpc.Name, killedNpc.Level, lootRollContributors))
                     return item;
 
                 // Attempt auto pick up.
