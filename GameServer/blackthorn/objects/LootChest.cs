@@ -1168,11 +1168,7 @@ namespace DOL.GS
                 return false;
             }
 
-            // Hidden-chest keys are zone permits: one key opens every hidden chest in its zone.
-            if (!IsHiddenExplorationChest)
-            {
-                player.Inventory.RemoveItem(key);
-            }
+            player.Inventory.RemoveItem(key);
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));
