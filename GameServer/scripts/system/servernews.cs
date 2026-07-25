@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using BlackthornLauncher;
+using DOL.GS.PacketHandler;
+
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
@@ -12,9 +17,12 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Account.PrivLevel > 1)
+            if (client?.Player == null)
+                return;
+
+            //if (client.Account.PrivLevel > (uint)ePrivLevel.Player)
             {
-                bool loadLocalFile = args.Length > 1 && args[1].Equals("local", System.StringComparison.OrdinalIgnoreCase);
+                bool loadLocalFile = args.Length > 1 && args[1].Equals("local", StringComparison.OrdinalIgnoreCase);
                 string message;
 
                 if (loadLocalFile)
@@ -25,7 +33,33 @@ namespace DOL.GS.Commands
                 DisplayMessage(client, message);
             }
 
-            GameServer.Instance.SendPatchNotesWindow(client);
+            SendPatchNotesWindow(client.Player);
+        }
+
+        public static void SendPatchNotesWindow(GamePlayer gamePlayer, bool notifyOnMissingLauncher = true)
+        {
+            if (gamePlayer is not BTPlayer player)
+                return;
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                if (notifyOnMissingLauncher)
+                    player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                GameServer.Instance.GetPatchNotesForDisplay(gamePlayer.Client);
+                return;
+            }
+
+            List<string> patchNotes = GameServer.Instance.GetPatchNotesForDisplay();
+
+            WebSocketMessageDto_OpenPatchNotes dto = new WebSocketMessageDto_OpenPatchNotes()
+            {
+                WindowName = "PatchNotes",
+                PatchNotes = patchNotes,
+            };
+
+            BlackthornWebSocket.PushOpenWindow(token, dto, extraData: new { dto.PatchNotes });
         }
     }
 }

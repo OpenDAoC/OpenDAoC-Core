@@ -34,6 +34,7 @@ using DOL.Mail;
 using DOL.Network;
 using DOL.Timing;
 using JNogueira.Discord.WebhookClient;
+using Type = System.Type;
 
 namespace DOL.GS
 {
@@ -728,12 +729,19 @@ namespace DOL.GS
 			}
 		}
 
-		public void SendPatchNotesWindow(GameClient client)
+		public List<string> GetPatchNotesForDisplay(GameClient client = null)
 		{
 			if (HasDefaultPatchNotes())
 				TryLoadPatchNotesFile();
 
-			client?.Out.SendCustomTextWindow("Patch Notes", GetPatchNotesSnapshot());
+			if (client != null)
+            {
+				// user does not have launcher connected, send other way
+                client.Out.SendCustomTextWindow("Patch Notes", GetPatchNotesSnapshot());
+                return new();
+            }
+
+            return GetPatchNotesSnapshot();
 		}
 
 		public bool ReloadPatchNotesFromDiscord(out string message)

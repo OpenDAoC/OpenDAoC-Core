@@ -2115,6 +2115,8 @@ namespace DOL.GS
                     }
 
                     // once per login, not every zone load
+                    ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
+
                     if (!HideTips)
                         TipsCommandHandler.SendTipWindow(this, -1);
 
