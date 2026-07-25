@@ -160,6 +160,13 @@ namespace DOL.DOLServer.Actions
             }
 
 
+            // Ctrl-C used to be handled by the web host's console lifetime, which owned the blocking call.
+            Console.CancelKeyPress += static (_, e) =>
+            {
+                e.Cancel = true;
+                GameServer.Instance?.Stop();
+            };
+
             bool run = true;
 
             while (run)

@@ -605,6 +605,15 @@ namespace BlackthornLauncher
         }
     }
 
+    public class WebSocketMessageDto_OpenPatchNotes : WebSocketMessageDto_OpenWindow
+    {
+        public List<string> PatchNotes
+        {
+            get;
+            set;
+        }
+    }
+
     public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto
     {
         public string Link

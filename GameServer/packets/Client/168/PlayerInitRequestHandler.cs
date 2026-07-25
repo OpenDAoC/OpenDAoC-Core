@@ -162,18 +162,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
             }
 
-            if (updateTempProperties)
-                ShowPatchNotes(player);
-
-            static void ShowPatchNotes(GamePlayer player)
-            {
-                if (player.Client.HasSeenPatchNotes)
-                    return;
-
-                GameServer.Instance.SendPatchNotesWindow(player.Client);
-                player.Client.HasSeenPatchNotes = true;
-            }
-
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
                 if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)

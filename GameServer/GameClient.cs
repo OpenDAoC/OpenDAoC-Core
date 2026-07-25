@@ -39,6 +39,8 @@ namespace DOL.GS
                 {
                     CharacterPage = pg;
                 }
+
+                HasSeenPatchNotes = false; // reset when connecting with a new client
                 GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
             }
         }
