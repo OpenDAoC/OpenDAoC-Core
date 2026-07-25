@@ -566,6 +566,7 @@ namespace DOL.GS.Spells
 			    && (HasPositiveEffect || Spell.IsHelpful)
 			    && TryGetPlayerCaster(out GamePlayer sourcePlayer)
 			    && TryGetPlayerTarget(Target, out GamePlayer targetPlayer)
+			    && GameServer.ServerRules.IsSameRealm(sourcePlayer, targetPlayer, true)
 			    && !CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet))
 			{
 				return false;
