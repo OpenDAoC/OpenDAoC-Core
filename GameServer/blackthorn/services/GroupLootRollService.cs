@@ -37,7 +37,7 @@ namespace DOL.GS
         // override this with /lootroll level; clearing the override restores the mode's default.
         public const int RaidDefaultMinimumLevel = 70;
         public const int NeedGreedDefaultMinimumLevel = 0;
-        public const int MaxMinimumLevel = 255;
+        public const int MaxMinimumLevel = 100;
 
         // The roll timer can be set per group/battlegroup but never below DecisionSeconds (the default/minimum)
         // and never above how long the item would survive on the ground (WORLD_ITEM_DECAY_TIME).

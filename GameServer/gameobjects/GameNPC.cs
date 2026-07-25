@@ -3122,7 +3122,8 @@ namespace DOL.GS
 					return false;
 				}
 
-				OfferTownNpcCraftingNeed(player);
+				if (Brain is ControlledMobBrain == false)
+				    OfferTownNpcCraftingNeed(player);
 
 				if (MAX_PASSENGERS > 1)
 				{
