@@ -24,29 +24,22 @@ namespace DOL.GS
 
             int? minLevel = ReadLevelQuery(c, "minLevel");
             int? maxLevel = ReadLevelQuery(c, "maxLevel");
-            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-            GameLoopService.Instance.Post(static state =>
+            object response;
+            try
             {
-                var (accountName, player, minLevel, maxLevel, completionSource) = state;
-
-                try
+                response = LiveGroupFinderService.Instance.BuildWindow(AccountName, Player, minLevel, maxLevel);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Error retrieving group window: {ex.Message}", ex);
+                response = new
                 {
-                    GroupWindowDto dto = LiveGroupFinderService.Instance.BuildWindow(accountName, player, minLevel, maxLevel);
-                    completionSource.SetResult(dto);
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"[API] Error retrieving group window: {ex.Message}", ex);
-                    completionSource.SetResult(new
-                    {
-                        success = false,
-                        error = "An error occurred while retrieving group data"
-                    });
-                }
-            }, (accountName: AccountName, player: Player, minLevel, maxLevel, completionSource));
+                    success = false,
+                    error = "An error occurred while retrieving group data"
+                };
+            }
 
-            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            await c.Response.WriteAsJsonAsync(response);
             taskCompletionSource.SetResult();
         }
 
