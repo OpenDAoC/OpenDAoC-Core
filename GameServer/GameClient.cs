@@ -39,6 +39,8 @@ namespace DOL.GS
                 {
                     CharacterPage = pg;
                 }
+
+                HasSeenPatchNotes = false; // reset when connecting with a new client
                 GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
             }
         }
@@ -126,6 +128,7 @@ namespace DOL.GS
         public bool IsPlaying => ClientState is eClientState.Playing or eClientState.Linkdead;
         public ushort SessionID => SessionId.Value;
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Client);
+        public bool HasSeenPatchNotes { get; set; }
         public List<Tuple<Specialization, List<Tuple<int, int, Skill>>>> TrainerSkillCache { get; set; }
         public long LinkDeathTime { get; set; }
         public int ActiveCharIndex { get; set; } = -1;

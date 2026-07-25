@@ -1,3 +1,19 @@
+using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.API.Realtime;
+using DOL.GS.Commands;
+using DOL.GS.Effects;
+using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
+using DOL.GS.PropertyCalc;
+using DOL.GS.Quests;
+using DOL.GS.ServerProperties;
+using DOL.GS.Styles;
+using Newtonsoft.Json;
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -7,21 +23,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Blackthorn.GS;
-using DOL.GS.Styles;
-using Blackthorn.GS.Tasks;
-using DOL.AI.Brain;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.Commands;
-using DOL.GS.Effects;
-using DOL.GS.Keeps;
-using DOL.GS.PacketHandler;
-using DOL.GS.API.Realtime;
-using DOL.GS.PropertyCalc;
-using DOL.GS.Quests;
-using DOL.GS.ServerProperties;
-using Newtonsoft.Json;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -2114,11 +2115,15 @@ namespace DOL.GS
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
 
-                    // once per login, not every zone load
-                    ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
+                    // Once per login per client opening, so not when you switch characters.
+                    if (Client.HasSeenPatchNotes == false)
+                    {
+                        Client.HasSeenPatchNotes = true;
+                        ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
 
-                    if (!HideTips)
-                        TipsCommandHandler.SendTipWindow(this, -1);
+                        if (!HideTips)
+                            TipsCommandHandler.SendTipWindow(this, -1);
+                    }
 
                     // open the mini menu on login
                     if (!HideBtuiMenu)
