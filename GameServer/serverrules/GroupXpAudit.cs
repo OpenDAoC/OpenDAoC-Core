@@ -96,7 +96,9 @@ namespace DOL.GS.ServerRules
 
         public static string Format(GameNPC killedNpc, double npcTotalDamage, List<GroupXpAuditEntry> entries)
         {
-            NumberFormatInfo format = NumberFormatInfo.InvariantInfo;
+            // Formats are kept inside the interpolated strings and paired with the invariant culture overload of
+            // `Append`, so each value is written straight into the builder rather than through a throwaway string.
+            CultureInfo format = CultureInfo.InvariantCulture;
             StringBuilder builder = new();
 
             bool baseXpVaries = HasVaryingBaseXp(entries);
@@ -105,36 +107,36 @@ namespace DOL.GS.ServerRules
             GroupXpAuditEntry first = entries[0];
             string groupLeader = first.Group?.Leader?.Name ?? "?";
 
-            builder.Append($"[GroupXpAudit] mob={killedNpc.Name}(lvl {killedNpc.Level}) zone={killedNpc.CurrentZone?.Description ?? "?"}");
-            builder.Append($" npcXpValue={killedNpc.ExperienceValue.ToString("N0", format)} npcTotalDamage={npcTotalDamage:0.##}");
-            builder.Append($" leader={groupLeader} auditedMembers={entries.Count}");
-            builder.Append($" baseXpVaries={baseXpVaries} conColorVaries={conColorVaries}");
+            builder.Append(format, $"[GroupXpAudit] mob={killedNpc.Name}(lvl {killedNpc.Level}) zone={killedNpc.CurrentZone?.Description ?? "?"}");
+            builder.Append(format, $" npcXpValue={killedNpc.ExperienceValue:N0} npcTotalDamage={npcTotalDamage:0.##}");
+            builder.Append(format, $" leader={groupLeader} auditedMembers={entries.Count}");
+            builder.Append(format, $" baseXpVaries={baseXpVaries} conColorVaries={conColorVaries}");
 
             foreach (GroupXpAuditEntry entry in entries)
             {
                 builder.AppendLine();
-                builder.Append($"  #{entry.ProcessingIndex} slot={entry.GroupIndex} {entry.Player?.Name}");
-                builder.Append($" lvl={entry.Level}/{entry.LevelToUse}");
-                builder.Append($" baseXp={entry.BaseXpBeforeCap.ToString("N0", format)}");
-                builder.Append($" cap={entry.XpCap.ToString("N0", format)}");
-                builder.Append($" afterCap={entry.BaseXpAfterCap.ToString("N0", format)}");
-                builder.Append($" afterDmg={entry.BaseXpAfterDamage.ToString("N0", format)}");
-                builder.Append($" dmg={entry.DamagePercent * 100:0.##}%");
-                builder.Append($" con={entry.HighestLevelPlayerConColor} high={entry.HighestLevelPlayerName ?? "?"}");
-                builder.Append($" camp={entry.CampBonus.ToString("N0", format)}");
-                builder.Append($" group={entry.GroupBonus.ToString("N0", format)}");
-                builder.Append($" guild={entry.GuildBonus.ToString("N0", format)}");
-                builder.Append($" baf={entry.BafBonus.ToString("N0", format)}");
-                builder.Append($" outpost={entry.OutpostBonus.ToString("N0", format)}");
-                builder.Append($" lfg={entry.LfgBufferBonus.ToString("N0", format)}");
-                builder.Append($" dlPenalty={entry.DownlevelXpPenaltyPercent}%");
-                builder.Append($" total={entry.TotalReward.ToString("N0", format)}");
+                builder.Append(format, $"  #{entry.ProcessingIndex} slot={entry.GroupIndex} {entry.Player?.Name}");
+                builder.Append(format, $" lvl={entry.Level}/{entry.LevelToUse}");
+                builder.Append(format, $" baseXp={entry.BaseXpBeforeCap:N0}");
+                builder.Append(format, $" cap={entry.XpCap:N0}");
+                builder.Append(format, $" afterCap={entry.BaseXpAfterCap:N0}");
+                builder.Append(format, $" afterDmg={entry.BaseXpAfterDamage:N0}");
+                builder.Append(format, $" dmg={entry.DamagePercent * 100:0.##}%");
+                builder.Append(format, $" con={entry.HighestLevelPlayerConColor} high={entry.HighestLevelPlayerName ?? "?"}");
+                builder.Append(format, $" camp={entry.CampBonus:N0}");
+                builder.Append(format, $" group={entry.GroupBonus:N0}");
+                builder.Append(format, $" guild={entry.GuildBonus:N0}");
+                builder.Append(format, $" baf={entry.BafBonus:N0}");
+                builder.Append(format, $" outpost={entry.OutpostBonus:N0}");
+                builder.Append(format, $" lfg={entry.LfgBufferBonus:N0}");
+                builder.Append(format, $" dlPenalty={entry.DownlevelXpPenaltyPercent}%");
+                builder.Append(format, $" total={entry.TotalReward:N0}");
 
                 if (entry.LevelAfter != entry.LevelBefore)
-                    builder.Append($" DINGED={entry.LevelBefore}->{entry.LevelAfter}");
+                    builder.Append(format, $" DINGED={entry.LevelBefore}->{entry.LevelAfter}");
 
                 if (entry.StoppedAt != null)
-                    builder.Append($" STOPPED={entry.StoppedAt}");
+                    builder.Append(format, $" STOPPED={entry.StoppedAt}");
             }
 
             return builder.ToString();
