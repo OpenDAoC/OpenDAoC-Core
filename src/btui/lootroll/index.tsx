@@ -11,6 +11,7 @@ import { InventoryItem } from "../auctionhouse";
 import {
   chooseLootRoll,
   getActiveLootRolls,
+  setLootRollPaused,
   updateLootRollSettings,
   type LootRollSettings,
 } from "../api/player";
@@ -47,12 +48,12 @@ const LEVEL_MIN = 0;
 const LEVEL_MAX = 255;
 const LEVEL_DEFAULT = 70;
 const UTILITY_MIN = 0;
-const UTILITY_MAX = 1000;
+const UTILITY_MAX = 999;
 const UTILITY_DEFAULT = 60;
 
 // Height the window grows to when the settings panel is open so every field
 // fits regardless of how few rolls are currently listed.
-const SETTINGS_MIN_WINDOW_HEIGHT = 384;
+const SETTINGS_MIN_WINDOW_HEIGHT = 344;
 
 type SettingsMode = "raid" | "needgreed" | "treasurer";
 
@@ -522,7 +523,7 @@ function SettingsNumberField({
       disabled={disabled}
       onChange={(event) => setText(event.currentTarget.value)}
       onBlur={commit}
-      className="bt-field w-[64px] text-center disabled:opacity-50"
+      className="bt-field h-[30px] w-[64px] text-center disabled:opacity-50"
     />
   );
 }
@@ -541,8 +542,12 @@ function LootRollSettingsPanel({
   isInBG,
   defaultLevel,
   saving,
+  isPaused,
+  pausedCount,
+  pausing,
   onChange,
   onApply,
+  onTogglePause,
 }: {
   draft: SettingsDraft;
   currentMode: SettingsMode;
@@ -550,11 +555,15 @@ function LootRollSettingsPanel({
   isInBG: boolean;
   defaultLevel: number;
   saving: boolean;
+  isPaused: boolean;
+  pausedCount: number;
+  pausing: boolean;
   onChange: <K extends keyof SettingsDraft>(
     key: K,
     value: SettingsDraft[K],
   ) => void;
   onApply: () => void;
+  onTogglePause: (paused: boolean) => void;
 }) {
   const isRaid = draft.mode === "raid";
   const isTreasurer = draft.mode === "treasurer";
@@ -563,8 +572,13 @@ function LootRollSettingsPanel({
     ? "Your BG will use a Treasurer or Autosplit."
     : "Your group will use Autosplit.";
 
+  // Switching away from Raid while items are still queued to roll is rejected
+  // server-side; disable Apply so the reason is clear before the round drains.
+  const applyBlockedByPending =
+    currentMode === "raid" && pausedCount > 0 && draft.mode !== "raid";
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden px-[6px] py-[4px]">
+    <div className="flex min-h-0 flex-1 flex-col gap-[6px] overflow-y-auto overflow-x-hidden px-[6px] py-[2px]">
       {!isLeader && (
         <BTText as="div" size="text-sm" tone="muted">
           Only the group leader can change these settings.
@@ -572,7 +586,7 @@ function LootRollSettingsPanel({
       )}
 
       <div>
-        <BTText as="div" size="text-sm" tone="muted" className="mb-[6px]">
+        <BTText as="div" size="text-sm" tone="muted" className="mb-[3px]">
           Current Mode: {modeLabel(currentMode, isInBG)}
         </BTText>
         <div className="flex gap-[6px]">
@@ -580,6 +594,7 @@ function LootRollSettingsPanel({
             <BTTextButton
               key={option.value}
               fullWidth
+              height={28}
               active={draft.mode === option.value}
               disabled={!isLeader}
               onClick={() => onChange("mode", option.value)}
@@ -614,40 +629,40 @@ function LootRollSettingsPanel({
           </div>
 
           {isRaid && (
-            <div className="flex items-center justify-between gap-[8px]">
-              <BTText
-                size="text-sm"
-                tone="muted"
-                title="How many rolls a player gets within the timer period."
-              >
-                Max Rolls ({MAXROLLS_MIN}–{MAXROLLS_MAX})
-              </BTText>
-              <SettingsNumberField
-                value={draft.maxRolls}
-                min={MAXROLLS_MIN}
-                max={MAXROLLS_MAX}
-                disabled={!isLeader}
-                onChange={(value) => onChange("maxRolls", value)}
-              />
-            </div>
-          )}
+            <div className="flex items-start gap-[16px]">
+              <div className="flex flex-1 items-center justify-between gap-[8px]">
+                <BTText
+                  size="text-sm"
+                  tone="muted"
+                  title="How many rolls a player gets within the timer period."
+                >
+                  Max Rolls ({MAXROLLS_MIN}–{MAXROLLS_MAX})
+                </BTText>
+                <SettingsNumberField
+                  value={draft.maxRolls}
+                  min={MAXROLLS_MIN}
+                  max={MAXROLLS_MAX}
+                  disabled={!isLeader}
+                  onChange={(value) => onChange("maxRolls", value)}
+                />
+              </div>
 
-          {isRaid && (
-            <div className="flex items-center justify-between gap-[8px]">
-              <BTText
-                size="text-sm"
-                tone="muted"
-                title="The minimum item utility for loot to be rolled on, vs autosplit."
-              >
-                Min Utility ({UTILITY_MIN}–{UTILITY_MAX})
-              </BTText>
-              <SettingsNumberField
-                value={draft.minUtility}
-                min={UTILITY_MIN}
-                max={UTILITY_MAX}
-                disabled={!isLeader}
-                onChange={(value) => onChange("minUtility", value)}
-              />
+              <div className="flex flex-1 items-center justify-between gap-[8px]">
+                <BTText
+                  size="text-sm"
+                  tone="muted"
+                  title="The minimum item utility for loot to be rolled on, vs autosplit."
+                >
+                  Min Utility ({UTILITY_MIN}–{UTILITY_MAX})
+                </BTText>
+                <SettingsNumberField
+                  value={draft.minUtility}
+                  min={UTILITY_MIN}
+                  max={UTILITY_MAX}
+                  disabled={!isLeader}
+                  onChange={(value) => onChange("minUtility", value)}
+                />
+              </div>
             </div>
           )}
 
@@ -661,6 +676,7 @@ function LootRollSettingsPanel({
             </BTText>
             <div className="flex items-center gap-[8px]">
               <BTTextButton
+                height={28}
                 disabled={!isLeader}
                 tooltip="Reset level to the default"
                 onClick={() => onChange("level", defaultLevel)}
@@ -678,17 +694,54 @@ function LootRollSettingsPanel({
           </div>
 
           <BTText as="div" size="text-sm" tone="muted">
-            Loot dropped from mobs under the mob level will be Autosplit.
+            Loot dropped from mobs under the mob level or min utility will be
+            Autosplit.
           </BTText>
+
+          {isRaid && (
+            <div className="flex items-center justify-center gap-[10px]">
+              {isPaused ? (
+                <>
+                  <BTTextButton
+                    className="w-[110px]"
+                    height={28}
+                    disabled={!isLeader || pausing}
+                    tooltip="Resume new loot rolls."
+                    onClick={() => onTogglePause(false)}
+                  >
+                    {pausing ? "…" : "Start Rolls"}
+                  </BTTextButton>
+                  <BTText size="text-sm" tone="muted">
+                    Items to Roll: {pausedCount}
+                  </BTText>
+                </>
+              ) : (
+                <BTTextButton
+                  className="w-[110px]"
+                  height={28}
+                  disabled={!isLeader || pausing}
+                  tooltip="Pause new loot rolls."
+                  onClick={() => onTogglePause(true)}
+                >
+                  {pausing ? "…" : "Pause Rolls"}
+                </BTTextButton>
+              )}
+            </div>
+          )}
         </>
       )}
 
       {isLeader && (
-        <div className="mt-auto flex justify-center pt-[4px]">
+        <div className="mt-auto flex justify-center pt-[2px]">
           <BTTextButton
-            tooltip="You must click Apply to save your changes."
+            tooltip={
+              applyBlockedByPending
+                ? "Finish the current Raid rolls before switching modes."
+                : "You must click Apply to save your changes."
+            }
             className="w-[110px]"
-            disabled={saving}
+            height={28}
+            disabled={saving || applyBlockedByPending}
             onClick={onApply}
           >
             {saving ? "Saving…" : "Apply"}
@@ -714,6 +767,9 @@ export default function LootRollWindow() {
   const isInBG = !!data.isInBG;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const isPaused = !!settings?.isPaused;
+  const pausedCount = settings?.pausedCount ?? 0;
   const [draft, setDraft] = useState<SettingsDraft>(() =>
     settingsToDraft(settings),
   );
@@ -801,6 +857,49 @@ export default function LootRollWindow() {
       toast.error("Could not update loot roll settings");
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const togglePause = async (paused: boolean) => {
+    if (!isLeader || pausing) {
+      return;
+    }
+
+    if (canUseMockData()) {
+      setData((current) => ({
+        ...current,
+        settings: { ...current.settings, isPaused: paused },
+      }));
+      // Starting rolls closes the settings panel and returns to the roll list.
+      if (!paused) {
+        setSettingsOpen(false);
+      }
+      return;
+    }
+
+    setPausing(true);
+    try {
+      const result = await setLootRollPaused(paused);
+      if (!result?.success) {
+        toast.error(
+          result?.errors?.join(", ") ||
+            "Could not update loot roll pause state",
+        );
+        return;
+      }
+
+      setData((current) => ({
+        ...current,
+        settings: result.settings ?? { ...current.settings, isPaused: paused },
+      }));
+      // Starting rolls closes the settings panel and returns to the roll list.
+      if (!paused) {
+        setSettingsOpen(false);
+      }
+    } catch {
+      toast.error("Could not update loot roll pause state");
+    } finally {
+      setPausing(false);
     }
   };
 
@@ -1058,8 +1157,12 @@ export default function LootRollWindow() {
             isInBG={isInBG}
             defaultLevel={modeDefaultLevel(draft.mode, settings)}
             saving={savingSettings}
+            isPaused={isPaused}
+            pausedCount={pausedCount}
+            pausing={pausing}
             onChange={setDraftField}
             onApply={applySettings}
+            onTogglePause={togglePause}
           />
         ) : (
           <>

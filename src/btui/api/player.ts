@@ -311,6 +311,10 @@ export interface LootRollSettings {
   // constant used when nothing has been set.
   minUtility?: number;
   minUtilityDefault?: number;
+  // Raid mode only: whether the leader has paused new loot rolls, and how many
+  // items are queued waiting to roll while paused.
+  isPaused?: boolean;
+  pausedCount?: number;
 }
 
 // Partial-update payload for the loot-roll settings window. Any null/undefined
@@ -334,6 +338,12 @@ export const updateLootRollSettings = async (
   settings: LootRollSettingsDto,
 ): Promise<LootRollSettingsResponse> => {
   return await httpPost(`loot-roll/settings`, settings);
+};
+
+export const setLootRollPaused = async (
+  paused: boolean,
+): Promise<LootRollSettingsResponse> => {
+  return await httpPost(`loot-roll/pause`, { paused });
 };
 export const getQuestMapMarkers = async (questId: number) => {
   let data = await httpPost(`map/map-markers`, {
