@@ -6,15 +6,6 @@ namespace DOL.AI.Brain
     {
         public TurretMainPetTankBrain(GameLiving owner) : base(owner) { }
 
-        // The Verdant main pet is a rooted turret and cannot be awakened or moved.
-        public override void FollowOwner() { }
-
-        public override void Follow(GameObject target) { }
-
-        public override void Goto(GameObject target) { }
-
-        public override void ComeHere() { }
-
         protected override bool TrustCast(Spell spell, eCheckSpellType type, GameLiving target, bool checkLos)
         {
             // Tank turrets don't check for spells if their target is close, but attack in melee instead.
