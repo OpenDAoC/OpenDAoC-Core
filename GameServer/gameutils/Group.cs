@@ -70,6 +70,11 @@ namespace DOL.GS
 
         // Minimum item utility a Raid drop must have before it is rolled for. Same lifetime/precedence rules.
         public int LootRollMinUtility { get; set; } = GroupLootRollService.MinimumUtility;
+
+        // True while the leader has paused Raid loot rolls. While paused, qualifying Raid drops are held in
+        // PausedLootRolls instead of dropping/rolling, and released when the leader resumes. Same lifetime rules.
+        public bool LootRollPaused { get; set; }
+        public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 
@@ -497,6 +502,9 @@ namespace DOL.GS
         {
             _ = GroupMgr.RemoveGroup(this);
             Mission?.ExpireMission();
+
+            // Drop any Raid loot held while paused back to the ground so it isn't lost with the group.
+            GroupLootRollService.ReleaseHeldDropsToGround(this);
 
             if (_memberPositionUpdateTimer != null)
             {

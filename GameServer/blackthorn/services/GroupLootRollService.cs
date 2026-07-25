@@ -47,6 +47,8 @@ namespace DOL.GS
 
         private static readonly object Sync = new();
         private static readonly object RollQuotaSync = new();
+        // Guards the per-scope held-drop lists (Group/BattleGroup.PausedLootRolls) while loot rolls are paused.
+        private static readonly object PausedSync = new();
         private static readonly Dictionary<string, LootRollSession> Sessions = new();
         private static readonly Dictionary<string, string> WorldItemSessionIds = new();
 
@@ -101,7 +103,8 @@ namespace DOL.GS
                 LootRollMode.Raid,
                 hasOwner ? owner.TimerSeconds : DecisionSeconds,
                 hasOwner ? owner.MaxRolls : RollsPerCooldownWindow,
-                meetsLevel ? MinLootRollUtility : minUtility); // TODO: If I want to go back to AND, change this.
+                meetsLevel ? minUtility : 999, // Change to meetsLevel ? MinLootRollUtility : minUtility if we want an OR instead of an AND
+                pausableScope: hasOwner ? owner.Scope : null);
         }
 
         // Minimum mob level a drop must come from before it is rolled for. Raid is meant for high-level
@@ -201,7 +204,8 @@ namespace DOL.GS
                             ClampDecisionSeconds(battleGroup.LootRollTimerSeconds),
                             battleGroup.LootRollMobMinimumLevel ?? GetDefaultMinimumLevel(battleGroup.LootRollMode),
                             ClampMaxRolls(battleGroup.LootRollMaxRolls),
-                            ClampLootRollUtility(battleGroup.LootRollMinUtility));
+                            ClampLootRollUtility(battleGroup.LootRollMinUtility),
+                            battleGroup);
                         return true;
                     case Group group:
                         owner = new RollOwnerSettings(
@@ -210,7 +214,8 @@ namespace DOL.GS
                             ClampDecisionSeconds(group.LootRollTimerSeconds),
                             group.LootRollMobMinimumLevel ?? GetDefaultMinimumLevel(group.LootRollMode),
                             ClampMaxRolls(group.LootRollMaxRolls),
-                            ClampLootRollUtility(group.LootRollMinUtility));
+                            ClampLootRollUtility(group.LootRollMinUtility),
+                            group);
                         return true;
                     default:
                         // A solo player outdamaged every group.
@@ -223,7 +228,7 @@ namespace DOL.GS
 
         private readonly struct RollOwnerSettings
         {
-            public RollOwnerSettings(LootRollMode mode, IEnumerable<GamePlayer> players, int timerSeconds, int minimumLevel, int maxRolls, int minUtility)
+            public RollOwnerSettings(LootRollMode mode, IEnumerable<GamePlayer> players, int timerSeconds, int minimumLevel, int maxRolls, int minUtility, object scope)
             {
                 Mode = mode;
                 Players = players;
@@ -231,6 +236,7 @@ namespace DOL.GS
                 MinimumLevel = minimumLevel;
                 MaxRolls = maxRolls;
                 MinUtility = minUtility;
+                Scope = scope;
             }
 
             public LootRollMode Mode { get; }
@@ -239,6 +245,9 @@ namespace DOL.GS
             public int MinimumLevel { get; }
             public int MaxRolls { get; }
             public int MinUtility { get; }
+
+            // The owning group/battlegroup, so the drop path can hold a drop on that scope when its loot rolls are paused.
+            public object Scope { get; }
         }
 
         // Keeps only the owning group/battlegroup members who earned kill credit within range of the mob.
@@ -270,7 +279,7 @@ namespace DOL.GS
             return players;
         }
 
-        private static bool TryStartGroupRoll(WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName, LootRollMode mode, int timerSeconds, int maxRolls, int minUtility)
+        private static bool TryStartGroupRoll(WorldInventoryItem worldItem, IEnumerable<GamePlayer> eligiblePlayers, string sourceName, LootRollMode mode, int timerSeconds, int maxRolls, int minUtility, object pausableScope = null)
         {
             if (worldItem?.Item == null || worldItem.IsPlayerDiscarded)
                 return false;
@@ -320,6 +329,15 @@ namespace DOL.GS
             }
 
             int decisionSeconds = ClampDecisionSeconds(timerSeconds);
+
+            // Raid rolls can be paused by the owning group/battlegroup leader. When paused, a drop that would
+            // otherwise start a roll is taken off the ground and held on the scope until the leader resumes.
+            if (mode == LootRollMode.Raid && pausableScope != null && IsScopePaused(pausableScope))
+            {
+                HoldPausedDrop(pausableScope, worldItem, players, sourceName, decisionSeconds, maxRolls, minUtility);
+                return true;
+            }
+
             LootRollSession session = new(Guid.NewGuid().ToString("N"), worldItemId, worldItem, sourceName, players, mode, decisionSeconds, ClampMaxRolls(maxRolls));
             lock (Sync)
             {
@@ -504,6 +522,13 @@ namespace DOL.GS
                 return false;
             }
 
+            // Held drops are Raid rolls; resume them before switching modes so the held loot isn't left behind.
+            if (IsScopePaused((object) battleGroup ?? group))
+            {
+                error = "You cannot change the loot roll mode while loot rolls are paused. Resume loot rolls first.";
+                return false;
+            }
+
             if (battleGroup != null)
             {
                 battleGroup.LootRollMode = mode;
@@ -683,6 +708,282 @@ namespace DOL.GS
             return false;
         }
 
+        // Pauses Raid loot rolls for the leader's scope. While paused, qualifying Raid drops are held on the
+        // scope instead of dropping/rolling, and are released when the leader resumes. Rejected mid-roll.
+        public static bool TryPauseLootRolls(BTPlayer player, out string error)
+        {
+            if (!TryResolveSettingsLeader(player, "loot roll pause", out BattleGroup battleGroup, out Group group, out error))
+                return false;
+
+            LootRollMode mode = battleGroup != null ? battleGroup.LootRollMode : group.LootRollMode;
+            if (mode != LootRollMode.Raid)
+            {
+                error = "Loot rolls can only be paused in Raid mode.";
+                return false;
+            }
+
+            object scope = (object) battleGroup ?? group;
+            if (IsScopePaused(scope))
+                return true;
+
+            // "Actively being rolled on" - refuse to pause while any roll for these members is still open.
+            if (HasPendingRoll(player))
+            {
+                error = "You cannot pause loot rolls while a loot roll is in progress. Wait for it to finish.";
+                return false;
+            }
+
+            SetScopePaused(scope, true);
+            if (battleGroup != null)
+                battleGroup.SendMessageToBattleGroupMembers($"{player.Name} paused loot rolls. Raid drops will be held until loot rolls are resumed.", eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+            else
+                group.SendMessageToGroupMembers($"{player.Name} paused loot rolls. Raid drops will be held until loot rolls are resumed.", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+
+            BroadcastScopeState(scope);
+            return true;
+        }
+
+        // Resumes loot rolls for the leader's scope and releases every held drop into its own roll.
+        public static bool TryResumeLootRolls(BTPlayer player, out string error)
+        {
+            if (!TryResolveSettingsLeader(player, "loot roll pause", out BattleGroup battleGroup, out Group group, out error))
+                return false;
+
+            object scope = (object) battleGroup ?? group;
+            bool wasPaused = IsScopePaused(scope);
+            SetScopePaused(scope, false);
+            int released = ReleasePausedDrops(scope);
+
+            // Released drops broadcast their own roll windows, but members with no roll of their own still need
+            // the cleared isPaused/pausedCount.
+            BroadcastScopeState(scope);
+
+            if (!wasPaused && released == 0)
+                return true;
+
+            string message = released > 0
+                ? $"{player.Name} resumed loot rolls. {released} held item(s) released for rolling."
+                : $"{player.Name} resumed loot rolls.";
+
+            if (battleGroup != null)
+                battleGroup.SendMessageToBattleGroupMembers(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+            else
+                group.SendMessageToGroupMembers(message, eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+
+            return true;
+        }
+
+        private static bool IsScopePaused(object scope)
+        {
+            return scope switch
+            {
+                BattleGroup battleGroup => battleGroup.LootRollPaused,
+                Group group => group.LootRollPaused,
+                _ => false
+            };
+        }
+
+        private static void SetScopePaused(object scope, bool paused)
+        {
+            switch (scope)
+            {
+                case BattleGroup battleGroup:
+                    battleGroup.LootRollPaused = paused;
+                    break;
+                case Group group:
+                    group.LootRollPaused = paused;
+                    break;
+            }
+        }
+
+        private static List<PausedLootRoll> GetPausedList(object scope)
+        {
+            return scope switch
+            {
+                BattleGroup battleGroup => battleGroup.PausedLootRolls,
+                Group group => group.PausedLootRolls,
+                _ => null
+            };
+        }
+
+        // Takes a would-be Raid roll off the ground and stores it on the owning scope until the leader resumes.
+        private static void HoldPausedDrop(object scope, WorldInventoryItem worldItem, List<BTPlayer> players, string sourceName, int decisionSeconds, int maxRolls, int minUtility)
+        {
+            List<PausedLootRoll> list = GetPausedList(scope);
+            if (list == null)
+                return;
+
+            List<GamePlayer> eligiblePlayers = new(players.Count);
+            foreach (BTPlayer player in players)
+                eligiblePlayers.Add(player);
+
+            PausedLootRoll held = new()
+            {
+                WorldItem = worldItem,
+                EligiblePlayers = eligiblePlayers,
+                SourceName = sourceName,
+                TimerSeconds = decisionSeconds,
+                MaxRolls = maxRolls,
+                MinUtility = minUtility,
+            };
+
+            lock (PausedSync)
+                list.Add(held);
+
+            // Keep it out of the world (and off the ground) while it is held.
+            if (worldItem.ObjectState is eObjectState.Active)
+                worldItem.RemoveFromWorld();
+
+            SendGroupMessage(players, $"{worldItem.Item.GetName(1, true)} was held because loot rolls are paused.");
+
+            // Push fresh window state so the UI's pausedCount reflects the newly held drop.
+            BroadcastScopeState(scope);
+        }
+
+        // Pushes current window state (settings, isPaused, pausedCount) to every member of the scope, so a
+        // change with no active roll session of its own - pausing, resuming, or holding a drop - still reaches
+        // the UI.
+        private static void BroadcastScopeState(object scope)
+        {
+            IEnumerable<GamePlayer> members = scope switch
+            {
+                BattleGroup battleGroup => GetEligibleBattleGroupPlayers(battleGroup),
+                Group group => group.GetPlayersInTheGroup(),
+                _ => null
+            };
+
+            if (members == null)
+                return;
+
+            foreach (GamePlayer member in members)
+            {
+                if (member is BTPlayer player)
+                    SendUpdate(player, BuildWindowStateForPlayer(player));
+            }
+        }
+
+        // Releases every held drop for the scope into its own roll. A drop that can no longer start a roll
+        // (e.g. too few eligible members remain) is put back on the ground so the loot is not lost.
+        private static int ReleasePausedDrops(object scope)
+        {
+            List<PausedLootRoll> list = GetPausedList(scope);
+            if (list == null)
+                return 0;
+
+            List<PausedLootRoll> drops;
+            lock (PausedSync)
+            {
+                if (list.Count == 0)
+                    return 0;
+
+                drops = new List<PausedLootRoll>(list);
+                list.Clear();
+            }
+
+            foreach (PausedLootRoll drop in drops)
+            {
+                WorldInventoryItem worldItem = drop.WorldItem;
+                if (worldItem?.Item == null)
+                    continue;
+
+                bool started = TryStartGroupRoll(worldItem, drop.EligiblePlayers, drop.SourceName, LootRollMode.Raid, drop.TimerSeconds, drop.MaxRolls, drop.MinUtility);
+                if (!started)
+                    ReturnHeldDropToGround(drop);
+            }
+
+            return drops.Count;
+        }
+
+        // Grounds any drops still held on a scope (used when the group/battlegroup disbands) so the loot is not
+        // lost. The held items are dropped at the current leader's feet rather than the original mob location,
+        // so whichever of the last two members disbands, the loot lands on the leader.
+        public static void ReleaseHeldDropsToGround(object scope)
+        {
+            List<PausedLootRoll> list = GetPausedList(scope);
+            if (list == null)
+                return;
+
+            List<PausedLootRoll> drops;
+            lock (PausedSync)
+            {
+                if (list.Count == 0)
+                {
+                    SetScopePaused(scope, false);
+                    return;
+                }
+
+                drops = new List<PausedLootRoll>(list);
+                list.Clear();
+            }
+
+            SetScopePaused(scope, false);
+
+            GameLiving leader = scope switch
+            {
+                BattleGroup battleGroup => battleGroup.Leader,
+                Group group => group.Leader,
+                _ => null
+            };
+
+            foreach (PausedLootRoll drop in drops)
+                ReturnHeldDropToGround(drop, leader);
+        }
+
+        private static void ReturnHeldDropToGround(PausedLootRoll drop, GameLiving dropAt = null)
+        {
+            WorldInventoryItem worldItem = drop?.WorldItem;
+            if (worldItem?.Item == null || worldItem.ObjectState is eObjectState.Active)
+                return;
+
+            // On disband, move the held item to the current leader's location so it isn't stranded at the
+            // original mob spot the raid has long since left.
+            if (dropAt?.CurrentRegion != null)
+            {
+                worldItem.X = dropAt.X;
+                worldItem.Y = dropAt.Y;
+                worldItem.Z = dropAt.Z;
+                worldItem.Heading = dropAt.Heading;
+                worldItem.CurrentRegion = dropAt.CurrentRegion;
+            }
+
+            if (drop.EligiblePlayers != null)
+            {
+                foreach (GamePlayer player in drop.EligiblePlayers)
+                    worldItem.AddOwner(player);
+            }
+
+            worldItem.AddToWorld();
+        }
+
+        public static bool GetEffectiveIsPaused(GamePlayer player)
+        {
+            if (player == null)
+                return false;
+
+            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            if (battleGroup != null)
+                return battleGroup.LootRollPaused;
+
+            if (player.Group != null)
+                return player.Group.LootRollPaused;
+
+            return false;
+        }
+
+        public static int GetEffectivePausedCount(GamePlayer player)
+        {
+            if (player == null)
+                return 0;
+
+            BattleGroup battleGroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            List<PausedLootRoll> list = battleGroup != null ? battleGroup.PausedLootRolls : player.Group?.PausedLootRolls;
+            if (list == null)
+                return 0;
+
+            lock (PausedSync)
+                return list.Count;
+        }
+
         private static string BuildLevelChangedMessage(BTPlayer player, LootRollMode mode, bool clearOverride, int level)
         {
             return clearOverride
@@ -704,6 +1005,8 @@ namespace DOL.GS
                 needGreedDefaultLevel = NeedGreedDefaultMinimumLevel,
                 minUtility = GetEffectiveMinUtility(player),
                 minUtilityDefault = MinimumUtility,
+                isPaused = GetEffectiveIsPaused(player),
+                pausedCount = GetEffectivePausedCount(player),
             };
         }
 
@@ -1554,6 +1857,11 @@ namespace DOL.GS
         // server default alongside so the client can show/reset it.
         public int minUtility { get; set; }
         public int minUtilityDefault { get; set; }
+
+        // True while the leader has paused Raid loot rolls, with the number of drops currently held for release.
+        // POST /loot-roll/settings with isPaused, or POST /loot-roll/pause, to change it (Raid mode, leader only).
+        public bool isPaused { get; set; }
+        public int pausedCount { get; set; }
     }
 
     public sealed class LootRollWindowState
@@ -1596,6 +1904,19 @@ namespace DOL.GS
     {
         public int Round { get; set; }
         public List<LootRollResult> Results { get; set; } = new();
+    }
+
+    // A Raid drop held on a group/battlegroup while its loot rolls are paused. Captures the fully-resolved roll
+    // arguments at drop time so resuming replays the exact roll that would have started. Lives only as long as
+    // the owning scope; guarded by GroupLootRollService's paused lock.
+    public sealed class PausedLootRoll
+    {
+        public WorldInventoryItem WorldItem { get; set; }
+        public List<GamePlayer> EligiblePlayers { get; set; }
+        public string SourceName { get; set; }
+        public int TimerSeconds { get; set; }
+        public int MaxRolls { get; set; }
+        public int MinUtility { get; set; }
     }
 
     public sealed class LootRollResult

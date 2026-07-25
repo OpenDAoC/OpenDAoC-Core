@@ -20,7 +20,9 @@ namespace DOL.GS.Commands
         "/lootroll timer [seconds]",
         "/lootroll level [#|default]",
         "/lootroll maxrolls [#]",
-        "/lootroll utility [#]")]
+        "/lootroll utility [#]",
+        "/lootroll pause",
+        "/lootroll start")]
     public class LootRollCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -84,6 +86,24 @@ namespace DOL.GS.Commands
             if (action == "utility")
             {
                 HandleUtilityCommand(client, player, args);
+                return;
+            }
+
+            if (action == "pause")
+            {
+                if (GroupLootRollService.TryPauseLootRolls(player, out string pauseError))
+                    DisplayMessage(client, "Loot rolls are now paused. Raid drops will be held until you use /lootroll start.");
+                else
+                    DisplayMessage(client, pauseError);
+                return;
+            }
+
+            if (action is "start" or "resume" or "unpause")
+            {
+                if (GroupLootRollService.TryResumeLootRolls(player, out string resumeError))
+                    DisplayMessage(client, "Loot rolls resumed. Any held drops have been released for rolling.");
+                else
+                    DisplayMessage(client, resumeError);
                 return;
             }
 
@@ -178,6 +198,11 @@ namespace DOL.GS.Commands
             {
                 lines.Add($"  Max rolls per {timerSeconds}s quota window: {GroupLootRollService.GetEffectiveMaxRolls(player)}");
                 lines.Add($"  Minimum item utility: {GroupLootRollService.GetEffectiveMinUtility(player)} (default {GroupLootRollService.MinimumUtility})");
+
+                if (GroupLootRollService.GetEffectiveIsPaused(player))
+                    lines.Add($"  Paused: yes ({GroupLootRollService.GetEffectivePausedCount(player)} drop(s) held) - use /lootroll start to resume.");
+                else
+                    lines.Add("  Paused: no");
             }
 
             foreach (string line in lines)
@@ -315,7 +340,9 @@ namespace DOL.GS.Commands
                 $"    Defaults: Raid {GroupLootRollService.RaidDefaultMinimumLevel}, Need/Greed {GroupLootRollService.NeedGreedDefaultMinimumLevel}.",
                 $"  /lootroll maxrolls [#] - View or set Raid rolls allowed per quota window ({GroupLootRollService.MinRollsPerCooldownWindow}-{GroupLootRollService.MaxRollsPerCooldownWindow}, default {GroupLootRollService.RollsPerCooldownWindow}).",
                 "    The quota window length always matches the roll timer above.",
-                $"  /lootroll utility [#] - View or set the minimum item utility a Raid drop needs to be rolled for ({GroupLootRollService.MinLootRollUtility}-{GroupLootRollService.MaxLootRollUtility}, default {GroupLootRollService.MinimumUtility})."
+                $"  /lootroll utility [#] - View or set the minimum item utility a Raid drop needs to be rolled for ({GroupLootRollService.MinLootRollUtility}-{GroupLootRollService.MaxLootRollUtility}, default {GroupLootRollService.MinimumUtility}).",
+                "  /lootroll pause - (Raid mode) Hold Raid drops instead of rolling for them.",
+                "  /lootroll start - Resume loot rolls and release any held drops for rolling."
             };
 
             foreach (string line in lines)
