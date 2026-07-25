@@ -115,6 +115,7 @@ namespace DOL.GS
 		private Timer m_patchNotesTimer;
 		private readonly Lock _patchNotesTimerLock = new();
 		private readonly Lock _patchNotesLock = new();
+		private readonly CancellationTokenSource _patchNotesShutdownTokenSource = new();
 
 		/// <summary>
 		/// A general logger for the server
@@ -127,6 +128,7 @@ namespace DOL.GS
 		private const string DefaultPatchNotesFile = "patch-notes.md";
 		private const string DefaultPatchNotesMessage = "No server news is currently available.";
 		private const int PatchNotesRefreshIntervalMilliseconds = 60 * MINUTE_CONV;
+		private static readonly HttpClient PatchNotesHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
 
 		public List<string> PatchNotes = [DefaultPatchNotesMessage];
 		public string LastPatchNotesPath { get; private set; }
@@ -640,7 +642,7 @@ namespace DOL.GS
 					log.Info("Game WebAPI open for connections.");
 				}
 
-				GetPatchNotes();
+				LoadPatchNotes();
 				StartPatchNotesRefreshTimer();
 
 				if (log.IsInfoEnabled)
@@ -696,16 +698,43 @@ namespace DOL.GS
 			}
 		}
 
-		public async void GetPatchNotes()
+		public void LoadPatchNotes()
 		{
-			DiscordPatchNotesResult discordResult = await RefreshPatchNotesFromDiscordAsync("server startup");
+			// The file is local, so loading it synchronously guarantees the server opens with real patch notes.
+			TryLoadPatchNotesFile();
 
-			if (discordResult.Success)
-				return;
+			// Discord and the remote URL are network calls, let them upgrade the cached notes in the background.
+			_ = RefreshPatchNotesAsync(reason: "server startup", cancellationToken: _patchNotesShutdownTokenSource.Token);
+		}
 
-			if (TryLoadPatchNotesFile())
-				return;
+		private async Task RefreshPatchNotesAsync(string reason, CancellationToken cancellationToken)
+		{
+			try
+			{
+				DiscordPatchNotesResult discordResult = await RefreshPatchNotesFromDiscordAsync(reason, cancellationToken);
 
+				if (discordResult.Success)
+					return;
+
+				if (log.IsWarnEnabled)
+					log.Warn($"Patch notes refresh ({reason}) did not use Discord: {discordResult.Message}");
+
+				// The remote URL is only a last resort, behind Discord and the local file.
+				if (!HasDefaultPatchNotes())
+					return;
+
+				await RefreshPatchNotesFromUrlAsync(cancellationToken);
+			}
+			catch (OperationCanceledException) { }
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"{nameof(RefreshPatchNotesAsync)} ({reason})", e);
+			}
+		}
+
+		private async Task RefreshPatchNotesFromUrlAsync(CancellationToken cancellationToken)
+		{
 			string url = Properties.PATCH_NOTES_URL;
 
 			if (string.IsNullOrEmpty(url))
@@ -713,19 +742,22 @@ namespace DOL.GS
 
 			try
 			{
-				using var newsClient = new HttpClient();
-				var newsResult = await newsClient.GetStringAsync(url);
-				List<string> patchNotes = FormatPatchNotes(newsResult);
+				string response = await PatchNotesHttpClient.GetStringAsync(url, cancellationToken);
+				List<string> patchNotes = FormatPatchNotes(response);
 
 				if (patchNotes.Count == 0)
 					return;
 
 				SetPatchNotes(patchNotes, url);
-				log.Debug("Patch notes updated from remote URL.");
+
+				if (log.IsInfoEnabled)
+					log.Info($"Patch notes updated from remote URL: {url}");
 			}
-			catch (Exception)
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+			catch (Exception e)
 			{
-				log.Debug("Cannot retrieve patch notes.");
+				SetPatchNotesError(url, $"Cannot retrieve patch notes from URL: {url}. {e.Message}");
+				log.Debug(LastPatchNotesError);
 			}
 		}
 
@@ -746,7 +778,7 @@ namespace DOL.GS
 
 		public bool ReloadPatchNotesFromDiscord(out string message)
 		{
-			DiscordPatchNotesResult result = GameLoopAsyncHelper.GetResult(RefreshPatchNotesFromDiscordAsync("GM /notes"));
+			DiscordPatchNotesResult result = GameLoopAsyncHelper.GetResult(RefreshPatchNotesFromDiscordAsync(reason: "GM /notes", cancellationToken: _patchNotesShutdownTokenSource.Token));
 			message = result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
 			return result.Success;
 		}
@@ -761,9 +793,9 @@ namespace DOL.GS
 			return loaded;
 		}
 
-		private async Task<DiscordPatchNotesResult> RefreshPatchNotesFromDiscordAsync(string reason)
+		private async Task<DiscordPatchNotesResult> RefreshPatchNotesFromDiscordAsync(string reason, CancellationToken cancellationToken)
 		{
-			DiscordPatchNotesResult result = await DiscordPatchNotesService.FetchAsync();
+			DiscordPatchNotesResult result = await DiscordPatchNotesService.FetchAsync(cancellationToken: cancellationToken);
 
 			if (!result.Success)
 			{
@@ -811,16 +843,9 @@ namespace DOL.GS
 			}
 		}
 
-		private async void PatchNotesRefreshTimerProc(object sender)
+		private void PatchNotesRefreshTimerProc(object sender)
 		{
-			try
-			{
-				await RefreshPatchNotesFromDiscordAsync("hourly refresh");
-			}
-			catch (Exception e)
-			{
-				log.Error("PatchNotesRefreshTimerProc", e);
-			}
+			_ = RefreshPatchNotesAsync(reason: "hourly refresh", cancellationToken: _patchNotesShutdownTokenSource.Token);
 		}
 
 		private bool TryLoadPatchNotesFile()
@@ -1309,6 +1334,7 @@ namespace DOL.GS
 				log.Info("No longer accepting incoming connections");
 
 			StopPatchNotesRefreshTimer();
+			_patchNotesShutdownTokenSource.Cancel();
 
 			// Shutdown Discord Gateway service
 			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
