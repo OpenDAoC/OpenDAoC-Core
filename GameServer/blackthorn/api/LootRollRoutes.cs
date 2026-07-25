@@ -101,10 +101,55 @@ namespace DOL.GS
             if (dto.minUtility.HasValue && !GroupLootRollService.TrySetMinUtility(player, dto.minUtility.Value, out string minUtilityError))
                 errors.Add(minUtilityError);
 
+            // isPaused runs the same verify-and-apply path as /lootroll pause|start (Raid mode, leader only).
+            if (dto.isPaused.HasValue)
+            {
+                string pauseError;
+                bool ok = dto.isPaused.Value
+                    ? GroupLootRollService.TryPauseLootRolls(player, out pauseError)
+                    : GroupLootRollService.TryResumeLootRolls(player, out pauseError);
+                if (!ok)
+                    errors.Add(pauseError);
+            }
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = errors.Count == 0,
                 errors,
+                state = GroupLootRollService.BuildWindowStateForPlayer(player)
+            });
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/loot-roll/pause", "Pause or resume Raid loot rolls for the group/battlegroup (leader only)")]
+    public class PauseLootRoll : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+
+            if (c.Response.HasStarted || Player is not BTPlayer player)
+                return;
+
+            using var reader = new StreamReader(c.Request.Body);
+            string body = await reader.ReadToEndAsync();
+            LootRollPauseDto dto = JsonConvert.DeserializeObject<LootRollPauseDto>(body);
+
+            if (dto?.paused == null)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Specify paused true or false." });
+                return;
+            }
+
+            string error;
+            bool ok = dto.paused.Value
+                ? GroupLootRollService.TryPauseLootRolls(player, out error)
+                : GroupLootRollService.TryResumeLootRolls(player, out error);
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = ok,
+                error = ok ? null : error,
                 state = GroupLootRollService.BuildWindowStateForPlayer(player)
             });
         }
@@ -130,5 +175,13 @@ namespace DOL.GS
 
         // Minimum item utility for Raid rolls. Null leaves it unchanged.
         public int? minUtility { get; set; }
+
+        // Pause/resume Raid loot rolls. Null leaves the pause state unchanged.
+        public bool? isPaused { get; set; }
+    }
+
+    internal class LootRollPauseDto
+    {
+        public bool? paused { get; set; }
     }
 }
