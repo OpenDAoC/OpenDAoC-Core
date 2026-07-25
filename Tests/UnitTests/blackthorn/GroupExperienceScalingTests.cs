@@ -1,3 +1,4 @@
+using DOL.GS;
 using DOL.GS.ServerRules;
 
 namespace Blackthorn.UnitTests;
@@ -54,4 +55,35 @@ public sealed class GroupExperienceScalingTests
     {
         Assert.Equal(0.1, GroupExperienceScaling.GetFactor(10, configuredFactors: null), precision: 10);
     }
+
+    [Theory]
+    [MemberData(nameof(GroupClassSets))]
+    [Trait("Category", "Unit")]
+    public void GroupBonusSpanPath_MatchesEnumerablePath(int[] classIds)
+    {
+        bool isGrouped = classIds.Length > 1;
+        GroupBonusBreakdownDto expected = GroupBonusCalculator.GetBreakdown(
+            (IEnumerable<int>)classIds,
+            isGrouped);
+        GroupBonusBreakdownDto actual = GroupBonusCalculator.GetBreakdown(
+            classIds.AsSpan(),
+            isGrouped);
+
+        Assert.Equal(expected.memberCount, actual.memberCount);
+        Assert.Equal(expected.uniqueClassCount, actual.uniqueClassCount);
+        Assert.Equal(expected.groupSizeBonusPercent, actual.groupSizeBonusPercent);
+        Assert.Equal(expected.groupXpScalingPercent, actual.groupXpScalingPercent);
+        Assert.Equal(expected.uniqueClassBonusPercent, actual.uniqueClassBonusPercent);
+        Assert.Equal(expected.totalBonusPercent, actual.totalBonusPercent);
+    }
+
+    public static TheoryData<int[]> GroupClassSets => new()
+    {
+        Array.Empty<int>(),
+        new[] { 1 },
+        new[] { 1, 1 },
+        new[] { 1, 2, 3, 4 },
+        new[] { 0, 1, -1, 2, 2 },
+        new[] { 1, 2, 3, 4, 5, 6, 7, 8 }
+    };
 }

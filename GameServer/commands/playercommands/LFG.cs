@@ -355,8 +355,7 @@ namespace DOL.GS.Commands
                 Note = MockFlagNote
             };
 
-            GameServer.Database.AddObject(flag);
-            GameServer.Database.SaveObject(flag);
+            LiveGroupFinderService.AddFlag(flag);
         }
 
         private static void ClearMocks(GameClient client)
@@ -388,7 +387,7 @@ namespace DOL.GS.Commands
 
             foreach (DbLfgFlag flag in flags)
             {
-                GameServer.Database.DeleteObject(flag);
+                LiveGroupFinderService.DeleteFlag(flag);
             }
 
             SendMockMessage(client, $"Cleared {removedPlayers} LFG mock player(s) and {flags.Count} LFG mock flag(s).");
