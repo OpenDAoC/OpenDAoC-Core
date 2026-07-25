@@ -7,6 +7,7 @@ using DOL.GS.API;
 using DOL.GS.Behaviour;
 using DOL.GS.Behaviour.Triggers;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 using log4net;
 using Newtonsoft.Json;
@@ -2801,6 +2802,22 @@ namespace DOL.GS.Quests
                     if (effectiveRewardXP > 0)
                     {
                         m_questPlayer.GainExperience(eXPSource.Quest, effectiveRewardXP);
+                        AuditLogService.Record(m_questPlayer, AuditLogService.QuestExperienceRewarded, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(m_questPlayer),
+                            quest = new
+                            {
+                                id = ID,
+                                uuid = DBDataQuest?.UUID,
+                                name = Name,
+                                creator = DBDataQuest?.Creator,
+                                recommendedLevel = m_recommendedLevel,
+                                minLevel = m_minLevel
+                            },
+                            experience = effectiveRewardXP,
+                            configuredRewardXP = m_rewardXP,
+                            rewardForLevelXP = m_rewardForLevelXP
+                        });
                     }
 
                     if (RewardRP > 0)
