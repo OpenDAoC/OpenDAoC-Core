@@ -8,6 +8,7 @@ import BTInput from "../components/BTInput";
 import { BTText, BTTextButton } from "../design-system";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { InventoryItem } from "../auctionhouse";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   chooseLootRoll,
   getActiveLootRolls,
@@ -45,7 +46,7 @@ const TIMER_MAX = 180;
 const MAXROLLS_MIN = 1;
 const MAXROLLS_MAX = 20;
 const LEVEL_MIN = 0;
-const LEVEL_MAX = 255;
+const LEVEL_MAX = 100;
 const LEVEL_DEFAULT = 70;
 const UTILITY_MIN = 0;
 const UTILITY_MAX = 999;
@@ -266,15 +267,10 @@ function readWindowData(): LootRollWindowState {
     return MOCK_DATA;
   }
 
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed?.rolls)) {
-        return parsed;
-      }
-    }
-  } catch {}
+  const parsed = readWindowExtraData<LootRollWindowState>();
+  if (Array.isArray(parsed?.rolls)) {
+    return parsed as LootRollWindowState;
+  }
 
   return { rolls: [] };
 }

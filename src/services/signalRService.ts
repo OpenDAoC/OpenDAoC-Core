@@ -11,6 +11,7 @@ import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
+import { readAutoOpenWindows } from "../btui/autoOpenWindows";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
@@ -55,6 +56,7 @@ export class SignalRService {
   private readonly reconnectDelayMs = 15000;
   private floatingUiOpenRequested = false;
   private btMenuAutoOpenedForSession = false;
+  private windowsAutoOpenedForSession = false;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -350,8 +352,25 @@ export class SignalRService {
               console.warn("[SignalR] failed to auto-open BTMenu", error);
             });
         }
+
+        if (!this.windowsAutoOpenedForSession) {
+          this.windowsAutoOpenedForSession = true;
+          void readAutoOpenWindows()
+            .then(async (entries) => {
+              for (const entry of entries) {
+                await openWindow({ WindowName: entry.windowName }, undefined, {
+                  forceShow: true,
+                });
+              }
+            })
+            .catch((error) => {
+              this.windowsAutoOpenedForSession = false;
+              console.warn("[SignalR] failed to auto-open windows", error);
+            });
+        }
       } else {
         this.btMenuAutoOpenedForSession = false;
+        this.windowsAutoOpenedForSession = false;
         if (isTauri) {
           void invoke("hide_btui_window", { label: "btmenu" }).catch(
             (error) => {

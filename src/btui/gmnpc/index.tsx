@@ -6,6 +6,7 @@ import DAoCButton from "../components/DAoCButton";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import icon_data from "../../data/icon_data.json";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   addGmNpcAbility,
   getGmNpc,
@@ -44,13 +45,12 @@ const getNpcIdFromUrl = () => {
 
 const getNpcIdFromWindowExtra = () => {
   try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) {
-      console.info("[GmNpcWindow] no WindowExtraData in localStorage");
+    const data = readWindowExtraData();
+    if (!data) {
+      console.info("[GmNpcWindow] no WindowExtraData");
       return undefined;
     }
 
-    const data = JSON.parse(raw);
     const npcId =
       data?.npcId ||
       data?.gameNpcId ||

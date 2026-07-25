@@ -6,9 +6,10 @@ interface LinkMessage {
   Param?: string;
 }
 
-const LINK_URLS = {
+export const LINK_URLS = {
   wiki: "https://blackthorn-daoc.com/wiki",
-  discord: "https://discord.gg/uwPRfPyT3",
+  discord:
+    "https://discord.com/channels/1115374284228010069/1128037783391449098",
   rules: "https://blackthorn-daoc.com/rules",
   herald: "https://herald.blackthorn-daoc.com/",
   charbuilder: "https://blackthorn-daoc.com/class",

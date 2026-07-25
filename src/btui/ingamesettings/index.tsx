@@ -35,9 +35,24 @@ import {
   LogFilter,
 } from "../../models/config";
 import {
-  emitMenuOrientation,
-  normalizeMenuOrientation,
-} from "../menuOrientation";
+  DEFAULT_MENU_ITEM_GAP,
+  DEFAULT_MENU_SCALE,
+  MAX_MENU_ITEM_GAP,
+  MAX_MENU_SCALE,
+  MENU_SCALE_STEP,
+  MIN_MENU_ITEM_GAP,
+  MIN_MENU_SCALE,
+  emitMenuLayout,
+  menuLayoutFromConfig,
+  normalizeMenuItemGap,
+  normalizeMenuScale,
+} from "../menuLayout";
+import { MENU_ITEMS, isMenuItemEnabled } from "../menuItems";
+import {
+  AUTO_OPEN_WINDOWS,
+  isAutoOpenEnabled,
+  normalizeAutoOpenOverrides,
+} from "../autoOpenWindows";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 import { launcherConfigBaseDir } from "../../storage";
@@ -64,6 +79,8 @@ const DEFAULT_CONFIG: Config = {
   uiOptions: {
     keepBtuiVisibleOnBlur: false,
     btuiMenuOrientation: "horizontal",
+    btuiMenuItemGap: DEFAULT_MENU_ITEM_GAP,
+    btuiMenuScale: DEFAULT_MENU_SCALE,
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
@@ -170,13 +187,19 @@ function SettingRow({
   title,
   description,
   control,
+  divider = true,
 }: {
   title: string;
   description?: ReactNode;
   control: ReactNode;
+  divider?: boolean;
 }) {
   return (
-    <div className="bt-border-b flex items-center justify-between gap-4 px-1 py-[14px] last:border-b-0">
+    <div
+      className={`flex items-center justify-between gap-4 px-1 py-[14px] ${
+        divider ? "bt-border-b last:border-b-0" : ""
+      }`}
+    >
       <div className="min-w-0">
         <BTText as="div" size="text-sm" bold>
           {title}
@@ -208,11 +231,115 @@ function SettingToggle({
   );
 }
 
+function SettingSlider({
+  title,
+  valueLabel,
+  description,
+  min,
+  max,
+  step,
+  value,
+  minLabel,
+  maxLabel,
+  onChange,
+  onCommit,
+}: {
+  title: string;
+  valueLabel: ReactNode;
+  description?: ReactNode;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  minLabel: ReactNode;
+  maxLabel: ReactNode;
+  onChange: (next: number) => void;
+  onCommit?: (next: number) => void;
+}) {
+  return (
+    <div className="px-1 py-[14px]">
+      <div className="flex items-center justify-between">
+        <BTText as="div" size="text-sm" bold>
+          {title}
+        </BTText>
+        <div className="ysabeauBold text-[15px] text-btgold">{valueLabel}</div>
+      </div>
+      {description && (
+        <BTText as="div" size="text-sm" tone="muted" className="mt-[3px]">
+          {description}
+        </BTText>
+      )}
+      <input
+        type="range"
+        className="mt-3 w-full accent-[#c7a452]"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        onPointerUp={(event) => onCommit?.(Number(event.currentTarget.value))}
+        onKeyUp={(event) => onCommit?.(Number(event.currentTarget.value))}
+      />
+      <div className="mt-1 flex justify-between text-[13px] text-neutral-400">
+        <span>{minLabel}</span>
+        <span>{maxLabel}</span>
+      </div>
+    </div>
+  );
+}
+
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <BTSectionLabel className="mb-1 mt-5 px-1 text-base text-btgold first:mt-0">
       {children}
     </BTSectionLabel>
+  );
+}
+
+function SubSectionLabel({
+  title,
+  description,
+}: {
+  title: string;
+  description?: ReactNode;
+}) {
+  return (
+    <div className="px-1 pb-[2px] pt-[14px]">
+      <BTText as="div" size="text-sm" bold>
+        {title}
+      </BTText>
+      {description && (
+        <BTText as="div" size="text-sm" tone="muted" className="mt-[3px]">
+          {description}
+        </BTText>
+      )}
+    </div>
+  );
+}
+
+function ToggleGrid<T extends { id: string; label: string }>({
+  items,
+  isEnabled,
+  onToggled,
+}: {
+  items: T[];
+  isEnabled: (item: T) => boolean;
+  onToggled: (item: T, next: boolean) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-x-4 gap-y-[6px] px-1 py-[10px]">
+      {items.map((item) => (
+        <DAoCCheckbox
+          key={item.id}
+          checked={isEnabled(item)}
+          onToggled={(next) => onToggled(item, next)}
+        >
+          <BTText as="span" size="text-sm">
+            {item.label}
+          </BTText>
+        </DAoCCheckbox>
+      ))}
+    </div>
   );
 }
 
@@ -331,37 +458,19 @@ function NameplatesPanel({
   return (
     <>
       <SectionLabel>Monster nameplates</SectionLabel>
-      <div className="px-1 py-[14px]">
-        <div className="flex items-center justify-between">
-          <BTText as="div" size="text-sm" bold>
-            Monster distance
-          </BTText>
-          <div className="ysabeauBold text-[15px] text-btgold">
-            {monsterRange}
-          </div>
-        </div>
-        <BTText as="div" size="text-sm" tone="muted" className="mt-[3px]">
-          How far away monster name plates are drawn. Applies to the running
-          game immediately.
-        </BTText>
-        <input
-          type="range"
-          className="mt-3 w-full accent-[#c7a452]"
-          min={MIN_MONSTER_NAMEPLATE_RANGE}
-          max={MAX_MONSTER_NAMEPLATE_RANGE}
-          step={100}
-          value={monsterRange}
-          onChange={(event) =>
-            updateRange(clampMonsterNameplateRange(Number(event.target.value)))
-          }
-          onPointerUp={(event) => commit(Number(event.currentTarget.value))}
-          onKeyUp={(event) => commit(Number(event.currentTarget.value))}
-        />
-        <div className="mt-1 flex justify-between text-[13px] text-neutral-400">
-          <span>{MIN_MONSTER_NAMEPLATE_RANGE} · DAoC default</span>
-          <span>{MAX_MONSTER_NAMEPLATE_RANGE} · Max</span>
-        </div>
-      </div>
+      <SettingSlider
+        title="Monster distance"
+        valueLabel={monsterRange}
+        description="How far away monster name plates are drawn. Applies to the running game immediately."
+        min={MIN_MONSTER_NAMEPLATE_RANGE}
+        max={MAX_MONSTER_NAMEPLATE_RANGE}
+        step={100}
+        value={monsterRange}
+        minLabel={`${MIN_MONSTER_NAMEPLATE_RANGE} · DAoC default`}
+        maxLabel={`${MAX_MONSTER_NAMEPLATE_RANGE} · Max`}
+        onChange={(next) => updateRange(clampMonsterNameplateRange(next))}
+        onCommit={commit}
+      />
     </>
   );
 }
@@ -403,6 +512,22 @@ function InterfacePanel({
     });
   };
 
+  // The menu lives in its own window, so every change to it is broadcast and
+  // relaid out now rather than only after the menu re-reads config.json.
+  const setMenuLayoutOption = <K extends keyof Config["uiOptions"]>(
+    key: K,
+    value: Config["uiOptions"][K],
+  ) => {
+    const uiOptions = { ...config.uiOptions, [key]: value };
+    onConfigChange({ ...config, uiOptions });
+    emitMenuLayout(menuLayoutFromConfig(uiOptions));
+  };
+
+  const menuLayout = menuLayoutFromConfig(config.uiOptions);
+  const autoOpen = normalizeAutoOpenOverrides(
+    config.uiOptions.btuiAutoOpenWindows,
+  );
+
   return (
     <>
       <SectionLabel>Overlays</SectionLabel>
@@ -428,25 +553,81 @@ function InterfacePanel({
           />
         }
       />
+      <SubSectionLabel
+        title="Open on login"
+        description="Blackthorn UI windows that open by themselves once you are in game."
+      />
+      <ToggleGrid
+        items={AUTO_OPEN_WINDOWS}
+        isEnabled={(entry) => isAutoOpenEnabled(entry, autoOpen)}
+        onToggled={(entry, next) =>
+          setUiOption("btuiAutoOpenWindows", {
+            ...autoOpen,
+            [entry.id]: next,
+          })
+        }
+      />
+
+      <div className="bt-border-b mt-1" />
+
+      <SectionLabel>BTUI Menu</SectionLabel>
       <SettingRow
         title="Vertical BTUI menu"
         description="Stack the BTUI menu icons in a column instead of a row."
+        divider={false}
         control={
           <SettingToggle
-            checked={
-              normalizeMenuOrientation(config.uiOptions.btuiMenuOrientation) ===
-              "vertical"
-            }
+            checked={menuLayout.orientation === "vertical"}
             onChange={(next) => {
               const orientation: BtuiMenuOrientation = next
                 ? "vertical"
                 : "horizontal";
-              setUiOption("btuiMenuOrientation", orientation);
-              // The menu lives in its own window, so tell it to relay out now
-              // rather than only after the next time it re-reads config.json.
-              emitMenuOrientation(orientation);
+              setMenuLayoutOption("btuiMenuOrientation", orientation);
             }}
           />
+        }
+      />
+      <SettingSlider
+        title="BTUI menu size"
+        valueLabel={`${Math.round(menuLayout.scale * 100)}%`}
+        description="Scale the whole BTUI menu — icons, keybind chips and all."
+        min={MIN_MENU_SCALE}
+        max={MAX_MENU_SCALE}
+        step={MENU_SCALE_STEP}
+        value={menuLayout.scale}
+        minLabel={`${Math.round(MIN_MENU_SCALE * 100)}% · Smallest`}
+        maxLabel={`${Math.round(MAX_MENU_SCALE * 100)}% · Largest`}
+        onChange={(next) =>
+          setMenuLayoutOption("btuiMenuScale", normalizeMenuScale(next))
+        }
+      />
+      <SettingSlider
+        title="BTUI menu spacing"
+        valueLabel={menuLayout.itemGap}
+        description="Pixels of space between the BTUI menu icons. The menu resizes itself as you drag."
+        min={MIN_MENU_ITEM_GAP}
+        max={MAX_MENU_ITEM_GAP}
+        step={1}
+        value={menuLayout.itemGap}
+        minLabel={`${MIN_MENU_ITEM_GAP} · Tight`}
+        maxLabel={`${MAX_MENU_ITEM_GAP} · Wide`}
+        onChange={(next) =>
+          setMenuLayoutOption("btuiMenuItemGap", normalizeMenuItemGap(next))
+        }
+      />
+
+      <SubSectionLabel
+        title="Menu buttons"
+        description="Which buttons show up in the BTUI menu."
+      />
+      <ToggleGrid
+        items={MENU_ITEMS}
+        isEnabled={(item) => isMenuItemEnabled(item, menuLayout.items)}
+        onToggled={(item, next) =>
+          setMenuLayoutOption("btuiMenuItems", {
+            ...menuLayout.items,
+            [item.id]: next,
+          })
         }
       />
     </>

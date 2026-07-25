@@ -11,6 +11,7 @@ import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
 import { BTTextButton } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   applyPattern,
   clearPatternVisualPreview,
@@ -217,19 +218,13 @@ const getMockPatternPreview = (targetObjectId?: string): PatternPreview => {
 };
 
 const readPatternObjectId = () => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    return (
-      parsed?.patternObjectId ||
-      parsed?.payload?.patternObjectId ||
-      parsed?.pattern?.objectId ||
-      ""
-    );
-  } catch {
-    return "";
-  }
+  const parsed = readWindowExtraData<any>();
+  return (
+    parsed?.patternObjectId ||
+    parsed?.payload?.patternObjectId ||
+    parsed?.pattern?.objectId ||
+    ""
+  );
 };
 
 const PANEL_CLASS =

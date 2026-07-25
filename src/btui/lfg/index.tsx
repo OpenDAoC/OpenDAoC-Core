@@ -12,6 +12,7 @@ import { httpGet, httpPost } from "../../http/http";
 import { useQuery } from "@tanstack/react-query";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { getRealmName } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import LFGForm, {
   CreateLFGPostingDto,
   eLFGActivityType,
@@ -99,16 +100,9 @@ interface Props {
 }
 
 const readPostingIdFromWindowExtraData = () => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return "";
-
-    const parsed = JSON.parse(raw);
-    const source = parsed?.payload ?? parsed;
-    return typeof source?.postingId === "string" ? source.postingId : "";
-  } catch {
-    return "";
-  }
+  const parsed = readWindowExtraData<any>();
+  const source = parsed?.payload ?? parsed;
+  return typeof source?.postingId === "string" ? source.postingId : "";
 };
 
 const getAgeColorClass = (color: string) => {

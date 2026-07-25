@@ -21,6 +21,7 @@ import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
+import { readWindowExtraData, clearWindowExtraData } from "../windowExtraData";
 import CategoryMenu from "../auctionhouse/CategoryMenu";
 import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
 import SaveFilterModal from "../auctionhouse/SaveFilterModal";
@@ -514,13 +515,13 @@ function ItemDatabase({
     try {
       let filter = overrideFilter ?? null;
       if (!filter) {
-        const stored = localStorage.getItem("WindowExtraData");
+        const stored = readWindowExtraData<TemplateBuilderItemDbFilter>();
         if (!stored) {
           // No new payload available; keep current template context until explicitly replaced.
           return;
         }
-        filter = JSON.parse(stored) as TemplateBuilderItemDbFilter;
-        localStorage.removeItem("WindowExtraData");
+        filter = stored;
+        clearWindowExtraData();
       }
       if (
         !filter?.openedFromTemplateBuilder ||

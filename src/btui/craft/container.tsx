@@ -25,6 +25,7 @@ import {
   BTWindowShell,
 } from "../design-system";
 import type { CraftWindowExtraData } from ".";
+import { readWindowExtraData as readSharedWindowExtraData } from "../windowExtraData";
 import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
@@ -60,18 +61,8 @@ const readSelectedTab = (): CraftTab => {
 };
 
 const readWindowExtraData = (): CraftWindowExtraData | null => {
-  const raw = localStorage.getItem("WindowExtraData");
-  if (!raw) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch (error) {
-    console.warn("[Craft Cont] Failed to parse WindowExtraData", error);
-    return null;
-  }
+  const parsed = readSharedWindowExtraData<CraftWindowExtraData>();
+  return parsed && typeof parsed === "object" ? parsed : null;
 };
 
 function CraftContainer() {
@@ -250,7 +241,7 @@ function CraftContainer() {
     >
       <div
         className="ysabeau nine-slice-frame h-full w-full text-white"
-        style={{ "--nine-slice-border": "12px" } as CSSProperties}
+        style={{ "--nine-slice-border": "8px" } as CSSProperties}
       >
         <div className="relative h-[calc(100%+16px)] w-full -translate-y-[16px] overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}

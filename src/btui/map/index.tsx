@@ -19,6 +19,7 @@ import {
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -157,14 +158,9 @@ const writePersistedMapView = (view: PersistedMapView): void => {
 };
 
 const readSharedLocationPayload = (): SharedLocationPayload | null => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return normalizeSharedLocationPayload(parsed);
-  } catch {
-    return null;
-  }
+  const parsed = readWindowExtraData();
+  if (parsed == null) return null;
+  return normalizeSharedLocationPayload(parsed);
 };
 
 const normalizeSharedLocationPayload = (

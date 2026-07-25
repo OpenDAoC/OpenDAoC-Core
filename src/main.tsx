@@ -55,6 +55,7 @@ const MiniMenu = lazy(() => import("./btui/minimenu"));
 const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
 const MyTest = lazy(() => import("./btui/mytest"));
+const PatchNotesWindow = lazy(() => import("./btui/patchnotes"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
 const PlayerDashboard = lazy(() => import("./btui/dashboard"));
 const QuestLog = lazy(() => import("./btui/questlog"));
@@ -283,6 +284,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/patterns",
     element: isTauri ? <PatternsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/patchnotes",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <PatchNotesWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
