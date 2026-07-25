@@ -1213,7 +1213,20 @@ export default function BTUIWindow({
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
       //setWindowHasFocus(true)
-      await getCurrentWebviewWindow().startDragging();
+      // On a Windows BTUI overlay a plain startDragging() is cancelled the
+      // instant the modal move loop foregrounds the window, because the focus
+      // listener hands focus straight back to the game. start_window_drag marks
+      // drag mode so the listener leaves the drag alone until the mouse is
+      // released; everywhere else the direct call is fine.
+      if (isTauri && windowsOverlayFocus) {
+        try {
+          await invoke("start_window_drag");
+        } catch (error) {
+          console.warn("[BTUIWindow] Failed to start window drag", error);
+        }
+      } else {
+        await getCurrentWebviewWindow().startDragging();
+      }
       saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
       setTimeout(() => {
         //  setWindowHasFocus(false);

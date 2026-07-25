@@ -943,6 +943,7 @@ pub fn run() {
             open_window,
             open_webview_window,
             start_shift_drag,
+            start_window_drag,
             close_splashscreen,
             hide_btui_window,
             set_btui_input_focus,

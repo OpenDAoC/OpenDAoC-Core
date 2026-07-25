@@ -14,6 +14,7 @@ import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { toggleTips } from "../api/tips";
+import { readWindowExtraData } from "../windowExtraData";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
@@ -171,13 +172,7 @@ function parseRequestedTipId(source: any): number | undefined {
 }
 
 function readRequestedTipId(): number | undefined {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (raw) {
-      return parseRequestedTipId(JSON.parse(raw));
-    }
-  } catch {}
-  return undefined;
+  return parseRequestedTipId(readWindowExtraData());
 }
 
 function TipsWindow() {
@@ -314,7 +309,7 @@ function TipsWindow() {
           {
             width: SIZE.Width,
             height: SIZE.Height,
-            "--nine-slice-border": "21px",
+            "--nine-slice-border": "8px",
           } as CSSProperties
         }
       >
@@ -338,8 +333,8 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
-              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] text-[#d9d9d9]">
+            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[30px]">
+              <div className="mt-[8px] ysabeauBold text-center text-[21px] leading-[23px] text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
               <img
@@ -354,7 +349,7 @@ function TipsWindow() {
             </div>
 
             {/* Bottom buttons — centered, each hidden when its data is missing */}
-            <div className="absolute bottom-[-15px] left-0 right-0 flex items-center justify-center gap-[18px]">
+            <div className="absolute bottom-[2px] left-0 right-0 flex items-center justify-center gap-[18px]">
               {currentTip.CanOpenUI && (
                 <BTTextButton
                   tabIndex={-1}
@@ -384,7 +379,7 @@ function TipsWindow() {
         {/* Auto-show toggle, pinned to the bottom-left corner */}
         <div
           title="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well."
-          className="absolute bottom-[-13px] left-[-8px]"
+          className="absolute bottom-[2px] left-[6px]"
         >
           <DAoCCheckbox
             checked={tipsEnabled}
@@ -422,7 +417,7 @@ function ArrowButton({
       title={label}
       aria-label={label}
       className={`absolute top-1/2 z-10 h-[34px] w-[34px] -translate-y-1/2 ${
-        side === "left" ? "left-[-10px]" : "right-[-10px]"
+        side === "left" ? "left-[6px]" : "right-[6px]"
       } ${
         enabled
           ? "opacity-90 hover:opacity-100"

@@ -535,7 +535,7 @@ input[type="number"] {
   /* Reserved border/gap on every side. Now that the frame art is a thin line,
      individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
      their content closer to the edge without changing the shared default. */
-  border-width: var(--nine-slice-border, 32px);
+  border-width: var(--nine-slice-border, 8px);
   /* Keep a transparent border so the box model / content inset / positioning
      of children is identical to a real border of that width. The frame art is
      drawn by the ::before layer below. */
@@ -554,9 +554,9 @@ input[type="number"] {
      laid out against the padding box, which sits inside the border, so inset:0
      would shrink the frame art inward by the border width on every side.
      Negative insets equal to the border width pull it back out to the full box. */
-  inset: calc(-1 * var(--nine-slice-border, 32px));
+  inset: calc(-1 * var(--nine-slice-border, 8px));
   box-sizing: border-box;
-  border: var(--nine-slice-border, 32px) solid transparent;
+  border: var(--nine-slice-border, 4px) solid transparent;
   /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
      thin edge lines stretch cleanly across the border of any window. */
   border-image-source: url(/client/ui/slim_window_9slice.webp);

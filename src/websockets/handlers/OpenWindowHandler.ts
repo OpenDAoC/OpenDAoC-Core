@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
+import { writeWindowExtraData } from "../../btui/windowExtraData";
 
 type WindowRoute = {
   path: string;
@@ -18,6 +19,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Inventory: { path: "/btui/inventory" },
   Pattern: { path: "/btui/patterns" },
   Patterns: { path: "/btui/patterns" },
+  PatchNotes: { path: "/btui/patchnotes" },
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
   LootRoll: { path: "/btui/lootroll" },
@@ -100,12 +102,12 @@ function persistWebWindowData(route: WindowRoute, extraData?: any) {
           : extraData;
 
   if (payload == null) {
-    localStorage.removeItem("WindowExtraData");
+    writeWindowExtraData(null);
     window.dispatchEvent(new CustomEvent("btui-window-extra-data"));
     return;
   }
 
-  localStorage.setItem("WindowExtraData", JSON.stringify(payload));
+  writeWindowExtraData(payload);
   window.dispatchEvent(
     new CustomEvent("btui-window-extra-data", { detail: payload }),
   );

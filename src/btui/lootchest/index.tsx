@@ -9,6 +9,7 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { isTauri } from "../../http/http";
+import { readWindowExtraData } from "../windowExtraData";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
 import "../components/tooltip.css";
@@ -154,14 +155,7 @@ function readWindowData(): LootChestWindowData | null {
     return buildMockWindowData();
   }
 
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (raw) {
-      return JSON.parse(raw);
-    }
-  } catch {}
-
-  return null;
+  return readWindowExtraData<LootChestWindowData>();
 }
 
 function LootChoice({

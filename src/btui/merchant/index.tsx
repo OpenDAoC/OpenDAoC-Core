@@ -10,6 +10,7 @@ import { InventoryItem } from "../auctionhouse";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType, getItemImageUrl2 } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import { sellItems } from "../api/inventory";
 import {
   MerchantCurrency,
@@ -76,12 +77,7 @@ const demoItems: MerchantItem[] = [
 ];
 
 function readExtraData(): MerchantWindowData | null {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return readWindowExtraData<MerchantWindowData>();
 }
 
 function itemPrice(item: InventoryItem | MerchantItem) {

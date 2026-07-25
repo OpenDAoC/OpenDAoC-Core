@@ -1055,13 +1055,18 @@ fn build_window_storage_script(
 
     if let Some(data) = payload {
         let payload_json = data.to_string();
+        // localStorage is SHARED across all same-origin BTUI webview windows, so
+        // the global 'WindowExtraData' key is clobbered when several windows open
+        // at once (e.g. PatchNotes + Tips + BTMenu on login). Stash the payload in
+        // a per-window JS global as well — each webview has its own `window`
+        // object, so this copy cannot be overwritten by another window's open.
         script.push_str(&format!(
-            "localStorage.setItem('WindowExtraData', JSON.stringify({}));window.dispatchEvent(new CustomEvent('btui-window-extra-data', {{ detail: {} }}));",
-            payload_json, payload_json
+            "window.__btuiWindowExtraData = {};localStorage.setItem('WindowExtraData', JSON.stringify({}));window.dispatchEvent(new CustomEvent('btui-window-extra-data', {{ detail: {} }}));",
+            payload_json, payload_json, payload_json
         ));
     } else {
         script.push_str(
-            "localStorage.removeItem('WindowExtraData');window.dispatchEvent(new CustomEvent('btui-window-extra-data'));",
+            "window.__btuiWindowExtraData = null;localStorage.removeItem('WindowExtraData');window.dispatchEvent(new CustomEvent('btui-window-extra-data'));",
         );
     }
 
@@ -1334,6 +1339,13 @@ pub async fn open_webview_window(
             width = 461.0;
             height = 680.0;
             window_name_label = "Patterns".to_string();
+        }
+        "PatchNotes" => {
+            url = "/btui/patchnotes".to_string();
+            type_str = "PatchNotes";
+            width = 600.0;
+            height = 700.0;
+            window_name_label = "PatchNotes".to_string();
         }
         "Merchant" => {
             url = "/btui/merchant".to_string();
@@ -2157,6 +2169,54 @@ pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     }
 
     Ok(false)
+}
+
+// Start a native window drag for a BTUI overlay from a UI handle (the move
+// corner), no Shift key required.
+//
+// Same reasoning as [`start_shift_drag`]: BTUI overlays carry
+// `WS_EX_NOACTIVATE` and the window listener returns focus to the game the
+// instant an overlay is foregrounded, which cancels Windows' modal move loop
+// before the window moves. Marking drag mode keeps the listener's hands off
+// until the mouse button is released. Without this, a plain
+// `startDragging()` from the corner button silently does nothing on Windows.
+#[tauri::command]
+pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+
+        crate::win_help::overlay_focus::begin_drag_mode();
+
+        let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
+        std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+            while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 {
+                if std::time::Instant::now() > deadline {
+                    log::warn!("[WindowDrag] release watch timed out; ending drag mode");
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
+            crate::win_help::overlay_focus::end_drag_mode();
+            focus_game_window(pid);
+            log::info!("[WindowDrag] drag finished; focus returned to game");
+        });
+
+        if let Err(error) = window.start_dragging() {
+            crate::win_help::overlay_focus::end_drag_mode();
+            return Err(format!("Failed to start window drag: {error}"));
+        }
+        return Ok(true);
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        window
+            .start_dragging()
+            .map_err(|error| format!("Failed to start window drag: {error}"))?;
+        Ok(true)
+    }
 }
 
 #[tauri::command]
