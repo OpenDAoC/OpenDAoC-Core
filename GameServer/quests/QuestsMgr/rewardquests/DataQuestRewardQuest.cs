@@ -720,7 +720,7 @@ namespace DOL.GS.Quests
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
                 //m_endTime = DateTime.UtcNow.AddHours(8);
-                int hoursToAdd = 7 * 24;
+                int hoursToAdd = 2 * 24;
                 
                 // [BT] Roaming quests have a shorter duration set by the NPC
                 if (m_dataQuest != null && m_dataQuest.Creator == "RoamingGenerator")
