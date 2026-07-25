@@ -522,6 +522,11 @@ function Craft({
   const [openedCategories, setOpenedCategories] = useState<string[]>([]);
 
   useEffect(() => {
+    setSearchTerm("");
+    setSearchItemsToShow([]);
+  }, [chosenCraftSkill]);
+
+  useEffect(() => {
     if (!buyError) {
       setBuyErrorFading(false);
       return;
@@ -538,6 +543,7 @@ function Craft({
   }, [buyError]);
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [config] = useState<{
     gamePath: string;
     lastPatchVersion?: string;
@@ -1016,6 +1022,7 @@ function Craft({
   };
   const onSearchChange = (e: any) => {
     console.log("[Craft] onSearchChange search", e);
+    setSearchTerm(e.target.value);
     const search = e.target.value.toLowerCase();
     console.log("[Craft] onSearchChange we la search for '" + search + "'");
     if (!search) {
@@ -1669,6 +1676,7 @@ function Craft({
               <BTSearchField
                 containerClassName="mb-[6px] mt-[5px] shrink-0"
                 placeholder="Search for an item"
+                value={searchTerm}
                 onChange={(e) => onSearchChange(e)}
               />
               <BTContentWell

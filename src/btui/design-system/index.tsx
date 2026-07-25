@@ -5,6 +5,7 @@ import type {
   ForwardedRef,
   HTMLAttributes,
   InputHTMLAttributes,
+  ReactElement,
   ReactNode,
   Ref,
   TextareaHTMLAttributes,
@@ -347,9 +348,43 @@ export type BTTextSize =
   | "text-8xl"
   | "text-9xl";
 
+export type BTTooltipPlacement = "top" | "bottom" | "left" | "right";
+
+/**
+ * Wraps `children` in the shared BTUI hover tooltip. The child must be a single
+ * element that can receive a ref (a DOM element or ref-forwarding component).
+ */
+export function BTTooltip({
+  children,
+  tooltip,
+  placement = "top",
+}: {
+  children: ReactElement;
+  tooltip: ReactNode;
+  placement?: BTTooltipPlacement;
+}) {
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement={placement}
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          {tooltip}
+        </div>
+      }
+    >
+      {children}
+    </Tooltip>
+  );
+}
+
 export interface BTTextProps extends Omit<TextProps, "variant"> {
   bold?: boolean;
   size?: BTTextSize;
+  tooltip?: ReactNode;
+  tooltipPlacement?: BTTooltipPlacement;
 }
 
 const TEXT_VARIANT_CLASS: Record<TextVariant, string> = {
@@ -421,11 +456,16 @@ export function BTText({
   children,
   className,
   size = "text-base",
+  title,
   tone,
+  tooltip,
+  tooltipPlacement = "top",
   truncate = false,
   ...props
 }: BTTextProps) {
-  return (
+  const tip = tooltip ?? title;
+
+  const element = (
     <Component
       {...props}
       className={cx(
@@ -439,6 +479,14 @@ export function BTText({
     >
       {children}
     </Component>
+  );
+
+  if (tip == null || tip === "") return element;
+
+  return (
+    <BTTooltip tooltip={tip} placement={tooltipPlacement}>
+      {element}
+    </BTTooltip>
   );
 }
 
@@ -718,21 +766,11 @@ export function BTTextButton({
   if (!tooltip) return button;
 
   return (
-    <Tooltip
-      overlayClassName="pop-in pointer-events-none"
-      destroyTooltipOnHide={true}
-      placement={tooltipPlacement}
-      trigger={["hover"]}
-      overlay={
-        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-          {tooltip}
-        </div>
-      }
-    >
+    <BTTooltip tooltip={tooltip} placement={tooltipPlacement}>
       <span className={fullWidth ? "block w-full" : "inline-block"}>
         {button}
       </span>
-    </Tooltip>
+    </BTTooltip>
   );
 }
 
@@ -785,21 +823,11 @@ export function BTIconTextButton({
   if (!tooltip) return button;
 
   return (
-    <Tooltip
-      overlayClassName="pop-in pointer-events-none"
-      destroyTooltipOnHide={true}
-      placement={tooltipPlacement}
-      trigger={["hover"]}
-      overlay={
-        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-          {tooltip}
-        </div>
-      }
-    >
+    <BTTooltip tooltip={tooltip} placement={tooltipPlacement}>
       <span className={fullWidth ? "block w-full" : "inline-block"}>
         {button}
       </span>
-    </Tooltip>
+    </BTTooltip>
   );
 }
 
