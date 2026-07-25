@@ -109,7 +109,9 @@ namespace DOL.GS
 
         public static bool CanPickUpGroundItem(GamePlayer player, DbInventoryItem item, bool quiet = false)
         {
-            if (!IsRaceTo50(player) || player.Level >= RaceTo50RestrictedPickupLevel || item == null)
+            // Ethereal orbs are race-event drops and must remain collectible even when
+            // their item level is above the normal early Race to 50 pickup limit.
+            if (item == null || IsEtherealOrb(item) || !IsRaceTo50(player) || player.Level >= RaceTo50RestrictedPickupLevel)
                 return true;
 
             int itemCount = Math.Max(1, item.Count);
@@ -130,6 +132,11 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static bool IsEtherealOrb(DbInventoryItem item)
+        {
+            return item.Id_nb?.Contains("ethereal_orb_", StringComparison.OrdinalIgnoreCase) == true;
         }
     }
 }
