@@ -777,6 +777,7 @@ namespace DOL.GS
 			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
 			List<DBRewardQuestReward> loadedRewards = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
 			List<DBRewardQuest> loadedQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+			DateTime expiredQuestCacheCutoff = DateTime.UtcNow.AddDays(-7);
 			List<JsonQuestLoader.ImportedQuestDefinition> importedQuests = JsonQuestLoader.LoadAllQuests(loadedQuests.Select(quest => quest.ID));
 			loadedSteps.AddRange(importedQuests.SelectMany(quest => quest.Steps));
 			loadedRewards.AddRange(importedQuests.SelectMany(quest => quest.Rewards));
@@ -796,7 +797,7 @@ namespace DOL.GS
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year > 2025 && DateTime.UtcNow >= quest.EndTime)
+				if (quest.EndTime.Year > 2025 && quest.EndTime < expiredQuestCacheCutoff)
 				{
 					continue;
 				}
