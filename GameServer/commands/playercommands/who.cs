@@ -315,18 +315,7 @@ namespace DOL.GS.Commands
 
 		private static HashSet<string> BuildActiveLfgCharacterIds()
 		{
-			HashSet<string> characterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-			DateTime now = DateTime.UtcNow;
-
-			foreach (DbLfgFlag flag in GameServer.Database.SelectObjects<DbLfgFlag>(DB.Column(nameof(DbLfgFlag.ExpiresAt)).IsGreaterThan(now)))
-			{
-				if (!string.IsNullOrWhiteSpace(flag?.CharacterId))
-				{
-					characterIds.Add(flag.CharacterId);
-				}
-			}
-
-			return characterIds;
+			return LiveGroupFinderService.Instance.GetActiveFlaggedCharacterIds();
 		}
 
 		private void AddFilters(ArrayList filters, string[] args, int skip)

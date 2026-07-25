@@ -1147,6 +1147,11 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
+            // Diagnostic: capture each group member's XP breakdown so they can be compared side by side after the loop.
+            bool auditGroupXp = Properties.LOG_GROUP_XP_AUDIT && groupCountAndDamage != null;
+            List<GroupXpAuditEntry> auditEntries = auditGroupXp ? new() : null;
+            int processingIndex = 0;
+
             measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
@@ -1155,9 +1160,13 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
+
+                    if (auditEntry != null)
+                        auditEntries.Add(auditEntry);
                 }
 
+                processingIndex++;
                 measure?.End("playerCountAndDamage_inner1");
                 measure?.Start("playerCountAndDamage_inner2");
                 killedNpc.Faction?.OnMemberKilled(player);
@@ -1176,6 +1185,10 @@ namespace DOL.GS.ServerRules
                 measure?.End("playerCountAndDamage_inner2");
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
+
+            if (auditEntries is {Count: > 0})
+                LogGroupXpAudit(killedNpc, totalDamage, auditEntries);
+
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
@@ -1534,12 +1547,14 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static void AwardPlayerOnNpcKill(GamePlayer playerToAward,
+        private static GroupXpAuditEntry AwardPlayerOnNpcKill(GamePlayer playerToAward,
             double npcTotalDamageReceived,
             GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
-            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage)
+            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+            bool auditGroupXp = false,
+            int processingIndex = 0)
         {
             EntityCountTotalDamagePair entityStats;
             bool isGrouped = playerToAward.Group != null;
@@ -1550,7 +1565,18 @@ namespace DOL.GS.ServerRules
                 playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
 
             if (entityStats == null)
-                return;
+                return null;
+
+            // Only grouped players are audited, since the point of the audit is to compare members of the same group.
+            GroupXpAuditEntry audit = auditGroupXp && isGrouped
+                ? new GroupXpAuditEntry
+                {
+                    Player = playerToAward,
+                    Group = playerToAward.Group,
+                    ProcessingIndex = processingIndex,
+                    GroupIndex = playerToAward.GroupIndex
+                }
+                : null;
 
             NpcKillRewardProcessor processor = new(
                 playerToAward,
@@ -1558,9 +1584,25 @@ namespace DOL.GS.ServerRules
                 entityStats,
                 npcTotalDamageReceived,
                 groupCountAndDamage,
-                isGrouped);
+                isGrouped,
+                audit);
 
             processor.ProcessRewards();
+            return audit;
+        }
+
+        private static void LogGroupXpAudit(GameNPC killedNpc, double npcTotalDamage, List<GroupXpAuditEntry> auditEntries)
+        {
+            // A single kill can involve more than one group, so emit one block per group.
+            foreach (var group in auditEntries.GroupBy(entry => entry.Group))
+            {
+                List<GroupXpAuditEntry> entries = group.ToList();
+
+                if (entries.Count == 0)
+                    continue;
+
+                log.Info(GroupXpAudit.Format(killedNpc, npcTotalDamage, entries));
+            }
         }
 
         public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)

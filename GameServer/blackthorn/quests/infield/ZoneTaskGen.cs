@@ -59,6 +59,12 @@ namespace Blackthorn.GS
                 return;
             }
 
+            if (!GameObject.IsDataQuestCacheInitialized)
+            {
+                log.Debug("ZoneTaskGen skipped tick because the data quest cache is still loading.");
+                return;
+            }
+
             if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
             {
                 return;

@@ -30,6 +30,9 @@ namespace DOL.GS.ServerRules
         private readonly Dictionary<Group, EntityCountTotalDamagePair> _groupStats;
         private readonly bool _isGrouped;
 
+        // Null unless the `log_group_xp_audit` server property is enabled and the player is grouped.
+        private readonly GroupXpAuditEntry _audit;
+
         private double _damagePercent;
         private long _baseXpReward;
         private long _xpCap;
@@ -48,7 +51,8 @@ namespace DOL.GS.ServerRules
             EntityCountTotalDamagePair entityStats,
             double npcTotalDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupStats,
-            bool isGrouped)
+            bool isGrouped,
+            GroupXpAuditEntry audit = null)
         {
             _player = player;
             _npc = npc;
@@ -56,6 +60,7 @@ namespace DOL.GS.ServerRules
             _npcTotalDamage = npcTotalDamage;
             _groupStats = groupStats;
             _isGrouped = isGrouped;
+            _audit = audit;
 
             _damagePercent = 0;
             _baseXpReward = 0;
@@ -74,6 +79,13 @@ namespace DOL.GS.ServerRules
         {
             _baseXpReward = _isGrouped ? CalculateNpcExperienceModifiedByGroupOrBattlegroup() : CalculateNpcExperience();
 
+            if (_audit != null)
+            {
+                _audit.Level = _player.Level;
+                _audit.LevelToUse = _player.LevelToUse;
+                _audit.BaseXpBeforeCap = _baseXpReward;
+            }
+
             if (_player.CurrentZone is {IsBG: true})
             {
                 // Only award mob participation if this isn't a guard (guards have their own participation system)
@@ -90,8 +102,20 @@ namespace DOL.GS.ServerRules
             _xpCap = CalculateXpCap();
             _baseXpReward = Math.Min(_baseXpReward, _xpCap);
 
+            if (_audit != null)
+            {
+                _audit.DamagePercent = _damagePercent;
+                _audit.XpCap = _xpCap;
+                _audit.BaseXpAfterCap = _baseXpReward;
+            }
+
             if (_baseXpReward <= 0)
+            {
+                if (_audit != null)
+                    _audit.StoppedAt = "baseXpReward<=0AfterCap";
+
                 return;
+            }
 
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             _baseXpReward = (long) (_baseXpReward * _damagePercent);
@@ -102,7 +126,22 @@ namespace DOL.GS.ServerRules
                 _baseXpReward = DownlevelMobKillTracker.ApplyPenalty(_baseXpReward, _downlevelXpPenaltyPercent);
 
                 if (_baseXpReward <= 0)
+                {
+                    if (_audit != null)
+                    {
+                        _audit.BaseXpAfterDamage = _baseXpReward;
+                        _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
+                        _audit.StoppedAt = "baseXpReward<=0AfterDownlevelPenalty";
+                    }
+
                     return;
+                }
+            }
+
+            if (_audit != null)
+            {
+                _audit.BaseXpAfterDamage = _baseXpReward;
+                _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
             }
 
             // No clue if this is actually used
@@ -130,6 +169,25 @@ namespace DOL.GS.ServerRules
             _totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
+
+            if (_audit != null)
+            {
+                _audit.CampBonus = _campBonus;
+                _audit.GroupBonus = _groupBonus;
+                _audit.GuildBonus = _guildBonus;
+                _audit.BafBonus = _bafBonus;
+                _audit.OutpostBonus = _outpostBonus;
+                _audit.LfgBufferBonus = lfgBufferBonus;
+                _audit.TotalReward = _totalReward;
+
+                // Captured around the call because a level up here changes the state that later members of the
+                // same group read back when their own rewards are calculated.
+                _audit.LevelBefore = _player.Level;
+                _player.GainExperience(arguments);
+                _audit.LevelAfter = _player.Level;
+                return;
+            }
+
             _player.GainExperience(arguments);
         }
 
@@ -289,6 +347,12 @@ namespace DOL.GS.ServerRules
                 _player,
                 _npc,
                 out ConColor conColorForHighestLevelPlayerInGroup);
+
+            if (_audit != null)
+            {
+                _audit.HighestLevelPlayerConColor = conColorForHighestLevelPlayerInGroup;
+                _audit.HighestLevelPlayerName = highestLevelPlayer?.Name;
+            }
 
             if (conColorForHighestLevelPlayerInGroup is ConColor.Grey)
                 return 0;

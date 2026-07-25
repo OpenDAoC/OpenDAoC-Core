@@ -733,6 +733,7 @@ namespace DOL.GS
 
         protected static List<DQRewardQ> _dataQuestCache = new();
 		protected static readonly Lock _dataQuestCacheLock = new();
+		private static bool _isDataQuestCacheInitialized;
 		protected static readonly Lock _dqRewardStepsCacheLock = new();
 		protected static readonly Lock _questRewardCacheLock = new();
         protected readonly Lock _dataQuestsLock = new();
@@ -757,6 +758,16 @@ namespace DOL.GS
         public static void FillDataQuestCache()
 		{
 			log.Info($"FillDataQuestCache called");
+			HashSet<int> questIdsPresentAtLoadStart;
+			lock (_dataQuestCacheLock)
+			{
+				Volatile.Write(ref _isDataQuestCacheInitialized, false);
+				questIdsPresentAtLoadStart = _dataQuestCache
+					.Where(quest => quest != null)
+					.Select(quest => quest.ID)
+					.ToHashSet();
+			}
+
 			Dictionary<string, List<DBRewardQuest>> newCache = new();
 			int count = 0;
 			List<DQRewardQ> newDataQuestCache = new();
@@ -838,7 +849,25 @@ namespace DOL.GS
 
 			lock (_dataQuestCacheLock)
 			{
+				// RefreshQuest/AddDataQuestToCache may publish quests while this slower database
+				// snapshot is being assembled. Preserve only entries added after the load began;
+				// otherwise assigning the snapshot here silently loses those new quests.
+				HashSet<int> loadedQuestIds = newDataQuestCache
+					.Where(quest => quest != null)
+					.Select(quest => quest.ID)
+					.ToHashSet();
+				foreach (DQRewardQ quest in _dataQuestCache)
+				{
+					if (quest != null
+						&& !questIdsPresentAtLoadStart.Contains(quest.ID)
+						&& loadedQuestIds.Add(quest.ID))
+					{
+						newDataQuestCache.Add(quest);
+					}
+				}
+
 				_dataQuestCache = newDataQuestCache;
+				Volatile.Write(ref _isDataQuestCacheInitialized, true);
 			}
 
 			log.Info($"Loading static Blackthorn Quests");
@@ -1020,6 +1049,8 @@ namespace DOL.GS
 				}
 			}
 		}
+
+		public static bool IsDataQuestCacheInitialized => Volatile.Read(ref _isDataQuestCacheInitialized);
 
 		public static void AddDataQuestToCache(DQRewardQ quest)
 		{
