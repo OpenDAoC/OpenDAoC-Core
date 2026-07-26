@@ -53,7 +53,9 @@ const isVisibleMarkerType = (
 ) =>
   markerVisibility[marker.type] ?? defaultMarkerVisibility[marker.type] ?? true;
 
-const isBTMapVisibleMarker = (marker: MapMarker) => true; //marker.type !== MapMarkerType.BindStone; //left commented out in case we want to restore this.
+// Underscore prefix keeps `noUnusedParameters` quiet while the body is stubbed;
+// rename back to `marker` if the bindstone filter is restored.
+const isBTMapVisibleMarker = (_marker: MapMarker) => true; //_marker.type !== MapMarkerType.BindStone; //left commented out in case we want to restore this.
 
 /**
  * Stamp dungeon bounds onto markers that lack their own mapArea fields,
