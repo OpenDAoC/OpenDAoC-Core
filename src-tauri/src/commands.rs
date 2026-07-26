@@ -2219,6 +2219,45 @@ pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
     }
 }
 
+// Resolve once no BTUI overlay is inside a native drag.
+//
+// `start_dragging` hands the window to Windows' modal move loop, which runs on
+// the app's main thread and takes the window-state plugin's cache lock on every
+// WM_MOVE. `save_window_state` grabs that same lock and then blocks waiting for
+// the main thread to answer window getters, so a save that overlaps a live drag
+// deadlocks both threads permanently and the app has to be killed. Frontend
+// callers await this before saving so the two can never run at the same time.
+//
+// Returns `false` only if the wait gave up, which means the drag watchdog in
+// `start_window_drag` also timed out and drag mode was already stale.
+#[tauri::command]
+pub async fn wait_for_window_drag_end() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        // Outlast the watchdog's own 30s deadline so this only ever gives up
+        // after the watchdog has cleared the flag itself.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(35);
+        while crate::win_help::overlay_focus::is_drag_mode_active() {
+            if std::time::Instant::now() > deadline {
+                log::warn!("[WindowDrag] timed out waiting for drag mode to clear");
+                return false;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+        }
+
+        // The watchdog clears the flag as soon as the button comes up, but the
+        // modal loop still needs a moment to unwind and emit its last WM_MOVE.
+        // Let it finish so the geometry we save is the final one.
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        return true;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        true
+    }
+}
+
 #[tauri::command]
 pub async fn run_command(
     window: WebviewWindow,

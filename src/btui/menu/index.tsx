@@ -8,7 +8,8 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
+import { StateFlags } from "@tauri-apps/plugin-window-state";
+import { saveWindowGeometry } from "../windowState";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
@@ -240,7 +241,10 @@ function BTUIMenu() {
       }
       persistPositionTimerRef.current = window.setTimeout(() => {
         persistPositionTimerRef.current = null;
-        void saveWindowState(StateFlags.POSITION);
+        // Debouncing on onMoved is not enough on its own: pausing mid-drag for
+        // 250ms with the button still held would fire this into the live modal
+        // move loop. saveWindowGeometry waits that loop out.
+        void saveWindowGeometry(StateFlags.POSITION);
       }, 250);
     });
 

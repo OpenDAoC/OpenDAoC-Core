@@ -944,6 +944,7 @@ pub fn run() {
             open_webview_window,
             start_shift_drag,
             start_window_drag,
+            wait_for_window_drag_end,
             close_splashscreen,
             hide_btui_window,
             set_btui_input_focus,
