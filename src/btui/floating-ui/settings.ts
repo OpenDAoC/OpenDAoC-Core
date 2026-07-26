@@ -334,6 +334,7 @@ export const FLOATING_UI_FONT_FAMILIES = [
   { label: "Squealer", value: "Squealer" },
   { label: "comic sans", value: "Comic Sans MS" },
   { label: "monospace", value: "monospace" },
+  { label: "Aetherius", value: "Aetherius" },
 ] as const;
 
 export function getFloatingUiFontFamilyCss(fontFamily: string): string {

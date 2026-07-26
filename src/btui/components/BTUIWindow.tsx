@@ -13,7 +13,7 @@ import { useListen } from "../../hooks/useListen";
 import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
+import { StateFlags } from "@tauri-apps/plugin-window-state";
 import { info, warn } from "@tauri-apps/plugin-log";
 
 import * as fs from "@tauri-apps/plugin-fs";
@@ -28,6 +28,7 @@ import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
+import { saveWindowGeometry } from "../windowState";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -1207,30 +1208,33 @@ export default function BTUIWindow({
   const alwaysShow =
     new URLSearchParams(window.location.search).get("mock") === "1" ||
     !windowsOverlayFocus;
+  // On a Windows BTUI overlay a plain startDragging() is cancelled the instant
+  // the modal move loop foregrounds the window, because the focus listener
+  // hands focus straight back to the game. start_window_drag marks drag mode so
+  // the listener leaves the drag alone until the mouse is released; everywhere
+  // else the direct call is fine. Drag mode is also what tells a queued
+  // saveWindowGeometry to hold off until the modal loop has ended, so every
+  // Windows drag has to go through the command.
+  const beginWindowDrag = async () => {
+    if (isTauri && windowsOverlayFocus) {
+      try {
+        await invoke("start_window_drag");
+      } catch (error) {
+        console.warn("[BTUIWindow] Failed to start window drag", error);
+      }
+      return;
+    }
+
+    await getCurrentWebviewWindow().startDragging();
+  };
+
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
-      //setWindowHasFocus(true)
-      // On a Windows BTUI overlay a plain startDragging() is cancelled the
-      // instant the modal move loop foregrounds the window, because the focus
-      // listener hands focus straight back to the game. start_window_drag marks
-      // drag mode so the listener leaves the drag alone until the mouse is
-      // released; everywhere else the direct call is fine.
-      if (isTauri && windowsOverlayFocus) {
-        try {
-          await invoke("start_window_drag");
-        } catch (error) {
-          console.warn("[BTUIWindow] Failed to start window drag", error);
-        }
-      } else {
-        await getCurrentWebviewWindow().startDragging();
-      }
-      saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
-      setTimeout(() => {
-        //  setWindowHasFocus(false);
-      }, 5000);
+      await beginWindowDrag();
+      void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
     }
   };
 
@@ -1247,8 +1251,8 @@ export default function BTUIWindow({
       e.stopPropagation();
       e.nativeEvent.stopImmediatePropagation();
       // Small delay to avoid system-level hooks
-      setTimeout(async () => {
-        await getCurrentWebviewWindow().startDragging();
+      setTimeout(() => {
+        void beginWindowDrag();
       }, 1);
     }
   };

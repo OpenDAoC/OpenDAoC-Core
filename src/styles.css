@@ -60,6 +60,11 @@
   src: url("/font/Squealer.otf") format("opentype");
   font-display: swap;
 }
+@font-face {
+  font-family: "Aetherius";
+  src: url("/font/Aetherius.ttf") format("truetype");
+  font-display: swap;
+}
 .imperator {
   font-family: "Imperator";
 }
