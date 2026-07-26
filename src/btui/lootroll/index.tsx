@@ -756,6 +756,10 @@ export default function LootRollWindow() {
   // when the last roll drains, not when it's opened empty (e.g. via command to
   // change settings).
   const prevRollCountRef = useRef(0);
+  // Roll ids already pushed to this window. The webview is only hidden (never
+  // destroyed), so this survives across opens and lets an incoming roll be told
+  // apart from a re-push of ones already listed.
+  const seenRollIdsRef = useRef(new Set<string>());
   const getCompareItems = useTooltipCompareItems(!canUseMockData());
 
   const settings = data.settings;
@@ -906,9 +910,30 @@ export default function LootRollWindow() {
 
   useEffect(() => {
     const applyState = (state: any) => {
-      if (Array.isArray(state?.rolls)) {
-        setData(state as LootRollWindowState);
+      if (!Array.isArray(state?.rolls)) {
+        return;
       }
+
+      const next = state as LootRollWindowState;
+
+      // A roll id we haven't seen before means the window is being opened (or
+      // updated) by a new roll, so leave the settings panel and show the item.
+      const seen = seenRollIdsRef.current;
+      let hasNewRoll = false;
+      for (const roll of next.rolls) {
+        if (!seen.has(roll.rollId)) {
+          seen.add(roll.rollId);
+          if (roll.choice === "Pending" && !roll.resolved) {
+            hasNewRoll = true;
+          }
+        }
+      }
+
+      if (hasNewRoll) {
+        setSettingsOpen(false);
+      }
+
+      setData(next);
     };
 
     const onExtraData = (event: Event) =>

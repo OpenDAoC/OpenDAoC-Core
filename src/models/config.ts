@@ -50,6 +50,7 @@ export interface UiOptions {
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
   floatingUiEnabled?: boolean;
+  floatingUiStaggerMs?: number;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   floatingUiAppearance: Record<
@@ -60,6 +61,7 @@ export interface UiOptions {
       fontSize: number;
       fontFamily?: string;
       direction?: "up" | "down";
+      bold?: boolean;
     }
   >;
 }
