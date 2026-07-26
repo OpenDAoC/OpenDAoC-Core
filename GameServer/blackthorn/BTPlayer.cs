@@ -2265,10 +2265,24 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
+            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+
+            if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
+            {
+                string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
+                if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
+                {
+                    groupMobCons = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons[groupSize] = groupMobCons;
+                }
+
+                groupMobCons.TryGetValue(mobCon, out long existingKills);
+                groupMobCons[mobCon] = existingKills + 1;
+            }
+
             if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
                 settings.DownlevelExperienceThisLevel += expTotal;
 
-            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
 
@@ -2315,6 +2329,21 @@ namespace DOL.GS
             };
         }
 
+        private static string GetMobConName(ConColor conColor)
+        {
+            return conColor switch
+            {
+                ConColor.Grey => "greys",
+                ConColor.Green => "greens",
+                ConColor.Blue => "blues",
+                ConColor.Yellow => "yellows",
+                ConColor.Orange => "oranges",
+                ConColor.Red => "reds",
+                ConColor.Purple => "purples",
+                _ => "unknown"
+            };
+        }
+
         private IEnumerable<string> GetCurrentGroupMemberNamesForExperienceTracking()
         {
             if (Group == null || Group.MemberCount <= 1)
@@ -2341,6 +2370,9 @@ namespace DOL.GS
             [JsonProperty("groupMemberNames")]
             public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
+            [JsonProperty("mobCons")]
+            public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+
             public static ExperienceSourceBreakdown FromJson(string json)
             {
                 if (string.IsNullOrWhiteSpace(json))
@@ -2353,6 +2385,7 @@ namespace DOL.GS
                     breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
                     return breakdown;
                 }
                 catch (JsonException)
