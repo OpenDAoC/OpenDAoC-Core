@@ -7063,7 +7063,7 @@ namespace DOL.GS
             }
         }
 
-        private static bool IsBuffPotion(DbInventoryItem item)
+        internal static bool IsBuffPotion(DbInventoryItem item)
         {
             if (item.Object_Type != (int)eObjectType.Magical
                 || (item.Item_Type != (int)eInventorySlot.FirstBackpack && item.Item_Type != 41)
