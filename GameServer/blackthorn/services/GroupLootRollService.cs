@@ -14,6 +14,8 @@ namespace DOL.GS
 {
     public static class GroupLootRollService
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public const int MinimumUtility = 60;
         public const int DecisionSeconds = 60;
         public const int PityBonusPerPoint = 10;
@@ -40,7 +42,8 @@ namespace DOL.GS
         public const int MaxMinimumLevel = 100;
 
         // The roll timer can be set per group/battlegroup but never below DecisionSeconds (the default/minimum)
-        // and never above how long the item would survive on the ground (WORLD_ITEM_DECAY_TIME).
+        // and never above how long the item would have survived on the ground (WORLD_ITEM_DECAY_TIME), so a
+        // held item is never withheld from the group for longer than a normal drop would have lasted.
         public static int MaxDecisionSeconds => Math.Max(DecisionSeconds, (int) (ServerProperties.Properties.WORLD_ITEM_DECAY_TIME / 1000));
 
         public static int ClampDecisionSeconds(int seconds) => Math.Clamp(seconds, DecisionSeconds, MaxDecisionSeconds);
@@ -345,14 +348,15 @@ namespace DOL.GS
                 WorldItemSessionIds[worldItemId] = session.RollId;
             }
 
-            // Make sure the contested item is visible on the ground to every participant while the roll is open.
-            // AddOwner de-duplicates and AddToWorld is a no-op if it's already in the world, so this is safe
-            // regardless of whether the caller already placed the item.
+            // The contested item is held out of the world for the whole roll. Left on the ground anyone could
+            // pick the bag up manually while the roll was still open and the roll would then hand a second copy
+            // to the winner. Owners are still recorded (AddOwner de-duplicates) so the item can be grounded for
+            // them if the roll ends without delivering it.
             foreach (BTPlayer participant in players)
                 worldItem.AddOwner(participant);
 
-            if (worldItem.ObjectState is not eObjectState.Active)
-                worldItem.AddToWorld();
+            if (worldItem.ObjectState is eObjectState.Active)
+                worldItem.RemoveFromWorld();
 
             BroadcastOpen(session);
             string howToRoll = mode == LootRollMode.NeedGreed
@@ -1199,7 +1203,17 @@ namespace DOL.GS
         private static async Task ResolveAfterDelay(string rollId, int delaySeconds)
         {
             await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
-            Resolve(rollId);
+
+            // This task is started fire-and-forget, so without this the failure would be an unobserved task
+            // exception and disappear silently. Resolve grounds the contested item before it rethrows.
+            try
+            {
+                Resolve(rollId);
+            }
+            catch (Exception e)
+            {
+                log.Error($"Failed to resolve loot roll {rollId}.", e);
+            }
         }
 
         private static void Resolve(string rollId)
@@ -1213,13 +1227,22 @@ namespace DOL.GS
 
             List<LootRollParticipant> rollers;
             bool forcedAllPass;
+            int departedCount;
             lock (session.Sync)
             {
                 if (session.Resolved)
                     return;
 
                 session.Resolved = true;
-                rollers = GatherRollers(session, out forcedAllPass);
+                rollers = GatherRollers(session, out forcedAllPass, out departedCount);
+            }
+
+            // Everyone who could have been handed the item has left the game, so there is nobody to roll. Put
+            // the held item back on the ground rather than looping forever looking for a winner.
+            if (rollers.Count == 0)
+            {
+                ResolveWithNoEligibleRollers(session);
+                return;
             }
 
             List<LootRollRound> rounds = new();
@@ -1262,64 +1285,102 @@ namespace DOL.GS
                     winner = tied[0];
             }
 
-            // Pity is only tracked and adjusted in Raid mode. NeedGreed rolls never read or write pity.
-            if (session.Mode == LootRollMode.Raid)
+            // The item is held out of the world for the whole roll, so this session is the only thing that can
+            // still hand it out. Award it first, ahead of the pity bookkeeping and the messaging that follow,
+            // and ground it in the finally if it never reached the winner - otherwise a throw anywhere below
+            // (PersistPityBonus hits the database) would strand the drop with no way for anyone to recover it.
+            bool delivered = false;
+
+            try
             {
-                foreach (LootRollParticipant participant in rollers)
+                delivered = GiveItemToWinner(winner.Player, session.WorldItem?.Item);
+
+                if (delivered)
                 {
-                    if (participant == winner)
+                    // The item was held out of the world for the roll, so this is normally a no-op. It stays as a
+                    // guard against ever handing out an item that is also still lying on the ground.
+                    session.WorldItem?.RemoveFromWorld();
+                    InventoryLogging.LogInventoryAction("(loot roll)", winner.Player, eInventoryActionType.Loot, session.WorldItem.Item.Template, session.WorldItem.Item.IsStackable ? session.WorldItem.Item.Count : 1);
+                    if (!string.IsNullOrEmpty(session.WorldItem.Item.Creator) && !session.WorldItem.Item.IsCrafted)
+                        winner.Player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(session.WorldItem.Item));
+                }
+
+                // Pity is only tracked and adjusted in Raid mode. NeedGreed rolls never read or write pity.
+                if (session.Mode == LootRollMode.Raid)
+                {
+                    foreach (LootRollParticipant participant in rollers)
                     {
-                        PersistPityBonus(participant.Player, session.ItemPityKey, 0);
-                        participant.PityBonus = 0;
-                    }
-                    else
-                    {
-                        participant.PityBonus += 1;
-                        PersistPityBonus(participant.Player, session.ItemPityKey, participant.PityBonus);
+                        if (participant == winner)
+                        {
+                            PersistPityBonus(participant.Player, session.ItemPityKey, 0);
+                            participant.PityBonus = 0;
+                        }
+                        else
+                        {
+                            participant.PityBonus += 1;
+                            PersistPityBonus(participant.Player, session.ItemPityKey, participant.PityBonus);
+                        }
                     }
                 }
-            }
 
-            bool delivered = GiveItemToWinner(winner.Player, session.WorldItem?.Item);
-            if (delivered)
+                session.WinnerName = winner.Name;
+                session.Rounds = rounds;
+                string winText;
+
+                if (delivered)
+                    winText = $"{winner.Name} won {session.ItemName}.";
+                else if (!CanReceiveItem(winner.Player))
+                    winText = $"{winner.Name} won {session.ItemName}, but left the game. The item was dropped on the ground.";
+                else
+                    winText = $"{winner.Name} won {session.ItemName}, but their backpack was full. The item was dropped on the ground.";
+
+                // NeedGreed: when everyone passed, we still force a greed roll so the item isn't lost. Say so.
+                if (forcedAllPass && session.Mode == LootRollMode.NeedGreed)
+                    winText = $"All players passed, a greed roll was made and {winText}";
+
+                // Players who left are dropped from the roll entirely, so say why the roll had fewer entrants
+                // than the group saw the window open for.
+                if (departedCount > 0)
+                    winText = $"{winText} {departedCount} player(s) left before the roll finished and were skipped.";
+
+                session.ResultText = winText;
+
+                BroadcastUpdate(session);
+                SendResultMessages(session);
+                RecordLootRollOutcome(session, delivered);
+            }
+            finally
             {
-                session.WorldItem?.RemoveFromWorld();
-                InventoryLogging.LogInventoryAction("(loot roll)", winner.Player, eInventoryActionType.Loot, session.WorldItem.Item.Template, session.WorldItem.Item.IsStackable ? session.WorldItem.Item.Count : 1);
-                if (!string.IsNullOrEmpty(session.WorldItem.Item.Creator) && !session.WorldItem.Item.IsCrafted)
-                    winner.Player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(session.WorldItem.Item));
+                if (!delivered)
+                    GroundUndeliveredItem(session, winner.Player);
+
+                Cleanup(session, removeWorldItem: delivered);
             }
-
-            session.WinnerName = winner.Name;
-            session.Rounds = rounds;
-            string winText = delivered
-                ? $"{winner.Name} won {session.ItemName}."
-                : $"{winner.Name} won {session.ItemName}, but their backpack was full. The item remains on the ground.";
-
-            // NeedGreed: when everyone passed, we still force a greed roll so the item isn't lost. Say so.
-            if (forcedAllPass && session.Mode == LootRollMode.NeedGreed)
-                winText = $"All players passed, a greed roll was made and {winText}";
-
-            session.ResultText = winText;
-
-            BroadcastUpdate(session);
-            SendResultMessages(session);
-            RecordLootRollOutcome(session, delivered);
-            Cleanup(session, removeWorldItem: delivered);
         }
 
         // Determines who actually rolls when a session resolves.
         // NeedGreed: Need choices win outright; if there are none, Greed choices roll; a Pass never rolls.
         // Raid: only Roll choices roll.
         // In either mode, if nobody would roll (everyone passed), every participant is forced to roll so the item is awarded rather than dropped.
-        private static List<LootRollParticipant> GatherRollers(LootRollSession session, out bool forcedAllPass)
+        // Players who left the game before the roll finished are dropped from every pool and counted in
+        // 'departedCount' - they can no longer be handed the item, so letting one win would strand the drop.
+        // That can leave no rollers at all, which the caller handles by grounding the item.
+        private static List<LootRollParticipant> GatherRollers(LootRollSession session, out bool forcedAllPass, out int departedCount)
         {
             List<LootRollParticipant> allParticipants = new(session.Players.Count);
             List<LootRollParticipant> needRollers = new();
             List<LootRollParticipant> greedRollers = new();
             List<LootRollParticipant> raidRollers = new();
+            departedCount = 0;
 
             foreach (LootRollParticipant participant in session.Players.Values)
             {
+                if (!CanReceiveItem(participant.Player))
+                {
+                    departedCount++;
+                    continue;
+                }
+
                 allParticipants.Add(participant);
                 switch (participant.Choice)
                 {
@@ -1343,9 +1404,75 @@ namespace DOL.GS
             return forcedAllPass ? allParticipants : rollers;
         }
 
+        // A participant can only be handed the item while they are still in the world. A player who quit keeps a
+        // live GamePlayer with a live inventory in memory, and that inventory accepts the item and then never
+        // persists it - so the drop silently disappears. Treat anyone not active as gone.
+        private static bool CanReceiveItem(BTPlayer player)
+        {
+            return player is { ObjectState: eObjectState.Active };
+        }
+
+        // Ends a roll nobody is left to take part in: the held item goes back on the ground where it dropped.
+        private static void ResolveWithNoEligibleRollers(LootRollSession session)
+        {
+            session.ResultText = $"Everyone eligible for {session.ItemName} left before the roll finished. The item was dropped on the ground.";
+
+            try
+            {
+                GroundUndeliveredItem(session, winner: null);
+                BroadcastUpdate(session);
+                SendResultMessages(session);
+                RecordLootRollOutcome(session, delivered: false);
+            }
+            finally
+            {
+                Cleanup(session, removeWorldItem: false);
+            }
+        }
+
+        // Puts a rolled item that was not delivered into the world so the loot isn't lost. It is grounded at the
+        // winner's feet rather than the mob spot the roll started at, which the group may have already left. When
+        // the winner is gone too it falls back to someone still in the world, so the item lands somewhere a
+        // player can actually reach it.
+        private static void GroundUndeliveredItem(LootRollSession session, BTPlayer winner)
+        {
+            WorldInventoryItem worldItem = session.WorldItem;
+
+            if (worldItem?.Item == null || worldItem.ObjectState is eObjectState.Active)
+                return;
+
+            GameLiving dropAt = CanReceiveItem(winner) ? winner : null;
+
+            if (dropAt == null)
+            {
+                foreach (LootRollParticipant participant in session.Players.Values)
+                {
+                    if (CanReceiveItem(participant.Player))
+                    {
+                        dropAt = participant.Player;
+                        break;
+                    }
+                }
+            }
+
+            if (dropAt?.CurrentRegion != null)
+            {
+                worldItem.X = dropAt.X;
+                worldItem.Y = dropAt.Y;
+                worldItem.Z = dropAt.Z;
+                worldItem.Heading = dropAt.Heading;
+                worldItem.CurrentRegion = dropAt.CurrentRegion;
+            }
+
+            worldItem.AddToWorld();
+        }
+
         private static bool GiveItemToWinner(BTPlayer winner, DbInventoryItem item)
         {
-            if (winner == null || item == null)
+            // Guards the window between the roller pool being gathered and the item being handed over. Without
+            // this a winner who quit in that window would "receive" the item into an inventory that is never
+            // saved, and the caller would see a successful delivery and never ground it.
+            if (item == null || !CanReceiveItem(winner))
                 return false;
 
             if (item.IsStackable)
