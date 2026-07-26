@@ -68,8 +68,10 @@ namespace DOL.GS.Commands
                 foreach (GamePlayer eligiblePlayer in eligiblePlayers)
                     worldItem.AddOwner(eligiblePlayer);
 
-                worldItem.AddToWorld();
-                GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, "Admin Test");
+                // A contested item stays out of the world until its roll resolves, so only ground the ones that
+                // did not start a roll.
+                if (!GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, "Admin Test"))
+                    worldItem.AddToWorld();
             }
 
             DisplayMessage(client, $"Started {count} loot roll test item(s) at utility {utility}.");
@@ -123,7 +125,6 @@ namespace DOL.GS.Commands
 
                     if (GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, targetMob.Name))
                     {
-                        worldItem.AddToWorld();
                         chestRoutedRolls++;
                     }
                     else

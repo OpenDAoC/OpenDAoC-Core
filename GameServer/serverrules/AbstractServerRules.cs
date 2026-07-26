@@ -1795,13 +1795,16 @@ namespace DOL.GS.ServerRules
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                     item.AddOwner(itemOwner.Owner);
 
-                item.AddToWorld();
-
                 // [BT] Group loot roll. A group/battlegroup set to NeedGreed rolls for every non-trash drop;
                 // otherwise a Raid roll is started only for qualifying mobs. Only players who earned kill
                 // credit in range take part. The service hands the item to the winner when the roll resolves.
+                // A contested item is deliberately never placed in the world, so nobody can pick the bag up
+                // while the roll is open and be handed a second copy when it resolves. The service grounds the
+                // item itself if the roll ends without delivering it.
                 if (GroupLootRollService.TryStartDropRoll(item, itemOwners, killedNpc.Name, killedNpc.Level, lootRollContributors))
                     return item;
+
+                item.AddToWorld();
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
