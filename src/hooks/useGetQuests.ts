@@ -1,6 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getQuests } from "../btui/api/player";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
+import {
+  applyAbandonedQuests,
+  getAbandonedQuestsVersion,
+  reconcileAbandonedQuests,
+  subscribeAbandonedQuests,
+} from "../btui/abandonedQuests";
 import { getConLevel } from "../util";
 import { useQuery } from "@tanstack/react-query";
 import { Quest } from "../models/Quest";
@@ -8,7 +14,7 @@ import { Quest } from "../models/Quest";
 export function useGetQuests() {
   const { playerInfo } = usePlayerInfo();
   const {
-    data: quests,
+    data: questsFromServer,
     refetch,
     isFetching,
     isFetched,
@@ -26,6 +32,26 @@ export function useGetQuests() {
     enabled: !!playerInfo,
   });
   const [error, setError] = useState<string>("");
+
+  // The server can keep reporting an abandoned quest as held for a while, so
+  // overlay anything that has been abandoned on top of the fetched list and
+  // drop the overlay again as soon as fresh data confirms the abandon.
+  const abandonedQuestsVersion = useSyncExternalStore(
+    subscribeAbandonedQuests,
+    getAbandonedQuestsVersion,
+  );
+
+  useEffect(() => {
+    if (questsFromServer) {
+      reconcileAbandonedQuests(questsFromServer);
+    }
+  }, [questsFromServer]);
+
+  const quests = useMemo(
+    () =>
+      questsFromServer ? applyAbandonedQuests(questsFromServer) : undefined,
+    [questsFromServer, abandonedQuestsVersion],
+  );
 
   useEffect(() => {
     if (playerInfo) {

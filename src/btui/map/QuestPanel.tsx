@@ -1,11 +1,14 @@
 import Tooltip from "rc-tooltip";
+import { useState } from "react";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
+import ConfirmDialog from "../components/ConfirmDialog";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
 import { isQuestReadyToFinish } from "../questState";
-import { getItemImageUrl2 } from "../../util";
+import { abandonQuestAndSync } from "../abandonedQuests";
+import { getConLevel, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 const TOME_ITEM_MODEL = 499;
@@ -77,6 +80,66 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       [categoryName]: !isCategoryExpanded(categoryName),
     });
   };
+
+  const [questPendingAbandon, setQuestPendingAbandon] = useState<Quest | null>(
+    null,
+  );
+  const [isAbandoning, setIsAbandoning] = useState(false);
+
+  const isActiveQuest = (quest: Quest) =>
+    !!quest.playerHas && !quest.isFinished;
+
+  // Grey-con quests award no experience, so abandoning them needs no warning.
+  // Without both levels the con is unknown, so treat the quest as rewarding.
+  const awardsNoExperience = (quest: Quest) => {
+    const playerLevel = playerInfo?.level;
+    if (!quest.recommendedLevel || !playerLevel) {
+      return false;
+    }
+
+    return getConLevel(quest.recommendedLevel, playerLevel) === "daoc-gray";
+  };
+
+  const abandonQuests = async (questsToAbandon: Quest[]) => {
+    if (isAbandoning || questsToAbandon.length === 0) {
+      return;
+    }
+
+    setIsAbandoning(true);
+    try {
+      // One quest the server refuses to drop shouldn't strand the rest.
+      for (const quest of questsToAbandon) {
+        try {
+          await abandonQuestAndSync(quest.id, refetchQuests);
+        } catch (error) {
+          console.error("[QuestPanel] Failed to abandon quest", {
+            questId: quest.id,
+            name: quest.name,
+            error,
+          });
+        }
+      }
+    } finally {
+      setIsAbandoning(false);
+    }
+  };
+
+  const onAbandonQuestClick = (quest: Quest) => {
+    if (awardsNoExperience(quest)) {
+      void abandonQuests([quest]);
+      return;
+    }
+
+    setQuestPendingAbandon(quest);
+  };
+
+  const confirmAbandonQuest = () => {
+    const quest = questPendingAbandon;
+    setQuestPendingAbandon(null);
+    if (quest) {
+      void abandonQuests([quest]);
+    }
+  };
   const showNamedTomeProgress = Boolean(
     playerInfo?.zoneId && playerInfo?.zoneName,
   );
@@ -116,6 +179,14 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
 
   return (
     <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      {questPendingAbandon && (
+        <ConfirmDialog
+          title="Abandon Quest"
+          text={`Are you sure you want to abandon ${questPendingAbandon.name}?`}
+          onCancel={() => setQuestPendingAbandon(null)}
+          onConfirm={confirmAbandonQuest}
+        />
+      )}
       {/* Header */}
       <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
         <Tooltip
@@ -340,86 +411,154 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         )}
 
         {/* Quest categories */}
-        {questCategories.map((category) => (
-          <div
-            key={category.name}
-            className="border-b border-neutral-800 last:border-b-0"
-          >
-            <button
-              onClick={() => toggleCategory(category.name)}
-              className="flex h-[27px] w-full items-center justify-between bg-neutral-900/80 px-2 transition-colors hover:bg-neutral-800/80"
+        {questCategories.map((category) => {
+          const greyActiveQuests = category.quests.filter(
+            (quest) => isActiveQuest(quest) && awardsNoExperience(quest),
+          );
+
+          return (
+            <div
+              key={category.name}
+              className="border-b border-neutral-800 last:border-b-0"
             >
-              <div className="flex items-center gap-2">
-                <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
-                  {isCategoryExpanded(category.name) ? "-" : "+"}
-                </span>
-                <span className="ysabeauBold text-[13px] leading-none text-btgold">
-                  {category.name}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {category.icon && (
-                  <span className="text-sm leading-none">{category.icon}</span>
+              <div className="flex h-[27px] w-full items-center bg-neutral-900/80 transition-colors hover:bg-neutral-800/80">
+                <button
+                  onClick={() => toggleCategory(category.name)}
+                  className="flex h-full min-w-0 flex-1 items-center justify-between px-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
+                      {isCategoryExpanded(category.name) ? "-" : "+"}
+                    </span>
+                    <span className="ysabeauBold text-[13px] leading-none text-btgold">
+                      {category.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {category.icon && (
+                      <span className="text-sm leading-none">
+                        {category.icon}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                {greyActiveQuests.length > 0 && (
+                  <Tooltip
+                    overlayClassName="pop-in pointer-events-none"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={["hover"]}
+                    getTooltipContainer={() => document.body}
+                    overlay={
+                      <div className="px-2 py-1 bg-black text-white">
+                        Abandon all quests that award no experience.
+                      </div>
+                    }
+                  >
+                    <button
+                      type="button"
+                      disabled={isAbandoning}
+                      onClick={() => void abandonQuests(greyActiveQuests)}
+                      className="mr-2 shrink-0 border border-neutral-700 px-1.5 py-0.5 text-[11px] leading-none text-red-400 transition-colors hover:border-red-500/60 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Abandon Grey Quests
+                    </button>
+                  </Tooltip>
                 )}
               </div>
-            </button>
-            {isCategoryExpanded(category.name) && (
-              <div className="flex flex-col">
-                {category.quests.map((quest) => (
-                  <button
-                    key={quest.id}
-                    onClick={() => onSelectQuest(quest)}
-                    className={`flex min-h-[34px] w-full items-center gap-2 border-b border-neutral-900 bg-black/55 px-3 text-left text-sm last:border-b-0 hover:bg-neutral-900 transition-colors ${
-                      selectedQuestId === quest.id
-                        ? "text-yellow-300"
-                        : "text-neutral-300"
-                    } ${quest.isLocked || !quest.playerHas ? "opacity-40" : ""}`}
-                  >
-                    <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-                      {isQuestReadyToFinish(quest) ? (
-                        <span className="handInAnim text-base leading-none text-yellow-200">
-                          !
+              {isCategoryExpanded(category.name) && (
+                <div className="flex flex-col">
+                  {category.quests.map((quest) => (
+                    <div
+                      key={quest.id}
+                      className="flex w-full items-center border-b border-neutral-900 bg-black/55 transition-colors last:border-b-0 hover:bg-neutral-900"
+                    >
+                      <button
+                        onClick={() => onSelectQuest(quest)}
+                        className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
+                          selectedQuestId === quest.id
+                            ? "text-yellow-300"
+                            : "text-neutral-300"
+                        } ${
+                          quest.isLocked || !quest.playerHas ? "opacity-40" : ""
+                        }`}
+                      >
+                        <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                          {isQuestReadyToFinish(quest) ? (
+                            <span className="handInAnim text-base leading-none text-yellow-200">
+                              !
+                            </span>
+                          ) : (!quest.isLocked &&
+                              !isQuestReadyToFinish(quest)) ||
+                            quest.isFinished ? (
+                            <BoringCheckbox
+                              defaultValue={quest.isFinished}
+                              showHalfValue={quest.steps.some(
+                                (a: QuestStep) => a.current > 0,
+                              )}
+                              onToggled={() => {}}
+                            />
+                          ) : quest.isLocked && !quest.isComplete ? (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="rgb(85,85,85)"
+                              className="size-4"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                              />
+                            </svg>
+                          ) : null}
                         </span>
-                      ) : (!quest.isLocked && !isQuestReadyToFinish(quest)) ||
-                        quest.isFinished ? (
-                        <BoringCheckbox
-                          defaultValue={quest.isFinished}
-                          showHalfValue={quest.steps.some(
-                            (a: QuestStep) => a.current > 0,
+                        <span className="min-w-0 flex-1 truncate">
+                          {quest.name}{" "}
+                          {category.name !== "Introduction" && (
+                            <span className={quest.nameColor}>
+                              (Lvl. {quest.recommendedLevel})
+                            </span>
                           )}
-                          onToggled={() => {}}
-                        />
-                      ) : quest.isLocked && !quest.isComplete ? (
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="rgb(85,85,85)"
-                          className="size-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                          />
-                        </svg>
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {quest.name}{" "}
-                      {category.name !== "Introduction" && (
-                        <span className={quest.nameColor}>
-                          (Lvl. {quest.recommendedLevel})
                         </span>
+                      </button>
+                      {isActiveQuest(quest) && (
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          getTooltipContainer={() => document.body}
+                          overlay={
+                            <div className="px-2 py-1 bg-black text-white">
+                              Abandon this quest.
+                            </div>
+                          }
+                        >
+                          <button
+                            type="button"
+                            disabled={isAbandoning}
+                            onClick={() => onAbandonQuestClick(quest)}
+                            className="mr-2 flex h-[22px] w-[22px] shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            <img
+                              src="/client/ui/destroy.webp"
+                              alt="Abandon quest"
+                              draggable={false}
+                              className="h-[18px] w-[18px] shrink-0 object-contain"
+                            />
+                          </button>
+                        </Tooltip>
                       )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
