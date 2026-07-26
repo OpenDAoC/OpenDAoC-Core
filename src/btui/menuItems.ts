@@ -34,7 +34,7 @@ export const MENU_ITEMS: MenuItem[] = [
     id: "craft",
     label: "Craft",
     icon: "/btui-menu/craft.png",
-    btIcon: "/btui-menu/bt/crafting_side.webp",
+    btIcon: "/btui-menu/bt/crafting.webp",
     windowName: "Craft",
     hotkeyAction: "craft",
     defaultEnabled: true,
@@ -78,10 +78,8 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: "keepReforge",
     label: "Keep Reforge",
-    // Only the Blackthorn-styled art exists for this one, so both menu
-    // variants share it.
-    icon: "/btui-menu/bt/keep_reforge.webp",
-    btIcon: "/btui-menu/bt/keep_reforge.webp",
+    icon: "/btui-menu/bt/forge.webp",
+    btIcon: "/btui-menu/bt/forge.webp",
     windowName: "KeepReforge",
     defaultEnabled: false,
   },

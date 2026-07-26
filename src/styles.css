@@ -40,6 +40,26 @@
   src: url("/font/ysabeau/YsabeauOffice-Bold.ttf") format("truetype");
   font-display: swap;
 }
+@font-face {
+  font-family: "New Rocker";
+  src: url("/font/NewRocker-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MedievalSharp";
+  src: url("/font/MedievalSharp-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Metal Mania";
+  src: url("/font/MetalMania-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Squealer";
+  src: url("/font/Squealer.otf") format("opentype");
+  font-display: swap;
+}
 .imperator {
   font-family: "Imperator";
 }

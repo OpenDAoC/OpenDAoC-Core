@@ -6,6 +6,12 @@ export const FLOATING_UI_SETTINGS_CHANGED_EVENT =
 const MIN_FLOATING_UI_FONT_SIZE = 0;
 const MAX_FLOATING_UI_FONT_SIZE = 48;
 
+export const DEFAULT_FLOATING_UI_STAGGER_MS = 350;
+export const FLOATING_UI_STAGGER_STORAGE_KEY = "btuiFloatingUiStaggerMs";
+export const MIN_FLOATING_UI_STAGGER_MS = 0;
+export const MAX_FLOATING_UI_STAGGER_MS = 1000;
+const DEFAULT_FONT = "Ysabeau Office";
+
 export const FLOATING_UI_APPEARANCE_KEYS = [
   "damageDone",
   "damageTaken",
@@ -35,6 +41,7 @@ export type FloatingUiAppearanceSettings = {
   fontSize: number;
   fontFamily: string;
   direction: "up" | "down";
+  bold: boolean;
 };
 
 export type FloatingUiAppearanceMap = Record<
@@ -145,120 +152,137 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
     enabled: true,
     fontColor: "#FFA500",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   damageTaken: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "down",
+    bold: false,
   },
   healingDone: {
     enabled: true,
     fontColor: "#32CD32",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   spellResisted: {
     enabled: true,
     fontColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   spellImmune: {
     enabled: true,
     fontColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   realmPointsGained: {
     enabled: true,
     fontColor: "#DAA520",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "down",
+    bold: false,
   },
   questStepProgress: {
     enabled: true,
     fontColor: "#00FFFF",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "down",
+    bold: false,
   },
   youParried: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
-    direction: "up",
+    fontFamily: DEFAULT_FONT,
+    direction: "down",
+    bold: false,
   },
   youBlocked: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
-    direction: "up",
+    fontFamily: DEFAULT_FONT,
+    direction: "down",
+    bold: false,
   },
   youEvaded: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
-    direction: "up",
+    fontFamily: DEFAULT_FONT,
+    direction: "down",
+    bold: false,
   },
   youMissed: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   youFumbled: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   targetParried: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   targetBlocked: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   targetEvaded: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
+    fontFamily: DEFAULT_FONT,
     direction: "up",
+    bold: false,
   },
   targetMissed: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
-    direction: "up",
+    fontFamily: DEFAULT_FONT,
+    direction: "down",
+    bold: false,
   },
   targetFumbled: {
     enabled: true,
     fontColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
-    fontFamily: "Nunito Sans",
-    direction: "up",
+    fontFamily: DEFAULT_FONT,
+    direction: "down",
+    bold: false,
   },
 };
 
@@ -302,9 +326,12 @@ export const FLOATING_UI_FONT_FAMILIES = [
   { label: "Times New Roman", value: "Times New Roman" },
   { label: "Trebuchet MS", value: "Trebuchet MS" },
   { label: "Verdana", value: "Verdana" },
-  { label: "OldStyle", value: "OldStyle" },
   { label: "Imperator", value: "Imperator" },
   { label: "Ysabeau Office", value: "Ysabeau Office" },
+  { label: "New Rocker", value: "New Rocker" },
+  { label: "MedievalSharp", value: "MedievalSharp" },
+  { label: "Metal Mania", value: "Metal Mania" },
+  { label: "Squealer", value: "Squealer" },
   { label: "comic sans", value: "Comic Sans MS" },
   { label: "monospace", value: "monospace" },
 ] as const;
@@ -362,6 +389,7 @@ function normalizeAppearanceEntry(
         ? value.fontFamily.trim()
         : defaults.fontFamily,
     direction: value?.direction === "down" ? "down" : defaults.direction,
+    bold: typeof value?.bold === "boolean" ? value.bold : defaults.bold,
   };
 }
 
@@ -451,6 +479,54 @@ export function writeFloatingUiEnabled(enabled: boolean): boolean {
     );
   }
   return enabled;
+}
+
+export function clampFloatingUiStaggerMs(value: number): number {
+  if (!Number.isFinite(value)) {
+    return DEFAULT_FLOATING_UI_STAGGER_MS;
+  }
+
+  return Math.min(
+    MAX_FLOATING_UI_STAGGER_MS,
+    Math.max(MIN_FLOATING_UI_STAGGER_MS, Math.round(value)),
+  );
+}
+
+export function readFloatingUiStaggerMs(): number {
+  if (
+    typeof window === "undefined" ||
+    typeof window.localStorage === "undefined"
+  ) {
+    return DEFAULT_FLOATING_UI_STAGGER_MS;
+  }
+
+  const raw = window.localStorage.getItem(FLOATING_UI_STAGGER_STORAGE_KEY);
+  if (raw === null) {
+    return DEFAULT_FLOATING_UI_STAGGER_MS;
+  }
+
+  return clampFloatingUiStaggerMs(Number(raw));
+}
+
+export function writeFloatingUiStaggerMs(value: number): number {
+  const clamped = clampFloatingUiStaggerMs(value);
+
+  if (
+    typeof window !== "undefined" &&
+    typeof window.localStorage !== "undefined"
+  ) {
+    window.localStorage.setItem(
+      FLOATING_UI_STAGGER_STORAGE_KEY,
+      String(clamped),
+    );
+    window.dispatchEvent(
+      new CustomEvent(FLOATING_UI_SETTINGS_CHANGED_EVENT, {
+        detail: { stagger: clamped },
+      }),
+    );
+  }
+
+  return clamped;
 }
 
 export function writeFloatingUiAppearanceSettings(

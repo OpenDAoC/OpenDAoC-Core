@@ -40,8 +40,12 @@ import {
   type FloatingUiAppearanceKey,
   normalizeFloatingUiAppearanceMap,
   normalizeFloatingUiFontColor,
+  readFloatingUiStaggerMs,
   writeFloatingUiAppearanceSettings,
   writeFloatingUiEnabled,
+  writeFloatingUiStaggerMs,
+  MIN_FLOATING_UI_STAGGER_MS,
+  MAX_FLOATING_UI_STAGGER_MS,
 } from "../btui/floating-ui/settings";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
@@ -2589,6 +2593,14 @@ export function SettingsPanel({
   );
   const floatingUiEnabled =
     config.uiOptions?.floatingUiEnabled ?? readFloatingUiEnabled();
+  const floatingUiStaggerMs =
+    config.uiOptions?.floatingUiStaggerMs ?? readFloatingUiStaggerMs();
+  const floatingUiCommonFont = (() => {
+    const fonts = FLOATING_UI_APPEARANCE_OPTIONS.map(
+      (option) => floatingUiAppearance[option.key].fontFamily,
+    );
+    return fonts.every((font) => font === fonts[0]) ? fonts[0] : "";
+  })();
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -2768,6 +2780,7 @@ export function SettingsPanel({
       fontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
+      bold?: boolean;
     },
   ) => {
     const currentAppearance = floatingUiAppearance[key];
@@ -2784,6 +2797,7 @@ export function SettingsPanel({
         ),
         fontFamily: nextValues.fontFamily ?? currentAppearance.fontFamily,
         direction: nextValues.direction ?? currentAppearance.direction,
+        bold: nextValues.bold ?? currentAppearance.bold,
       },
     };
     writeFloatingUiAppearanceSettings(nextAppearance);
@@ -2809,6 +2823,40 @@ export function SettingsPanel({
         ...config.uiOptions,
         floatingUiEnabled: enabled,
         floatingUiAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setAllFloatingUiFonts = (fontFamily: string) => {
+    const nextAppearance = FLOATING_UI_APPEARANCE_OPTIONS.reduce(
+      (result, option) => {
+        result[option.key] = {
+          ...floatingUiAppearance[option.key],
+          fontFamily,
+        };
+        return result;
+      },
+      { ...floatingUiAppearance },
+    );
+    writeFloatingUiAppearanceSettings(nextAppearance);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        floatingUiAppearance: nextAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setFloatingUiStaggerMs = (value: number) => {
+    const clamped = writeFloatingUiStaggerMs(value);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        floatingUiStaggerMs: clamped,
       },
     };
     onConfigChange(nextConfig);
@@ -3481,13 +3529,71 @@ export function SettingsPanel({
               >
                 Change Position
               </button>
-              <div style={{ overflowX: "auto" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "0.75rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <div>
+                  <div
+                    className="settings-section-label"
+                    style={{
+                      margin: "0 0 0.35rem",
+                      fontSize: "0.66rem",
+                      letterSpacing: "0.18em",
+                    }}
+                  >
+                    Font (all events)
+                  </div>
+                  <FloatingUiSelect
+                    value={floatingUiCommonFont || "Mixed"}
+                    options={FLOATING_UI_FONT_FAMILIES}
+                    onChange={setAllFloatingUiFonts}
+                    ariaLabel="Font for all event types"
+                    width="100%"
+                  />
+                </div>
+                <div>
+                  <div
+                    className="settings-section-label"
+                    style={{
+                      margin: "0 0 0.35rem",
+                      fontSize: "0.66rem",
+                      letterSpacing: "0.18em",
+                    }}
+                  >
+                    Message stagger (ms)
+                  </div>
+                  <input
+                    className="settings-command-field"
+                    type="number"
+                    min={MIN_FLOATING_UI_STAGGER_MS}
+                    max={MAX_FLOATING_UI_STAGGER_MS}
+                    step={50}
+                    value={floatingUiStaggerMs}
+                    onChange={(e) =>
+                      setFloatingUiStaggerMs(Number(e.target.value))
+                    }
+                    aria-label="Message stagger in milliseconds"
+                    style={{
+                      width: "100%",
+                      minHeight: "28px",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.76rem",
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ overflowX: "auto", width: "100%" }}>
                 <div
-                  className="mb-2 grid items-center gap-2 px-3"
+                  className="mb-2 grid items-center gap-2 pr-3"
                   style={{
                     gridTemplateColumns:
-                      "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
-                    minWidth: "560px",
+                      "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px",
+                    minWidth: "620px",
                   }}
                 >
                   {[
@@ -3496,6 +3602,7 @@ export function SettingsPanel({
                     "Color",
                     "Size",
                     "Font",
+                    "Bold",
                     "Movement",
                   ].map((label) => (
                     <span
@@ -3519,17 +3626,20 @@ export function SettingsPanel({
                       style={{
                         display: "grid",
                         gridTemplateColumns:
-                          "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
+                          "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px",
                         alignItems: "center",
                         gap: "0.5rem",
-                        minWidth: "560px",
+                        minWidth: "620px",
                         minHeight: "46px",
-                        padding: "0.45rem 0.75rem",
+                        padding: "0.45rem 0.75rem 0.45rem 0",
                         borderTop: "1px solid rgba(255,255,255,0.08)",
                         background: "rgba(14,13,14,0.28)",
                       }}
                     >
-                      <span className="text-sm font-semibold text-neutral-200">
+                      <span
+                        className="text-sm font-semibold text-neutral-200"
+                        style={{ width: "100%", textAlign: "left" }}
+                      >
                         {option.label}
                       </span>
                       <button
@@ -3608,6 +3718,29 @@ export function SettingsPanel({
                         ariaLabel={`${option.label} font family`}
                         width="120px"
                       />
+                      <button
+                        type="button"
+                        className="settings-toggle-row"
+                        onClick={() =>
+                          setFloatingUiAppearance(option.key, {
+                            bold: !appearance.bold,
+                          })
+                        }
+                        aria-label={`${option.label} bold ${appearance.bold ? "on" : "off"}`}
+                        style={{
+                          width: "auto",
+                          padding: 0,
+                          background: "transparent",
+                          border: "none",
+                          justifySelf: "start",
+                        }}
+                      >
+                        <span
+                          className={`settings-toggle ${appearance.bold ? "settings-toggle-on" : ""}`}
+                        >
+                          <span className="settings-toggle-knob" />
+                        </span>
+                      </button>
                       <FloatingUiSelect
                         value={
                           appearance.direction === "up"
