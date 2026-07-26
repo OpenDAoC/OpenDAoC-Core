@@ -82,8 +82,8 @@ namespace DOL.GS
             int totalEffort = part.TotalEffort;
             if (participant == null || totalEffort < 1) return false;
 
-            //recalculate XP to be equal to 5 yellow mob kills
-            var baseXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.05 * (1 - participant.Level/100.0));
+            // Award the configured number of yellow-con mob kills, matching Thidranki participation.
+            var baseXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * Properties.FRONTIER_PARTICIPATION_YELLOW_MOB_WORTH;
             var baseRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
             var baseGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
             var baseBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;

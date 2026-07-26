@@ -3345,7 +3345,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "frontier_participation_gold_reward", "How much gold per tick for Frontier participation", 25)]
         public static int FRONTIER_PARTICIPATION_GOLD_REWARD;
-        
+
+        [ServerProperty("blackthorn", "frontier_participation_yellow_mob_worth", "Number of yellow-con mob kills worth of XP per Frontier participation tick", 5)]
+        public static int FRONTIER_PARTICIPATION_YELLOW_MOB_WORTH;
         [ServerProperty("blackthorn", "frontier_primary_port_threshold", "Number of players required for Frontier to close the primary port", 40)]
         public static int FRONTIER_PRIMARY_PORT_THRESHOLD;
         
