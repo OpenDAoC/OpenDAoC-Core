@@ -3,7 +3,10 @@ import Tooltip from "rc-tooltip";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { isAreaRegionsEnabled } from "./MapConstants";
+import {
+  isAreaRegionsEnabled,
+  OVERVIEW_MARKER_LABEL_MIN_ZOOM,
+} from "./MapConstants";
 import {
   configurableMarkerTypes,
   defaultMarkerVisibility,
@@ -27,6 +30,14 @@ interface MapControlsProps {
   setShowAreaRegions: (value: boolean) => void;
   showAreaLabels: boolean;
   setShowAreaLabels: (value: boolean) => void;
+  groupTownMarkers: boolean;
+  setGroupTownMarkers: (value: boolean) => void;
+  showTownNames: boolean;
+  setShowTownNames: (value: boolean) => void;
+  showKeepNames: boolean;
+  setShowKeepNames: (value: boolean) => void;
+  showDungeonNames: boolean;
+  setShowDungeonNames: (value: boolean) => void;
   setShowRealmOverview: (value: boolean) => void;
   setOverrideMapZone: (zone: MapZone | undefined) => void;
   onSelectMap: (map: MapZone) => void;
@@ -74,6 +85,14 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowAreaRegions,
   showAreaLabels,
   setShowAreaLabels,
+  groupTownMarkers,
+  setGroupTownMarkers,
+  showTownNames,
+  setShowTownNames,
+  showKeepNames,
+  setShowKeepNames,
+  showDungeonNames,
+  setShowDungeonNames,
   setShowRealmOverview,
   setOverrideMapZone,
   onSelectMap,
@@ -410,6 +429,45 @@ const MapControls: React.FC<MapControlsProps> = ({
             >
               <span className="ysabeauBold">Show Monster Threat</span>
             </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`town-names-${showTownNames}`}
+              defaultValue={showTownNames}
+              onToggled={setShowTownNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Town Names</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`keep-names-${showKeepNames}`}
+              defaultValue={showKeepNames}
+              onToggled={setShowKeepNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Keep Names</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`dungeon-names-${showDungeonNames}`}
+              defaultValue={showDungeonNames}
+              onToggled={setShowDungeonNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Dungeon Names</span>
+            </DAoCCheckbox>
+            <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
+              On overview maps, names appear once zoomed past{" "}
+              {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
+            </div>
+            <DAoCCheckbox
+              key={`group-town-markers-${groupTownMarkers}`}
+              defaultValue={groupTownMarkers}
+              onToggled={setGroupTownMarkers}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Group Town Markers</span>
+            </DAoCCheckbox>
+            <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
+              Hides markers inside a town; hover the town to fan them out.
+            </div>
           </div>
           <div className="pt-2">
             <div className="mb-2 flex items-center justify-between gap-2">

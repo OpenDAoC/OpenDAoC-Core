@@ -7,6 +7,8 @@ import UIMapMarker, {
   serviceMarkerTypes,
 } from "../components/MapMarker";
 import LazyZoneImage from "./LazyZoneImage";
+import { OVERVIEW_MARKER_LABEL_MIN_ZOOM } from "./MapConstants";
+import { isMarkerNameVisible } from "./markerSettings";
 import { CursorLoc, MapCursorLocDisplay } from "./MapCursorLoc";
 
 interface RealmOverviewMapProps {
@@ -16,6 +18,9 @@ interface RealmOverviewMapProps {
   overviewFrontiersOnly?: boolean;
   allZones: MapZone[];
   mapMarkersToDraw: MapMarker[];
+  showTownNames: boolean;
+  showKeepNames: boolean;
+  showDungeonNames: boolean;
   currentMap: MapZone | undefined;
   mapTransform: { x: number; y: number; scale: number };
   isDragging: boolean;
@@ -54,6 +59,9 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   overviewFrontiersOnly,
   allZones,
   mapMarkersToDraw,
+  showTownNames,
+  showKeepNames,
+  showDungeonNames,
   currentMap,
   mapTransform,
   isDragging,
@@ -75,6 +83,9 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const markerSizeScale =
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
+  // A whole realm is on screen at the default fit, where names would overlap
+  // into noise. They come in once the view is tight enough to read them.
+  const zoomAllowsLabels = mapTransform.scale >= OVERVIEW_MARKER_LABEL_MIN_ZOOM;
 
   const getRegionEntryForZone = (zoneId: number) =>
     Object.entries(regionData as Record<string, any>).find(([, region]) =>
@@ -461,6 +472,14 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
                   width={width}
                   sizeScale={markerSizeScale}
                   isFocused={marker.id === focusedMarkerId}
+                  showLabel={
+                    zoomAllowsLabels &&
+                    isMarkerNameVisible(marker.type, {
+                      showTownNames,
+                      showKeepNames,
+                      showDungeonNames,
+                    })
+                  }
                 />
               </div>
             );

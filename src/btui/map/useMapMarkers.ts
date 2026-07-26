@@ -53,8 +53,7 @@ const isVisibleMarkerType = (
 ) =>
   markerVisibility[marker.type] ?? defaultMarkerVisibility[marker.type] ?? true;
 
-const isBTMapVisibleMarker = (marker: MapMarker) =>
-  marker.type !== MapMarkerType.BindStone;
+const isBTMapVisibleMarker = (marker: MapMarker) => true; //marker.type !== MapMarkerType.BindStone; //left commented out in case we want to restore this.
 
 /**
  * Stamp dungeon bounds onto markers that lack their own mapArea fields,

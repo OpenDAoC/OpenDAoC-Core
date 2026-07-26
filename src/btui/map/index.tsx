@@ -320,6 +320,22 @@ function Map() {
     "btui-map-show-monster-threat",
     true,
   );
+  const [groupTownMarkers, setGroupTownMarkers] = useLocalStorage(
+    "btui-map-group-town-markers",
+    true,
+  );
+  const [showTownNames, setShowTownNames] = useLocalStorage(
+    "btui-map-show-town-names",
+    true,
+  );
+  const [showKeepNames, setShowKeepNames] = useLocalStorage(
+    "btui-map-show-keep-names",
+    true,
+  );
+  const [showDungeonNames, setShowDungeonNames] = useLocalStorage(
+    "btui-map-show-dungeon-names",
+    true,
+  );
   const [showQuestsPanel, setShowQuestsPanel] = useState(
     persistedMapView.showQuestsPanel ?? true,
   );
@@ -1074,6 +1090,14 @@ function Map() {
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
                   setShowAreaLabels={setShowAreaLabels}
+                  groupTownMarkers={groupTownMarkers as boolean}
+                  setGroupTownMarkers={setGroupTownMarkers}
+                  showTownNames={showTownNames as boolean}
+                  setShowTownNames={setShowTownNames}
+                  showKeepNames={showKeepNames as boolean}
+                  setShowKeepNames={setShowKeepNames}
+                  showDungeonNames={showDungeonNames as boolean}
+                  setShowDungeonNames={setShowDungeonNames}
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1156,6 +1180,10 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
+                          groupTownMarkers={groupTownMarkers as boolean}
+                          showTownNames={showTownNames as boolean}
+                          showKeepNames={showKeepNames as boolean}
+                          showDungeonNames={showDungeonNames as boolean}
                           quests={quests}
                           selectedQuest={selectedQuest}
                           questMapMarkers={questMapMarkers}

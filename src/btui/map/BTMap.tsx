@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocalStorage } from "@uidotdev/usehooks";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -36,6 +37,13 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     y: number;
     z?: number;
   } | null>(null);
+  // Shares the map window's name settings so the two views stay consistent.
+  const [showTownNames] = useLocalStorage("btui-map-show-town-names", true);
+  const [showKeepNames] = useLocalStorage("btui-map-show-keep-names", true);
+  const [showDungeonNames] = useLocalStorage(
+    "btui-map-show-dungeon-names",
+    true,
+  );
   const allZones = zoneData as MapZone[];
   const frontiersOverview = useMemo<MapZone>(
     () => ({
@@ -155,6 +163,9 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
         playerInfo={mapPlayerInfo}
         allZones={allZones}
         mapMarkersToDraw={mapMarkersToDraw}
+        showTownNames={showTownNames as boolean}
+        showKeepNames={showKeepNames as boolean}
+        showDungeonNames={showDungeonNames as boolean}
         currentMap={frontiersOverview}
         mapTransform={mapTransform}
         isDragging={isDragging}

@@ -29,6 +29,10 @@ interface MapRendererProps {
   innerTransformRef?: React.RefObject<HTMLDivElement | null>;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
+  groupTownMarkers: boolean;
+  showTownNames: boolean;
+  showKeepNames: boolean;
+  showDungeonNames: boolean;
   quests: any;
   selectedQuest: any;
   questMapMarkers: MapMarker[];
@@ -76,6 +80,10 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   innerTransformRef,
   showAreaRegions,
   showAreaLabels,
+  groupTownMarkers,
+  showTownNames,
+  showKeepNames,
+  showDungeonNames,
   quests,
   selectedQuest,
   questMapMarkers,
@@ -93,6 +101,9 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         overviewFrontiersOnly={overviewFrontiersOnly}
         allZones={allZones}
         mapMarkersToDraw={mapMarkersToDraw}
+        showTownNames={showTownNames}
+        showKeepNames={showKeepNames}
+        showDungeonNames={showDungeonNames}
         currentMap={currentMap}
         mapTransform={mapTransform}
         isDragging={isDragging}
@@ -118,6 +129,10 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       currentMap={currentMap}
       showAreaRegions={showAreaRegions}
       showAreaLabels={showAreaLabels}
+      groupTownMarkers={groupTownMarkers}
+      showTownNames={showTownNames}
+      showKeepNames={showKeepNames}
+      showDungeonNames={showDungeonNames}
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
       quests={quests}

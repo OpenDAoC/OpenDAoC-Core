@@ -13,6 +13,11 @@ export const ONLY_MAP_SIZE = {
 
 export const isAreaRegionsEnabled = false;
 
+// Single-zone maps always label towns and keeps. The overview maps stack whole
+// realms into one view, so names there only appear past this zoom. Overview
+// defaults land around 0.15-0.38, so this is roughly 2-4x in from the fit.
+export const OVERVIEW_MARKER_LABEL_MIN_ZOOM = 0.6;
+
 // --- Zone adjacency (static, derived from region_data.json) ---
 // Each zone occupies an 8x8 grid "tile" in the region overview.
 export const REGION_OVERVIEW_TILE = 8;
