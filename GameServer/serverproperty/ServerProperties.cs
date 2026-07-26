@@ -378,6 +378,19 @@ namespace DOL.GS.ServerProperties
 		public static int LOGIN_QUEUE_STALE_SECONDS;
 
 		/// <summary>
+		/// How long an unexpectedly disconnected player keeps their queue admission spot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_reconnect_reservation_seconds", "How many seconds an unexpectedly disconnected player keeps their queue admission spot.", 300)]
+		public static int LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS;
+
+		/// <summary>
+		/// Maximum number of launcher/game login handshakes processed concurrently.
+		/// Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.
+		/// </summary>
+		[ServerProperty("server", "login_queue_concurrent_logins", "Maximum number of launcher/game login handshakes processed concurrently. Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.", 50)]
+		public static int LOGIN_QUEUE_CONCURRENT_LOGINS;
+
+		/// <summary>
 		/// Enable Discord Webhook?
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_Active", "Enable Discord webhook?", false)]

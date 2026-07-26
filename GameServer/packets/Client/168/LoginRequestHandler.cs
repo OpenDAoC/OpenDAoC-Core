@@ -444,6 +444,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 			finally
 			{
+				if (!success)
+					LauncherQueueService.Instance.ReleaseLoginAdmission(username, preserveReconnectReservation: true);
+
 				client.PacketProcessor?.SendPendingPackets();
 
 				if (!success)

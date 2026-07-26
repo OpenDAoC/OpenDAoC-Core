@@ -41,10 +41,11 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(AccountName))
                 return;
 
-            LauncherQueueService.Instance.Leave(AccountName);
+            QueueStateUpdateMessage snapshot = LauncherQueueService.Instance.Leave(AccountName);
             await c.Response.WriteAsJsonAsync(new
             {
-                success = true
+                success = true,
+                queue = snapshot
             });
         }
     }

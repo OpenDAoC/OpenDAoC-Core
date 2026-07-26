@@ -181,6 +181,8 @@ namespace DOL.GS.API.Realtime
         public bool ReadyToEnter { get; set; }
         public int Position { get; set; }
         public int WaitingCount { get; set; }
+        public int ActiveLoginAdmissions { get; set; }
+        public int LoginAdmissionCapacity { get; set; }
         public int ActiveClients { get; set; }
         public int Capacity { get; set; }
         public System.DateTime? GrantExpiresAtUtc { get; set; }
