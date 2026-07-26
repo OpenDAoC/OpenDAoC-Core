@@ -277,8 +277,9 @@ namespace DOL.GS.API
                 });*/
             });
             
-            // Start the API server
-            api.Run();
+            // Start the API server. Run() blocks until the web host shuts down, which would stall the rest of
+            // GameServer.Start(); StartAsync only blocks until Kestrel is listening.
+            api.StartAsync().GetAwaiter().GetResult();
         } 
         public class DelveItemDto
         {

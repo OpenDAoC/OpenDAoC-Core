@@ -188,7 +188,7 @@ namespace DOL.GS.Commands
 
                 if (npc.Brain is StandardMobBrain standardBrain)
                 {
-                    standardBrain.BeginForcedReturnToSpawn();
+                    standardBrain.Disengage();
                     standardBrain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
                 }
             }

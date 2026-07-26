@@ -27,8 +27,8 @@ namespace Blackthorn.GS
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int MinQuestCountPerZone = 17;
-        private const int MaxAreaQuestsPerZone = 5;
-        private const int MaxNpcQuestsPerZone = 5;
+        private const int MaxAreaQuestsPerZone = 10;
+        private const int MaxNpcQuestsPerZone = 10;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
@@ -56,6 +56,12 @@ namespace Blackthorn.GS
         {
             if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
             {
+                return;
+            }
+
+            if (!GameObject.IsDataQuestCacheInitialized)
+            {
+                log.Debug("ZoneTaskGen skipped tick because the data quest cache is still loading.");
                 return;
             }
 

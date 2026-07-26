@@ -354,6 +354,21 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetTargetProgressLabel_WhenMobIsFriendly_ReturnsNull()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "stable horse",
+            bodyType: NpcTemplateMgr.eBodyType.Animal,
+            level: 50);
+        mob.Flags = GameNPC.eFlags.PEACE;
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Null(label);
+    }
+
+    [Fact]
     public void GetWorldMobTasks_WhenMobIsInDungeon_ReturnsDungeonTask()
     {
         IReadOnlyList<WorldMobTaskDefinition> tasks = MobTypeTaskHandler.GetWorldMobTasks(

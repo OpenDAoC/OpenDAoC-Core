@@ -272,6 +272,7 @@ namespace Blackthorn.GS.Tasks
         private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
         {
             if (mob.Brain is IControlledBrain) return false;
+            if (mob.Flags.HasFlag(GameNPC.eFlags.PEACE)) return false;
 
             ConColor color = (ConColor)GameObject.GetConLevel(player.LevelToUse, mob.LevelToUse);
             return color >= GetRequiredConColor(1);

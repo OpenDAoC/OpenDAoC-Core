@@ -303,6 +303,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOG_INVENTORY;
 
 		/// <summary>
+		/// Log a per-kill XP breakdown for every group member, used to diagnose XP differences within a group
+		/// </summary>
+		[ServerProperty("log", "log_group_xp_audit", "Log a per-kill XP breakdown for every group member (diagnostic, verbose)", false)]
+		public static bool LOG_GROUP_XP_AUDIT;
+
+		/// <summary>
 		/// Enable trade logging in inventory log (log_inventory must be enabled)
 		/// </summary>
 		[ServerProperty("log", "log_inventory_trade", "Enable trade logging in inventory log (log_inventory must be enabled)", true)]
