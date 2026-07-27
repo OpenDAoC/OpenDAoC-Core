@@ -40,6 +40,7 @@ import {
   type FloatingUiAppearanceKey,
   normalizeFloatingUiAppearanceMap,
   normalizeFloatingUiFontColor,
+  supportsFloatingUiCrit,
   readFloatingUiStaggerMs,
   writeFloatingUiAppearanceSettings,
   writeFloatingUiEnabled,
@@ -1994,6 +1995,10 @@ export function PatchingOldView({ currentFile, onSkip }: PatchingOldViewProps) {
 
 // --- Settings Panel ---
 
+const FLOATING_UI_ROW_COLUMNS =
+  "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px 96px 72px";
+const FLOATING_UI_ROW_MIN_WIDTH = "810px";
+
 interface SettingsPanelProps {
   config: Config;
   pathError: string;
@@ -2777,7 +2782,9 @@ export function SettingsPanel({
     nextValues: {
       enabled?: boolean;
       fontColor?: string;
+      critColor?: string;
       fontSize?: number;
+      critFontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
       bold?: boolean;
@@ -2792,8 +2799,15 @@ export function SettingsPanel({
           normalizeFloatingUiFontColor(
             nextValues.fontColor ?? currentAppearance.fontColor,
           ) || currentAppearance.fontColor,
+        critColor:
+          normalizeFloatingUiFontColor(
+            nextValues.critColor ?? currentAppearance.critColor,
+          ) || currentAppearance.critColor,
         fontSize: clampFloatingUiFontSize(
           nextValues.fontSize ?? currentAppearance.fontSize,
+        ),
+        critFontSize: clampFloatingUiFontSize(
+          nextValues.critFontSize ?? currentAppearance.critFontSize,
         ),
         fontFamily: nextValues.fontFamily ?? currentAppearance.fontFamily,
         direction: nextValues.direction ?? currentAppearance.direction,
@@ -3449,7 +3463,7 @@ export function SettingsPanel({
           <div
             className="settings-card"
             style={{
-              width: "min(720px, calc(100vw - 2rem))",
+              width: "min(920px, calc(100vw - 2rem))",
               height: "min(600px, calc(100vh - 2rem))",
               maxHeight: "calc(100vh - 2rem)",
             }}
@@ -3591,9 +3605,8 @@ export function SettingsPanel({
                 <div
                   className="mb-2 grid items-center gap-2 pr-3"
                   style={{
-                    gridTemplateColumns:
-                      "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px",
-                    minWidth: "620px",
+                    gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
+                    minWidth: FLOATING_UI_ROW_MIN_WIDTH,
                   }}
                 >
                   {[
@@ -3604,6 +3617,8 @@ export function SettingsPanel({
                     "Font",
                     "Bold",
                     "Movement",
+                    "Crit Color",
+                    "Crit Size",
                   ].map((label) => (
                     <span
                       key={label}
@@ -3625,11 +3640,10 @@ export function SettingsPanel({
                       key={option.key}
                       style={{
                         display: "grid",
-                        gridTemplateColumns:
-                          "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px",
+                        gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
                         alignItems: "center",
                         gap: "0.5rem",
-                        minWidth: "620px",
+                        minWidth: FLOATING_UI_ROW_MIN_WIDTH,
                         minHeight: "46px",
                         padding: "0.45rem 0.75rem 0.45rem 0",
                         borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -3756,6 +3770,54 @@ export function SettingsPanel({
                         ariaLabel={`${option.label} movement`}
                         width="94px"
                       />
+                      {supportsFloatingUiCrit(option.key) ? (
+                        <>
+                          <input
+                            type="color"
+                            value={appearance.critColor}
+                            onChange={(e) =>
+                              setFloatingUiAppearance(option.key, {
+                                critColor: e.target.value,
+                              })
+                            }
+                            aria-label={`${option.label} critical hit color`}
+                            style={{
+                              width: "36px",
+                              height: "28px",
+                              padding: "0.1rem",
+                              background: "rgba(14,13,14,0.75)",
+                              border: "1px solid rgba(255,255,255,0.12)",
+                              borderRadius: "4px",
+                              justifySelf: "start",
+                            }}
+                          />
+                          <input
+                            className="settings-command-field"
+                            style={{
+                              width: "56px",
+                              minHeight: "28px",
+                              padding: "0.25rem",
+                              fontSize: "0.76rem",
+                            }}
+                            type="number"
+                            min={0}
+                            max={48}
+                            step={1}
+                            value={appearance.critFontSize}
+                            onChange={(e) =>
+                              setFloatingUiAppearance(option.key, {
+                                critFontSize: Number(e.target.value),
+                              })
+                            }
+                            aria-label={`${option.label} critical hit font size`}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <span />
+                          <span />
+                        </>
+                      )}
                     </div>
                   );
                 })}

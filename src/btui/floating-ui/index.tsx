@@ -6,11 +6,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useListen } from "../../hooks/useListen";
 import {
-  DEFAULT_FLOATING_UI_FONT_SIZE,
   FLOATING_UI_SETTINGS_CHANGED_EVENT,
   FLOATING_UI_SETTINGS_STORAGE_KEY,
   getFloatingUiFontFamilyCss,
   getFloatingUiAppearanceKeyForEventType,
+  getFloatingUiMessageColor,
+  getFloatingUiMessageFontSize,
   hasEnabledFloatingUiAppearance,
   readFloatingUiEnabled,
   readFloatingUiAppearanceSettings,
@@ -96,8 +97,6 @@ const REALM_POINTS_COLOR = "#DAA520";
 const QUEST_PROGRESS_COLOR = "#00FFFF";
 const AVOIDANCE_COLOR = "#FF0000";
 const FAILURE_COLOR = "#FF0000";
-const DEFAULT_FONT_SIZE = 24;
-const CRIT_FONT_SIZE = 32;
 
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === "number") {
@@ -267,11 +266,19 @@ function buildFloatingMessage(
   const direction = appearanceSettings.direction;
   const fontFamily = appearanceSettings.fontFamily;
   const bold = appearanceSettings.bold;
-  const fontScale = appearanceSettings.fontSize / DEFAULT_FLOATING_UI_FONT_SIZE;
-  const startFontSize = Math.round(
-    (crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE) * fontScale,
+  const startFontSize = getFloatingUiMessageFontSize(
+    appearanceSettings,
+    appearanceKey,
+    crit,
   );
   const popScale = crit ? 1.16 : 1.08;
+  const colorFor = (fallback: string) =>
+    getFloatingUiMessageColor(
+      appearanceSettings,
+      appearanceKey,
+      crit,
+      fallback,
+    );
 
   switch (eventType) {
     case "DamageDone":
@@ -280,7 +287,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: buildAmountText(amount, "0"),
-        color: appearanceSettings.fontColor || DAMAGE_DONE_COLOR,
+        color: colorFor(DAMAGE_DONE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -295,7 +302,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: buildAmountText(amount, "0"),
-        color: appearanceSettings.fontColor || DAMAGE_TAKEN_COLOR,
+        color: colorFor(DAMAGE_TAKEN_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -310,7 +317,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: buildAmountText(amount, "0", "+"),
-        color: appearanceSettings.fontColor || HEALING_DONE_COLOR,
+        color: colorFor(HEALING_DONE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -325,7 +332,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: "resisted",
-        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        color: colorFor(SPELL_RESISTED_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -340,7 +347,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: "Immune",
-        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        color: colorFor(SPELL_RESISTED_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -355,7 +362,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: buildAmountText(amount, "RP", "+", " RP"),
-        color: appearanceSettings.fontColor || REALM_POINTS_COLOR,
+        color: colorFor(REALM_POINTS_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -370,7 +377,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: buildQuestProgressText(payload),
-        color: appearanceSettings.fontColor || QUEST_PROGRESS_COLOR,
+        color: colorFor(QUEST_PROGRESS_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -391,7 +398,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: formatEnumLabel(eventType),
-        color: appearanceSettings.fontColor || AVOIDANCE_COLOR,
+        color: colorFor(AVOIDANCE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -411,7 +418,7 @@ function buildFloatingMessage(
         queueKey: eventType,
         bold,
         text: formatEnumLabel(eventType),
-        color: appearanceSettings.fontColor || FAILURE_COLOR,
+        color: colorFor(FAILURE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,

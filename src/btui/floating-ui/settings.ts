@@ -1,4 +1,5 @@
 export const DEFAULT_FLOATING_UI_FONT_SIZE = 24;
+export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
 export const FLOATING_UI_SETTINGS_STORAGE_KEY = "btuiFloatingUiSettings";
 export const FLOATING_UI_ENABLED_STORAGE_KEY = "btuiFloatingUiEnabled";
 export const FLOATING_UI_SETTINGS_CHANGED_EVENT =
@@ -35,14 +36,65 @@ export const FLOATING_UI_APPEARANCE_KEYS = [
 export type FloatingUiAppearanceKey =
   (typeof FLOATING_UI_APPEARANCE_KEYS)[number];
 
+export const FLOATING_UI_CRIT_KEYS = [
+  "damageDone",
+  "damageTaken",
+  "healingDone",
+] as const;
+
 export type FloatingUiAppearanceSettings = {
   enabled: boolean;
   fontColor: string;
+  critColor: string;
   fontSize: number;
+  critFontSize: number;
   fontFamily: string;
   direction: "up" | "down";
   bold: boolean;
 };
+
+export function supportsFloatingUiCrit(key: FloatingUiAppearanceKey): boolean {
+  return (FLOATING_UI_CRIT_KEYS as readonly string[]).includes(key);
+}
+
+export function getFloatingUiMessageColor(
+  settings: FloatingUiAppearanceSettings,
+  key: FloatingUiAppearanceKey,
+  crit: boolean,
+  fallback: string,
+): string {
+  if (crit && supportsFloatingUiCrit(key)) {
+    return settings.critColor || settings.fontColor || fallback;
+  }
+
+  return settings.fontColor || fallback;
+}
+
+// Before crit sizes were configurable every crit rendered at the default crit
+// size, scaled by how far the type's font size sat from the default font size.
+// Event types without their own crit size still follow that curve.
+function scaleCritFontSize(fontSize: number): number {
+  return clampFloatingUiFontSize(
+    Math.round(
+      DEFAULT_FLOATING_UI_CRIT_FONT_SIZE *
+        (fontSize / DEFAULT_FLOATING_UI_FONT_SIZE),
+    ),
+  );
+}
+
+export function getFloatingUiMessageFontSize(
+  settings: FloatingUiAppearanceSettings,
+  key: FloatingUiAppearanceKey,
+  crit: boolean,
+): number {
+  if (!crit) {
+    return settings.fontSize;
+  }
+
+  return supportsFloatingUiCrit(key)
+    ? settings.critFontSize
+    : scaleCritFontSize(settings.fontSize);
+}
 
 export type FloatingUiAppearanceMap = Record<
   FloatingUiAppearanceKey,
@@ -151,7 +203,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   damageDone: {
     enabled: true,
     fontColor: "#FFA500",
+    critColor: "#FFA500",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -159,7 +213,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   damageTaken: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -167,7 +223,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   healingDone: {
     enabled: true,
     fontColor: "#32CD32",
+    critColor: "#32CD32",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -175,7 +233,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   spellResisted: {
     enabled: true,
     fontColor: "#800080",
+    critColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -183,7 +243,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   spellImmune: {
     enabled: true,
     fontColor: "#800080",
+    critColor: "#800080",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -191,7 +253,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   realmPointsGained: {
     enabled: true,
     fontColor: "#DAA520",
+    critColor: "#DAA520",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -199,7 +263,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   questStepProgress: {
     enabled: true,
     fontColor: "#00FFFF",
+    critColor: "#00FFFF",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -207,7 +273,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   youParried: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -215,7 +283,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   youBlocked: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -223,7 +293,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   youEvaded: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -231,7 +303,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   youMissed: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -239,7 +313,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   youFumbled: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -247,7 +323,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   targetParried: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -255,7 +333,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   targetBlocked: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -263,7 +343,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   targetEvaded: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "up",
     bold: false,
@@ -271,7 +353,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   targetMissed: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -279,7 +363,9 @@ export const DEFAULT_FLOATING_UI_APPEARANCE: FloatingUiAppearanceMap = {
   targetFumbled: {
     enabled: true,
     fontColor: "#FF0000",
+    critColor: "#FF0000",
     fontSize: DEFAULT_FLOATING_UI_FONT_SIZE,
+    critFontSize: DEFAULT_FLOATING_UI_CRIT_FONT_SIZE,
     fontFamily: DEFAULT_FONT,
     direction: "down",
     bold: false,
@@ -374,17 +460,29 @@ function normalizeAppearanceEntry(
   value: Partial<FloatingUiAppearanceSettings> | null | undefined,
 ): FloatingUiAppearanceSettings {
   const defaults = DEFAULT_FLOATING_UI_APPEARANCE[key];
+  const fontColor =
+    typeof value?.fontColor === "string"
+      ? normalizeFloatingUiFontColor(value.fontColor) || defaults.fontColor
+      : defaults.fontColor;
+  const fontSize = clampFloatingUiFontSize(
+    typeof value?.fontSize === "number" ? value.fontSize : defaults.fontSize,
+  );
 
   return {
     enabled:
       typeof value?.enabled === "boolean" ? value.enabled : defaults.enabled,
-    fontColor:
-      typeof value?.fontColor === "string"
-        ? normalizeFloatingUiFontColor(value.fontColor) || defaults.fontColor
-        : defaults.fontColor,
-    fontSize: clampFloatingUiFontSize(
-      typeof value?.fontSize === "number" ? value.fontSize : defaults.fontSize,
-    ),
+    fontColor,
+    // Settings saved before crits were configurable carry neither field, and a
+    // crit should keep looking exactly as it did until the user changes it.
+    critColor:
+      typeof value?.critColor === "string"
+        ? normalizeFloatingUiFontColor(value.critColor) || fontColor
+        : fontColor,
+    fontSize,
+    critFontSize:
+      typeof value?.critFontSize === "number"
+        ? clampFloatingUiFontSize(value.critFontSize)
+        : scaleCritFontSize(fontSize),
     fontFamily:
       typeof value?.fontFamily === "string" && value.fontFamily.trim()
         ? value.fontFamily.trim()
