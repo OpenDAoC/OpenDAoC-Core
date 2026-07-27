@@ -166,7 +166,6 @@ const linuxLogError = (message: string, details?: Record<string, unknown>) => {
   void tauriLogError(line).catch(() => undefined);
 };
 
-const QUEUE_SIGNALR_FALLBACK_DELAY_MS = 20_000;
 const QUEUE_DISCONNECTED_POLL_INTERVAL_MS = 15_000;
 const QUEUE_REFRESH_AFTER_FAILURE_MS = 1_500;
 const QUEUE_GRANT_EXPIRY_GRACE_MS = 50;
@@ -338,7 +337,6 @@ export function useLoginActions({
   const queueEnterPromiseRef = useRef<Promise<void> | null>(null);
   const queuePollRequestRef = useRef(0);
   const queueSignalRGenerationRef = useRef(0);
-  const queueLastSignalRUpdateAtRef = useRef(0);
   const queueRefreshRef = useRef<((reason: string) => void) | null>(null);
   const launchSequenceRef = useRef(0);
   const gameStartedRef = useRef(false);
@@ -486,7 +484,7 @@ export function useLoginActions({
   }, []);
 
   const scheduleQueuePoll = useCallback(
-    (delayMs?: number) => {
+    (delayMs?: number, force = false) => {
       if (queuePollTimerRef.current) {
         clearTimeout(queuePollTimerRef.current);
         queuePollTimerRef.current = null;
@@ -508,9 +506,9 @@ export function useLoginActions({
       }
 
       const connected = signalRService.isConnected();
-      const defaultDelay = connected
-        ? QUEUE_SIGNALR_FALLBACK_DELAY_MS
-        : QUEUE_DISCONNECTED_POLL_INTERVAL_MS;
+      if (connected && !force) {
+        return;
+      }
 
       queuePollTimerRef.current = setTimeout(() => {
         queuePollTimerRef.current = null;
@@ -525,18 +523,11 @@ export function useLoginActions({
         }
 
         // SignalR remains the primary source. A request is sent only when the
-        // connection is unavailable or the connection has been quiet for a
-        // reasonable interval.
-        const signalRQuiet =
-          queueLastSignalRUpdateAtRef.current === 0 ||
-          Date.now() - queueLastSignalRUpdateAtRef.current >=
-            QUEUE_SIGNALR_FALLBACK_DELAY_MS;
-        if (!signalRService.isConnected() || signalRQuiet) {
+        // transport is unavailable, or when an explicit recovery requested it.
+        if (force || !signalRService.isConnected()) {
           queueRefreshRef.current?.("poll_fallback");
-        } else {
-          scheduleQueuePoll(QUEUE_SIGNALR_FALLBACK_DELAY_MS);
         }
-      }, delayMs ?? defaultDelay);
+      }, delayMs ?? QUEUE_DISCONNECTED_POLL_INTERVAL_MS);
     },
     [isQueueFlowActive],
   );
@@ -579,7 +570,7 @@ export function useLoginActions({
             flowState: "requesting_queue",
             error: "",
           }));
-          scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS);
+          scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
         },
         Math.max(0, expiresIn),
       );
@@ -845,7 +836,7 @@ export function useLoginActions({
           flowState: "requesting_queue",
           error: "",
         }));
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS);
+        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
       }
       return;
     }
@@ -1295,7 +1286,7 @@ export function useLoginActions({
           error: "",
           wasQueued: nextWasQueued,
         });
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS);
+        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
         return;
       }
 
@@ -1469,7 +1460,7 @@ export function useLoginActions({
           flowState: "requesting_queue",
           error: "",
         }));
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS);
+        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
       }
       return;
     }
@@ -1674,7 +1665,6 @@ export function useLoginActions({
       return;
     }
     queueSignalRGenerationRef.current += 1;
-    queueLastSignalRUpdateAtRef.current = Date.now();
     const shouldApplySnapshot =
       snapshot.inQueue ||
       snapshot.position > 0 ||
@@ -1701,7 +1691,7 @@ export function useLoginActions({
       ) {
         // Give the restored connection a chance to deliver its authoritative
         // snapshot before using the HTTP fallback.
-        scheduleQueuePoll(QUEUE_SIGNALR_FALLBACK_DELAY_MS);
+        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
       }
     });
   }, [scheduleQueuePoll]);
