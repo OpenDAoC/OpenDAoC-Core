@@ -1,4 +1,5 @@
 using BlackthornLauncher;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS.API.Realtime;
 using DOL.GS.ServerProperties;
@@ -63,6 +64,11 @@ namespace DOL.GS
         private int _maintenanceRunning;
 
         public static LauncherQueueService Instance { get; } = new();
+
+        public static bool IsQueueBypassAccount(DbAccount account)
+        {
+            return account != null && account.PrivLevel > 1;
+        }
 
         private LauncherQueueService()
         {

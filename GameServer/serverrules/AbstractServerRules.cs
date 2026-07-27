@@ -168,7 +168,7 @@ namespace DOL.GS.ServerRules
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
 
-            bool bypassQueue = account != null && (account.PrivLevel > 1);
+            bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(account);
             if (Properties.MAX_PLAYERS >= 0 || Properties.ENABLE_LOGIN_QUEUE)
             {
                 if (!LauncherQueueService.Instance.CanAttemptLogin(username, bypassQueue))
