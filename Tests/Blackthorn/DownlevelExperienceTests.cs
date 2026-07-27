@@ -31,13 +31,13 @@ namespace DOL.GS
             var yellowToNormalPlayer = new ExperienceTestNpc(level: 40);
 
             long downleveledMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                downleveledPlayer,
+                downleveledPlayer.LevelToUse,
                 downleveledPlayer,
                 yellowToDownleveledPlayer,
                 out ConColor downleveledConColor);
 
             long normalMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                normalPlayer,
+                normalPlayer.LevelToUse,
                 normalPlayer,
                 yellowToNormalPlayer,
                 out ConColor normalConColor);

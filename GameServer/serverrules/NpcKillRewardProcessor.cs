@@ -29,6 +29,7 @@ namespace DOL.GS.ServerRules
         private readonly double _npcTotalDamage;
         private readonly Dictionary<Group, EntityCountTotalDamagePair> _groupStats;
         private readonly bool _isGrouped;
+        private readonly int _downlevelXpPenaltyPercent;
 
         // Null unless the `log_group_xp_audit` server property is enabled and the player is grouped.
         private readonly GroupXpAuditEntry _audit;
@@ -42,7 +43,6 @@ namespace DOL.GS.ServerRules
         private long _bafBonus;
         private long _outpostBonus;
         private long _totalReward;
-        private int _downlevelXpPenaltyPercent;
         private bool _modifiedByDamage;
 
         public NpcKillRewardProcessor(
@@ -52,6 +52,7 @@ namespace DOL.GS.ServerRules
             double npcTotalDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupStats,
             bool isGrouped,
+            int downlevelXpPenaltyPercent,
             GroupXpAuditEntry audit = null)
         {
             _player = player;
@@ -60,6 +61,7 @@ namespace DOL.GS.ServerRules
             _npcTotalDamage = npcTotalDamage;
             _groupStats = groupStats;
             _isGrouped = isGrouped;
+            _downlevelXpPenaltyPercent = downlevelXpPenaltyPercent;
             _audit = audit;
 
             _damagePercent = 0;
@@ -71,7 +73,6 @@ namespace DOL.GS.ServerRules
             _bafBonus = 0;
             _outpostBonus = 0;
             _totalReward = 0;
-            _downlevelXpPenaltyPercent = 0;
             _modifiedByDamage = false;
         }
 
@@ -120,7 +121,6 @@ namespace DOL.GS.ServerRules
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             _baseXpReward = (long) (_baseXpReward * _damagePercent);
 
-            _downlevelXpPenaltyPercent = _entityStats.DownlevelXpPenaltyPercent;
             if (_downlevelXpPenaltyPercent > 0)
             {
                 _baseXpReward = DownlevelMobKillTracker.ApplyPenalty(_baseXpReward, _downlevelXpPenaltyPercent);
@@ -324,7 +324,7 @@ namespace DOL.GS.ServerRules
             if (memberCount <= 1)
                 return _npc.ExperienceValue;
 
-            GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
+            int highestLevel = entityCountTotalDamagePair.HighestLevel;
 
             /*
             * http://www.camelotherald.com/more/110.shtml
@@ -343,7 +343,7 @@ namespace DOL.GS.ServerRules
             */
 
             long mobExperienceValue = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                highestLevelPlayer,
+                highestLevel,
                 _player,
                 _npc,
                 out ConColor conColorForHighestLevelPlayerInGroup);
@@ -351,7 +351,7 @@ namespace DOL.GS.ServerRules
             if (_audit != null)
             {
                 _audit.HighestLevelPlayerConColor = conColorForHighestLevelPlayerInGroup;
-                _audit.HighestLevelPlayerName = highestLevelPlayer?.Name;
+                _audit.HighestLevelPlayerName = highestLevel.ToString();
             }
 
             if (conColorForHighestLevelPlayerInGroup is ConColor.Grey)
@@ -376,7 +376,7 @@ namespace DOL.GS.ServerRules
 
             // If we're checking the highest level player, or if the npc is of the same or higher con level for us.
             // We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
-            if (highestLevelPlayer == _player || CharacterConLevelGrid.GetConColor(_player.GetConLevel(_npc)) <= conColorForHighestLevelPlayerInGroup)
+            if (_player.LevelToUse == highestLevel || CharacterConLevelGrid.GetConColor(_player.GetConLevel(_npc)) <= conColorForHighestLevelPlayerInGroup)
                 return GroupExperienceScaling.Scale(mobExperienceValue, memberCount, Properties.GROUP_XP_SCALING);
 
             // Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
@@ -387,7 +387,7 @@ namespace DOL.GS.ServerRules
             if (conColorForHighestLevelPlayerInGroup < ConColor.Yellow)
             {
                 // Downwards loop. Return the first level found.
-                for (int i = _player.LevelToUse - 1; i > 1; i--)
+                for (int i = _player.LevelToUse - 1; i > 0; i--)
                 {
                     if (CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(_player.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
                     {
@@ -420,7 +420,7 @@ namespace DOL.GS.ServerRules
             if (AbstractServerRules.UsesBolsteredFallbackProtection(_player))
             {
                 //We really shouldn't go lower than here when bolstered, I don't think we will - i';m returning 1 xp just incase.
-                string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevelPlayer: {highestLevelPlayer.Name} level {highestLevelPlayer.Level}\n";
+                string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevel: {highestLevel}\n";
                 if (_player.Group == null)
                 {
                     logMsg += $"noGroup, realPlayer {_player.Level} conColorForHighest{conColorForHighestLevelPlayerInGroup}";
