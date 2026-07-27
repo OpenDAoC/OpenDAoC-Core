@@ -55,7 +55,8 @@ const getQuestProgress = (quest: Quest) => {
 };
 
 function QuestLog() {
-  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
+  const { quests, refetchQuests, refetchPlayerQuests, isFetching, isFetched } =
+    useGetQuests();
 
   useEffect(() => {
     const updateClickThrough = () => {
@@ -99,11 +100,10 @@ function QuestLog() {
 
   const onWebsocketMessage = (message: any) => {
     const type = message?.payload?.Type ?? message?.Type;
-    if (
-      type === MessageType.RefetchQuests ||
-      type === MessageType.UpdateQuestProgress
-    ) {
+    if (type === MessageType.RefetchQuests) {
       refetchQuests();
+    } else if (type === MessageType.UpdateQuestProgress) {
+      refetchPlayerQuests();
     }
   };
 

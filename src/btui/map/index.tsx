@@ -230,7 +230,8 @@ const getRealmForMap = (
 
 function Map() {
   const persistedMapView = useMemo(readPersistedMapView, []);
-  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
+  const { quests, refetchQuests, refetchPlayerQuests, isFetching, isFetched } =
+    useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
@@ -406,6 +407,7 @@ function Map() {
   const { stateMarkers } = useMapWebsocket(
     setEntityInfluences,
     refetchQuests,
+    refetchPlayerQuests,
     setPlayerInfo,
   );
 

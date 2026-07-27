@@ -71,6 +71,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
   const { stateMarkers } = useMapWebsocket(
     () => {},
     noopRefetchQuests,
+    noopRefetchQuests,
     (nextPlayerInfo) => {
       onPlayerInfo?.(nextPlayerInfo);
     },
