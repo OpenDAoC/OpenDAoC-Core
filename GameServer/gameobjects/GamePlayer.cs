@@ -9062,6 +9062,11 @@ namespace DOL.GS
         /// <returns>true if move succeeded, false if failed</returns>
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
+            // A dead player must remain in the region where they died. In particular,
+            // do not let a zone point move the corpse into the destination region.
+            if (regionID != CurrentRegionID && !IsAlive)
+                return false;
+
             
             Salvage.StopWork(this);
             this.craftComponent?.StopCraft();
@@ -9138,6 +9143,11 @@ namespace DOL.GS
             GameNPC pet = petBrain.Body;
 
             if (pet.MaxSpeedBase <= 0)
+                return true;
+
+            // MoveTo is also used when a player boards a siege weapon. A pet commanded
+            // to stay must keep its position instead of being teleported beside its owner.
+            if (petBrain.WalkState == eWalkState.Stay)
                 return true;
 
             pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096), false);

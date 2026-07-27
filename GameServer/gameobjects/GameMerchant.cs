@@ -276,6 +276,24 @@ namespace DOL.GS
         }
         public virtual DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
         {
+            if (IsPlayerInBuybackMode(player))
+            {
+                int slotNumber = (int)slot;
+                int buybackIndex = pageNumber * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + slotNumber;
+                List<BuybackItem> buybackList = GetBuybackList(player);
+
+                if (pageNumber < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS
+                    && slotNumber >= (int)eMerchantWindowSlot.FirstInPage
+                    && slotNumber <= (int)eMerchantWindowSlot.LastInPage
+                    && buybackList != null
+                    && buybackIndex < buybackList.Count)
+                {
+                    return buybackList[buybackIndex]?.Item?.Template;
+                }
+
+                return null;
+            }
+
             return TradeItems.GetItem(pageNumber, (eMerchantWindowSlot)slot);
         }
 
