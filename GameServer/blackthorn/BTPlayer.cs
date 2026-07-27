@@ -2265,10 +2265,13 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
-            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+            int effectiveGroupSize = 1;
+            string groupSize;
 
             if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
             {
+                (effectiveGroupSize, string groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
+                groupSize = effectiveGroupSize.ToString();
                 string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
                 if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
                 {
@@ -2278,6 +2281,16 @@ namespace DOL.GS
 
                 groupMobCons.TryGetValue(mobCon, out long existingKills);
                 groupMobCons[mobCon] = existingKills + 1;
+
+                string exclusionReason = GetKillPaceExclusionReason(npc);
+                if (exclusionReason == null)
+                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, expTotal, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
+                else
+                    breakdown.KillPace.RecordExcluded(exclusionReason);
+            }
+            else
+            {
+                groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             }
 
             if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
@@ -2294,6 +2307,37 @@ namespace DOL.GS
 
             settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
             settings.Dirty = true;
+        }
+
+        private (int Size, string Signature) GetEffectiveGroupContextForExperienceTracking(GameNPC npc)
+        {
+            if (Group == null)
+                return (1, ObjectId);
+
+            string[] contributors = npc.XPGainers.Keys
+                .OfType<GamePlayer>()
+                .Where(player => player.Group == Group &&
+                    player.ObjectState == eObjectState.Active &&
+                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                .Select(player => player.ObjectId)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+
+            return (Math.Clamp(contributors.Length, 1, 8), string.Join("|", contributors));
+        }
+
+        private static string GetKillPaceExclusionReason(GameNPC npc)
+        {
+            if (npc is GameSummonedPet)
+                return "summonedPet";
+            if (npc is GameKeepGuard)
+                return "keepGuard";
+            if (npc.IsNamed)
+                return "named";
+
+            return null;
         }
 
         protected override string GetExperienceSourceDataForTimeXLevel()
@@ -2373,6 +2417,9 @@ namespace DOL.GS
             [JsonProperty("mobCons")]
             public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
 
+            [JsonProperty("killPace")]
+            public global::Blackthorn.GS.Experience.KillPaceBreakdown KillPace { get; set; } = new();
+
             public static ExperienceSourceBreakdown FromJson(string json)
             {
                 if (string.IsNullOrWhiteSpace(json))
@@ -2386,6 +2433,8 @@ namespace DOL.GS
                     breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.KillPace ??= new global::Blackthorn.GS.Experience.KillPaceBreakdown();
+                    breakdown.KillPace.Normalize();
                     return breakdown;
                 }
                 catch (JsonException)
