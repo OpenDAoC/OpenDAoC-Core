@@ -730,7 +730,7 @@ namespace DOL.Database
 		/// <param name="key">Primary Key Value</param>
 		/// <param name="loadRelations">Whether relations marked for automatic loading should be populated.</param>
 		/// <returns>Object found or null if not found</returns>
-		public TObject FindObjectByKey<TObject>(object key, bool loadRelations)
+		public TObject FindObjectByKey<TObject>(object key, bool loadRelations = true)
 			where TObject : DataObject
 		{
 			if (loadRelations)
