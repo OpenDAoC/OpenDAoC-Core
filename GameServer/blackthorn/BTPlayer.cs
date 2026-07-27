@@ -1877,6 +1877,24 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
+
+            foreach (KeyValuePair<string, string> exploration in _explorationsPendingSave.ToArray())
+            {
+                var dbEntity = new DBPlayerExplored
+                {
+                    PlayerID = DBCharacter.ObjectId,
+                    EntityID = exploration.Key,
+                    Type = exploration.Value,
+                    Date = DateTime.UtcNow,
+                    Dirty = true
+                };
+
+                if (GameServer.Database.AddObject(dbEntity))
+                {
+                    _explorationsPendingSave.TryRemove(exploration);
+                }
+            }
+
             if (this.Settings != null)
             {
                 if (FrontierParticipant != null)
@@ -3210,7 +3228,14 @@ namespace DOL.GS
             get;
             set;
         }
-        public HashSet<string> ExploreList { get;   set; }
+        public HashSet<string> ExploreList { get; set; }
+
+        private readonly ConcurrentDictionary<string, string> _explorationsPendingSave = new(StringComparer.Ordinal);
+
+        public void QueueExplorationForSave(string entityId, string type)
+        {
+            _explorationsPendingSave.TryAdd(entityId, type);
+        }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
 

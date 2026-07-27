@@ -342,14 +342,7 @@ public class ExplorationAreaControllerNPC : NPCArea
 
         if (!player.ExploreList.Contains(this.InternalID) && player.Level >= 2)
         {
-            DBPlayerExplored dbEntity = new DBPlayerExplored()
-            {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = this.InternalID,
-                Type = "area",
-                Dirty = true
-            };
-            GameServer.Database.AddObject(dbEntity);
+            player.QueueExplorationForSave(this.InternalID, "area");
             player.ExploreList.Add(this.InternalID);
             player.OnExplorationChanged();
             player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
