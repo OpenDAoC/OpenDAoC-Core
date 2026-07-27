@@ -82,10 +82,11 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyClientStateAsync(string token, int state)
         {
-            return SendToTokenConnections(token, "ClientStateUpdated", client => client.ClientStateUpdated(new ClientStateUpdateMessage
-            {
-                State = state,
-            }));
+            return SendToTokenConnections(
+                token,
+                "ClientStateUpdated",
+                new ClientStateUpdateMessage { State = state },
+                static (client, message) => client.ClientStateUpdated(message));
         }
 
         public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
@@ -95,91 +96,120 @@ namespace DOL.GS.API.Realtime
                 return Task.FromResult(false);
             }
 
-            return SendToTokenConnections(token, "FloatingUiEventReceived", client => client.FloatingUiEventReceived(message));
+            return SendToTokenConnections(token, "FloatingUiEventReceived", message,
+                static (client, value) => client.FloatingUiEventReceived(value));
         }
 
         public static Task<bool> NotifySpecSwapAsync(string token, string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
-            return SendToTokenConnections(token, "SpecSwapUpdated", client => client.SpecSwapUpdated(new SpecSwapUpdateMessage
-            {
-                CharacterName = characterName,
-                PreviousSpecSwapId = previousSpecSwapId,
-                NewSpecSwapId = newSpecSwapId,
-            }));
+            return SendToTokenConnections(
+                token,
+                "SpecSwapUpdated",
+                new SpecSwapUpdateMessage
+                {
+                    CharacterName = characterName,
+                    PreviousSpecSwapId = previousSpecSwapId,
+                    NewSpecSwapId = newSpecSwapId,
+                },
+                static (client, message) => client.SpecSwapUpdated(message));
         }
 
         public static Task<bool> NotifyRefetchQuestsAsync(string token)
         {
-            return SendToTokenConnections(token, "RefetchQuests", client => client.RefetchQuests());
+            return SendToTokenConnections(token, "RefetchQuests", 0,
+                static (client, _) => client.RefetchQuests());
         }
 
         public static Task<bool> NotifyRefetchExplorationPolygonsAsync(string token, int zoneId)
         {
-            return SendToTokenConnections(token, "RefetchExplorationPolygons",
-                client => client.RefetchExplorationPolygons(new RefetchExplorationPolygonsMessage { ZoneId = zoneId }));
+            return SendToTokenConnections(
+                token,
+                "RefetchExplorationPolygons",
+                new RefetchExplorationPolygonsMessage { ZoneId = zoneId },
+                static (client, message) => client.RefetchExplorationPolygons(message));
         }
 
         public static Task<bool> NotifyAccountHomeUpdatedAsync(string token)
         {
-            return SendToTokenConnections(token, "AccountHomeUpdated", client => client.AccountHomeUpdated());
+            return SendToTokenConnections(token, "AccountHomeUpdated", 0,
+                static (client, _) => client.AccountHomeUpdated());
         }
 
         public static Task<bool> NotifyInventoryUpdatedAsync(string token)
         {
-            return SendToTokenConnections(token, "InventoryUpdated", client => client.InventoryUpdated());
+            return SendToTokenConnections(token, "InventoryUpdated", 0,
+                static (client, _) => client.InventoryUpdated());
         }
 
         public static Task<bool> NotifyPartialInventoryUpdatedAsync(string token, List<PartialInventorySlotUpdateMessage> updates)
         {
-            return SendToTokenConnections(token, "PartialInventoryUpdated", client => client.PartialInventoryUpdated(new PartialInventoryUpdateMessage
-            {
-                Updates = updates,
-            }));
+            return SendToTokenConnections(
+                token,
+                "PartialInventoryUpdated",
+                new PartialInventoryUpdateMessage { Updates = updates },
+                static (client, message) => client.PartialInventoryUpdated(message));
         }
 
         public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
         {
-            return SendToTokenConnections(token, "AccountVaultUpdated", client => client.AccountVaultUpdated(new AccountVaultUpdateMessage
-            {
-                VaultType = vaultType,
-                Updates = updates,
-            }));
+            return SendToTokenConnections(
+                token,
+                "AccountVaultUpdated",
+                new AccountVaultUpdateMessage
+                {
+                    VaultType = vaultType,
+                    Updates = updates,
+                },
+                static (client, message) => client.AccountVaultUpdated(message));
         }
 
         public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
         {
-            return SendToTokenConnections(token, "HouseVaultUpdated", client => client.HouseVaultUpdated(new HouseVaultUpdateMessage
-            {
-                HouseNumber = houseNumber,
-                VaultIndex = vaultIndex,
-                Updates = updates,
-            }));
+            return SendToTokenConnections(
+                token,
+                "HouseVaultUpdated",
+                new HouseVaultUpdateMessage
+                {
+                    HouseNumber = houseNumber,
+                    VaultIndex = vaultIndex,
+                    Updates = updates,
+                },
+                static (client, message) => client.HouseVaultUpdated(message));
         }
 
         public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
         {
-            return SendToTokenConnections(token, "HouseVaultSelected", client => client.HouseVaultSelected(new HouseVaultSelectedMessage
-            {
-                HouseNumber = houseNumber,
-                VaultIndex = vaultIndex,
-            }));
+            return SendToTokenConnections(
+                token,
+                "HouseVaultSelected",
+                new HouseVaultSelectedMessage
+                {
+                    HouseNumber = houseNumber,
+                    VaultIndex = vaultIndex,
+                },
+                static (client, message) => client.HouseVaultSelected(message));
         }
 
         public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
         {
-            return SendToTokenConnections(token, "ConsignmentMerchantUpdated", client => client.ConsignmentMerchantUpdated(new ConsignmentMerchantUpdateMessage
-            {
-                HouseNumber = houseNumber,
-                Updates = updates,
-            }));
+            return SendToTokenConnections(
+                token,
+                "ConsignmentMerchantUpdated",
+                new ConsignmentMerchantUpdateMessage
+                {
+                    HouseNumber = houseNumber,
+                    Updates = updates,
+                },
+                static (client, message) => client.ConsignmentMerchantUpdated(message));
         }
 
         public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)
         {
-            return SendToTokenConnections(token, "ConsignmentMerchantSelected", client => client.ConsignmentMerchantSelected(new ConsignmentMerchantSelectedMessage
-            {
-                HouseNumber = houseNumber,
-            }));
+            return SendToTokenConnections(
+                token,
+                "ConsignmentMerchantSelected",
+                new ConsignmentMerchantSelectedMessage { HouseNumber = houseNumber },
+                static (client, message) => client.ConsignmentMerchantSelected(message));
         }
 
         public static async Task<bool> NotifyMapObjectsAsync(string token, BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
@@ -196,9 +226,11 @@ namespace DOL.GS.API.Realtime
             switch (messageType)
             {
                 case BTWebSocketMessageType.AllMapObjects:
-                    return await SendToTokenConnections(token, "AllMapObjectsUpdated", client => client.AllMapObjectsUpdated(message.Value));
+                    return await SendToTokenConnections(token, "AllMapObjectsUpdated", message,
+                        static (client, value) => client.AllMapObjectsUpdated(value.Value));
                 case BTWebSocketMessageType.UpdateMapObjects:
-                    bool typedSent = await SendToTokenConnections(token, "MapObjectsUpdated", client => client.MapObjectsUpdated(message.Value));
+                    bool typedSent = await SendToTokenConnections(token, "MapObjectsUpdated", message,
+                        static (client, value) => client.MapObjectsUpdated(value.Value));
                     return legacySent || typedSent;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(messageType), messageType, "Unsupported map object message type.");
@@ -233,10 +265,11 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyCurrentCraftQueueAsync(string token, List<string> idnbs)
         {
-            return SendToTokenConnections(token, "CurrentCraftQueueUpdated", client => client.CurrentCraftQueueUpdated(new CurrentCraftQueueUpdateMessage
-            {
-                Idnbs = idnbs,
-            }));
+            return SendToTokenConnections(
+                token,
+                "CurrentCraftQueueUpdated",
+                new CurrentCraftQueueUpdateMessage { Idnbs = idnbs },
+                static (client, message) => client.CurrentCraftQueueUpdated(message));
         }
 
         public static Task<bool> NotifyQueueStateUpdatedAsync(string token, QueueStateUpdateMessage message)
@@ -252,14 +285,18 @@ namespace DOL.GS.API.Realtime
             bool isComplete,
             List<QuestProgressStepUpdateMessage> steps)
         {
-            return SendToTokenConnections(token, "QuestProgressUpdated", client => client.QuestProgressUpdated(new QuestProgressUpdateMessage
-            {
-                QuestId = questId,
-                CurrentStepId = currentStepId,
-                ActiveStepIds = activeStepIds,
-                IsComplete = isComplete,
-                Steps = steps,
-            }));
+            return SendToTokenConnections(
+                token,
+                "QuestProgressUpdated",
+                new QuestProgressUpdateMessage
+                {
+                    QuestId = questId,
+                    CurrentStepId = currentStepId,
+                    ActiveStepIds = activeStepIds,
+                    IsComplete = isComplete,
+                    Steps = steps,
+                },
+                static (client, message) => client.QuestProgressUpdated(message));
         }
 
         public static Task<bool> NotifyChatMessageAsync(string token, LauncherChatMessage message)
@@ -274,7 +311,8 @@ namespace DOL.GS.API.Realtime
 
         public static Task<bool> NotifyCommandCenterMessageAsync(string token, CommandCenterMessage message)
         {
-            return SendToTokenConnections(token, "CommandCenterMessageReceived", client => client.CommandCenterMessageReceived(message));
+            return SendToTokenConnections(token, "CommandCenterMessageReceived", message,
+                static (client, value) => client.CommandCenterMessageReceived(value));
         }
 
         public static Task<bool> NotifyBTChatTabOverwrittenAsync(string token, string tabName, string jsxSource, string label = null)
@@ -284,15 +322,23 @@ namespace DOL.GS.API.Realtime
                 return Task.FromResult(false);
             }
 
-            return SendToTokenConnections(token, "BTChatTabOverwritten", client => client.BTChatTabOverwritten(new BTChatTabUpdateMessage
-            {
-                TabName = tabName,
-                Label = label ?? tabName,
-                JsxSource = jsxSource,
-            }));
+            return SendToTokenConnections(
+                token,
+                "BTChatTabOverwritten",
+                new BTChatTabUpdateMessage
+                {
+                    TabName = tabName,
+                    Label = label ?? tabName,
+                    JsxSource = jsxSource,
+                },
+                static (client, message) => client.BTChatTabOverwritten(message));
         }
 
-        private static async Task<bool> SendToTokenConnections(string token, string methodName, Func<ILauncherHubClient, Task> sendAction)
+        private static async Task<bool> SendToTokenConnections<TState>(
+            string token,
+            string methodName,
+            TState state,
+            Func<ILauncherHubClient, TState, Task> sendAction)
         {
             if (!TryGetConnectionsForToken(token, out IReadOnlyCollection<string> connectionIds))
             {
@@ -309,10 +355,22 @@ namespace DOL.GS.API.Realtime
                 log.Info($"SignalR {methodName} sending to {connectionIds.Count} connection(s)");
             }
 
-            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
-                connectionId,
-                methodName,
-                () => sendAction(_hubContext.Clients.Client(connectionId)))));
+            Task[] tasks = new Task[connectionIds.Count];
+            int index = 0;
+
+            foreach (string connectionId in connectionIds)
+            {
+                ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
+                var innerState = (client, state, sendAction);
+
+                tasks[index++] = SendToConnection(
+                    connectionId,
+                    methodName,
+                    innerState,
+                    static s => s.sendAction(s.client, s.state));
+            }
+
+            await Task.WhenAll(tasks);
             return true;
         }
 
@@ -359,6 +417,23 @@ namespace DOL.GS.API.Realtime
             try
             {
                 await sendAction();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"SignalR send failed for method '{methodName}' on connection '{connectionId}'", ex);
+                throw;
+            }
+        }
+
+        private static async Task SendToConnection<TState>(
+            string connectionId,
+            string methodName,
+            TState state,
+            Func<TState, Task> sendAction)
+        {
+            try
+            {
+                await sendAction(state);
             }
             catch (Exception ex)
             {
