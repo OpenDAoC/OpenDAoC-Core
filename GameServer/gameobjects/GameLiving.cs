@@ -1748,8 +1748,8 @@ namespace DOL.GS
                                 {
                                     btPlayer.WebSocket?.SendFloatingUiEvent(
                                         FloatingUiEventType.DamageDone,
-                                        ad.Damage,
-                                        false);
+                                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
+                                        ad.CriticalDamage > 0);
                                 }
 
 								if (ad.CriticalDamage > 0)
@@ -1757,14 +1757,6 @@ namespace DOL.GS
 									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
 										ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
 										eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
-
-                                    if (player is BTPlayer criticalBtPlayer)
-                                    {
-                                        criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
-                                            FloatingUiEventType.DamageDone,
-                                            ad.CriticalDamage,
-                                            true);
-                                    }
 								}
 
 								break;
