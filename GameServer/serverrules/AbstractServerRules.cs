@@ -1421,12 +1421,21 @@ namespace DOL.GS.ServerRules
             if (tracker != null)
                 return tracker;
 
-            tracker = new DownlevelMobKillTracker();
+            tracker = DownlevelMobKillTrackerCache.GetOrCreate(player.InternalID);
 
             if (player.TempProperties.TrySetProperty(DownlevelMobKillTrackerProperty, tracker))
                 return tracker;
 
             return player.TempProperties.GetProperty(DownlevelMobKillTrackerProperty, tracker);
+        }
+
+        internal static void PersistDownlevelMobKillTracker(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
+            DownlevelMobKillTrackerCache.Store(player.InternalID, tracker);
         }
 
         /// <summary>

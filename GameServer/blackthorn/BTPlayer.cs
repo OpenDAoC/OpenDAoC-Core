@@ -2610,6 +2610,8 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
+            ServerRules.AbstractServerRules.PersistDownlevelMobKillTracker(this);
+
             // Logout clears group size memory immediately.
             ResetGroupSizeCache();
 

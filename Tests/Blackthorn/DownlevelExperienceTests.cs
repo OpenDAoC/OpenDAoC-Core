@@ -4,7 +4,10 @@ using DOL.GS.ServerRules;
 using DOL.Logging;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using System.Collections.Concurrent;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -88,6 +91,20 @@ namespace DOL.GS
                 tracker.RecordKillAndGetPenaltyPercent("Drakulv");
 
             ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
+        }
+
+        [Test]
+        public void RepeatKillTrackerSerializesConcurrentKills()
+        {
+            var tracker = new DownlevelMobKillTracker();
+            var penalties = new ConcurrentBag<int>();
+
+            Parallel.For(0, 110, _ => penalties.Add(tracker.RecordKillAndGetPenaltyPercent("drakulv")));
+
+            ClassicAssert.AreEqual(30, penalties.Count(penalty => penalty == 0));
+            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 1));
+            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 79));
+            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 80));
         }
 
         [Test]
