@@ -7,8 +7,8 @@ namespace DOL.GS.API.Realtime
 {
     internal static class LauncherHubConnectionStore
     {
-        private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ConnectionsByToken =
-            new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, string> ConnectionByToken =
+            new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ConnectionsByAccount =
             new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.OrdinalIgnoreCase);
@@ -30,11 +30,7 @@ namespace DOL.GS.API.Realtime
                 return;
             }
 
-            ConcurrentDictionary<string, byte> tokenConnections = ConnectionsByToken.GetOrAdd(
-                token,
-                _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
-
-            tokenConnections[connectionId] = 0;
+            ConnectionByToken[token] = connectionId;
 
             ConcurrentDictionary<string, byte> accountConnections = ConnectionsByAccount.GetOrAdd(
                 normalizedAccountName,
@@ -76,16 +72,7 @@ namespace DOL.GS.API.Realtime
 
             OpenWindowsByConnection.TryRemove(connectionId, out _);
 
-            if (!ConnectionsByToken.TryGetValue(token, out ConcurrentDictionary<string, byte> tokenConnections))
-            {
-                return;
-            }
-
-            tokenConnections.TryRemove(connectionId, out _);
-            if (tokenConnections.IsEmpty)
-            {
-                ConnectionsByToken.TryRemove(token, out _);
-            }
+            ConnectionByToken.TryRemove(new KeyValuePair<string, string>(token, connectionId));
         }
 
         public static IReadOnlyCollection<string> GetConnections(string accountName)
@@ -104,37 +91,33 @@ namespace DOL.GS.API.Realtime
             return accountConnections.Keys.ToArray();
         }
 
-        public static IReadOnlyCollection<string> GetConnectionsForToken(string token)
+        public static bool TryGetConnectionForToken(string token, out string connectionId)
         {
+            connectionId = string.Empty;
             if (string.IsNullOrWhiteSpace(token))
             {
-                return Array.Empty<string>();
+                return false;
             }
 
-            if (!ConnectionsByToken.TryGetValue(token, out ConcurrentDictionary<string, byte> tokenConnections))
-            {
-                return Array.Empty<string>();
-            }
-
-            return tokenConnections.Keys.ToArray();
+            return ConnectionByToken.TryGetValue(token, out connectionId);
         }
 
-        public static IReadOnlyCollection<string> GetConnectionsForTokenWithOpenWindow(string token, string windowName)
+        public static bool TryGetConnectionForTokenWithOpenWindow(string token, string windowName, out string connectionId)
         {
+            connectionId = string.Empty;
             if (string.IsNullOrWhiteSpace(windowName))
             {
-                return Array.Empty<string>();
+                return false;
             }
 
             string normalizedWindowName = NormalizeWindowName(windowName);
-            return GetConnectionsForToken(token)
-                .Where(connectionId => ConnectionHasOpenWindow(connectionId, normalizedWindowName))
-                .ToArray();
+            return TryGetConnectionForToken(token, out connectionId) &&
+                   ConnectionHasOpenWindow(connectionId, normalizedWindowName);
         }
 
         public static bool HasOpenWindowForToken(string token, string windowName)
         {
-            return GetConnectionsForTokenWithOpenWindow(token, windowName).Count > 0;
+            return TryGetConnectionForTokenWithOpenWindow(token, windowName, out _);
         }
 
         public static void SetWindowOpen(string connectionId, string windowName, bool isOpen)
@@ -182,12 +165,12 @@ namespace DOL.GS.API.Realtime
 
         public static IReadOnlyCollection<string> GetConnectedTokens()
         {
-            return ConnectionsByToken.Keys.ToArray();
+            return ConnectionByToken.Keys.ToArray();
         }
 
         public static int CountConnections()
         {
-            return ConnectionsByToken.Values.Sum(tokenConnections => tokenConnections.Count);
+            return ConnectionByToken.Count;
         }
 
         private static string NormalizeAccountName(string accountName)
