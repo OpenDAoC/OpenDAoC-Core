@@ -77,6 +77,11 @@ namespace DOL.GS.Blackthorn.API
                 : null;
         }
 
+        public TObject FindObjectByKey<TObject>(object key, bool loadRelations) where TObject : DataObject
+        {
+            return FindObjectByKey<TObject>(key);
+        }
+
         public List<TObject> FindObjectsByKey<TObject>(IEnumerable<object> keys) where TObject : DataObject
         {
             return (keys ?? Enumerable.Empty<object>())
