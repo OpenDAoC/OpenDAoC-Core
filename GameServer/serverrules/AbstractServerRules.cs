@@ -1138,7 +1138,7 @@ namespace DOL.GS.ServerRules
             if (playerCountAndDamage.Count == 0)
                 return;
 
-            TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
+            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties = TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
 
             string killCredit = null;
 
@@ -1160,7 +1160,7 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, downlevelXpPenalties, auditGroupXp, processingIndex);
 
                     if (auditEntry != null)
                         auditEntries.Add(auditEntry);
@@ -1352,21 +1352,20 @@ namespace DOL.GS.ServerRules
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.LevelToUse;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.LevelToUse;
-
-                        if (value.HighestLevelPlayer.LevelToUse < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
@@ -1380,11 +1379,12 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static void TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
+        private static Dictionary<IGameStaticItemOwner, int> TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage)
         {
             string mobTypeKey = null;
+            Dictionary<IGameStaticItemOwner, int> penalties = null;
 
             if (groupCountAndDamage != null)
             {
@@ -1396,7 +1396,7 @@ namespace DOL.GS.ServerRules
                         continue;
 
                     mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                    pair.Value.DownlevelXpPenaltyPercent = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
+                    (penalties ??= new())[group] = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
                 }
             }
 
@@ -1408,8 +1408,10 @@ namespace DOL.GS.ServerRules
                     continue;
 
                 mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                pair.Value.DownlevelXpPenaltyPercent = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
+                (penalties ??= new())[player] = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
             }
+
+            return penalties;
         }
 
         private static DownlevelMobKillTracker GetOrCreateDownlevelMobKillTracker(GamePlayer player)
@@ -1553,6 +1555,7 @@ namespace DOL.GS.ServerRules
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties,
             bool auditGroupXp = false,
             int processingIndex = 0)
         {
@@ -1566,6 +1569,10 @@ namespace DOL.GS.ServerRules
 
             if (entityStats == null)
                 return null;
+
+            IGameStaticItemOwner penaltyOwner = isGrouped ? playerToAward.Group : playerToAward;
+            int downlevelXpPenaltyPercent = 0;
+            downlevelXpPenalties?.TryGetValue(penaltyOwner, out downlevelXpPenaltyPercent);
 
             // Only grouped players are audited, since the point of the audit is to compare members of the same group.
             GroupXpAuditEntry audit = auditGroupXp && isGrouped
@@ -1585,6 +1592,7 @@ namespace DOL.GS.ServerRules
                 npcTotalDamageReceived,
                 groupCountAndDamage,
                 isGrouped,
+                downlevelXpPenaltyPercent,
                 audit);
 
             processor.ProcessRewards();
@@ -1605,22 +1613,22 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        public static long GetMobExperienceValueForGroupChallenge(int highestLevel, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
         {
-            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestLevelPlayer.GetConLevel(killedNpc));
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse));
             long mobExperienceValue = killedNpc.ExperienceValue;
 
-            if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
+            if (!UsesBolsteredExperienceScaling(playerToAward))
                 return mobExperienceValue;
 
-            if (highestLevelPlayer.BolsterType is EBolsterType.DownLevel)
+            if (playerToAward.BolsterType is EBolsterType.DownLevel)
             {
-                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayer.LevelToUse;
+                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevel;
                 int scaledLevel = Math.Max(0, playerToAward.Level + levelOffsetFromTemporaryLevel);
                 return killedNpc.GetExperienceValueForLevel(scaledLevel);
             }
 
-            var highestConLvl = CharacterConLevelGrid.GetConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+            var highestConLvl = CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse);
             if (highestConLvl >= (int)ConColor.Orange)
             {
                 highestConLvl = (int)ConColor.Orange;
@@ -2013,21 +2021,20 @@ namespace DOL.GS.ServerRules
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.Level;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.Level;
-
-                        if (value.HighestLevelPlayer.Level < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
