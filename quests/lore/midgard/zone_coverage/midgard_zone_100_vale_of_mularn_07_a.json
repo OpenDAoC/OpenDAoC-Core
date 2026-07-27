@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_07_a",
+  "name": "Claws Beneath the Cairn-Wind",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Small hill cats and young grendelorms are gathering beneath the cairn-wind north of Mularn. Thrand says the creatures are not guarding treasure. They are circling old stones as though something in the Vale has promised them that every height may be claimed.",
+  "summary": "Break the hill cats and young grendelorms circling Mularn's cairn-wind.",
+  "acceptText": "Thrand asks you to scatter the circling beasts before the old stones become a sign of possession.",
+  "finishText": "The cairn-wind moves freely again. The stones have not been claimed, only watched by creatures that mistook circling for belonging.",
+  "minLevel": 4,
+  "maxLevel": 12,
+  "recommendedLevel": 7,
+  "moneyReward": 726,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["a37d152c-7474-43eb-b89e-4d2b91cc2469"],
+  "startNpcNames": ["Thrand"],
+  "metadata": {
+    "chain": "Mularn Cairn-Wind",
+    "chapterRole": "cairn perimeter",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_07_a",
+    "experienceBrief": "Player fantasy: protect an old cairn from a claim that has not yet become a conquest. Hook: hill cats and young grendelorms are circling the stones. Gameplay promise: break the living perimeter before it hardens into possession. Reveal: belonging is not proven by enclosing a place. Payoff: the cairn-wind moves freely and the stones remain open to the Vale.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Thrand Mob_ID=a37d152c-7474-43eb-b89e-4d2b91cc2469, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 796069,720744; small hill cat Realm=0, Flags=0, level 7, population 138 and young grendelorm Realm=0, Flags=0, level 7, population 37 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-07-a-cats", "order": 1, "type": "kill_enemies", "description": "Scatter six small hill cats circling the old stones.", "targetCount": 6, "mobName": "small hill cat"},
+    {"stepId": "midgard-zone-100-07-a-grendelorms", "order": 2, "type": "kill_enemies", "description": "Drive back five young grendelorms turning the circle into a claim.", "targetCount": 5, "mobName": "young grendelorm", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The circle opens. A cairn does not become yours because you have teeth enough to stand around it."}]}
+  ],
+  "rewardForLevelXp": 33,
+  "optionalRewardItemIds": ["BT_Whisperwood_Splitter756", "BT_Whiskerstone_Pendant537", "BT_Hillstriders_Embrace828", "BT_Shadowfang_Bracelet613", "BT_Whispering_Shadow909", "BT_Whiskerweave_Shoes439"]
+}

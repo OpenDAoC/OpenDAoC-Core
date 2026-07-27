@@ -29,6 +29,10 @@ namespace DOL.GS.ServerRules
         private readonly double _npcTotalDamage;
         private readonly Dictionary<Group, EntityCountTotalDamagePair> _groupStats;
         private readonly bool _isGrouped;
+        private readonly int _downlevelXpPenaltyPercent;
+
+        // Null unless the `log_group_xp_audit` server property is enabled and the player is grouped.
+        private readonly GroupXpAuditEntry _audit;
 
         private double _damagePercent;
         private long _baseXpReward;
@@ -39,7 +43,6 @@ namespace DOL.GS.ServerRules
         private long _bafBonus;
         private long _outpostBonus;
         private long _totalReward;
-        private int _downlevelXpPenaltyPercent;
         private bool _modifiedByDamage;
 
         public NpcKillRewardProcessor(
@@ -48,7 +51,9 @@ namespace DOL.GS.ServerRules
             EntityCountTotalDamagePair entityStats,
             double npcTotalDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupStats,
-            bool isGrouped)
+            bool isGrouped,
+            int downlevelXpPenaltyPercent,
+            GroupXpAuditEntry audit = null)
         {
             _player = player;
             _npc = npc;
@@ -56,6 +61,8 @@ namespace DOL.GS.ServerRules
             _npcTotalDamage = npcTotalDamage;
             _groupStats = groupStats;
             _isGrouped = isGrouped;
+            _downlevelXpPenaltyPercent = downlevelXpPenaltyPercent;
+            _audit = audit;
 
             _damagePercent = 0;
             _baseXpReward = 0;
@@ -66,13 +73,19 @@ namespace DOL.GS.ServerRules
             _bafBonus = 0;
             _outpostBonus = 0;
             _totalReward = 0;
-            _downlevelXpPenaltyPercent = 0;
             _modifiedByDamage = false;
         }
 
         public void ProcessRewards()
         {
             _baseXpReward = _isGrouped ? CalculateNpcExperienceModifiedByGroupOrBattlegroup() : CalculateNpcExperience();
+
+            if (_audit != null)
+            {
+                _audit.Level = _player.Level;
+                _audit.LevelToUse = _player.LevelToUse;
+                _audit.BaseXpBeforeCap = _baseXpReward;
+            }
 
             if (_player.CurrentZone is {IsBG: true})
             {
@@ -90,19 +103,45 @@ namespace DOL.GS.ServerRules
             _xpCap = CalculateXpCap();
             _baseXpReward = Math.Min(_baseXpReward, _xpCap);
 
+            if (_audit != null)
+            {
+                _audit.DamagePercent = _damagePercent;
+                _audit.XpCap = _xpCap;
+                _audit.BaseXpAfterCap = _baseXpReward;
+            }
+
             if (_baseXpReward <= 0)
+            {
+                if (_audit != null)
+                    _audit.StoppedAt = "baseXpReward<=0AfterCap";
+
                 return;
+            }
 
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             _baseXpReward = (long) (_baseXpReward * _damagePercent);
 
-            _downlevelXpPenaltyPercent = _entityStats.DownlevelXpPenaltyPercent;
             if (_downlevelXpPenaltyPercent > 0)
             {
                 _baseXpReward = DownlevelMobKillTracker.ApplyPenalty(_baseXpReward, _downlevelXpPenaltyPercent);
 
                 if (_baseXpReward <= 0)
+                {
+                    if (_audit != null)
+                    {
+                        _audit.BaseXpAfterDamage = _baseXpReward;
+                        _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
+                        _audit.StoppedAt = "baseXpReward<=0AfterDownlevelPenalty";
+                    }
+
                     return;
+                }
+            }
+
+            if (_audit != null)
+            {
+                _audit.BaseXpAfterDamage = _baseXpReward;
+                _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
             }
 
             // No clue if this is actually used
@@ -130,6 +169,25 @@ namespace DOL.GS.ServerRules
             _totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
+
+            if (_audit != null)
+            {
+                _audit.CampBonus = _campBonus;
+                _audit.GroupBonus = _groupBonus;
+                _audit.GuildBonus = _guildBonus;
+                _audit.BafBonus = _bafBonus;
+                _audit.OutpostBonus = _outpostBonus;
+                _audit.LfgBufferBonus = lfgBufferBonus;
+                _audit.TotalReward = _totalReward;
+
+                // Captured around the call because a level up here changes the state that later members of the
+                // same group read back when their own rewards are calculated.
+                _audit.LevelBefore = _player.Level;
+                _player.GainExperience(arguments);
+                _audit.LevelAfter = _player.Level;
+                return;
+            }
+
             _player.GainExperience(arguments);
         }
 
@@ -184,10 +242,10 @@ namespace DOL.GS.ServerRules
                 else
                     bpValue = 40 + (_npc.Level - playerToUseForCalc.Level);
 
-                var conDifference = ConLevels.GetConColor(_player.GetCharacterConLevel(_npc));
-                if (conDifference == ConColor.BLUE)
+                var conDifference = CharacterConLevelGrid.GetConColor(_player.GetConLevel(_npc));
+                if (conDifference == ConColor.Blue)
                     bpValue = (int)(bpValue * 0.6);
-                else if (conDifference == ConColor.GREEN)
+                else if (conDifference == ConColor.Green)
                     bpValue = (int)(bpValue * 0.8);
             }
 
@@ -242,8 +300,8 @@ namespace DOL.GS.ServerRules
             // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
             if (_player != null && AbstractServerRules.UsesBolsteredExperienceScaling(_player) && (_player.Group == null || _player.Group.MemberCount == 1))
             {
-                int conLevel = GameObject.GetCharacterConLevel(_player.LevelToUse, _npc.Level);
-                double doo = ConLevels.GetLevelFromCharacterConLevel(_player.Level, conLevel);
+                int conLevel = GameObject.GetConLevel(_player.LevelToUse, _npc.Level);
+                double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(_player.Level, conLevel);
                 return _player.GetExperienceValueForLevel((int)doo);
             }
             return _npc.ExperienceValue;
@@ -256,8 +314,8 @@ namespace DOL.GS.ServerRules
             // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
             if (_player != null && AbstractServerRules.UsesBolsteredExperienceScaling(_player) && (_player.Group == null || _player.Group.MemberCount == 1))
             {
-                int conLevel = GameObject.GetCharacterConLevel(_player.LevelToUse, _npc.Level);
-                double doo = ConLevels.GetLevelFromCharacterConLevel(_player.Level, conLevel);
+                int conLevel = GameObject.GetConLevel(_player.LevelToUse, _npc.Level);
+                double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(_player.Level, conLevel);
                 return _player.GetExperienceValueForLevel((int)doo);
             }
 
@@ -266,7 +324,7 @@ namespace DOL.GS.ServerRules
             if (memberCount <= 1)
                 return _npc.ExperienceValue;
 
-            GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
+            int highestLevel = entityCountTotalDamagePair.HighestLevel;
 
             /*
             * http://www.camelotherald.com/more/110.shtml
@@ -285,59 +343,67 @@ namespace DOL.GS.ServerRules
             */
 
             long mobExperienceValue = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                highestLevelPlayer,
+                highestLevel,
                 _player,
                 _npc,
                 out ConColor conColorForHighestLevelPlayerInGroup);
 
-            if (conColorForHighestLevelPlayerInGroup is ConColor.GREY)
+            if (_audit != null)
+            {
+                _audit.HighestLevelPlayerConColor = conColorForHighestLevelPlayerInGroup;
+                _audit.HighestLevelPlayerName = highestLevel.ToString();
+            }
+
+            if (conColorForHighestLevelPlayerInGroup is ConColor.Grey)
                 return 0;
 
-            if (_player.XPLogState is eXPLogState.Verbose && memberCount > 1)
-                _player.Out.SendMessage($"Base XP divided among {memberCount} members", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            double groupExperienceFactor = GroupExperienceScaling.GetFactor(memberCount, Properties.GROUP_XP_SCALING);
+
+            if (_player.XPLogState is eXPLogState.Verbose)
+                _player.Out.SendMessage($"Base XP uses {groupExperienceFactor * 100:0.##}% group scaling for {memberCount} eligible contributors", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             ConColor conColorThreshold;
 
             // Thresholds according to the comment above. We use the same one for battlegroups.
             if (memberCount >= 4)
-                conColorThreshold = ConColor.ORANGE;
+                conColorThreshold = ConColor.Orange;
             else
-                conColorThreshold = ConColor.YELLOW;
+                conColorThreshold = ConColor.Yellow;
 
             // If the con color for the highest level player in the group is above the threshold for "challenge code" to be activated.
             if (conColorForHighestLevelPlayerInGroup >= conColorThreshold)
-                return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
+                return GroupExperienceScaling.Scale(mobExperienceValue, memberCount, Properties.GROUP_XP_SCALING);
 
             // If we're checking the highest level player, or if the npc is of the same or higher con level for us.
             // We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
-            if (highestLevelPlayer == _player || ConLevels.GetConColor(_player.GetCharacterConLevel(_npc)) <= conColorForHighestLevelPlayerInGroup)
-                return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
+            if (_player.LevelToUse == highestLevel || CharacterConLevelGrid.GetConColor(_player.GetConLevel(_npc)) <= conColorForHighestLevelPlayerInGroup)
+                return GroupExperienceScaling.Scale(mobExperienceValue, memberCount, Properties.GROUP_XP_SCALING);
 
             // Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
             // If it's below yellow, loop downwards; if it's above yellow, loop upwards; if it's yellow, use our own level.
             // We have to check every level starting from the player's. This isn't very efficient but there shouldn't be too many iterations.
             int level = 0;
 
-            if (conColorForHighestLevelPlayerInGroup < ConColor.YELLOW)
+            if (conColorForHighestLevelPlayerInGroup < ConColor.Yellow)
             {
                 // Downwards loop. Return the first level found.
-                for (int i = _player.LevelToUse - 1; i > 1; i--)
+                for (int i = _player.LevelToUse - 1; i > 0; i--)
                 {
-                    if (ConLevels.GetConColor(ConLevels.GetCharacterConLevel(_player.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
+                    if (CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(_player.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
                     {
                         level = i;
                         break;
                     }
                 }
             }
-            else if (conColorForHighestLevelPlayerInGroup > ConColor.YELLOW)
+            else if (conColorForHighestLevelPlayerInGroup > ConColor.Yellow)
             {
                 level = _player.LevelToUse + 1;
 
                 for (int i = level; i < 51; i++)
                 {
                     // Upwards loop. Continue until we find the highest level matching this color.
-                    ConColor color = ConLevels.GetConColor(ConLevels.GetCharacterConLevel(_player.LevelToUse, i));
+                    ConColor color = CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(_player.LevelToUse, i));
 
                     if (color == conColorForHighestLevelPlayerInGroup)
                         level = i;
@@ -345,7 +411,7 @@ namespace DOL.GS.ServerRules
                         break;
                 }
             }
-            else if (conColorForHighestLevelPlayerInGroup is ConColor.YELLOW)
+            else if (conColorForHighestLevelPlayerInGroup is ConColor.Yellow)
                 level = _player.LevelToUse;
 
             if (_player.XPLogState is eXPLogState.Verbose)
@@ -354,7 +420,7 @@ namespace DOL.GS.ServerRules
             if (AbstractServerRules.UsesBolsteredFallbackProtection(_player))
             {
                 //We really shouldn't go lower than here when bolstered, I don't think we will - i';m returning 1 xp just incase.
-                string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevelPlayer: {highestLevelPlayer.Name} level {highestLevelPlayer.Level}\n";
+                string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevel: {highestLevel}\n";
                 if (_player.Group == null)
                 {
                     logMsg += $"noGroup, realPlayer {_player.Level} conColorForHighest{conColorForHighestLevelPlayerInGroup}";
@@ -371,12 +437,15 @@ namespace DOL.GS.ServerRules
                 return 1;
             }
             // If level is still 0 here, something might have gone wrong or the player's level is very low.
-            return (long) Math.Ceiling((double) _npc.GetExperienceValueForLevel(level) / memberCount);
+            return GroupExperienceScaling.Scale(_npc.GetExperienceValueForLevel(level), memberCount, Properties.GROUP_XP_SCALING);
         }
 
         private long CalculateLfgBufferBonus(out double lfgBufferBonusPercent)
         {
             lfgBufferBonusPercent = 0;
+
+            if (CharacterModeRules.IsRaceTo50(_player))
+                return 0;
 
             if (_player.Group == null || _player.Group.MemberCount <= 1)
                 return 0;
@@ -425,33 +494,32 @@ namespace DOL.GS.ServerRules
 
         private long CalculateGroupBonus(out double groupBonusPerc)
         {
-            var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS;
             groupBonusPerc = 0;
-            if (_player.Group == null)
+            Group playerGroup = _player.Group;
+            if (playerGroup == null || playerGroup.MemberCount <= 1)
             {
-                groupBonusPerc = groupBonusValues[0];
-                return (long)(_baseXpReward * groupBonusValues[0]);
+                groupBonusPerc = Properties.SOLO_XP_BONUS;
+                return (long)(_baseXpReward * groupBonusPerc);
             }
 
-            if (!_groupStats.TryGetValue(_player.Group, out EntityCountTotalDamagePair value))
+            if (!_groupStats.ContainsKey(playerGroup))
             {
                 return 0;
             }
 
-            var uniqueClassCount = _player.Group.GetPlayersInTheGroup()
+            GameNPC npc = _npc;
+            var uniqueClassCount = npc.XPGainers.Keys
+                .OfType<GamePlayer>()
+                .Where(player =>
+                    player.Group == playerGroup &&
+                    player.ObjectState is GameObject.eObjectState.Active &&
+                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                 .Select(p => p.CharacterClass.ID)
                 .Distinct()
                 .Count();
 
-            var groupBase = _player.Group.MemberCount > 1 && _player.Group.MemberCount <= 8
-                ? groupBonusValues[_player.Group.MemberCount - 1]
-                : 0.0;
-
-            groupBonusPerc = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS + groupBase;
-
-            var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * _baseXpReward;
-            var countBonus = groupBase * _baseXpReward;
-            return (long) (uniqueBonus + countBonus);
+            groupBonusPerc = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS;
+            return (long) (_baseXpReward * groupBonusPerc);
         }
 
         private long CalculateGuildBonus(out double guildBonusPerc)

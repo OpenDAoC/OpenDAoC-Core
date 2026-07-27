@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_10_a",
+  "name": "The Shaman's Winter Measure",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Vendo shamans have begun measuring the winter around Mularn in murmured commands, while hill cats gather wherever the words are strongest. Arnkatla says the Vale is being taught to obey an omen instead of reading it.",
+  "summary": "Break the vendo shamans and hill cats turning an omen into a command.",
+  "acceptText": "Arnkatla asks you to break the voices and claws before the winter measure becomes a law for Mularn.",
+  "finishText": "The shamans' measure is broken. Winter remains harsh, but it is no longer being used as an excuse to make the Vale kneel.",
+  "minLevel": 7,
+  "maxLevel": 15,
+  "recommendedLevel": 10,
+  "moneyReward": 2520,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["808bc51c-6f2d-49cc-b607-40e6095e7e7f"],
+  "startNpcNames": ["Arnkatla"],
+  "metadata": {
+    "chain": "Mularn Winter Measure",
+    "chapterRole": "omen resisted",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_10_a",
+    "experienceBrief": "Player fantasy: resist an omen being weaponized into obedience. Hook: vendo shamans and hill cats are enforcing a winter measure around Mularn. Gameplay promise: break the ritual voices and the creatures drawn to them. Reveal: fate can be abused by anyone who speaks loudly enough about it. Payoff: winter remains winter, but it no longer commands the Vale through borrowed authority.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Arnkatla Mob_ID=808bc51c-6f2d-49cc-b607-40e6095e7e7f, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 806237,701623; vendo shaman Realm=0, Flags=0, level 10, population 16 and hill cat Realm=0, Flags=0, level 10, population 66 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-10-a-shamans", "order": 1, "type": "kill_enemies", "description": "Break eight vendo shamans speaking the winter measure into law.", "targetCount": 8, "mobName": "vendo shaman"},
+    {"stepId": "midgard-zone-100-10-a-cats", "order": 2, "type": "kill_enemies", "description": "Drive back seven hill cats gathered beneath the shamans' command.", "targetCount": 7, "mobName": "hill cat", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The measure breaks. The snow may judge a warrior, but no shaman gets to speak for all of winter."}]}
+  ],
+  "rewardForLevelXp": 45,
+  "optionalRewardItemIds": ["BT_Vendoshriek_Axe54", "BT_Shimmering_Spiritstone983", "BT_Vendoshs_Crest62", "BT_Mystic_Wraps942", "BT_Vendo_Spiritweave439", "BT_Hillclaws_Shatterer457"]
+}

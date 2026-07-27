@@ -91,6 +91,13 @@ namespace DOL.GS
                     return;
                 }
 
+                if (CraftOrderHelper.TryGetRequiredCraftSkill(order.ItemStats, out eCraftingSkill requiredSkill) &&
+                    player.GetCraftingSkillValue(requiredSkill) < 1)
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = $"This order requires {requiredSkill}" });
+                    return;
+                }
+
                 // Check crafter's current assignment count (< 10).
                 var currentAssignments = GameServer.Database.SelectObjects<DbCraftOrder>(
                     DB.Column("AssignedTo").IsEqualTo(crafterName)

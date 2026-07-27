@@ -52,7 +52,7 @@ namespace DOL.GS
             return base.MoveTo(regionID, x, y, z, heading);
         }
 
-        public override void Follow(GameObject target, int minDistance, int maxDistance)
+        public override void Follow(GameObject target, long minDistance, long maxDistance)
         {
             if (Brain is TurretMainPetBrain {Awakened: false}) return;
             base.Follow(target, minDistance, maxDistance);

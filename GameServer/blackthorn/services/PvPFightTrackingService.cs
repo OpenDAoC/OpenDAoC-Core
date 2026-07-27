@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -713,6 +714,12 @@ namespace DOL.GS.Services
 					&& side1Count >= 2 && side1Count <= 8
 					&& side2Count >= 2 && side2Count <= 8;
 
+				// A fair fight victory requires one side to be fully defeated. A timeout
+				// or draw remains a fair fight record but does not award a victory.
+				eRealm? winningRealm = isFairFight
+					? GetWinningRealm(context, realms)
+					: null;
+
 				var fightRecord = new DbGroupFight
 				{
 					FightGuid = context.FightGuid,
@@ -789,6 +796,15 @@ namespace DOL.GS.Services
 					}
 				});
 
+				if (winningRealm.HasValue)
+				{
+					foreach (GroupFightPlayerData playerData in context.Players.Values)
+					{
+						if (playerData.Realm == winningRealm.Value && !playerData.IsDead)
+							AchievementGuardService.Instance.TrackFairFightVictory(playerData.Realm, playerData.PlayerName);
+					}
+				}
+
 				// Cleanup
 				foreach (var playerName in context.Players.Keys)
 					_playerToGroupFight.TryRemove(playerName, out _);
@@ -799,6 +815,19 @@ namespace DOL.GS.Services
 			{
 				log.Error($"[PvPFightTracking] Error finalizing group fight: {ex.Message}", ex);
 			}
+		}
+
+		private static eRealm? GetWinningRealm(GroupFightContext context, List<eRealm> realms)
+		{
+			if (realms.Count != 2)
+				return null;
+
+			bool side1Wiped = IsFullSideWiped(context, realms[0]);
+			bool side2Wiped = IsFullSideWiped(context, realms[1]);
+			if (side1Wiped == side2Wiped)
+				return null;
+
+			return side1Wiped ? realms[1] : realms[0];
 		}
 
 		#endregion

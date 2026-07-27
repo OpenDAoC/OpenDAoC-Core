@@ -53,6 +53,12 @@ namespace Blackthorn.GS
             return GoalsCompleted() && IsRelevantCraftMaster(npc);
         }
 
+        internal void TryCompleteAtChoosePrimaryCraftStep()
+        {
+            if (CurrentGoal is Step_ChoosePrimaryCraft chooseCraftStep)
+                chooseCraftStep.TryCompleteWithExistingPrimaryCraft(obj: null);
+        }
+
         internal static bool IsRelevantCraftMaster(GameObject target)
         {
             return target is MasterCraftNPC || (target is CraftNPC && target is not BasicCraftingMaster);
@@ -188,15 +194,31 @@ namespace Blackthorn.GS
             Quest.AdvanceQuestStep();
         }
 
-        
+        public override void OnAdvanceToStep(BTPlayer player)
+        {
+            TryCompleteWithExistingPrimaryCraft(obj: null);
+        }
+
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
-            /*
-            if (!IntroductionToCraftingQuest.IsRelevantCraftMaster(args.Target))
+            if (!IntroductionToCraftingQuest.IsRelevantCraftMaster(args?.Target))
                 return;
 
-            if (IntroductionToCraftingQuest.HasChosenPrimaryCraft(Player))
-                Quest.AdvanceQuestStep(args.Target);*/
+            TryCompleteWithExistingPrimaryCraft(args.Target);
+        }
+
+        internal void TryCompleteWithExistingPrimaryCraft(GameObject obj)
+        {
+            if (Current >= Target)
+                return;
+
+            if (!IntroductionToCraftingQuest.HasChosenPrimaryCraft(Player))
+                return;
+
+            Advance();
+
+            if (Quest.GoalsCompleted())
+                Quest.FinishQuest(obj);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
@@ -245,8 +267,12 @@ namespace Blackthorn.GS
             if (player.Client?.Account?.DiscordID == "BlackthornSimulator")
                 return;
 
-            if (player.QuestList.Keys.OfType<IntroductionToCraftingQuest>().Any())
+            IntroductionToCraftingQuest activeQuest = player.QuestList.Keys.OfType<IntroductionToCraftingQuest>().FirstOrDefault();
+            if (activeQuest != null)
+            {
+                activeQuest.TryCompleteAtChoosePrimaryCraftStep();
                 return;
+            }
 
             if (player.CraftingPrimarySkill != eCraftingSkill.BasicCrafting)
             {

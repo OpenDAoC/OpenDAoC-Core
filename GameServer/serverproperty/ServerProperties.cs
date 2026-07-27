@@ -60,6 +60,12 @@ namespace DOL.GS.ServerProperties
 		public static bool ENABLE_DEBUG;
 
 		/// <summary>
+		/// Enable route-scoped API cost profiling and detailed endpoint rankings.
+		/// </summary>
+		[ServerProperty("system", "api_cost_profiling_enabled", "Collect route-scoped API latency, response size, database, game-service, and error cost statistics", true)]
+		public static bool API_COST_PROFILING_ENABLED;
+
+		/// <summary>
 		/// Use raw RNG instead of Deck of Cards
 		/// </summary>
 		[ServerProperty("system", "override_deck_rng", "Should we use raw RNG instead of Deck-Of-Cards normalization?", false)]
@@ -303,6 +309,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOG_INVENTORY;
 
 		/// <summary>
+		/// Log a per-kill XP breakdown for every group member, used to diagnose XP differences within a group
+		/// </summary>
+		[ServerProperty("log", "log_group_xp_audit", "Log a per-kill XP breakdown for every group member (diagnostic, verbose)", false)]
+		public static bool LOG_GROUP_XP_AUDIT;
+
+		/// <summary>
 		/// Enable trade logging in inventory log (log_inventory must be enabled)
 		/// </summary>
 		[ServerProperty("log", "log_inventory_trade", "Enable trade logging in inventory log (log_inventory must be enabled)", true)]
@@ -376,6 +388,19 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "login_queue_stale_seconds", "How many seconds a queue entry may remain without launcher activity before it is removed.", 300)]
 		public static int LOGIN_QUEUE_STALE_SECONDS;
+
+		/// <summary>
+		/// How long an unexpectedly disconnected player keeps their queue admission spot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_reconnect_reservation_seconds", "How many seconds an unexpectedly disconnected player keeps their queue admission spot.", 300)]
+		public static int LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS;
+
+		/// <summary>
+		/// Maximum number of launcher/game login handshakes processed concurrently.
+		/// Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.
+		/// </summary>
+		[ServerProperty("server", "login_queue_concurrent_logins", "Maximum number of launcher/game login handshakes processed concurrently. Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.", 50)]
+		public static int LOGIN_QUEUE_CONCURRENT_LOGINS;
 
 		/// <summary>
 		/// Enable Discord Webhook?
@@ -457,6 +482,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 150.0)]
 		public static double PVE_MOB_DAMAGE_F2;
+
+		/// <summary>
+		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
+		/// </summary>
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.25 increases damage by 25%.", 1.25)]
+		public static double PVE_MOB_DAMAGE_MULTIPLIER;
 
 		/// <summary>
 		/// Enable integrated serverlistupdate script?
@@ -2388,6 +2419,12 @@ namespace DOL.GS.ServerProperties
 		public static int BAF_ADDITIONAL_CHANCE;
 
 		/// <summary>
+		/// Health percentage below which an NPC configured to call for help schedules its call.
+		/// </summary>
+		[ServerProperty("pve", "baf_call_health_percent", "Health percentage below which an NPC with BAF set to Call schedules a call to nearby friends within 10 seconds. Set to 0 to disable calls for help.", 50)]
+		public static int BAF_CALL_HEALTH_PERCENT;
+
+		/// <summary>
 		/// Do BAF mobs attack the player who pulled?
 		/// </summary>
 		[ServerProperty("pve", "baf_mobs_attack_puller", "Do mobs brought by friends only attack the character who pulled them?  If false, mobs attack random players near the puller.", false)]
@@ -2783,11 +2820,14 @@ namespace DOL.GS.ServerProperties
 
 		#region SPELLS
 
-		/// <summary>
-		/// Spells-related properties
-		/// </summary>
-		[ServerProperty("spells", "spell_interrupt_duration", "", 3000)]
+		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", true)]
+		public static bool HARD_INTERRUPT_ON_ATTACKED;
+
+		[ServerProperty("spells", "spell_interrupt_duration", "How long does an interrupt last", 3000)]
 		public static int SPELL_INTERRUPT_DURATION;
+
+		[ServerProperty("spells", "spell_self_interrupt_duration", "How long does a self interrupt lasts", 2200)]
+		public static int SPELL_SELF_INTERRUPT_DURATION;
 
 		[ServerProperty("spells", "spell_charm_named_check", "Prevents charm spell to work on Named Mobs, 0 = disable, 1 = enable", 1)]
 		public static int SPELL_CHARM_NAMED_CHECK;
@@ -3311,7 +3351,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "frontier_participation_gold_reward", "How much gold per tick for Frontier participation", 25)]
         public static int FRONTIER_PARTICIPATION_GOLD_REWARD;
-        
+
+        [ServerProperty("blackthorn", "frontier_participation_yellow_mob_worth", "Number of yellow-con mob kills worth of XP per Frontier participation tick", 5)]
+        public static int FRONTIER_PARTICIPATION_YELLOW_MOB_WORTH;
         [ServerProperty("blackthorn", "frontier_primary_port_threshold", "Number of players required for Frontier to close the primary port", 40)]
         public static int FRONTIER_PRIMARY_PORT_THRESHOLD;
         
@@ -3335,7 +3377,10 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
-        
+
+        [ServerProperty("blackthorn", "lord_thidranki_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for Thidranki lord kills", 15)]
+        public static int LORD_THIDRANKI_KILL_XP_MOB_COUNT;
+
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 
@@ -3362,9 +3407,15 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
         public static double UNIQUE_CLASS_XP_BONUS;
-        
-        [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
+
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Deprecated legacy group-size XP bonuses. Grouped PvE kills now use group_xp_scaling.", "0,0,0,0,0,0,0,0")]
         public static double[] GROUP_SIZE_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_xp_scaling", "Per-player mob XP factors for 1-8 eligible contributors. Defaults to a 9% reduction per grouped player.", "1.0,0.82,0.73,0.64,0.55,0.46,0.37,0.28")]
+        public static double[] GROUP_XP_SCALING;
+
+        [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
+        public static double SOLO_XP_BONUS;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.

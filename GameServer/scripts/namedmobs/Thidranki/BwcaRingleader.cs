@@ -9,8 +9,8 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Scripts
 {
     /// <summary>
-    /// Thidranki battleground boss. Coordinates remain disabled placeholders until the
-    /// final location is supplied.
+    /// Thidranki battleground boss. The spawn location follows the realm that owns the
+    /// Thidranki central keep.
     /// </summary>
     public sealed class BwcaRingleader : GameNPC
     {
@@ -18,10 +18,19 @@ namespace DOL.GS.Scripts
         private const ushort THIDRANKI_ZONE = 299;
         private const bool SPAWN_ENABLED = true;
 
-        // Replace these placeholders before enabling the spawn.
-        private const int PLACEHOLDER_X = 549270;
-        private const int PLACEHOLDER_Y = 608523;
-        private const int PLACEHOLDER_Z = 5588;
+        // Replace these placeholders with the final realm-specific coordinates.
+        private const int HIBERNIA_SPAWN_X = 543559;
+        private const int HIBERNIA_SPAWN_Y = 607106;
+        private const int HIBERNIA_SPAWN_Z = 5390;
+
+        private const int MIDGARD_SPAWN_X = 570547;
+        private const int MIDGARD_SPAWN_Y = 618093;
+        private const int MIDGARD_SPAWN_Z = 5601;
+
+        private const int ALBION_SPAWN_X =  535313;
+        private const int ALBION_SPAWN_Y = 638688;
+        private const int ALBION_SPAWN_Z = 5722;
+
         private const ushort PLACEHOLDER_HEADING = 0;
 
         private const int RESPAWN_INTERVAL_MS = 20 * 60 * 1000;
@@ -82,6 +91,29 @@ namespace DOL.GS.Scripts
             set => base.RespawnInterval = value;
         }
 
+        private readonly struct SpawnPosition
+        {
+            public SpawnPosition(int x, int y, int z, ushort heading)
+            {
+                X = x;
+                Y = y;
+                Z = z;
+                Heading = heading;
+            }
+
+            public int X { get; }
+            public int Y { get; }
+            public int Z { get; }
+            public ushort Heading { get; }
+        }
+
+        private static readonly SpawnPosition HIBERNIA_SPAWN_POSITION = new(
+            HIBERNIA_SPAWN_X, HIBERNIA_SPAWN_Y, HIBERNIA_SPAWN_Z, PLACEHOLDER_HEADING);
+        private static readonly SpawnPosition MIDGARD_SPAWN_POSITION = new(
+            MIDGARD_SPAWN_X, MIDGARD_SPAWN_Y, MIDGARD_SPAWN_Z, PLACEHOLDER_HEADING);
+        private static readonly SpawnPosition ALBION_SPAWN_POSITION = new(
+            ALBION_SPAWN_X, ALBION_SPAWN_Y, ALBION_SPAWN_Z, PLACEHOLDER_HEADING);
+
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
@@ -100,12 +132,11 @@ namespace DOL.GS.Scripts
             BwcaRingleader bwca = new()
             {
                 CurrentRegionID = THIDRANKI_REGION,
-                X = PLACEHOLDER_X,
-                Y = PLACEHOLDER_Y,
-                Z = PLACEHOLDER_Z,
-                Heading = PLACEHOLDER_HEADING,
                 LoadedFromScript = true
             };
+
+            if (!bwca.TryApplyRealmSpawnPosition())
+                return;
 
             _instance = bwca;
             bwca.BroadcastToThidranki($"{bwca.Name} will spawn in 90 seconds.");
@@ -134,6 +165,17 @@ namespace DOL.GS.Scripts
             _spawnWarningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(SendSpawnWarning), warningDelay);
         }
 
+        public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+        {
+            if (!TryApplyRealmSpawnPosition())
+            {
+                log.Warn("Bwca Ringleader respawn skipped because no realm currently owns the Thidranki keep.");
+                return 0;
+            }
+
+            return base.RespawnTimerCallback(respawnTimer);
+        }
+
         private int SendSpawnWarning(ECSGameTimer timer)
         {
             _spawnWarningTimer = null;
@@ -146,13 +188,49 @@ namespace DOL.GS.Scripts
         private int SpawnInitial(ECSGameTimer timer)
         {
             _spawnWarningTimer = null;
-            if (!AddToWorld())
+            if (!TryApplyRealmSpawnPosition() || !AddToWorld())
             {
                 _instance = null;
                 log.Error("Failed to spawn Bwca Ringleader in Thidranki.");
             }
 
             return 0;
+        }
+
+        private bool TryApplyRealmSpawnPosition()
+        {
+            eRealm owningRealm = GameServer.KeepManager?.ThidrankiCK?.Realm ?? eRealm.None;
+            SpawnPosition spawnPosition;
+
+            switch (owningRealm)
+            {
+                case eRealm.Hibernia:
+                    spawnPosition = HIBERNIA_SPAWN_POSITION;
+                    break;
+                case eRealm.Midgard:
+                    spawnPosition = MIDGARD_SPAWN_POSITION;
+                    break;
+                case eRealm.Albion:
+                    spawnPosition = ALBION_SPAWN_POSITION;
+                    break;
+                default:
+                    spawnPosition = Util.Random(0, 2) switch
+                    {
+                        0 => HIBERNIA_SPAWN_POSITION,
+                        1 => MIDGARD_SPAWN_POSITION,
+                        _ => ALBION_SPAWN_POSITION
+                    };
+                    log.Warn("The Thidranki keep has no realm owner; Bwca Ringleader is using a random realm spawn position.");
+                    break;
+            }
+
+            X = spawnPosition.X;
+            Y = spawnPosition.Y;
+            Z = spawnPosition.Z;
+            Heading = spawnPosition.Heading;
+            SpawnPoint = new Point3D(spawnPosition.X, spawnPosition.Y, spawnPosition.Z);
+            SpawnHeading = spawnPosition.Heading;
+            return true;
         }
 
         public override void OnAttackedByEnemy(AttackData ad)
@@ -289,6 +367,7 @@ namespace DOL.GS.Scripts
     public sealed class BwcaRingleaderBrain : StandardMobBrain
     {
         private const int TARGET_SCAN_RADIUS = 1500;
+        private bool _isReturningFromTether;
 
         public BwcaRingleaderBrain()
         {
@@ -298,16 +377,22 @@ namespace DOL.GS.Scripts
 
         public override void Think()
         {
-            if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+            if (_isReturningFromTether)
             {
-                // Reset the encounter before walking back so the boss cannot be killed
-                // outside its arena or return with the previous fight's health/DoTs.
+                // Allow the encounter to resume while the boss is walking back.
+                // The leash is armed again once the boss is back inside the area.
+                if (!Body.IsOutOfTetherRange)
+                    _isReturningFromTether = false;
+            }
+            else if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+            {
+                _isReturningFromTether = true;
                 Body.Health = Body.MaxHealth;
                 Disengage();
 
                 foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
                 {
-                    if (effect.SpellHandler.Spell.IsHarmful)
+                    if (effect.SpellHandler?.Spell?.IsHarmful == true)
                         effect.End();
                 }
 

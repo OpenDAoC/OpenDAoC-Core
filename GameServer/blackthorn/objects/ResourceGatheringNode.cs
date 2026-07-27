@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.Scripts;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
@@ -96,32 +97,48 @@ namespace DOL.GS
 
             SnapToGround();
             SetAppearance();
-            return base.AddToWorld();
+
+            bool added = base.AddToWorld();
+            if (added)
+                SaveIntoDatabase();
+
+            return added;
         }
 
-        public void SnapToGround(int? hintZ = null)
+        public bool SnapToGround(int? hintZ = null)
         {
             Zone zone = WorldMgr.GetRegion(CurrentRegionID)?.GetZone(X, Y);
             if (zone == null || !zone.IsPathfindingEnabled)
-                return;
+                return false;
 
             int searchZ = hintZ ?? Z;
             EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3 referencePosition = new(X, Y, searchZ);
+
+            // Prefer the navmesh point closest to the intended height. Starting a floor
+            // query several thousand units above the node can select an upper level in
+            // multi-level terrain, leaving the resource visibly nearby but outside the
+            // normal 3D interaction radius.
+            Vector3? fixedPos = PathfindingProvider.Instance.GetClosestPoint(
+                zone,
+                referencePosition,
+                32f,
+                32f,
+                GroundSnapClosestRange,
+                filters);
+
             Vector3 searchFrom = new(X, Y, searchZ + GroundSnapSearchUp);
-            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters);
+            fixedPos ??= PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters);
+
+            fixedPos ??= PathfindingProvider.Instance.GetRoofAbove(zone, referencePosition, GroundSnapSearchUp, filters);
 
             if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(X, Y, searchZ), GroundSnapSearchUp, filters);
-
-            if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(X, Y, searchZ), 32f, 32f, GroundSnapClosestRange, filters);
-
-            if (!fixedPos.HasValue)
-                return;
+                return false;
 
             X = (int)Math.Round(fixedPos.Value.X);
             Y = (int)Math.Round(fixedPos.Value.Y);
             Z = (int)Math.Round(fixedPos.Value.Z);
+            return true;
         }
 
         public override bool Interact(GamePlayer player)

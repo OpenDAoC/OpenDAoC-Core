@@ -1,0 +1,101 @@
+{
+  "id": "midgard_mularn_01_nine_names_in_the_snow",
+  "name": "Nine Names in the Snow",
+  "storytext": "Pura has heard an old Mularn counting-song lose its final name. The restless dead near her repeat only the names of those who fought, while huldu lurkers carry the broken count toward their camp. She fears the Vale is teaching its newest warriors that only battle earns remembrance.",
+  "summary": "Help Pura discover why an old Mularn counting-song now ends after the names of its warriors and omits the one who kept the household alive.",
+  "acceptText": "Pura asks you to begin with the rattling skeletons near her, then follow the broken count to the Huldu Camp Site before carrying what you learn to Carr.",
+  "finishText": "Carr recognizes the missing tenth name: not a greater warrior, but the keeper who preserved welcome, memory, and a place to return to. Someone in the Vale is trying to make that duty sound like shame.",
+  "minLevel": 1,
+  "maxLevel": 2,
+  "recommendedLevel": 1,
+  "moneyReward": 0,
+  "expReward": 250,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 2,
+  "startNpcNames": [
+    "Pura"
+  ],
+  "metadata": {
+    "chain": "The Tenth Name of Mularn",
+    "chapterRole": "Opening witness",
+    "overarchingStory": "An old Mularn counting-song honored nine who went out to face danger and a tenth who remained to preserve guest-right, memory, and return. Snaebjorn's proud version has erased the keeper and taught the Vale that only conquest deserves a name. The player follows that damaged story through real creatures and landmarks until the tenth name is spoken again.",
+    "levelMilestone": "Designed as chapter 1 of a fresh-character arc; its milestone XP carries a new level-1 character into the next level band.",
+    "dbAnchors": "Verified in production: Vale of Mularn zone 100, Region=240, Realm=2, InGame=1; Pura Realm=2 level 1; Carr Realm=2 level 8; rattling skeleton Realm=0 level 1 near Pura; Huldu Camp Site exploration controller Realm=0; huldu lurker Realm=0 levels 2-3 within the landmark."
+  },
+  "steps": [
+    {
+      "stepId": "mularn-tenth-name-01-pura",
+      "order": 1,
+      "type": "dialog_choice_to_npc",
+      "description": "Ask Pura why the old Mularn count has begun stopping at nine.",
+      "targetCount": 1,
+      "npcName": "Pura",
+      "regionId": 240,
+      "phrase": "I will hear the tenth name",
+      "prompt": "Listen before you laugh, because I know how this sounds. An old Mularn counting-song has followed me through three sleeps, but it ends wrongly every time. It names nine who went out with courage, then falls silent where the household keeper should be remembered. Now the rattling dead nearby beat out that same broken count, as if a life spent preserving welcome were too small for Midgard to honor. If you will test whether fear is making a fool of me, answer with [I will hear the tenth name].",
+      "response": "Then begin close, where a new warrior should begin. Face the rattling skeletons near me and listen for the rhythm beneath their clamor. When you have proved you can hear without inventing, make your way to the Huldu Camp Site. The lurkers there have taken up the same nine-beat cadence, and I want to know whether they are merely copying the dead or carrying the broken song onward. Afterward, speak with Carr. Carr remembers customs that most people dismiss until those customs begin biting them.",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Pura believes an old Mularn counting-song has been stripped of the name that honored those who kept a household worth returning to."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-01-skeletons",
+      "order": 2,
+      "type": "kill_enemies",
+      "description": "Defeat rattling skeletons near Pura and listen to their broken nine-beat count.",
+      "targetCount": 4,
+      "mobName": "rattling skeleton",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-01-huldu-camp",
+      "order": 3,
+      "type": "travel_to_area",
+      "description": "Travel to the Huldu Camp Site in the Vale of Mularn.",
+      "targetCount": 1,
+      "areaName": "Huldu Camp Site",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "At the Huldu Camp Site, the same unfinished count presses through the creatures' chatter: nine names given weight, then a silence where Pura expected a tenth."
+        }
+      ]
+    },
+    {
+      "stepId": "mularn-tenth-name-01-lurkers",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat huldu lurkers repeating the broken count at their camp.",
+      "targetCount": 4,
+      "mobName": "huldu lurker",
+      "regionId": 240
+    },
+    {
+      "stepId": "mularn-tenth-name-01-carr",
+      "order": 5,
+      "type": "talk_to_npc",
+      "description": "Tell Carr that both the restless dead and the huldu stop the old count after nine names.",
+      "targetCount": 1,
+      "npcName": "Carr",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Pura heard truly. The tenth name never belonged to a warrior greater than the first nine. It belonged to the one who remained: the keeper of welcome, memory, and the promise that courage would have somewhere human to return. Midgard honors battle because winter is merciless, but our oldest wisdom never mistook battle for the whole of life. If the count now ends at nine, someone is teaching the young that taking is glorious and keeping is shameful. The wood-eaters west of Mularn have begun moving to that same rhythm, and their answer may tell us whose pride is speaking through the Vale."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Carr identifies the missing tenth name as the household keeper and points toward the wood-eaters west of Mularn."
+        }
+      ]
+    }
+  ]
+}

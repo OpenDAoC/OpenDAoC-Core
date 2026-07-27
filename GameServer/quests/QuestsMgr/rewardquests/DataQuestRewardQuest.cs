@@ -7,6 +7,7 @@ using DOL.GS.API;
 using DOL.GS.Behaviour;
 using DOL.GS.Behaviour.Triggers;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 using log4net;
 using Newtonsoft.Json;
@@ -136,7 +137,7 @@ namespace DOL.GS.Quests
 
         public virtual bool UsesInFieldFinishCommand
         {
-            get { return IsInFieldQuest; }
+            get { return IsInFieldQuest || DBDataQuest?.Creator == "ZoneTaskGen"; }
         }
 
         public Dictionary<string, object> StartCriteria
@@ -720,7 +721,7 @@ namespace DOL.GS.Quests
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
                 //m_endTime = DateTime.UtcNow.AddHours(8);
-                int hoursToAdd = 7 * 24;
+                int hoursToAdd = 2 * 24;
                 
                 // [BT] Roaming quests have a shorter duration set by the NPC
                 if (m_dataQuest != null && m_dataQuest.Creator == "RoamingGenerator")
@@ -1632,8 +1633,8 @@ namespace DOL.GS.Quests
             }
             if (!(this is AreaQuest) && NPCsPartOf != null && NPCsPartOf.Count > 0)
             {
-                ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.Level, NPCsPartOf.Min(a => a.Level));
-                if (color <= ConColor.GREY) return false;
+                ConColor color = (ConColor)GameObject.GetConLevel(player.Level, NPCsPartOf.Min(a => a.Level));
+                if (color <= ConColor.Grey) return false;
             }
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
@@ -2801,6 +2802,22 @@ namespace DOL.GS.Quests
                     if (effectiveRewardXP > 0)
                     {
                         m_questPlayer.GainExperience(eXPSource.Quest, effectiveRewardXP);
+                        AuditLogService.Record(m_questPlayer, AuditLogService.QuestExperienceRewarded, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(m_questPlayer),
+                            quest = new
+                            {
+                                id = ID,
+                                uuid = DBDataQuest?.UUID,
+                                name = Name,
+                                creator = DBDataQuest?.Creator,
+                                recommendedLevel = m_recommendedLevel,
+                                minLevel = m_minLevel
+                            },
+                            experience = effectiveRewardXP,
+                            configuredRewardXP = m_rewardXP,
+                            rewardForLevelXP = m_rewardForLevelXP
+                        });
                     }
 
                     if (RewardRP > 0)

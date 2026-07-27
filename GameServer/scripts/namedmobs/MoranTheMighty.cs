@@ -154,14 +154,14 @@ namespace DOL.AI.Brain
                 BroadcastMessage($"{Body.Name} picked up {target.Name} on gusts of wind and tossed {pronoun} away!");
                 target.Out.SendSpellEffectAnimation(target, target, 1735, 0, false, 1);
 
-                // These are Moran's historical camp locations, updated to his current Dartmoor region.
+                // Nearby granite-giant camps, each within 1,500 units of Moran's mound.
                 switch (Util.Random(1, 2))
                 {
                     case 1:
-                        target.MoveTo(239, 401943, 753091, 222, 3499);
+                        target.MoveTo(239, 409687, 756357, 292, 3499);
                         break;
                     default:
-                        target.MoveTo(239, 401061, 755882, 469, 3050);
+                        target.MoveTo(239, 407318, 755413, 441, 3926);
                         break;
                 }
 

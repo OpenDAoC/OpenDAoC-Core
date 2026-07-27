@@ -8,6 +8,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 using log4net;
+using OpenDAoC.Pathing;
 using System;
 using System.Collections.Generic;
 using System.Linq;

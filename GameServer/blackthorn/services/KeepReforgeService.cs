@@ -498,6 +498,11 @@ namespace DOL.GS
             if (player == null)
                 return null;
 
+            // Battleground central keeps use the same keep/lord infrastructure as
+            // frontier keeps, but they are not valid keep-reforge locations.
+            if (GameServer.KeepManager.GetBattleground(player.CurrentRegionID) != null)
+                return null;
+
             AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
                 player.CurrentRegionID,
                 player.X,
@@ -987,7 +992,14 @@ namespace DOL.GS
 
             if (order.Status == (int)KeepReforgeOrderStatus.InProgress)
             {
-                int turnedIn = TakeCarriedResourcesForTimer(player, out int albion, out int midgard, out int hibernia);
+                int resourcesNeeded = GetResourcesNeededToFinish(order);
+                if (resourcesNeeded <= 0)
+                {
+                    error = $"{order.ItemName} has already finished reforging.";
+                    return false;
+                }
+
+                int turnedIn = TakeCarriedResourcesForTimer(player, maxResources: resourcesNeeded, out int albion, out int midgard, out int hibernia);
                 if (turnedIn <= 0)
                 {
                     error = "You are not carrying frontier resources";
@@ -2190,12 +2202,12 @@ namespace DOL.GS
             return player.Inventory.AddTemplate(item, count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
         }
 
-        private static int TakeCarriedResourcesForTimer(BTPlayer player, out int albion, out int midgard, out int hibernia)
+        private static int TakeCarriedResourcesForTimer(BTPlayer player, int maxResources, out int albion, out int midgard, out int hibernia)
         {
             albion = 0;
             midgard = 0;
             hibernia = 0;
-            if (player?.Inventory == null)
+            if (player?.Inventory == null || maxResources <= 0)
                 return 0;
 
             List<DbInventoryItem> resources = new();
@@ -2207,26 +2219,49 @@ namespace DOL.GS
                 }
             }
 
+            int remaining = maxResources;
             foreach (DbInventoryItem item in resources)
             {
+                if (remaining <= 0)
+                    break;
+
                 int count = Math.Max(1, item.Count);
+                int take = Math.Min(count, remaining);
                 switch (GetFrontierResourceRealm(item))
                 {
                     case eRealm.Albion:
-                        albion += count;
+                        albion += take;
                         break;
                     case eRealm.Midgard:
-                        midgard += count;
+                        midgard += take;
                         break;
                     case eRealm.Hibernia:
-                        hibernia += count;
+                        hibernia += take;
                         break;
+                    default:
+                        continue;
                 }
 
-                player.Inventory.RemoveItem(item);
+                remaining -= take;
+                if (take >= count)
+                    player.Inventory.RemoveItem(item);
+                else
+                    player.Inventory.RemoveCountFromStack(item, take);
             }
 
             return albion + midgard + hibernia;
+        }
+
+        private static int GetResourcesNeededToFinish(DbKeepReforgeOrder order)
+        {
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
+                return 0;
+
+            double remainingSeconds = (order.CompletesAt - DateTime.UtcNow).TotalSeconds;
+            if (remainingSeconds <= 0)
+                return 0;
+
+            return (int)Math.Ceiling(remainingSeconds / ResourceTimeReductionSeconds);
         }
 
         private static bool OrderHasInitialResources(DbKeepReforgeOrder order)

@@ -1,11 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Reflection;
-using System.Threading.Tasks;
 using DOL.Logging;
-using Microsoft.AspNetCore.Http;
 using OpenTelemetry.Metrics;
 
 namespace DOL.GS.Metrics.Meters
@@ -14,11 +11,10 @@ namespace DOL.GS.Metrics.Meters
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         
-        // Dictionary to store histograms for API endpoints
-        private static readonly Dictionary<string, Histogram<long>> ApiHistograms = new();
-        
-        // Store the meter for later use
         private static Meter _meter;
+        private static Histogram<double> _durationHistogram;
+        private static Histogram<long> _responseSizeHistogram;
+        private static Counter<long> _requestCounter;
         
         public string MeterName => "GameServer.ApiMetrics";
 
@@ -28,77 +24,46 @@ namespace DOL.GS.Metrics.Meters
             meterProviderBuilder.AddMeter(MeterName);
             _meter = new Meter(MeterName);
 
-            // Create a general histogram for all API endpoints
-            var histogram = _meter.CreateHistogram<long>(
+            _durationHistogram = _meter.CreateHistogram<double>(
                 "daoc.api.response.duration",
                 unit: "ms",
                 description: "Duration of API endpoint response time in milliseconds"
             );
-            
-            // Store the histogram for later use
-            ApiHistograms["general"] = histogram;
-        }
-
-        /// <summary>
-        /// Creates a middleware function that measures API response time
-        /// </summary>
-        /// <returns>A middleware function that can be used with ASP.NET Core</returns>
-        public static Func<HttpContext, Func<Task>, Task> MeasureApiResponseTime()
-        {
-            return async (context, next) =>
-            {
-                string path = context.Request.Path;
-                string method = context.Request.Method;
-                string endpoint = $"{method}:{path}";
-                
-                // Start timing
-                Stopwatch stopwatch = Stopwatch.StartNew();
-                
-                try
-                {
-                    // Execute the next middleware in the pipeline
-                    await next();
-                }
-                finally
-                {
-                    stopwatch.Stop();
-                    long elapsedMs = stopwatch.ElapsedMilliseconds;
-                    
-                    // Record the response time
-                    RecordApiResponseTime(endpoint, elapsedMs, context.Response.StatusCode);
-                    
-                    // Log the response time if it's slow (over 500ms)
-                    if (elapsedMs > 500 && log.IsWarnEnabled)
-                    {
-                        log.Warn($"Slow API response: {endpoint} took {elapsedMs}ms with status code {context.Response.StatusCode}");
-                    }
-                }
-            };
+            _responseSizeHistogram = _meter.CreateHistogram<long>(
+                "daoc.api.response.size",
+                unit: "By",
+                description: "API response body size in bytes");
+            _requestCounter = _meter.CreateCounter<long>(
+                "daoc.api.request.count",
+                description: "Number of API requests by stable route template and status code");
         }
 
         /// <summary>
         /// Records the execution time for an API endpoint
         /// </summary>
-        /// <param name="endpoint">The API endpoint path</param>
+        /// <param name="method">The HTTP method</param>
+        /// <param name="route">The stable API route template</param>
         /// <param name="elapsedMilliseconds">The time taken to process the request in milliseconds</param>
         /// <param name="statusCode">The HTTP status code of the response</param>
-        public static void RecordApiResponseTime(string endpoint, long elapsedMilliseconds, int statusCode)
+        /// <param name="responseBytes">The response body size in bytes</param>
+        public static void RecordApiResponse(string method, string route, double elapsedMilliseconds, int statusCode, long responseBytes)
         {
             try
             {
-                if (ApiHistograms.TryGetValue("general", out var histogram))
-                {
-                    // Record with tags for endpoint and status code
-                    histogram.Record(elapsedMilliseconds, new KeyValuePair<string, object>[]
-                    {
-                        new("endpoint", endpoint),
-                        new("status_code", statusCode)
-                    });
-                }
+                TagList tags = default;
+                tags.Add("method", method);
+                tags.Add("route", route);
+                tags.Add("status_code", statusCode);
+                _durationHistogram?.Record(elapsedMilliseconds, tags);
+                _responseSizeHistogram?.Record(Math.Max(responseBytes, 0), tags);
+                _requestCounter?.Add(1, tags);
+
+                if (elapsedMilliseconds > 500 && log.IsWarnEnabled)
+                    log.Warn($"Slow API response: {method} {route} took {elapsedMilliseconds:F1}ms with status code {statusCode}");
             }
             catch (Exception e)
             {
-                log.Error($"Error recording API response time for {endpoint}", e);
+                log.Error($"Error recording API response metrics for {method} {route}", e);
             }
         }
     }

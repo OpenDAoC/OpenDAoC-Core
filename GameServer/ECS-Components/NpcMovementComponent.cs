@@ -5,6 +5,7 @@ using DOL.Database;
 using DOL.GS.Movement;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.GameObject;
 using static DOL.GS.Pathfinder;
 
@@ -41,15 +42,14 @@ namespace DOL.GS
         public ref Vector3 Velocity => ref _velocity;
         public ref Vector3 Destination => ref _destination;
         public GameLiving FollowTarget { get; private set; }
-        public int MinFollowDistance { get; private set; }
-        public int MaxFollowDistance { get; private set; }
+        public long MinFollowDistance { get; private set; }
+        public long MaxFollowDistance { get; private set; }
         public int RoamingRange { get; set; }
         public long MovementStartTick { get; set; }
         public long MovementElapsedTicks => IsMoving ? GameLoop.GameLoopTime - MovementStartTick : 0;
         public bool FixedSpeed { get; set; }
         public override short MaxSpeed => FixedSpeed ? MaxSpeedBase : base.MaxSpeed;
         public bool IsMovingOnPath => IsFlagSet(MovementState.OnPath);
-        public bool IsNearSpawn => Owner.IsWithinRadius(Owner.SpawnPoint, 25);
         public bool IsDestinationValid { get; private set; }
         public bool IsAtDestination => !IsDestinationValid || (_destination - _ownerPosition).LengthSquared() < 1.0f;
         public bool CanRoam => Properties.ALLOW_ROAM && RoamingRange > 0 && !CanMoveOnPath;
@@ -57,6 +57,7 @@ namespace DOL.GS
         public double HorizontalVelocityForClient { get; private set; }
         public bool HasActiveResetHeadingTimer => _resetHeadingTimer?.IsAlive == true;
         public bool IsPathVisualizationActive => _pathVisualization != null;
+        public bool ShouldForceFlyingFlag => _pathfinder.IsJumping || IsPathVisualizationActive;
         public ref Vector3 DestinationForClient => ref _destinationForClient;
         public ref Vector3 PositionForClient => ref _positionForClientTick == GameLoop.GameLoopTime ? ref _positionForClient : ref _ownerPosition;
 
@@ -183,7 +184,7 @@ namespace DOL.GS
                 UpdateMovement(0);
         }
 
-        public void Follow(GameLiving target, int minDistance, int maxDistance)
+        public void Follow(GameLiving target, long minDistance, long maxDistance)
         {
             if (target == null || target.ObjectState is not eObjectState.Active || !Owner.IsAllowedToFollow(target))
                 return;
@@ -694,6 +695,9 @@ namespace DOL.GS
         {
             // Non-pet NPCs are teleported to the closest reachable node from a reverse-path.
             // The teleport can cover a large distance in some cases, for example when both the NPC and the player are on a mesh island.
+
+            // NPCs attempting to return to their spawn point are simply teleported there.
+
             // NPCs that are in combat and can't be teleported receive a damage immunity ability and start regenerating HP.
             // This helps against exploits and misplaced NPCs.
 
@@ -705,6 +709,13 @@ namespace DOL.GS
             {
                 if (JumpToClosestReachableNode(this, destination))
                     return;
+
+                if (Owner.Brain.FSM?.GetCurrentState().StateType is eFSMStateType.RETURN_TO_SPAWN)
+                {
+                    Owner.MoveInRegion(Owner.CurrentRegionID, Owner.SpawnPoint.X, Owner.SpawnPoint.Y, Owner.SpawnPoint.Z, Owner.SpawnHeading, true);
+                    Owner.Brain.FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
+                    return;
+                }
 
                 if (Owner.InCombat || Owner.Brain is StandardMobBrain { HasAggro: true })
                     StartAntiExploitImmunity();

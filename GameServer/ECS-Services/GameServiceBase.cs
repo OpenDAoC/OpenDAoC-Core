@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using DOL.Logging;
+using DOL.GS.API;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -44,6 +45,7 @@ namespace DOL.GS
                 pooledAction = new();
 
             bool collectDiagnostics = Diagnostics.IsPerfCountersEnabled;
+            ApiEndpointProfiler.ApiEndpointAttribution apiAttribution = ApiEndpointProfiler.CaptureCurrentAttribution();
             pooledAction.Init(
                 this,
                 action,
@@ -51,7 +53,8 @@ namespace DOL.GS
                 Invoker<TState>.Invoke,
                 collectDiagnostics ? CreateDiagnosticName(action, diagnosticName, callerFilePath, callerLineNumber) : null,
                 collectDiagnostics && IsAsyncDelegate(action),
-                collectDiagnostics ? Stopwatch.GetTimestamp() : 0);
+                collectDiagnostics || apiAttribution != null ? Stopwatch.GetTimestamp() : 0,
+                apiAttribution);
             _actions.Enqueue(pooledAction);
             Volatile.Write(ref _hasActions, true);
         }
@@ -83,12 +86,14 @@ namespace DOL.GS
         private static void ProcessPostedActionInternal(PostedAction action)
         {
             bool collectDiagnostics = Diagnostics.IsPerfCountersEnabled && action.HasDiagnostics;
-            Stopwatch stopwatch = collectDiagnostics ? Stopwatch.StartNew() : null;
-            double queueElapsedMs = collectDiagnostics ? action.GetQueueElapsedMilliseconds() : 0;
+            bool collectApiCost = action.ApiAttribution != null;
+            Stopwatch stopwatch = collectDiagnostics || collectApiCost ? Stopwatch.StartNew() : null;
+            double queueElapsedMs = collectDiagnostics || collectApiCost ? action.GetQueueElapsedMilliseconds() : 0;
 
             try
             {
-                action.Invoke();
+                using (ApiEndpointProfiler.RestoreAttribution(action.ApiAttribution))
+                    action.Invoke();
             }
             catch (Exception e)
             {
@@ -106,6 +111,16 @@ namespace DOL.GS
                         stopwatch.Elapsed.TotalMilliseconds,
                         queueElapsedMs,
                         action.IsAsyncDelegate);
+                }
+
+                if (collectApiCost)
+                {
+                    stopwatch.Stop();
+                    ApiEndpointProfiler.RecordGameServiceWork(
+                        action.ApiAttribution,
+                        action.Service.ServiceName,
+                        stopwatch.Elapsed.TotalMilliseconds,
+                        queueElapsedMs);
                 }
 
                 GameServiceBase service = action.Service;
@@ -151,6 +166,7 @@ namespace DOL.GS
             public GameServiceBase Service { get; private set; }
             public string DiagnosticName { get; private set; }
             public bool IsAsyncDelegate { get; private set; }
+            public ApiEndpointProfiler.ApiEndpointAttribution ApiAttribution { get; private set; }
 
             public void Init<TState>(
                 GameServiceBase service,
@@ -159,7 +175,8 @@ namespace DOL.GS
                 Action<object, object> invoker,
                 string diagnosticName,
                 bool isAsyncDelegate,
-                long postedTimestamp)
+                long postedTimestamp,
+                ApiEndpointProfiler.ApiEndpointAttribution apiAttribution)
             {
                 Service = service;
                 _action = action;
@@ -168,6 +185,7 @@ namespace DOL.GS
                 DiagnosticName = diagnosticName;
                 IsAsyncDelegate = isAsyncDelegate;
                 _postedTimestamp = postedTimestamp;
+                ApiAttribution = apiAttribution;
             }
 
             public void Invoke()
@@ -191,6 +209,7 @@ namespace DOL.GS
                 DiagnosticName = null;
                 IsAsyncDelegate = false;
                 _postedTimestamp = 0;
+                ApiAttribution = null;
             }
         }
     }

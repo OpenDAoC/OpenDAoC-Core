@@ -723,6 +723,35 @@ namespace DOL.Database
 		{
 			return FindObjectsByKey<TObject>(new [] { key }).FirstOrDefault();
 		}
+
+		/// <summary>
+		/// Retrieve a DataObject from database based on its primary key value, optionally loading its relations.
+		/// </summary>
+		/// <param name="key">Primary Key Value</param>
+		/// <param name="loadRelations">Whether relations marked for automatic loading should be populated.</param>
+		/// <returns>Object found or null if not found</returns>
+		public TObject FindObjectByKey<TObject>(object key, bool loadRelations = true)
+			where TObject : DataObject
+		{
+			if (loadRelations)
+				return FindObjectByKey<TObject>(key);
+
+			var tableHandler = GetTableOrViewHandler(typeof(TObject));
+			if (tableHandler == null)
+			{
+				if (log.IsErrorEnabled)
+					log.ErrorFormat("FindObjectByKey: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
+
+				throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+			}
+
+			if (tableHandler.UsesPreCaching)
+				return tableHandler.GetPreCachedObject(key) as TObject;
+
+			TObject obj = FindObjectByKeyImpl(tableHandler, new [] { key }).FirstOrDefault() as TObject;
+			obj?.TakeSnapshot();
+			return obj;
+		}
 		
 		/// <summary>
 		/// Retrieve a Collection of DataObjects from database based on their primary key values

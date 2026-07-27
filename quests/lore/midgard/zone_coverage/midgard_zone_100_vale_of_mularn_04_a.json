@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_04_a",
+  "name": "Splinters at the Ford",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Wood-eater workers are turning the low crossings west of Mularn into a splintered maze, while wayward ghouls haunt the places where travellers stop to choose a safer path. Carr says the danger is no longer a raid. It is an attempt to make the wrong road feel like the only road left.",
+  "summary": "Clear the splintered crossings and the ghouls waiting beside them.",
+  "acceptText": "Carr asks you to reopen the crossing before fear begins routing every traveller away from Mularn.",
+  "finishText": "The crossing is passable again. The Vale has not forgotten which way home lies just because the road was made ugly.",
+  "minLevel": 1,
+  "maxLevel": 9,
+  "recommendedLevel": 4,
+  "moneyReward": 153,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["ae4b7daf-faa7-4774-bfdd-ab77cd7f123c"],
+  "startNpcNames": ["Carr"],
+  "metadata": {
+    "chain": "Mularn Splintered Ford",
+    "chapterRole": "crossing reclaimed",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_04_a",
+    "experienceBrief": "Player fantasy: reopen a route that danger has made psychologically smaller. Hook: splinters and ghouls are turning a crossing into a maze. Gameplay promise: clear the builders of the obstruction and the dead exploiting it. Reveal: a road can be conquered by making people afraid to use it. Payoff: travellers can choose the crossing again.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Carr Mob_ID=ae4b7daf-faa7-4774-bfdd-ab77cd7f123c, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 799949,722402; wood-eater worker Realm=0, Flags=0, level 4, population 40 and wayward ghoul Realm=0, Flags=0, level 4, population 10 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-04-a-workers", "order": 1, "type": "kill_enemies", "description": "Break three wood-eater workers building the splinter maze.", "targetCount": 3, "mobName": "wood-eater worker"},
+    {"stepId": "midgard-zone-100-04-a-ghouls", "order": 2, "type": "kill_enemies", "description": "Drive back six wayward ghouls waiting for travellers to lose the crossing.", "targetCount": 6, "mobName": "wayward ghoul", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The crossing opens. Fear tried to make the wrong road feel inevitable, but the Vale has more than one answer."}]}
+  ],
+  "rewardForLevelXp": 27,
+  "optionalRewardItemIds": ["BT_Thornweave_Shoes284", "BT_Verdant_Shroud489", "BT_Druidic_Splinter923", "Engraved_Bracer", "BT_Thornshard_Boots997", "BT_Thornweave_Wraps656"]
+}

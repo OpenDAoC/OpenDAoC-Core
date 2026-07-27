@@ -345,10 +345,6 @@ namespace DOL.GS.Keeps
                 {
                     //when entering a tower, we need to raise Z
                     //portal keeps are considered towers too, so we check component count
-                    // Do not use IsObjectInFront's default near-range tolerance here. It treats
-                    // players within 32 units as being in front regardless of which side of the
-                    // door they are on, which reverses the teleport when a player clicks from
-                    // inside while standing against the door.
                     if (IsObjectInFront(player, 180, 0))
                     {
                         if (DoorId == 1)
@@ -519,6 +515,12 @@ namespace DOL.GS.Keeps
                 }
             }
 
+            if (IsPostern)
+            {
+                m_health = 0;
+                UpdateCachedHealthPercent(MaxHealth);
+            }
+
             // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
             // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
             // Postern doors are always closed.
@@ -545,7 +547,7 @@ namespace DOL.GS.Keeps
             component.Keep.Doors[m_templateID] = this;
 
             _oldMaxHealth = MaxHealth;
-            m_health = MaxHealth;
+            m_health = IsAttackableDoor ? MaxHealth : 0;
             m_name = "Keep Door";
             _oldHealthPercent = HealthPercent;
             DoorId = GenerateDoorID();

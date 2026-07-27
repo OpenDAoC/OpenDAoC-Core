@@ -438,12 +438,11 @@ namespace DOL.GS.ServerRules
 
 		int GetGroupCap(GameLiving leader, GameLiving playerToInvite);
 
-		public class EntityCountTotalDamagePair(int count, double damage, GamePlayer highestLevelPlayer)
+		public class EntityCountTotalDamagePair(int count, double damage, int highestLevel)
 		{
 			public int Count { get; set; } = count;
 			public double Damage { get; set; } = damage;
-			public GamePlayer HighestLevelPlayer { get; set; } = highestLevelPlayer;
-			public int DownlevelXpPenaltyPercent { get; set; }
+			public int HighestLevel { get; set; } = highestLevel;
 		}
 	}
 }

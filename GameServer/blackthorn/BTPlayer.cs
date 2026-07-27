@@ -1,3 +1,19 @@
+using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.API.Realtime;
+using DOL.GS.Commands;
+using DOL.GS.Effects;
+using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
+using DOL.GS.PropertyCalc;
+using DOL.GS.Quests;
+using DOL.GS.ServerProperties;
+using DOL.GS.Styles;
+using Newtonsoft.Json;
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -7,21 +23,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Blackthorn.GS;
-using DOL.GS.Styles;
-using Blackthorn.GS.Tasks;
-using DOL.AI.Brain;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.Commands;
-using DOL.GS.Effects;
-using DOL.GS.Keeps;
-using DOL.GS.PacketHandler;
-using DOL.GS.API.Realtime;
-using DOL.GS.PropertyCalc;
-using DOL.GS.Quests;
-using DOL.GS.ServerProperties;
-using Newtonsoft.Json;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -142,6 +143,10 @@ namespace DOL.GS
     }
     public class BTPlayer : GamePlayer
     {
+        public DbAccountRealmLoyalty RealmLoyalty { get; internal set; }
+        internal bool RealmLoyaltyLoaded { get; set; }
+        public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
+
         public bool IsTesting
         {
             get;
@@ -201,13 +206,13 @@ namespace DOL.GS
             }
         }
 
-        public override int GetCharacterConLevel(GameObject compare)
+        public override int GetConLevel(GameObject compare)
         {
             if (Bolstered)
             {
-                return GameObject.GetCharacterConLevel(LevelToUse, compare.LevelToUse);
+                return GameObject.GetConLevel(LevelToUse, compare.LevelToUse);
             }
-            return base.GetCharacterConLevel(compare);
+            return base.GetConLevel(compare);
         }
         protected override void CreateInventory()
         {
@@ -409,7 +414,7 @@ namespace DOL.GS
                         Dictionary<ConColor, int> conColorXCount = new Dictionary<ConColor, int>();
                         foreach (GameNPC npc in npcs)
                         {
-                             var color = (ConColor)this.GetCharacterConLevel(npc);
+                             var color = (ConColor)this.GetConLevel(npc);
                             //var color = (ConColor)npc.GetCharacterConLevel(this);
                             if (!conColorXCount.ContainsKey(color))
                             {
@@ -418,7 +423,7 @@ namespace DOL.GS
                             conColorXCount[color] += 1;
                         }
                         var highest = conColorXCount.OrderByDescending(a => a.Value).FirstOrDefault();
-                        if (highest.Key == ConColor.GREY) continue;
+                        if (highest.Key == ConColor.Grey) continue;
                         heatmap.Add(new HeatmapBlob()
                         {
                             X = x,
@@ -466,7 +471,6 @@ namespace DOL.GS
                 return fallbackValue;
             }
 
-            SpecSwapService.EnsureUnlockedSpecRows(this);
             var specialisations = GetSpecList()
                 .Where(spec => spec.Trainable)
                 .Select(spec => new
@@ -1876,6 +1880,31 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
+
+            ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+            if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
+            {
+                lock (explorationsPendingSave)
+                {
+                    foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
+                    {
+                        var dbEntity = new DBPlayerExplored
+                        {
+                            PlayerID = DBCharacter.ObjectId,
+                            EntityID = exploration.Key,
+                            Type = exploration.Value,
+                            Date = DateTime.UtcNow,
+                            Dirty = true
+                        };
+
+                        if (GameServer.Database.AddObject(dbEntity))
+                        {
+                            explorationsPendingSave.TryRemove(exploration);
+                        }
+                    }
+                }
+            }
+
             if (this.Settings != null)
             {
                 if (FrontierParticipant != null)
@@ -2082,7 +2111,20 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
+                    DateTime eligibilityCutoffUtc = new(2026, 7, 24, 17, 0, 0, DateTimeKind.Utc);
+                    bool isRaceEligible = CreationDate.ToUniversalTime() > eligibilityCutoffUtc;
+                    string eligibilityMessage;
+                    if (CharacterModeRules.IsRaceTo50(this))
+                    {
+                        eligibilityMessage = $"{Name}, you ride in the Race to 50. Even if you do not win, reaching level 50 will grant RR6 to all your characters during the Instant 50 phase.";
+                    }
+                    else
+                    {
+                        eligibilityMessage = isRaceEligible
+                            ? $"{Name}, your tale is entered in the Trailblazer track. Reach level 50 to earn RR6 for the Instant 50 phase."
+                            : $"{Name}, your tale began before the Trailblazer call. Only characters created after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
+                    }
+                    string message = $"Race to 50 is live! On a fresh level 1 character, type /race to join. Read #announcements on Discord for details.\nLevel a fresh character to 50 to earn RR6 for the Instant 50 phase.\n{eligibilityMessage}";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
@@ -2101,9 +2143,15 @@ namespace DOL.GS
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
 
-                    // once per login, not every zone load
-                    if (!HideTips)
-                        TipsCommandHandler.SendTipWindow(this, -1);
+                    // Once per login per client opening, so not when you switch characters.
+                    if (Client.HasSeenPatchNotes == false)
+                    {
+                        Client.HasSeenPatchNotes = true;
+                        ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
+
+                        if (!HideTips)
+                            TipsCommandHandler.SendTipWindow(this, -1);
+                    }
 
                     // open the mini menu on login
                     if (!HideBtuiMenu)
@@ -2199,7 +2247,8 @@ namespace DOL.GS
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 
-                    // Only award First Kill bonus if player has XP gain enabled
+                    // Award First Kill bonus when XP gain is enabled. Players below level 5
+                    // receive half of the normal bonus to avoid overwhelming early progression.
                     if (GainXP)
                     {
                         long expMult = 1;
@@ -2212,6 +2261,10 @@ namespace DOL.GS
 
 
                         long experienceValue = arguments.ExpTotal * expMult;
+                        if (Level < 5)
+                        {
+                            experienceValue /= 2;
+                        }
 
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
@@ -2240,10 +2293,37 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
+            int effectiveGroupSize = 1;
+            string groupSize;
+
+            if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
+            {
+                (effectiveGroupSize, string groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
+                groupSize = effectiveGroupSize.ToString();
+                string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
+                if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
+                {
+                    groupMobCons = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons[groupSize] = groupMobCons;
+                }
+
+                groupMobCons.TryGetValue(mobCon, out long existingKills);
+                groupMobCons[mobCon] = existingKills + 1;
+
+                string exclusionReason = GetKillPaceExclusionReason(npc);
+                if (exclusionReason == null)
+                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, expTotal, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
+                else
+                    breakdown.KillPace.RecordExcluded(exclusionReason);
+            }
+            else
+            {
+                groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+            }
+
             if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
                 settings.DownlevelExperienceThisLevel += expTotal;
 
-            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
 
@@ -2255,6 +2335,37 @@ namespace DOL.GS
 
             settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
             settings.Dirty = true;
+        }
+
+        private (int Size, string Signature) GetEffectiveGroupContextForExperienceTracking(GameNPC npc)
+        {
+            if (Group == null)
+                return (1, ObjectId);
+
+            string[] contributors = npc.XPGainers.Keys
+                .OfType<GamePlayer>()
+                .Where(player => player.Group == Group &&
+                    player.ObjectState == eObjectState.Active &&
+                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                .Select(player => player.ObjectId)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+
+            return (Math.Clamp(contributors.Length, 1, 8), string.Join("|", contributors));
+        }
+
+        private static string GetKillPaceExclusionReason(GameNPC npc)
+        {
+            if (npc is GameSummonedPet)
+                return "summonedPet";
+            if (npc is GameKeepGuard)
+                return "keepGuard";
+            if (npc.IsNamed)
+                return "named";
+
+            return null;
         }
 
         protected override string GetExperienceSourceDataForTimeXLevel()
@@ -2290,6 +2401,21 @@ namespace DOL.GS
             };
         }
 
+        private static string GetMobConName(ConColor conColor)
+        {
+            return conColor switch
+            {
+                ConColor.Grey => "greys",
+                ConColor.Green => "greens",
+                ConColor.Blue => "blues",
+                ConColor.Yellow => "yellows",
+                ConColor.Orange => "oranges",
+                ConColor.Red => "reds",
+                ConColor.Purple => "purples",
+                _ => "unknown"
+            };
+        }
+
         private IEnumerable<string> GetCurrentGroupMemberNamesForExperienceTracking()
         {
             if (Group == null || Group.MemberCount <= 1)
@@ -2316,6 +2442,12 @@ namespace DOL.GS
             [JsonProperty("groupMemberNames")]
             public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
+            [JsonProperty("mobCons")]
+            public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+
+            [JsonProperty("killPace")]
+            public global::Blackthorn.GS.Experience.KillPaceBreakdown KillPace { get; set; } = new();
+
             public static ExperienceSourceBreakdown FromJson(string json)
             {
                 if (string.IsNullOrWhiteSpace(json))
@@ -2328,6 +2460,9 @@ namespace DOL.GS
                     breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.KillPace ??= new global::Blackthorn.GS.Experience.KillPaceBreakdown();
+                    breakdown.KillPace.Normalize();
                     return breakdown;
                 }
                 catch (JsonException)
@@ -2552,6 +2687,8 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
+            ServerRules.AbstractServerRules.PersistDownlevelMobKillTracker(this);
+
             // Logout clears group size memory immediately.
             ResetGroupSizeCache();
 
@@ -2620,6 +2757,9 @@ namespace DOL.GS
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
             await base.LoadFromDatabaseAsync(obj);
+
+            RealmLoyaltyService.LoadForPlayer(this);
+            SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
@@ -3101,7 +3241,34 @@ namespace DOL.GS
             get;
             set;
         }
-        public HashSet<string> ExploreList { get;   set; }
+        public HashSet<string> ExploreList { get; set; }
+
+        private ConcurrentDictionary<string, string> _explorationsPendingSave;
+
+        public bool TryQueueExplorationForSave(string entityId, string type)
+        {
+            lock (ExploreList)
+            {
+                if (ExploreList.Contains(entityId))
+                {
+                    return false;
+                }
+
+                ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+                if (explorationsPendingSave == null)
+                {
+                    var newPendingSave = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+                    explorationsPendingSave = Interlocked.CompareExchange(
+                        ref _explorationsPendingSave,
+                        newPendingSave,
+                        null) ?? newPendingSave;
+                }
+
+                explorationsPendingSave.TryAdd(entityId, type);
+                ExploreList.Add(entityId);
+                return true;
+            }
+        }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
 

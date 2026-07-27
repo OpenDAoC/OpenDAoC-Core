@@ -24,6 +24,8 @@ namespace DOL.GS
 		private const short GroupLeaderFlightSpeed = 1500;
 		private const int GroupLeaderArrivalDistance = 180;
 		private const int GroupLeaderFlightTimeout = 30000;
+		private const int TicketPurchaseCooldownMilliseconds = 3 * 1000;
+		private const string NextTicketPurchaseTimeProperty = "STABLE_MASTER_NEXT_TICKET_PURCHASE_TIME";
 
 		/// <summary>
 		/// Constructs a new stable master
@@ -70,6 +72,11 @@ namespace DOL.GS
 
 			//Calculate the amout of items
 			int amountToBuy = number;
+
+			// [BT] We dont want more then 1 ticket at a time
+			if (amountToBuy > 1)
+				amountToBuy = 1;
+
 			if (template.PackSize > 0)
 				amountToBuy *= template.PackSize;
 
@@ -82,6 +89,13 @@ namespace DOL.GS
 
 			lock (player.Inventory.Lock)
 			{
+				if ((item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET") &&
+					GameLoop.GameLoopTime < player.TempProperties.GetProperty<long>(NextTicketPurchaseTimeProperty, 0))
+				{
+					player.Out.SendMessage("Slow down!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				if (player.GetCurrentMoney() < totalValue)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -107,6 +121,9 @@ namespace DOL.GS
 					throw new Exception("Money amount changed while adding items.");
 				}
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
+
+				if (item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET")
+					player.TempProperties.SetProperty(NextTicketPurchaseTimeProperty, GameLoop.GameLoopTime + TicketPurchaseCooldownMilliseconds);
 			}
 
 			if (item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET")

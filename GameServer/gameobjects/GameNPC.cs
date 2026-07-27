@@ -21,9 +21,11 @@ using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.EchoService;
 
 namespace DOL.GS
@@ -49,6 +51,12 @@ namespace DOL.GS
 		public const ushort TownCraftNeedEffect = 3422;
 		private const int TownCraftPromptPositiveCacheMilliseconds = 60000;
 		private const int TownCraftOrderCacheMilliseconds = 1800000;
+
+		/// <summary>
+		/// Whether this NPC participates in the generic town crafting supply system.
+		/// Specialized NPCs can opt out while retaining normal interaction behavior.
+		/// </summary>
+		protected virtual bool SupportsTownNpcCraftedSupply => true;
 
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
@@ -824,7 +832,7 @@ namespace DOL.GS
 			set => movementComponent.RoamingRange = value;
 		}
 		public bool IsMovingOnPath => movementComponent.IsMovingOnPath;
-		public bool IsNearSpawn => movementComponent.IsNearSpawn;
+		public bool IsAtSpawn => IsWithinRadius(SpawnPoint, 0);
 		public bool IsDestinationValid => movementComponent.IsDestinationValid;
 		public bool IsAtDestination => movementComponent.IsAtDestination;
 		public bool CanRoam => movementComponent.CanRoam;
@@ -855,7 +863,7 @@ namespace DOL.GS
 			movementComponent.StopMoving();
 		}
 
-		public virtual void Follow(GameObject target, int minDistance, int maxDistance)
+		public virtual void Follow(GameObject target, long minDistance, long maxDistance)
 		{
 			movementComponent.Follow(target as GameLiving, minDistance, maxDistance);
 		}
@@ -2839,7 +2847,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
+						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
@@ -2915,7 +2923,7 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestsPartOf.Count > 0 && player.GetCharacterConLevel(this) > (int)ConColor.GREY)
+			if (QuestsPartOf.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
             {
                 var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive && a.CheckQuestQualification(this, player)).ToArray();
                 if (activeQuests.Length == 1)
@@ -3114,7 +3122,8 @@ namespace DOL.GS
 					return false;
 				}
 
-				OfferTownNpcCraftingNeed(player);
+				if (Brain is ControlledMobBrain == false)
+				    OfferTownNpcCraftingNeed(player);
 
 				if (MAX_PASSENGERS > 1)
 				{
@@ -3688,7 +3697,7 @@ namespace DOL.GS
 
 		public bool TrySendTownCraftPromptTo(GamePlayer player)
 		{
-			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
 				return false;
 
 			if (player == null || player.ObjectState != eObjectState.Active || !CanUseTownNpcCraftedSupply(player))
@@ -3993,7 +4002,7 @@ namespace DOL.GS
 
 		private bool CanUseTownNpcCraftedSupply(GamePlayer player)
 		{
-			if (player == null || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || player == null || this is GameKeepGuard)
 				return false;
 
 			if (Realm != eRealm.None && player.Realm != Realm)
@@ -4382,6 +4391,40 @@ namespace DOL.GS
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();
 
+			if (IsNamed)
+			{
+				List<GamePlayer> auditPlayers;
+				lock (XpGainersLock)
+				{
+					auditPlayers = XPGainers.Keys.OfType<GamePlayer>().ToList();
+				}
+
+				if (killer is GamePlayer directKiller)
+					auditPlayers.Add(directKiller);
+
+				foreach (GamePlayer auditPlayer in auditPlayers.Distinct())
+				{
+					AuditLogService.Record(auditPlayer, AuditLogService.KilledNamed, new
+					{
+						player = AuditLogService.SnapshotPlayer(auditPlayer),
+						named = new
+						{
+							internalId = InternalID,
+							name = Name,
+							level = Level,
+							realm = Realm.ToString()
+						},
+						zone = CurrentZone == null ? null : (object)new
+						{
+							id = CurrentZone.ID,
+							name = CurrentZone.Description,
+							regionId = CurrentRegionID
+						},
+						position = new { x = X, y = Y, z = Z }
+					});
+				}
+			}
+
 			if (killer != null)
 			{
 				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
@@ -4547,22 +4590,6 @@ namespace DOL.GS
 
 			base.StartInterruptTimer(duration, attackType, attacker);
 		}
-
-		protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-		{
-			// Immobile NPCs can only be interrupted by their own target, and in melee range.
-			if (MaxSpeedBase == 0 && (attacker != TargetObject || !IsWithinRadius(attacker, MeleeAttackRange)))
-				return false;
-
-			bool interrupted = base.CheckRangedAttackInterrupt(attacker, attackType);
-
-			if (interrupted)
-				attackComponent.attackAction.OnAimInterrupt(attacker);
-
-			return interrupted;
-		}
-
-		public override int SelfInterruptDurationOnMeleeAttack => AttackSpeed(ActiveWeapon);
 
 		/// <summary>
 		/// The time to wait before each mob respawn
@@ -4788,22 +4815,6 @@ namespace DOL.GS
 			}
 
 			return 0;
-		}
-
-		/// <summary>
-		/// The chance for a critical hit
-		/// </summary>
-		public int AttackCriticalChance(DbInventoryItem weapon)
-		{
-			if (m_activeWeaponSlot == eActiveWeaponSlot.Distance)
-			{
-				if (rangeAttackComponent.RangedAttackType == eRangedAttackType.Critical)
-					return 0; // no crit damage for crit shots
-				else
-					return GetModified(eProperty.CriticalArcheryHitChance);
-			}
-
-			return GetModified(eProperty.CriticalMeleeHitChance);
 		}
 
 		public override void OnAttackedByEnemy(AttackData ad)
@@ -5740,8 +5751,8 @@ namespace DOL.GS
         {
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
-				int conLevel = GameObject.GetCharacterConLevel(player.LevelToUse, this.Level);
-				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
+				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
+				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 				}

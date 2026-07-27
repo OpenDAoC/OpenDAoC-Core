@@ -26,7 +26,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player.CurrentRegion != null)
             {
                 player.CurrentRegion.Notify(RegionEvent.PlayerEnter, player.CurrentRegion, new RegionPlayerEventArgs(player));
-                player.Out.SendPlayerRevive(player);
+                if (player.IsAlive)
+                    player.Out.SendPlayerRevive(player);
             }
 
             player.Out.SendTime();
@@ -88,11 +89,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (ServerProperties.Properties.ENABLE_DEBUG)
                 player.Out.SendMessage("Server is running in DEBUG mode!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (player.PreviousLoginDate.AddMinutes(ServerProperties.Properties.NEAR_KEEP_RELOG_GRACE_PERIOD) < DateTime.Now)
-                CheckNearbyKeepAndMoveIfUnsafe(player);
+            if ((ePrivLevel) player.Client.Account.PrivLevel < ePrivLevel.GM)
+            {
+                if (player.PreviousLoginDate.AddMinutes(ServerProperties.Properties.NEAR_KEEP_RELOG_GRACE_PERIOD) < DateTime.Now)
+                    CheckNearbyKeepAndMoveIfUnsafe(player);
 
-            if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
-                CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
+                if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
+                    CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
+            }
 
             //[BT]
             // Check realm switching timer for RvR zone access
@@ -157,18 +161,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                         Log.Debug($"Error in TempPropertiesManager when searching TempProperties to apply: {e}");
                     }
                 }
-            }
-
-            if (updateTempProperties)
-                ShowPatchNotes(player);
-
-            static void ShowPatchNotes(GamePlayer player)
-            {
-                if (player.Client.HasSeenPatchNotes)
-                    return;
-
-                GameServer.Instance.SendPatchNotesWindow(player.Client);
-                player.Client.HasSeenPatchNotes = true;
             }
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)

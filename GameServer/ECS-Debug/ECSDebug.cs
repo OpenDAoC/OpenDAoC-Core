@@ -31,8 +31,9 @@ namespace ECS.Debug
         private static Dictionary<string, Stopwatch> _perfCounters = new();
         private static bool _perfCountersEnabled;
         private static long _perfCountersEndTick;
-        private static StreamWriter _perfStreamWriter;
-        private static bool _perfStreamWriterInitialized;
+        private static FileStream _perfOutputStream;
+        private static Utf8JsonWriter _perfJsonWriter;
+        private static bool _perfOutputStreamInitialized;
         private static DateTime _perfSessionStartUtc;
         private static int _perfSessionPlayersOnlineAtStart;
         private static long _perfSessionMonstersKilled;
@@ -45,7 +46,13 @@ namespace ECS.Debug
         private static long _perfNextSampleTick;
         private static DateTime _perfSampleLastUtc;
         private static TimeSpan _perfSampleLastCpuTime;
+        private static Process _perfProcess;
         private static long _perfSampleLastAllocatedBytes;
+        private static long _perfSampleLastGcPauseDurationTicks;
+        private static int _perfSampleLastGcGen0Count;
+        private static int _perfSampleLastGcGen1Count;
+        private static int _perfSampleLastGcGen2Count;
+        private static LatestCounterJson[] _perfLatestCounterSamples = [];
         private static Dictionary<DatabaseDiagnosticKey, DatabaseDiagnosticSnapshot> _perfSampleLastDatabaseSnapshots = new();
         private static readonly Dictionary<string, RollingPerfStats> _perfSampleCounterStats = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, RollingPerfStats> _perfSessionCounterStats = new(StringComparer.OrdinalIgnoreCase);
@@ -109,7 +116,7 @@ namespace ECS.Debug
             if (!_perfCountersEnabled)
                 return;
 
-            if (!_perfStreamWriterInitialized)
+            if (!_perfOutputStreamInitialized)
                 InitializePerfSession();
 
             lock (_perfCountersLock)
@@ -252,12 +259,14 @@ namespace ECS.Debug
                 }
                 else
                 {
-                    if (_perfStreamWriterInitialized)
+                    if (_perfOutputStreamInitialized)
                     {
                         WritePerfSessionFooter();
-                        _perfStreamWriter.Close();
-                        _perfStreamWriter = null;
-                        _perfStreamWriterInitialized = false;
+                        _perfJsonWriter.Dispose();
+                        _perfJsonWriter = null;
+                        _perfOutputStream.Close();
+                        _perfOutputStream = null;
+                        _perfOutputStreamInitialized = false;
                     }
 
                     _perfCounters.Clear();
@@ -309,20 +318,20 @@ namespace ECS.Debug
                 if (_perfCounters.Count > 0 && GameServiceUtils.ShouldTick(_perfNextSampleTick))
                 {
                     _perfNextSampleTick = GameLoop.GameLoopTime + PerfSampleIntervalMs;
-                    List<object> counterSamples = new(_perfCounters.Count);
 
+                    if (_perfLatestCounterSamples.Length != _perfCounters.Count)
+                        _perfLatestCounterSamples = new LatestCounterJson[_perfCounters.Count];
+
+                    int counterSampleIndex = 0;
                     foreach (var counter in _perfCounters)
                     {
-                        counterSamples.Add(new
-                        {
-                            id = counter.Key,
-                            elapsedMs = Math.Round(counter.Value.Elapsed.TotalMilliseconds, 3)
-                        });
+                        _perfLatestCounterSamples[counterSampleIndex++] = new(
+                            counter.Key,
+                            Math.Round(counter.Value.Elapsed.TotalMilliseconds, 3));
                     }
 
                     DateTime nowUtc = DateTime.UtcNow;
-                    Process process = Process.GetCurrentProcess();
-                    TimeSpan currentCpuTime = process.TotalProcessorTime;
+                    TimeSpan currentCpuTime = _perfProcess.TotalProcessorTime;
                     double wallMsSinceLastSample = Math.Max((nowUtc - _perfSampleLastUtc).TotalMilliseconds, 1);
                     double cpuMsSinceLastSample = Math.Max((currentCpuTime - _perfSampleLastCpuTime).TotalMilliseconds, 0);
                     double cpuRatePercent = cpuMsSinceLastSample / (wallMsSinceLastSample * Math.Max(Environment.ProcessorCount, 1)) * 100;
@@ -330,17 +339,30 @@ namespace ECS.Debug
                     _perfSampleLastCpuTime = currentCpuTime;
 
                     double sessionElapsedMs = Math.Max((nowUtc - _perfSessionStartUtc).TotalMilliseconds, 1);
-                    long allocatedBytes = GC.GetTotalAllocatedBytes(false);
+                    long allocatedBytes = GC.GetTotalAllocatedBytes(true);
                     long allocatedBytesSinceLastSample = Math.Max(allocatedBytes - _perfSampleLastAllocatedBytes, 0);
                     double allocatedBytesPerSecond = allocatedBytesSinceLastSample / wallMsSinceLastSample * 1000.0;
                     _perfSampleLastAllocatedBytes = allocatedBytes;
 
                     GCMemoryInfo gcMemoryInfo = GC.GetGCMemoryInfo();
-                    double gcPauseMs = Math.Max((GC.GetTotalPauseDuration().Ticks - _perfSessionGcPauseDurationStartTicks) / (double)TimeSpan.TicksPerMillisecond, 0);
+                    long gcPauseDurationTicks = GC.GetTotalPauseDuration().Ticks;
+                    int currentGcGen0Count = GC.CollectionCount(0);
+                    int currentGcGen1Count = GC.CollectionCount(1);
+                    int currentGcGen2Count = GC.CollectionCount(2);
+                    double gcPauseMs = Math.Max((gcPauseDurationTicks - _perfSessionGcPauseDurationStartTicks) / (double)TimeSpan.TicksPerMillisecond, 0);
+                    double gcPauseDeltaMs = Math.Max((gcPauseDurationTicks - _perfSampleLastGcPauseDurationTicks) / (double)TimeSpan.TicksPerMillisecond, 0);
                     double gcPausePercent = gcPauseMs / sessionElapsedMs * 100;
-                    int gcGen0Count = Math.Max(GC.CollectionCount(0) - _perfSessionGcGen0StartCount, 0);
-                    int gcGen1Count = Math.Max(GC.CollectionCount(1) - _perfSessionGcGen1StartCount, 0);
-                    int gcGen2Count = Math.Max(GC.CollectionCount(2) - _perfSessionGcGen2StartCount, 0);
+                    double gcPauseDeltaPercent = gcPauseDeltaMs / wallMsSinceLastSample * 100;
+                    int gcGen0Count = Math.Max(currentGcGen0Count - _perfSessionGcGen0StartCount, 0);
+                    int gcGen1Count = Math.Max(currentGcGen1Count - _perfSessionGcGen1StartCount, 0);
+                    int gcGen2Count = Math.Max(currentGcGen2Count - _perfSessionGcGen2StartCount, 0);
+                    int gcGen0Delta = Math.Max(currentGcGen0Count - _perfSampleLastGcGen0Count, 0);
+                    int gcGen1Delta = Math.Max(currentGcGen1Count - _perfSampleLastGcGen1Count, 0);
+                    int gcGen2Delta = Math.Max(currentGcGen2Count - _perfSampleLastGcGen2Count, 0);
+                    _perfSampleLastGcPauseDurationTicks = gcPauseDurationTicks;
+                    _perfSampleLastGcGen0Count = currentGcGen0Count;
+                    _perfSampleLastGcGen1Count = currentGcGen1Count;
+                    _perfSampleLastGcGen2Count = currentGcGen2Count;
                     long lockContentionCount = Math.Max(Monitor.LockContentionCount - _perfSessionLockContentionStartCount, 0);
 
                     int playersOnline = GetPlayersOnlineCount();
@@ -369,22 +391,31 @@ namespace ECS.Debug
                         counters = counterStats.counters,
                         cpuRatePct = Math.Round(cpuRatePercent, 3),
                         allocatedBytesPerSec = Math.Round(allocatedBytesPerSecond, 0),
+                        allocatedBytesDelta = allocatedBytesSinceLastSample,
                         totalAllocatedBytes = allocatedBytes,
                         gcHeapSizeBytes = gcMemoryInfo.HeapSizeBytes,
                         gcFragmentedBytes = gcMemoryInfo.FragmentedBytes,
                         gcPausePct = Math.Round(gcPausePercent, 4),
+                        gcPauseDeltaMs = Math.Round(gcPauseDeltaMs, 3),
+                        gcPauseDeltaPct = Math.Round(gcPauseDeltaPercent, 4),
                         gcCount = new
                         {
                             gen0 = gcGen0Count,
                             gen1 = gcGen1Count,
                             gen2 = gcGen2Count
                         },
+                        gcCountDelta = new
+                        {
+                            gen0 = gcGen0Delta,
+                            gen1 = gcGen1Delta,
+                            gen2 = gcGen2Delta
+                        },
                         monitorLockContention = lockContentionCount,
                         databaseOperations,
                         apiEndpointRequests,
                         postedActions,
                         longOperations,
-                        latestCounters = counterSamples
+                        latestCounters = _perfLatestCounterSamples
                     });
                 }
 
@@ -455,6 +486,10 @@ namespace ECS.Debug
             _perfSessionGcGen0StartCount = GC.CollectionCount(0);
             _perfSessionGcGen1StartCount = GC.CollectionCount(1);
             _perfSessionGcGen2StartCount = GC.CollectionCount(2);
+            _perfSampleLastGcPauseDurationTicks = _perfSessionGcPauseDurationStartTicks;
+            _perfSampleLastGcGen0Count = _perfSessionGcGen0StartCount;
+            _perfSampleLastGcGen1Count = _perfSessionGcGen1StartCount;
+            _perfSampleLastGcGen2Count = _perfSessionGcGen2StartCount;
             _perfSessionLockContentionStartCount = Monitor.LockContentionCount;
             _perfNextSampleTick = 0;
             _perfSampleCounterStats.Clear();
@@ -464,15 +499,27 @@ namespace ECS.Debug
             _postedActionPerfCollector.Reset();
             _longOperationPerfCollector.Reset();
 
-            Process process = Process.GetCurrentProcess();
+            _perfProcess ??= Process.GetCurrentProcess();
+            Process process = _perfProcess;
             _perfSampleLastUtc = _perfSessionStartUtc;
             _perfSampleLastCpuTime = process.TotalProcessorTime;
-            _perfSampleLastAllocatedBytes = GC.GetTotalAllocatedBytes(false);
+            // Perf diagnostics are explicitly enabled and sampled only once per second. Use the
+            // precise counter here because the approximate .NET 10 counter can remain stale for
+            // the entire capture, producing a false zero allocation rate.
+            _perfSampleLastAllocatedBytes = GC.GetTotalAllocatedBytes(true);
             _perfSampleLastDatabaseSnapshots = GetDatabaseSnapshotsByKey();
 
             string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Perf_{DateTime.Now.ToFileTime()}.jsonl");
-            _perfStreamWriter = new StreamWriter(filePath, false);
-            _perfStreamWriterInitialized = true;
+            _perfOutputStream = new FileStream(filePath, new FileStreamOptions
+            {
+                Mode = FileMode.Create,
+                Access = FileAccess.Write,
+                Share = FileShare.Read,
+                BufferSize = 64 * 1024,
+                Options = FileOptions.SequentialScan
+            });
+            _perfJsonWriter = new Utf8JsonWriter(_perfOutputStream);
+            _perfOutputStreamInitialized = true;
 
             WritePerfJsonRecord(new
             {
@@ -484,15 +531,20 @@ namespace ECS.Debug
                 processName = process.ProcessName,
                 environmentProcessorCount = Environment.ProcessorCount,
                 serverGc = System.Runtime.GCSettings.IsServerGC,
+                allocationCounterMode = "precise",
                 countersTracked = new[]
                 {
                     "monstersKilled",
                     "spellsCast",
                     "tps",
                     "gcPausePct",
+                    "gcPauseDeltaMs",
+                    "gcPauseDeltaPct",
                     "gcCount",
+                    "gcCountDelta",
                     "gcHeapSizeBytes",
                     "allocatedBytesPerSec",
+                    "allocatedBytesDelta",
                     "cpuRatePct",
                     "monitorLockContention",
                     "databaseOperations",
@@ -588,31 +640,38 @@ namespace ECS.Debug
         private static PerfCounterSampleReport CreateCounterStatsReport(IEnumerable<RollingPerfStats> stats)
         {
             List<RollingPerfStats> snapshot = stats.ToList();
-            List<object> counters = snapshot
-                .Select(static stat => (object) stat.ToJsonObject())
-                .OrderByDescending(static counter => ((CounterJson) counter).totalMs)
-                .ToList();
-
-            object tickWindow = null;
+            List<CounterJson> counters = new(snapshot.Count);
+            CounterJson gameLoopCounter = null;
 
             foreach (RollingPerfStats stat in snapshot)
             {
+                CounterJson counter = stat.ToJsonObject();
+                counters.Add(counter);
+
                 if (string.Equals(stat.Id, GameLoop.THREAD_NAME, StringComparison.OrdinalIgnoreCase))
-                {
-                    tickWindow = stat.ToTickWindowJsonObject();
-                    break;
-                }
+                    gameLoopCounter = counter;
             }
+
+            counters.Sort(static (left, right) => right.totalMs.CompareTo(left.totalMs));
+            int topCount = Math.Min(20, counters.Count);
+            TickWindowJson tickWindow = gameLoopCounter == null ? null : new()
+            {
+                ticks = gameLoopCounter.count,
+                avgMs = gameLoopCounter.avgMs,
+                maxMs = gameLoopCounter.maxMs,
+                p95Ms = gameLoopCounter.p95Ms,
+                p99Ms = gameLoopCounter.p99Ms,
+                overBudgetTicks = gameLoopCounter.overBudgetCount
+            };
 
             return new PerfCounterSampleReport
             {
                 tickWindow = tickWindow,
                 counters = counters,
-                topByTotalMs = counters.Take(20).ToList(),
-                topByMaxMs = snapshot
-                    .OrderByDescending(static stat => stat.MaxMs)
-                    .Take(20)
-                    .Select(static stat => (object) stat.ToJsonObject())
+                topByTotalMs = counters.GetRange(0, topCount),
+                topByMaxMs = counters
+                    .OrderByDescending(static counter => counter.maxMs)
+                    .Take(topCount)
                     .ToList()
             };
         }
@@ -724,13 +783,14 @@ namespace ECS.Debug
         }
 
         private readonly record struct DatabaseDiagnosticKey(string TableName, string Operation);
+        private readonly record struct LatestCounterJson(string id, double elapsedMs);
 
         private sealed class PerfCounterSampleReport
         {
-            public object tickWindow { get; set; }
-            public List<object> counters { get; set; } = [];
-            public List<object> topByTotalMs { get; set; } = [];
-            public List<object> topByMaxMs { get; set; } = [];
+            public TickWindowJson tickWindow { get; set; }
+            public List<CounterJson> counters { get; set; } = [];
+            public List<CounterJson> topByTotalMs { get; set; } = [];
+            public List<CounterJson> topByMaxMs { get; set; } = [];
         }
 
         private sealed class RollingPerfStats
@@ -764,6 +824,8 @@ namespace ECS.Debug
 
             public CounterJson ToJsonObject()
             {
+                (double p95, double p99) = GetPercentiles();
+
                 return new()
                 {
                     id = Id,
@@ -771,35 +833,23 @@ namespace ECS.Debug
                     totalMs = Math.Round(TotalMs, 3),
                     avgMs = Count == 0 ? 0 : Math.Round(TotalMs / Count, 3),
                     maxMs = Math.Round(MaxMs, 3),
-                    p95Ms = Math.Round(GetPercentile(95), 3),
-                    p99Ms = Math.Round(GetPercentile(99), 3),
+                    p95Ms = Math.Round(p95, 3),
+                    p99Ms = Math.Round(p99, 3),
                     overBudgetCount = OverBudgetCount
                 };
             }
 
-            public TickWindowJson ToTickWindowJsonObject()
-            {
-                return new()
-                {
-                    ticks = Count,
-                    avgMs = Count == 0 ? 0 : Math.Round(TotalMs / Count, 3),
-                    maxMs = Math.Round(MaxMs, 3),
-                    p95Ms = Math.Round(GetPercentile(95), 3),
-                    p99Ms = Math.Round(GetPercentile(99), 3),
-                    overBudgetTicks = OverBudgetCount
-                };
-            }
-
-            private double GetPercentile(int percentile)
+            private (double p95, double p99) GetPercentiles()
             {
                 if (_values.Count == 0)
-                    return 0;
+                    return (0, 0);
 
-                List<double> sorted = new(_values);
-                sorted.Sort();
-                int index = (int) Math.Ceiling(percentile / 100.0 * sorted.Count) - 1;
-                index = Math.Clamp(index, 0, sorted.Count - 1);
-                return sorted[index];
+                // Reports are created while diagnostics recording is locked. Sorting the retained
+                // values in place avoids allocating and sorting separate copies for p95 and p99.
+                _values.Sort();
+                int p95Index = Math.Clamp((int) Math.Ceiling(0.95 * _values.Count) - 1, 0, _values.Count - 1);
+                int p99Index = Math.Clamp((int) Math.Ceiling(0.99 * _values.Count) - 1, 0, _values.Count - 1);
+                return (_values[p95Index], _values[p99Index]);
             }
         }
 
@@ -906,19 +956,20 @@ namespace ECS.Debug
             {
                 List<LongOperationPerfStats> snapshot = stats.ToList();
                 long totalCount = snapshot.Sum(static stat => stat.Count);
+                List<LongOperationJson> operations = snapshot
+                    .Select(static stat => stat.ToJsonObject())
+                    .ToList();
 
                 return new()
                 {
                     totalCount = totalCount,
-                    topByTotalMs = snapshot
-                        .OrderByDescending(static stat => stat.TotalMs)
+                    topByTotalMs = operations
+                        .OrderByDescending(static operation => operation.totalMs)
                         .Take(TopOperationCount)
-                        .Select(static stat => stat.ToJsonObject())
                         .ToList(),
-                    topByMaxMs = snapshot
-                        .OrderByDescending(static stat => stat.MaxMs)
+                    topByMaxMs = operations
+                        .OrderByDescending(static operation => operation.maxMs)
                         .Take(TopOperationCount)
-                        .Select(static stat => stat.ToJsonObject())
                         .ToList()
                 };
             }
@@ -940,9 +991,9 @@ namespace ECS.Debug
                 Context = context;
             }
 
-            public object ToJsonObject()
+            public LongOperationJson ToJsonObject()
             {
-                return new
+                return new()
                 {
                     kind = Kind,
                     name = Name,
@@ -958,8 +1009,19 @@ namespace ECS.Debug
         private sealed class LongOperationPerfReport
         {
             public long totalCount { get; set; }
-            public List<object> topByTotalMs { get; set; } = [];
-            public List<object> topByMaxMs { get; set; } = [];
+            public List<LongOperationJson> topByTotalMs { get; set; } = [];
+            public List<LongOperationJson> topByMaxMs { get; set; } = [];
+        }
+
+        private sealed class LongOperationJson
+        {
+            public string kind { get; init; }
+            public string name { get; init; }
+            public string context { get; init; }
+            public long count { get; init; }
+            public double totalMs { get; init; }
+            public double avgMs { get; init; }
+            public double maxMs { get; init; }
         }
 
         private sealed class PostedActionPerfCollector
@@ -1039,24 +1101,20 @@ namespace ECS.Debug
                 List<PostedActionPerfStats> snapshot = stats.ToList();
                 long totalCount = snapshot.Sum(static stat => stat.Count);
                 double totalElapsedMs = snapshot.Sum(static stat => stat.TotalMs);
+                List<PostedActionJson> actions = snapshot
+                    .Select(static stat => stat.ToJsonObject())
+                    .OrderByDescending(static action => action.totalMs)
+                    .ToList();
 
                 return new PostedActionPerfReport
                 {
                     totalCount = totalCount,
                     totalElapsedMs = Math.Round(totalElapsedMs, 3),
-                    actions = snapshot
-                        .OrderByDescending(static stat => stat.TotalMs)
-                        .Select(static stat => stat.ToJsonObject())
-                        .ToList(),
-                    topByTotalMs = snapshot
-                        .OrderByDescending(static stat => stat.TotalMs)
+                    actions = actions,
+                    topByTotalMs = actions.Take(TopActionCount).ToList(),
+                    topByMaxMs = actions
+                        .OrderByDescending(static action => action.maxMs)
                         .Take(TopActionCount)
-                        .Select(static stat => stat.ToJsonObject())
-                        .ToList(),
-                    topByMaxMs = snapshot
-                        .OrderByDescending(static stat => stat.MaxMs)
-                        .Take(TopActionCount)
-                        .Select(static stat => stat.ToJsonObject())
                         .ToList()
                 };
             }
@@ -1079,9 +1137,9 @@ namespace ECS.Debug
                 Name = name;
             }
 
-            public object ToJsonObject()
+            public PostedActionJson ToJsonObject()
             {
-                return new
+                return new()
                 {
                     service = Service,
                     name = Name,
@@ -1101,15 +1159,32 @@ namespace ECS.Debug
         {
             public long totalCount { get; set; }
             public double totalElapsedMs { get; set; }
-            public List<object> actions { get; set; } = [];
-            public List<object> topByTotalMs { get; set; } = [];
-            public List<object> topByMaxMs { get; set; } = [];
+            public List<PostedActionJson> actions { get; set; } = [];
+            public List<PostedActionJson> topByTotalMs { get; set; } = [];
+            public List<PostedActionJson> topByMaxMs { get; set; } = [];
+        }
+
+        private sealed class PostedActionJson
+        {
+            public string service { get; init; }
+            public string name { get; init; }
+            public long count { get; init; }
+            public long asyncCount { get; init; }
+            public long asyncDelegateCount { get; init; }
+            public double totalMs { get; init; }
+            public double avgMs { get; init; }
+            public double maxMs { get; init; }
+            public double queueAvgMs { get; init; }
+            public double queueMaxMs { get; init; }
         }
 
         private static void WritePerfJsonRecord(object record)
         {
-            _perfStreamWriter.WriteLine(JsonSerializer.Serialize(record, _perfJsonSerializerOptions));
-            _perfStreamWriter.Flush();
+            JsonSerializer.Serialize(_perfJsonWriter, record, record.GetType(), _perfJsonSerializerOptions);
+            _perfJsonWriter.Flush();
+            _perfOutputStream.WriteByte((byte) '\n');
+            _perfOutputStream.Flush();
+            _perfJsonWriter.Reset(_perfOutputStream);
         }
 
         private static int GetPlayersOnlineCount()

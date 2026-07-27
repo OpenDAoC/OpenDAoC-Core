@@ -212,7 +212,7 @@ namespace DOL.GS
             return availableQuests;
         }
 
-        private static List<BTUIQuest> GetAvailableQuests(
+        internal static List<BTUIQuest> GetAvailableQuests(
             eRealm realm,
             int playerLevel,
             bool capQuestXpToPlayerLevel,
@@ -805,23 +805,10 @@ namespace DOL.GS
             //player level 21
 
 
-            bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
-            List<BTUIQuest> availableQuests = GetAvailableQuests(
-                player.Realm,
-                player.Level,
-                capQuestXpToPlayerLevel,
-                player,
-                snapshot.OwnedQuestIds,
-                snapshot.FinishedQuestIds);
-
-            List<BTUIQuest> newQuestsList = new List<BTUIQuest>(btQuests.Count + availableQuests.Count);
-            newQuestsList.AddRange(btQuests);
-            newQuestsList.AddRange(availableQuests);
             await c.Response.WriteAsJsonAsync(new GetQuestsResponse
             {
                 success = true,
-                quests = btQuests,
-                allQuests = newQuestsList
+                quests = btQuests
                 /*
                 questsByZone = btQuests.GroupBy(a => a.Zone).Select(a => new ZoneWrapper()
                 {
@@ -963,7 +950,6 @@ namespace DOL.GS
         {
             public bool success { get; set; }
             public List<BTUIQuest> quests { get; set; }
-            public List<BTUIQuest> allQuests { get; set; }
         }
     }
 

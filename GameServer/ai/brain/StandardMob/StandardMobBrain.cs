@@ -74,8 +74,6 @@ namespace DOL.AI.Brain
     {
         public const int MAX_AGGRO_DISTANCE = 3600;
         public const int MAX_AGGRO_LIST_DISTANCE = 6000;
-        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
-        public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
       
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
@@ -116,7 +114,6 @@ namespace DOL.AI.Brain
             if (!base.Stop())
                 return false;
 
-            EndForcedReturnToSpawn();
             ClearAggroList();
             return true;
         }
@@ -138,12 +135,6 @@ namespace DOL.AI.Brain
         {
             m_totalThinks += 1;
 
-            if (_wasMezzed && !Body.IsMezzed)
-                _lastDamagedTick = GameLoop.GameLoopTime;
-
-            _wasMezzed = Body.IsMezzed;
-            UpdateForcedReturnImmunity();
-
             FSM.Think();
             ThinkTownCraftPrompt();
 
@@ -162,9 +153,9 @@ namespace DOL.AI.Brain
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference <= ConColor.GREEN) continue;
-                    if (conDifference >= ConColor.PURPLE) continue;
+                    var conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(this.Body));
+                    if (conDifference <= ConColor.Green) continue;
+                    if (conDifference >= ConColor.Purple) continue;
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
@@ -662,12 +653,6 @@ namespace DOL.AI.Brain
         protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
         protected readonly Lock _orderedAggroListLock = new();
         public GameLiving LastHighestThreatInAttackRange { get; private set; }
-        private long _aggroStartTick;
-        private long _lastDamagedTick;
-        private long _forcedReturnImmunityEndTick;
-        private bool _isForcedReturningToSpawn;
-        private bool _wasMezzed;
-
         public class AggroAmount
         {
             public AggroAmount(long baseAggro = 0)
@@ -711,9 +696,6 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
-            if (IsUnderForcedReturnImmunity)
-                return;
-
             if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
                 return;
 
@@ -852,6 +834,8 @@ namespace DOL.AI.Brain
         public virtual void ClearAggroList()
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
+            _hasCalledForHelp = false;
+            _wasPulledByAoEDot = false;
             AggroList.Clear();
             _tempAggroList = null;
 
@@ -878,7 +862,6 @@ namespace DOL.AI.Brain
 
             if (Body.TargetObject == null)
             {
-                BringFriends(newTarget);
                 Body.FireAmbientSentence(GameNPC.eAmbientTrigger.aggroing, newTarget);
 
                 // Don't immediately cast instant harmful spells. It's annoying.
@@ -1060,9 +1043,6 @@ namespace DOL.AI.Brain
 
         public virtual bool CanAggroTarget(GameLiving target)
         {
-            if (IsUnderForcedReturnImmunity)
-                return false;
-
             if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true))
                 return false;
 
@@ -1096,76 +1076,24 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
-            if (ad != null && ((ad.IsHit && ad.Damage + ad.CriticalDamage > 0) || (ad.CausesCombat && ad.IsSpellResisted)))
-                _lastDamagedTick = GameLoop.GameLoopTime;
-
-            if (IsUnderForcedReturnImmunity)
-                return;
+            if (ad.CausesCombat &&
+                ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
+                spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
+            {
+                _wasPulledByAoEDot = true;
+            }
 
             ConvertAttackToAggroAmount(ad);
         }
 
         public void OnAggroStateEntered()
         {
-            _aggroStartTick = GameLoop.GameLoopTime;
-        }
+            _hasCalledForHelp = false;
 
-        public bool ShouldForceReturnToSpawnFromNoDamage()
-        {
-            //Npcs which have been damaged are exempt from this mechanic
-            if (Body.Health < Body.MaxHealth)
-            {
-                return false;
-            }
-            if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
-                RemoveForcedReturnWalkBackImmunityFlag();
+            GameLiving puller = CalculateNextAttackTarget();
 
-            if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
-                return false;
-
-            long referenceTick = Math.Max(Math.Max(_aggroStartTick, _lastDamagedTick), Body.LastAttackTick);
-            return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
-        }
-
-        public void BeginForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = true;
-            _forcedReturnImmunityEndTick = GameLoop.GameLoopTime + FORCED_RETURN_IMMUNITY_DURATION;
-            ApplyForcedReturnWalkBackImmunityFlag();
-            Disengage();
-        }
-
-        public void EndForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = false;
-            _forcedReturnImmunityEndTick = 0;
-            RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
-
-        private void UpdateForcedReturnImmunity()
-        {
-            if (!_isForcedReturningToSpawn)
-            {
-                RemoveForcedReturnWalkBackImmunityFlag();
-                return;
-            }
-
-            if (IsUnderForcedReturnImmunity)
-                ApplyForcedReturnWalkBackImmunityFlag();
-            else
-                RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        private void ApplyForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = true;
-        }
-
-        private void RemoveForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = false;
+            if (puller != null)
+                BringFriends(puller);
         }
 
         /// <summary>
@@ -1267,11 +1195,14 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         private bool _canBaf = true;
+        private bool _hasCalledForHelp;
+        private bool _wasPulledByAoEDot;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
+        private const int BAF_CALL_MAX_DELAY = 10_000;
 
         public virtual bool CanBaf
         {
@@ -1286,17 +1217,46 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // BaF only happens once.
-            if (!CanBaf)
+            // Both social mobs and callers bring friends when combat begins.
+            if (!CanBaf || Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call))
                 return;
 
-            // BaF only happens if the NPC has a faction, and if it was attacked (no BAF on body pull).
-            if (Body.Faction == null || Body.attackComponent.AttackerTracker.Count == 0)
+            TryBringFriends(puller, false);
+        }
+
+        internal void TryCallForHelp(ref long? callForHelpAt)
+        {
+            int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
+
+            if (_hasCalledForHelp ||
+                Body.NPCTemplate?.BAF != eBAF.Call ||
+                callHealthPercent <= 0 ||
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
             {
-                _canBaf = false;
                 return;
             }
 
+            if (Body.HealthPercent >= Math.Min(100, callHealthPercent))
+            {
+                callForHelpAt = null;
+                return;
+            }
+
+            callForHelpAt ??= GameLoop.GameLoopTime + Util.Random(0, BAF_CALL_MAX_DELAY);
+
+            if (!GameServiceUtils.ShouldTick(callForHelpAt.Value) || Body.IsCrowdControlled)
+                return;
+
+            GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
+
+            if (puller == null)
+                return;
+
+            TryBringFriends(puller, true);
+        }
+
+        private void TryBringFriends(GameLiving puller, bool isCallForHelp)
+        {
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -1317,9 +1277,31 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Mobs only BAF once per fight.
+
+            if (isCallForHelp)
+            {
+                _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
+                    nearbyPlayer.Out.SendMessage($"{Body.GetName(0, true, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+                CanBaf = false;
+
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
+
+            // Calls always recruit at least one friend.
+            if (isCallForHelp)
+                maxAdds = Math.Max(1, maxAdds);
+
+            // Discourage solo mass pulling by making an AoE DoT recruit at least two or three friends.
+            if (_wasPulledByAoEDot && attackersCount == 1)
+                maxAdds = Math.Max(Util.Random(2, 3), maxAdds);
+
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
+
+            if (isCallForHelp)
+                bafRadius += 300;
 
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
@@ -1611,7 +1593,7 @@ namespace DOL.AI.Brain
             bool isInterruptible = spell.CastTime > 0 && !spell.Uninterruptible;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted)
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1626,7 +1608,7 @@ namespace DOL.AI.Brain
                     return false;
             }
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted)
             {
                 blockedBySelfInterrupt = true;
                 return false;
@@ -1677,7 +1659,7 @@ namespace DOL.AI.Brain
             target = null;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted)
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1688,7 +1670,7 @@ namespace DOL.AI.Brain
             if (target == null)
                 return false;
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted)
             {
                 blockedBySelfInterrupt = true;
                 return false;

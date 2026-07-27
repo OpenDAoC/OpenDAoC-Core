@@ -476,6 +476,9 @@ namespace Blackthorn.GS
 
         public override DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
         {
+            if (IsPlayerInBuybackMode(player))
+                return base.GetItem(player, pageNumber, slot);
+
             try
             {
                 // First check if we have temp properties for this player

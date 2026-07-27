@@ -135,7 +135,7 @@ namespace Blackthorn.GS
         private const int LLYN_BARFOG_REGION = 239; // Llyn Barfog region ID
         private static GameNPC lunarisInstance = null;
 
-        public MonasteryArea()
+        public MonasteryArea() : base(new NPCAreaBrain { AggroRange = 2000 })
         {
             this.Name = "Crumbled Monastery";
             this.GuildName = "Sacred Grounds";
@@ -155,15 +155,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                // Always create a new NPCAreaBrain
-                NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 2000; // Increased range for better detection
-                SetOwnBrain(brain);
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 2000;
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)

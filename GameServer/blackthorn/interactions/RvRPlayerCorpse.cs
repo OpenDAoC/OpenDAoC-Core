@@ -64,8 +64,8 @@ namespace Blackthorn.GS
             } 
 
             // No grey/green con looting
-            int conLevel = ConLevels.GetCharacterConLevel(player.LevelToUse , _deadPlayerLevel);
-            if (conLevel <= (int)ConColor.GREEN)
+            int conLevel = CharacterConLevelGrid.GetConLevel(player.LevelToUse , _deadPlayerLevel);
+            if (conLevel <= (int)ConColor.Green)
             {
                 player.Out.SendMessage("This warrior was too weak to be worth looting.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);

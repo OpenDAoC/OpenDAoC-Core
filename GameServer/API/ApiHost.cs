@@ -15,7 +15,6 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API.Realtime;
 using DOL.GS.API.RateLimiting;
-using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -163,8 +162,8 @@ namespace DOL.GS.API
 
             api.UseCors("AllowAll");
             
-            // Add API metrics middleware to measure response times
-            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            // Collect bounded, route-template based endpoint cost metrics.
+            api.Use(ApiEndpointProfiler.MeasureApiRequest());
             
             // Add rate limiting middleware
             api.UseRateLimiting();
@@ -277,8 +276,9 @@ namespace DOL.GS.API
                 });*/
             });
             
-            // Start the API server
-            api.Run();
+            // Start the API server. Run() blocks until the web host shuts down, which would stall the rest of
+            // GameServer.Start(); StartAsync only blocks until Kestrel is listening.
+            api.StartAsync().GetAwaiter().GetResult();
         } 
         public class DelveItemDto
         {
@@ -1067,7 +1067,12 @@ namespace DOL.GS.API
             this.conditionPercent = item.ConditionPercent;
             this.quality = item.Quality;
 
-            this.price = CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
+            // Listed market items carry the seller's ask in SellPrice; show that as the pre-tax price
+            // (sellPrice below is the same ask plus the market fee). Unlisted inventory items have no
+            // ask, so fall back to the vendor buyback value.
+            this.price = item.SellPrice > 0
+                ? item.SellPrice
+                : CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
             this.sellPrice = item.SellPrice;
             sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
             if (item.ListedTime > 0)

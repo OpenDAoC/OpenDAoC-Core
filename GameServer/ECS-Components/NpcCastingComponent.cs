@@ -47,23 +47,7 @@ namespace DOL.GS
 
         protected override GamePlayer GetLosChecker(GameLiving target)
         {
-            if (target == Owner || target == null)
-                return null;
-
-            GamePlayer losChecker = target as GamePlayer;
-
-            if (losChecker == null && _npcOwner.Brain is IControlledBrain controlledBrain)
-                losChecker = controlledBrain.GetPlayerOwner();
-
-            if (losChecker == null && _npcOwner.Brain is StandardMobBrain)
-            {
-                List<GamePlayer> playersInRadius = _npcOwner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
-
-                if (playersInRadius.Count > 0)
-                    losChecker = playersInRadius[Util.Random(playersInRadius.Count - 1)];
-            }
-
-            return losChecker;
+            return _npcOwner.Brain.GetLosChecker(target);
         }
 
         public override void OnSpellCast(Spell spell)
@@ -96,7 +80,12 @@ namespace DOL.GS
 
             // Immobile NPCs and caster guards forget about the target, other NPCs will try to move into range and line of sight.
             if (IsCasterGuardOrImmobile)
-                (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(target as GameLiving);
+            {
+                // Keep the target in the aggro list while the NPC is still casting.
+                // This ensures that the NPC doesn't enter an idle state, potentially interfering with spell casting.
+                if (!_npcOwner.IsCasting)
+                    (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(target as GameLiving);
+            }
             else if (_npcOwner.TargetObject == target)
                 _npcOwner.Follow(target, _npcOwner.StickMinimumRange, _npcOwner.StickMaximumRange);
         }
@@ -123,18 +112,19 @@ namespace DOL.GS
                         if (spellLine != null && spell != null)
                             base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
                     }
+                }
+                else
+                {
+                    OnOutOfRangeOrNoLos(target);
 
-                    return;
+                    if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
+                    {
+                        string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
+                        NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
+                    }
                 }
 
                 list.Clear();
-                OnOutOfRangeOrNoLos(target);
-
-                if (_npcOwner is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-                {
-                    string message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.PetCantSeeTarget", _npcOwner.Name);
-                    NecromancerPetBrain.MessageToOwner(message, eChatType.CT_SpellResisted, playerOwner);
-                }
             }
         }
 

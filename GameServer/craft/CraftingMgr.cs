@@ -508,7 +508,7 @@ namespace DOL.GS
             var recipeLevel = recipe.Level;
 			var playerLevel = player.Level;
             var con = skill.GetItemCon(player.GetCraftingSkillValue(skill.eSkill), recipeLevel);
-			if (con < ConColor.GREEN) // no xp for items that are grey to your trade skill
+			if (con < ConColor.Green) // no xp for items that are grey to your trade skill
 			{
 				return 0;
 			}
@@ -523,14 +523,14 @@ namespace DOL.GS
 			// Players under 20 get xp as if killing greens
             if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER)
             {
-                var greenConMobLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.GREEN);
+                var greenConMobLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Green);
                 if (pl > greenConMobLevel)
                     pl = greenConMobLevel;
             }
 			// Players under 40 get axp as if kill blues
 			else if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER)
             {
-                var blueConMobConLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.BLUE);
+                var blueConMobConLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Blue);
                 if (pl > blueConMobConLevel)
                     pl = blueConMobConLevel;
             }

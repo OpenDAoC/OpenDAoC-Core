@@ -1316,6 +1316,18 @@ namespace DOL.GS
             return item?.PackageID?.Equals("trashloot", StringComparison.OrdinalIgnoreCase) == true;
         }
 
+        // Runtime check for whether a dropped item is salvage/material trashloot.
+        // Trashloot templates all share PackageID "trashloot" and are indexed by Id_nb at script load.
+        public static bool IsTrashloot(DbInventoryItem item)
+        {
+            return item != null && (IsTrashloot(item.Id_nb) || IsTrashlootTemplate(item.Template));
+        }
+
+        public static bool IsTrashloot(string idNb)
+        {
+            return !string.IsNullOrEmpty(idNb) && TrashlootById.ContainsKey(idNb);
+        }
+
         private static void RebuildTrashlootLookups()
         {
             TrashlootById.Clear();
@@ -1383,7 +1395,7 @@ namespace DOL.GS
                     return loot;
                 }
 
-                int killedcon = player.GetCharacterConLevel(mob);
+                int killedcon = player.GetConLevel(mob);
 
                 //grey con dont drop loot
                 if (killedcon <= -3)

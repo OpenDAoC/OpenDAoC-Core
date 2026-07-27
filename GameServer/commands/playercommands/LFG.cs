@@ -324,6 +324,10 @@ namespace DOL.GS.Commands
             fakeClient.Player = fakePlayer;
             fakePlayer.LoadFromDatabase(character);
             fakePlayer.SetCharacterClass((int)characterClass);
+            fakePlayer.X = owner.X;
+            fakePlayer.Y = owner.Y;
+            fakePlayer.Z = owner.Z;
+            fakePlayer.CurrentRegionID = owner.CurrentRegionID;
             fakePlayer.Realm = owner.Realm;
             fakePlayer.Level = (byte)level;
             fakePlayer.Health = fakePlayer.MaxHealth;
@@ -351,8 +355,7 @@ namespace DOL.GS.Commands
                 Note = MockFlagNote
             };
 
-            GameServer.Database.AddObject(flag);
-            GameServer.Database.SaveObject(flag);
+            LiveGroupFinderService.AddFlag(flag);
         }
 
         private static void ClearMocks(GameClient client)
@@ -384,7 +387,7 @@ namespace DOL.GS.Commands
 
             foreach (DbLfgFlag flag in flags)
             {
-                GameServer.Database.DeleteObject(flag);
+                LiveGroupFinderService.DeleteFlag(flag);
             }
 
             SendMockMessage(client, $"Cleared {removedPlayers} LFG mock player(s) and {flags.Count} LFG mock flag(s).");

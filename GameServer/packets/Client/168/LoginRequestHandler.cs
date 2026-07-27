@@ -397,7 +397,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				//Save the account table
 				client.Account = playerAccount;
 
-				bool bypassQueue = playerAccount.PrivLevel > 1 || playerAccount.IsTester;
+				bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(playerAccount);
 				if (!LauncherQueueService.Instance.TryAuthorizeLogin(playerAccount.Name, bypassQueue))
 				{
 					if (Log.IsInfoEnabled)
@@ -444,6 +444,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 			finally
 			{
+				if (!success)
+					LauncherQueueService.Instance.ReleaseLoginAdmission(username, preserveReconnectReservation: true);
+
 				client.PacketProcessor?.SendPendingPackets();
 
 				if (!success)

@@ -434,7 +434,10 @@ namespace DOL.GS
 
         private double CalculateNpcDamage(DbInventoryItem weapon)
         {
-            double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
+            double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2)
+                * Properties.PVE_MOB_DAMAGE_MULTIPLIER
+                * NpcWeaponSpeed(weapon)
+                * 0.1;
 
             if (owner is GameNPC npc)
                 damage *= npc.DamageFactor;
@@ -705,12 +708,7 @@ namespace DOL.GS
                 owner.CancelEngageEffect();
 
             if (owner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
-            {
-                if (owner.rangeAttackComponent.RangedAttackState is not eRangedAttackState.Aim && attackAction.CheckInterruptTimer())
-                    return false;
-
                 owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
-            }
 
             AttackState = true;
             return true;
@@ -1207,11 +1205,11 @@ namespace DOL.GS
             BroadcastObserverMessage(ad);
 
             // Interrupt the target of the attack.
-            ad.Target.StartInterruptTimer(interval, ad.AttackType, ad.Attacker);
+            ad.Target.StartInterruptTimer(interval, ad.AttackType, owner);
 
             // If we're attacking via melee, start an interrupt timer on ourselves so we cannot swing + immediately cast.
-            if (ad.IsMeleeAttack)
-                owner.StartInterruptTimer(owner.SelfInterruptDurationOnMeleeAttack, ad.AttackType, ad.Attacker);
+            if (ad.IsMeleeAttack && owner.SelfInterruptsOnMeleeAttack)
+                owner.StartInterruptTimer(interval, ad.AttackType, owner);
 
             // Handles CC breaks, ablatives...
             owner.OnAttackEnemy(ad);
@@ -1965,9 +1963,9 @@ namespace DOL.GS
                 if (player is BTPlayer btPlayer)
                 {
                     btPlayer.WebSocket?.SendFloatingUiEvent(
-                        DOL.GS.API.Realtime.FloatingUiEventType.DamageDone,
-                        ad.Damage,
-                        false);
+                        API.Realtime.FloatingUiEventType.DamageDone,
+                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
+                        ad.CriticalDamage > 0);
                 }
 
                 // Send critical hit message if applicable.
@@ -1976,15 +1974,8 @@ namespace DOL.GS
                     string baseMessage = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.Critical", ad.Target.GetName(0, false, player.Client.Account.Language, ad.Target as GameNPC), ad.CriticalDamage);
                     string criticalMessage = $"{baseMessage} ({ad.CriticalChance}%)";
                     player.Out.SendMessage(criticalMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-                    if (player is BTPlayer criticalBtPlayer)
-                    {
-                        criticalBtPlayer.WebSocket?.SendFloatingUiEvent(
-                            DOL.GS.API.Realtime.FloatingUiEventType.DamageDone,
-                            ad.CriticalDamage,
-                            true);
-                    }
                 }
+
 
                 static string GetWeaponNameForMessage(GamePlayer player, DbInventoryItem weapon)
                 {

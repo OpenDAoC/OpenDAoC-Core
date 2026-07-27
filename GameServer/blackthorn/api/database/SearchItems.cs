@@ -101,8 +101,8 @@ namespace DOL.GS
                     unlockedItems = searchDto.unlockedItems,
 
                     btChargeType = searchDto.btChargeType,
-                    btProcType = searchDto.btProcType
-
+                    btProcType = searchDto.btProcType,
+                    characterClass = searchDto.characterClass
                 };
 
                 if (Player != null && SpellCrafting.HasMobDropVisibilityBonus(Player))

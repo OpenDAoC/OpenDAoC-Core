@@ -38,7 +38,36 @@ namespace DOL.GS
 
         eBGLootType battlegroupLootType = eBGLootType.Normal;
         GamePlayer battlegroupTreasurer = null;
-        int battlegroupLootTypeThreshold = 0;
+        int battlegroupLootLevelThreshold = 0;
+
+        // Bans are enforced against the account, so a banned player can't rejoin on an alt.
+        private readonly HashSet<string> m_bannedAccounts = new(StringComparer.OrdinalIgnoreCase);
+
+        // The character each banned account was banned on, so the leader can lift a ban by the name they
+        // typed even while the player is offline. Holds exactly one entry per banned account.
+        // Both collections live only as long as the battlegroup, and are guarded by _battlegroupMembersLock.
+        private readonly Dictionary<string, string> m_bannedPlayers = new(StringComparer.OrdinalIgnoreCase);
+
+        // Loot roll mode for BTUI group loot rolls. Lives only as long as the battlegroup and takes
+        // precedence over any member group's mode. A leader change does not reset it.
+        public LootRollMode LootRollMode { get; set; } = LootRollMode.Raid;
+
+        // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
+        public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
+
+        // Minimum mob level for a drop to be rolled for. Null means "use the current mode's default".
+        public int? LootRollMobMinimumLevel { get; set; }
+
+        // Raid roll quota: max rolls a member may make per quota window. Same lifetime/precedence rules.
+        public int LootRollMaxRolls { get; set; } = GroupLootRollService.RollsPerCooldownWindow;
+
+        // Minimum item utility a Raid drop must have before it is rolled for. Same lifetime/precedence rules.
+        public int LootRollMinUtility { get; set; } = GroupLootRollService.MinimumUtility;
+
+        // True while the leader has paused Raid loot rolls. While paused, qualifying Raid drops are held in
+        // PausedLootRolls instead of dropping/rolling, and released when the leader resumes. Same lifetime rules.
+        public bool LootRollPaused { get; set; }
+        public List<PausedLootRoll> PausedLootRolls { get; } = new();
 
 		/// <summary>
 		/// constructor of battlegroup
@@ -101,6 +130,12 @@ namespace DOL.GS
 			{
 				if (m_battlegroupMembers.Contains(player))
 					return false;
+				string accountName = GetAccountName(player);
+				if (accountName != null && m_bannedAccounts.Contains(accountName))
+				{
+					player.Out.SendMessage("You are banned from this battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return false;
+				}
 				foreach (GamePlayer member in Members.Keys)
 				{
 					if (!CharacterModeRules.CanInteract(player, member))
@@ -373,6 +408,131 @@ namespace DOL.GS
             return false;
         }
         
+        private static string GetAccountName(GamePlayer player)
+        {
+            return player?.Client?.Account?.Name;
+        }
+
+        /// <summary>
+        /// Checks a player's account against the ban list, and reports the character the ban was issued on
+        /// (which may be a different character of the same account).
+        /// </summary>
+        public bool IsBanned(GamePlayer player, out string bannedName)
+        {
+            bannedName = null;
+            string accountName = GetAccountName(player);
+
+            if (string.IsNullOrEmpty(accountName))
+                return false;
+
+            lock (_battlegroupMembersLock)
+            {
+                if (!m_bannedAccounts.Contains(accountName))
+                    return false;
+
+                foreach (KeyValuePair<string, string> banned in m_bannedPlayers)
+                {
+                    if (banned.Value.Equals(accountName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        bannedName = banned.Key;
+                        break;
+                    }
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Bans a player's account from the battlegroup and removes them from it, so they can't rejoin on
+        /// another character. Returns false if the account is already banned.
+        /// </summary>
+        public bool BanPlayer(GamePlayer player)
+        {
+            if (player == null)
+                return false;
+
+            string accountName = GetAccountName(player);
+
+            if (string.IsNullOrEmpty(accountName))
+                return false;
+
+            lock (_battlegroupMembersLock)
+            {
+                if (!m_bannedAccounts.Add(accountName))
+                    return false;
+
+                m_bannedPlayers[player.Name] = accountName;
+            }
+
+            // Done outside the lock: RemoveBattlePlayer takes it again and can recurse when the battlegroup disbands.
+            // The ban is already recorded, so a concurrent join attempt is rejected regardless of ordering.
+            // It also hands off the treasurer role, so a banned treasurer stops receiving the battlegroup's loot.
+            RemoveBattlePlayer(player);
+            return true;
+        }
+
+        /// <summary>
+        /// Lifts the ban on the account that was banned on the given character. Accepts a full character name,
+        /// or a unique prefix of one, so it works while the player is offline. Returns false if nothing matched.
+        /// </summary>
+        public bool UnbanPlayer(string playerName, out string bannedName)
+        {
+            bannedName = null;
+
+            if (string.IsNullOrEmpty(playerName))
+                return false;
+
+            lock (_battlegroupMembersLock)
+            {
+                string exactName = null;
+                string exactAccount = null;
+                string prefixName = null;
+                string prefixAccount = null;
+                bool ambiguousPrefix = false;
+
+                foreach (KeyValuePair<string, string> banned in m_bannedPlayers)
+                {
+                    if (banned.Key.Equals(playerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exactName = banned.Key;
+                        exactAccount = banned.Value;
+                        break;
+                    }
+
+                    if (!banned.Key.StartsWith(playerName, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (prefixName != null)
+                    {
+                        ambiguousPrefix = true;
+                        continue;
+                    }
+
+                    prefixName = banned.Key;
+                    prefixAccount = banned.Value;
+                }
+
+                string accountName;
+
+                if (exactName != null)
+                {
+                    bannedName = exactName;
+                    accountName = exactAccount;
+                }
+                else if (prefixName != null && !ambiguousPrefix)
+                {
+                    bannedName = prefixName;
+                    accountName = prefixAccount;
+                }
+                else
+                    return false; // Nothing matched, or the prefix was ambiguous.
+
+                m_bannedAccounts.Remove(accountName);
+                return m_bannedPlayers.Remove(bannedName);
+            }
+        }
+
         public bool IsBGModerator(GamePlayer living)
         {
 	        if (m_battlegroupModerators != null && living != null)
@@ -384,18 +544,18 @@ namespace DOL.GS
 	        return false;
         }
 
-        public int GetBGLootTypeThreshold()
+        public int GetBGLootLevelThreshold()
         {
-            return battlegroupLootTypeThreshold;
+            return battlegroupLootLevelThreshold;
         }
 
-        public bool SetBGLootTypeThreshold(int thresh)
+        public bool SetBGLootLevelThreshold(int thresh)
         {
-            battlegroupLootTypeThreshold = thresh;
+            battlegroupLootLevelThreshold = thresh;
 
-            if (thresh < 0 || thresh > 50)
+            if (thresh < 0 || thresh > 100)
             {
-                battlegroupLootTypeThreshold = 0;
+                battlegroupLootLevelThreshold = 0;
                 return false;
             }
             else
@@ -468,6 +628,11 @@ namespace DOL.GS
 			// Items discarded by players can only be picked up by those same players.
 			if (!(GetBGLootType() == eBGLootType.Treasurer) || battlegroupTreasurer == null || item.IsPlayerDiscarded)
 				return TryPickUpResult.DoesNotWant;
+
+			// A loot level threshold of 0 means the treasurer takes everything. Otherwise items below that level
+			// aren't worth hoarding and are autosplit among the battlegroup instead.
+			if (battlegroupLootLevelThreshold > 0 && item.Item.Level < battlegroupLootLevelThreshold)
+				return TryBGAutosplitItem(item);
 
             if (source != null && !CharacterModeRules.CanInteract(source, battlegroupTreasurer))
                 return TryPickUpResult.Blocked;
@@ -571,6 +736,73 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Picks the next leader when the current one departs: the first moderator, then the treasurer,
+        /// then a random member. Caller must hold _battlegroupMembersLock, and must already have removed
+        /// the departing leader from the members.
+        /// </summary>
+        private GamePlayer FindSuccessorLeader()
+        {
+            foreach (GamePlayer moderator in m_battlegroupModerators)
+            {
+                if (m_battlegroupMembers.Contains(moderator))
+                    return moderator;
+            }
+
+            if (battlegroupTreasurer != null && m_battlegroupMembers.Contains(battlegroupTreasurer))
+                return battlegroupTreasurer;
+
+            ArrayList bgPlayers = new(m_battlegroupMembers.Count);
+            bgPlayers.AddRange(m_battlegroupMembers.Keys);
+            return bgPlayers[Util.Random(bgPlayers.Count - 1)] as GamePlayer;
+        }
+
+        /// <summary>
+        /// Hands the treasurer role over when the current treasurer leaves, is removed, is banned or disconnects.
+        /// The leader inherits it, unless the leader is the one departing, in which case a moderator does.
+        /// The battlegroup is left without a treasurer if neither is available.
+        /// Caller must hold _battlegroupMembersLock, and must not have reassigned the leader yet.
+        /// </summary>
+        private void HandleTreasurerDeparture(GamePlayer departingPlayer, bool wasLeader)
+        {
+            GamePlayer successor = null;
+
+            if (!wasLeader && m_battlegroupLeader != null && m_battlegroupMembers.Contains(m_battlegroupLeader))
+                successor = m_battlegroupLeader;
+            else
+            {
+                // The departing treasurer was the leader, so fall back to the first moderator still in the battlegroup.
+                foreach (GamePlayer moderator in m_battlegroupModerators)
+                {
+                    if (m_battlegroupMembers.Contains(moderator))
+                    {
+                        successor = moderator;
+                        break;
+                    }
+                }
+            }
+
+            // Assigned directly rather than through SetBGTreasurer so that succession doesn't change the loot mode.
+            battlegroupTreasurer = successor;
+
+            if (successor == null)
+            {
+                string message = $"{departingPlayer.Name} is no longer the battlegroup treasurer.";
+
+                if (battlegroupLootType is eBGLootType.Treasurer)
+                {
+                    battlegroupLootType = eBGLootType.Normal;
+                    message += " Battlegroup looting is back to normal.";
+                }
+
+                SendMessageToBattleGroupMembers(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            successor.Out.SendMessage("You are now the battlegroup treasurer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            SendMessageToBattleGroupMembers($"{successor.Name} is the new battlegroup treasurer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        /// <summary>
         /// Removes a player from the group
         /// </summary>
         /// <param name="player">GamePlayer to be removed</param>
@@ -584,6 +816,7 @@ namespace DOL.GS
 					return false;
 				var leader = IsBGLeader(player);
 				m_battlegroupMembers.Remove(player);
+				m_battlegroupModerators.Remove(player);
 				player.TempProperties.RemoveProperty(BATTLEGROUP_PROPERTY);
 				player.isInBG = false; //Xarik: Player is no more in the BG
                 player.Out.SendMessage("You leave the battle group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -599,8 +832,16 @@ namespace DOL.GS
                 // Clean up beam visuals for the departing player and remaining members.
                 CleanupBeamsOnLeave(player);
 
+                // Done before the leader is reassigned below, so that a departing leader/treasurer hands the
+                // role to a moderator rather than to whoever just inherited the leadership.
+                if (battlegroupTreasurer == player)
+                    HandleTreasurerDeparture(player, wasLeader: leader);
+
 				if (m_battlegroupMembers.Count == 1)
 				{
+					// Drop any Raid loot held while paused back to the ground so it isn't lost with the battlegroup.
+					GroupLootRollService.ReleaseHeldDropsToGround(this);
+
 					ArrayList lastPlayers = new ArrayList(m_battlegroupMembers.Count);
 					lastPlayers.AddRange(m_battlegroupMembers.Keys);
 					foreach (GamePlayer plr in lastPlayers)
@@ -610,15 +851,13 @@ namespace DOL.GS
 					m_battlegroupLeader = null;
 				} else if (leader && m_battlegroupMembers.Count >= 2)
 				{
-					var bgPlayers = new ArrayList(m_battlegroupMembers.Count);
-					bgPlayers.AddRange(m_battlegroupMembers.Keys);
-					var randomPlayer = bgPlayers[Util.Random(bgPlayers.Count - 1)] as GamePlayer;
-					if (randomPlayer == null) return false;
-					SetBGLeader(randomPlayer);
-					m_battlegroupMembers[randomPlayer] = true;
+					var newLeader = FindSuccessorLeader();
+					if (newLeader == null) return false;
+					SetBGLeader(newLeader);
+					m_battlegroupMembers[newLeader] = true;
 					foreach(GamePlayer member in Members.Keys)
 					{
-						member.Out.SendMessage(randomPlayer.Name + " is the new leader of the battle group.", eChatType.CT_BattleGroupLeader, eChatLoc.CL_SystemWindow);
+						member.Out.SendMessage(newLeader.Name + " is the new leader of the battle group.", eChatType.CT_BattleGroupLeader, eChatLoc.CL_SystemWindow);
 					}
 				}
 

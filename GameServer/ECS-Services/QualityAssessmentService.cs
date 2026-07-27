@@ -215,7 +215,7 @@ namespace DOL.GS
                 return;
 
             // Only track XP for green mobs and higher (con level -2 and above)
-            int conLevel = player.GetCharacterConLevel(killedLiving);
+            int conLevel = player.GetConLevel(killedLiving);
             if (conLevel < -2)
                 return;
 
@@ -254,7 +254,7 @@ namespace DOL.GS
         /// </summary>
         private static double CalculateQualityAssessmentXP(BTPlayer player, GameLiving killedLiving)
         {
-            int conLevel = player.GetCharacterConLevel(killedLiving);
+            int conLevel = player.GetConLevel(killedLiving);
             if (killedLiving is GamePlayer p)
             {
                 return 5.0; //very high xp for killing players
@@ -268,7 +268,7 @@ namespace DOL.GS
             long npcExperienceValue = killedLiving.ExperienceValue;
             if (player.Bolstered)
             {
-                int newLevel = ConLevels.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
+                int newLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
                 npcExperienceValue = player.GetExperienceValueForLevel(newLevel);
             }
             
@@ -355,8 +355,8 @@ namespace DOL.GS
                 return;
 
             // Items that are red or purple to the player should not gain QA experience.
-            ConColor itemConColor = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-            if (itemConColor >= ConColor.RED)
+            ConColor itemConColor = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+            if (itemConColor >= ConColor.Red)
                 return;
 
             bool awardAsPrimary = itemData.BaseEnhancementType > 0 || !HasSpecialEffectEnhancement(itemData);

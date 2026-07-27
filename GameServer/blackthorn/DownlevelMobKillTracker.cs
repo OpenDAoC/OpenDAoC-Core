@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -6,7 +7,7 @@ namespace DOL.GS
 {
     public sealed class DownlevelMobKillTracker
     {
-        public const int FreeKillCount = 50;
+        public const int FreeKillCount = 30;
         public const int MaximumPenaltyPercent = 80;
 
         private readonly Dictionary<string, int> _killCounts = new(StringComparer.OrdinalIgnoreCase);
@@ -71,6 +72,33 @@ namespace DOL.GS
             return player != null
                 && player.DownLevelTo > 0
                 && player.DownLevelTo < player.Level;
+        }
+    }
+
+    /// <summary>
+    /// Keeps repeat-kill history alive while a character is offline. The tracker itself is
+    /// synchronized, and the concurrent dictionary ensures reconnect and disconnect paths can
+    /// safely race without creating separate histories for the same character.
+    /// </summary>
+    internal static class DownlevelMobKillTrackerCache
+    {
+        private static readonly ConcurrentDictionary<string, DownlevelMobKillTracker> _trackers =
+            new(StringComparer.Ordinal);
+
+        public static DownlevelMobKillTracker GetOrCreate(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId))
+                return new DownlevelMobKillTracker();
+
+            return _trackers.GetOrAdd(characterId, static _ => new DownlevelMobKillTracker());
+        }
+
+        public static void Store(string characterId, DownlevelMobKillTracker tracker)
+        {
+            if (string.IsNullOrEmpty(characterId) || tracker == null)
+                return;
+
+            _trackers.AddOrUpdate(characterId, tracker, static (_, existing) => existing);
         }
     }
 }

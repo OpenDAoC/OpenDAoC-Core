@@ -1,0 +1,110 @@
+{
+  "id": "albion_lore_27_beriks_final_lot",
+  "name": "Berik's Final Lot",
+  "storytext": "Berik Liglim has sold every virtue needed for a counterfeit king except recognition. For that final lot he carries an auctioneer's mallet cut from grave wood and a bone seal meant to command whatever dead witness answers its knock. His mercenary clerk keeps the mallet close while Berik waits among the tents for the winning bidder.",
+  "summary": "Take the grave-wood mallet from Berik's clerk, provoke the auctioneer, and break his bone seal.",
+  "acceptText": "The contracts identify Berik's clerk and the mallet that calls each lot. Take it, and the auctioneer will have to defend his sale personally.",
+  "finishText": "Berik's bone seal cracks, but the contracts name a final guarantor: Croaker Jigdorn, whose skeletal crew waits southeast of the camp to crown the purchaser before dead witnesses.",
+  "minLevel": 25,
+  "maxLevel": 32,
+  "recommendedLevel": 27,
+  "moneyReward": 0,
+  "expReward": 15000000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_26_bidders_at_the_open_grave",
+  "startQuestOnFinishId": "albion_lore_28_no_king_under_the_hammer",
+  "startNpcIds": [
+    "a71c4f09-3711-4e18-be2b-49656a628b82"
+  ],
+  "startNpcNames": [
+    "Laius' Spirit"
+  ],
+  "metadata": {
+    "chain": "The Auction of the Empty Crown",
+    "chapterRole": "The auctioneer exposed",
+    "overarchingStory": "Mercenary tomb raiders are manufacturing a saleable royal pedigree from Salisbury's graves. Their auction treats memory as merchandise, hires the dead as unwilling witnesses, and promises a crown to whoever can afford enough fragments. The player follows the lots from chalk rubbings to contracts, breaks the auctioneer's seal, and prevents Croaker Jigdorn from raising a purchased king.",
+    "route": "Auto-starts in the eastern tent-camp cluster. The targeted mercenary clerk at 599604,605001 and Berik Liglim at 600453,603751 are about 1500 coordinate units apart.",
+    "dbAnchors": "Verified in production MariaDB: targeted mercenary tomb raider Mob_ID=d5675259-a853-4805-b7b4-e61f3ccadb66 Realm=0 ClassType=DOL.GS.GameNPC level=28 at 599604,605001; Berik Liglim Mob_ID=d4a61456-efc0-4f83-b076-dacdb7f2f4bc Realm=0 ClassType=DOL.GS.GameNPC level=30 at 600453,603751."
+  },
+  "steps": [
+    {
+      "stepId": "alb-empty-crown-27-mallet",
+      "order": 1,
+      "type": "recover_item_from_enemy",
+      "description": "Take the grave-wood auction mallet from Berik's nearby mercenary clerk.",
+      "targetCount": 1,
+      "npcId": "d5675259-a853-4805-b7b4-e61f3ccadb66",
+      "mobName": "mercenary tomb raider",
+      "regionId": 239,
+      "itemId": "BT_Gravewood_Auction_Mallet",
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Grave_Auction_Contract",
+          "data2": "4"
+        },
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"d4a61456-efc0-4f83-b076-dacdb7f2f4bc\",\"npcName\":\"Berik Liglim\",\"radius\":4000},{\"delayMs\":600,\"type\":\"npc_emote\",\"data\":\"Angry\",\"npcId\":\"d4a61456-efc0-4f83-b076-dacdb7f2f4bc\",\"npcName\":\"Berik Liglim\",\"radius\":4000},{\"delayMs\":950,\"type\":\"say_to_player\",\"data\":\"That mallet closes kingdoms, thief. You have not met the reserve price.\",\"npcId\":\"d4a61456-efc0-4f83-b076-dacdb7f2f4bc\",\"npcName\":\"Berik Liglim\",\"radius\":4000},{\"delayMs\":1500,\"type\":\"npc_attack_player\",\"data\":\"250\",\"npcId\":\"d4a61456-efc0-4f83-b076-dacdb7f2f4bc\",\"npcName\":\"Berik Liglim\",\"radius\":4000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The contracts tear as the mallet comes free. Berik abandons his auction board and charges to protect the final lot."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-empty-crown-27-berik",
+      "order": 2,
+      "type": "kill_enemies",
+      "description": "Defeat Berik Liglim and take the bone seal underwriting his auction.",
+      "targetCount": 1,
+      "npcId": "d4a61456-efc0-4f83-b076-dacdb7f2f4bc",
+      "mobName": "Berik Liglim",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Gravewood_Auction_Mallet"
+        },
+        {
+          "type": "GiveItem",
+          "data": "BT_Beriks_Bone_Seal"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Berik falls across his own auction board. His bone seal names Croaker Jigdorn as guarantor and points southeast to the skeletal crew."
+        }
+      ]
+    }
+  ],
+  "itemsToCreate": [
+    {
+      "Id_nb": "BT_Gravewood_Auction_Mallet",
+      "Name": "Grave-Wood Auction Mallet",
+      "Level": 27,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 583,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    },
+    {
+      "Id_nb": "BT_Beriks_Bone_Seal",
+      "Name": "Berik's Bone Seal",
+      "Level": 27,
+      "Object_Type": 0,
+      "Item_Type": 40,
+      "Model": 583,
+      "IsDropable": false,
+      "IsPickable": false,
+      "IsTradable": false
+    }
+  ]
+}

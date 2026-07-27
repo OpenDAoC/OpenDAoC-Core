@@ -27,8 +27,8 @@ namespace Blackthorn.GS
         private const string CreatorName = "ZoneTaskGen";
         private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int MinQuestCountPerZone = 17;
-        private const int MaxAreaQuestsPerZone = 5;
-        private const int MaxNpcQuestsPerZone = 5;
+        private const int MaxAreaQuestsPerZone = 10;
+        private const int MaxNpcQuestsPerZone = 10;
         private const int GeneratedQuestMinLevelOffset = 3;
         private const int GeneratedQuestMaxLevelOffset = 4;
         private const int AreaQuestMinLevelOffset = 8;
@@ -56,6 +56,12 @@ namespace Blackthorn.GS
         {
             if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
             {
+                return;
+            }
+
+            if (!GameObject.IsDataQuestCacheInitialized)
+            {
+                log.Debug("ZoneTaskGen skipped tick because the data quest cache is still loading.");
                 return;
             }
 
@@ -494,7 +500,9 @@ namespace Blackthorn.GS
         {
             // Area tasks have no giver NPC to anchor a conversation, so talk stages are excluded.
             HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(zone?.ID ?? 0, areaQuests: true);
-            ZoneQuestPlan plan = BuildObjectivePlan(pool, usedLevels);
+            // AreaQuest is a single-objective task. NPC tasks may use the multi-step plan,
+            // but AreaQuest's area-wide completion flow must always have exactly one step.
+            ZoneQuestPlan plan = BuildObjectivePlan(pool, usedLevels, maxSteps: 1);
             if (plan == null || plan.StageCount == 0)
             {
                 return false;
@@ -659,7 +667,7 @@ namespace Blackthorn.GS
         /// strictly in order. Camp clears come first and any named target is placed last so the
         /// chain escalates instead of opening on the hardest fight.
         /// </summary>
-        private static ZoneQuestPlan BuildObjectivePlan(ZoneTargetPool pool, HashSet<int> usedLevels)
+        private static ZoneQuestPlan BuildObjectivePlan(ZoneTargetPool pool, HashSet<int> usedLevels, int maxSteps = int.MaxValue)
         {
             ZoneQuestObjective anchor = SelectObjective(pool, usedLevels);
             if (anchor == null)
@@ -668,7 +676,7 @@ namespace Blackthorn.GS
             }
 
             List<ZoneQuestObjective> stages = new() { anchor };
-            int desiredSteps = GetStepCountForLevel(anchor.RecommendedLevel);
+            int desiredSteps = Math.Min(GetStepCountForLevel(anchor.RecommendedLevel), Math.Max(1, maxSteps));
 
             if (desiredSteps > 1)
             {
@@ -1768,8 +1776,8 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(npc));
-            if (conDifference < ConColor.GREEN || (conDifference >= ConColor.PURPLE && player.Group == null))
+            ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(npc));
+            if (conDifference < ConColor.Green || (conDifference >= ConColor.Purple && player.Group == null))
             {
                 return false;
             }
@@ -1886,8 +1894,8 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                ConColor conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
-                if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE)
+                ConColor conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(questObjective));
+                if (conDifference <= ConColor.Green || conDifference >= ConColor.Purple)
                 {
                     continue;
                 }

@@ -94,6 +94,11 @@ namespace DOL.GS
             var body = await reader.ReadToEndAsync();
             var dto = JsonConvert.DeserializeObject<DiscoverAreaDto>(body);
 
+            if (player.IsRiding || player.IsOnHorse) {
+
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "on horse" });
+                return;
+            }
             if (string.IsNullOrEmpty(dto?.npcId))
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "missing npcId" });

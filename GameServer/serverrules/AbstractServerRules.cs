@@ -168,8 +168,8 @@ namespace DOL.GS.ServerRules
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
 
-            bool bypassQueue = account != null && (account.PrivLevel > 1);
-            if (Properties.MAX_PLAYERS >= 0)
+            bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(account);
+            if (Properties.MAX_PLAYERS >= 0 || Properties.ENABLE_LOGIN_QUEUE)
             {
                 if (!LauncherQueueService.Instance.CanAttemptLogin(username, bypassQueue))
                 {
@@ -1138,7 +1138,7 @@ namespace DOL.GS.ServerRules
             if (playerCountAndDamage.Count == 0)
                 return;
 
-            TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
+            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties = TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
 
             string killCredit = null;
 
@@ -1147,6 +1147,11 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
+            // Diagnostic: capture each group member's XP breakdown so they can be compared side by side after the loop.
+            bool auditGroupXp = Properties.LOG_GROUP_XP_AUDIT && groupCountAndDamage != null;
+            List<GroupXpAuditEntry> auditEntries = auditGroupXp ? new() : null;
+            int processingIndex = 0;
+
             measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
@@ -1155,9 +1160,13 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, downlevelXpPenalties, auditGroupXp, processingIndex);
+
+                    if (auditEntry != null)
+                        auditEntries.Add(auditEntry);
                 }
 
+                processingIndex++;
                 measure?.End("playerCountAndDamage_inner1");
                 measure?.Start("playerCountAndDamage_inner2");
                 killedNpc.Faction?.OnMemberKilled(player);
@@ -1176,6 +1185,10 @@ namespace DOL.GS.ServerRules
                 measure?.End("playerCountAndDamage_inner2");
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
+
+            if (auditEntries is {Count: > 0})
+                LogGroupXpAudit(killedNpc, totalDamage, auditEntries);
+
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
@@ -1198,11 +1211,8 @@ namespace DOL.GS.ServerRules
                     itemOwners.Add(mostDamagingPlayer);
 
                 measure?.Start("droploot");
-                List<DbItemTemplate> uniqueItemsForChests = DropLoot(killedNpc, killer, itemOwners, measure);
+                DropLoot(killedNpc, killer, itemOwners, measure);
                 measure?.End("droploot");
-
-                // Spawn exploration chest if eligible (now with unique items)
-                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
 
@@ -1342,21 +1352,20 @@ namespace DOL.GS.ServerRules
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.LevelToUse;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.LevelToUse;
-
-                        if (value.HighestLevelPlayer.LevelToUse < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
@@ -1370,11 +1379,12 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static void TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
+        private static Dictionary<IGameStaticItemOwner, int> TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage)
         {
             string mobTypeKey = null;
+            Dictionary<IGameStaticItemOwner, int> penalties = null;
 
             if (groupCountAndDamage != null)
             {
@@ -1386,7 +1396,7 @@ namespace DOL.GS.ServerRules
                         continue;
 
                     mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                    pair.Value.DownlevelXpPenaltyPercent = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
+                    (penalties ??= new())[group] = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
                 }
             }
 
@@ -1398,8 +1408,10 @@ namespace DOL.GS.ServerRules
                     continue;
 
                 mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                pair.Value.DownlevelXpPenaltyPercent = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
+                (penalties ??= new())[player] = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
             }
+
+            return penalties;
         }
 
         private static DownlevelMobKillTracker GetOrCreateDownlevelMobKillTracker(GamePlayer player)
@@ -1409,12 +1421,21 @@ namespace DOL.GS.ServerRules
             if (tracker != null)
                 return tracker;
 
-            tracker = new DownlevelMobKillTracker();
+            tracker = DownlevelMobKillTrackerCache.GetOrCreate(player.InternalID);
 
             if (player.TempProperties.TrySetProperty(DownlevelMobKillTrackerProperty, tracker))
                 return tracker;
 
             return player.TempProperties.GetProperty(DownlevelMobKillTrackerProperty, tracker);
+        }
+
+        internal static void PersistDownlevelMobKillTracker(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
+            DownlevelMobKillTrackerCache.Store(player.InternalID, tracker);
         }
 
         /// <summary>
@@ -1439,7 +1460,7 @@ namespace DOL.GS.ServerRules
             bool anyPurple = false;
             foreach (var kvp in playerConMap)
             {
-                if (kvp.Value >= ConColor.PURPLE)
+                if (kvp.Value >= ConColor.Purple)
                 {
                     anyPurple = true;
                     break;
@@ -1537,12 +1558,15 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static void AwardPlayerOnNpcKill(GamePlayer playerToAward,
+        private static GroupXpAuditEntry AwardPlayerOnNpcKill(GamePlayer playerToAward,
             double npcTotalDamageReceived,
             GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
-            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage)
+            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties,
+            bool auditGroupXp = false,
+            int processingIndex = 0)
         {
             EntityCountTotalDamagePair entityStats;
             bool isGrouped = playerToAward.Group != null;
@@ -1553,7 +1577,22 @@ namespace DOL.GS.ServerRules
                 playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
 
             if (entityStats == null)
-                return;
+                return null;
+
+            IGameStaticItemOwner penaltyOwner = isGrouped ? playerToAward.Group : playerToAward;
+            int downlevelXpPenaltyPercent = 0;
+            downlevelXpPenalties?.TryGetValue(penaltyOwner, out downlevelXpPenaltyPercent);
+
+            // Only grouped players are audited, since the point of the audit is to compare members of the same group.
+            GroupXpAuditEntry audit = auditGroupXp && isGrouped
+                ? new GroupXpAuditEntry
+                {
+                    Player = playerToAward,
+                    Group = playerToAward.Group,
+                    ProcessingIndex = processingIndex,
+                    GroupIndex = playerToAward.GroupIndex
+                }
+                : null;
 
             NpcKillRewardProcessor processor = new(
                 playerToAward,
@@ -1561,34 +1600,51 @@ namespace DOL.GS.ServerRules
                 entityStats,
                 npcTotalDamageReceived,
                 groupCountAndDamage,
-                isGrouped);
+                isGrouped,
+                downlevelXpPenaltyPercent,
+                audit);
 
             processor.ProcessRewards();
+            return audit;
         }
 
-        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        private static void LogGroupXpAudit(GameNPC killedNpc, double npcTotalDamage, List<GroupXpAuditEntry> auditEntries)
         {
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+            // A single kill can involve more than one group, so emit one block per group.
+            foreach (var group in auditEntries.GroupBy(entry => entry.Group))
+            {
+                List<GroupXpAuditEntry> entries = group.ToList();
+
+                if (entries.Count == 0)
+                    continue;
+
+                log.Info(GroupXpAudit.Format(killedNpc, npcTotalDamage, entries));
+            }
+        }
+
+        public static long GetMobExperienceValueForGroupChallenge(int highestLevel, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        {
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse));
             long mobExperienceValue = killedNpc.ExperienceValue;
 
-            if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
+            if (!UsesBolsteredExperienceScaling(playerToAward))
                 return mobExperienceValue;
 
-            if (highestLevelPlayer.BolsterType is EBolsterType.DownLevel)
+            if (playerToAward.BolsterType is EBolsterType.DownLevel)
             {
-                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayer.LevelToUse;
+                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevel;
                 int scaledLevel = Math.Max(0, playerToAward.Level + levelOffsetFromTemporaryLevel);
                 return killedNpc.GetExperienceValueForLevel(scaledLevel);
             }
 
-            var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-            if (highestConLvl >= (int)ConColor.ORANGE)
+            var highestConLvl = CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse);
+            if (highestConLvl >= (int)ConColor.Orange)
             {
-                highestConLvl = (int)ConColor.ORANGE;
+                highestConLvl = (int)ConColor.Orange;
             }
 
-            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+            int lvlFromCon = CharacterConLevelGrid.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestConLvl);
 
             return killedNpc.GetExperienceValueForLevel(lvlFromCon);
         }
@@ -1637,7 +1693,7 @@ namespace DOL.GS.ServerRules
                         player.Client.Account.PrivLevel == (uint)ePrivLevel.Player &&
                         player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                     {
-                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(mob)); 
+                        var color = CharacterConLevelGrid.GetConColor(player.GetConLevel(mob)); 
                         players.Add(player, color);
                     }
                 }
@@ -1650,47 +1706,23 @@ namespace DOL.GS.ServerRules
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
-            List<DbItemTemplate> uniqueItemsForChests = new List<DbItemTemplate>(); // Collect equippable items for chest distribution
-
-            // Only route equippables to chests if this mob spawns exploration chests
-            bool shouldRouteToChests = killedNpc.ShouldSpawnExplorationChest;
-             
             Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            bool anyPurple = false;
-            foreach (var kvp in playerConMap)
-            {
-                if (kvp.Value >= ConColor.PURPLE)
-                {
-                    anyPurple = true;
-                    break;
-                }
-            }
-
-            if (shouldRouteToChests && !anyPurple)
-            {
-                shouldRouteToChests = false;
-            }
-
-            performance?.Start($"getloot");
-            //var lll = LootMgr.GetLoot(killedNpc, killer);
-            performance?.End($"getloot");
+            // Only players who earned kill credit while in range of the mob may take part in a loot roll,
+            // so a group/battlegroup member who was absent or idle never gets a share.
+            ICollection<GamePlayer> lootRollContributors = playerConMap.Keys;
 
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))
             {
                 performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
-                else if (shouldRouteToChests && IsEquippableOrPattern(itemTemplate))
-                {
-                    // For exploration chest mobs: save equippable items for chest distribution
-                    uniqueItemsForChests.Add(itemTemplate);
-                }
                 else
                 {
-                    // For normal mobs OR non-equippable items: drop to ground as usual
+                    // All item drops remain normal world drops. Eligible high-utility
+                    // drops start a group loot roll before the normal auto-pickup pass.
                     performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
-                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius, lootRollContributors));
                     performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
                 }
 
@@ -1712,7 +1744,7 @@ namespace DOL.GS.ServerRules
 
             performance?.End($"DropLoot 2");
 
-            return uniqueItemsForChests;
+            return new List<DbItemTemplate>();
         
 
         static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
@@ -1742,7 +1774,7 @@ namespace DOL.GS.ServerRules
                 money.AddToWorld();
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers, ICollection<GamePlayer> lootRollContributors)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1775,12 +1807,25 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-                // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
+                // Preserve normal ownership before exposing the item to the world. The
+                // item remains available if nobody rolls or the winner is full.
+                foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
+                    item.AddOwner(itemOwner.Owner);
+
+                // [BT] Group loot roll. A group/battlegroup set to NeedGreed rolls for every non-trash drop;
+                // otherwise a Raid roll is started only for qualifying mobs. Only players who earned kill
+                // credit in range take part. The service hands the item to the winner when the roll resolves.
+                // A contested item is deliberately never placed in the world, so nobody can pick the bag up
+                // while the roll is open and be handed a second copy when it resolves. The service grounds the
+                // item itself if the roll ends without delivering it.
+                if (GroupLootRollService.TryStartDropRoll(item, itemOwners, killedNpc.Name, killedNpc.Level, lootRollContributors))
+                    return item;
+
+                item.AddToWorld();
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
-                    item.AddOwner(itemOwner.Owner);
                     TryPickUpResult result = item.TryAutoPickUp(itemOwner.Owner);
 
                     if (result is TryPickUpResult.Success)
@@ -1797,7 +1842,6 @@ namespace DOL.GS.ServerRules
                         break;
                 }
 
-                item.AddToWorld();
                 return item;
             }
 
@@ -1986,21 +2030,20 @@ namespace DOL.GS.ServerRules
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.Level;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.Level;
-
-                        if (value.HighestLevelPlayer.Level < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
@@ -2128,8 +2171,8 @@ namespace DOL.GS.ServerRules
             bool isGreyCon = false;
             if (playerToAward != null && killedPlayer != null)
             {
-                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
-                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                int conLevel = CharacterConLevelGrid.GetConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
+                isGreyCon = CharacterConLevelGrid.GetConColor(conLevel) == ConColor.Grey;
                 if (isGreyCon)
                 {
                     isWorthAnything = false;

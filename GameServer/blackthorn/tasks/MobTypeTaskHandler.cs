@@ -98,7 +98,7 @@ namespace Blackthorn.GS.Tasks
             ConColor requiredColor = GetRequiredConColor(taskParticipantCount);
 
             // Check con color based on highest attacker level
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(highestAttackerLevel, victim.LevelToUse);
+            ConColor color = (ConColor)GameObject.GetConLevel(highestAttackerLevel, victim.LevelToUse);
             if (color < requiredColor) return;
 
             // Check for AoE/DoT abuse
@@ -205,15 +205,15 @@ namespace Blackthorn.GS.Tasks
         {
             if (participantCount >= 5)
             {
-                return ConColor.ORANGE;
+                return ConColor.Orange;
             }
 
             if (participantCount >= 2)
             {
-                return ConColor.YELLOW;
+                return ConColor.Yellow;
             }
 
-            return ConColor.BLUE;
+            return ConColor.Blue;
         }
 
         public static string SelectMobTypeTaskToProgress(IList<TaskCurrentTypeProgressItem> progressItems, IEnumerable<string> mobTypes)
@@ -272,8 +272,9 @@ namespace Blackthorn.GS.Tasks
         private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
         {
             if (mob.Brain is IControlledBrain) return false;
+            if (mob.Flags.HasFlag(GameNPC.eFlags.PEACE)) return false;
 
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, mob.LevelToUse);
+            ConColor color = (ConColor)GameObject.GetConLevel(player.LevelToUse, mob.LevelToUse);
             return color >= GetRequiredConColor(1);
         }
 

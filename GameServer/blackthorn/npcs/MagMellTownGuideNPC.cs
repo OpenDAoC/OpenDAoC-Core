@@ -697,8 +697,8 @@ namespace Blackthorn.GS
                 DbInventoryItem item = player.Inventory.GetItem(slot);
                 if (item == null) continue;
 
-                ConColor con = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-                if (con > ConColor.BLUE) continue;   // yellow or better – fine
+                ConColor con = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+                if (con > ConColor.Blue) continue;   // yellow or better – fine
 
                 bool isWeapon = (eObjectType)item.Object_Type >= eObjectType._FirstWeapon
                              && (eObjectType)item.Object_Type <= eObjectType._LastWeapon;

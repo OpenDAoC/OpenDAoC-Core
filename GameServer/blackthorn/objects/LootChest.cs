@@ -13,6 +13,7 @@ using DOL.GS.Services;
 using DOL.GS.Scripts;
 using DOL.Language;
 using ECS.Debug;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
@@ -1011,14 +1012,16 @@ namespace DOL.GS
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-             
-            if (item.Id_nb == keyItem.Id_nb)
+            bool isTreasureChestKey = item != null &&
+                (string.Equals(item.PackageID, "Treasure_chest_keys", StringComparison.OrdinalIgnoreCase) ||
+                 (item.Id_nb?.StartsWith("treasure_", StringComparison.OrdinalIgnoreCase) == true &&
+                  item.Id_nb.EndsWith("_key", StringComparison.OrdinalIgnoreCase)));
+
+            if (isTreasureChestKey && source is BTPlayer player)
             {
-                BTPlayer player = source as BTPlayer;
-                player.Inventory.RemoveItem(item);
-                controller.SayTo(player, $"Key");
-                return true;
-            } 
+                player.Out.SendMessage("Interact with the chest to use its key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             return false;
         }
 
@@ -1167,11 +1170,7 @@ namespace DOL.GS
                 return false;
             }
 
-            // Hidden-chest keys are zone permits: one key opens every hidden chest in its zone.
-            if (!IsHiddenExplorationChest)
-            {
-                player.Inventory.RemoveItem(key);
-            }
+            player.Inventory.RemoveItem(key);
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));

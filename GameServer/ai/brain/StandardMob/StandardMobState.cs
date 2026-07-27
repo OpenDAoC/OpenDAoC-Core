@@ -69,7 +69,12 @@ namespace DOL.AI.Brain
 
         public override void Enter()
         {
-            _brain.Body.StopMoving();
+            GameNPC npc = _brain.Body;
+            npc.StopMoving();
+
+            if (npc.IsAtSpawn && npc.Heading != npc.SpawnHeading)
+                npc.TurnTo(npc.SpawnHeading);
+
             base.Enter();
         }
 
@@ -78,17 +83,19 @@ namespace DOL.AI.Brain
             if (_brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
                 return;
 
+            GameNPC npc = _brain.Body;
+
             if (_brain.IsDefendingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
             else if (_brain.IsAttackingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
-            else if (_brain.Body.CanMoveOnPath)
+            else if (npc.CanMoveOnPath)
                 _brain.FSM.SetCurrentState(eFSMStateType.PATROLLING);
-            else if (!_brain.Body.IsNearSpawn && _brain.Body is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
+            else if (!npc.IsAtSpawn && npc is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
                 _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
             else if (_brain.CheckProximityAggro())
                 _brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-            else if (_brain.Body.CanRoam)
+            else if (npc.CanRoam)
                 _brain.FSM.SetCurrentState(eFSMStateType.ROAMING);
 
             base.Think();
@@ -99,6 +106,7 @@ namespace DOL.AI.Brain
     {
         private const int LEAVE_WHEN_OUT_OF_COMBAT_FOR = 25000;
         private long _aggroEndTime; // Used to prevent leaving on the first think tick, due to `InCombatInLast` returning false.
+        private long? _callForHelpAt;
 
         public override eFSMStateType StateType => eFSMStateType.AGGRO;
 
@@ -108,12 +116,15 @@ namespace DOL.AI.Brain
         {
             _brain.Body.Flags &= ~GameNPC.eFlags.STEALTH;
             _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
+            _callForHelpAt = null;
             _brain.OnAggroStateEntered();
             base.Enter();
         }
 
         public override void Exit()
         {
+            _brain.ClearAggroList();
+
             if (_brain.Body.attackComponent.AttackState)
                 _brain.Body.StopAttack();
 
@@ -127,13 +138,6 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (!_brain.IsAttackingTown && _brain.ShouldForceReturnToSpawnFromNoDamage())
-            {
-                _brain.BeginForcedReturnToSpawn();
-                _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
-                return;
-            }
-
             if (_brain.Body.IsCrowdControlled || EffectListService.GetEffectOnTarget(_brain.Body, eEffect.MovementSpeedDebuff)?.SpellHandler.Spell.Value == 99)
                 _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
             else if (!_brain.Body.InCombatInLast(LEAVE_WHEN_OUT_OF_COMBAT_FOR) && GameServiceUtils.ShouldTick(_aggroEndTime))
@@ -143,6 +147,7 @@ namespace DOL.AI.Brain
             }
 
             _brain.AttackMostWanted();
+            _brain.TryCallForHelp(ref _callForHelpAt);
 
             if (!_brain.HasAggro)
             {
@@ -222,17 +227,10 @@ namespace DOL.AI.Brain
 
         public StandardMobState_RETURN_TO_SPAWN(StandardMobBrain brain) : base(brain) { }
 
-        public override void Enter()
-        {
-            _brain.ClearAggroList();
-            base.Enter();
-        }
-
         public override void Think()
         {
-            if (_brain.Body.IsNearSpawn)
+            if (_brain.Body.IsAtSpawn)
             {
-                _brain.EndForcedReturnToSpawn();
                 _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
                 _brain.Body.TurnTo(_brain.Body.SpawnHeading);
             }
@@ -252,7 +250,6 @@ namespace DOL.AI.Brain
         public override void Enter()
         {
             _brain.Body.MoveOnPath(_brain.Body.MaxSpeed);
-            _brain.ClearAggroList();
             base.Enter();
         }
 

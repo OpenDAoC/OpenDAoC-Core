@@ -53,6 +53,28 @@ namespace DOL.GS
 
         public bool AutosplitLoot { get; set; } = true;
         public bool AutosplitCoins { get; set; } = true;
+
+        // Loot roll mode for BTUI group loot rolls. Lives only as long as the group; a leader
+        // change does not reset it, and disbanding the group discards it. Ignored while the
+        // group is part of a battlegroup (the battlegroup's mode takes precedence).
+        public LootRollMode LootRollMode { get; set; } = LootRollMode.Raid;
+
+        // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
+        public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
+
+        // Minimum mob level for a drop to be rolled for. Null means "use the current mode's default".
+        public int? LootRollMobMinimumLevel { get; set; }
+
+        // Raid roll quota: max rolls a member may make per quota window. Same lifetime/precedence rules.
+        public int LootRollMaxRolls { get; set; } = GroupLootRollService.RollsPerCooldownWindow;
+
+        // Minimum item utility a Raid drop must have before it is rolled for. Same lifetime/precedence rules.
+        public int LootRollMinUtility { get; set; } = GroupLootRollService.MinimumUtility;
+
+        // True while the leader has paused Raid loot rolls. While paused, qualifying Raid drops are held in
+        // PausedLootRolls instead of dropping/rolling, and released when the leader resumes. Same lifetime rules.
+        public bool LootRollPaused { get; set; }
+        public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
 
@@ -95,10 +117,17 @@ namespace DOL.GS
 
         public List<GamePlayer> GetPlayersInTheGroup()
         {
+            return GetPlayersInTheGroup(out _);
+        }
+
+        public List<GamePlayer> GetPlayersInTheGroup(out GamePlayer leader)
+        {
             List<GamePlayer> temp = GameLoop.GetListForTick<GamePlayer>();
 
             lock (_groupMembersLock)
             {
+                leader = LivingLeader as GamePlayer;
+
                 foreach (GameLiving groupMember in _groupMembers)
                 {
                     if (groupMember is GamePlayer player)
@@ -246,7 +275,7 @@ namespace DOL.GS
                         {
                             // Update how the group member sees the added player's pet and themself.
                             SendControlledBodyGuildID(groupMember, groupMemberGuild, controlledBrain.Body);
-                            groupMember.Out.SendObjectGuildID(groupMember, groupMemberGuild ?? Guild.DummyGuild);
+                            groupMember.Out.SendObjectGuildID(groupMember, groupMemberGuild ?? GuildMgr.DummyGuild);
                         }
 
                         IControlledBrain groupMemberControlledBrain = groupMember.ControlledBrain;
@@ -260,7 +289,7 @@ namespace DOL.GS
                     }
 
                     if (updateOneself)
-                        player.Out.SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+                        player.Out.SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
                 }
             }
 
@@ -427,7 +456,7 @@ namespace DOL.GS
                     }
 
                     if (updateOneself)
-                        player.Out.SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+                        player.Out.SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
                 }
 
                 player.Out.SendMessage("You leave your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -473,13 +502,16 @@ namespace DOL.GS
                     SendControlledBodyGuildID(player, playerGuild, npcControlledBrain.Body);
             }
 
-            player.Out.SendObjectGuildID(controlledBody, playerGuild ?? Guild.DummyGuild);
+            player.Out.SendObjectGuildID(controlledBody, playerGuild ?? GuildMgr.DummyGuild);
         }
 
         public void DisbandGroup()
         {
             _ = GroupMgr.RemoveGroup(this);
             Mission?.ExpireMission();
+
+            // Drop any Raid loot held while paused back to the ground so it isn't lost with the group.
+            GroupLootRollService.ReleaseHeldDropsToGround(this);
 
             if (_memberPositionUpdateTimer != null)
             {

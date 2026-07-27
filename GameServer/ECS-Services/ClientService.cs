@@ -435,6 +435,29 @@ namespace DOL.GS
             return clients;
         }
 
+        public int CountClients<T>(CheckClientAction<T> action, T actionArgument)
+        {
+            int count = 0;
+
+            using (_lock)
+            {
+                _lock.EnterReadLock();
+
+                for (int i = 0; i < _view.TotalValidCount; i++)
+                {
+                    GameClient client = _view.Items[i];
+
+                    if (client.Account == null)
+                        continue;
+
+                    if (action?.Invoke(client, actionArgument) != false)
+                        count++;
+                }
+            }
+
+            return count;
+        }
+
         public GamePlayer GetPlayerByExactName(string playerName)
         {
             GamePlayer player = _playerNameTrie.FindExact(playerName);
