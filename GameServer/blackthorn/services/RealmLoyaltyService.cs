@@ -260,9 +260,12 @@ namespace DOL.GS
             };
 
             GameServer.Database.AddObject(loyalty);
-            UpdateLoadedLoyalty(client.Account.Name, loyalty);
             if (client.Player is BTPlayer btPlayer)
+            {
+                btPlayer.RealmLoyalty = loyalty;
+                btPlayer.RealmLoyaltyLoaded = true;
                 SpecSwapService.EnsureUnlockedSpecRows(btPlayer);
+            }
             AwardDailyPoint(client.Account.Name, (int)client.Player.Realm, RealmLoyaltyPointKind.Played);
             CheckDeviceConflicts(client.Account.Name);
 
@@ -307,7 +310,11 @@ namespace DOL.GS
             loyalty.CanRedeclareSameRealmAt = now.Add(SameRealmCooldown);
             loyalty.CanDeclareOtherRealmAt = now.Add(OtherRealmCooldown);
             GameServer.Database.SaveObject(loyalty);
-            UpdateLoadedLoyalty(client.Account.Name, loyalty);
+            if (client.Player is BTPlayer btPlayer)
+            {
+                btPlayer.RealmLoyalty = loyalty;
+                btPlayer.RealmLoyaltyLoaded = true;
+            }
 
             return RealmLoyaltyActionResult.Ok($"Your realm loyalty has been broken. You may return to {GlobalConstants.RealmToName((eRealm)loyalty.Realm)} after 30 days, or declare another realm after 14 days.");
         }
@@ -511,7 +518,7 @@ namespace DOL.GS
             return loyalty?.Status == StatusActive ? loyalty : null;
         }
 
-        private static void UpdateLoadedLoyalty(string accountName, DbAccountRealmLoyalty loyalty)
+        private static void UpdateRevokedOnlinePlayerLoyalty(string accountName, DbAccountRealmLoyalty loyalty)
         {
             foreach (GameClient onlineClient in ClientService.Instance.GetClients())
             {
@@ -898,7 +905,7 @@ namespace DOL.GS
                 loyalty.CanDeclareOtherRealmAt = now.Add(OtherRealmCooldown);
                 loyalty.RevocationReason = "Multiple accounts on this machine declared loyalty to different realms.";
                 GameServer.Database.SaveObject(loyalty);
-                UpdateLoadedLoyalty(loyalty.AccountName, loyalty);
+                UpdateRevokedOnlinePlayerLoyalty(loyalty.AccountName, loyalty);
             }
 
             conflict.Status = ConflictStatusRevoked;
