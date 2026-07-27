@@ -22,6 +22,7 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using ECS.Debug;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
 using System;
@@ -1044,29 +1045,42 @@ namespace DOL.GS
 
             private void Quit()
             {
+                using SlowOperationTrace trace = SlowOperationTrace.Start(
+                    "timer.trace",
+                    "QuitTimer.OnTick",
+                    $"{_owner.Name}({_owner.ObjectID}) account={_owner.Client?.Account?.Name}");
+
                 if (_owner.CharacterClass is ClassDisciple && _owner.HasShadeModel)
                     _owner.Shade(false);
+                trace?.Mark("remove-shade");
 
                 _owner.Out.SendPlayerQuit(false);
+                trace?.Mark("send-player-quit");
                 _owner.Quit(true);
+                trace?.Mark("player-quit-cleanup");
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 AccountFriendService.NotifyFriendsOfPresenceChange(_owner.Client.Account.Name);
+                trace?.Mark("notify-friends");
                 _owner.SaveIntoDatabase();
+                trace?.Mark("save-player");
 
                 // Unload ELO cache
                 if (ServerProperties.Properties.ENABLE_ELO_RATING_SYSTEM)
                 {
                     EloRatingService.Instance.UnloadPlayerElo(_owner);
                 }
+                trace?.Mark("unload-elo");
 
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
                     PredatorService.DisqualifyPlayer(_owner);
                 }
+                trace?.Mark("predator-cleanup");
 
                 _onQuitTimerEnd();
+                trace?.Mark("quit-event");
             }
         }
 

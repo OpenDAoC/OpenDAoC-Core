@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.Logging;
+using ECS.Debug;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -12,19 +13,31 @@ namespace DOL.GS.PacketHandler.Client.v168
 
         protected async override void HandlePacketInternal(GameClient client, GSPacketIn packet)
         {
+            using SlowOperationTrace trace = SlowOperationTrace.Start(
+                "packet.trace",
+                nameof(eClientPackets.WorldInitRequest),
+                $"account={client.Account?.Name} session={client.SessionID}");
+
             if (client.ClientState is not GameClient.eClientState.CharScreen and not GameClient.eClientState.Playing)
                 return;
+            trace?.Mark("validate-client-state");
 
             // If the player is a BTPlayer, send the login granted packet again to change the server id depending on active spec
             if (client.Player is BTPlayer)
             {
                 client.Out.SendLoginGranted();
             }
+            trace?.Mark("send-login-granted");
             // Only load the player if we're coming from the char screen. This will also update the internal cache of the player's skills.
             bool loadPlayer = client.Account.Characters != null && client.ClientState is GameClient.eClientState.CharScreen;
 
-            if (loadPlayer && !await TryLoadSelectedCharacter(client, packet))
-                return;
+            if (loadPlayer)
+            {
+                if (!await TryLoadSelectedCharacter(client, packet))
+                    return;
+
+                trace?.Mark("load-selected-character");
+            }
 
             GamePlayer player = client.Player;
 
@@ -37,6 +50,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Out.SendPlayerQuit(true);
                 return;
             }
+            trace?.Mark("check-realm-loyalty");
 
             client.ClientState = GameClient.eClientState.WorldEnter;
 
@@ -67,12 +81,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                     }
                 }
             }
+            trace?.Mark("validate-item-emblems");
 
             if (loadPlayer)
             {
                 player.SwitchQuiver((eActiveQuiverSlot)(player.DBCharacter.ActiveWeaponSlot & 0xF0), false);
                 player.SwitchWeapon((eActiveWeaponSlot)(player.DBCharacter.ActiveWeaponSlot & 0x0F));
             }
+            trace?.Mark("restore-equipped-weapons");
 
             // 0x88 - Position
             // 0x6D - FriendList
@@ -116,10 +132,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 return;
             }
+            trace?.Mark("add-player-to-world");
 
             RealmLoyaltyService.RecordWorldEntry(player);
+            trace?.Mark("record-world-entry");
 
             AccountFriendService.NotifyFriendsOfPresenceChange(player.Client.Account.Name);
+            trace?.Mark("notify-friends");
 
             // this is bind stuff
             // make sure that players don't start dead when coming in
@@ -135,6 +154,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             // player.Out.SendStatusUpdate(); // Doesn't seem work.
             player.Out.SendInventoryItemsUpdate(eInventoryWindowType.Equipment, player.Inventory.EquippedItems);
             player.Out.SendInventoryItemsUpdate(eInventoryWindowType.Inventory, player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBagHorse));
+            trace?.Mark("send-position-and-inventory");
             player.Out.SendUpdatePlayerSkills(loadPlayer);   //TODO Insert 0xBE - 08 Various in SendUpdatePlayerSkills() before send spells
             player.Out.SendUpdateCraftingSkills(); // ^
             player.Out.SendUpdatePlayer();
@@ -145,6 +165,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.Out.SendUpdateIcons(ref effectsCount, true);
             player.Out.SendUpdateWeaponAndArmorStats();
             player.Out.SendQuestListUpdate();
+            trace?.Mark("send-skills-stats-effects-quests");
             // player.Out.SendStatusUpdate(); // Doesn't seem to work and is redundant.
             player.Out.SendUpdatePoints();
             player.Out.SendConcentrationList();
@@ -163,6 +184,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.Stealth((ePrivLevel)player.Client.Account.PrivLevel >= ePrivLevel.GM);
 
             player.Out.SendSetControlledHorse(player);
+            trace?.Mark("send-remaining-player-state");
 
             if (log.IsDebugEnabled)
                 log.DebugFormat($"Client {player.Client.Account.Name}({player.Name} PID:{player.Client.SessionID} OID:{player.ObjectID}) entering Region {player.CurrentRegion.Description}(ID:{player.CurrentRegionID})");
@@ -173,6 +195,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
                 client.Out.SendLoginGranted();
             }
+            trace?.Mark("finalize-world-init");
 
             static async Task<bool> TryLoadSelectedCharacter(GameClient client, GSPacketIn packet)
             {
