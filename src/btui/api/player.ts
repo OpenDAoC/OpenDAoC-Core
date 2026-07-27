@@ -170,6 +170,9 @@ export const getQuests = async () => {
   let data = await httpGet(`quests/get`);
   return data;
 };
+export const getQuestCatalog = async () => {
+  return await httpGet(`quests/catalog`);
+};
 export const completeQuest = async (
   questId: number,
   selectedOptionalRewards?: string[],

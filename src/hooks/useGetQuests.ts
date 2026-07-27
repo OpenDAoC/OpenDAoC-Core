@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { getQuests } from "../btui/api/player";
+import { getQuestCatalog, getQuests } from "../btui/api/player";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import {
   applyAbandonedQuests,
@@ -14,21 +14,36 @@ import { Quest } from "../models/Quest";
 export function useGetQuests() {
   const { playerInfo } = usePlayerInfo();
   const {
-    data: questsFromServer,
-    refetch,
-    isFetching,
-    isFetched,
+    data: playerQuests,
+    refetch: refetchPlayerQuests,
+    isFetching: isFetchingPlayerQuests,
+    isFetched: isFetchedPlayerQuests,
   } = useQuery({
-    queryKey: [`journal_quests`],
+    queryKey: [`player_quests`, playerInfo?.name],
     queryFn: async () => {
-      /*
       const data = await getQuests();
-      return data.quests;*/
-
-      console.log("useQuery refetch quests");
-      return refetchQuests();
+      return normaliseQuests(data);
     },
     staleTime: 10000,
+    enabled: !!playerInfo,
+  });
+  const {
+    data: catalogQuests,
+    isFetching: isFetchingQuestCatalog,
+    isFetched: isFetchedQuestCatalog,
+  } = useQuery({
+    queryKey: [
+      `quest_catalog`,
+      playerInfo?.name,
+      playerInfo?.realm,
+      playerInfo?.level,
+    ],
+    queryFn: async () => {
+      const data = await getQuestCatalog();
+      return normaliseQuests(data);
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
     enabled: !!playerInfo,
   });
   const [error, setError] = useState<string>("");
@@ -42,24 +57,10 @@ export function useGetQuests() {
   );
 
   useEffect(() => {
-    if (questsFromServer) {
-      reconcileAbandonedQuests(questsFromServer);
+    if (playerQuests) {
+      reconcileAbandonedQuests(playerQuests);
     }
-  }, [questsFromServer]);
-
-  const quests = useMemo(
-    () =>
-      questsFromServer ? applyAbandonedQuests(questsFromServer) : undefined,
-    [questsFromServer, abandonedQuestsVersion],
-  );
-
-  useEffect(() => {
-    if (playerInfo) {
-      console.log("useEffect refetch quests");
-      refetch();
-    }
-  }, [playerInfo]);
-
+  }, [playerQuests]);
   //   const refetchQuests = async (): Promise<Quest[]> => {
   //     const data = await getQuests();
   //     console.log("[Hooks: getQuests] quests refetch", data);
@@ -80,15 +81,14 @@ export function useGetQuests() {
   //         }
   //     }}}, [playerInfo]);
 
-  const refetchQuests = async (): Promise<Quest[]> => {
-    const data = await getQuests();
-    console.log("[Hooks: getQuests] quests refetch", data);
+  const normaliseQuests = (data: any): Quest[] => {
     if (data.error) {
       setError(data.error);
       console.error(data.error);
       return [];
     }
-    for (let quest of data.allQuests) {
+    const quests = data.quests || [];
+    for (let quest of quests) {
       if (!quest.position) quest.position = 0;
       if (!quest.minLevel) quest.minLevel = 0;
 
@@ -98,14 +98,32 @@ export function useGetQuests() {
         console.log("[Hooks: getQuests] No player info");
       }
     }
-    data.allQuests.sort((a: Quest, b: Quest) => {
+    quests.sort((a: Quest, b: Quest) => {
       if (a.position !== b.position) {
         return a.position! - b.position!;
       }
       return a.minLevel! - b.minLevel!;
     });
 
-    return data.allQuests || [];
+    return quests;
+  };
+
+  const quests = useMemo(() => {
+    const merged = new Map<number, Quest>();
+    for (const quest of catalogQuests ?? []) merged.set(quest.id, quest);
+    for (const quest of playerQuests ?? []) merged.set(quest.id, quest);
+    const combined = Array.from(merged.values()).sort((a, b) => {
+      if ((a.position ?? 0) !== (b.position ?? 0)) {
+        return (a.position ?? 0) - (b.position ?? 0);
+      }
+      return (a.minLevel ?? 0) - (b.minLevel ?? 0);
+    });
+    return applyAbandonedQuests(combined);
+  }, [catalogQuests, playerQuests, abandonedQuestsVersion]);
+
+  const refetchQuests = async () => {
+    const result = await refetchPlayerQuests();
+    return result.data ?? [];
   };
 
   /*
@@ -118,8 +136,9 @@ export function useGetQuests() {
   return {
     questsError: error,
     quests,
-    refetchQuests: refetch,
-    isFetching,
-    isFetched,
+    refetchQuests,
+    refetchPlayerQuests,
+    isFetching: isFetchingPlayerQuests || isFetchingQuestCatalog,
+    isFetched: isFetchedPlayerQuests && isFetchedQuestCatalog,
   };
 }
