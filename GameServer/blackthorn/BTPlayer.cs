@@ -143,6 +143,10 @@ namespace DOL.GS
     }
     public class BTPlayer : GamePlayer
     {
+        public DbAccountRealmLoyalty RealmLoyalty { get; internal set; }
+        internal bool RealmLoyaltyLoaded { get; set; }
+        public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
+
         public bool IsTesting
         {
             get;
@@ -467,7 +471,6 @@ namespace DOL.GS
                 return fallbackValue;
             }
 
-            SpecSwapService.EnsureUnlockedSpecRows(this);
             var specialisations = GetSpecList()
                 .Where(spec => spec.Trainable)
                 .Select(spec => new
@@ -2754,6 +2757,9 @@ namespace DOL.GS
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
             await base.LoadFromDatabaseAsync(obj);
+
+            RealmLoyaltyService.LoadForPlayer(this);
+            SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();

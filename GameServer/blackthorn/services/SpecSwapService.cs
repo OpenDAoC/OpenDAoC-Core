@@ -52,8 +52,7 @@ namespace DOL.GS
 
             DBSpecSwapSettings settings = GetOrCreateSettings(player);
             int investedStoneCount = Math.Min(settings.InvestedStoneCount, SpecSwapPolicy.MaximumPermanentStoneUnlocks);
-            RealmLoyaltyState loyalty = player.Client == null ? RealmLoyaltyState.Empty() : RealmLoyaltyService.GetState(player.Client);
-            bool isLoyalToCurrentRealm = loyalty.IsActive && loyalty.Realm == (int)player.Realm;
+            bool isLoyalToCurrentRealm = player.Client != null && RealmLoyaltyService.IsLoyalTo(player.Client, player.Realm);
             int unlockedSlots = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
             int freeSwapSlots = SpecSwapPolicy.GetFreeSpecSwapSlots(investedStoneCount);
 
@@ -245,6 +244,15 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(specs);
         }
 
+        public static void LoadForPlayer(BTPlayer player)
+        {
+            if (player?.DBCharacter == null)
+                return;
+
+            player.SpecSwapSettings = LoadOrCreateSettings(player);
+            EnsureUnlockedSpecRows(player);
+        }
+
         public static object ToPlayerInfo(BTPlayer player)
         {
             SpecSwapState state = GetState(player);
@@ -296,6 +304,16 @@ namespace DOL.GS
         }
 
         private static DBSpecSwapSettings GetOrCreateSettings(BTPlayer player)
+        {
+            if (player?.SpecSwapSettings != null)
+                return player.SpecSwapSettings;
+
+            DBSpecSwapSettings settings = LoadOrCreateSettings(player);
+            player.SpecSwapSettings = settings;
+            return settings;
+        }
+
+        private static DBSpecSwapSettings LoadOrCreateSettings(BTPlayer player)
         {
             EnsureDataObjectsRegistered();
 
