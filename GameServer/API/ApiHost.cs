@@ -15,7 +15,6 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API.Realtime;
 using DOL.GS.API.RateLimiting;
-using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -163,8 +162,8 @@ namespace DOL.GS.API
 
             api.UseCors("AllowAll");
             
-            // Add API metrics middleware to measure response times
-            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            // Collect bounded, route-template based endpoint cost metrics.
+            api.Use(ApiEndpointProfiler.MeasureApiRequest());
             
             // Add rate limiting middleware
             api.UseRateLimiting();

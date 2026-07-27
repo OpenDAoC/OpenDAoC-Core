@@ -7,6 +7,12 @@ using System.Threading;
 
 namespace DOL.Database.Diagnostics
 {
+    public readonly record struct DatabaseDiagnosticEvent(
+        string TableName,
+        string Operation,
+        long ElapsedMs,
+        long Rows);
+
     public sealed record DatabaseDiagnosticSnapshot(
         string TableName,
         string Operation,
@@ -39,6 +45,8 @@ namespace DOL.Database.Diagnostics
 
         private static readonly ConcurrentDictionary<DiagnosticKey, DiagnosticStats> Stats = new();
 
+        public static event Action<DatabaseDiagnosticEvent> OperationRecorded;
+
         public static void Record(string tableName, string operation, long elapsedMs, long rows = 0)
         {
             if (string.IsNullOrWhiteSpace(tableName))
@@ -58,6 +66,19 @@ namespace DOL.Database.Diagnostics
             OperationCounter.Add(1, tags);
             OperationDuration.Record(elapsedMs, tags);
             OperationRows.Record(rows, tags);
+
+            Action<DatabaseDiagnosticEvent> operationRecorded = OperationRecorded;
+            if (operationRecorded != null)
+            {
+                try
+                {
+                    operationRecorded(new DatabaseDiagnosticEvent(tableName, operation, elapsedMs, rows));
+                }
+                catch
+                {
+                    // Diagnostics observers must never affect database operations.
+                }
+            }
         }
 
         public static IReadOnlyList<DatabaseDiagnosticSnapshot> GetSnapshots()

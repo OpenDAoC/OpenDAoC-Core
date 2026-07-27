@@ -60,6 +60,12 @@ namespace DOL.GS.ServerProperties
 		public static bool ENABLE_DEBUG;
 
 		/// <summary>
+		/// Enable route-scoped API cost profiling and detailed endpoint rankings.
+		/// </summary>
+		[ServerProperty("system", "api_cost_profiling_enabled", "Collect route-scoped API latency, response size, database, game-service, and error cost statistics", true)]
+		public static bool API_COST_PROFILING_ENABLED;
+
+		/// <summary>
 		/// Use raw RNG instead of Deck of Cards
 		/// </summary>
 		[ServerProperty("system", "override_deck_rng", "Should we use raw RNG instead of Deck-Of-Cards normalization?", false)]
