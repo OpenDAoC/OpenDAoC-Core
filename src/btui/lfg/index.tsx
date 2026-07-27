@@ -1155,6 +1155,13 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   }, [searchParams, selectedPostingId, setSearchParams]);
 
   const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
+    return {
+      success: false,
+      count: 0,
+      realm: 0,
+      postings: [],
+    };
+    /*
     if (!playerInfo) {
       return {
         success: false,
@@ -1174,7 +1181,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         realm: 0,
         postings: [],
       };
-    }
+    }*/
   };
 
   const {
