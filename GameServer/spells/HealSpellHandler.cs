@@ -192,10 +192,10 @@ namespace DOL.GS.Spells
                     MessageToCaster($"{target.GetName(0, true)} is fully healed.", eChatType.CT_Spell);
             }
 
-            if (effectiveAmount > 0 && criticalAmount > 0)
+            if (criticalAmount > 0)
                 MessageToCaster($"You heal for an extra {criticalAmount:0} hit points! ({criticalChance:0.##}%)", eChatType.CT_Spell);
 
-            if (Caster is BTPlayer healerBtPlayer && effectiveAmount > 0)
+            if (Caster is BTPlayer healerBtPlayer)
             {
                 healerBtPlayer.WebSocket?.SendFloatingUiEvent(
                     API.Realtime.FloatingUiEventType.HealingDone,

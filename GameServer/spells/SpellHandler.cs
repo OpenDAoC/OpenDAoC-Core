@@ -3433,16 +3433,8 @@ namespace DOL.GS.Spells
 
 			btPlayer.WebSocket?.SendFloatingUiEvent(
 				API.Realtime.FloatingUiEventType.DamageDone,
-				ad.Damage,
-				false);
-
-			if (ad.CriticalDamage > 0)
-			{
-				btPlayer.WebSocket?.SendFloatingUiEvent(
-					API.Realtime.FloatingUiEventType.DamageDone,
-					ad.CriticalDamage,
-					true);
-			}
+                ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
+                ad.CriticalDamage > 0);
 		}
 
 		/// <summary>
