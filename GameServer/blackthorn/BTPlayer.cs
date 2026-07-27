@@ -1878,20 +1878,27 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
 
-            foreach (KeyValuePair<string, string> exploration in _explorationsPendingSave.ToArray())
+            ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+            if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
             {
-                var dbEntity = new DBPlayerExplored
+                lock (explorationsPendingSave)
                 {
-                    PlayerID = DBCharacter.ObjectId,
-                    EntityID = exploration.Key,
-                    Type = exploration.Value,
-                    Date = DateTime.UtcNow,
-                    Dirty = true
-                };
+                    foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
+                    {
+                        var dbEntity = new DBPlayerExplored
+                        {
+                            PlayerID = DBCharacter.ObjectId,
+                            EntityID = exploration.Key,
+                            Type = exploration.Value,
+                            Date = DateTime.UtcNow,
+                            Dirty = true
+                        };
 
-                if (GameServer.Database.AddObject(dbEntity))
-                {
-                    _explorationsPendingSave.TryRemove(exploration);
+                        if (GameServer.Database.AddObject(dbEntity))
+                        {
+                            explorationsPendingSave.TryRemove(exploration);
+                        }
+                    }
                 }
             }
 
@@ -3230,11 +3237,31 @@ namespace DOL.GS
         }
         public HashSet<string> ExploreList { get; set; }
 
-        private readonly ConcurrentDictionary<string, string> _explorationsPendingSave = new(StringComparer.Ordinal);
+        private ConcurrentDictionary<string, string> _explorationsPendingSave;
 
-        public void QueueExplorationForSave(string entityId, string type)
+        public bool TryQueueExplorationForSave(string entityId, string type)
         {
-            _explorationsPendingSave.TryAdd(entityId, type);
+            lock (ExploreList)
+            {
+                if (ExploreList.Contains(entityId))
+                {
+                    return false;
+                }
+
+                ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+                if (explorationsPendingSave == null)
+                {
+                    var newPendingSave = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+                    explorationsPendingSave = Interlocked.CompareExchange(
+                        ref _explorationsPendingSave,
+                        newPendingSave,
+                        null) ?? newPendingSave;
+                }
+
+                explorationsPendingSave.TryAdd(entityId, type);
+                ExploreList.Add(entityId);
+                return true;
+            }
         }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
