@@ -56,6 +56,7 @@ import {
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 import { launcherConfigBaseDir } from "../../storage";
+import { readWindowExtraData } from "../windowExtraData";
 import { WindowType } from "../../util";
 
 const SIZE = {
@@ -180,6 +181,17 @@ const ALL_CATEGORIES: CategoryDef[] = [
 const CATEGORIES: CategoryDef[] = ALL_CATEGORIES.filter(
   (category) => category.id !== "backups" || SHOW_UI_BACKUPS,
 );
+
+// The window can be opened on a specific tab (e.g. from a tip) by passing
+// { category: "nameplates" } as the window's extra data.
+function parseRequestedCategory(source: any): CategoryId | undefined {
+  const raw = String(source?.category ?? source?.tab ?? "").toLowerCase();
+  return CATEGORIES.find((category) => category.id === raw)?.id;
+}
+
+function readRequestedCategory(): CategoryId | undefined {
+  return parseRequestedCategory(readWindowExtraData());
+}
 
 // -- Small presentational building blocks -----------------------------------
 
@@ -818,8 +830,22 @@ function BackupsPanel() {
 export default function InGameSettings() {
   const { authStatus, setPlayerInfo } = usePlayerInfo();
   const [config, setConfig] = useState<Config>(DEFAULT_CONFIG);
-  const [selected, setSelected] = useState<CategoryId>("gameplay");
+  const [selected, setSelected] = useState<CategoryId>(
+    () => readRequestedCategory() ?? "gameplay",
+  );
   const [loadError, setLoadError] = useState("");
+
+  // A later open can request a different tab. The window is only hidden, never
+  // destroyed, so the payload arrives as an event rather than an initial read.
+  useEffect(() => {
+    const applyExtraData = (event: Event) => {
+      const category = parseRequestedCategory((event as CustomEvent).detail);
+      if (category) setSelected(category);
+    };
+    window.addEventListener("btui-window-extra-data", applyExtraData);
+    return () =>
+      window.removeEventListener("btui-window-extra-data", applyExtraData);
+  }, []);
 
   // Keep player info current from the server's SignalR push, the same way the
   // other data windows do, so the Gameplay panel reflects the live tips state.
