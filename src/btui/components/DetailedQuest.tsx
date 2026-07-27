@@ -6,7 +6,8 @@ import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { abandonQuest, completeQuest } from "../api/player";
+import { completeQuest } from "../api/player";
+import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
@@ -96,9 +97,12 @@ export default function DetailedQuest({
   };
   const onAbandonQuest = async () => {
     setShowAbandonDialog(false);
-    await abandonQuest(quest!.id);
-    onClickBack();
-    await refetchQuests();
+    try {
+      await abandonQuestAndSync(quest!.id, refetchQuests);
+      onClickBack();
+    } catch (error) {
+      console.error("[Quest] Failed to abandon quest", error);
+    }
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
   const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<

@@ -58,7 +58,9 @@ export interface UiOptions {
     {
       enabled: boolean;
       fontColor: string;
+      critColor?: string;
       fontSize: number;
+      critFontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
       bold?: boolean;

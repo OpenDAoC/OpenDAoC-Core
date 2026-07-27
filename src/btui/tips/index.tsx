@@ -1,6 +1,7 @@
 import "./../shared.css";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 
 import BTUIWindow from "../components/BTUIWindow";
@@ -69,6 +70,15 @@ const shuffle = <T,>(items: T[]): T[] => {
   return copy;
 };
 
+// Some features are configured in the launcher itself rather than in a BTUI
+// window, so those tips bring the launcher forward instead.
+const focusLauncher = () => {
+  if (!isTauri) return;
+  invoke("focus_launcher_window").catch((err) =>
+    console.warn("[Tips] Failed to focus the launcher window", err),
+  );
+};
+
 // Opens the feature window relevant to a tip. Keyed by TipID so new tips can be
 // wired up here without touching the rest of the component.
 const openTipFeature = (tip: Tip) => {
@@ -109,8 +119,20 @@ const openTipFeature = (tip: Tip) => {
     case 13: // Bug Reports
       openWindow({ WindowName: "Bug" });
       break;
-    case 29: // BT UI Basics — BT Menu (/btm)
+    case 28: // BT Keybinds
+      openWindow({ WindowName: "KeyBindings" });
+      break;
+    case 29: // BT UI Basics — BT Menu (/bto)
       openWindow({ WindowName: "MiniMenu" });
+      break;
+    case 44: // Nameplates — in-game settings, Nameplates tab
+      openWindow({ WindowName: "InGameSettings" }, { category: "nameplates" });
+      break;
+    case 68: // Loot Rolling
+      openWindow({ WindowName: "LootRoll" });
+      break;
+    case 69: // Floating Combat Text — configured in the launcher settings
+      focusLauncher();
       break;
     default:
       console.warn(`[Tips] No feature UI wired for TipID ${tip.TipID}`);
@@ -144,8 +166,12 @@ function buildTips(
     (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
     (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
 
+  const hasDescription = (tip: Tip) =>
+    (tip.Description ?? "").trim().length > 0;
+
   const eligible = TIPS.filter(
-    (tip) => classRelevant(tip) && meetsRequirements(tip),
+    (tip) =>
+      hasDescription(tip) && classRelevant(tip) && meetsRequirements(tip),
   );
 
   const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
