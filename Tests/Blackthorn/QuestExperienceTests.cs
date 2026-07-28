@@ -105,6 +105,20 @@ namespace DOL.GS
             ClassicAssert.AreEqual(realLevelThirtyPercent, quest.EffectiveRewardXP(playerAfterLeavingOldFrontiers));
         }
 
+        [Test]
+        public void ExperiencePercentPreservesFractionalQuestRewards()
+        {
+            const int playerLevel = 49;
+            long levelSpanXp = GamePlayer.GetExperienceAmountForLevel(playerLevel + 1) - GamePlayer.GetExperienceAmountForLevel(playerLevel);
+            long halfPercentReward = levelSpanXp / 200;
+            var quest = CreateQuest(halfPercentReward, creator: "Generator");
+            var player = new QuestExperienceTestPlayer(realLevel: playerLevel, bolsterType: EBolsterType.None, levelToUse: playerLevel);
+
+            ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(player), 0.001f);
+            ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(playerLevel), 0.001f);
+            ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(playerLevel, capRewardToPlayerLevel: false), 0.001f);
+        }
+
         private static DQRewardQ CreateQuest(long rewardXp, string creator, byte minLevel = 1, double rewardForLevelXp = 0, byte recommendedLevel = 0)
         {
             return new DQRewardQ(new DBRewardQuest
