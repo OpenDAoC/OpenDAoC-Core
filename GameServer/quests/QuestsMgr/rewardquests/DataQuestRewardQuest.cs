@@ -2067,10 +2067,6 @@ namespace DOL.GS.Quests
                     }
                 }
                 RefreshActiveGoals();
-                if (m_questPlayer is BTPlayer btp)
-                {
-                    btp.OnQuestsChanged();
-                }
                 m_questPlayer.Out.SendQuestListUpdate();
             }
             foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
@@ -2134,10 +2130,6 @@ namespace DOL.GS.Quests
 
                     }
                     m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
-                    if (m_questPlayer is BTPlayer btp)
-                    {
-                        btp.OnQuestsChanged();
-                    }
                     foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                     {
                         UpdateQuestIndicator(npc, m_questPlayer);
@@ -2212,11 +2204,6 @@ namespace DOL.GS.Quests
 
                 m_questPlayer.Out.SendQuestListUpdate();
                 m_questPlayer.OnProgressQuestStep(this, goalToAdvance);
-
-                if (m_questPlayer is BTPlayer btp)
-                {
-                    btp.OnQuestsChanged();
-                }
 
                 foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {

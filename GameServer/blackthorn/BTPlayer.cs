@@ -1294,7 +1294,7 @@ namespace DOL.GS
             set;
         } = new();*/
         /// <summary>
-        /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
+        /// Called when the player's quest collection or other structural quest data changes.
         /// </summary>
         public long QuestStateVersion => Volatile.Read(ref _questStateVersion);
         private long _questStateVersion;
@@ -1302,6 +1302,20 @@ namespace DOL.GS
         private long _explorationStateVersion;
 
         public void OnQuestsChanged()
+        {
+            RefreshQuestState(notifyLauncher: true);
+        }
+
+        /// <summary>
+        /// Invalidates the cached quest snapshot after a progress change without asking the
+        /// launcher to refetch it. QuestProgressUpdated carries the corresponding UI delta.
+        /// </summary>
+        public void OnQuestProgressChanged()
+        {
+            RefreshQuestState(notifyLauncher: false);
+        }
+
+        private void RefreshQuestState(bool notifyLauncher)
         {
             Interlocked.Increment(ref _questStateVersion);
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
@@ -1325,7 +1339,10 @@ namespace DOL.GS
             CurrentQuests = currentQuests;
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
-            this.WebSocket?.SendRefetchQuests();
+            if (notifyLauncher)
+            {
+                this.WebSocket?.SendRefetchQuests();
+            }
 
         }
 
@@ -3275,6 +3292,7 @@ namespace DOL.GS
         public override void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step)
         {
             base.OnProgressQuestStep(quest, step);
+            OnQuestProgressChanged();
             if (WebSocket != null)
             {
                 WebSocket.SendUpdateQuestProgress(quest);

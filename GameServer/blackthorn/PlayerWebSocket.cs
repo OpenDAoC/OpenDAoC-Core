@@ -447,8 +447,9 @@ namespace DOL.GS
                         Current = a.Current,
                         Max = a.Target,
                         IsActive = a.IsActive,
+                        IsComplete = a.Type == DQRQuestGoal.GoalType.InteractFinish || a.Current >= a.Target,
                         StepText = a.BaseDescription,
-                        StepDisplayText = a.Description,
+                        StepDisplayText = a.BTUIStepDescription ?? a.Description ?? a.BaseDescription ?? string.Empty,
                     }).ToList();
 
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(

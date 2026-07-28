@@ -95,6 +95,7 @@ namespace DOL.GS.API.Realtime
         public int Current { get; set; }
         public int Max { get; set; }
         public bool IsActive { get; set; }
+        public bool IsComplete { get; set; }
         public string StepText { get; set; }
         public string StepDisplayText { get; set; }
     }
