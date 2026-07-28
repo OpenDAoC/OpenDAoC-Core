@@ -40,7 +40,7 @@ namespace DOL.GS
 			if (_accountLookupScopeDepth++ == 0)
 			{
 				_accountLookupScope = new Dictionary<string, DbAccount>(StringComparer.OrdinalIgnoreCase);
-				_databaseQueryLogScope = DatabaseDiagnostics.BeginScope(LogDatabaseQuery);
+				//_databaseQueryLogScope = DatabaseDiagnostics.BeginScope(LogDatabaseQuery);
 			}
 
 			return new AccountLookupScope();
@@ -62,12 +62,12 @@ namespace DOL.GS
 				{
 					_accountLookupScopeDepth = 0;
 					_accountLookupScope = null;
-					_databaseQueryLogScope?.Dispose();
-					_databaseQueryLogScope = null;
+					//_databaseQueryLogScope?.Dispose();
+					//_databaseQueryLogScope = null;
 				}
 			}
 		}
-
+		/*
 		private static void LogDatabaseQuery(DatabaseDiagnosticEvent diagnosticEvent)
 		{
 			string commandText = string.IsNullOrWhiteSpace(diagnosticEvent.CommandText)
@@ -75,7 +75,7 @@ namespace DOL.GS
 				: $", sql={Regex.Replace(diagnosticEvent.CommandText, @"\s+", " ").Trim()}";
 
 			log.Info($"AccountFriendService query: table={diagnosticEvent.TableName}, operation={diagnosticEvent.Operation}, elapsedMs={diagnosticEvent.ElapsedMs}, rows={diagnosticEvent.Rows}{commandText}");
-		}
+		}*/
 
 		public static AccountHomeDto GetAccountHome(string accountName)
 		{
