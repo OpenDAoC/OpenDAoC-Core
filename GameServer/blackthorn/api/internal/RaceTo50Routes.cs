@@ -14,8 +14,7 @@ namespace DOL.GS
 {
     internal sealed class RaceTo50Run
     {
-        private const int SoloExperienceThresholdPercent = 80;
-        private const int GroupedExperienceThresholdPercent = 50;
+        private const int SoloExperienceThresholdPercent = 100;
 
         public string AccountName { get; set; }
         public string CharacterId { get; set; }
@@ -31,21 +30,18 @@ namespace DOL.GS
         public long GroupedExperience { get; set; }
         public Dictionary<string, long> GroupMembers { get; } = new(StringComparer.OrdinalIgnoreCase);
         public bool IsSoloQualified { get; set; } = true;
-        public bool IsGroupedQualified { get; set; } = true;
         public bool IsSolo => IsSoloQualified;
-        public bool IsGrouped => GroupedExperience > 0 && IsGroupedQualified;
+        public bool IsGrouped => !IsSoloQualified;
 
-        public void RecordLevelExperience(long totalExperience, long soloExperience, long groupedExperience, bool hasGroupSizeData)
+        public void RecordLevelExperience(long totalExperience, long soloExperience, bool hasGroupSizeData)
         {
             if (totalExperience <= 0)
                 return;
 
-            // Both requirements are evaluated independently for every level, rather
-            // than allowing XP from one level to offset another.
+            // A single level below the solo threshold moves the entire run to the
+            // grouped leaderboard. XP from one level must not offset another.
             if (!hasGroupSizeData || soloExperience * 100 < totalExperience * SoloExperienceThresholdPercent)
                 IsSoloQualified = false;
-            if (!hasGroupSizeData || groupedExperience * 100 < totalExperience * GroupedExperienceThresholdPercent)
-                IsGroupedQualified = false;
         }
     }
 
@@ -300,7 +296,7 @@ namespace DOL.GS
                         }
                     }
 
-                run.RecordLevelExperience(totalExperience, soloExperience, groupedExperience, hasGroupSizeData);
+                run.RecordLevelExperience(totalExperience, soloExperience, hasGroupSizeData);
                 if (data["groupMemberNames"] is JObject members)
                     foreach (JProperty member in members.Properties())
                     {
