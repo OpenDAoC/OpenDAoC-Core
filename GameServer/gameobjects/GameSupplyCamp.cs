@@ -92,27 +92,30 @@ namespace DOL.GS
             {
                 m_dbCamp = new DbSupplyCamp();
                 GameServer.Database.AddObject(m_dbCamp);
+
+                m_dbCamp.CampID = CampID;
+                m_dbCamp.Name = CampName;
+                m_dbCamp.Region = CurrentRegionID;
+                m_dbCamp.X = X;
+                m_dbCamp.Y = Y;
+                m_dbCamp.Z = Z;
+                m_dbCamp.Heading = Heading;
+                m_dbCamp.Model = Model;
+                m_dbCamp.Realm = (byte)Realm;
+                m_dbCamp.OriginalRealm = (byte)OriginalRealm;
+                m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
+                m_dbCamp.TotalGuardsUnlocked = TotalGuardsUnlocked;
+                m_dbCamp.SupplyCapacity = SupplyCapacity;
+                m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
+                m_dbCamp.CurrentSupplies = CurrentSupplies;
+                m_dbCamp.CaptureRadius = CaptureRadius;
+                m_dbCamp.LastCaptureTime = LastCaptureTime;
+
+                GameServer.Database.SaveObject(m_dbCamp);
+                return;
             }
 
-            m_dbCamp.CampID = CampID;
-            m_dbCamp.Name = CampName;
-            m_dbCamp.Region = CurrentRegionID;
-            m_dbCamp.X = X;
-            m_dbCamp.Y = Y;
-            m_dbCamp.Z = Z;
-            m_dbCamp.Heading = Heading;
-            m_dbCamp.Model = Model;
-            m_dbCamp.Realm = (byte)Realm;
-            m_dbCamp.OriginalRealm = (byte)OriginalRealm;
-            m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
-            m_dbCamp.TotalGuardsUnlocked = TotalGuardsUnlocked;
-            m_dbCamp.SupplyCapacity = SupplyCapacity;
-            m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
-            m_dbCamp.CurrentSupplies = CurrentSupplies;
-            m_dbCamp.CaptureRadius = CaptureRadius;
-            m_dbCamp.LastCaptureTime = LastCaptureTime;
-
-            GameServer.Database.SaveObject(m_dbCamp);
+            SupplyCampService.Instance.QueueCampPersistence(this);
         }
 
         private byte[] ParseSlotString(string slotString)
@@ -320,7 +323,11 @@ namespace DOL.GS
             if (amount <= 0)
                 return;
 
-            CurrentSupplies = Math.Min(CurrentSupplies + amount, SupplyCapacity);
+            int newSupplies = Math.Min(CurrentSupplies + amount, SupplyCapacity);
+            if (newSupplies == CurrentSupplies)
+                return;
+
+            CurrentSupplies = newSupplies;
             SaveToDatabase();
         }
 
