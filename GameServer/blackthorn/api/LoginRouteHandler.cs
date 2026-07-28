@@ -281,7 +281,10 @@ namespace DOL.GS.API.Routes
                     otp = number,
                     privLevel = playerAccount.PrivLevel,
                     ip = ServerProperties.Properties.GAME_IP,
-                    queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, existingAccessToken)
+                    queue = LauncherQueueService.Instance.GetSnapshot(
+                        playerAccount.Name,
+                        existingAccessToken,
+                        LauncherQueueService.IsQueueBypassAccount(playerAccount))
                 });
             }
             catch (Exception ex)
@@ -441,6 +444,7 @@ namespace DOL.GS.API.Routes
             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
             RealmLoyaltyService.RecordDevice(username, hwid, ipAddress, version);
+            BlackthornWebSocket.CacheAccountToken(username, accessToken);
             log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
 
             log.Info($"API Login Attempt - Access token login successful for {username}");
@@ -452,7 +456,10 @@ namespace DOL.GS.API.Routes
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number,
-                queue = LauncherQueueService.Instance.GetSnapshot(username, accessToken)
+                queue = LauncherQueueService.Instance.GetSnapshot(
+                    username,
+                    accessToken,
+                    LauncherQueueService.IsQueueBypassAccount(account))
             });
             return true;
         }
@@ -494,6 +501,7 @@ namespace DOL.GS.API.Routes
 
                 account.AccessToken = newAccessToken;
                 GameServer.Database.SaveObject(account);
+                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
                 SyncConnectedClientAccessToken(account.Name, newAccessToken);
 
                 if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
@@ -523,6 +531,7 @@ namespace DOL.GS.API.Routes
 
                 account.AccessToken = newAccessToken;
                 GameServer.Database.SaveObject(account);
+                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
                 SyncConnectedClientAccessToken(account.Name, newAccessToken);
 
                 if (!string.IsNullOrEmpty(existingAccessToken) && existingAccessToken != newAccessToken)

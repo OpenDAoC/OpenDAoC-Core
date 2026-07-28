@@ -28,7 +28,7 @@ namespace DOL.GS.API.Realtime
 
             LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
             log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
-            LauncherQueueService.Instance.NotifyLauncherConnected(claims.AccountName, token);
+            LauncherQueueService.Instance.NotifyLauncherConnected(claims.AccountName, token, claims.PrivLevel);
             await base.OnConnectedAsync();
         }
 
