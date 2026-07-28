@@ -14,7 +14,7 @@ namespace DOL.GS
 {
     internal sealed class RaceTo50Run
     {
-        private const int SoloExperienceThresholdPercent = 100;
+        private const int SoloExperienceThresholdPercent = 80;
 
         public string AccountName { get; set; }
         public string CharacterId { get; set; }
