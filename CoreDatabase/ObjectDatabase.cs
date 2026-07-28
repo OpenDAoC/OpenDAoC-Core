@@ -107,7 +107,7 @@ namespace DOL.Database
 					continue;
 				}
 				
-				foreach (var allowed in grp.GroupBy(item => item.AllowAdd))
+				foreach (var allowed in grp.GroupBy(item => item.AllowAdd && !item.IsDatabaseWriteProtected))
 				{
 					if (allowed.Key)
 					{
@@ -152,7 +152,7 @@ namespace DOL.Database
 						if (log.IsWarnEnabled)
 						{
 							foreach (var obj in allowed)
-								log.WarnFormat("AddObject: DataObject ({0}) not allowed to be added to Database", obj);
+								log.WarnFormat("AddObject: DataObject ({0}) not allowed to be added to Database or is write-protected", obj);
 						}
 						success = false;
 					}
@@ -192,39 +192,54 @@ namespace DOL.Database
 					continue;
 				}
 				
-				var objs = grp.Where(obj => obj.Dirty).ToArray();
-				var results = SaveObjectImpl(tableHandler, objs);
-				var resultsByObjs = results.Select((result, index) => new { Success = result, DataObject = objs[index] })
-					.GroupBy(obj => obj.Success);
-				
-				foreach (var resultGrp in resultsByObjs)
+				foreach (var allowed in grp.GroupBy(item => !item.IsDatabaseWriteProtected))
 				{
-					if (resultGrp.Key)
+					if (!allowed.Key)
 					{
-						// Save in Precache if tablehandler use it
-						if (tableHandler.UsesPreCaching)
+						if (log.IsWarnEnabled)
 						{
-							var primary = tableHandler.PrimaryKey;
-							if (primary != null)
+							foreach (var obj in allowed)
+								log.WarnFormat("SaveObject: DataObject ({0}) is write-protected and cannot be saved to Database", obj);
+						}
+
+						success = false;
+						continue;
+					}
+
+					var objs = allowed.Where(obj => obj.Dirty).ToArray();
+					var results = SaveObjectImpl(tableHandler, objs);
+					var resultsByObjs = results.Select((result, index) => new { Success = result, DataObject = objs[index] })
+						.GroupBy(obj => obj.Success);
+
+					foreach (var resultGrp in resultsByObjs)
+					{
+						if (resultGrp.Key)
+						{
+							// Save in Precache if tablehandler use it
+							if (tableHandler.UsesPreCaching)
 							{
-								foreach (var successObj in resultGrp.Select(obj => obj.DataObject))
-									tableHandler.SetPreCachedObject(primary.GetValue(successObj), successObj);
+								var primary = tableHandler.PrimaryKey;
+								if (primary != null)
+								{
+									foreach (var successObj in resultGrp.Select(obj => obj.DataObject))
+										tableHandler.SetPreCachedObject(primary.GetValue(successObj), successObj);
+								}
 							}
 						}
-					}
-					else
-					{
-						if (log.IsErrorEnabled)
+						else
 						{
-							foreach(var obj in resultGrp)
-								log.ErrorFormat("SaveObject: DataObject ({0}) could not be saved into database...", obj.DataObject);
+							if (log.IsErrorEnabled)
+							{
+								foreach(var obj in resultGrp)
+									log.ErrorFormat("SaveObject: DataObject ({0}) could not be saved into database...", obj.DataObject);
+							}
+							success = false;
 						}
-						success = false;
 					}
+
+					if (tableHandler.HasRelations)
+						success &= SaveObjectRelations(tableHandler, allowed);
 				}
-				
-				if (tableHandler.HasRelations)
-					success &= SaveObjectRelations(tableHandler, grp);				
 			}
 			return success;
 		}
@@ -260,7 +275,7 @@ namespace DOL.Database
 					continue;
 				}
 				
-				foreach (var allowed in grp.GroupBy(item => item.AllowDelete))
+				foreach (var allowed in grp.GroupBy(item => item.AllowDelete && !item.IsDatabaseWriteProtected))
 				{
 					if (allowed.Key)
 					{
@@ -305,7 +320,7 @@ namespace DOL.Database
 						if (log.IsWarnEnabled)
 						{
 							foreach (var obj in allowed)
-								log.WarnFormat("DeleteObject: DataObject ({0}) not allowed to be deleted from Database", obj);
+								log.WarnFormat("DeleteObject: DataObject ({0}) not allowed to be deleted from Database or is write-protected", obj);
 						}
 						success = false;
 					}
@@ -346,7 +361,7 @@ namespace DOL.Database
 				foreach (var grp in groups)
 				{
 					// Group by object that can be added or saved
-					foreach (var allowed in grp.GroupBy(obj => grp.Key ? obj.Remote.Dirty : obj.Remote.AllowAdd))
+					foreach (var allowed in grp.GroupBy(obj => !obj.Remote.IsDatabaseWriteProtected && (grp.Key ? obj.Remote.Dirty : obj.Remote.AllowAdd)))
 					{
 						if (allowed.Key)
 						{
@@ -385,7 +400,17 @@ namespace DOL.Database
 						else
 						{
 							// Objects that could not be added can lead to failure
-							if (!grp.Key)
+							if (allowed.Any(obj => obj.Remote.IsDatabaseWriteProtected))
+							{
+								if (log.IsWarnEnabled)
+								{
+									foreach (var obj in allowed.Where(obj => obj.Remote.IsDatabaseWriteProtected))
+										log.WarnFormat("SaveObjectRelations: Related DataObject ({0}) is write-protected and cannot be saved to Database", obj.Remote);
+								}
+								success = false;
+							}
+
+							if (!grp.Key && allowed.Any(obj => !obj.Remote.IsDatabaseWriteProtected))
 							{
 								if (log.IsWarnEnabled)
 								{
@@ -429,7 +454,7 @@ namespace DOL.Database
 					.SelectMany(obj => obj).Where(obj => obj.Remote != null && obj.Remote.IsPersisted)
 					: dataObjects.Select(obj => new { Local = obj, Remote = (DataObject)relation.GetValue(obj) }).Where(obj => obj.Remote != null && obj.Remote.IsPersisted);
 				
-				foreach (var grp in groups.GroupBy(obj => obj.Remote.AllowDelete))
+				foreach (var grp in groups.GroupBy(obj => obj.Remote.AllowDelete && !obj.Remote.IsDatabaseWriteProtected))
 				{
 					if (grp.Key)
 					{
@@ -722,6 +747,39 @@ namespace DOL.Database
 			where TObject : DataObject
 		{
 			return FindObjectsByKey<TObject>(new [] { key }).FirstOrDefault();
+		}
+
+		/// <summary>
+		/// Retrieve a DataObject from database based on its primary key value, optionally loading its relations.
+		/// </summary>
+		/// <param name="key">Primary Key Value</param>
+		/// <param name="loadRelations">Whether relations marked for automatic loading should be populated.</param>
+		/// <returns>Object found or null if not found</returns>
+		public TObject FindObjectByKey<TObject>(object key, bool loadRelations = true)
+			where TObject : DataObject
+		{
+			if (loadRelations)
+				return FindObjectByKey<TObject>(key);
+
+			var tableHandler = GetTableOrViewHandler(typeof(TObject));
+			if (tableHandler == null)
+			{
+				if (log.IsErrorEnabled)
+					log.ErrorFormat("FindObjectByKey: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
+
+				throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+			}
+
+			if (tableHandler.UsesPreCaching)
+				return tableHandler.GetPreCachedObject(key)?.CreateDatabaseWriteProtectedCopy() as TObject;
+
+			TObject obj = FindObjectByKeyImpl(tableHandler, new [] { key }).FirstOrDefault() as TObject;
+			if (obj != null)
+			{
+				obj.ProtectFromDatabaseWrites();
+				obj.TakeSnapshot();
+			}
+			return obj;
 		}
 		
 		/// <summary>
