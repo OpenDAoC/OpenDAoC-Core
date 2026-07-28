@@ -4332,6 +4332,29 @@ namespace DOL.GS
 		/// </summary>
 		public override int Concentration => 500;
 
+		public static bool IsProtectiveGuardian(GameLiving living)
+		{
+			return living is GameGuard or GameKeepGuard or BattleGuardianNPC
+				|| (living is GameNPC npc && npc.Brain is GuardBrain or KeepGuardBrain);
+		}
+
+		public bool WasDamagedByGuardian
+		{
+			get
+			{
+				lock (XpGainersLock)
+				{
+					foreach (var pair in XPGainers)
+					{
+						if (IsProtectiveGuardian(pair.Key))
+							return true;
+					}
+				}
+
+				return false;
+			}
+		}
+
 		/// <summary>
 		/// Tests if this MOB should give XP and loot based on the XPGainers
 		/// </summary>
@@ -4347,6 +4370,9 @@ namespace DOL.GS
 				if (charmedTick != 0 && CurrentRegion.Time < charmedTick + CHARMED_NOEXP_TIMEOUT)
 					return RewardEligibility.DeniedRecentlyCharmed;
 
+				if (WasDamagedByGuardian)
+					return RewardEligibility.DeniedGuardDamaged;
+
 				return RewardEligibility.Eligible;
 			}
 		}
@@ -4355,7 +4381,8 @@ namespace DOL.GS
 		{
 			Eligible,
 			DeniedInvalid,
-			DeniedRecentlyCharmed
+			DeniedRecentlyCharmed,
+			DeniedGuardDamaged
 		}
 
 		protected void ControlledNPC_Release()
@@ -4427,7 +4454,9 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
-				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+				if (!WasDamagedByGuardian)
+					ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+
 				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)

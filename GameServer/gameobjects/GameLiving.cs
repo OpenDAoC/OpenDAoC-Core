@@ -2232,10 +2232,15 @@ namespace DOL.GS
 			{
 				playerAttackers.Add(killerP);
 			}
-			foreach (GamePlayer player in playerAttackers)
-			{
+			bool damagedByGuardian = this is GameNPC killedNpc && killedNpc.WasDamagedByGuardian;
 
-				player.EnemyKilled(this, measure);
+			if (!damagedByGuardian)
+			{
+				foreach (GamePlayer player in playerAttackers)
+				{
+
+					player.EnemyKilled(this, measure);
+				}
 			}
 			measure?.End("player.EnemyKilled");
 
