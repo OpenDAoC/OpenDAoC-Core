@@ -1,4 +1,3 @@
-using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Realtime;
 using DOL.GS.API.Routes;
@@ -18,8 +17,7 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(AccountName))
                 return;
 
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
-            bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(account);
+            bool bypassQueue = LauncherQueueService.IsQueueBypassPrivilege(AccountPrivLevel);
             QueueStateUpdateMessage snapshot = LauncherQueueService.Instance.RequestAdmission(AccountName, c.Request.Headers["BT"], bypassQueue);
 
             await c.Response.WriteAsJsonAsync(new

@@ -5,7 +5,6 @@ using DOL.GS.API.Realtime;
 using DOL.GS.ServerProperties;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 
 namespace DOL.GS
@@ -33,6 +32,7 @@ namespace DOL.GS
 
         private sealed class QueueNotification
         {
+            public string AccountName { get; init; }
             public string Token { get; init; }
             public QueueStateUpdateMessage Message { get; init; }
         }
@@ -55,9 +55,11 @@ namespace DOL.GS
         private readonly LinkedList<string> _waitOrder = new();
         private readonly Timer _maintenanceTimer;
         private readonly HashSet<string> _activeLoginAdmissions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, DateTime> _loginAdmissionExpirations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DateTime> _reconnectReservations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DateTime> _reconnectLoginAdmissions = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<GameClient, DisconnectClassification> _disconnectClassifications = new();
+        private readonly List<string> _expiredLoginAdmissionAccounts = new();
         private readonly List<string> _expiredReconnectReservationAccounts = new();
         private readonly List<GameClient> _expiredDisconnectClassifications = new();
         private readonly List<string> _staleAccountNames = new();
@@ -67,7 +69,17 @@ namespace DOL.GS
 
         public static bool IsQueueBypassAccount(DbAccount account)
         {
-            return account != null && account.PrivLevel > 1;
+            return IsQueueBypassPrivilege(account?.PrivLevel);
+        }
+
+        public static bool IsQueueBypassPrivilege(int? privilegeLevel)
+        {
+            return privilegeLevel.GetValueOrDefault() > 1;
+        }
+
+        public static bool IsQueueBypassPrivilege(uint? privilegeLevel)
+        {
+            return privilegeLevel.GetValueOrDefault() > 1;
         }
 
         private LauncherQueueService()
@@ -96,6 +108,7 @@ namespace DOL.GS
                 if (bypassQueue || !IsQueueEnabled)
                 {
                     RemoveEntryUnsafe(accountName);
+                    RemoveReconnectAdmissionUnsafe(accountName);
                     snapshot = bypassQueue ? CreateBypassSnapshotUnsafe(token) : CreateFreeSnapshotUnsafe(token);
                 }
                 else
@@ -143,7 +156,17 @@ namespace DOL.GS
             return snapshot;
         }
 
-        public QueueStateUpdateMessage GetSnapshot(string accountName, string token)
+        public QueueStateUpdateMessage GetSnapshot(string accountName, string token, bool bypassQueue = false)
+        {
+            if (bypassQueue)
+            {
+                return RequestAdmission(accountName, token, bypassQueue: true);
+            }
+
+            return GetSnapshotInternal(accountName, token, publishPromotions: true);
+        }
+
+        private QueueStateUpdateMessage GetSnapshotInternal(string accountName, string token, bool publishPromotions)
         {
             if (string.IsNullOrWhiteSpace(accountName))
             {
@@ -151,20 +174,27 @@ namespace DOL.GS
             }
 
             QueueStateUpdateMessage snapshot;
+            List<QueueNotification> notifications = null;
+            bool promoted;
 
             lock (_sync)
             {
                 PruneExpiredGrantsUnsafe();
                 PruneExpiredReconnectReservationsUnsafe();
                 RemoveStaleEntriesUnsafe();
+                promoted = PromoteWaitingUnsafe();
 
                 if (_entries.TryGetValue(accountName, out QueueEntry entry))
                 {
                     entry.Token = token;
                     entry.LastTouchedUtc = DateTime.UtcNow;
-                    PromoteWaitingUnsafe();
                     UpdateWaitingPositionsUnsafe();
                     snapshot = CreateSnapshotUnsafe(entry, token);
+
+                    if (publishPromotions && promoted)
+                    {
+                        notifications = BuildNotificationsUnsafe();
+                    }
                 }
                 else if (!IsQueueEnabled)
                 {
@@ -181,6 +211,7 @@ namespace DOL.GS
                 }
             }
 
+            PublishNotifications(notifications);
             return snapshot;
         }
 
@@ -195,8 +226,10 @@ namespace DOL.GS
 
             lock (_sync)
             {
+                PruneExpiredGrantsUnsafe();
                 PruneExpiredReconnectReservationsUnsafe();
                 RemoveEntryUnsafe(accountName);
+                RemoveReconnectAdmissionUnsafe(accountName);
                 PromoteWaitingUnsafe();
                 snapshot = CreateLeftSnapshotUnsafe();
             }
@@ -209,6 +242,15 @@ namespace DOL.GS
         {
             if (bypassQueue)
             {
+                if (!string.IsNullOrWhiteSpace(accountName))
+                {
+                    lock (_sync)
+                    {
+                        RemoveEntryUnsafe(accountName);
+                        RemoveReconnectAdmissionUnsafe(accountName);
+                    }
+                }
+
                 return true;
             }
 
@@ -280,7 +322,7 @@ namespace DOL.GS
         {
             if (string.IsNullOrWhiteSpace(accountName))
             {
-                return !IsQueueEnabled || HasImmediateCapacity();
+                return bypassQueue || !IsQueueEnabled || HasImmediateCapacity();
             }
 
             bool authorized;
@@ -294,6 +336,7 @@ namespace DOL.GS
 				if (bypassQueue)
 				{
 					RemoveEntryUnsafe(accountName);
+					RemoveReconnectAdmissionUnsafe(accountName);
 					authorized = true;
 				}
                 else if (!IsQueueEnabled)
@@ -364,11 +407,12 @@ namespace DOL.GS
             lock (_sync)
             {
                 PruneExpiredReconnectReservationsUnsafe();
-                bool stateChanged = _activeLoginAdmissions.Remove(accountName);
+                bool stateChanged = RemoveLoginAdmissionUnsafe(accountName);
 
                 if (preserveReconnectReservation &&
                     _reconnectLoginAdmissions.TryGetValue(accountName, out DateTime reconnectExpiresAtUtc))
                 {
+                    RemoveEntryUnsafe(accountName);
                     _reconnectLoginAdmissions.Remove(accountName);
                     if (reconnectExpiresAtUtc > DateTime.UtcNow)
                     {
@@ -396,15 +440,17 @@ namespace DOL.GS
             PublishNotifications(BuildNotifications());
         }
 
-        public void NotifyLauncherConnected(string accountName, string token)
+        public void NotifyLauncherConnected(string accountName, string token, int? privilegeLevel)
         {
             if (string.IsNullOrWhiteSpace(token))
             {
                 return;
             }
 
-            QueueStateUpdateMessage snapshot = GetSnapshot(accountName, token);
-            _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(token, snapshot);
+            QueueStateUpdateMessage snapshot = IsQueueBypassPrivilege(privilegeLevel)
+                ? RequestAdmission(accountName, token, bypassQueue: true)
+                : GetSnapshotInternal(accountName, token, publishPromotions: false);
+            _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(token, accountName, snapshot);
 
             lock (_sync)
             {
@@ -417,44 +463,51 @@ namespace DOL.GS
 
         public QueueAdminStatus GetAdminStatus()
         {
+            QueueAdminStatus status;
+            List<QueueNotification> notifications;
+
             lock (_sync)
             {
                 PruneExpiredGrantsUnsafe();
                 PruneExpiredReconnectReservationsUnsafe();
                 RemoveStaleEntriesUnsafe();
-                PromoteWaitingUnsafe();
+                bool promoted = PromoteWaitingUnsafe();
 
                 DateTime now = DateTime.UtcNow;
                 int queuedPlayers = 0;
-                int readyPlayers = 0;
+                int readyPlayers = IsQueueEnabled ? _reconnectReservations.Count : 0;
 
                 foreach (QueueEntry entry in _entries.Values)
                 {
-                    if (entry.State == QueueEntryState.Waiting)
+                    if (entry.State == QueueEntryState.Waiting &&
+                        !_activeLoginAdmissions.Contains(entry.AccountName))
                     {
                         queuedPlayers++;
                     }
-                    else if (entry.GrantExpiresAtUtc > now)
-                    {
-                        readyPlayers++;
-                    }
                 }
 
-                return new QueueAdminStatus
+                readyPlayers += CountReadyEntriesUnsafe(now);
+
+                status = new QueueAdminStatus
                 {
                     QueueEnabled = IsQueueEnabled,
                     MaxPlayers = Properties.MAX_PLAYERS,
                     ActiveClients = GetEffectiveClientCount(),
                     QueuedPlayers = queuedPlayers,
                     ReadyPlayers = readyPlayers,
-                    TotalEntries = _entries.Count
+                    LoggingInPlayers = GetActiveLoginAdmissionsUnsafe()
                 };
+
+                notifications = promoted ? BuildNotificationsUnsafe() : null;
             }
+
+            PublishNotifications(notifications);
+            return status;
         }
 
 		public void SetQueueEnabled(bool enabled)
 		{
-			List<QueueNotification> notifications;
+			List<QueueNotification> notifications = null;
 
 			if (!ServerProperties.Properties.TrySetPropertyValue("enable_login_queue", enabled))
 			{
@@ -464,21 +517,34 @@ namespace DOL.GS
 
 			lock (_sync)
 			{
+				PruneExpiredGrantsUnsafe();
 				PruneExpiredReconnectReservationsUnsafe();
 
 				if (!enabled)
 				{
 					_reconnectReservations.Clear();
 					_reconnectLoginAdmissions.Clear();
+					_activeLoginAdmissions.Clear();
+					_loginAdmissionExpirations.Clear();
 					_disconnectClassifications.Clear();
 				}
 
 				if (!enabled && _entries.Count > 0)
 				{
-					notifications = _entries.Values
-                        .Where(entry => !string.IsNullOrWhiteSpace(entry.Token))
-                        .Select(entry => new QueueNotification
+                    int activeClients = GetEffectiveClientCount();
+                    notifications = null;
+
+                    foreach (QueueEntry entry in _entries.Values)
+                    {
+                        if (string.IsNullOrWhiteSpace(entry.Token))
                         {
+                            continue;
+                        }
+
+                        notifications ??= new List<QueueNotification>();
+                        notifications.Add(new QueueNotification
+                        {
+                            AccountName = entry.AccountName,
                             Token = entry.Token,
                             Message = new QueueStateUpdateMessage
                             {
@@ -487,30 +553,26 @@ namespace DOL.GS
                                 ReadyToEnter = false,
                                 Position = 0,
                                 WaitingCount = 0,
-                    ActiveClients = GetEffectiveClientCount(),
+                                ActiveLoginAdmissions = 0,
+                                LoginAdmissionCapacity = 0,
+                                ActiveClients = activeClients,
                                 Capacity = Properties.MAX_PLAYERS,
                                 GrantExpiresAtUtc = null
                             }
-                        })
-                        .ToList();
-
-                    foreach (QueueEntry entry in _entries.Values)
-                    {
-                        entry.State = QueueEntryState.Waiting;
-                        entry.GrantExpiresAtUtc = null;
-                        entry.WaitNode = null;
+                        });
                     }
 
                     _entries.Clear();
                     _waitOrder.Clear();
-                    goto publish;
                 }
 
-                PromoteWaitingUnsafe();
-                notifications = BuildNotificationsUnsafe();
-            }
+                if (enabled)
+                {
+                    PromoteWaitingUnsafe();
+                    notifications = BuildNotificationsUnsafe();
+                }
+			}
 
-        publish:
             PublishNotifications(notifications);
         }
 
@@ -528,6 +590,7 @@ namespace DOL.GS
 			{
 				PruneExpiredGrantsUnsafe();
 				PruneExpiredReconnectReservationsUnsafe();
+				RemoveStaleEntriesUnsafe();
 				PromoteWaitingUnsafe();
 				notifications = BuildNotificationsUnsafe();
 			}
@@ -670,7 +733,9 @@ namespace DOL.GS
 
             foreach (QueueEntry entry in _entries.Values)
             {
-                if (entry.State == QueueEntryState.Ready && entry.GrantExpiresAtUtc > now)
+                if (entry.State == QueueEntryState.Ready &&
+                    entry.GrantExpiresAtUtc > now &&
+                    !_activeLoginAdmissions.Contains(entry.AccountName))
                 {
                     count++;
                 }
@@ -686,23 +751,36 @@ namespace DOL.GS
 
         private bool TryReserveLoginAdmissionUnsafe(string accountName)
         {
-            if (!IsQueueEnabled || Properties.LOGIN_QUEUE_CONCURRENT_LOGINS < 0)
+            if (!IsQueueEnabled)
             {
                 return true;
             }
 
             if (_activeLoginAdmissions.Contains(accountName))
             {
+                _loginAdmissionExpirations[accountName] = GetLoginAdmissionExpiryUtc();
                 return true;
             }
 
-            if (_activeLoginAdmissions.Count >= Properties.LOGIN_QUEUE_CONCURRENT_LOGINS)
+            if (Properties.LOGIN_QUEUE_CONCURRENT_LOGINS >= 0 &&
+                _activeLoginAdmissions.Count >= Properties.LOGIN_QUEUE_CONCURRENT_LOGINS)
             {
                 return false;
             }
 
-            _activeLoginAdmissions.Add(accountName);
+            TrackLoginAdmissionUnsafe(accountName, GetLoginAdmissionExpiryUtc());
             return true;
+        }
+
+        private void TrackLoginAdmissionUnsafe(string accountName, DateTime expiresAtUtc)
+        {
+            _activeLoginAdmissions.Add(accountName);
+            _loginAdmissionExpirations[accountName] = expiresAtUtc;
+        }
+
+        private static DateTime GetLoginAdmissionExpiryUtc()
+        {
+            return DateTime.UtcNow.AddSeconds(Math.Max(30, Properties.LOGIN_QUEUE_GRANT_SECONDS));
         }
 
         private QueueEntry GetOrCreateEntryUnsafe(string accountName, string token)
@@ -792,7 +870,7 @@ namespace DOL.GS
                     entry.IsReconnectReservation = false;
                     if (entry.WaitNode == null)
                     {
-                        entry.WaitNode = _waitOrder.AddFirst(entry.AccountName);
+                        entry.WaitNode = _waitOrder.AddLast(entry.AccountName);
                     }
 
                     entry.QueuePosition = 0;
@@ -820,6 +898,23 @@ namespace DOL.GS
 
             _expiredReconnectReservationAccounts.Clear();
 
+            _expiredLoginAdmissionAccounts.Clear();
+            foreach (KeyValuePair<string, DateTime> admission in _loginAdmissionExpirations)
+            {
+                if (admission.Value <= now)
+                {
+                    _expiredLoginAdmissionAccounts.Add(admission.Key);
+                }
+            }
+
+            foreach (string accountName in _expiredLoginAdmissionAccounts)
+            {
+                RemoveLoginAdmissionUnsafe(accountName);
+                _reconnectLoginAdmissions.Remove(accountName);
+            }
+
+            _expiredLoginAdmissionAccounts.Clear();
+
             foreach (KeyValuePair<string, DateTime> admission in _reconnectLoginAdmissions)
             {
                 if (admission.Value <= now)
@@ -831,7 +926,7 @@ namespace DOL.GS
             foreach (string accountName in _expiredReconnectReservationAccounts)
             {
                 _reconnectLoginAdmissions.Remove(accountName);
-                _activeLoginAdmissions.Remove(accountName);
+                RemoveLoginAdmissionUnsafe(accountName);
             }
 
             DateTime classificationCutoff = now.AddSeconds(-Math.Max(60, Properties.LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS));
@@ -893,6 +988,22 @@ namespace DOL.GS
 
             entry.QueuePosition = 0;
             _entries.Remove(accountName);
+        }
+
+        private void RemoveReconnectAdmissionUnsafe(string accountName)
+        {
+            _reconnectReservations.Remove(accountName);
+            if (_reconnectLoginAdmissions.Remove(accountName))
+            {
+                RemoveLoginAdmissionUnsafe(accountName);
+            }
+        }
+
+        private bool RemoveLoginAdmissionUnsafe(string accountName)
+        {
+            bool removed = _activeLoginAdmissions.Remove(accountName);
+            _loginAdmissionExpirations.Remove(accountName);
+            return removed;
         }
 
         private bool TryGetReconnectReservationUnsafe(string accountName, DateTime now, out DateTime expiresAtUtc)
@@ -964,7 +1075,7 @@ namespace DOL.GS
 
             // Keep reconnect admissions tracked even when the global handshake
             // throttle is disabled, so TryAuthorizeLogin can consume this one-time grant.
-            _activeLoginAdmissions.Add(accountName);
+            TrackLoginAdmissionUnsafe(accountName, reservationExpiresAtUtc);
             _reconnectLoginAdmissions[accountName] = reservationExpiresAtUtc;
             _reconnectReservations.Remove(accountName);
             return true;
@@ -977,7 +1088,7 @@ namespace DOL.GS
                 return;
             }
 
-            _activeLoginAdmissions.Add(entry.AccountName);
+            TrackLoginAdmissionUnsafe(entry.AccountName, reconnectExpiresAtUtc);
             _reconnectLoginAdmissions[entry.AccountName] = reconnectExpiresAtUtc;
         }
 
@@ -998,7 +1109,7 @@ namespace DOL.GS
             {
                 PruneExpiredGrantsUnsafe();
                 PruneExpiredReconnectReservationsUnsafe();
-                _activeLoginAdmissions.Remove(accountName);
+                RemoveLoginAdmissionUnsafe(accountName);
 
                 bool isLinkDeathDisconnect = _disconnectClassifications.TryGetValue(client, out DisconnectClassification classification) &&
                     classification.IsLinkDeath;
@@ -1009,8 +1120,7 @@ namespace DOL.GS
                 bool reserveReconnectSpot = IsQueueEnabled &&
                     isLinkDeathDisconnect &&
                     client.Player != null &&
-                    client.Account.PrivLevel <= 1 &&
-                    !client.Account.IsTester;
+                    client.Account.PrivLevel <= 1;
 
                 if (reserveReconnectSpot)
                 {
@@ -1019,6 +1129,7 @@ namespace DOL.GS
                 }
                 else if (client.Player == null && hadReconnectLoginAdmission)
                 {
+                    RemoveEntryUnsafe(accountName);
                     _reconnectReservations[accountName] = DateTime.UtcNow.AddSeconds(Math.Max(1, Properties.LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS));
                 }
                 else if (client.Player != null)
@@ -1048,8 +1159,12 @@ namespace DOL.GS
             }
 
             List<QueueNotification> notifications = null;
-            int activeClients = 0;
-            bool activeClientsInitialized = false;
+            bool queueEnabled = IsQueueEnabled;
+            int activeClients = GetEffectiveClientCount();
+            int waitingCount = _waitOrder.Count;
+            int activeLoginAdmissions = GetActiveLoginAdmissionsUnsafe();
+            int loginAdmissionCapacity = GetLoginAdmissionCapacityUnsafe();
+            int capacity = Properties.MAX_PLAYERS;
             UpdateWaitingPositionsUnsafe();
 
             foreach (QueueEntry entry in _entries.Values)
@@ -1059,22 +1174,46 @@ namespace DOL.GS
                     continue;
                 }
 
-                if (!activeClientsInitialized)
-                {
-                    activeClients = GetEffectiveClientCount();
-                    activeClientsInitialized = true;
-                }
+                bool inQueue = entry.State == QueueEntryState.Waiting;
+                bool readyToEnter = entry.State == QueueEntryState.Ready;
+                int position = inQueue ? entry.QueuePosition : 0;
+                DateTime? grantExpiresAtUtc = entry.GrantExpiresAtUtc;
 
-                QueueStateUpdateMessage snapshot = CreateSnapshotUnsafe(entry, entry.Token, activeClients);
-                if (SnapshotsEqual(entry.LastPublishedSnapshot, snapshot))
+                if (SnapshotMatches(
+                    entry.LastPublishedSnapshot,
+                    queueEnabled,
+                    inQueue,
+                    readyToEnter,
+                    position,
+                    waitingCount,
+                    activeLoginAdmissions,
+                    loginAdmissionCapacity,
+                    activeClients,
+                    capacity,
+                    grantExpiresAtUtc))
                 {
                     continue;
                 }
+
+                QueueStateUpdateMessage snapshot = new()
+                {
+                    QueueEnabled = queueEnabled,
+                    InQueue = inQueue,
+                    ReadyToEnter = readyToEnter,
+                    Position = position,
+                    WaitingCount = waitingCount,
+                    ActiveLoginAdmissions = activeLoginAdmissions,
+                    LoginAdmissionCapacity = loginAdmissionCapacity,
+                    ActiveClients = activeClients,
+                    Capacity = capacity,
+                    GrantExpiresAtUtc = grantExpiresAtUtc
+                };
 
                 notifications ??= new List<QueueNotification>();
                 entry.LastPublishedSnapshot = CloneSnapshot(snapshot);
                 notifications.Add(new QueueNotification
                 {
+                    AccountName = entry.AccountName,
                     Token = entry.Token,
                     Message = snapshot
                 });
@@ -1236,27 +1375,34 @@ namespace DOL.GS
 
             foreach (QueueNotification notification in notifications)
             {
-                _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(notification.Token, notification.Message);
+                _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(notification.Token, notification.AccountName, notification.Message);
             }
         }
 
-        private static bool SnapshotsEqual(QueueStateUpdateMessage left, QueueStateUpdateMessage right)
+        private static bool SnapshotMatches(
+            QueueStateUpdateMessage snapshot,
+            bool queueEnabled,
+            bool inQueue,
+            bool readyToEnter,
+            int position,
+            int waitingCount,
+            int activeLoginAdmissions,
+            int loginAdmissionCapacity,
+            int activeClients,
+            int capacity,
+            DateTime? grantExpiresAtUtc)
         {
-            if (left == null || right == null)
-            {
-                return left == right;
-            }
-
-            return left.QueueEnabled == right.QueueEnabled &&
-                left.InQueue == right.InQueue &&
-                left.ReadyToEnter == right.ReadyToEnter &&
-                left.Position == right.Position &&
-                left.WaitingCount == right.WaitingCount &&
-                left.ActiveLoginAdmissions == right.ActiveLoginAdmissions &&
-                left.LoginAdmissionCapacity == right.LoginAdmissionCapacity &&
-                left.ActiveClients == right.ActiveClients &&
-                left.Capacity == right.Capacity &&
-                left.GrantExpiresAtUtc == right.GrantExpiresAtUtc;
+            return snapshot != null &&
+                snapshot.QueueEnabled == queueEnabled &&
+                snapshot.InQueue == inQueue &&
+                snapshot.ReadyToEnter == readyToEnter &&
+                snapshot.Position == position &&
+                snapshot.WaitingCount == waitingCount &&
+                snapshot.ActiveLoginAdmissions == activeLoginAdmissions &&
+                snapshot.LoginAdmissionCapacity == loginAdmissionCapacity &&
+                snapshot.ActiveClients == activeClients &&
+                snapshot.Capacity == capacity &&
+                snapshot.GrantExpiresAtUtc == grantExpiresAtUtc;
         }
 
         private static QueueStateUpdateMessage CloneSnapshot(QueueStateUpdateMessage snapshot)
@@ -1285,7 +1431,7 @@ namespace DOL.GS
 
         private int GetActiveLoginAdmissionsUnsafe()
         {
-            return IsQueueEnabled && Properties.LOGIN_QUEUE_CONCURRENT_LOGINS >= 0 ? _activeLoginAdmissions.Count : 0;
+            return IsQueueEnabled ? _activeLoginAdmissions.Count : 0;
         }
 
         private int GetLoginAdmissionCapacityUnsafe()
@@ -1296,8 +1442,7 @@ namespace DOL.GS
 		private static bool CountsTowardsCapacity(GameClient client, object _)
 		{
 			return client?.Account != null &&
-				client.Account.PrivLevel <= 1 &&
-				!client.Account.IsTester;
+				client.Account.PrivLevel <= 1;
 		}
 
 		private static int GetEffectiveClientCount()
@@ -1313,6 +1458,6 @@ namespace DOL.GS
         public int ActiveClients { get; set; }
         public int QueuedPlayers { get; set; }
         public int ReadyPlayers { get; set; }
-        public int TotalEntries { get; set; }
+        public int LoggingInPlayers { get; set; }
     }
 }

@@ -89,9 +89,9 @@ namespace DOL.GS.Commands
 				$"Queue stale seconds: {ServerProperties.Properties.LOGIN_QUEUE_STALE_SECONDS}",
 				$"Reconnect reservation seconds: {ServerProperties.Properties.LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS}",
 				$"Active players: {status.ActiveClients}",
-				$"Queued players: {status.QueuedPlayers}",
-				$"Ready to enter: {status.ReadyPlayers}",
-				$"Total queue entries: {status.TotalEntries}"
+				$"People in launcher queue: {status.QueuedPlayers}",
+				$"People ready to login: {status.ReadyPlayers}",
+				$"People currently logging in: {status.LoggingInPlayers}"
 			};
 
 			client.Out.SendCustomTextWindow("Launcher Queue Status", lines);

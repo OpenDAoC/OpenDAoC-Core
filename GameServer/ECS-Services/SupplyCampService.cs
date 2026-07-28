@@ -30,6 +30,8 @@ namespace DOL.GS
 
 		private long _lastGenerationTick;
 		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+		private const int GENERATION_BATCH_SIZE = 4;
+		private SupplyGenerationState _generationState;
 
 		// Frontier region IDs per realm
 		private const int AlbionFrontierRegion = 239;
@@ -218,84 +220,159 @@ namespace DOL.GS
 		{
 			long currentTime = GameLoop.GameLoopTime;
 
+			if (_generationState != null)
+			{
+				ProcessSupplyGenerationBatch(_generationState);
+				return;
+			}
+
 			if (_lastGenerationTick + GENERATION_TICK_INTERVAL_MS <= currentTime)
 			{
 				_lastGenerationTick = currentTime;
-				ProcessSupplyGeneration();
+
+				try
+				{
+					StartSupplyGeneration();
+					if (_generationState != null)
+						ProcessSupplyGenerationBatch(_generationState);
+				}
+				catch (Exception ex)
+				{
+					_generationState = null;
+					log.Error($"[SUPPLY GENERATION] Error starting generation: {ex}");
+				}
 			}
 		}
 
-		// Generates supplies for all camps
-		private void ProcessSupplyGeneration()
+		private void StartSupplyGeneration()
+		{
+			List<GameSupplyCamp> camps = GetAllCamps();
+			ICollection<AbstractGameKeep> keepCollection = GameServer.KeepManager.GetAllKeeps();
+			List<AbstractGameKeep> keeps = new(keepCollection.Count);
+
+			foreach (AbstractGameKeep keep in keepCollection)
+				keeps.Add(keep);
+
+			int albionCamps = 0;
+			int midgardCamps = 0;
+			int hiberniaCamps = 0;
+
+			foreach (GameSupplyCamp camp in camps)
+			{
+				if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
+					albionCamps++;
+				else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
+					midgardCamps++;
+				else if (camp.Realm == eRealm.Hibernia && camp.CurrentRegionID == HiberniaFrontierRegion)
+					hiberniaCamps++;
+			}
+
+			_generationState = new SupplyGenerationState(
+				camps,
+				keeps,
+				CalculateHomeKeepBonuses(keeps),
+				albionCamps,
+				midgardCamps,
+				hiberniaCamps);
+
+			log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps and {keeps.Count} keeps in batches of {GENERATION_BATCH_SIZE}...");
+		}
+
+		private void ProcessSupplyGenerationBatch(SupplyGenerationState state)
 		{
 			try
 			{
-				var camps = GetAllCamps();
-				var allKeeps = GameServer.KeepManager.GetAllKeeps();
-				int totalGenerated = 0;
-
-				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
-
-				// Calculate home keep bonuses once per tick
-				var keepBonuses = CalculateHomeKeepBonuses(allKeeps);
-
-				// Single-pass: generate supplies AND count camps by realm
-				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
-
-				foreach (var camp in camps)
+				if (state.CampIndex < state.Camps.Count)
 				{
-					int generated = GenerateSuppliesForCamp(camp, keepBonuses);
-					totalGenerated += generated;
+					int endIndex = Math.Min(state.CampIndex + GENERATION_BATCH_SIZE, state.Camps.Count);
 
-					// Count camps in home frontiers simultaneously
-					if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
-						albionCamps++;
-					else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
-						midgardCamps++;
-					else if (camp.Realm == eRealm.Hibernia && camp.CurrentRegionID == HiberniaFrontierRegion)
-						hiberniaCamps++;
+					for (int i = state.CampIndex; i < endIndex; i++)
+						state.TotalGenerated += GenerateSuppliesForCamp(state.Camps[i], state.KeepBonuses);
+
+					state.CampIndex = endIndex;
+					return;
 				}
 
-				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
+				if (!state.CampsCompleted)
+				{
+					state.CampsCompleted = true;
+					log.Info($"[SUPPLY GENERATION] Camp generation complete: {state.TotalGenerated} supplies generated across {state.Camps.Count} camps");
+				}
 
-				// Generate supplies for keeps based on owned camps in home frontier
-				ProcessKeepSupplyGeneration(albionCamps, midgardCamps, hiberniaCamps, allKeeps, keepBonuses);
+				if (state.KeepIndex < state.Keeps.Count)
+				{
+					int endIndex = Math.Min(state.KeepIndex + GENERATION_BATCH_SIZE, state.Keeps.Count);
+
+					for (int i = state.KeepIndex; i < endIndex; i++)
+						AddKeepGeneration(state.Keeps[i], state);
+
+					state.KeepIndex = endIndex;
+					return;
+				}
+
+				if (!state.ThidrankiCompleted)
+				{
+					state.ThidrankiCompleted = true;
+					ProcessThidrankiKeepSupplyGeneration(state.KeepBonuses);
+					return;
+				}
+
+				if (state.AlbionCamps > 0 || state.MidgardCamps > 0 || state.HiberniaCamps > 0)
+					log.Info($"[KEEP SUPPLY GEN] Alb: {state.AlbionCamps}, Mid: {state.MidgardCamps}, Hib: {state.HiberniaCamps} camps -> supplies added to frontier keeps");
+
+				log.Info($"[SUPPLY GENERATION] Tick complete: {state.TotalGenerated} supplies generated across {state.Camps.Count} camps");
+				_generationState = null;
 			}
 			catch (Exception ex)
 			{
-				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
+				_generationState = null;
+				log.Error($"[SUPPLY GENERATION] Error in generation batch: {ex}");
 			}
 		}
 
-		// Generates supplies for keeps based on number of owned camps in home frontier
-		private void ProcessKeepSupplyGeneration(int albionCamps, int midgardCamps, int hiberniaCamps, IEnumerable<AbstractGameKeep> allKeeps, Dictionary<eRealm, float> keepBonuses)
+		private void AddKeepGeneration(AbstractGameKeep keep, SupplyGenerationState state)
 		{
-			try
+			int suppliesPerTick = 0;
+
+			if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
+				suppliesPerTick = state.AlbionCamps;
+			else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
+				suppliesPerTick = state.MidgardCamps;
+			else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
+				suppliesPerTick = state.HiberniaCamps;
+
+			if (suppliesPerTick > 0)
+				KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
+		}
+
+		private sealed class SupplyGenerationState
+		{
+			public readonly List<GameSupplyCamp> Camps;
+			public readonly List<AbstractGameKeep> Keeps;
+			public readonly Dictionary<eRealm, float> KeepBonuses;
+			public readonly int AlbionCamps;
+			public readonly int MidgardCamps;
+			public readonly int HiberniaCamps;
+			public int CampIndex;
+			public int KeepIndex;
+			public int TotalGenerated;
+			public bool CampsCompleted;
+			public bool ThidrankiCompleted;
+
+			public SupplyGenerationState(
+				List<GameSupplyCamp> camps,
+				List<AbstractGameKeep> keeps,
+				Dictionary<eRealm, float> keepBonuses,
+				int albionCamps,
+				int midgardCamps,
+				int hiberniaCamps)
 			{
-				foreach (var keep in allKeeps)
-				{
-					int suppliesPerTick = 0;
-
-					if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
-						suppliesPerTick = albionCamps;
-					else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
-						suppliesPerTick = midgardCamps;
-					else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
-						suppliesPerTick = hiberniaCamps;
-
-					if (suppliesPerTick > 0)
-						KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
-				}
-
-				if (albionCamps > 0 || midgardCamps > 0 || hiberniaCamps > 0)
-					log.Info($"[KEEP SUPPLY GEN] Alb: {albionCamps}, Mid: {midgardCamps}, Hib: {hiberniaCamps} camps -> supplies added to frontier keeps");
-
-				// Thidranki keep special handling: generates supplies equivalent to 3 supply camps with home keep bonus
-				ProcessThidrankiKeepSupplyGeneration(keepBonuses);
-			}
-			catch (Exception ex)
-			{
-				log.Error($"[KEEP SUPPLY GENERATION] Error: {ex}");
+				Camps = camps;
+				Keeps = keeps;
+				KeepBonuses = keepBonuses;
+				AlbionCamps = albionCamps;
+				MidgardCamps = midgardCamps;
+				HiberniaCamps = hiberniaCamps;
 			}
 		}
 

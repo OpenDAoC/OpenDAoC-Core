@@ -1931,7 +1931,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// The experience reward for a player, displayed as a percentage of thier current level in quest window
         /// </summary>		
-        public int ExperiencePercent(GamePlayer player)
+        public float ExperiencePercent(GamePlayer player)
         {
             if (player == null)
             {
@@ -1946,7 +1946,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (int)((EffectiveRewardXPForLevel(currentLevel, ShouldCapRewardXPToPlayerLevel(player)) * 100) / experienceToLevel);
+            return (float)(EffectiveRewardXPForLevel(currentLevel, ShouldCapRewardXPToPlayerLevel(player)) * 100.0 / experienceToLevel);
         }
         public float ExperiencePercent(int playerLevel)
         {
@@ -1958,7 +1958,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (float)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
+            return (float)(EffectiveRewardXPForLevel(currentLevel) * 100.0 / experienceToLevel);
         }
 
         public float ExperiencePercent(int playerLevel, bool capRewardToPlayerLevel)
@@ -1971,7 +1971,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (float)((EffectiveRewardXPForLevel(currentLevel, capRewardToPlayerLevel) * 100) / experienceToLevel);
+            return (float)(EffectiveRewardXPForLevel(currentLevel, capRewardToPlayerLevel) * 100.0 / experienceToLevel);
         }
 
 
