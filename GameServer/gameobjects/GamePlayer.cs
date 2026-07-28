@@ -4849,6 +4849,9 @@ namespace DOL.GS
 
         public void ForceGainExperience(long expTotal)
         {
+            if (!GainXP && expTotal > 0)
+                return;
+
             if (IsLevelSecondStage)
             {
                 if (Experience + expTotal < ExperienceForCurrentLevelSecondStage)
