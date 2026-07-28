@@ -85,16 +85,16 @@ namespace DOL.GS
 				if (string.IsNullOrWhiteSpace(normalizedAccountName))
 				{
 					return null;
-				}
-				/*
-				AccountHomeDto home = BTCache.GetOrUpdate(
+                }
+                log.Info("Building GetACcountHome");
+
+                AccountHomeDto home = BTCache.GetOrUpdate(
 					GetAccountHomeCacheKey(normalizedAccountName),
 					() => BuildAccountHome(normalizedAccountName),
 					AccountHomeCacheSeconds);
 
-				*/
-				log.Info("Building GetACcountHome");
-				AccountHomeDto home = BuildAccountHome(normalizedAccountName);
+				
+			//	AccountHomeDto home = BuildAccountHome(normalizedAccountName);
 
                 
 				RefreshRecoveryStatus(normalizedAccountName, home);
