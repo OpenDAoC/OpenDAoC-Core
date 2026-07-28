@@ -463,7 +463,7 @@ namespace DOL.GS
             }
 		}
 
-		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
+		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false, bool trackTownPurchase = true)
 		{
 			//Get the template
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -503,8 +503,9 @@ namespace DOL.GS
                     return false;
 				}
 				
-				// Track item purchase in town for quality assessment system
-				TrackTownPurchase(player, item);
+				// Track ordinary merchant purchases for the quality assessment system.
+				if (trackTownPurchase)
+					TrackTownPurchase(player, item);
 				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
