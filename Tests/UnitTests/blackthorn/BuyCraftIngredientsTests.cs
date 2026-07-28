@@ -1,32 +1,23 @@
-using DOL.GS;
-using System.Reflection;
-
 namespace Blackthorn.UnitTests;
 
 public sealed class BuyCraftIngredientsTests
 {
     [Fact]
     [Trait("Category", "Unit")]
-    public void MerchantPurchase_TracksTownPurchaseByDefault()
+    public void MerchantPurchases_DoNotCallTownPurchaseTracking()
     {
-        MethodInfo method = typeof(GameMerchant).GetMethod(
-            nameof(GameMerchant.OnPlayerBuy),
-            [typeof(GamePlayer), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(bool)])
-            ?? throw new MissingMethodException(nameof(GameMerchant), nameof(GameMerchant.OnPlayerBuy));
+        string source = File.ReadAllText(GetGameMerchantPath()).ReplaceLineEndings("\n");
 
-        ParameterInfo trackTownPurchase = method.GetParameters()[5];
-
-        Assert.True(trackTownPurchase.HasDefaultValue);
-        Assert.Equal(true, trackTownPurchase.DefaultValue);
+        Assert.Contains("/*\n\t\tprivate void TrackTownPurchase", source);
+        Assert.DoesNotContain("\n\t\t\t\tTrackTownPurchase(player, item);", source);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void BuyIngredientsEndpoint_DisablesTownPurchaseTracking()
+    public void BuyIngredientsEndpoint_UsesMerchantPurchaseWithoutTrackingOption()
     {
-        string repoRoot = FindRepoRoot();
         string endpointPath = Path.Combine(
-            repoRoot,
+            FindRepoRoot(),
             "GameServer",
             "blackthorn",
             "api",
@@ -34,8 +25,11 @@ public sealed class BuyCraftIngredientsTests
             "BuyCraftIngredients.cs");
         string source = File.ReadAllText(endpointPath);
 
-        Assert.Contains("trackTownPurchase: false", source);
+        Assert.DoesNotContain("trackTownPurchase", source);
     }
+
+    private static string GetGameMerchantPath() =>
+        Path.Combine(FindRepoRoot(), "GameServer", "gameobjects", "GameMerchant.cs");
 
     private static string FindRepoRoot()
     {

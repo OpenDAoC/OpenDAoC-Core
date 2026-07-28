@@ -112,13 +112,7 @@ namespace DOL.GS
                                     });
                                     return;
                                 }
-                                if (merchant.OnPlayerBuy(
-                                    player,
-                                    slot,
-                                    page,
-                                    ingredient.count,
-                                    ignoreRangeRequirement: true,
-                                    trackTownPurchase: false))
+                                if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
                                 {
                                     ingredient.count = 0;
                                 }

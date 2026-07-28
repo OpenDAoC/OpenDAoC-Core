@@ -360,6 +360,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="player">The player who purchased the item</param>
 		/// <param name="item">The item that was purchased</param>
+		/*
 		private void TrackTownPurchase(GamePlayer player, DbInventoryItem item)
 		{
 			// Check if the merchant is in a town
@@ -389,6 +390,7 @@ namespace DOL.GS
 				}
 			}
 		}
+		*/
 
 		/// <summary>
 		/// Called when a player buys an item
@@ -440,8 +442,7 @@ namespace DOL.GS
 					return;
 				}
 				
-				// Track item purchase in town for quality assessment system
-				TrackTownPurchase(player, item);
+				// TrackTownPurchase(player, item);
 				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
@@ -463,7 +464,7 @@ namespace DOL.GS
             }
 		}
 
-		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false, bool trackTownPurchase = true)
+		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
 		{
 			//Get the template
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -503,9 +504,7 @@ namespace DOL.GS
                     return false;
 				}
 				
-				// Track ordinary merchant purchases for the quality assessment system.
-				if (trackTownPurchase)
-					TrackTownPurchase(player, item);
+				// TrackTownPurchase(player, item);
 				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
