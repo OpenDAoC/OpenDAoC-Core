@@ -6439,6 +6439,41 @@ namespace DOL.GS
             base.AddXPGainer(xpGainer, damageAmount);
         }
 
+        private BTPlayer GetParticipationKiller(GameObject killer)
+        {
+            if (killer is BTPlayer player)
+                return player;
+
+            if (killer is GameNPC npc && npc.Brain is IControlledBrain brain && brain.GetLivingOwner() is BTPlayer owner)
+                return owner;
+
+            BTPlayer topPlayer = null;
+            double topDamage = 0;
+            double playerDamage = 0;
+            double totalDamage = 0;
+
+            lock (XpGainersLock)
+            {
+                foreach (var pair in XPGainers)
+                {
+                    totalDamage += pair.Value;
+
+                    if (pair.Key is BTPlayer gainer)
+                    {
+                        playerDamage += pair.Value;
+
+                        if (pair.Value > topDamage)
+                        {
+                            topPlayer = gainer;
+                            topDamage = pair.Value;
+                        }
+                    }
+                }
+            }
+
+            return playerDamage > totalDamage * 0.5 ? topPlayer : null;
+        }
+
         /// <summary>
         /// Called when the player dies
         /// </summary>
@@ -6547,12 +6582,18 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                if (ReleaseType != eReleaseType.Duel)
+            }
+
+            if (killer != this && killer is not GameKeepGuard && ReleaseType != eReleaseType.Duel)
+            {
+                BTPlayer participationKiller = GetParticipationKiller(killer);
+
+                if (participationKiller != null)
                 {
-                    if (killer.CurrentZone.ID == 299)
+                    if (CurrentZone is { ID: 299 })
                         ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
-                    else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
-                        FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                    else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                        FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
                 }
             }
 
