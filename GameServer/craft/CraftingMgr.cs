@@ -171,7 +171,7 @@ namespace DOL.GS
 
 		public static void ReloadCraftedItemCache()
 		{
-			List<DbCraftedItem> recipes = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+			IReadOnlyList<DbCraftedItem> recipes = RecipeDB.ReloadCraftedItemCache();
 
 			Dictionary<string, DbCraftedItem> craftedItemsByIdNb = recipes
 				.Where(recipe => !string.IsNullOrWhiteSpace(recipe.Id_nb))
