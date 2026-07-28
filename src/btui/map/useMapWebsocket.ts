@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { MapMarker } from "../../models/Quest";
+import { MapMarker, QuestProgressUpdate } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
 
 const isExpiredMapPing = (marker: MapMarker) =>
@@ -16,7 +16,7 @@ const isRemoveMapObject = (marker: MapMarker) =>
 export const useMapWebsocket = (
   setEntityInfluences: (data: any) => void,
   refetchQuests: () => Promise<any>,
-  refetchPlayerQuests: () => Promise<any>,
+  updateQuestProgress: (update: QuestProgressUpdate) => void,
   setPlayerInfo: (data: any) => void,
 ) => {
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
@@ -37,7 +37,7 @@ export const useMapWebsocket = (
       if (message.Type === MessageType.RefetchQuests) {
         refetchQuests();
       } else if (message.Type === MessageType.UpdateQuestProgress) {
-        refetchPlayerQuests();
+        updateQuestProgress(message.Data);
       } else if (message.Type === MessageType.UpdateMapObjects) {
         const markers = Array.isArray(message.Data)
           ? (message.Data as MapMarker[])
@@ -210,7 +210,7 @@ export const useMapWebsocket = (
         setEntityInfluences(message.Data);
       }
     },
-    [setEntityInfluences, refetchQuests, refetchPlayerQuests, setPlayerInfo],
+    [setEntityInfluences, refetchQuests, updateQuestProgress, setPlayerInfo],
   );
 
   useListen("btwebsocketmessage", handlebtwebsocketmessage);

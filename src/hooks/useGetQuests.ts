@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { getQuestCatalog, getQuests } from "../btui/api/player";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import {
@@ -8,11 +14,54 @@ import {
   subscribeAbandonedQuests,
 } from "../btui/abandonedQuests";
 import { getConLevel } from "../util";
-import { useQuery } from "@tanstack/react-query";
-import { Quest } from "../models/Quest";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Quest, QuestProgressUpdate } from "../models/Quest";
+
+export function applyQuestProgressUpdate(
+  quests: Quest[] | undefined,
+  update: QuestProgressUpdate,
+): Quest[] | undefined {
+  if (!quests) return quests;
+
+  let questFound = false;
+  const updatedQuests = quests.map((quest) => {
+    if (quest.id !== update.questId) return quest;
+
+    questFound = true;
+    const stepUpdates = new Map(
+      (update.steps ?? []).map((step) => [step.stepId, step]),
+    );
+
+    return {
+      ...quest,
+      currentStepId: update.currentStepId,
+      isComplete: update.isComplete,
+      steps: quest.steps.map((step) => {
+        const updatedStep = stepUpdates.get(step.id);
+        if (!updatedStep) return step;
+
+        return {
+          ...step,
+          description:
+            updatedStep.stepDisplayText ??
+            updatedStep.stepText ??
+            step.description,
+          current: updatedStep.current,
+          max: updatedStep.max,
+          isActive: updatedStep.isActive,
+          isComplete:
+            updatedStep.isComplete ?? updatedStep.current >= updatedStep.max,
+        };
+      }),
+    };
+  });
+
+  return questFound ? updatedQuests : quests;
+}
 
 export function useGetQuests() {
   const { playerInfo } = usePlayerInfo();
+  const queryClient = useQueryClient();
   const {
     data: playerQuests,
     refetch: refetchPlayerQuests,
@@ -126,6 +175,18 @@ export function useGetQuests() {
     return result.data ?? [];
   };
 
+  const updateQuestProgress = useCallback(
+    (update: QuestProgressUpdate) => {
+      if (!playerInfo?.name) return;
+
+      queryClient.setQueryData<Quest[]>(
+        ["player_quests", playerInfo.name],
+        (quests) => applyQuestProgressUpdate(quests, update),
+      );
+    },
+    [playerInfo?.name, queryClient],
+  );
+
   /*
   const forceSetQuests = (qqs: Quest[]) => {
     console.log("[Hooks: getQuests] forceSetQuests called");
@@ -138,6 +199,7 @@ export function useGetQuests() {
     quests,
     refetchQuests,
     refetchPlayerQuests,
+    updateQuestProgress,
     isFetching: isFetchingPlayerQuests || isFetchingQuestCatalog,
     isFetched: isFetchedPlayerQuests && isFetchedQuestCatalog,
   };

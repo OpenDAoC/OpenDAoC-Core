@@ -34,7 +34,7 @@ class QuestStep {
 }*/
 function Journal() {
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
-  const { quests, refetchQuests, refetchPlayerQuests } = useGetQuests();
+  const { quests, refetchQuests, updateQuestProgress } = useGetQuests();
 
   console.log("[Journal] Wehave quests", quests);
   /*
@@ -100,7 +100,7 @@ function Journal() {
     } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
       console.log("[Journal] updating quest progress", message);
 
-      refetchPlayerQuests();
+      updateQuestProgress(message.payload.Data);
       /*
       const { questId, steps, currentStepId } = message.payload.Data;
       const newQuests = [...quests];

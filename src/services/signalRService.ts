@@ -790,6 +790,9 @@ export class SignalRService {
           Current: number;
           Max: number;
           IsActive: boolean;
+          IsComplete?: boolean;
+          StepText?: string;
+          StepDisplayText?: string;
         }>;
       }) => {
         handleServerMessage({
@@ -804,6 +807,9 @@ export class SignalRService {
               current: step.Current,
               max: step.Max,
               isActive: step.IsActive,
+              isComplete: step.IsComplete,
+              stepText: step.StepText,
+              stepDisplayText: step.StepDisplayText,
             })),
           },
         });
