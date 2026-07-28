@@ -64,7 +64,7 @@ namespace BlackthornLauncher
                 return cachedToken.Token;
             }
 
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName, false);
             string token = account?.AccessToken ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(token))
             {

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.Database.Diagnostics;
 using DOL.GS.Services;
 using DOL.GS.PacketHandler;
 using DOL.Timing;
@@ -31,12 +32,15 @@ namespace DOL.GS
 		private static Dictionary<string, DbAccount> _accountLookupScope;
 		[ThreadStatic]
 		private static int _accountLookupScopeDepth;
+		[ThreadStatic]
+		private static IDisposable _databaseQueryLogScope;
 
 		private static IDisposable BeginAccountLookupScope()
 		{
 			if (_accountLookupScopeDepth++ == 0)
 			{
 				_accountLookupScope = new Dictionary<string, DbAccount>(StringComparer.OrdinalIgnoreCase);
+				//_databaseQueryLogScope = DatabaseDiagnostics.BeginScope(LogDatabaseQuery);
 			}
 
 			return new AccountLookupScope();
@@ -58,25 +62,44 @@ namespace DOL.GS
 				{
 					_accountLookupScopeDepth = 0;
 					_accountLookupScope = null;
+					//_databaseQueryLogScope?.Dispose();
+					//_databaseQueryLogScope = null;
 				}
 			}
 		}
+		/*
+		private static void LogDatabaseQuery(DatabaseDiagnosticEvent diagnosticEvent)
+		{
+			string commandText = string.IsNullOrWhiteSpace(diagnosticEvent.CommandText)
+				? string.Empty
+				: $", sql={Regex.Replace(diagnosticEvent.CommandText, @"\s+", " ").Trim()}";
+
+			log.Info($"AccountFriendService query: table={diagnosticEvent.TableName}, operation={diagnosticEvent.Operation}, elapsedMs={diagnosticEvent.ElapsedMs}, rows={diagnosticEvent.Rows}{commandText}");
+		}*/
 
 		public static AccountHomeDto GetAccountHome(string accountName)
 		{
-			string normalizedAccountName = NormalizeAccountName(accountName);
-			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			using (BeginAccountLookupScope())
 			{
-				return null;
+				string normalizedAccountName = NormalizeAccountName(accountName);
+				if (string.IsNullOrWhiteSpace(normalizedAccountName))
+				{
+					return null;
+                }
+                log.Info("Building GetACcountHome");
+
+                AccountHomeDto home = BTCache.GetOrUpdate(
+					GetAccountHomeCacheKey(normalizedAccountName),
+					() => BuildAccountHome(normalizedAccountName),
+					AccountHomeCacheSeconds);
+
+				
+			//	AccountHomeDto home = BuildAccountHome(normalizedAccountName);
+
+                
+				RefreshRecoveryStatus(normalizedAccountName, home);
+				return home;
 			}
-
-			AccountHomeDto home = BTCache.GetOrUpdate(
-				GetAccountHomeCacheKey(normalizedAccountName),
-				() => BuildAccountHome(normalizedAccountName),
-				AccountHomeCacheSeconds);
-
-			RefreshRecoveryStatus(normalizedAccountName, home);
-			return home;
 		}
 
 		private static void RefreshRecoveryStatus(string normalizedAccountName, AccountHomeDto home)
@@ -184,30 +207,33 @@ namespace DOL.GS
 
 		public static bool TrySetDisplayName(DbAccount account, string requestedDisplayName, out string error)
 		{
-			error = string.Empty;
-			if (account == null)
+			using (BeginAccountLookupScope())
 			{
-				error = "Account not found.";
-				return false;
-			}
+				error = string.Empty;
+				if (account == null)
+				{
+					error = "Account not found.";
+					return false;
+				}
 
-			string normalizedDisplayName = NormalizeDisplayName(requestedDisplayName);
-			if (!IsValidDisplayName(normalizedDisplayName, out error))
-			{
-				return false;
-			}
+				string normalizedDisplayName = NormalizeDisplayName(requestedDisplayName);
+				if (!IsValidDisplayName(normalizedDisplayName, out error))
+				{
+					return false;
+				}
 
-			if (IsDisplayNameTaken(account, normalizedDisplayName))
-			{
-				error = "That display name is already taken.";
-				return false;
-			}
+				if (IsDisplayNameTaken(account, normalizedDisplayName))
+				{
+					error = "That display name is already taken.";
+					return false;
+				}
 
 				account.DisplayName = normalizedDisplayName;
 				GameServer.Database.SaveObject(account);
 				UpdateSocialFriendSnapshot(account.Name, account, null);
 				NotifyFriendsOfPresenceChange(account.Name);
 				return true;
+			}
 			}
 
 		public static bool TrySetStatus(string accountName, string requestedStatusText, out string error)
@@ -2864,6 +2890,7 @@ WHERE {activityInClause};";
 
 		private static DbAccount GetAccount(string accountName)
 		{
+
             string normalizedAccountName = NormalizeAccountName(accountName);
 			if (string.IsNullOrWhiteSpace(normalizedAccountName))
 			{
@@ -2875,7 +2902,17 @@ WHERE {activityInClause};";
 				return scopedAccount;
 			}
 
-			DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+			DbAccount account = null;
+
+            var client = ClientService.Instance.GetClientFromAccountName(accountName);
+			if (client != null && client.Account != null)
+            {
+                account = client.Account;
+                _accountLookupScope?[normalizedAccountName] = account;
+                return account;
+            }
+
+			account = GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName, true);
 			_accountLookupScope?[normalizedAccountName] = account;
 			return account;
         }
@@ -2884,9 +2921,17 @@ WHERE {activityInClause};";
             string normalizedAccountName = NormalizeAccountName(accountName);
 			return BTCache.GetOrUpdate<DbAccount>($"account_{normalizedAccountName}", () =>
 			{
-				return string.IsNullOrWhiteSpace(normalizedAccountName)
-					? null
-					: GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+				if (string.IsNullOrWhiteSpace(normalizedAccountName))
+				{
+					return null;
+				}
+                var client = ClientService.Instance.GetClientFromAccountName(accountName);
+                if (client != null && client.Account != null)
+                {
+                    DbAccount account = client.Account;
+                    return account;
+                }
+                return GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName, true);
 			}, 300);
         }
 
