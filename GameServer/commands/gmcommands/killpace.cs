@@ -35,7 +35,8 @@ namespace DOL.GS.Commands
             {
                 DisplayMessage(client,
                     $"Size {row.GroupSize}: samples={row.CharacterLevelSamples:N0} kills={row.Kills:N0} sessions={row.Sessions:N0} " +
-                    $"kills/min={row.KillsPerMinute:F2} p25/p50/p75={row.P25Seconds}/{row.P50Seconds}/{row.P75Seconds}s " +
+                    $"kills/min={row.KillsPerMinute:F2} xp/min={row.NpcXpPerMinute:N0} " +
+                    $"p25/p50/p75={row.P25Seconds}/{row.P50Seconds}/{row.P75Seconds}s " +
                     $"cons=[{KillPaceReport.FormatCons(row.Cons)}]");
             }
         }

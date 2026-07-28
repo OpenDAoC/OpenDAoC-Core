@@ -14,6 +14,8 @@ namespace DOL.GS
 {
     internal sealed class RaceTo50Run
     {
+        private const int SoloExperienceThresholdPercent = 100;
+
         public string AccountName { get; set; }
         public string CharacterId { get; set; }
         public string CharacterName { get; set; }
@@ -27,8 +29,20 @@ namespace DOL.GS
         public long TotalExperience { get; set; }
         public long GroupedExperience { get; set; }
         public Dictionary<string, long> GroupMembers { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public bool IsSolo => GroupedExperience == 0;
-        public bool IsGrouped => GroupedExperience > 0;
+        public bool IsSoloQualified { get; set; } = true;
+        public bool IsSolo => IsSoloQualified;
+        public bool IsGrouped => !IsSoloQualified;
+
+        public void RecordLevelExperience(long totalExperience, long soloExperience, bool hasGroupSizeData)
+        {
+            if (totalExperience <= 0)
+                return;
+
+            // A single level below the solo threshold moves the entire run to the
+            // grouped leaderboard. XP from one level must not offset another.
+            if (!hasGroupSizeData || soloExperience * 100 < totalExperience * SoloExperienceThresholdPercent)
+                IsSoloQualified = false;
+        }
     }
 
     public sealed class RaceTo50EntryDto
@@ -261,10 +275,28 @@ namespace DOL.GS
             try
             {
                 JObject data = JObject.Parse(json);
-                run.TotalExperience += data.Value<long?>("total") ?? 0;
+                long totalExperience = data.Value<long?>("total") ?? 0;
+                long soloExperience = 0;
+                long groupedExperience = 0;
+                bool hasGroupSizeData = data["groupSize"] is JObject;
+                run.TotalExperience += totalExperience;
                 if (data["groupSize"] is JObject sizes)
                     foreach (JProperty item in sizes.Properties())
-                        if (int.TryParse(item.Name, out int size) && size > 1) run.GroupedExperience += item.Value.Value<long>();
+                    {
+                        if (!int.TryParse(item.Name, out int size))
+                            continue;
+
+                        long experience = item.Value.Value<long?>() ?? 0;
+                        if (size == 1)
+                            soloExperience += experience;
+                        else if (size > 1)
+                        {
+                            groupedExperience += experience;
+                            run.GroupedExperience += experience;
+                        }
+                    }
+
+                run.RecordLevelExperience(totalExperience, soloExperience, hasGroupSizeData);
                 if (data["groupMemberNames"] is JObject members)
                     foreach (JProperty member in members.Properties())
                     {

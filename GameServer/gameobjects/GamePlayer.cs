@@ -30,6 +30,7 @@ using System.Buffers;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
@@ -11825,27 +11826,34 @@ namespace DOL.GS
             }
 
             // [BT] Rewritten
-            Task<DQRewardQ[]> LoadDataQuestsAsync()
+            async Task<DQRewardQ[]> LoadDataQuestsAsync()
             {
-                return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
-                {
-                    var characterDataQuests = task2.Result.ToList();
-                    RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
-                    RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
-                    return characterDataQuests
-                        .Select(characterQuest =>
-                        {
-                            var baseQuest = FindBaseRewardQuest(characterQuest);
-                            if (baseQuest == null)
-                            {
-                                return null;
-                            }
+                Stopwatch totalLoadWatch = Stopwatch.StartNew();
+                Stopwatch databaseLoadWatch = Stopwatch.StartNew();
+                var loadedDataQuests = await DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(
+                    DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
+                databaseLoadWatch.Stop();
 
-                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
-                        })
-                        .Where(quest => quest != null)
-                        .ToArray();
-                });
+                var characterDataQuests = loadedDataQuests.ToList();
+                RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
+                RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
+                DQRewardQ[] dataQuests = characterDataQuests
+                    .Select(characterQuest =>
+                    {
+                        var baseQuest = FindBaseRewardQuest(characterQuest);
+                        if (baseQuest == null)
+                        {
+                            return null;
+                        }
+
+                        return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
+                    })
+                    .Where(quest => quest != null)
+                    .ToArray();
+
+                totalLoadWatch.Stop();
+                log.Info($"LoadDataQuestsAsync DB load time: {databaseLoadWatch.ElapsedMilliseconds} ms; total load time: {totalLoadWatch.ElapsedMilliseconds} ms; rows: {loadedDataQuests.Count}.");
+                return dataQuests;
             }
 
             DQRewardQ FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)

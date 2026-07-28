@@ -28,6 +28,11 @@ namespace DOL.GS.API.Routes
             get;
             set;
         }
+        public int? AccountPrivLevel
+        {
+            get;
+            private set;
+        }
         public virtual bool RequiresPlayerInGame
         {
             get
@@ -68,6 +73,7 @@ namespace DOL.GS.API.Routes
             }
 
             AccountName = claims.AccountName;
+            AccountPrivLevel = claims.PrivLevel;
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             bool valid = true;
 

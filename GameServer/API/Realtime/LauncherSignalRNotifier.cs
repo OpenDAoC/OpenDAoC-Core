@@ -267,6 +267,11 @@ namespace DOL.GS.API.Realtime
             return SendToTokenOrAccountConnections(token, "QueueStateUpdated", client => client.QueueStateUpdated(message));
         }
 
+        public static Task<bool> NotifyQueueStateUpdatedAsync(string token, string accountName, QueueStateUpdateMessage message)
+        {
+            return SendQueueStateToKnownConnections(token, accountName, message);
+        }
+
         public static Task<bool> NotifyQuestProgressUpdatedAsync(
             string token,
             int questId,
@@ -357,6 +362,49 @@ namespace DOL.GS.API.Realtime
                 methodName,
                 innerState,
                 static s => s.sendAction(s.client, s.state));
+            return true;
+        }
+
+        private static async Task<bool> SendQueueStateToKnownConnections(
+            string token,
+            string accountName,
+            QueueStateUpdateMessage message)
+        {
+            if (_hubContext == null || string.IsNullOrWhiteSpace(token))
+            {
+                return false;
+            }
+
+            if (LauncherHubConnectionStore.TryGetConnectionForToken(token, out string tokenConnectionId))
+            {
+                ILauncherHubClient client = _hubContext.Clients.Client(tokenConnectionId);
+                await SendToConnection(
+                    tokenConnectionId,
+                    "QueueStateUpdated",
+                    () => client.QueueStateUpdated(message));
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(accountName))
+            {
+                return false;
+            }
+
+            IReadOnlyCollection<string> connectionIds = LauncherHubConnectionStore.GetConnections(accountName);
+            if (connectionIds.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (string connectionId in connectionIds)
+            {
+                ILauncherHubClient client = _hubContext.Clients.Client(connectionId);
+                await SendToConnection(
+                    connectionId,
+                    "QueueStateUpdated",
+                    () => client.QueueStateUpdated(message));
+            }
+
             return true;
         }
 

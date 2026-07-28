@@ -64,8 +64,8 @@ namespace DOL.GS
 
 
             ushort itemToCraftId = 0;
-            if (!string.IsNullOrEmpty(dto.id_nb) && dto.crafting_skill_type != null && dto.crafting_skill_type != 0) {
-                DbCraftedItem craftItem = GameServer.Database.SelectObject<DbCraftedItem>(DB.Column("Id_Nb").IsEqualTo(dto.id_nb).And(DB.Column("CraftingSkillType").IsEqualTo(dto.crafting_skill_type)));
+            if (!string.IsNullOrEmpty(dto.id_nb) && dto.crafting_skill_type != 0) {
+                DbCraftedItem craftItem = RecipeDB.FindCraftedItem(dto.id_nb, dto.crafting_skill_type);
                 if (craftItem == null)
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -79,7 +79,7 @@ namespace DOL.GS
                 itemToCraftId = ushort.Parse(craftItem.CraftedItemID);
             }
              else if (!string.IsNullOrEmpty(dto.id_nb)) {
-                DbCraftedItem craftItem = GameServer.Database.SelectObject<DbCraftedItem>(DB.Column("Id_Nb").IsEqualTo(dto.id_nb));
+                DbCraftedItem craftItem = RecipeDB.FindCraftedItem(dto.id_nb);
                 if (craftItem == null)
                 {
                     await c.Response.WriteAsJsonAsync(new
