@@ -118,6 +118,71 @@ namespace DOL.GS
     {
         protected static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static Dictionary<ushort, Recipe> recipeCache = new Dictionary<ushort, Recipe>();
+        private static Dictionary<ushort, DbCraftedItem> craftedItemsByDatabaseId = new Dictionary<ushort, DbCraftedItem>();
+        private static Dictionary<string, DbCraftedItem> craftedItemsByIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, Dictionary<int, DbCraftedItem>> craftedItemsByIdNbAndSkill = new Dictionary<string, Dictionary<int, DbCraftedItem>>(StringComparer.OrdinalIgnoreCase);
+
+        public static IReadOnlyList<DbCraftedItem> ReloadCraftedItemCache()
+        {
+            List<DbCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+            SetCraftedItemCache(craftedItems);
+            return craftedItems;
+        }
+
+        private static void SetCraftedItemCache(IReadOnlyList<DbCraftedItem> craftedItems)
+        {
+            Dictionary<ushort, DbCraftedItem> byDatabaseId = new Dictionary<ushort, DbCraftedItem>();
+            Dictionary<string, DbCraftedItem> byIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, Dictionary<int, DbCraftedItem>> byIdNbAndSkill = new Dictionary<string, Dictionary<int, DbCraftedItem>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (DbCraftedItem craftedItem in craftedItems)
+            {
+                if (ushort.TryParse(craftedItem.CraftedItemID, out ushort databaseId))
+                    byDatabaseId.TryAdd(databaseId, craftedItem);
+
+                if (string.IsNullOrWhiteSpace(craftedItem.Id_nb))
+                    continue;
+
+                byIdNb.TryAdd(craftedItem.Id_nb, craftedItem);
+
+                if (!byIdNbAndSkill.TryGetValue(craftedItem.Id_nb, out Dictionary<int, DbCraftedItem> recipesBySkill))
+                {
+                    recipesBySkill = new Dictionary<int, DbCraftedItem>();
+                    byIdNbAndSkill.Add(craftedItem.Id_nb, recipesBySkill);
+                }
+
+                recipesBySkill.TryAdd(craftedItem.CraftingSkillType, craftedItem);
+            }
+
+            Volatile.Write(ref craftedItemsByDatabaseId, byDatabaseId);
+            Volatile.Write(ref craftedItemsByIdNb, byIdNb);
+            Volatile.Write(ref craftedItemsByIdNbAndSkill, byIdNbAndSkill);
+        }
+
+        public static DbCraftedItem FindCraftedItem(string idNb, int craftingSkillType = 0)
+        {
+            if (string.IsNullOrWhiteSpace(idNb))
+                return null;
+
+            if (craftingSkillType == 0)
+            {
+                Volatile.Read(ref craftedItemsByIdNb).TryGetValue(idNb, out DbCraftedItem craftedItem);
+                return craftedItem;
+            }
+
+            Dictionary<string, Dictionary<int, DbCraftedItem>> recipesByIdNbAndSkill = Volatile.Read(ref craftedItemsByIdNbAndSkill);
+            if (!recipesByIdNbAndSkill.TryGetValue(idNb, out Dictionary<int, DbCraftedItem> recipesBySkill))
+                return null;
+
+            recipesBySkill.TryGetValue(craftingSkillType, out DbCraftedItem recipe);
+            return recipe;
+        }
+
+        public static DbCraftedItem FindCraftedItem(ushort recipeDatabaseID)
+        {
+            Volatile.Read(ref craftedItemsByDatabaseId).TryGetValue(recipeDatabaseID, out DbCraftedItem recipe);
+            return recipe;
+        }
 
         public static Recipe FindBy(ushort recipeDatabaseID)
         {
@@ -157,7 +222,7 @@ namespace DOL.GS
 
             string craftingDebug = string.Empty;
             
-            var dbRecipe = GameServer.Database.FindObjectByKey<DbCraftedItem>(recipeDatabaseID.ToString());
+            DbCraftedItem dbRecipe = FindCraftedItem(recipeDatabaseID);
             if (dbRecipe == null)
             {
                 craftingDebug = "[CRAFTING] No DBCraftedItem with ID " + recipeDatabaseID + " exists.";
