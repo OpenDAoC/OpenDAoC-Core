@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using DOL.Database;
@@ -1078,6 +1079,12 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(accountName))
                 return new List<DbCoreCharacter>();
 
+            //might need to run from gameloop?
+            var ingameClient = ClientService.Instance.GetClientFromAccountName(accountName);
+            if (ingameClient?.Account?.Characters != null)
+            {
+                return ingameClient.Account.Characters.ToList();
+            }
             string cacheKey = AccountCharacterCacheKeyPrefix + accountName;
             DbCoreCharacter[] characters = BTCache.GetOrUpdate(
                 cacheKey,
