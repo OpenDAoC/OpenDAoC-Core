@@ -2223,7 +2223,12 @@ namespace DOL.GS.Spells
 				&& Spell.IsBuff
 				&& Spell.SpellType is not eSpellType.Bladeturn
 				&& Spell.SpellType is not eSpellType.Bomber)
+			{
 				targets = GetGroupAndPets(Spell);
+
+				if (Target != null && !targets.Contains(Target))
+					targets.Add(Target);
+			}
 			else
 				targets = SelectTargets(Target);
 
