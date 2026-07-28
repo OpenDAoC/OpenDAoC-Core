@@ -15,6 +15,7 @@ namespace Blackthorn.GS.Experience
         long IntervalCount,
         long MeasuredIntervalSeconds,
         double KillsPerMinute,
+        double NpcXpPerMinute,
         int P25Seconds,
         int P50Seconds,
         int P75Seconds,
@@ -67,6 +68,7 @@ namespace Blackthorn.GS.Experience
                     aggregate.Sessions += Value(bucket, "sessions");
                     aggregate.IntervalCount += Value(bucket, "intervalCount");
                     aggregate.MeasuredSeconds += Value(bucket, "measuredIntervalSeconds");
+                    aggregate.NpcXp += Value(bucket, "npcXp");
 
                     foreach ((string key, _) in IntervalBuckets)
                         aggregate.Intervals[key] += Value(bucket["intervals"] as JObject, key);
@@ -85,6 +87,9 @@ namespace Blackthorn.GS.Experience
                 double killsPerMinute = aggregate.MeasuredSeconds > 0
                     ? aggregate.IntervalCount * 60d / aggregate.MeasuredSeconds
                     : 0;
+                double npcXpPerMinute = aggregate.MeasuredSeconds > 0
+                    ? aggregate.NpcXp * 60d / aggregate.MeasuredSeconds
+                    : 0;
 
                 return new KillPaceReportRow(
                     pair.Key,
@@ -94,6 +99,7 @@ namespace Blackthorn.GS.Experience
                     aggregate.IntervalCount,
                     aggregate.MeasuredSeconds,
                     killsPerMinute,
+                    npcXpPerMinute,
                     Percentile(aggregate.Intervals, aggregate.IntervalCount, 0.25),
                     Percentile(aggregate.Intervals, aggregate.IntervalCount, 0.50),
                     Percentile(aggregate.Intervals, aggregate.IntervalCount, 0.75),
@@ -132,6 +138,7 @@ namespace Blackthorn.GS.Experience
             public long Sessions;
             public long IntervalCount;
             public long MeasuredSeconds;
+            public long NpcXp;
             public Dictionary<string, long> Intervals { get; } = IntervalBuckets.ToDictionary(bucket => bucket.Key, _ => 0L, StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, long> Cons { get; } = new(StringComparer.OrdinalIgnoreCase);
         }
