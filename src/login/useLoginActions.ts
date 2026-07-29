@@ -601,7 +601,9 @@ export function useLoginActions({
         username:
           (accessTokenParam ? data.username : undefined) ||
           stripLauncherDevSuffix(details.username),
-        otpOrPassword: data.otp ? data.otp.toString() : details.password,
+        otpOrPassword: accessTokenParam
+          ? data.otp?.toString() || details.password
+          : details.password,
         serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
         createdCharacter: data.createdCharacter,
         createdCharacterRealm: data.createdCharacterRealm,
