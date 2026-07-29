@@ -1,0 +1,123 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
+
+export interface CefRealtimeRelayCommand {
+  command: string;
+  payload?: unknown;
+}
+
+export class CefRealtimeRelay {
+  private readonly token = randomBytes(32).toString("hex");
+  private readonly clients = new Set<ServerResponse>();
+  private readonly onCommand: (
+    command: CefRealtimeRelayCommand,
+  ) => void | Promise<void>;
+  private server?: Server;
+  private url?: string;
+
+  constructor(
+    onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
+  ) {
+    this.onCommand = onCommand;
+  }
+
+  async start(): Promise<{ url: string; token: string }> {
+    if (this.server && this.url) return { url: this.url, token: this.token };
+
+    this.server = createServer((request, response) => {
+      void this.handleRequest(request, response);
+    });
+    await new Promise<void>((resolve, reject) => {
+      this.server?.once("error", reject);
+      this.server?.listen(0, "127.0.0.1", () => resolve());
+    });
+    const address = this.server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("CEF realtime relay did not bind a TCP port.");
+    }
+    this.url = `http://127.0.0.1:${address.port}`;
+    return { url: this.url, token: this.token };
+  }
+
+  publish(message: unknown): void {
+    const frame = `data: ${JSON.stringify(message)}\n\n`;
+    for (const client of this.clients) client.write(frame);
+  }
+
+  async stop(): Promise<void> {
+    for (const client of this.clients) client.end();
+    this.clients.clear();
+    const server = this.server;
+    this.server = undefined;
+    this.url = undefined;
+    if (!server) return;
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
+
+  private authorized(requestUrl: URL): boolean {
+    const supplied = Buffer.from(requestUrl.searchParams.get("token") ?? "");
+    const expected = Buffer.from(this.token);
+    return (
+      supplied.length === expected.length && timingSafeEqual(supplied, expected)
+    );
+  }
+
+  private async handleRequest(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): Promise<void> {
+    const requestUrl = new URL(request.url ?? "/", this.url);
+    if (!this.authorized(requestUrl)) {
+      response.writeHead(401).end();
+      return;
+    }
+
+    if (request.method === "GET" && requestUrl.pathname === "/events") {
+      response.writeHead(200, {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+        connection: "keep-alive",
+        "access-control-allow-origin": "*",
+      });
+      response.write(": connected\n\n");
+      this.clients.add(response);
+      request.once("close", () => this.clients.delete(response));
+      return;
+    }
+
+    if (request.method === "POST" && requestUrl.pathname === "/commands") {
+      try {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        for await (const chunk of request) {
+          const buffer = Buffer.from(chunk);
+          size += buffer.length;
+          if (size > 1_000_000) throw new Error("Command body is too large.");
+          chunks.push(buffer);
+        }
+        const value = JSON.parse(Buffer.concat(chunks).toString("utf8")) as
+          | CefRealtimeRelayCommand
+          | undefined;
+        if (!value || typeof value.command !== "string") {
+          throw new Error("Invalid command payload.");
+        }
+        await this.onCommand(value);
+        response.writeHead(204, { "access-control-allow-origin": "*" }).end();
+      } catch (error) {
+        response
+          .writeHead(400, { "content-type": "text/plain" })
+          .end(error instanceof Error ? error.message : String(error));
+      }
+      return;
+    }
+
+    response.writeHead(404).end();
+  }
+}

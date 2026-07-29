@@ -4,6 +4,7 @@ import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
+import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -116,7 +117,15 @@ function isNameplateDistancePatchMessage(message: any): boolean {
   return hasMonsterRange && dataKeys.length <= 2;
 }
 
-export function handleServerMessage(message: any): void {
+interface HandleServerMessageOptions {
+  relayToCefWindows?: boolean;
+  executeGlobalActions?: boolean;
+}
+
+export function handleServerMessage(
+  message: any,
+  options: HandleServerMessageOptions = {},
+): void {
   if (!message?.Type) {
     console.log("[Realtime] Message without type received");
     return;
@@ -124,6 +133,12 @@ export function handleServerMessage(message: any): void {
 
   if (isNameplateDistancePatchMessage(message)) {
     message.Type = NAMEPLATE_DISTANCE_PATCH_TYPE;
+  }
+
+  if (options.relayToCefWindows !== false) {
+    if (isTauri) {
+      void runtimeEmit("cef-realtime-server-message", message);
+    }
   }
 
   console.info("[Realtime] received server message", {
@@ -138,10 +153,12 @@ export function handleServerMessage(message: any): void {
   });
 
   emit("websocketmessage", message);
+  emit(getBTRealtimeEventName(message.Type), message);
   console.log("[Realtime] Processing message type:", message.Type, message);
 
   switch (message.Type) {
     case MessageType.OpenWindow:
+      if (options.executeGlobalActions === false) break;
       // Older game-server builds use MiniMenuToggle for /bto.  That used to
       // create the parked blue B button; keep the protocol compatible while
       // rendering the current BT menu instead.
@@ -164,6 +181,7 @@ export function handleServerMessage(message: any): void {
       });
       break;
     case MessageType.OpenLink:
+      if (options.executeGlobalActions === false) break;
       console.info("[Realtime] Handling OpenLink message", {
         data: message.Data,
         extraData: message.ExtraData,
@@ -265,8 +283,9 @@ export function handleServerMessage(message: any): void {
       console.info("[Realtime] Emitting BT chat tab update", {
         data: message.Data,
       });
-      persistBtChatAppTab(message.Data);
       emit("btwebsocketmessage", message);
+      if (options.executeGlobalActions === false) break;
+      persistBtChatAppTab(message.Data);
       if (isTauri) {
         void openWindow({ WindowName: "Chat" });
       } else if (!window.location.pathname.startsWith("/btui/chat")) {

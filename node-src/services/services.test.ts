@@ -264,11 +264,16 @@ test("CEF manifests and command specs retain the native host protocol", () => {
     token: "token",
     manifest,
     uiOrigin: "http://localhost:1420/",
+    realtimeRelay: { url: "http://127.0.0.1:43123", token: "relay-token" },
   });
-  assert.match(
-    host.args[1],
-    /^--window=map\|http:\/\/localhost:1420\/btui\/map\?btuiController=launcher\|976\|641\|20\|20$/,
+  const hostUrl = new URL(host.args[1].split("|")[1]);
+  assert.equal(hostUrl.pathname, "/btui/map");
+  assert.equal(hostUrl.searchParams.get("btuiController"), "launcher");
+  assert.equal(
+    hostUrl.searchParams.get("btuiRelayUrl"),
+    "http://127.0.0.1:43123",
   );
+  assert.equal(hostUrl.searchParams.get("btuiRelayToken"), "relay-token");
   assert.equal(
     cefWindowCommandForRoute({
       runtime: "C:/runtime",

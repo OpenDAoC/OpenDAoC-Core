@@ -101,6 +101,7 @@ export function buildCefHostCommand(options: {
   token: string;
   manifest: CefWindowManifest;
   uiOrigin?: string;
+  realtimeRelay?: { url: string; token: string };
 }): CommandSpec {
   const manifest = validateCefWindowManifest(options.manifest);
   const registry = path.join(options.runtime, "btui-mvp.registry");
@@ -108,6 +109,15 @@ export function buildCefHostCommand(options: {
     /\/$/,
     "",
   );
+  const windowUrl = (window: CefWindowDefinition): string => {
+    const url = new URL(window.path, origin);
+    url.searchParams.set("btuiController", "launcher");
+    if (options.realtimeRelay) {
+      url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
+      url.searchParams.set("btuiRelayToken", options.realtimeRelay.token);
+    }
+    return url.toString();
+  };
   return {
     command: path.join(options.runtime, "btui_cef_host.exe"),
     cwd: options.runtime,
@@ -116,7 +126,7 @@ export function buildCefHostCommand(options: {
       `--registry=${registry}`,
       ...manifest.windows.map(
         (window) =>
-          `--window=${window.key}|${origin}${window.path}?btuiController=launcher|${window.width}|${window.height}|${window.x}|${window.y}`,
+          `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
       ),
     ],
   };

@@ -42,6 +42,7 @@ import {
   getWindowsHardwareInventory,
   isCamelotRunning,
   CefLifecycle,
+  CefRealtimeRelay,
   CefRuntimeInstaller,
   cefCacheRoot,
   DEFAULT_CEF_MANIFEST_URL,
@@ -98,6 +99,7 @@ const gotLock =
 if (!gotLock) app.quit();
 
 let cefLifecycle: CefLifecycle | undefined;
+let cefRealtimeRelay: CefRealtimeRelay | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
@@ -133,6 +135,9 @@ function installIpc(): void {
     trustedSender(event);
     if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
       throw new TypeError("Invalid event name");
+    if (name === "cef-realtime-server-message") {
+      cefRealtimeRelay?.publish(payload);
+    }
     for (const window of getAllWindows())
       window.webContents.send(IPC.eventDispatch, name, payload);
   });
@@ -295,11 +300,20 @@ async function registerServiceCommands(): Promise<void> {
         process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
       processes: context.processes,
     });
+    cefRealtimeRelay = new CefRealtimeRelay((command) => {
+      getWindow("launcher")?.webContents.send(
+        IPC.eventDispatch,
+        "cef-realtime-command",
+        command,
+      );
+    });
+    const realtimeRelay = await cefRealtimeRelay.start();
     cefLifecycle = new CefLifecycle({
       installer,
       processes: context.processes,
       windows: cefWindows,
       uiOrigin: process.env.BTUI_CEF_UI_ORIGIN ?? "http://localhost:1420",
+      realtimeRelay,
       logger: console,
       async terminate(pid) {
         process.kill(pid);
@@ -773,6 +787,11 @@ app.on("before-quit", (event) => {
     cefLifecycle
       ?.shutdown()
       .catch((error) => console.warn("CEF lifecycle shutdown failed", error)),
+    cefRealtimeRelay
+      ?.stop()
+      .catch((error) =>
+        console.warn("CEF realtime relay shutdown failed", error),
+      ),
     discordPresence.shutdown(),
   ])
     .then(() => undefined)

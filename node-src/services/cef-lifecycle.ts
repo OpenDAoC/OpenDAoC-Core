@@ -190,6 +190,7 @@ export class CefLifecycle {
     terminate(pid: number): Promise<void>;
     windows: CefWindowManifest;
     uiOrigin?: string;
+    realtimeRelay?: { url: string; token: string };
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
@@ -203,6 +204,7 @@ export class CefLifecycle {
     terminate(pid: number): Promise<void>;
     windows: CefWindowManifest;
     uiOrigin?: string;
+    realtimeRelay?: { url: string; token: string };
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
@@ -288,6 +290,15 @@ export class CefLifecycle {
     const runtime = this.runtime!;
     let hosts = await this.hostProcesses(runtime);
     if (hosts.length > 0) {
+      // Relay credentials are generated per launcher process and embedded in
+      // the preloaded page URLs, so an inherited host must be recreated.
+      if (this.options.realtimeRelay) {
+        for (const host of hosts) await this.options.terminate(host.pid);
+        await this.delay(250, signal);
+        hosts = [];
+      }
+    }
+    if (hosts.length > 0) {
       const compatible = await this.run(
         buildCefControlCommand({
           runtime,
@@ -306,6 +317,7 @@ export class CefLifecycle {
       token: this.token,
       manifest: this.options.windows,
       uiOrigin: this.options.uiOrigin,
+      realtimeRelay: this.options.realtimeRelay,
     });
     this.managedHost = this.options.processes.spawn(spec.command, spec.args, {
       cwd: spec.cwd,

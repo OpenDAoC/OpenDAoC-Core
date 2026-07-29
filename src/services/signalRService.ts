@@ -16,6 +16,11 @@ import {
   isFloatingUiEventEnabled,
   readFloatingUiAppearanceSettings,
 } from "../btui/floating-ui/settings";
+import {
+  type CefRealtimeCommandName,
+  relayCefRealtimeCommand,
+  shouldProxyCefRealtime,
+} from "./cefRealtimeBridge";
 
 type FloatingUiEventData = {
   type?: number | string;
@@ -58,6 +63,13 @@ export class SignalRService {
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
   async connect(token?: string): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      console.info(
+        "[SignalR] connection owned by the CEF realtime controller; skipping local connect",
+      );
+      return;
+    }
+
     this.intentionalDisconnect = false;
     this.clearReconnectTimer();
 
@@ -152,6 +164,10 @@ export class SignalRService {
   }
 
   async submitDialogResponse(response: unknown): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("SubmitDialogResponse", response);
+      return;
+    }
     await this.connect();
     await this.connection?.send(
       "SubmitDialogResponse",
@@ -163,6 +179,10 @@ export class SignalRService {
     channel: string;
     message: string;
   }): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("SendChatMessage", message);
+      return;
+    }
     await this.connect();
     await this.connection?.send("SendChatMessage", {
       Channel: message.channel,
@@ -171,6 +191,10 @@ export class SignalRService {
   }
 
   async sendCommandCenterCommand(command: string): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("SendCommandCenterCommand", command);
+      return;
+    }
     await this.connect();
     await this.connection?.send("SendCommandCenterCommand", {
       Command: command,
@@ -183,6 +207,10 @@ export class SignalRService {
     y: number;
     z?: number;
   }): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("SendMapPing", message);
+      return;
+    }
     await this.connect();
     await this.connection?.send("SendMapPing", {
       ZoneId: message.zoneId,
@@ -193,6 +221,13 @@ export class SignalRService {
   }
 
   async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("SetWindowOpen", {
+        windowName,
+        isOpen,
+      });
+      return;
+    }
     console.info("[SignalR] setWindowOpen requested", {
       windowName,
       isOpen,
@@ -223,8 +258,43 @@ export class SignalRService {
   }
 
   async notifyMiniMenuToggleHidden(): Promise<void> {
+    if (shouldProxyCefRealtime) {
+      await relayCefRealtimeCommand("NotifyMiniMenuToggleHidden");
+      return;
+    }
     await this.connect();
     await this.connection?.send("NotifyMiniMenuToggleHidden");
+  }
+
+  async executeRelayedCommand(
+    command: CefRealtimeCommandName,
+    payload: unknown,
+  ): Promise<void> {
+    switch (command) {
+      case "SubmitDialogResponse":
+        await this.submitDialogResponse(payload);
+        return;
+      case "SendChatMessage":
+        await this.sendChatMessage(
+          payload as { channel: string; message: string },
+        );
+        return;
+      case "SendCommandCenterCommand":
+        await this.sendCommandCenterCommand(String(payload ?? ""));
+        return;
+      case "SendMapPing":
+        await this.sendMapPing(
+          payload as { zoneId: number; x: number; y: number; z?: number },
+        );
+        return;
+      case "SetWindowOpen": {
+        const request = payload as { windowName: string; isOpen: boolean };
+        await this.setWindowOpen(request.windowName, request.isOpen);
+        return;
+      }
+      case "NotifyMiniMenuToggleHidden":
+        await this.notifyMiniMenuToggleHidden();
+    }
   }
 
   private async resendOpenWindowStates(): Promise<void> {
