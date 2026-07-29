@@ -156,8 +156,17 @@ namespace DOL.GS.Commands
                 }
 
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+
                 if (bolsterEffect != null)
+                {
+                    if (player.InCombatInLast(DownLevelActivationPolicy.GetCombatLockoutMilliseconds(true)))
+                    {
+                        client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
+
                     bolsterEffect.End();
+                }
 
                 player.DownLevelTo = 0;
                 client.Player.Out.SendMessage("Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
