@@ -436,27 +436,40 @@ export class SignalRService {
     connection.on(
       "QueueStateUpdated",
       (message: {
-        queueEnabled: boolean;
-        inQueue: boolean;
-        readyToEnter: boolean;
-        position: number;
-        waitingCount: number;
-        activeClients: number;
-        capacity: number;
-        grantExpiresAtUtc: string | null;
+        queueEnabled?: boolean;
+        QueueEnabled?: boolean;
+        inQueue?: boolean;
+        InQueue?: boolean;
+        readyToEnter?: boolean;
+        ReadyToEnter?: boolean;
+        position?: number;
+        Position?: number;
+        waitingCount?: number;
+        WaitingCount?: number;
+        activeClients?: number;
+        ActiveClients?: number;
+        capacity?: number;
+        Capacity?: number;
+        grantExpiresAtUtc?: string | null;
+        GrantExpiresAtUtc?: string | null;
       }) => {
         console.info("[SignalR] QueueStateUpdated received", message);
         handleServerMessage({
           Type: MessageType.QueueStateUpdate,
           Data: {
-            queueEnabled: Boolean(message.queueEnabled),
-            inQueue: Boolean(message.inQueue),
-            readyToEnter: Boolean(message.readyToEnter),
-            position: Number(message.position ?? 0),
-            waitingCount: Number(message.waitingCount ?? 0),
-            activeClients: Number(message.activeClients ?? 0),
-            capacity: Number(message.capacity ?? 0),
-            grantExpiresAtUtc: message.grantExpiresAtUtc ?? null,
+            queueEnabled: Boolean(message.queueEnabled ?? message.QueueEnabled),
+            inQueue: Boolean(message.inQueue ?? message.InQueue),
+            readyToEnter: Boolean(message.readyToEnter ?? message.ReadyToEnter),
+            position: Number(message.position ?? message.Position ?? 0),
+            waitingCount: Number(
+              message.waitingCount ?? message.WaitingCount ?? 0,
+            ),
+            activeClients: Number(
+              message.activeClients ?? message.ActiveClients ?? 0,
+            ),
+            capacity: Number(message.capacity ?? message.Capacity ?? 0),
+            grantExpiresAtUtc:
+              message.grantExpiresAtUtc ?? message.GrantExpiresAtUtc ?? null,
           },
         });
       },

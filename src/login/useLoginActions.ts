@@ -123,6 +123,63 @@ export interface LauncherQueueState {
   wasQueued: boolean;
 }
 
+const readQueueField = (payload: any, camelName: string, pascalName: string) =>
+  payload?.[camelName] ?? payload?.[pascalName];
+
+const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const queueEnabled = readQueueField(payload, "queueEnabled", "QueueEnabled");
+  const inQueue = readQueueField(payload, "inQueue", "InQueue");
+  const readyToEnter = readQueueField(payload, "readyToEnter", "ReadyToEnter");
+  const position = Number(readQueueField(payload, "position", "Position"));
+
+  if (
+    typeof queueEnabled !== "boolean" ||
+    typeof inQueue !== "boolean" ||
+    typeof readyToEnter !== "boolean" ||
+    !Number.isFinite(position)
+  ) {
+    return null;
+  }
+
+  const numberField = (camelName: string, pascalName: string) => {
+    const value = Number(readQueueField(payload, camelName, pascalName) ?? 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const grantExpiresAtUtc = readQueueField(
+    payload,
+    "grantExpiresAtUtc",
+    "GrantExpiresAtUtc",
+  );
+
+  return {
+    queueEnabled,
+    inQueue,
+    readyToEnter,
+    position,
+    waitingCount: numberField("waitingCount", "WaitingCount"),
+    activeClients: numberField("activeClients", "ActiveClients"),
+    capacity: numberField("capacity", "Capacity"),
+    grantExpiresAtUtc:
+      typeof grantExpiresAtUtc === "string" && grantExpiresAtUtc.trim()
+        ? grantExpiresAtUtc
+        : null,
+  };
+};
+
+const extractQueueSnapshot = (payload: any): LauncherQueueSnapshot | null =>
+  normalizeQueueSnapshot(
+    payload?.queue ??
+      payload?.Queue ??
+      payload?.queueSnapshot ??
+      payload?.QueueSnapshot ??
+      payload?.queueState ??
+      payload?.QueueState,
+  );
+
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
 const buildManualLinuxCommand = (args: string[]) =>
@@ -354,6 +411,32 @@ export function useLoginActions({
     };
   }, []);
 
+  const recordLauncherDevice = useCallback(
+    async (launcherVersion: string) => {
+      if (!hwid) {
+        return;
+      }
+
+      try {
+        await httpPost("session/device", {
+          hwid,
+          version: launcherVersion,
+        });
+      } catch (deviceError) {
+        // Device/loyalty metadata is ancillary to authentication. A failure here
+        // must not turn a successful login into a failed login.
+        console.warn("Failed to record launcher device", deviceError);
+        linuxLogWarn("launcher device record failed", {
+          error:
+            deviceError instanceof Error
+              ? deviceError.message
+              : String(deviceError),
+        });
+      }
+    },
+    [hwid],
+  );
+
   const login = async (opts?: {
     accessToken?: string;
     signal?: AbortSignal;
@@ -406,7 +489,7 @@ export function useLoginActions({
         versionRef.current = ver;
       }
 
-      const requestBody: any = { version: ver, hwid };
+      const requestBody: any = { version: ver };
 
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -424,7 +507,7 @@ export function useLoginActions({
           : stripLauncherDevSuffix(details.username),
         passwordLength: accessTokenParam ? 0 : details.password.length,
         accessTokenLength: accessTokenParam?.length ?? 0,
-        hwidSet: Boolean(hwid),
+        deviceMetadataDeferred: Boolean(hwid),
       });
       const response = await httpPost(`login`, requestBody, { signal });
       const data = response;
@@ -466,7 +549,12 @@ export function useLoginActions({
 
       lastMsg = "Setting token";
       await setAuthToken(token);
+      void recordLauncherDevice(ver);
       await refetch();
+      // /login carries an account snapshot, but the server's friend data can
+      // be cached or changed by another client. Fetch the authoritative home
+      // after authentication so the launcher starts with current social data.
+      await refreshAccountHome(true);
 
       lastMsg = "Connecting to websocket";
       try {
@@ -618,7 +706,6 @@ export function useLoginActions({
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
                 version: versionRef.current || version,
-                hwid,
               });
               if (refreshed.error) {
                 localStorage.removeItem("accessToken");
@@ -760,7 +847,6 @@ export function useLoginActions({
     config.gamePath,
     config.uiOptions?.linuxGameLaunchMode,
     getMemEdits,
-    hwid,
     logQueueEvent,
     navigate,
     pendingLaunch,
@@ -1019,7 +1105,8 @@ export function useLoginActions({
         return;
       }
 
-      if (!response?.success || !response?.queue) {
+      const snapshot = extractQueueSnapshot(response);
+      if (!response?.success || !snapshot) {
         const message =
           response?.error || "Could not join the queue. Please try again.";
         setError(message);
@@ -1027,11 +1114,7 @@ export function useLoginActions({
         return;
       }
 
-      applyQueueSnapshot(
-        response.queue as LauncherQueueSnapshot,
-        "enter_response",
-        attemptId,
-      );
+      applyQueueSnapshot(snapshot, "enter_response", attemptId);
     } catch (queueError) {
       const message =
         queueError instanceof Error
@@ -1083,9 +1166,9 @@ export function useLoginActions({
     }
   };
 
-  const refreshAccountHome = useCallback(async () => {
+  const refreshAccountHome = useCallback(async (fresh = false) => {
     try {
-      const response = await httpGet(`account/home`);
+      const response = await httpGet(`account/home${fresh ? "?fresh=1" : ""}`);
       if (response?.success && response.accountHome) {
         setAccountHome(response.accountHome as LauncherAccountHome);
         return { success: true, accountHome: response.accountHome };
@@ -1101,14 +1184,17 @@ export function useLoginActions({
     }
   }, []);
 
-  useListen("accounthomeupdate", refreshAccountHome);
+  useListen("accounthomeupdate", () => refreshAccountHome(true));
   useListen("queuestateupdate", (event: any) => {
-    const snapshot = event.payload as LauncherQueueSnapshot;
+    const snapshot = normalizeQueueSnapshot(event.payload);
+    if (!snapshot) {
+      return;
+    }
     const currentQueueState = queueStateRef.current;
-    const shouldApplySnapshot =
-      snapshot.inQueue ||
-      snapshot.readyToEnter ||
-      isQueueFlowActive(currentQueueState);
+    // The server may publish an initial informational snapshot as soon as
+    // SignalR connects. It must not start admission (or launch the game) before
+    // the user explicitly presses Enter the Realm/Play Now.
+    const shouldApplySnapshot = isQueueFlowActive(currentQueueState);
 
     if (!shouldApplySnapshot) {
       return;
@@ -1233,7 +1319,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1260,7 +1350,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1351,7 +1445,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return { success: true };
       }
 
