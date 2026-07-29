@@ -294,7 +294,6 @@ async function registerServiceCommands(): Promise<void> {
       manifestUrl:
         process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
       processes: context.processes,
-      localArchiveDirectory: (await context.config.load()).gamePath.trim(),
     });
     cefLifecycle = new CefLifecycle({
       installer,

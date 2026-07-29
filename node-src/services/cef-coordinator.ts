@@ -2,7 +2,7 @@ import path from "node:path";
 import type { Environment } from "./types.ts";
 
 export const DEFAULT_CEF_MANIFEST_URL =
-  "https://patch.blackthorn-daoc.com/btui-cef/windows-x86/manifest.json";
+  "https://client.blackthorn-daoc.com/cef/manifest.json";
 export const REQUIRED_CEF_RUNTIME_FILES = [
   "btui_cef_host.exe",
   "btui_game_bridge.dll",

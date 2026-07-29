@@ -151,7 +151,7 @@ CEF is not bundled into `BlackthornLauncher.exe`. When CEF mode is enabled, an
 installed launcher fetches the small runtime manifest at:
 
 ```text
-https://patch.blackthorn-daoc.com/btui-cef/windows-x86/manifest.json
+https://client.blackthorn-daoc.com/cef/manifest.json
 ```
 
 It downloads the requested ZIP only when the active cached version differs,
@@ -172,7 +172,7 @@ After building the native runtime, create the uploadable archive and manifest:
 ```powershell
 .\scripts\create-cef-runtime-package.ps1 `
   -Version 1.0.0 `
-  -ArchiveUrl https://patch.blackthorn-daoc.com/btui-cef/windows-x86/btui-cef-windows-x86-1.0.0.zip
+  -ArchiveUrl https://client.blackthorn-daoc.com/cef/btui-cef-windows-x86-1.0.0.zip
 ```
 
 Upload both generated files to the matching CDN paths. Publish the ZIP first,

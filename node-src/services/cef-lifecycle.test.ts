@@ -67,57 +67,6 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   );
 });
 
-test("CEF runtime installer prefers a patched archive in the game directory", async () => {
-  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-local-cache-"));
-  const game = await mkdtemp(path.join(os.tmpdir(), "bt-cef-local-game-"));
-  const archive = path.join(game, "btui-cef-windows-x86-2.0.0.zip");
-  await writeFile(archive, "zip");
-  let fetched = false;
-  const installer = new CefRuntimeInstaller(
-    cache,
-    "https://example.test/manifest.json",
-    {
-      async fetchManifest() {
-        fetched = true;
-        return runtimeManifest;
-      },
-      async downloadArchive() {
-        throw new Error("remote archive should not be downloaded");
-      },
-      async extractArchive(received, destination) {
-        assert.equal(received, archive);
-        await writeRuntime(destination);
-      },
-    },
-    game,
-  );
-  const runtime = await installer.ensure();
-  assert.equal(path.basename(runtime), "2.0.0");
-  assert.equal(fetched, false);
-});
-
-test("CEF runtime installer reports Git LFS pointers in the game directory", async () => {
-  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-lfs-cache-"));
-  const game = await mkdtemp(path.join(os.tmpdir(), "bt-cef-lfs-game-"));
-  await writeFile(
-    path.join(game, "btui-cef-windows-x86-1.0.0.zip"),
-    "version https://git-lfs.github.com/spec/v1\noid sha256:test\nsize 1\n",
-  );
-  const installer = new CefRuntimeInstaller(
-    cache,
-    "https://example.test/manifest.json",
-    {
-      async fetchManifest() {
-        return runtimeManifest;
-      },
-      async downloadArchive() {},
-      async extractArchive() {},
-    },
-    game,
-  );
-  await assert.rejects(() => installer.ensure(), /Git LFS pointer/);
-});
-
 test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows and injects after DAoC appears", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(

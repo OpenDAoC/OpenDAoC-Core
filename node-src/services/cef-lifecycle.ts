@@ -1,13 +1,5 @@
 import type { ChildProcess } from "node:child_process";
-import {
-  mkdir,
-  readFile,
-  readdir,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   buildCefControlCommand,
@@ -62,18 +54,15 @@ export class CefRuntimeInstaller {
   private readonly cacheRoot: string;
   private readonly manifestUrl: string;
   private readonly dependencies: CefRuntimeInstallerDependencies;
-  private readonly localArchiveDirectory?: string;
 
   constructor(
     cacheRoot: string,
     manifestUrl: string,
     dependencies: CefRuntimeInstallerDependencies,
-    localArchiveDirectory?: string,
   ) {
     this.cacheRoot = cacheRoot;
     this.manifestUrl = manifestUrl;
     this.dependencies = dependencies;
-    this.localArchiveDirectory = localArchiveDirectory;
   }
 
   static withSystemAdapters(options: {
@@ -81,38 +70,32 @@ export class CefRuntimeInstaller {
     manifestUrl: string;
     processes: Pick<ProcessAdapter, "run">;
     fetch?: typeof globalThis.fetch;
-    localArchiveDirectory?: string;
   }): CefRuntimeInstaller {
     const fetcher = options.fetch ?? globalThis.fetch;
-    return new CefRuntimeInstaller(
-      options.cacheRoot,
-      options.manifestUrl,
-      {
-        async fetchManifest(url, signal) {
-          if (new URL(url).protocol !== "https:")
-            throw new Error("CEF runtime manifest URL must use HTTPS.");
-          const response = await fetcher(url, { signal });
-          if (!response.ok)
-            throw new Error(
-              `Failed to download CEF runtime manifest: HTTP ${response.status}.`,
-            );
-          return response.json();
-        },
-        downloadArchive: (manifest, destination, signal) =>
-          downloadFile({
-            url: manifest.archiveUrl,
-            destination,
-            expectedSha256: manifest.sha256,
-            fetch: fetcher,
-            signal,
-          }),
-        extractArchive: (archive, destination, signal) => {
-          signal?.throwIfAborted();
-          return extractZipSecurely(archive, destination, options.processes);
-        },
+    return new CefRuntimeInstaller(options.cacheRoot, options.manifestUrl, {
+      async fetchManifest(url, signal) {
+        if (new URL(url).protocol !== "https:")
+          throw new Error("CEF runtime manifest URL must use HTTPS.");
+        const response = await fetcher(url, { signal });
+        if (!response.ok)
+          throw new Error(
+            `Failed to download CEF runtime manifest: HTTP ${response.status}.`,
+          );
+        return response.json();
       },
-      options.localArchiveDirectory,
-    );
+      downloadArchive: (manifest, destination, signal) =>
+        downloadFile({
+          url: manifest.archiveUrl,
+          destination,
+          expectedSha256: manifest.sha256,
+          fetch: fetcher,
+          signal,
+        }),
+      extractArchive: (archive, destination, signal) => {
+        signal?.throwIfAborted();
+        return extractZipSecurely(archive, destination, options.processes);
+      },
+    });
   }
 
   async activeRuntime(): Promise<string | undefined> {
@@ -130,92 +113,12 @@ export class CefRuntimeInstaller {
 
   async ensure(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted();
-    const localArchive = await this.findLocalArchive();
-    if (localArchive)
-      return this.installLocalArchive(
-        localArchive.version,
-        localArchive.archive,
-        signal,
-      );
     const manifest = validateCefRuntimeManifest(
       await this.dependencies.fetchManifest(this.manifestUrl, signal),
     );
     const active = await this.activeRuntime();
     if (active && path.basename(active) === manifest.version) return active;
     return this.install(manifest, signal);
-  }
-
-  async installLocalArchive(
-    version: string,
-    archive: string,
-    signal?: AbortSignal,
-  ): Promise<string> {
-    if (!/^[\w.-]{1,80}$/.test(version))
-      throw new Error("Local CEF runtime archive has an invalid version.");
-    await mkdir(this.cacheRoot, { recursive: true });
-    const runtime = path.join(this.cacheRoot, version);
-    if (await isValidCefRuntime(runtime)) {
-      await this.activate(version);
-      return runtime;
-    }
-    const staging = path.join(
-      this.cacheRoot,
-      `${version}.installing-${process.pid}`,
-    );
-    await rm(staging, { recursive: true, force: true });
-    try {
-      signal?.throwIfAborted();
-      await mkdir(staging, { recursive: true });
-      await this.dependencies.extractArchive(archive, staging, signal);
-      signal?.throwIfAborted();
-      if (!(await isValidCefRuntime(staging)))
-        throw new Error(
-          "Local CEF runtime archive is missing required runtime files.",
-        );
-      await rm(runtime, { recursive: true, force: true });
-      await rename(staging, runtime);
-      await this.activate(version);
-      return runtime;
-    } finally {
-      await rm(staging, { recursive: true, force: true });
-    }
-  }
-
-  private async findLocalArchive(): Promise<
-    { version: string; archive: string } | undefined
-  > {
-    if (!this.localArchiveDirectory) return undefined;
-    const candidates = await readdir(this.localArchiveDirectory, {
-      withFileTypes: true,
-    }).catch(() => []);
-    const matches = candidates
-      .filter((entry) => entry.isFile())
-      .map((entry) => ({
-        entry,
-        match: /^btui-cef-windows-x86-(.+)\.zip$/i.exec(entry.name),
-      }))
-      .filter(
-        (
-          candidate,
-        ): candidate is typeof candidate & { match: RegExpExecArray } =>
-          Boolean(candidate.match),
-      );
-    for (const candidate of matches.reverse()) {
-      const archive = path.join(
-        this.localArchiveDirectory,
-        candidate.entry.name,
-      );
-      const metadata = await stat(archive);
-      if (metadata.size <= 1024) {
-        const contents = await readFile(archive, "utf8").catch(() => "");
-        if (contents.startsWith("version https://git-lfs.github.com/spec/"))
-          throw new Error(
-            `CEF runtime archive '${candidate.entry.name}' is a Git LFS pointer, not the ZIP payload.`,
-          );
-      }
-      return { version: candidate.match[1], archive };
-    }
-    return undefined;
   }
 
   async install(
