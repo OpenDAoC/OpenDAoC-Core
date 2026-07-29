@@ -11,7 +11,8 @@ namespace DOL.Database.Diagnostics
         string TableName,
         string Operation,
         long ElapsedMs,
-        long Rows);
+        long Rows,
+        string CommandText = null);
 
     public sealed record DatabaseDiagnosticSnapshot(
         string TableName,
@@ -44,11 +45,37 @@ namespace DOL.Database.Diagnostics
             description: "Rows or objects touched by database operation");
 
         private static readonly ConcurrentDictionary<DiagnosticKey, DiagnosticStats> Stats = new();
+        private static readonly AsyncLocal<ScopedObserver> CurrentObserver = new();
+        private static Func<bool> _globalAggregationEnabled = static () => true;
 
         public static event Action<DatabaseDiagnosticEvent> OperationRecorded;
 
-        public static void Record(string tableName, string operation, long elapsedMs, long rows = 0)
+        public static bool IsRecordingEnabled =>
+            IsGlobalAggregationEnabled || CurrentObserver.Value != null || OperationRecorded != null;
+
+        public static void ConfigureGlobalAggregation(Func<bool> enabledProvider)
         {
+            ArgumentNullException.ThrowIfNull(enabledProvider);
+            Volatile.Write(ref _globalAggregationEnabled, enabledProvider);
+        }
+
+        public static IDisposable BeginScope(Action<DatabaseDiagnosticEvent> observer)
+        {
+            ArgumentNullException.ThrowIfNull(observer);
+
+            ScopedObserver scopedObserver = new(observer, CurrentObserver.Value);
+            CurrentObserver.Value = scopedObserver;
+            return scopedObserver;
+        }
+
+        public static void Record(string tableName, string operation, long elapsedMs, long rows = 0, string commandText = null)
+        {
+            bool aggregateGlobally = IsGlobalAggregationEnabled;
+            ScopedObserver scopedObserver = CurrentObserver.Value;
+            Action<DatabaseDiagnosticEvent> operationRecorded = OperationRecorded;
+            if (!aggregateGlobally && scopedObserver == null && operationRecorded == null)
+                return;
+
             if (string.IsNullOrWhiteSpace(tableName))
                 tableName = "unknown";
 
@@ -58,25 +85,49 @@ namespace DOL.Database.Diagnostics
             elapsedMs = Math.Max(0, elapsedMs);
             rows = Math.Max(0, rows);
 
-            var key = new DiagnosticKey(tableName, operation);
-            DiagnosticStats stats = Stats.GetOrAdd(key, static key => new DiagnosticStats(key.TableName, key.Operation));
-            stats.Record(elapsedMs, rows);
-
-            KeyValuePair<string, object>[] tags = stats.Tags;
-            OperationCounter.Add(1, tags);
-            OperationDuration.Record(elapsedMs, tags);
-            OperationRows.Record(rows, tags);
-
-            Action<DatabaseDiagnosticEvent> operationRecorded = OperationRecorded;
-            if (operationRecorded != null)
+            if (aggregateGlobally)
             {
+                var key = new DiagnosticKey(tableName, operation);
+                DiagnosticStats stats = Stats.GetOrAdd(key, static key => new DiagnosticStats(key.TableName, key.Operation));
+                stats.Record(elapsedMs, rows);
+
+                KeyValuePair<string, object>[] tags = stats.Tags;
+                OperationCounter.Add(1, tags);
+                OperationDuration.Record(elapsedMs, tags);
+                OperationRows.Record(rows, tags);
+            }
+
+            if (scopedObserver != null || operationRecorded != null)
+            {
+                DatabaseDiagnosticEvent diagnosticEvent = new(tableName, operation, elapsedMs, rows, commandText);
+                scopedObserver?.Record(diagnosticEvent);
+
+                if (operationRecorded != null)
+                {
+                    try
+                    {
+                        operationRecorded(diagnosticEvent);
+                    }
+                    catch
+                    {
+                        // Diagnostics observers must never affect database operations.
+                    }
+                }
+            }
+        }
+
+        private static bool IsGlobalAggregationEnabled
+        {
+            get
+            {
+                Func<bool> enabledProvider = Volatile.Read(ref _globalAggregationEnabled);
                 try
                 {
-                    operationRecorded(new DatabaseDiagnosticEvent(tableName, operation, elapsedMs, rows));
+                    return enabledProvider();
                 }
                 catch
                 {
-                    // Diagnostics observers must never affect database operations.
+                    return true;
                 }
             }
         }
@@ -96,6 +147,43 @@ namespace DOL.Database.Diagnostics
         }
 
         private readonly record struct DiagnosticKey(string TableName, string Operation);
+
+        private sealed class ScopedObserver : IDisposable
+        {
+            private readonly Action<DatabaseDiagnosticEvent> _observer;
+            private readonly ScopedObserver _parent;
+            private bool _disposed;
+
+            public ScopedObserver(Action<DatabaseDiagnosticEvent> observer, ScopedObserver parent)
+            {
+                _observer = observer;
+                _parent = parent;
+            }
+
+            public void Record(DatabaseDiagnosticEvent diagnosticEvent)
+            {
+                try
+                {
+                    _observer(diagnosticEvent);
+                }
+                catch
+                {
+                    // Scoped diagnostics observers must never affect database operations.
+                }
+
+                _parent?.Record(diagnosticEvent);
+            }
+
+            public void Dispose()
+            {
+                if (_disposed)
+                    return;
+
+                _disposed = true;
+                if (ReferenceEquals(CurrentObserver.Value, this))
+                    CurrentObserver.Value = _parent;
+            }
+        }
 
         private sealed class DiagnosticStats
         {
