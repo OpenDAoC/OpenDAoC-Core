@@ -11,7 +11,8 @@ await Promise.all([
     platform: "node",
     target: "node22",
     format: "esm",
-    sourcemap: true,
+    minify: true,
+    legalComments: "none",
     external: ["electron", "electron-updater", "koffi", "@xhayper/discord-rpc"],
   }),
   build({
@@ -21,7 +22,8 @@ await Promise.all([
     platform: "node",
     target: "node22",
     format: "cjs",
-    sourcemap: true,
+    minify: true,
+    legalComments: "none",
     external: ["electron"],
   }),
   build({
@@ -31,7 +33,8 @@ await Promise.all([
     platform: "node",
     target: "node22",
     format: "cjs",
-    sourcemap: true,
+    minify: true,
+    legalComments: "none",
     external: ["koffi"],
   }),
 ]);

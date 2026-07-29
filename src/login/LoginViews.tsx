@@ -49,7 +49,7 @@ const FEATURED_PANELS = [
     eyebrow: "WIP",
     title: "WIP",
     summary: "WIP",
-    image: "/test/DarkMid.jpg",
+    image: "/test/DarkMid.webp",
   },
   {
     eyebrow: "WIP",
@@ -1581,7 +1581,7 @@ export function LoggedInView({
                   <div className="li-friend-avatar">
                     {!friend.privacyMode && friend.className && (
                       <img
-                        src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.jpg`}
+                        src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.webp`}
                         alt={friend.className}
                         onError={(e) => {
                           e.currentTarget.style.display = "none";

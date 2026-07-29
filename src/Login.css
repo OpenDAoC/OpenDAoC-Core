@@ -25,7 +25,7 @@
 }
 
 .testbg1 {
-  background-image: url("/test/DarkMid.jpg");
+  background-image: url("/test/DarkMid.webp");
   background-size: cover;
   opacity: 0.7;
 }
@@ -37,7 +37,7 @@
 }
 
 .testbg3 {
-  background-image: url("/test/DarkMid.jpg");
+  background-image: url("/test/DarkMid.webp");
   background-size: cover;
   opacity: 0.7;
 }
@@ -236,7 +236,7 @@
 }
 
 .launcher-login-stage-image {
-  background-image: url("/test/DarkMid.jpg");
+  background-image: url("/test/DarkMid.webp");
   background-position: center center;
   background-size: cover;
   transform: scale(1.04);
@@ -486,7 +486,7 @@
 .launcher-hero-image {
   position: absolute;
   inset: 0;
-  background-image: url("/test/DarkMid.jpg");
+  background-image: url("/test/DarkMid.webp");
   background-size: cover;
   background-position: center right;
   transform: scale(1.02);

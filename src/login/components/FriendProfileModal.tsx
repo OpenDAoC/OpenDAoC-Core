@@ -89,7 +89,7 @@ export default function FriendProfileModal({
               backgroundImage:
                 friend.privacyMode || !friend.className
                   ? "none"
-                  : `url(/classes/${classImageName(friend.className)}_Charplanner.jpg)`,
+                  : `url(/classes/${classImageName(friend.className)}_Charplanner.webp)`,
             }}
           />
           <div className="li-friend-modal-hero-shade" />
@@ -97,7 +97,7 @@ export default function FriendProfileModal({
             <div className="li-friend-modal-avatar">
               {!friend.privacyMode && friend.className && (
                 <img
-                  src={`/classes/${classImageName(friend.className)}_Charplanner.jpg`}
+                  src={`/classes/${classImageName(friend.className)}_Charplanner.webp`}
                   alt={friend.className}
                   onError={(e) => {
                     e.currentTarget.style.display = "none";

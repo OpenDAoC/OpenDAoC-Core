@@ -25,6 +25,10 @@ export default defineConfig(async () => ({
     watch: { usePolling: true },
   },
   build: {
+    // Electron ships a known modern Chromium, so avoid compatibility transforms
+    // intended for older standalone browsers.
+    target: "chrome144",
+    reportCompressedSize: false,
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),

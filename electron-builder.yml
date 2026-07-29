@@ -1,6 +1,12 @@
 appId: com.blackthorn.daoc.launcher
 productName: Blackthorn Launcher
 asar: true
+compression: maximum
+# The launcher UI is English-only. Shipping every Chromium locale adds files to
+# every Windows and Linux package without changing the available app languages.
+electronLanguages:
+  - en-GB
+  - en-US
 asarUnpack:
   - node_modules/koffi/build/koffi/**/*
   - node_modules/@koromix/koffi-*/**/*
@@ -8,6 +14,7 @@ directories:
   output: artifacts/electron/${version}
 files:
   - dist/**/*
+  - "!dist/**/sources/**/*"
   - dist-electron/**/*
   - package.json
 extraResources:
@@ -15,6 +22,9 @@ extraResources:
     to: icons
   - from: resources
     to: resources
+    filter:
+      - "**/*"
+      - "!VisualCppRedist_AIO_x86_x64.exe"
   - from: src/btui/runtime/cefWindowManifest.json
     to: resources/cefWindowManifest.json
 artifactName: Blackthorn-Launcher-${version}-${os}-${arch}.${ext}

@@ -62,13 +62,6 @@ export class ClientBootstrapInstaller {
       cwd: targetPath,
     };
   }
-  visualCppInstallerCommand(): CommandSpec {
-    const command = path.join(
-      this.resourcesRoot,
-      "VisualCppRedist_AIO_x86_x64.exe",
-    );
-    return { command, args: [], cwd: this.resourcesRoot };
-  }
   private async normalizeLegacyDirectory(
     targetPath: string,
     signal?: AbortSignal,

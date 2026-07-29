@@ -1,4 +1,4 @@
-import icons from "./data/icon_data.json";
+import itemIconLocations from "./data/item_icon_locations.json";
 import propertyData from "./data/property_data.json";
 import { BaseDirectory, exists, readTextFile } from "./runtime/fs";
 import * as fs from "./runtime/fs";
@@ -137,10 +137,11 @@ export const getItemImageUrl = (
 ) => {
   let imgUrl = "";
   if (!itemModel) return imgUrl;
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
+  const iconLocation =
+    itemIconLocations[itemModel as unknown as keyof typeof itemIconLocations];
+  if (iconLocation !== undefined) {
+    let page = Math.floor(iconLocation / 100);
+    let loc = iconLocation - page * 100;
     let x = (loc % 10) * 32;
     let y = Math.floor(loc / 10) * 32;
 
@@ -534,7 +535,8 @@ const getItemSpriteSheetFile = (page: number) => {
   if (page === 15) return "itm1500.webp";
   if (page === 1 || page === 12) return "itm1_b.webp";
   if (page === 3) return "itm3_b.webp";
-  if (page === 14) return "itm14_b.webp";
+  // Pages 3 and 14 are byte-identical in both icon sets.
+  if (page === 14) return "itm3_b.webp";
   return `itm${page}_b.webp`;
 };
 
@@ -562,6 +564,10 @@ export const resolveSheet = (
   const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
   const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
 
+  // These new/old sheets are byte-identical; keep one packaged copy.
+  if (version === "new" && (page === 400 || page === 1800)) {
+    return `/icons/spells/spl_${page}.webp`;
+  }
   if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.webp`;
   if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.webp`;
   if (page === 1800) return `${prefix}/spl_1800.webp`;
@@ -624,10 +630,11 @@ export const getItemImageUrl2 = (
   version: "old" | "new" = "old",
 ) => {
   const dir = version === "new" ? "/icons/items/new" : "/icons/items";
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
+  const iconLocation =
+    itemIconLocations[itemModel as unknown as keyof typeof itemIconLocations];
+  if (iconLocation !== undefined) {
+    let page = Math.floor(iconLocation / 100);
+    let loc = iconLocation - page * 100;
     let x = (loc % 10) * (32 * scale);
     let y = Math.floor(loc / 10) * (32 * scale);
 

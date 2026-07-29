@@ -540,10 +540,10 @@ input[type="number"] {
   --btui-button-min-width: 116px;
   --btui-button-font-size: 15px;
   --btui-button-icon-size: 14px;
-  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png");
-  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png");
-  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.png");
-  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png");
+  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.webp");
   --btui-button-text-color: #cfc6ba;
   --btui-button-hover-text-color: #f2efe8;
   --btui-button-active-text-color: #fff7ef;
@@ -661,10 +661,10 @@ input[type="number"] {
 }
 
 .btui-button-yellow {
-  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.png");
-  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.png");
-  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.png");
-  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.png");
+  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.webp");
   --btui-button-text-color: #f1d08a;
   --btui-button-hover-text-color: #fff0bd;
   --btui-button-active-text-color: #ffefb4;
@@ -746,7 +746,7 @@ input[type="number"] {
   --btui-tab-min-width: 104px;
   --btui-tab-font-size: 17px;
   --btui-tab-icon-size: 18px;
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -772,15 +772,15 @@ input[type="number"] {
 }
 
 .btui-tabs-short {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.webp");
 }
 
 .btui-tabs-medium {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
 }
 
 .btui-tabs-long {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.webp");
 }
 
 .btui-tabs-bare::before {
@@ -911,7 +911,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 14px 24px 10px;
-  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   background: transparent;
   padding: 0 20px;
@@ -933,27 +933,27 @@ input[type="number"] {
 .btui-tabs-compact .btui-tab,
 .btui-tab-compact.btui-tab {
   border-width: 11px 20px 8px;
-  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
   padding: 0 16px;
 }
 
 .btui-tab:not(:disabled):not(.btui-tab-active):hover {
   z-index: 2;
-  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #f2efe8;
 }
 
 .btui-tabs-compact .btui-tab:not(:disabled):not(.btui-tab-active):hover,
 .btui-tab-compact.btui-tab:not(:disabled):not(.btui-tab-active):hover {
-  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
 .btui-tab-active {
   z-index: 3;
-  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #fff7ef;
   filter: drop-shadow(0 0 5px rgba(213, 158, 48, 0.34));
@@ -961,20 +961,20 @@ input[type="number"] {
 
 .btui-tabs-compact .btui-tab-active,
 .btui-tab-compact.btui-tab-active {
-  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
 .btui-tab:disabled {
   cursor: default;
-  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #706b66;
 }
 
 .btui-tabs-compact .btui-tab:disabled,
 .btui-tab-compact.btui-tab:disabled {
-  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
@@ -1006,7 +1006,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 14px;
-  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.png");
+  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.webp");
   border-image-slice: 28 28 28 28 fill;
   border-image-repeat: stretch;
   background: transparent;
@@ -1015,7 +1015,7 @@ input[type="number"] {
 }
 
 .btui-tabs-close:disabled {
-  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.png");
+  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.webp");
 }
 
 .btui-tabs-n {
@@ -1043,7 +1043,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 10px 12px 9px;
-  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.webp");
   border-image-slice: 40 48 36 48 fill;
   border-image-repeat: stretch;
   pointer-events: none;
@@ -1111,7 +1111,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 7px 8px 7px;
-  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   background: transparent;
   padding: 0 13px;
@@ -1133,14 +1133,14 @@ input[type="number"] {
 
 .btui-tabs-n-tab:not(:disabled):not(.btui-tabs-n-tab-active):hover {
   z-index: 2;
-  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #c9c2ba;
 }
 
 .btui-tabs-n-tab-active {
   z-index: 3;
-  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #eee8e2;
   filter: drop-shadow(0 0 4px rgba(174, 119, 72, 0.24));
@@ -1148,7 +1148,7 @@ input[type="number"] {
 
 .btui-tabs-n-tab:disabled {
   cursor: default;
-  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #5a5551;
 }
@@ -1181,7 +1181,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 7px;
-  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.webp");
   border-image-slice: 28 28 28 28 fill;
   border-image-repeat: stretch;
   background: transparent;
@@ -1190,7 +1190,7 @@ input[type="number"] {
 }
 
 .btui-tabs-n-close:disabled {
-  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.webp");
 }
 
 .craft-order-refresh-icon {

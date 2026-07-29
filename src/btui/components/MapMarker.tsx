@@ -541,7 +541,7 @@ export default function UIMapMarker({
             title={marker.name}
           >
             <img
-              src="/client/maps/objects/dungeon_icon.png"
+              src="/client/maps/objects/dungeon_icon.webp"
               alt="Dungeon"
               className="h-auto w-full object-contain"
               draggable={false}

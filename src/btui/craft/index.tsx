@@ -16,12 +16,9 @@ import { useInterval } from "../../hooks/useInterval";
 import { buyIngredients, craftItem, craftItemQueue } from "../api/inventory";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
-import spellcraftData from "../../data/crafting/craft_spellcraft.json";
+import spellcraftModelLocations from "../../data/crafting/spellcraft_model_locations.json";
 
-const SC_MODEL_MAP: Record<string, number> = {};
-for (const r of spellcraftData as any[]) {
-  if (r.id_nb) SC_MODEL_MAP[r.id_nb.toLowerCase()] = r.model;
-}
+const SC_MODEL_MAP: Record<string, number> = spellcraftModelLocations;
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
@@ -48,7 +45,7 @@ import {
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
-import OrderCraftModal from "./OrderCraftModal";
+const OrderCraftModal = React.lazy(() => import("./OrderCraftModal"));
 import {
   BTButton,
   BTChip,

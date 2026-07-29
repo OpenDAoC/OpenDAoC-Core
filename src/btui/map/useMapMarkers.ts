@@ -279,7 +279,7 @@ export const useMapMarkers = ({
               z: dungeon.Z,
               zoneId: dungeon.ZoneID,
               metadata: { regionId: dungeon.Region, info: dungeon.Info },
-              imagePath: "dungeon_icon.png",
+              imagePath: "dungeon_icon.webp",
             }))
         : [],
     [currentMap?.ZoneID, showRealmOverview, showingFrontiers],

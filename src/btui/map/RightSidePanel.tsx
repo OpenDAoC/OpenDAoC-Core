@@ -135,7 +135,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
     [MapMarkerType.PortCamp]: "/client/maps/objects/spawncamp.webp",
     [MapMarkerType.EchoCamp]: "/client/maps/objects/lostsouls.webp",
     [MapMarkerType.SharedLocation]: "/client/ui/map-markers-icon.webp",
-    [MapMarkerType.Dungeon]: "/client/maps/objects/dungeon_icon.png",
+    [MapMarkerType.Dungeon]: "/client/maps/objects/dungeon_icon.webp",
   };
   const markerTypeStyles: Partial<Record<MapMarkerType, { text: string }>> = {
     [MapMarkerType.QuestAccept]: {

@@ -381,15 +381,15 @@ const getSignupButtonLabel = (
 
 const getClassImagePath = (classId: number) => {
   const className = eCharacterClass[classId];
-  if (!className) return "/classes/Armsman_Charplanner.jpg"; // fallback
-  return `/classes/${className}_Charplanner.jpg`;
+  if (!className) return "/classes/Armsman_Charplanner.webp"; // fallback
+  return `/classes/${className}_Charplanner.webp`;
 };
 
 const getListingBadge = (posting: ActivePosting) => {
   if (posting.groupMembers && posting.groupMembers.length > 0) {
     return getClassImagePath(posting.groupMembers[0].classId);
   }
-  return "/classes/Armsman_Charplanner.jpg"; // fallback
+  return "/classes/Armsman_Charplanner.webp"; // fallback
 };
 
 const minutesFromNow = (minutes: number) =>

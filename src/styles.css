@@ -19,42 +19,42 @@ a[data-tauri-drag-region] {
 
 @font-face {
   font-family: "OldStyle";
-  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  src: url("/font/OLDSSCH_.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "OldStyle3";
-  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  src: url("/font/OLDSSCH_.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Imperator";
-  src: url("/font/imperator/Imperator.ttf") format("truetype");
+  src: url("/font/imperator/Imperator.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCaps";
-  src: url("/font/imperator/ImperatorSmallCaps.ttf") format("truetype");
+  src: url("/font/imperator/ImperatorSmallCaps.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCapsBold";
-  src: url("/font/imperator/ImperatorSmallCaps%20Bold.ttf") format("truetype");
+  src: url("/font/imperator/ImperatorSmallCaps%20Bold.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Ysabeau";
-  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Ysabeau Office";
-  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "YsabeauBold";
-  src: url("/font/ysabeau/YsabeauOffice-Bold.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Bold.woff2") format("woff2");
   font-display: swap;
 }
 .imperator {
