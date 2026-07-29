@@ -100,6 +100,7 @@ export interface LauncherAccountHome {
 
 export interface LauncherQueueSnapshot {
   queueEnabled: boolean;
+  bypassQueue: boolean;
   inQueue: boolean;
   readyToEnter: boolean;
   position: number;
@@ -116,8 +117,7 @@ export type LauncherQueueFlowState =
   | "requesting_queue"
   | "queued"
   | "ready_to_enter"
-  | "launching"
-  | "game_started";
+  | "launching";
 
 export interface LauncherQueueState {
   flowState: LauncherQueueFlowState;
@@ -125,6 +125,105 @@ export interface LauncherQueueState {
   error: string;
   wasQueued: boolean;
 }
+
+const readQueueField = (payload: any, camelName: string, pascalName: string) =>
+  payload?.[camelName] ?? payload?.[pascalName];
+
+const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const queueEnabled = readQueueField(payload, "queueEnabled", "QueueEnabled");
+  const inQueue = readQueueField(payload, "inQueue", "InQueue");
+  const readyToEnter = readQueueField(payload, "readyToEnter", "ReadyToEnter");
+  const position = Number(readQueueField(payload, "position", "Position"));
+
+  if (
+    typeof queueEnabled !== "boolean" ||
+    typeof inQueue !== "boolean" ||
+    typeof readyToEnter !== "boolean" ||
+    !Number.isFinite(position)
+  ) {
+    return null;
+  }
+
+  const numberField = (camelName: string, pascalName: string) => {
+    const value = Number(readQueueField(payload, camelName, pascalName) ?? 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const grantExpiresAtUtc = readQueueField(
+    payload,
+    "grantExpiresAtUtc",
+    "GrantExpiresAtUtc",
+  );
+
+  return {
+    queueEnabled,
+    bypassQueue: Boolean(readQueueField(payload, "bypassQueue", "BypassQueue")),
+    inQueue,
+    readyToEnter,
+    position,
+    waitingCount: numberField("waitingCount", "WaitingCount"),
+    activeLoginAdmissions: numberField(
+      "activeLoginAdmissions",
+      "ActiveLoginAdmissions",
+    ),
+    loginAdmissionCapacity: numberField(
+      "loginAdmissionCapacity",
+      "LoginAdmissionCapacity",
+    ),
+    activeClients: numberField("activeClients", "ActiveClients"),
+    capacity: numberField("capacity", "Capacity"),
+    grantExpiresAtUtc:
+      typeof grantExpiresAtUtc === "string" && grantExpiresAtUtc.trim()
+        ? grantExpiresAtUtc
+        : null,
+  };
+};
+
+const extractQueueSnapshot = (payload: any): LauncherQueueSnapshot | null =>
+  normalizeQueueSnapshot(
+    payload?.queue ??
+      payload?.Queue ??
+      payload?.queueSnapshot ??
+      payload?.QueueSnapshot ??
+      payload?.queueState ??
+      payload?.QueueState ??
+      payload,
+  );
+
+const queueGrantIsExpired = (
+  snapshot: LauncherQueueSnapshot,
+  now = Date.now(),
+) => {
+  if (!snapshot.readyToEnter || !snapshot.grantExpiresAtUtc) {
+    return false;
+  }
+
+  const expiresAt = Date.parse(snapshot.grantExpiresAtUtc);
+  return !Number.isFinite(expiresAt) || expiresAt <= now;
+};
+
+const queueSnapshotAllowsGameLogin = (
+  snapshot: LauncherQueueSnapshot | null,
+) => {
+  if (!snapshot || !snapshot.readyToEnter || snapshot.position !== 0) {
+    return false;
+  }
+
+  if (!snapshot.queueEnabled) {
+    return true;
+  }
+
+  // The server's explicit bypass decision is valid without a queue grant.
+  if (snapshot.bypassQueue) {
+    return true;
+  }
+
+  // Every ordinary queued admission must have a current, expiring grant.
+  return Boolean(snapshot.grantExpiresAtUtc) && !queueGrantIsExpired(snapshot);
+};
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
@@ -165,114 +264,6 @@ const linuxLogError = (message: string, details?: Record<string, unknown>) => {
   console.error(line);
   void tauriLogError(line).catch(() => undefined);
 };
-
-const QUEUE_DISCONNECTED_POLL_INTERVAL_MS = 15_000;
-const QUEUE_REFRESH_AFTER_FAILURE_MS = 1_500;
-const QUEUE_GRANT_EXPIRY_GRACE_MS = 50;
-const GAME_START_CONFIRMATION_TIMEOUT_MS = 30_000;
-
-type QueueSnapshotSource =
-  | "login_response"
-  | "enter_response"
-  | "signalr"
-  | "poll";
-
-type QueueSnapshotApplyOptions = {
-  signalRGeneration?: number;
-  requestId?: number;
-};
-
-const readQueueField = (payload: any, camelName: string, pascalName: string) =>
-  payload?.[camelName] ?? payload?.[pascalName];
-
-function normalizeQueueSnapshot(payload: any): LauncherQueueSnapshot | null {
-  if (!payload || typeof payload !== "object") {
-    return null;
-  }
-
-  const queueEnabled = readQueueField(payload, "queueEnabled", "QueueEnabled");
-  const inQueue = readQueueField(payload, "inQueue", "InQueue");
-  const readyToEnter = readQueueField(payload, "readyToEnter", "ReadyToEnter");
-  const position = readQueueField(payload, "position", "Position");
-
-  if (
-    typeof queueEnabled !== "boolean" ||
-    typeof inQueue !== "boolean" ||
-    typeof readyToEnter !== "boolean" ||
-    typeof position !== "number" ||
-    !Number.isFinite(position)
-  ) {
-    return null;
-  }
-
-  const numberField = (camelName: string, pascalName: string) => {
-    const value = Number(readQueueField(payload, camelName, pascalName) ?? 0);
-    return Number.isFinite(value) ? value : 0;
-  };
-
-  const expiry = readQueueField(
-    payload,
-    "grantExpiresAtUtc",
-    "GrantExpiresAtUtc",
-  );
-
-  return {
-    queueEnabled,
-    inQueue,
-    readyToEnter,
-    position,
-    waitingCount: numberField("waitingCount", "WaitingCount"),
-    activeLoginAdmissions: numberField(
-      "activeLoginAdmissions",
-      "ActiveLoginAdmissions",
-    ),
-    loginAdmissionCapacity: numberField(
-      "loginAdmissionCapacity",
-      "LoginAdmissionCapacity",
-    ),
-    activeClients: numberField("activeClients", "ActiveClients"),
-    capacity: numberField("capacity", "Capacity"),
-    grantExpiresAtUtc:
-      typeof expiry === "string" && expiry.trim().length > 0 ? expiry : null,
-  };
-}
-
-function extractQueueSnapshot(payload: any): LauncherQueueSnapshot | null {
-  return (
-    normalizeQueueSnapshot(
-      payload?.queue ??
-        payload?.Queue ??
-        payload?.queueSnapshot ??
-        payload?.QueueSnapshot ??
-        payload?.queueState ??
-        payload?.QueueState,
-    ) ?? normalizeQueueSnapshot(payload)
-  );
-}
-
-function queueGrantIsExpired(
-  snapshot: LauncherQueueSnapshot,
-  now = Date.now(),
-): boolean {
-  if (!snapshot.readyToEnter || !snapshot.grantExpiresAtUtc) {
-    return false;
-  }
-
-  const expiresAt = Date.parse(snapshot.grantExpiresAtUtc);
-  return !Number.isFinite(expiresAt) || expiresAt <= now;
-}
-
-function queueSnapshotAllowsGameLogin(
-  snapshot: LauncherQueueSnapshot | null,
-): boolean {
-  return Boolean(
-    snapshot &&
-      !snapshot.inQueue &&
-      snapshot.position === 0 &&
-      snapshot.readyToEnter &&
-      !queueGrantIsExpired(snapshot),
-  );
-}
 
 export interface RecoveryActionResponse {
   success: boolean;
@@ -321,28 +312,6 @@ export function useLoginActions({
   const queueEnterInFlightRef = useRef(false);
   const queueLeaveInFlightRef = useRef(false);
   const queueReadyNotificationSentRef = useRef(false);
-  const queueMountedRef = useRef(true);
-  const queuePollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const queueRecoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const launchUiTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(
-    new Set(),
-  );
-  const queueGrantExpiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const queueEnterAbortRef = useRef<AbortController | null>(null);
-  const queuePollAbortRef = useRef<AbortController | null>(null);
-  const queueEnterPromiseRef = useRef<Promise<void> | null>(null);
-  const queuePollRequestRef = useRef(0);
-  const queueSignalRGenerationRef = useRef(0);
-  const queueRefreshRef = useRef<((reason: string) => void) | null>(null);
-  const launchSequenceRef = useRef(0);
-  const gameStartedRef = useRef(false);
-  const gameStartedWaitersRef = useRef<Set<(started: boolean) => void>>(
-    new Set(),
-  );
 
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
@@ -382,13 +351,11 @@ export function useLoginActions({
         | LauncherQueueState
         | ((current: LauncherQueueState) => LauncherQueueState),
     ) => {
-      if (!queueMountedRef.current) {
-        return;
-      }
-      const resolved =
-        typeof next === "function" ? next(queueStateRef.current) : next;
-      queueStateRef.current = resolved;
-      setQueueState(resolved);
+      setQueueState((current) => {
+        const resolved = typeof next === "function" ? next(current) : next;
+        queueStateRef.current = resolved;
+        return resolved;
+      });
     },
     [],
   );
@@ -430,36 +397,11 @@ export function useLoginActions({
     }
   }, []);
 
-  const clearQueueTimersAndRequests = useCallback(() => {
-    if (queuePollTimerRef.current) {
-      clearTimeout(queuePollTimerRef.current);
-      queuePollTimerRef.current = null;
-    }
-    if (queueGrantExpiryTimerRef.current) {
-      clearTimeout(queueGrantExpiryTimerRef.current);
-      queueGrantExpiryTimerRef.current = null;
-    }
-    if (queueRecoveryTimerRef.current) {
-      clearTimeout(queueRecoveryTimerRef.current);
-      queueRecoveryTimerRef.current = null;
-    }
-    for (const timer of launchUiTimersRef.current) {
-      clearTimeout(timer);
-    }
-    launchUiTimersRef.current.clear();
-    queueEnterAbortRef.current?.abort();
-    queueEnterAbortRef.current = null;
-    queuePollAbortRef.current?.abort();
-    queuePollAbortRef.current = null;
-    queueEnterInFlightRef.current = false;
-    queueReadyNotificationSentRef.current = false;
-  }, []);
-
   const clearQueueState = useCallback(
     (errorMessage = "") => {
       queueAttemptActiveRef.current = false;
-      queueAttemptRef.current += 1;
-      clearQueueTimersAndRequests();
+      queueEnterInFlightRef.current = false;
+      queueReadyNotificationSentRef.current = false;
       setQueueStateSafe({
         flowState: "idle",
         snapshot: null,
@@ -467,7 +409,7 @@ export function useLoginActions({
         wasQueued: false,
       });
     },
-    [clearQueueTimersAndRequests, setQueueStateSafe],
+    [setQueueStateSafe],
   );
 
   const isQueueFlowActive = useCallback((state: LauncherQueueState) => {
@@ -476,107 +418,11 @@ export function useLoginActions({
       state.flowState === "queued" ||
       state.flowState === "ready_to_enter" ||
       state.flowState === "launching" ||
-      state.flowState === "game_started" ||
       Boolean(state.snapshot?.inQueue) ||
       Boolean(state.snapshot?.readyToEnter) ||
       state.wasQueued
     );
   }, []);
-
-  const scheduleQueuePoll = useCallback(
-    (delayMs?: number, force = false) => {
-      if (queuePollTimerRef.current) {
-        clearTimeout(queuePollTimerRef.current);
-        queuePollTimerRef.current = null;
-      }
-
-      const state = queueStateRef.current;
-      if (
-        !queueMountedRef.current ||
-        !queueAttemptActiveRef.current ||
-        state.flowState === "launching" ||
-        state.flowState === "game_started" ||
-        !isQueueFlowActive(state) ||
-        (state.flowState !== "queued" &&
-          state.flowState !== "requesting_queue" &&
-          !state.snapshot?.inQueue &&
-          !(state.snapshot?.position && state.snapshot.position > 0))
-      ) {
-        return;
-      }
-
-      const connected = signalRService.isConnected();
-      if (connected && !force) {
-        return;
-      }
-
-      queuePollTimerRef.current = setTimeout(() => {
-        queuePollTimerRef.current = null;
-        const current = queueStateRef.current;
-        if (
-          !queueMountedRef.current ||
-          !queueAttemptActiveRef.current ||
-          current.flowState === "launching" ||
-          current.flowState === "game_started"
-        ) {
-          return;
-        }
-
-        // SignalR remains the primary source. A request is sent only when the
-        // transport is unavailable, or when an explicit recovery requested it.
-        if (force || !signalRService.isConnected()) {
-          queueRefreshRef.current?.("poll_fallback");
-        }
-      }, delayMs ?? QUEUE_DISCONNECTED_POLL_INTERVAL_MS);
-    },
-    [isQueueFlowActive],
-  );
-
-  const armGrantExpiryTimer = useCallback(
-    (snapshot: LauncherQueueSnapshot) => {
-      if (queueGrantExpiryTimerRef.current) {
-        clearTimeout(queueGrantExpiryTimerRef.current);
-        queueGrantExpiryTimerRef.current = null;
-      }
-
-      if (
-        !snapshot.readyToEnter ||
-        !snapshot.grantExpiresAtUtc ||
-        !Number.isFinite(Date.parse(snapshot.grantExpiresAtUtc))
-      ) {
-        return;
-      }
-
-      const expiresIn =
-        Date.parse(snapshot.grantExpiresAtUtc) -
-        Date.now() +
-        QUEUE_GRANT_EXPIRY_GRACE_MS;
-      queueGrantExpiryTimerRef.current = setTimeout(
-        () => {
-          queueGrantExpiryTimerRef.current = null;
-          const current = queueStateRef.current;
-          if (
-            !queueMountedRef.current ||
-            current.flowState === "launching" ||
-            current.flowState === "game_started" ||
-            current.snapshot?.grantExpiresAtUtc !== snapshot.grantExpiresAtUtc
-          ) {
-            return;
-          }
-
-          queueReadyNotificationSentRef.current = false;
-          setQueueStateSafe((state) => ({
-            ...state,
-            flowState: "requesting_queue",
-            error: "",
-          }));
-          scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
-        },
-        Math.max(0, expiresIn),
-      );
-    },
-    [scheduleQueuePoll, setQueueStateSafe],
-  );
 
   const applyAccountHome = (payload: any) => {
     if (payload?.accountHome) {
@@ -610,13 +456,38 @@ export function useLoginActions({
     };
   }, []);
 
+  const recordLauncherDevice = useCallback(
+    async (launcherVersion: string) => {
+      if (!hwid) {
+        return;
+      }
+
+      try {
+        await httpPost("session/device", {
+          hwid,
+          version: launcherVersion,
+        });
+      } catch (deviceError) {
+        // Device/loyalty metadata is ancillary to authentication. A failure here
+        // must not turn a successful login into a failed login.
+        console.warn("Failed to record launcher device", deviceError);
+        linuxLogWarn("launcher device record failed", {
+          error:
+            deviceError instanceof Error
+              ? deviceError.message
+              : String(deviceError),
+        });
+      }
+    },
+    [hwid],
+  );
+
   const login = async (opts?: {
     accessToken?: string;
     signal?: AbortSignal;
   }): Promise<true | false | "network_error"> => {
     const accessTokenParam = opts?.accessToken;
     const signal = opts?.signal;
-    const loginSignalRGeneration = queueSignalRGenerationRef.current;
     setError("");
     linuxLogInfo("login requested", {
       mode: accessTokenParam ? "accessToken" : "credentials",
@@ -663,7 +534,7 @@ export function useLoginActions({
         versionRef.current = ver;
       }
 
-      const requestBody: any = { version: ver, hwid };
+      const requestBody: any = { version: ver };
 
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -681,7 +552,7 @@ export function useLoginActions({
           : stripLauncherDevSuffix(details.username),
         passwordLength: accessTokenParam ? 0 : details.password.length,
         accessTokenLength: accessTokenParam?.length ?? 0,
-        hwidSet: Boolean(hwid),
+        deviceMetadataDeferred: Boolean(hwid),
       });
       const response = await httpPost(`login`, requestBody, { signal });
       const data = response;
@@ -723,7 +594,12 @@ export function useLoginActions({
 
       lastMsg = "Setting token";
       await setAuthToken(token);
+      void recordLauncherDevice(ver);
       await refetch();
+      // /login carries an account snapshot, but the server's friend data can
+      // be cached or changed by another client. Fetch the authoritative home
+      // after authentication so the launcher starts with current social data.
+      await refreshAccountHome(true);
 
       lastMsg = "Connecting to websocket";
       try {
@@ -740,10 +616,10 @@ export function useLoginActions({
               ? connectError.message
               : String(connectError),
         });
-        // Queue admission has an HTTP fallback, and SignalR may reconnect
-        // after login. Do not discard the authoritative login queue snapshot
-        // merely because realtime transport is temporarily unavailable.
-        linuxLogWarn("continuing login with queue polling fallback");
+        setError(
+          "Failed to connect to game server. Run the launcher as administrator.",
+        );
+        return false;
       }
 
       try {
@@ -760,13 +636,6 @@ export function useLoginActions({
         });
       }
 
-      const loginQueueSnapshot = extractQueueSnapshot(data);
-      if (loginQueueSnapshot) {
-        applyQueueSnapshot(loginQueueSnapshot, "login_response", undefined, {
-          signalRGeneration: loginSignalRGeneration,
-        });
-      }
-
       setState("logged in");
 
       if (redirectUrl) {
@@ -777,7 +646,9 @@ export function useLoginActions({
         username:
           (accessTokenParam ? data.username : undefined) ||
           stripLauncherDevSuffix(details.username),
-        otpOrPassword: data.otp ? data.otp.toString() : details.password,
+        otpOrPassword: accessTokenParam
+          ? data.otp?.toString() || details.password
+          : details.password,
         serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
         createdCharacter: data.createdCharacter,
         createdCharacterRealm: data.createdCharacterRealm,
@@ -827,32 +698,8 @@ export function useLoginActions({
 
   const runLaunchSequence = useCallback(async () => {
     if (isLaunchingRef.current) return;
-
-    const launchSnapshot = queueStateRef.current.snapshot;
-    if (!queueSnapshotAllowsGameLogin(launchSnapshot)) {
-      if (launchSnapshot && queueGrantIsExpired(launchSnapshot)) {
-        setQueueStateSafe((current) => ({
-          ...current,
-          flowState: "requesting_queue",
-          error: "",
-        }));
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
-      }
-      return;
-    }
-
-    const launchSequenceId = ++launchSequenceRef.current;
     isLaunchingRef.current = true;
     queueAttemptActiveRef.current = false;
-    gameStartedRef.current = false;
-    if (queuePollTimerRef.current) {
-      clearTimeout(queuePollTimerRef.current);
-      queuePollTimerRef.current = null;
-    }
-    if (queueGrantExpiryTimerRef.current) {
-      clearTimeout(queueGrantExpiryTimerRef.current);
-      queueGrantExpiryTimerRef.current = null;
-    }
     setQueueStateSafe((current) => ({
       ...current,
       flowState: "launching",
@@ -906,7 +753,6 @@ export function useLoginActions({
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
                 version: versionRef.current || version,
-                hwid,
               });
               if (refreshed.error) {
                 localStorage.removeItem("accessToken");
@@ -914,27 +760,6 @@ export function useLoginActions({
                 clearQueueState("Session expired. Please log in again.");
                 setState("ready to login");
                 return;
-              }
-              const refreshedQueueSnapshot = extractQueueSnapshot(refreshed);
-              if (refreshedQueueSnapshot) {
-                if (!queueSnapshotAllowsGameLogin(refreshedQueueSnapshot)) {
-                  queueAttemptActiveRef.current = true;
-                  setQueueStateSafe((current) => ({
-                    ...current,
-                    flowState: "requesting_queue",
-                    snapshot: refreshedQueueSnapshot,
-                    error: "",
-                    wasQueued: true,
-                  }));
-                  throw new Error(
-                    "Queue admission expired. Waiting for a new admission.",
-                  );
-                }
-                setQueueStateSafe((current) => ({
-                  ...current,
-                  snapshot: refreshedQueueSnapshot,
-                }));
-                armGrantExpiryTimer(refreshedQueueSnapshot);
               }
               if (refreshed.otp) {
                 launchInfo = {
@@ -953,12 +778,6 @@ export function useLoginActions({
                 }
               }
             } catch (refreshError) {
-              if (
-                refreshError instanceof Error &&
-                refreshError.message.startsWith("Queue admission expired")
-              ) {
-                throw refreshError;
-              }
               linuxLogError("OTP refresh failed", {
                 error:
                   refreshError instanceof Error
@@ -998,47 +817,12 @@ export function useLoginActions({
             );
           }
 
-          // The grant may expire while local preparation is running. Do not
-          // start the game from a grant that is no longer valid; the failure
-          // path will request a fresh backend snapshot after its backoff.
-          if (!queueSnapshotAllowsGameLogin(queueStateRef.current.snapshot)) {
-            throw new Error(
-              "Queue admission expired. Waiting for a new admission.",
-            );
-          }
-
           await invoke("run_command", {
             command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
-
-          if (!gameStartedRef.current) {
-            const gameStarted = await new Promise<boolean>((resolve) => {
-              const timeoutId = setTimeout(() => {
-                gameStartedWaitersRef.current.delete(resolveStarted);
-                resolve(false);
-              }, GAME_START_CONFIRMATION_TIMEOUT_MS);
-              const resolveStarted = (started: boolean) => {
-                clearTimeout(timeoutId);
-                gameStartedWaitersRef.current.delete(resolveStarted);
-                resolve(started);
-              };
-              gameStartedWaitersRef.current.add(resolveStarted);
-            });
-
-            if (!gameStarted) {
-              throw new Error(
-                "The game login did not complete. Please try again.",
-              );
-            }
-          }
-
-          if (launchSequenceId !== launchSequenceRef.current) {
-            return;
-          }
-
           const ensureFloatingUiWindow = () => {
             if (
               !readFloatingUiEnabled() ||
@@ -1058,13 +842,10 @@ export function useLoginActions({
             });
           };
           ensureFloatingUiWindow();
-          const floatingUiTimer = setTimeout(() => {
-            launchUiTimersRef.current.delete(floatingUiTimer);
+          window.setTimeout(() => {
             ensureFloatingUiWindow();
           }, 1200);
-          launchUiTimersRef.current.add(floatingUiTimer);
-          const btMenuTimer = setTimeout(() => {
-            launchUiTimersRef.current.delete(btMenuTimer);
+          window.setTimeout(() => {
             // The old launcher button may still exist from a prior session.
             // Always clear it before presenting the replacement BT menu.
             if (isTauri) {
@@ -1083,13 +864,8 @@ export function useLoginActions({
               });
             });
           }, 1200);
-          launchUiTimersRef.current.add(btMenuTimer);
           setError("");
-          setQueueStateSafe((current) => ({
-            ...current,
-            flowState: "game_started",
-            error: "",
-          }));
+          clearQueueState();
           setState("logged in");
         } catch (launchError: any) {
           console.error("Can't run command", launchError);
@@ -1100,30 +876,11 @@ export function useLoginActions({
           const resolvedMessage = message.includes("No Linux game runner found")
             ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
             : message;
-          if (launchSequenceId === launchSequenceRef.current) {
-            queueAttemptActiveRef.current = true;
-            queueReadyNotificationSentRef.current = false;
-            setError(resolvedMessage);
-            setQueueStateSafe((current) => ({
-              ...current,
-              flowState: "requesting_queue",
-              error: resolvedMessage,
-              wasQueued: true,
-            }));
-            queueRecoveryTimerRef.current = setTimeout(() => {
-              queueRecoveryTimerRef.current = null;
-              if (launchSequenceId === launchSequenceRef.current) {
-                queueRefreshRef.current?.("game_login_failed");
-              }
-            }, QUEUE_REFRESH_AFTER_FAILURE_MS);
-          }
+          setError(resolvedMessage);
+          clearQueueState(resolvedMessage);
         }
       } else {
-        setQueueStateSafe((current) => ({
-          ...current,
-          flowState: "game_started",
-          error: "",
-        }));
+        clearQueueState();
         if (redirectUrl) {
           navigate(redirectUrl);
         }
@@ -1133,18 +890,15 @@ export function useLoginActions({
     }
   }, [
     accountHome,
-    armGrantExpiryTimer,
     clearQueueState,
     config.gamePath,
     config.uiOptions?.linuxGameLaunchMode,
     getMemEdits,
-    hwid,
     logQueueEvent,
     navigate,
     pendingLaunch,
     redirectUrl,
     setQueueStateSafe,
-    scheduleQueuePoll,
     setState,
     setToken,
     version,
@@ -1153,48 +907,17 @@ export function useLoginActions({
 
   const applyQueueSnapshot = useCallback(
     (
-      rawSnapshot: LauncherQueueSnapshot,
-      source: QueueSnapshotSource,
+      snapshot: LauncherQueueSnapshot,
+      source: "enter_response" | "signalr",
       attemptId?: number,
-      options?: QueueSnapshotApplyOptions,
     ) => {
-      const snapshot = normalizeQueueSnapshot(rawSnapshot);
-      if (!snapshot) {
-        console.warn("[Queue] ignoring malformed queue snapshot", {
-          source,
-          rawSnapshot,
-        });
-        return;
-      }
-
       if (attemptId !== undefined && attemptId !== queueAttemptRef.current) {
         return;
       }
 
       if (
-        options?.requestId !== undefined &&
-        options.requestId !== queuePollRequestRef.current
-      ) {
-        return;
-      }
-
-      if (
-        source !== "signalr" &&
-        options?.signalRGeneration !== undefined &&
-        options.signalRGeneration !== queueSignalRGenerationRef.current
-      ) {
-        console.info("[Queue] ignoring response superseded by SignalR", {
-          source,
-          signalRGeneration: options.signalRGeneration,
-          currentSignalRGeneration: queueSignalRGenerationRef.current,
-        });
-        return;
-      }
-
-      if (
         isLaunchingRef.current ||
-        queueStateRef.current.flowState === "launching" ||
-        queueStateRef.current.flowState === "game_started"
+        queueStateRef.current.flowState === "launching"
       ) {
         console.info("[Queue] ignoring snapshot after launch started", {
           source,
@@ -1207,22 +930,49 @@ export function useLoginActions({
       const nextWasQueued = Boolean(
         queueStateRef.current.wasQueued ||
           previousSnapshot?.inQueue ||
-          previousSnapshot?.readyToEnter ||
-          source === "enter_response" ||
-          source === "poll",
+          (source === "signalr" && snapshot.inQueue),
       );
 
-      // InQueue and Position are both waiting signals. Never turn a
-      // contradictory "in queue, position 0" snapshot into a launch grant.
+      queueAttemptActiveRef.current =
+        queueAttemptActiveRef.current ||
+        snapshot.inQueue ||
+        snapshot.readyToEnter ||
+        nextWasQueued;
+
+      // The server owns whether admission is enabled. When it is disabled,
+      // bypass the queue state machine and use the normal game login path.
+      if (!snapshot.queueEnabled) {
+        logQueueEvent("queue disabled; continuing normal launch", {
+          queueEnabled: snapshot.queueEnabled,
+          readyToEnter: snapshot.readyToEnter,
+          inQueue: snapshot.inQueue,
+        });
+        setQueueStateSafe({
+          flowState: "launching",
+          snapshot,
+          error: "",
+          wasQueued: false,
+        });
+        void runLaunchSequence();
+        return;
+      }
+
       if (snapshot.inQueue || snapshot.position > 0) {
-        queueAttemptActiveRef.current = true;
-        setError("");
+        if (
+          source === "signalr" &&
+          previousSnapshot == null &&
+          snapshot.position > 0
+        ) {
+          logQueueEvent("reconnect restored state", {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+          });
+        }
+
         logQueueEvent(
           previousSnapshot?.position !== snapshot.position
             ? "position changed"
-            : source === "signalr"
-              ? "queue state updated"
-              : "queue entered",
+            : "queue entered",
           {
             position: snapshot.position,
             waitingCount: snapshot.waitingCount,
@@ -1230,34 +980,28 @@ export function useLoginActions({
             loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
           },
         );
-        logQueueEvent(
-          source === "signalr" && previousSnapshot == null
-            ? "reconnect restored state"
-            : "queue waiting",
-        );
         setQueueStateSafe({
           flowState: "queued",
           snapshot,
           error: "",
           wasQueued: true,
         });
-        armGrantExpiryTimer(snapshot);
-        scheduleQueuePoll();
         return;
       }
 
       if (
         snapshot.readyToEnter &&
         snapshot.position === 0 &&
-        !queueGrantIsExpired(snapshot)
+        queueSnapshotAllowsGameLogin(snapshot)
       ) {
-        queueAttemptActiveRef.current = true;
-        setError("");
-        const shouldNotifyQueueReady = !queueReadyNotificationSentRef.current;
+        const shouldNotifyQueueReady =
+          nextWasQueued && !queueReadyNotificationSentRef.current;
         logQueueEvent("ready granted", {
           queueEnabled: snapshot.queueEnabled,
           inQueue: snapshot.inQueue,
           position: snapshot.position,
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
           grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
           wasQueued: nextWasQueued,
         });
@@ -1267,141 +1011,52 @@ export function useLoginActions({
           error: "",
           wasQueued: nextWasQueued,
         });
-        armGrantExpiryTimer(snapshot);
         if (shouldNotifyQueueReady) {
           queueReadyNotificationSentRef.current = true;
           void notifyQueueReady();
           void focusLauncherForQueueReady();
         }
+        if (!nextWasQueued) {
+          void runLaunchSequence();
+        }
         return;
       }
 
-      if (snapshot.readyToEnter && queueGrantIsExpired(snapshot)) {
-        queueAttemptActiveRef.current = true;
-        queueReadyNotificationSentRef.current = false;
-        setError("");
+      if (snapshot.readyToEnter) {
+        logQueueEvent("invalid queue grant; waiting for server update", {
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
+          grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
+        });
         setQueueStateSafe({
-          flowState: "requesting_queue",
+          flowState: "queued",
           snapshot,
           error: "",
-          wasQueued: nextWasQueued,
+          wasQueued: true,
         });
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
         return;
       }
 
-      // A backend snapshot that is not waiting and not ready is not a grant.
-      // Keep the launcher out of the game-login path and let a live admission
-      // request retry through the controlled fallback rather than guessing
-      // from QueueEnabled, ActiveClients, or Capacity.
-      if (queueAttemptActiveRef.current || nextWasQueued) {
-        setError("");
-        setQueueStateSafe({
-          flowState: "requesting_queue",
-          snapshot,
-          error: "",
-          wasQueued: nextWasQueued,
-        });
-        scheduleQueuePoll();
-      } else {
-        setQueueStateSafe({
-          flowState: "idle",
-          snapshot,
-          error: "",
-          wasQueued: false,
-        });
-      }
+      // A queue-enabled response without a waiting entry or a valid grant is
+      // not permission to start the game. Keep waiting for the server's next
+      // queue state notification rather than making another API request.
+      setError("");
+      setQueueStateSafe({
+        flowState: nextWasQueued ? "queued" : "requesting_queue",
+        snapshot,
+        error: "",
+        wasQueued: nextWasQueued,
+      });
     },
     [
-      armGrantExpiryTimer,
       focusLauncherForQueueReady,
       logQueueEvent,
       notifyQueueReady,
-      scheduleQueuePoll,
+      runLaunchSequence,
       setError,
       setQueueStateSafe,
     ],
   );
-
-  const refreshQueueSnapshot = useCallback(
-    async (reason: string) => {
-      const current = queueStateRef.current;
-      if (
-        !queueMountedRef.current ||
-        !queueAttemptActiveRef.current ||
-        queueLeaveInFlightRef.current ||
-        queueEnterInFlightRef.current ||
-        isLaunchingRef.current ||
-        current.flowState === "game_started"
-      ) {
-        return;
-      }
-
-      const attemptId = queueAttemptRef.current;
-      const requestId = ++queuePollRequestRef.current;
-      const signalRGeneration = queueSignalRGenerationRef.current;
-      const controller = new AbortController();
-      queuePollAbortRef.current = controller;
-      queueEnterInFlightRef.current = true;
-      logQueueEvent("fallback snapshot requested", {
-        reason,
-        attemptId,
-        requestId,
-        signalRGeneration,
-      });
-
-      try {
-        const response = await httpPost(
-          "queue/enter",
-          {},
-          { signal: controller.signal },
-        );
-        if (
-          !queueMountedRef.current ||
-          attemptId !== queueAttemptRef.current ||
-          requestId !== queuePollRequestRef.current
-        ) {
-          return;
-        }
-
-        const snapshot = extractQueueSnapshot(response);
-        if (!snapshot) {
-          setQueueStateSafe((state) => ({
-            ...state,
-            flowState: "requesting_queue",
-            error: "",
-          }));
-          scheduleQueuePoll(QUEUE_DISCONNECTED_POLL_INTERVAL_MS);
-          return;
-        }
-
-        applyQueueSnapshot(snapshot, "poll", attemptId, {
-          signalRGeneration,
-          requestId,
-        });
-      } catch (queueError) {
-        if (!controller.signal.aborted && queueMountedRef.current) {
-          console.warn("[Queue] fallback snapshot failed", queueError);
-          setQueueStateSafe((state) => ({
-            ...state,
-            flowState: "requesting_queue",
-            error: "",
-          }));
-          scheduleQueuePoll(QUEUE_DISCONNECTED_POLL_INTERVAL_MS);
-        }
-      } finally {
-        if (queuePollAbortRef.current === controller) {
-          queuePollAbortRef.current = null;
-        }
-        if (attemptId === queueAttemptRef.current) {
-          queueEnterInFlightRef.current = false;
-        }
-      }
-    },
-    [applyQueueSnapshot, logQueueEvent, scheduleQueuePoll, setQueueStateSafe],
-  );
-
-  queueRefreshRef.current = refreshQueueSnapshot;
 
   const tryAutoLogin = async () => {
     const storedAccessToken =
@@ -1453,14 +1108,21 @@ export function useLoginActions({
     if (current.flowState === "ready_to_enter") {
       if (queueSnapshotAllowsGameLogin(current.snapshot)) {
         void runLaunchSequence();
-      } else if (current.snapshot && queueGrantIsExpired(current.snapshot)) {
-        queueAttemptActiveRef.current = true;
+      } else if (current.snapshot?.queueEnabled) {
+        logQueueEvent(
+          "queue grant invalid or expired; waiting for server update",
+          {
+            bypassQueue: current.snapshot.bypassQueue,
+            loginAdmissionCapacity: current.snapshot.loginAdmissionCapacity,
+            grantExpiresAtUtc: current.snapshot.grantExpiresAtUtc,
+          },
+        );
         setQueueStateSafe((state) => ({
           ...state,
-          flowState: "requesting_queue",
+          flowState: "queued",
+          wasQueued: true,
           error: "",
         }));
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
       }
       return;
     }
@@ -1468,10 +1130,9 @@ export function useLoginActions({
     if (
       isLaunchingRef.current ||
       queueEnterInFlightRef.current ||
-      current.flowState === "requesting_queue" ||
       current.flowState === "queued" ||
-      current.flowState === "launching" ||
-      current.flowState === "game_started"
+      current.flowState === "requesting_queue" ||
+      current.flowState === "launching"
     ) {
       return;
     }
@@ -1479,8 +1140,6 @@ export function useLoginActions({
     const attemptId = ++queueAttemptRef.current;
     queueAttemptActiveRef.current = true;
     queueEnterInFlightRef.current = true;
-    const controller = new AbortController();
-    queueEnterAbortRef.current = controller;
     setError("");
     setQueueStateSafe({
       flowState: "requesting_queue",
@@ -1490,119 +1149,63 @@ export function useLoginActions({
     });
     logQueueEvent("enter requested", { attemptId });
 
-    const enterRequest = (async () => {
-      try {
-        const signalRGeneration = queueSignalRGenerationRef.current;
-        const response = await httpPost(
-          "queue/enter",
-          {},
-          { signal: controller.signal },
-        );
-        if (attemptId !== queueAttemptRef.current) {
-          return;
-        }
+    try {
+      const response = await httpPost("queue/enter", {});
+      if (attemptId !== queueAttemptRef.current) {
+        return;
+      }
 
-        const snapshot = extractQueueSnapshot(response);
-        if (!response?.success || !snapshot) {
-          const message =
-            response?.error || "Could not join the queue. Please try again.";
-          setError(message);
-          clearQueueState(message);
-          return;
-        }
-
-        applyQueueSnapshot(snapshot, "enter_response", attemptId, {
-          signalRGeneration,
-        });
-      } catch (queueError) {
-        if (controller.signal.aborted) {
-          return;
-        }
+      const snapshot = extractQueueSnapshot(response);
+      if (!response?.success || !snapshot) {
         const message =
-          queueError instanceof Error
-            ? queueError.message
-            : "Could not join the queue. Please try again.";
+          response?.error || "Could not join the queue. Please try again.";
         setError(message);
         clearQueueState(message);
-      } finally {
-        if (queueEnterAbortRef.current === controller) {
-          queueEnterAbortRef.current = null;
-        }
-        if (attemptId === queueAttemptRef.current) {
-          queueEnterInFlightRef.current = false;
-        }
+        return;
       }
-    })();
-    queueEnterPromiseRef.current = enterRequest;
-    await enterRequest;
-    if (queueEnterPromiseRef.current === enterRequest) {
-      queueEnterPromiseRef.current = null;
+
+      applyQueueSnapshot(snapshot, "enter_response", attemptId);
+    } catch (queueError) {
+      const message =
+        queueError instanceof Error
+          ? queueError.message
+          : "Could not join the queue. Please try again.";
+      setError(message);
+      clearQueueState(message);
+    } finally {
+      if (attemptId === queueAttemptRef.current) {
+        queueEnterInFlightRef.current = false;
+      }
     }
   };
 
-  const leaveQueue = useCallback(
-    async (force = false) => {
-      const current = queueStateRef.current;
+  const leaveQueue = useCallback(async () => {
+    const current = queueStateRef.current;
+    if (isLaunchingRef.current || current.flowState === "launching") {
+      return;
+    }
 
-      queueAttemptRef.current += 1;
-      launchSequenceRef.current += 1;
-      isLaunchingRef.current = false;
-      queueAttemptActiveRef.current = false;
-      const pendingEnter = queueEnterPromiseRef.current;
-      const shouldNotifyServer =
-        (force && current.flowState !== "idle") ||
-        current.flowState === "requesting_queue" ||
-        current.flowState === "queued" ||
-        current.flowState === "ready_to_enter" ||
-        current.flowState === "launching" ||
-        current.wasQueued ||
-        Boolean(current.snapshot?.inQueue) ||
-        Boolean(current.snapshot?.readyToEnter);
-      const shouldSendLeaveRequest =
-        shouldNotifyServer && !queueLeaveInFlightRef.current;
-      if (shouldSendLeaveRequest) {
-        queueLeaveInFlightRef.current = true;
-      }
+    queueAttemptRef.current += 1;
+    const shouldNotifyServer =
+      current.flowState === "requesting_queue" ||
+      current.flowState === "queued" ||
+      current.flowState === "ready_to_enter" ||
+      Boolean(current.snapshot?.inQueue);
 
-      clearQueueTimersAndRequests();
-      for (const resolve of gameStartedWaitersRef.current) {
-        resolve(false);
+    if (shouldNotifyServer && !queueLeaveInFlightRef.current) {
+      queueLeaveInFlightRef.current = true;
+      try {
+        await httpPost("queue/leave", {});
+        logQueueEvent("leave/cancel");
+      } catch (queueError) {
+        console.warn("[Queue] leave failed", queueError);
+      } finally {
+        queueLeaveInFlightRef.current = false;
       }
-      gameStartedWaitersRef.current.clear();
+    }
 
-      if (queueMountedRef.current) {
-        setError("");
-        setQueueStateSafe({
-          flowState: "idle",
-          snapshot: null,
-          error: "",
-          wasQueued: false,
-        });
-      }
-
-      if (pendingEnter) {
-        try {
-          await pendingEnter;
-        } catch {
-          // The cancelled admission request is intentionally ignored. The leave
-          // request below is sent after it settles to avoid re-adding the
-          // account after cancellation.
-        }
-      }
-
-      if (shouldSendLeaveRequest) {
-        try {
-          await httpPost("queue/leave", {});
-          logQueueEvent("leave/cancel");
-        } catch (queueError) {
-          console.warn("[Queue] leave failed", queueError);
-        } finally {
-          queueLeaveInFlightRef.current = false;
-        }
-      }
-    },
-    [clearQueueTimersAndRequests, logQueueEvent, setError, setQueueStateSafe],
-  );
+    clearQueueState();
+  }, [clearQueueState, logQueueEvent]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -1614,9 +1217,9 @@ export function useLoginActions({
     }
   };
 
-  const refreshAccountHome = useCallback(async () => {
+  const refreshAccountHome = useCallback(async (fresh = false) => {
     try {
-      const response = await httpGet(`account/home`);
+      const response = await httpGet(`account/home${fresh ? "?fresh=1" : ""}`);
       if (response?.success && response.accountHome) {
         setAccountHome(response.accountHome as LauncherAccountHome);
         return { success: true, accountHome: response.accountHome };
@@ -1632,94 +1235,24 @@ export function useLoginActions({
     }
   }, []);
 
-  useListen("accounthomeupdate", refreshAccountHome);
-  useListen("clientstateupdate", (event: any) => {
-    const clientState = Number(event.payload?.payload ?? event.payload);
-    if (clientState === 4) {
-      gameStartedRef.current = true;
-      for (const resolve of gameStartedWaitersRef.current) {
-        resolve(true);
-      }
-      gameStartedWaitersRef.current.clear();
-      if (isLaunchingRef.current) {
-        setQueueStateSafe((current) => ({
-          ...current,
-          flowState: "game_started",
-          error: "",
-        }));
-      }
-    }
-  });
+  useListen("accounthomeupdate", () => refreshAccountHome(true));
   useListen("queuestateupdate", (event: any) => {
     const snapshot = normalizeQueueSnapshot(event.payload);
     if (!snapshot) {
       return;
     }
     const currentQueueState = queueStateRef.current;
-    if (
-      !queueAttemptActiveRef.current &&
-      !isQueueFlowActive(currentQueueState)
-    ) {
-      // A delayed event from a queue that the player already cancelled must
-      // not resurrect local queue state.
-      return;
-    }
-    queueSignalRGenerationRef.current += 1;
-    const shouldApplySnapshot =
-      snapshot.inQueue ||
-      snapshot.position > 0 ||
-      snapshot.readyToEnter ||
-      isQueueFlowActive(currentQueueState);
+    // The server may publish an initial informational snapshot as soon as
+    // SignalR connects. It must not start admission (or launch the game) before
+    // the user explicitly presses Enter the Realm/Play Now.
+    const shouldApplySnapshot = isQueueFlowActive(currentQueueState);
 
     if (!shouldApplySnapshot) {
       return;
     }
 
     applyQueueSnapshot(snapshot, "signalr");
-    scheduleQueuePoll();
   });
-
-  useEffect(() => {
-    return signalRService.onConnectionRestored(() => {
-      const current = queueStateRef.current;
-      if (
-        queueMountedRef.current &&
-        queueAttemptActiveRef.current &&
-        (current.flowState === "queued" ||
-          current.flowState === "requesting_queue" ||
-          Boolean(current.snapshot?.inQueue))
-      ) {
-        // Give the restored connection a chance to deliver its authoritative
-        // snapshot before using the HTTP fallback.
-        scheduleQueuePoll(QUEUE_REFRESH_AFTER_FAILURE_MS, true);
-      }
-    });
-  }, [scheduleQueuePoll]);
-
-  useEffect(() => {
-    queueMountedRef.current = true;
-    const onBeforeUnload = () => {
-      void leaveQueue(true);
-    };
-
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      queueMountedRef.current = false;
-      clearQueueTimersAndRequests();
-      for (const resolve of gameStartedWaitersRef.current) {
-        resolve(false);
-      }
-      gameStartedWaitersRef.current.clear();
-      void leaveQueue(true);
-      void signalRService.disconnect().catch((error) => {
-        console.warn(
-          "[Queue] failed to disconnect SignalR during cleanup",
-          error,
-        );
-      });
-    };
-  }, [clearQueueTimersAndRequests, leaveQueue]);
 
   const updateDisplayName = async (displayName: string) => {
     try {
@@ -1837,7 +1370,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1864,7 +1401,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1955,7 +1496,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return { success: true };
       }
 

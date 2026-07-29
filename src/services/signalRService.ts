@@ -59,14 +59,6 @@ export class SignalRService {
   private windowsAutoOpenedForSession = false;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
-  private connectionRestoredListeners = new Set<() => void>();
-
-  onConnectionRestored(listener: () => void): () => void {
-    this.connectionRestoredListeners.add(listener);
-    return () => {
-      this.connectionRestoredListeners.delete(listener);
-    };
-  }
 
   async connect(token?: string): Promise<void> {
     this.intentionalDisconnect = false;
@@ -108,38 +100,27 @@ export class SignalRService {
       this.connection = this.createConnection();
     }
 
-    const connection = this.connection;
-    let trackedConnectPromise: Promise<void>;
-    trackedConnectPromise = connection
+    this.connectPromise = this.connection
       .start()
       .then(() => {
-        if (this.connection !== connection || this.intentionalDisconnect) {
-          return;
-        }
         console.info("[SignalR] connected", {
           attempt,
-          connectionId: connection.connectionId,
-          state: connection.state,
+          connectionId: this.connection?.connectionId,
+          state: this.connection?.state,
         });
-        this.notifyConnectionRestored();
       })
       .catch((error) => {
         console.error("[SignalR] connect failed", {
           attempt,
           error,
         });
-        if (this.connection === connection) {
-          this.connection = null;
-          this.scheduleReconnect("connect failed");
-        }
+        this.connection = null;
+        this.scheduleReconnect("connect failed");
         throw error;
       })
       .finally(() => {
-        if (this.connectPromise === trackedConnectPromise) {
-          this.connectPromise = null;
-        }
+        this.connectPromise = null;
       });
-    this.connectPromise = trackedConnectPromise;
 
     await this.connectPromise;
     await this.resendOpenWindowStates();
@@ -313,18 +294,12 @@ export class SignalRService {
         });
       }
 
-      if (this.connection !== connection) {
-        return;
-      }
       this.connection = null;
       this.connectPromise = null;
       this.scheduleReconnect("connection closed");
     });
 
     connection.onreconnecting((error) => {
-      if (this.connection !== connection) {
-        return;
-      }
       console.warn("[SignalR] reconnecting", {
         error,
         connectionId: connection.connectionId,
@@ -333,15 +308,11 @@ export class SignalRService {
     });
 
     connection.onreconnected((connectionId) => {
-      if (this.connection !== connection) {
-        return;
-      }
       console.info("[SignalR] reconnected", {
         connectionId,
         openWindows: [...this.openWindows],
       });
       void this.resendOpenWindowStates();
-      this.notifyConnectionRestored();
     });
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
@@ -467,6 +438,8 @@ export class SignalRService {
       (message: {
         queueEnabled?: boolean;
         QueueEnabled?: boolean;
+        bypassQueue?: boolean;
+        BypassQueue?: boolean;
         inQueue?: boolean;
         InQueue?: boolean;
         readyToEnter?: boolean;
@@ -486,24 +459,32 @@ export class SignalRService {
         grantExpiresAtUtc?: string | null;
         GrantExpiresAtUtc?: string | null;
       }) => {
-        if (this.connection !== connection) {
-          return;
-        }
         console.info("[SignalR] QueueStateUpdated received", message);
         handleServerMessage({
           Type: MessageType.QueueStateUpdate,
           Data: {
-            queueEnabled: message.queueEnabled ?? message.QueueEnabled,
-            inQueue: message.inQueue ?? message.InQueue,
-            readyToEnter: message.readyToEnter ?? message.ReadyToEnter,
-            position: message.position ?? message.Position,
-            waitingCount: message.waitingCount ?? message.WaitingCount,
-            activeLoginAdmissions:
-              message.activeLoginAdmissions ?? message.ActiveLoginAdmissions,
-            loginAdmissionCapacity:
-              message.loginAdmissionCapacity ?? message.LoginAdmissionCapacity,
-            activeClients: message.activeClients ?? message.ActiveClients,
-            capacity: message.capacity ?? message.Capacity,
+            queueEnabled: Boolean(message.queueEnabled ?? message.QueueEnabled),
+            bypassQueue: Boolean(message.bypassQueue ?? message.BypassQueue),
+            inQueue: Boolean(message.inQueue ?? message.InQueue),
+            readyToEnter: Boolean(message.readyToEnter ?? message.ReadyToEnter),
+            position: Number(message.position ?? message.Position ?? 0),
+            waitingCount: Number(
+              message.waitingCount ?? message.WaitingCount ?? 0,
+            ),
+            activeLoginAdmissions: Number(
+              message.activeLoginAdmissions ??
+                message.ActiveLoginAdmissions ??
+                0,
+            ),
+            loginAdmissionCapacity: Number(
+              message.loginAdmissionCapacity ??
+                message.LoginAdmissionCapacity ??
+                0,
+            ),
+            activeClients: Number(
+              message.activeClients ?? message.ActiveClients ?? 0,
+            ),
+            capacity: Number(message.capacity ?? message.Capacity ?? 0),
             grantExpiresAtUtc:
               message.grantExpiresAtUtc ?? message.GrantExpiresAtUtc ?? null,
           },
@@ -959,16 +940,6 @@ export class SignalRService {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
-    }
-  }
-
-  private notifyConnectionRestored(): void {
-    for (const listener of this.connectionRestoredListeners) {
-      try {
-        listener();
-      } catch (error) {
-        console.warn("[SignalR] connection-restored listener failed", error);
-      }
     }
   }
 

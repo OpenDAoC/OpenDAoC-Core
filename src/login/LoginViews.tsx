@@ -1126,24 +1126,7 @@ export function LoggedInView({
     React.useState<string>("");
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
-  const [isPlayClickPending, setIsPlayClickPending] = React.useState(false);
   const activeUpdateState = clientUpdateState;
-
-  const handlePlayNowClick = () => {
-    if (isPlayClickPending) {
-      return;
-    }
-
-    setIsPlayClickPending(true);
-    Promise.resolve()
-      .then(onPlayNow)
-      .catch((error) => {
-        console.error("[Queue] play action failed", error);
-      })
-      .finally(() => {
-        setIsPlayClickPending(false);
-      });
-  };
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1214,7 +1197,7 @@ export function LoggedInView({
   const hasWebShellContent = !isTauri && !!webShellContent;
   const queuePosition = queueState.snapshot?.position ?? 0;
   const isQueueReadyToEnter = queueState.flowState === "ready_to_enter";
-  const showQueueReadyButton = isQueueReadyToEnter;
+  const showQueueReadyButton = isQueueReadyToEnter && queueState.wasQueued;
   const queueStatusMessage =
     queueState.flowState === "queued"
       ? queuePosition > 0
@@ -1223,10 +1206,8 @@ export function LoggedInView({
       : queueState.flowState === "requesting_queue"
         ? "Contacting the realm..."
         : queueState.flowState === "launching"
-          ? "Logging in..."
-          : queueState.flowState === "game_started"
-            ? "Game started"
-            : "";
+          ? "Joining realm..."
+          : "";
   const launcherFeedback = queueState.error || launcherError || "";
   const installButtonLabel =
     installStatus === "downloading"
@@ -1480,10 +1461,7 @@ export function LoggedInView({
                       height: "72px",
                       overflow:
                         showQueueReadyButton ||
-                        queueState.flowState === "queued" ||
-                        queueState.flowState === "requesting_queue" ||
-                        queueState.flowState === "launching" ||
-                        queueState.flowState === "game_started"
+                        queueState.flowState === "queued"
                           ? "visible"
                           : "hidden",
                     }}
@@ -1513,8 +1491,7 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
-                    ) : queueState.flowState === "queued" ||
-                      queueState.flowState === "requesting_queue" ? (
+                    ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">
                           {queueStatusMessage}
@@ -1529,30 +1506,18 @@ export function LoggedInView({
                     ) : showQueueReadyButton ? (
                       <button
                         className="li-action-btn li-action-btn--queue-ready"
-                        onClick={handlePlayNowClick}
-                        disabled={isPlayClickPending}
+                        onClick={onPlayNow}
                       >
-                        {isPlayClickPending
-                          ? "Logging in..."
-                          : "Enter the Realm"}
+                        Enter the Realm
                       </button>
-                    ) : queueState.flowState === "launching" ||
-                      queueState.flowState === "game_started" ? (
-                      <button
-                        className="li-action-btn li-action-btn--checking"
-                        disabled
-                      >
+                    ) : queueState.flowState === "requesting_queue" ||
+                      queueState.flowState === "launching" ? (
+                      <button className="li-action-btn li-action-btn--checking">
                         {queueStatusMessage}
                       </button>
                     ) : (
-                      <button
-                        className="li-action-btn"
-                        onClick={handlePlayNowClick}
-                        disabled={isPlayClickPending}
-                      >
-                        {isPlayClickPending
-                          ? "Contacting the realm..."
-                          : "Enter the Realm"}
+                      <button className="li-action-btn" onClick={onPlayNow}>
+                        Enter the Realm
                       </button>
                     )}
                   </div>

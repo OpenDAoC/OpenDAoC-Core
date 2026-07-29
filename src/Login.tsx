@@ -161,7 +161,6 @@ function Login() {
 
   const returnToLogin = () => {
     void leaveQueue();
-    websocketService.disconnect();
     signalRService.disconnect().catch((error) => {
       console.warn("Failed to disconnect SignalR:", error);
     });
@@ -181,11 +180,7 @@ function Login() {
 
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
-    const clientState = Number(wspayload.payload?.payload ?? wspayload.payload);
-    if (clientState === 5 || clientState === 6) {
-      if (queueState.flowState === "launching") {
-        return;
-      }
+    if (wspayload.payload === 5 || wspayload.payload === 6) {
       returnToLogin();
     }
   });
@@ -301,11 +296,8 @@ function Login() {
   const minimize = () => {
     getCurrentWindow().minimize();
   };
-  const close = async () => {
-    await leaveQueue(true);
-    websocketService.disconnect();
-    await signalRService.disconnect();
-    await getCurrentWindow().close();
+  const close = () => {
+    getCurrentWindow().close();
   };
   const onContextMenu = async (e: any) => {
     if (isdev) return;
@@ -352,7 +344,7 @@ function Login() {
       );
       return;
     }
-    playNow();
+    await playNow();
   };
 
   const onInstallGame = async () => {
