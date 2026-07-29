@@ -298,11 +298,8 @@ namespace DOL.GS
             {
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
-                    if (!groupMember.GainXP)
-                    {
-                        groupMember.GainXP = true;
-                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
+                    if (!groupMember.GainXPPreference)
+                        groupMember.Out.SendMessage("XP gain is enabled while a group member is using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
 

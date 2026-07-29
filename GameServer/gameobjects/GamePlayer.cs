@@ -530,9 +530,11 @@ namespace DOL.GS
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
+        public bool GainXPPreference => DBCharacter == null || DBCharacter.GainXP;
+
         public bool GainXP
         {
-            get { return DBCharacter != null ? DBCharacter.GainXP : true; }
+            get { return GainXPPreference || DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this) || Group?.HasActiveDownlevelMember() == true; }
             set { if (DBCharacter != null) DBCharacter.GainXP = value; }
         }
 

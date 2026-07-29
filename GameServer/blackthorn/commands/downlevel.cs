@@ -131,17 +131,13 @@ namespace DOL.GS.Commands
             {
                 foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
                 {
-                    if (!groupMember.GainXP)
-                    {
-                        groupMember.GainXP = true;
-                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
+                    if (!groupMember.GainXPPreference)
+                        groupMember.Out.SendMessage("XP gain is enabled while a group member is using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
-            else if (!player.GainXP)
+            else if (!player.GainXPPreference)
             {
-                player.GainXP = true;
-                player.Out.SendMessage("XP gain has been enabled because you are using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("XP gain is enabled while you are using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
             client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
