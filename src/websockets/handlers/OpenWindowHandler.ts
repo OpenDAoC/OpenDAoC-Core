@@ -25,6 +25,9 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   LootRoll: { path: "/btui/lootroll" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
+  // The template builder is a craft window tab; older servers still send
+  // "Template" as its own window.
+  Template: { path: "/btui/craft", tab: "Template" },
   LFG: { path: "/btui/lfg" },
   Group: { path: "/btui/group" },
   GuildFinder: { path: "/btui/guildfinder" },
@@ -71,7 +74,6 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Tips: { path: "/btui/tips" },
   FloatingUI: { path: "/btui/floating-ui" },
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
-  Template: { path: "/btui/template" },
 };
 
 function getWebRoute(windowName: string): WindowRoute | undefined {

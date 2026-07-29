@@ -225,7 +225,7 @@ use crate::{
     constants::{
         BUG_WINDOW_NAME, CHARACTER_CUSTOMISER_WINDOW_NAME, CHARACTER_PAGE_WINDOW_NAME,
         CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME,
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -996,8 +996,8 @@ pub fn open_window(win: WebviewWindow, open: String) {
             hide_show(CRAFTING_WINDOW_NAME, &app);
         }
         "Template" => {
-            log::debug!("[Commands] Showing template window");
-            hide_show(TEMPLATE_WINDOW_NAME, &app);
+            log::debug!("[Commands] Showing template builder (crafting window tab)");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
         }
         "CharacterCustomiser" => {
             log::debug!("[Commands] Showing character customiser window");
@@ -1367,14 +1367,16 @@ pub async fn open_webview_window(
             height = 144.0;
             window_name_label = "LootRoll".to_string();
         }
-        "Craft" | "Enhance" => {
+        // The template builder is a tab of the crafting window, not a window of
+        // its own; older servers still ask for it by name.
+        "Craft" | "Enhance" | "Template" => {
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
-            tab_name = Some(if dto.window_name == "Enhance" {
-                "Enhance"
-            } else {
-                "Craft"
+            tab_name = Some(match dto.window_name.as_str() {
+                "Enhance" => "Enhance",
+                "Template" => "Template",
+                _ => "Craft",
             });
             window_name_label = "Craft".to_string();
         }
@@ -1587,13 +1589,6 @@ pub async fn open_webview_window(
             height = 256.0;
             window_name_label = "FloatingUiPositionEditor".to_string();
         }
-        "Template" => {
-            url = "/btui/template".to_string();
-            type_str = "Template";
-            width = 1000.0;
-            height = 657.0;
-            window_name_label = "template".to_string();
-        }
         "TooltipOverlay" => {
             // Transparent, permanently click-through window spanning the whole
             // primary monitor. BTUI windows are native windows sized exactly to
@@ -1677,7 +1672,7 @@ pub async fn open_webview_window(
 
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map" | "Craft" | "Group" | "Inventory" | "Items" | "Template" | "MiniMenu"
+            "Map" | "Craft" | "Group" | "Inventory" | "Items" | "MiniMenu"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {

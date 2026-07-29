@@ -831,11 +831,11 @@
       "id": 25,
       "realm": "Midgard",
       "shield": {
-        "canUse": false,
-        "maxSize": null,
-        "maxSizeName": null,
-        "usableSizes": [],
-        "usableSizeNames": []
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
       },
       "slots": ["RightHandWeapon", "TwoHandWeapon", "DistanceWeapon"],
       "weapons": [

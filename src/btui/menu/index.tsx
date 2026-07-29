@@ -36,7 +36,7 @@ import {
 import {
   activateMenuItem,
   getEnabledMenuItems,
-  TEMPLATE_BUILDER_ITEM_ID,
+  CRAFT_ITEM_ID,
 } from "../menuItems";
 import { useReviewableOrderBids } from "../hooks/useReviewableOrderBids";
 
@@ -101,12 +101,11 @@ function BTUIMenu() {
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
 
   const menuItems = getEnabledMenuItems(settings.layout.items);
-  // Craft order bids are reviewed in the template builder, so the badge only
-  // means anything — and the poll only runs — while that button is on the bar.
-  const showsTemplateBuilder = menuItems.some(
-    (item) => item.id === TEMPLATE_BUILDER_ITEM_ID,
-  );
-  const hasBidsToReview = useReviewableOrderBids(showsTemplateBuilder);
+  // Craft order bids are reviewed in the craft window's template builder tab, so
+  // the badge only means anything — and the poll only runs — while that button
+  // is on the bar.
+  const showsCraft = menuItems.some((item) => item.id === CRAFT_ITEM_ID);
+  const hasBidsToReview = useReviewableOrderBids(showsCraft);
   // Turning every item off still leaves a bar to right-click, so the long side
   // never shrinks below the short one.
   const itemsExtent = (itemSize: number) =>
@@ -303,8 +302,7 @@ function BTUIMenu() {
             const binding = item.hotkeyAction
               ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
               : "";
-            const showBadge =
-              item.id === TEMPLATE_BUILDER_ITEM_ID && hasBidsToReview;
+            const showBadge = item.id === CRAFT_ITEM_ID && hasBidsToReview;
 
             return (
               <button
@@ -325,7 +323,7 @@ function BTUIMenu() {
                     className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                   />
                   {showBadge && (
-                    <span className="absolute right-[1px] top-[1px] h-2.5 w-2.5 rounded-full border border-black/60 bg-amber-400" />
+                    <span className="btui-badge-dot absolute right-[2px] top-[2px]" />
                   )}
                 </span>
                 <span

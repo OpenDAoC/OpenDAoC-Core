@@ -7,6 +7,7 @@ import {
   BTDataCardHeader,
   BTEmptyState,
   BTIconTextButton,
+  BTTabsN,
   BTText,
   BTTextButton,
 } from "../design-system";
@@ -105,6 +106,7 @@ import {
   ARMOR_SLOT_SET,
   COMPETING_MANA_STATS,
   CRAFT_OVERCHARGE_MAX,
+  CRAFT_QUALITY_TIERS,
   type CraftEffect,
   EFFECT_TYPES,
   getEffectsByType,
@@ -112,6 +114,8 @@ import {
   PROPERTY_LABEL,
   SC_RECIPE_MAP,
   WEAPON_SLOT_SET,
+  calculateBonusTypeUtility,
+  effectiveCraftLevel,
   formatImbueValue,
   gemCost,
   getArmorTypeOptionsForClass,
@@ -134,7 +138,6 @@ import {
 } from "../craftorder/craftData";
 import { fetchIngredientPrices } from "../craftorder/ingredientPrices";
 import ItemDatabase from "../itemdatabase/itemdatabase";
-import { readWindowExtraData } from "../windowExtraData";
 import { isTauri, httpPost } from "../../http/http";
 import { toast as notify } from "react-toastify";
 import {
@@ -331,7 +334,6 @@ const BonusTooltip = ({
 };
 
 type ViewState =
-  | "landing"
   | "select_class"
   | "load_template"
   | "browse_by_class"
@@ -339,9 +341,9 @@ type ViewState =
   | "favourites"
   | "my_orders";
 
-// The window can be opened straight onto a landing destination (e.g. from the
-// craft window's order board) by passing { view: "my_orders" } as extra data.
-const LANDING_DESTINATIONS: ViewState[] = [
+// The builder can be opened straight onto a destination (e.g. from the craft
+// window's order board) by passing { view: "my_orders" } as a request.
+const REQUESTABLE_VIEWS: ViewState[] = [
   "load_template",
   "browse_by_class",
   "favourites",
@@ -350,31 +352,31 @@ const LANDING_DESTINATIONS: ViewState[] = [
 
 function parseRequestedView(source: any): ViewState | undefined {
   const raw = String(source?.view ?? "").toLowerCase();
-  return LANDING_DESTINATIONS.find((destination) => destination === raw);
+  return REQUESTABLE_VIEWS.find((destination) => destination === raw);
 }
 
-// Kept for backward compatibility with calculateBonusTypeUtility (utility display, not gem cost)
-const calculateBonusTypeUtility = (
-  bonusType: number,
-  value: number,
-): number => {
-  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
-    return (value * 2) / 3;
-  if (bonusType === eProperty.MaxHealth) return value * 0.25;
-  if (bonusType === eProperty.MaxMana) return value * 2;
-  if (bonusType >= eProperty.Resist_First && bonusType <= eProperty.Resist_Last)
-    return value * 2;
-  if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last)
-    return value * 5;
-  if (
-    bonusType === eProperty.AllMagicSkills ||
-    bonusType === eProperty.AllMeleeWeaponSkills ||
-    bonusType === eProperty.AllDualWieldingSkills ||
-    bonusType === eProperty.AllArcherySkills ||
-    bonusType === eProperty.AllSkills
-  )
-    return value * 10;
-  return 0;
+// The six sub tabs every view is reached through. "create" and "browse" share
+// the class picker and are told apart by isBrowseMode.
+type BuilderTab =
+  | "create"
+  | "my_templates"
+  | "browse"
+  | "favourites"
+  | "my_orders"
+  | "last_viewed";
+
+/**
+ * The builder now lives in a craft window tab that stays mounted once opened, so
+ * a view request carries a token: the same destination asked for twice in a row
+ * still has to navigate a live component back to it.
+ */
+export type TemplateBuilderViewRequest = {
+  view: string;
+  token: number;
+};
+
+type TemplateBuilderProps = {
+  viewRequest?: TemplateBuilderViewRequest | null;
 };
 
 /**
@@ -390,6 +392,11 @@ const getMinCraftLevel = (totalImbue: number, quality: number): number => {
   }
   return 51;
 };
+
+/** Clamps an item's stored quality into the 94–100 tier range the inline
+ *  crafted-item editor's Quality dropdown offers. */
+const clampCraftQualityTier = (quality: number | undefined): number =>
+  Math.min(100, Math.max(94, quality || 94));
 
 const countTemplateItems = (
   items: Record<string, InventoryItem | null>,
@@ -476,6 +483,7 @@ const getBestMatchingCraftRecipeForItem = (
   level: number,
   realm: number,
 ): any | null => {
+  const lookupLevel = effectiveCraftLevel(level);
   const candidates = ALL_CRAFTED_ITEM_RECIPES.filter((recipe) => {
     if (realm !== 0 && recipe.realm !== realm) return false;
     if (!isCraftRecipeValidForSlot(recipe, slot)) return false;
@@ -492,9 +500,9 @@ const getBestMatchingCraftRecipeForItem = (
     const bModelMatch = b.item?.model === item.model ? 1 : 0;
     if (aModelMatch !== bModelMatch) return bModelMatch - aModelMatch;
     const aWearable =
-      getItemConLevel(a.item?.level, level) !== "daoc-purple" ? 1 : 0;
+      getItemConLevel(a.item?.level, lookupLevel) !== "daoc-purple" ? 1 : 0;
     const bWearable =
-      getItemConLevel(b.item?.level, level) !== "daoc-purple" ? 1 : 0;
+      getItemConLevel(b.item?.level, lookupLevel) !== "daoc-purple" ? 1 : 0;
     if (aWearable !== bWearable) return bWearable - aWearable;
     return (b.item?.level ?? 0) - (a.item?.level ?? 0);
   });
@@ -502,11 +510,37 @@ const getBestMatchingCraftRecipeForItem = (
   return candidates[0];
 };
 
-function TemplateBuilder() {
+/** For a weapon slot with exactly one usable type (a Shaman's hammer-only
+ *  right hand), returns it so an empty slot can default straight to it
+ *  instead of leaving the Type dropdown on "—". Armor slots always have a
+ *  default already via getDefaultArmorTypeForSlot, so this is weapon-only. */
+const getDefaultWeaponTypeForSlot = (
+  slot: eInventorySlot,
+  classId: number,
+): { objectType: number; variantKey: string } => {
+  const realm = getRealmForClass(classId);
+  const choices = getCraftTypeOptionsForSlot(slot, realm, classId).filter(
+    (o) => o.objectType > 0,
+  );
+  return choices.length === 1
+    ? { objectType: choices[0].objectType, variantKey: choices[0].variantKey }
+    : { objectType: 0, variantKey: "" };
+};
+
+function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const { iconVersion } = useIconVersion();
   const [view, setView] = useState<ViewState>(
-    () => parseRequestedView(readWindowExtraData()) ?? "landing",
+    () => parseRequestedView(viewRequest) ?? "select_class",
   );
+  const handledViewTokenRef = useRef(viewRequest?.token);
+
+  useEffect(() => {
+    const token = viewRequest?.token;
+    if (token == null || token === handledViewTokenRef.current) return;
+    handledViewTokenRef.current = token;
+    const requested = parseRequestedView(viewRequest);
+    if (requested) setView(requested);
+  }, [viewRequest]);
   const [builderClassId, setBuilderClassId] = useState<number>(0);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
@@ -589,16 +623,24 @@ function TemplateBuilder() {
       setCraftProcValue(item.procValue ?? undefined);
       setCraftChargeType(item.chargeType || "");
       setCraftChargeValue(item.chargeValue ?? undefined);
+      setCraftQuality(clampCraftQualityTier(item.quality));
       setCraftEffects(effects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
-      setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
-      setCraftRecipeVariantKey("");
+      if (ARMOR_SLOT_SET.has(slot)) {
+        setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
+        setCraftRecipeVariantKey("");
+      } else {
+        const defaultType = getDefaultWeaponTypeForSlot(slot, builderClassId);
+        setCraftArmorType(defaultType.objectType);
+        setCraftRecipeVariantKey(defaultType.variantKey);
+      }
       setCraftProcType("");
       setCraftProcValue(undefined);
       setCraftChargeType("");
       setCraftChargeValue(undefined);
+      setCraftQuality(defaultCraftQuality);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -635,10 +677,23 @@ function TemplateBuilder() {
     }
     return "dual";
   });
+  // User-level preference (not saved with the template) for the quality new
+  // crafted items default to. Set from the hamburger menu's Default Quality
+  // submenu.
+  const [defaultCraftQuality, setDefaultCraftQuality] = useState<number>(() => {
+    const stored = Number(
+      localStorage.getItem("templateBuilder_defaultQuality"),
+    );
+    return CRAFT_QUALITY_TIERS.includes(stored) ? stored : 99;
+  });
   const [templateLevel, setTemplateLevel] = useState<number>(50);
   const [levelInputStr, setLevelInputStr] = useState<string>("50");
 
   const [showMenu, setShowMenu] = useState(false);
+  const [showQualitySubmenu, setShowQualitySubmenu] = useState(false);
+  useEffect(() => {
+    if (!showMenu) setShowQualitySubmenu(false);
+  }, [showMenu]);
   const [showAutoSpellcraft, setShowAutoSpellcraft] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [deleteConfirmTemplate, setDeleteConfirmTemplate] =
@@ -667,6 +722,9 @@ function TemplateBuilder() {
   const [craftChargeValue, setCraftChargeValue] = useState<number | undefined>(
     undefined,
   );
+  // Quality of the manually-crafted item (94–100%); auto-bumped up if the
+  // chosen bonuses need more than this to fit, never bumped down.
+  const [craftQuality, setCraftQuality] = useState<number>(defaultCraftQuality);
   // True when the editor is showing a DB drop item (not a crafted item)
   const [isEditingDropItem, setIsEditingDropItem] = useState(false);
 
@@ -682,6 +740,9 @@ function TemplateBuilder() {
   const [showSlotGemsModal, setShowSlotGemsModal] = useState(false);
   // Make Order popup (single slot)
   const [showMakeOrderModal, setShowMakeOrderModal] = useState(false);
+  // "Setup as Crafted" popup (single slot) — full New Order flow that assigns
+  // the built item into the slot instead of placing a server order.
+  const [showSetupAsCraftedModal, setShowSetupAsCraftedModal] = useState(false);
   const [makeOrderSelected, setMakeOrderSelected] = useState<Set<string>>(
     new Set(),
   );
@@ -725,7 +786,7 @@ function TemplateBuilder() {
   const [hoveredDollTooltip, setHoveredDollTooltip] = useState<{
     slot: eInventorySlot;
     rect: DOMRect;
-    placement: "left" | "right";
+    placement: "left" | "right" | "top";
   } | null>(null);
 
   // Property hovered in the stat/resist panel — highlights per-slot contribution on the doll
@@ -767,7 +828,9 @@ function TemplateBuilder() {
       }
     };
 
-    if (view === "landing") {
+    // Only on a plain open — a requested destination means the user is heading
+    // somewhere else and must not be yanked into a shared template.
+    if (view === "select_class") {
       loadFromUrl();
     }
   }, []);
@@ -2107,7 +2170,14 @@ function TemplateBuilder() {
       .filter((e) => e.effect && e.value)
       .map((e) => gemCost(e.effect, e.value));
     const effectImbue = totalImbueCost(effectCosts);
-    craftedItem.quality = getMinCraftQuality(effectImbue, 51) ?? 100;
+    // The player's chosen quality is a floor — it's bumped up (never down) if
+    // the bonuses picked need more room than it holds.
+    const requiredQuality = getMinCraftQuality(effectImbue, 51);
+    const effectiveQuality = Math.max(
+      craftQuality,
+      requiredQuality ?? craftQuality,
+    );
+    craftedItem.quality = effectiveQuality;
     craftedItem.price = 0;
     craftedItem.secondsSinceList = 0;
     craftedItem.count = 1;
@@ -2140,6 +2210,13 @@ function TemplateBuilder() {
       0,
     );
     setItemsWithHistory((prev) => ({ ...prev, [craftSlot]: craftedItem }));
+    if (effectiveQuality !== craftQuality) {
+      // Item is already built with the bumped quality above; suppress the
+      // rebuild this state change would otherwise trigger so it doesn't push
+      // a duplicate, identical entry onto the undo stack.
+      suppressAutoApplyRef.current = true;
+      setCraftQuality(effectiveQuality);
+    }
   }, [
     craftItemName,
     craftEffects,
@@ -2149,6 +2226,7 @@ function TemplateBuilder() {
     craftProcValue,
     craftChargeType,
     craftChargeValue,
+    craftQuality,
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
@@ -2206,16 +2284,24 @@ function TemplateBuilder() {
       setCraftProcValue(existingItem.procValue ?? undefined);
       setCraftChargeType(existingItem.chargeType || "");
       setCraftChargeValue(existingItem.chargeValue ?? undefined);
+      setCraftQuality(clampCraftQualityTier(existingItem.quality));
       setCraftEffects(existingEffects);
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
-      setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
-      setCraftRecipeVariantKey("");
+      if (ARMOR_SLOT_SET.has(slot)) {
+        setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
+        setCraftRecipeVariantKey("");
+      } else {
+        const defaultType = getDefaultWeaponTypeForSlot(slot, builderClassId);
+        setCraftArmorType(defaultType.objectType);
+        setCraftRecipeVariantKey(defaultType.variantKey);
+      }
       setCraftProcType("");
       setCraftProcValue(undefined);
       setCraftChargeType("");
       setCraftChargeValue(undefined);
+      setCraftQuality(defaultCraftQuality);
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
   };
@@ -2336,6 +2422,14 @@ function TemplateBuilder() {
       .map((e) => gemCost(e.effect, e.value));
     return totalImbueCost(costs);
   }, [craftEffects]);
+
+  // Imbue capacity for the inline slot editor's crafted item. Level is fixed
+  // at 51 (the only level this editor crafts at), but quality follows the
+  // player's selected craftQuality rather than always assuming 100%.
+  const craftImbueCapacity = useMemo(
+    () => maxImbue(51, craftQuality) + CRAFT_OVERCHARGE_MAX,
+    [craftQuality],
+  );
 
   // Per-effect contribution display follows the same weighting as total imbue:
   // one highest-cost effect at full value, all others at half value.
@@ -2956,7 +3050,7 @@ function TemplateBuilder() {
   // Width/height defaults to 52×60 px; pass btnStyle overrides for the weapon row.
   const renderDollSlot = (
     slot: eInventorySlot,
-    tooltipPlacement: "left" | "right" = "right",
+    tooltipPlacement: "left" | "right" | "top" = "right",
     inactive = false,
     btnStyle?: React.CSSProperties,
   ) => {
@@ -3255,185 +3349,89 @@ function TemplateBuilder() {
   }, []);
   // ── End My Orders ──────────────────────────────────────────────────────────────────
 
+  // ── Sub tabs ───────────────────────────────────────────────────────────────
+  const activeTab: BuilderTab =
+    view === "load_template"
+      ? "my_templates"
+      : view === "browse_by_class"
+        ? "browse"
+        : view === "favourites"
+          ? "favourites"
+          : view === "my_orders"
+            ? "my_orders"
+            : view === "builder"
+              ? "last_viewed"
+              : isBrowseMode
+                ? "browse"
+                : "create";
+
+  const goToTab = (tab: string) => {
+    switch (tab as BuilderTab) {
+      case "create":
+        setIsBrowseMode(false);
+        setView("select_class");
+        break;
+      case "my_templates":
+        setView("load_template");
+        break;
+      case "browse":
+        setIsBrowseMode(true);
+        // Returning to a class already browsed skips the picker.
+        setView(browseClassId > 0 ? "browse_by_class" : "select_class");
+        break;
+      case "favourites":
+        setView("favourites");
+        break;
+      case "my_orders":
+        setView("my_orders");
+        break;
+      case "last_viewed":
+        setView("builder");
+        break;
+    }
+  };
+
+  // Nothing has been opened in the builder yet, so there is no last view to
+  // return to.
+  const hasLastViewedTemplate = builderClassId > 0;
+
+  const hasBidsToReview = myPlacedOrders.some(hasReviewableBids);
+
+  // Extra actions trail the tabs rather than lead them — a leading action would
+  // push every tab sideways on the one view that has one.
+  const renderTabBar = (trailingAction?: React.ReactNode) => (
+    <BTTabsN
+      bare
+      className="template-builder-tabs shrink-0 ysabeauBold"
+      value={activeTab}
+      onValueChange={goToTab}
+      trailingAction={trailingAction}
+      tabs={[
+        {
+          value: "my_orders",
+          label: "My Orders",
+          title: hasBidsToReview
+            ? "My Orders — bids waiting for review"
+            : "My Orders",
+          badge: hasBidsToReview,
+        },
+        { value: "create", label: "Create", title: "Create Template" },
+        { value: "my_templates", label: "My Templates" },
+        { value: "favourites", label: "Favourites" },
+        { value: "browse", label: "Browse by Class" },
+        {
+          value: "last_viewed",
+          label: "Last Viewed",
+          disabled: !hasLastViewedTemplate,
+          title: hasLastViewedTemplate
+            ? "Last Viewed Template"
+            : "Open or create a template first",
+        },
+      ]}
+    />
+  );
+
   // --- Views ---
-
-  if (view === "landing") {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-6 relative">
-        <h1 className="ysabeauBold text-2xl text-white outlineText">
-          Template Builder
-        </h1>
-
-        {/* Top row: main actions */}
-        <div className="flex gap-6">
-          {/* Create Template */}
-          <button
-            onClick={() => {
-              setIsBrowseMode(false);
-              setView("select_class");
-            }}
-            className="relative flex flex-col items-center justify-center w-36 h-36 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
-          >
-            <img
-              src="/client/frameminimal2.webp"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
-            <div className="w-10 h-10 mb-2 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1}
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
-              </svg>
-            </div>
-            <span className="text-base text-white z-10">Create Template</span>
-            <span className="text-sm text-neutral-400 mt-1 z-10">
-              Start from scratch
-            </span>
-          </button>
-
-          {/* My Templates */}
-          <button
-            onClick={() => setView("load_template")}
-            className="relative flex flex-col items-center justify-center w-36 h-36 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group"
-          >
-            <img
-              src="/client/frameminimal2.webp"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
-            <div className="w-10 h-10 mb-2 text-neutral-400 group-hover:text-yellow-500 transition-colors z-10">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1}
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
-                />
-              </svg>
-            </div>
-            <span className="text-base text-white z-10">My Templates</span>
-            <span className="text-sm text-neutral-400 mt-1 z-10">
-              Edit your builds
-            </span>
-          </button>
-
-          {/* Browse by Class */}
-          <button
-            onClick={() => {
-              setIsBrowseMode(true);
-              setView("select_class");
-            }}
-            className="relative flex flex-col items-center justify-center w-36 h-36 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group browse-templates-btn"
-          >
-            <img
-              src="/client/frameminimal2.webp"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
-            <div className="w-10 h-10 mb-2 text-neutral-400 group-hover:text-cyan-400 transition-colors z-10">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1}
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"
-                />
-              </svg>
-            </div>
-            <span className="text-base text-white z-10">Browse by Class</span>
-            <span className="text-sm text-neutral-400 mt-1 z-10">
-              See community builds
-            </span>
-          </button>
-        </div>
-
-        {/* Horizontal divider */}
-        <div className="w-full border-t border-neutral-600/60" />
-
-        {/* Bottom section: Favourites + My Orders */}
-        <div className="flex gap-6 w-full items-start justify-center">
-          {/* Favourites */}
-          <button
-            onClick={() => setView("favourites")}
-            className="relative flex flex-col items-center justify-center w-36 h-36 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
-          >
-            <img
-              src="/client/frameminimal2.webp"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
-            <div className="w-10 h-10 mb-2 text-neutral-400 group-hover:text-pink-400 transition-colors z-10">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                className="w-9 h-9"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <span className="text-base text-white z-10">Favourites</span>
-            <span className="text-sm text-neutral-400 mt-1 z-10">
-              Your saved builds
-            </span>
-          </button>
-
-          {/* My Orders */}
-          <button
-            onClick={() => setView("my_orders")}
-            className="relative flex flex-col items-center justify-center w-36 h-36 bg-neutral-800/60 hover:bg-neutral-700/70 transition-all group shrink-0"
-          >
-            <img
-              src="/client/frameminimal2.webp"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
-            <div className="w-10 h-10 mb-2 text-neutral-400 group-hover:text-amber-400 transition-colors z-10">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-9 h-9"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z"
-                />
-              </svg>
-            </div>
-            <span className="text-base text-white z-10">My Orders</span>
-            <span className="text-sm text-neutral-400 mt-1 z-10">
-              Your craft requests
-            </span>
-            {myPlacedOrders.some(hasReviewableBids) && (
-              <span className="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-amber-400 z-20" />
-            )}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   if (view === "select_class") {
     const handleClassSelect = (classId: number, templateName?: string) => {
@@ -3448,7 +3446,7 @@ function TemplateBuilder() {
       <SelectClassView
         isBrowseMode={isBrowseMode}
         onClassSelect={handleClassSelect}
-        onBack={() => setView("landing")}
+        tabBar={renderTabBar()}
       />
     );
   }
@@ -3456,27 +3454,8 @@ function TemplateBuilder() {
   if (view === "load_template") {
     return (
       <>
-        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-          <button
-            onClick={() => setView("landing")}
-            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-              />
-            </svg>
-            Back
-          </button>
+        <div className="w-full h-full flex flex-col px-4 pt-2 pb-8 relative overflow-y-auto">
+          {renderTabBar()}
           <h1 className="ysabeauBold text-lg text-white outlineText mb-2 text-center mt-4">
             My Templates
           </h1>
@@ -3725,10 +3704,18 @@ function TemplateBuilder() {
       <BrowseByClassView
         browseClassId={browseClassId}
         templates={templates}
-        onBack={() => {
-          setView("select_class");
-          setIsBrowseMode(true);
-        }}
+        tabBar={renderTabBar(
+          <BTTextButton
+            variant="toolbar"
+            height={24}
+            onClick={() => {
+              setIsBrowseMode(true);
+              setView("select_class");
+            }}
+          >
+            Classes
+          </BTTextButton>,
+        )}
         onLoadTemplate={loadTemplate}
         onCloneTemplate={handleCloneTemplate}
         onToggleFavourite={handleToggleFavourite}
@@ -3739,34 +3726,11 @@ function TemplateBuilder() {
   if (view === "my_orders") {
     return (
       <div className="w-full h-full flex flex-col relative overflow-hidden">
-        {/* Header */}
-        <div className="relative flex items-center justify-between px-6 py-4 shrink-0">
-          <button
-            onClick={() => setView("landing")}
-            className="relative z-10 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-              />
-            </svg>
-            Back
-          </button>
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="ysabeauBold text-lg text-white outlineText">
-              My Orders
-            </div>
-          </div>
-          <div className="relative z-10 flex items-center gap-2">
+        {/* Header — items-start so the taller action buttons don't nudge the
+            tab bar off the top edge the other views align it to. */}
+        <div className="relative flex items-start gap-3 px-4 pt-2 pb-3 shrink-0">
+          {renderTabBar()}
+          <div className="ml-auto flex items-center gap-2 shrink-0">
             <BTIconTextButton
               icon={<FaPlus />}
               onClick={() => setShowNewOrderModal(true)}
@@ -4076,27 +4040,8 @@ function TemplateBuilder() {
 
   if (view === "favourites") {
     return (
-      <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-        <button
-          onClick={() => setView("landing")}
-          className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-5 h-5"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-            />
-          </svg>
-          Back
-        </button>
+      <div className="w-full h-full flex flex-col px-4 pt-2 pb-8 relative overflow-y-auto">
+        {renderTabBar()}
         <h1 className="ysabeauBold text-lg text-white outlineText mb-2 text-center mt-4">
           Favourite Templates
         </h1>
@@ -4277,27 +4222,6 @@ function TemplateBuilder() {
   return (
     <>
       <div className="w-full h-full text-white font-sans text-sm relative pt-1 px-2 flex flex-col">
-        <button
-          onClick={() => setView("landing")}
-          className="absolute -top-3 left-2 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-sm"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-4 h-4"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-            />
-          </svg>
-          Back
-        </button>
-
         {/* Save Template Modal */}
         {showSaveModal && (
           <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
@@ -4863,31 +4787,44 @@ function TemplateBuilder() {
           </div>
         )}
 
-        {/* Spacers mirror the slot-editor and doll column widths of the row
-            below, so the name centres over the stats panel and not the window.
-            Their widths must stay in sync with those columns. min-h reserves
-            the height of the absolutely-positioned toolbar, which is out of
-            flow — without it the row below rides up under the toolbar whenever
-            the name is empty. */}
-        <div className="flex gap-3 mb-2 min-h-[40px]">
-          <div className="flex-1 min-w-0 pr-1 text-center">
-            {templateName && (
-              <div className="text-lg text-neutral-200 leading-tight">
-                {templateName}
-              </div>
-            )}
-            {!isTemplateOwner && (
-              <div className="text-sm text-amber-400 mt-1">
-                <span className="bg-amber-500/20 px-2 py-0.5 text-sm">
-                  Viewing - Clone to edit
-                </span>
-              </div>
-            )}
-            {templateDescription && (
+        {/* The sub tabs claim the left of this row, so the template name gets a
+            row of its own below where it can centre on the window. The extra
+            padding tops up this pane's tighter pt-1 px-2 to the pt-2 px-4 the
+            other views use, so the tab bar doesn't jump when switching tabs. */}
+        <div className="flex items-start gap-3 pl-2 pt-1">
+          {renderTabBar()}
+          {/* A read-only template shows only the button row. Editing adds the
+              owner toggles underneath rather than alongside, so both modes lay
+              the header out identically. */}
+          <div className="ml-auto flex flex-shrink-0 flex-col items-end">
+            <div className="relative z-10 flex items-center gap-1">
+              {/* Save */}
               <button
-                onClick={() => setShowDescriptionEditor(true)}
-                className="text-sm text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
-                title={templateDescription}
+                className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 transition-colors"
+                onClick={handleSaveTemplate}
+                title="Save template"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-5 h-5"
+                >
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+              </button>
+              {/* Undo */}
+              <button
+                className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                title="Undo"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -4895,26 +4832,199 @@ function TemplateBuilder() {
                   viewBox="0 0 24 24"
                   strokeWidth={1.5}
                   stroke="currentColor"
-                  className="w-3 h-3"
+                  className="w-5 h-5"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                    d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
                   />
                 </svg>
-                View description
               </button>
-            )}
-          </div>
-          {selectedDollSlot !== null && (
-            <div className="flex-shrink-0" style={{ width: "322px" }} />
-          )}
-          <div className="flex-shrink-0" style={{ width: "272px" }} />
-          <div className="absolute right-4 top-1 flex items-center gap-1">
-            {/* AutoSave toggle */}
+              {/* Redo */}
+              <button
+                className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                onClick={handleRedo}
+                disabled={!canRedo}
+                title="Redo"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
+                  />
+                </svg>
+              </button>
+              {/* Hamburger */}
+              <button
+                className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+                onClick={() => setShowMenu(!showMenu)}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-6 h-6"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                  />
+                </svg>
+              </button>
+
+              {showMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowMenu(false)}
+                  />
+                  <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 shadow-xl z-50 w-48 py-1 flex flex-col">
+                    {isTemplateOwner && (
+                      <button
+                        className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                        onClick={() => {
+                          handleUseCurrentGear();
+                          setShowMenu(false);
+                        }}
+                      >
+                        Use Current Gear
+                      </button>
+                    )}
+                    {!isTemplateOwner && (
+                      <button
+                        className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
+                        onClick={() => {
+                          handleCloneTemplate();
+                          setShowMenu(false);
+                        }}
+                      >
+                        Clone Template
+                      </button>
+                    )}
+                    <div className="border-t border-neutral-800 my-1"></div>
+                    <button
+                      className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
+                      onClick={() => {
+                        setShowDescriptionEditor(true);
+                        setShowMenu(false);
+                      }}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-4 h-4"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                        />
+                      </svg>
+                      {templateDescription
+                        ? "Edit Description"
+                        : "Add Description"}
+                    </button>
+                    <div className="border-t border-neutral-800 my-1"></div>
+                    <button
+                      className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                      onClick={() => {
+                        setShowAutoSpellcraft(true);
+                        setShowMenu(false);
+                      }}
+                    >
+                      Auto Spellcraft
+                    </button>
+                    <div className="border-t border-neutral-800 my-1"></div>
+                    <button
+                      className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center justify-between gap-2"
+                      onClick={() => setShowQualitySubmenu((v) => !v)}
+                    >
+                      <span>Default Quality: {defaultCraftQuality}%</span>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={2}
+                        stroke="currentColor"
+                        className={`w-3.5 h-3.5 flex-shrink-0 transition-transform ${
+                          showQualitySubmenu ? "rotate-90" : ""
+                        }`}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                      </svg>
+                    </button>
+                    {showQualitySubmenu && (
+                      <div className="flex flex-col bg-neutral-950/40 py-0.5">
+                        {CRAFT_QUALITY_TIERS.map((q) => (
+                          <button
+                            key={q}
+                            className={`text-left pl-7 pr-4 py-1.5 text-sm transition-colors ${
+                              q === defaultCraftQuality
+                                ? "text-amber-400"
+                                : "text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                            }`}
+                            onClick={() => {
+                              setDefaultCraftQuality(q);
+                              localStorage.setItem(
+                                "templateBuilder_defaultQuality",
+                                String(q),
+                              );
+                              setShowQualitySubmenu(false);
+                              setShowMenu(false);
+                            }}
+                          >
+                            {q}%
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {isTemplateOwner && (
+                      <>
+                        <div className="border-t border-neutral-800 my-1"></div>
+                        <button
+                          className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                          onClick={() => {
+                            setItems({});
+                            setShowMenu(false);
+                          }}
+                        >
+                          Clear All
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
             {isTemplateOwner && loadedTemplateId && (
-              <div className="flex flex-col items-end mr-2 select-none">
+              <div className="mt-0.5 flex items-center gap-3 select-none">
+                <span className="text-[13px] text-neutral-400 max-w-[150px] truncate">
+                  {isAutoSaving
+                    ? "Saving..."
+                    : lastAutoSave
+                      ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                      : "Never saved"}
+                </span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <span className="text-[13px] text-neutral-400">AutoSave</span>
                   <div
@@ -4926,208 +5036,68 @@ function TemplateBuilder() {
                     />
                   </div>
                 </label>
-                <span className="text-[13px] text-neutral-400 leading-tight mt-0.5 whitespace-nowrap">
-                  {isAutoSaving
-                    ? "Saving..."
-                    : lastAutoSave
-                      ? `Last saved: ${lastAutoSave.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
-                      : "Never saved"}
-                </span>
-              </div>
-            )}
-            {/* Public toggle */}
-            {isTemplateOwner && loadedTemplateId && (
-              <div
-                className="mr-2 select-none"
-                title={
-                  !templateIsPublic && equippedItemCount < MIN_ITEMS_TO_PUBLISH
-                    ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
-                    : templateIsPublic
-                      ? "Visible to everyone — click to make private"
-                      : "Only you can see this — click to make public"
-                }
-              >
-                <DAoCCheckbox
-                  checked={templateIsPublic}
-                  disabled={
+                <div
+                  title={
                     !templateIsPublic &&
                     equippedItemCount < MIN_ITEMS_TO_PUBLISH
+                      ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
+                      : templateIsPublic
+                        ? "Visible to everyone — click to make private"
+                        : "Only you can see this — click to make public"
                   }
-                  onToggled={(on) => void toggleCurrentTemplatePublic(on)}
                 >
-                  <span className="text-[13px] text-neutral-400">Public</span>
-                </DAoCCheckbox>
+                  <DAoCCheckbox
+                    checked={templateIsPublic}
+                    disabled={
+                      !templateIsPublic &&
+                      equippedItemCount < MIN_ITEMS_TO_PUBLISH
+                    }
+                    onToggled={(on) => void toggleCurrentTemplatePublic(on)}
+                  >
+                    <span className="text-[13px] text-neutral-400">Public</span>
+                  </DAoCCheckbox>
+                </div>
               </div>
             )}
-            {/* Save */}
-            <button
-              className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 transition-colors"
-              onClick={handleSaveTemplate}
-              title="Save template"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-5 h-5"
-              >
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                <polyline points="17 21 17 13 7 13 7 21" />
-                <polyline points="7 3 7 8 15 8" />
-              </svg>
-            </button>
-            {/* Undo */}
-            <button
-              className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              onClick={handleUndo}
-              disabled={!canUndo}
-              title="Undo"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-5 h-5"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
-                />
-              </svg>
-            </button>
-            {/* Redo */}
-            <button
-              className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              onClick={handleRedo}
-              disabled={!canRedo}
-              title="Redo"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-5 h-5"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
-                />
-              </svg>
-            </button>
-            {/* Hamburger */}
-            <button
-              className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
-              onClick={() => setShowMenu(!showMenu)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-6 h-6"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                />
-              </svg>
-            </button>
-
-            {showMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowMenu(false)}
-                />
-                <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 shadow-xl z-50 w-48 py-1 flex flex-col">
-                  {isTemplateOwner && (
-                    <button
-                      className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                      onClick={() => {
-                        handleUseCurrentGear();
-                        setShowMenu(false);
-                      }}
-                    >
-                      Use Current Gear
-                    </button>
-                  )}
-                  {!isTemplateOwner && (
-                    <button
-                      className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
-                      onClick={() => {
-                        handleCloneTemplate();
-                        setShowMenu(false);
-                      }}
-                    >
-                      Clone Template
-                    </button>
-                  )}
-                  <div className="border-t border-neutral-800 my-1"></div>
-                  <button
-                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
-                    onClick={() => {
-                      setShowDescriptionEditor(true);
-                      setShowMenu(false);
-                    }}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="w-4 h-4"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
-                      />
-                    </svg>
-                    {templateDescription
-                      ? "Edit Description"
-                      : "Add Description"}
-                  </button>
-                  <div className="border-t border-neutral-800 my-1"></div>
-                  <button
-                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                    onClick={() => {
-                      setShowAutoSpellcraft(true);
-                      setShowMenu(false);
-                    }}
-                  >
-                    Auto Spellcraft
-                  </button>
-                  {isTemplateOwner && (
-                    <>
-                      <div className="border-t border-neutral-800 my-1"></div>
-                      <button
-                        className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
-                        onClick={() => {
-                          setItems({});
-                          setShowMenu(false);
-                        }}
-                      >
-                        Clear All
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
           </div>
+        </div>
+
+        <div className="mb-2 text-center">
+          {templateName && (
+            <div className="text-lg text-neutral-200 leading-tight">
+              {templateName}
+            </div>
+          )}
+          {!isTemplateOwner && (
+            <div className="text-sm text-amber-400 mt-1">
+              <span className="bg-amber-500/20 px-2 py-0.5 text-sm">
+                Viewing - Clone to edit
+              </span>
+            </div>
+          )}
+          {templateDescription && (
+            <button
+              onClick={() => setShowDescriptionEditor(true)}
+              className="text-sm text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
+              title={templateDescription}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-3 h-3"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
+              </svg>
+              View description
+            </button>
+          )}
         </div>
 
         <div className="flex-1 min-h-0 flex gap-3 text-white font-sans text-sm relative">
@@ -5726,9 +5696,9 @@ function TemplateBuilder() {
                       {isCurrentItemCrafted && (
                         <span
                           className={`text-[13px] font-mono ${
-                            craftTotalImbue > MAX_IMBUE_POINTS
+                            craftTotalImbue > craftImbueCapacity
                               ? "text-red-400"
-                              : craftTotalImbue > 35
+                              : craftTotalImbue > craftImbueCapacity * 0.85
                                 ? "text-orange-400"
                                 : craftTotalImbue > 0
                                   ? "text-green-400"
@@ -5736,7 +5706,7 @@ function TemplateBuilder() {
                           }`}
                         >
                           {formatImbueValue(craftTotalImbue)}&nbsp;/&nbsp;
-                          {MAX_IMBUE_POINTS}
+                          {formatImbueValue(craftImbueCapacity)}
                         </span>
                       )}
                       {/* Search DB */}
@@ -6198,6 +6168,14 @@ function TemplateBuilder() {
                               Make Order
                             </BTTextButton>
                           </div>
+                          <div className="px-3 pb-1.5">
+                            <BTTextButton
+                              fullWidth
+                              onClick={() => setShowSetupAsCraftedModal(true)}
+                            >
+                              Setup as Crafted
+                            </BTTextButton>
+                          </div>
                         </>
                       )}
                   </div>
@@ -6318,34 +6296,31 @@ function TemplateBuilder() {
                     {/* Quality */}
                     <div className="flex items-center gap-2">
                       <span className="text-[13px] text-neutral-200 w-14 flex-shrink-0">
-                        Min Quality
+                        Quality
                       </span>
                       {isCurrentItemCrafted ? (
-                        <span
-                          className={`text-[13px] font-mono px-1.5 py-0.5 ${(() => {
-                            const minQ =
-                              craftTotalImbue > 0
-                                ? getMinCraftQuality(craftTotalImbue, 51)
-                                : null;
-                            return minQ === null && craftTotalImbue > 0
-                              ? "bg-red-950/40 text-red-400"
-                              : minQ === 100
-                                ? "bg-amber-950/30 text-amber-400"
-                                : "bg-neutral-800 text-neutral-400";
-                          })()}`}
-                        >
-                          {(() => {
-                            const minQ =
-                              craftTotalImbue > 0
-                                ? getMinCraftQuality(craftTotalImbue, 51)
-                                : null;
-                            return minQ !== null
-                              ? `${minQ}%`
-                              : craftTotalImbue > 0
-                                ? "N/A"
-                                : "—";
-                          })()}
-                        </span>
+                        <>
+                          <CraftSelect
+                            value={craftQuality}
+                            className="flex-1"
+                            upward
+                            onChange={(v) => setCraftQuality(Number(v))}
+                            options={CRAFT_QUALITY_TIERS.map((q) => ({
+                              value: q,
+                              label: `${q}%`,
+                            }))}
+                          />
+                          {craftTotalImbue > 0 &&
+                            getMinCraftQuality(craftTotalImbue, 51) ===
+                              null && (
+                              <span
+                                className="text-[13px] text-red-400 flex-shrink-0"
+                                title="These bonuses don't fit even at 100% quality"
+                              >
+                                over
+                              </span>
+                            )}
+                        </>
                       ) : (
                         <span className="text-[13px] font-mono px-1.5 py-0.5 bg-neutral-800 text-neutral-400">
                           {items[selectedDollSlot]?.quality
@@ -6592,7 +6567,7 @@ function TemplateBuilder() {
               <div className="flex-1" style={{ height: "60px" }}>
                 {renderDollSlot(
                   eInventorySlot.LeftHandWeapon,
-                  "right",
+                  "top",
                   activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
                   { width: "100%" },
                 )}
@@ -6689,13 +6664,21 @@ function TemplateBuilder() {
                   left: rect.right + GAP,
                   zIndex: 99999,
                 }
-              : {
-                  position: "fixed",
-                  top: rect.top + rect.height / 2,
-                  transform: "translateY(-50%)",
-                  right: window.innerWidth - rect.left + GAP,
-                  zIndex: 99999,
-                };
+              : placement === "top"
+                ? {
+                    position: "fixed",
+                    bottom: window.innerHeight - rect.top + GAP,
+                    left: rect.left + rect.width / 2,
+                    transform: "translateX(-50%)",
+                    zIndex: 99999,
+                  }
+                : {
+                    position: "fixed",
+                    top: rect.top + rect.height / 2,
+                    transform: "translateY(-50%)",
+                    right: window.innerWidth - rect.left + GAP,
+                    zIndex: 99999,
+                  };
           return createPortal(
             <div style={style} className="pop-in pointer-events-none">
               <ItemTooltip
@@ -7562,6 +7545,27 @@ function TemplateBuilder() {
             document.body,
           );
         })()}
+
+      {showSetupAsCraftedModal && selectedDollSlot !== null && (
+        <NewCraftOrderModal
+          initialSlot={selectedDollSlot}
+          playerClassId={builderClassId}
+          playerLevel={templateLevel}
+          playerRealm={getRealmForClass(builderClassId)}
+          ingredientPrices={craftIngredientPrices}
+          defaultQuality={defaultCraftQuality}
+          onAssign={(item) => {
+            const next = { ...items, [selectedDollSlot]: item };
+            setItemsWithHistory(next);
+            // Keep the slot selected and resync the inline editor from the
+            // assigned item, the same way undo/redo does, instead of closing
+            // it — the auto-apply effect is suppressed for this one update so
+            // it doesn't immediately rebuild over what was just assigned.
+            syncEditorFromSlot(selectedDollSlot, next);
+          }}
+          onClose={() => setShowSetupAsCraftedModal(false)}
+        />
+      )}
 
       {/* Slot enable/disable context menu */}
       {slotContextMenu &&

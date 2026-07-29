@@ -971,6 +971,8 @@ export interface BTUITabItem {
   disabled?: boolean;
   title?: string;
   className?: string;
+  /** Corner dot marking a tab that has something waiting in it. */
+  badge?: boolean;
 }
 
 const renderBTTabsButton = (
@@ -1005,6 +1007,9 @@ const renderBTTabsButton = (
     >
       {icon}
       <span className="btui-tab-label">{tab.label}</span>
+      {tab.badge && (
+        <span className="btui-tab-badge btui-badge-dot" aria-hidden="true" />
+      )}
     </button>
   );
 };
@@ -1118,6 +1123,12 @@ const renderBTTabsNButton = (
     >
       {icon}
       <span className="btui-tabs-n-tab-label">{tab.label}</span>
+      {tab.badge && (
+        <span
+          className="btui-tabs-n-tab-badge btui-badge-dot"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };

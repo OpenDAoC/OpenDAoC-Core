@@ -42,7 +42,6 @@ import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { FaClipboardList, FaPlus, FaSyncAlt } from "react-icons/fa";
 import { httpPost } from "../../http/http";
-import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
 import DAoCGold from "../components/DAoCGold";
@@ -214,6 +213,8 @@ interface Props {
   setChosenCraftSkill: (skill: eCraftingSkill) => void;
   showOrdersPanel: boolean;
   setShowOrdersPanel: (v: boolean) => void;
+  /** Switches to the template builder tab, optionally on a specific view. */
+  openTemplateBuilder: (view?: string) => void;
   windowExtraData?: CraftWindowExtraData | null;
 }
 
@@ -222,6 +223,7 @@ export interface CraftWindowExtraData {
   targetNpcId?: string;
   npcId?: string;
   focusTownNpc?: boolean;
+  templateView?: string;
 }
 
 interface PendingTownCraft {
@@ -563,6 +565,7 @@ function Craft({
   updatePlayerInfo,
   showOrdersPanel,
   setShowOrdersPanel,
+  openTemplateBuilder,
   windowExtraData,
 }: Props) {
   const { iconVersion } = useIconVersion();
@@ -587,10 +590,12 @@ function Craft({
   const [buyError, setBuyError] = useState<string>("");
   const [buyErrorFading, setBuyErrorFading] = useState(false);
   const [openedCategories, setOpenedCategories] = useState<string[]>([]);
+  const hasAutoSelectedInitialItemRef = useRef(false);
 
   useEffect(() => {
     setSearchTerm("");
     setSearchItemsToShow([]);
+    setSelectedItem(undefined);
   }, [chosenCraftSkill]);
 
   useEffect(() => {
@@ -698,7 +703,8 @@ function Craft({
     const cd = craftRecipes.recipes?.filter(
       (a) => a.skill <= playerCraftSkill + 100,
     );
-    if (!selectedItem) {
+    if (!selectedItem && !hasAutoSelectedInitialItemRef.current) {
+      hasAutoSelectedInitialItemRef.current = true;
       setSelectedItem(cd[0]);
     }
 
@@ -1881,14 +1887,7 @@ function Craft({
                       <BTIconTextButton
                         height={26}
                         icon={<FaClipboardList aria-hidden="true" />}
-                        onClick={() =>
-                          void openWindow(
-                            { WindowName: "Template" },
-                            {
-                              view: "my_orders",
-                            },
-                          )
-                        }
+                        onClick={() => openTemplateBuilder("my_orders")}
                         title="My Orders"
                       >
                         My Orders

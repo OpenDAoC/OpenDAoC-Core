@@ -748,6 +748,15 @@ export const isCraftRecipeValidForSlot = (
   }
 };
 
+/**
+ * Characters cap at level 50, but level-51 crafted gear is still the
+ * best-in-slot piece they can wear. A level-50 reference level should look
+ * up items as if it were 51, so that genuinely wearable level-51 pieces
+ * don't get filtered out as "too high".
+ */
+export const effectiveCraftLevel = (level: number): number =>
+  level >= 50 ? 51 : level;
+
 export const getBestCraftRecipeForSelection = (
   objectType: number,
   variantKey: string,
@@ -755,6 +764,7 @@ export const getBestCraftRecipeForSelection = (
   level: number,
   realm: number,
 ): any | null => {
+  const lookupLevel = effectiveCraftLevel(level);
   const candidates = ALL_CRAFTED_ITEM_RECIPES.filter((recipe) => {
     if (realm !== 0 && recipe.realm !== realm) return false;
     if (!isCraftRecipeValidForSlot(recipe, slot)) return false;
@@ -762,7 +772,7 @@ export const getBestCraftRecipeForSelection = (
     if (variantKey && getCraftRecipeVariantMeta(recipe).key !== variantKey) {
       return false;
     }
-    return getItemConLevel(recipe.item?.level, level) !== "daoc-purple";
+    return getItemConLevel(recipe.item?.level, lookupLevel) !== "daoc-purple";
   });
 
   if (candidates.length === 0) return null;
@@ -927,6 +937,30 @@ export const getCraftTypeOptionsForSlot = (
       a.label.localeCompare(b.label),
     ),
   ];
+};
+
+/** Utility score for a single bonus line, used for the template builder's total-utility stat. */
+export const calculateBonusTypeUtility = (
+  bonusType: number,
+  value: number,
+): number => {
+  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
+    return (value * 2) / 3;
+  if (bonusType === eProperty.MaxHealth) return value * 0.25;
+  if (bonusType === eProperty.MaxMana) return value * 2;
+  if (bonusType >= eProperty.Resist_First && bonusType <= eProperty.Resist_Last)
+    return value * 2;
+  if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last)
+    return value * 5;
+  if (
+    bonusType === eProperty.AllMagicSkills ||
+    bonusType === eProperty.AllMeleeWeaponSkills ||
+    bonusType === eProperty.AllDualWieldingSkills ||
+    bonusType === eProperty.AllArcherySkills ||
+    bonusType === eProperty.AllSkills
+  )
+    return value * 10;
+  return 0;
 };
 
 export const getCraftPieceSectionLabel = (slot: eInventorySlot): string =>

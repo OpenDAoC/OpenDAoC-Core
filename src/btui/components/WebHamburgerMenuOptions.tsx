@@ -27,7 +27,6 @@ const PAGE_ICONS: Record<string, SpriteCoord> = {
   "/btui/feedback": { col: 7, row: 7 },
   "/btui/itemdatabase": { col: 4, row: 7 },
   "/btui/auctionhouse": { col: 3, row: 3 },
-  "/btui/template": { col: 5, row: 7 },
   "/btui/charactercustomiser": { col: 8, row: 7 },
   "/btui/sequences": { col: 3, row: 7 },
   "/btui/inventory": { col: 8, row: 3 },

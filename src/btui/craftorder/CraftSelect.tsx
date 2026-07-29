@@ -90,7 +90,7 @@ export function CraftSelect({
               left: rect.left,
               width: rect.width,
               zIndex: 99999,
-              maxHeight: 250,
+              maxHeight: 200,
             }}
             className="bg-neutral-800 border border-neutral-600/80 shadow-xl shadow-black/60 overflow-y-auto py-0.5"
           >

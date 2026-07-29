@@ -20,7 +20,8 @@ export type MenuItem = {
   defaultEnabled: boolean;
 };
 
-export const TEMPLATE_BUILDER_ITEM_ID = "templateBuilder";
+/** The craft button also carries the craft-order bid badge. */
+export const CRAFT_ITEM_ID = "craft";
 
 export const MENU_ITEMS: MenuItem[] = [
   {
@@ -33,7 +34,7 @@ export const MENU_ITEMS: MenuItem[] = [
     defaultEnabled: true,
   },
   {
-    id: "craft",
+    id: CRAFT_ITEM_ID,
     label: "Craft",
     icon: "/btui-menu/craft.png",
     btIcon: "/btui-menu/bt/crafting.webp",
@@ -67,15 +68,6 @@ export const MENU_ITEMS: MenuItem[] = [
     windowName: "Items",
     hotkeyAction: "itemDatabase",
     defaultEnabled: true,
-  },
-  {
-    id: TEMPLATE_BUILDER_ITEM_ID,
-    label: "Template Builder",
-    icon: "/btui-menu/bt/template.webp",
-    btIcon: "/btui-menu/bt/template.webp",
-    windowName: "Template",
-    hotkeyAction: "templateBuilder",
-    defaultEnabled: false,
   },
   {
     id: "keepReforge",

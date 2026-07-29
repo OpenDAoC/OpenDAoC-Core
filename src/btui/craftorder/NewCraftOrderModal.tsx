@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 import { eCraftingSkill, eInventorySlot, getItemImageUrl2 } from "../../util";
 import { httpPost } from "../../http/http";
+import { InventoryItem } from "../auctionhouse/types";
 import { BTEmptyState, BTText, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCGold from "../components/DAoCGold";
@@ -20,6 +21,8 @@ import {
   EFFECT_TYPES,
   PROPERTY_LABEL,
   SC_RECIPE_MAP,
+  calculateBonusTypeUtility,
+  effectiveCraftLevel,
   findScGem,
   formatImbueValue,
   gemCost,
@@ -106,6 +109,19 @@ interface Props {
    * skills the caller doesn't.
    */
   ingredientPrices?: Record<string, number>;
+  /**
+   * Skips the slot picker and starts directly on this slot's config step —
+   * used when the caller already knows which slot the item is for (e.g. the
+   * template builder's "Setup as Crafted" flow).
+   */
+  initialSlot?: eInventorySlot;
+  /**
+   * Assign-to-slot mode: when set, the preview step's final action hands the
+   * built item back to the caller instead of placing a server craft order.
+   */
+  onAssign?: (item: InventoryItem) => void;
+  /** Quality (94–100) the config step's Min Quality field starts on. */
+  defaultQuality?: number;
 }
 
 export function NewCraftOrderModal({
@@ -115,16 +131,25 @@ export function NewCraftOrderModal({
   playerLevel = 50,
   playerRealm,
   ingredientPrices,
+  initialSlot,
+  onAssign,
+  defaultQuality = DEFAULT_QUALITY,
 }: Props) {
   const { iconVersion } = useIconVersion();
 
-  const [step, setStep] = useState<Step>("slot");
-  const [slot, setSlot] = useState<eInventorySlot | null>(null);
+  const [step, setStep] = useState<Step>(
+    initialSlot != null ? "config" : "slot",
+  );
+  const [slot, setSlot] = useState<eInventorySlot | null>(initialSlot ?? null);
   const [classId, setClassId] = useState<number>(playerClassId);
-  const [objectType, setObjectType] = useState(0);
+  const [objectType, setObjectType] = useState(() =>
+    initialSlot != null
+      ? getDefaultArmorTypeForSlot(initialSlot, playerClassId)
+      : 0,
+  );
   const [variantKey, setVariantKey] = useState("");
   const [level, setLevel] = useState(0);
-  const [quality, setQuality] = useState(DEFAULT_QUALITY);
+  const [quality, setQuality] = useState(defaultQuality);
   // Committed spellcraft lines. The picker edits a draft so Cancel can drop an
   // unfinished edit without losing what was already previewed.
   const [effects, setEffects] = useState<CraftEffect[]>([]);
@@ -183,13 +208,32 @@ export function NewCraftOrderModal({
     [recipes],
   );
 
-  // Highest-tier recipe at the chosen level — the levels are shared by several
-  // recipes only when a family has variants, and the last one is the best.
+  // A type + level can still hold several distinct pieces — a dagger and a
+  // short sword are both "Slashing Weapon" at the same level, differing only
+  // in speed — so the level alone doesn't pin down a single recipe.
+  const recipesAtLevel = useMemo(
+    () => recipes.filter((r) => (r.item?.level ?? 0) === level),
+    [recipes, level],
+  );
+
+  // Which of recipesAtLevel is picked. Defaults to the first one and resets
+  // whenever the level/type/class change the candidate list out from under it.
+  const [recipeId, setRecipeId] = useState("");
+  useEffect(() => {
+    if (recipesAtLevel.length === 0) {
+      if (recipeId !== "") setRecipeId("");
+      return;
+    }
+    if (recipesAtLevel.some((r) => r.id_nb === recipeId)) return;
+    setRecipeId(recipesAtLevel[0].id_nb);
+  }, [recipesAtLevel, recipeId]);
+
   const recipe = useMemo(
     () =>
-      [...recipes].reverse().find((r) => (r.item?.level ?? 0) === level) ??
+      recipesAtLevel.find((r) => r.id_nb === recipeId) ??
+      recipesAtLevel[0] ??
       null,
-    [recipes, level],
+    [recipesAtLevel, recipeId],
   );
 
   // A hand the class can only fill one way — a Shaman's hammer — has nothing
@@ -202,15 +246,18 @@ export function NewCraftOrderModal({
     setVariantKey(choices[0].variantKey);
   }, [weaponTypeOptions, isArmorSlot, objectType]);
 
-  // Land on a level near the player's own as soon as the type settles.
+  // Land on a level near the player's own as soon as the type settles. A
+  // level-50 player can still wear level-51 gear, so bias toward that instead
+  // of defaulting to the level-50 piece.
   useEffect(() => {
     if (levelOptions.length === 0) {
       if (level !== 0) setLevel(0);
       return;
     }
     if (levelOptions.includes(level)) return;
+    const targetLevel = effectiveCraftLevel(playerLevel);
     setLevel(
-      levelOptions.find((l) => l >= playerLevel) ??
+      levelOptions.find((l) => l >= targetLevel) ??
         levelOptions[levelOptions.length - 1],
     );
   }, [levelOptions, level, playerLevel]);
@@ -220,7 +267,7 @@ export function NewCraftOrderModal({
     setObjectType(getDefaultArmorTypeForSlot(next, classId));
     setVariantKey("");
     setEffects([]);
-    setQuality(DEFAULT_QUALITY);
+    setQuality(defaultQuality);
     setStep("config");
   };
 
@@ -247,8 +294,12 @@ export function NewCraftOrderModal({
 
   const committedImbue = imbueOf(effects);
   const draftImbue = imbueOf(draftEffects);
+  // The dropdown's "level" is the player's pick and can briefly lag behind
+  // while the type/level lists resettle; the imbue math should track the
+  // actual selected item's level, not that transient selection state.
+  const itemLevel = recipe?.item?.level ?? level;
   const imbueCapacity =
-    level > 0 ? maxImbue(level, quality) + CRAFT_OVERCHARGE_MAX : 0;
+    itemLevel > 0 ? maxImbue(itemLevel, quality) + CRAFT_OVERCHARGE_MAX : 0;
   const draftImbueByEffect = useMemo(
     () => getImbueByEffectId(draftEffects),
     [draftEffects],
@@ -273,7 +324,7 @@ export function NewCraftOrderModal({
 
   // The order asks for whatever quality the player picked, unless the gems
   // simply will not fit below a higher tier.
-  const requiredQuality = getMinCraftQuality(committedImbue, level || 51);
+  const requiredQuality = getMinCraftQuality(committedImbue, itemLevel || 51);
   const orderQuality = Math.max(quality, requiredQuality ?? quality);
   const imbueFits = committedImbue <= imbueCapacity;
 
@@ -440,6 +491,48 @@ export function NewCraftOrderModal({
     }
   };
 
+  // Assign mode: build the item locally and hand it back rather than placing
+  // a server order — the template builder drops it straight into the slot.
+  const assignItem = () => {
+    if (!recipe || slot === null || !onAssign || !includeBaseItem) return;
+    const item = new InventoryItem();
+    item.id_nb = `crafted_${slot}`;
+    item.objectId = `crafted_${slot}`;
+    item.name = recipe.name;
+    item.slot = slot;
+    item.model = recipe.item?.model ?? 0;
+    item.level = recipe.item?.level ?? 51;
+    item.quality = orderQuality;
+    item.price = 0;
+    item.secondsSinceList = 0;
+    item.count = 1;
+    item.isTradable = false;
+    item.object_type = recipe.item?.object_type ?? objectType;
+    item.item_type = recipe.item?.item_type ?? 0;
+    item.hand = recipe.item?.hand ?? 0;
+    item.dps_af = recipe.item?.dps_af ?? 0;
+    item.spd_abs = recipe.item?.spd_abs ?? 0;
+    item.damage_type = recipe.item?.damage_type ?? 0;
+    item.conditionPercent = 100;
+    item.craftedBy = "Template Builder";
+    selectedGems.forEach((g, index) => {
+      const bonusNum = index + 1;
+      (item as any)[`bonus${bonusNum}Type`] = g.bonusType;
+      (item as any)[`bonus${bonusNum}`] = g.bonusValue;
+    });
+    item.utility = selectedGems.reduce(
+      (sum, g) => sum + calculateBonusTypeUtility(g.bonusType, g.bonusValue),
+      0,
+    );
+    onAssign(item);
+    onClose();
+  };
+
+  // "Setup as Crafted" reuses this flow to stage a template slot instead of
+  // placing a real order, so the header/labels read accordingly.
+  const flowLabel = onAssign ? "Setup as Crafted" : "New Order";
+  const previewLabel = onAssign ? "Preview" : "Preview Order";
+
   const header = (
     title: string,
     onBack?: () => void,
@@ -525,7 +618,7 @@ export function NewCraftOrderModal({
         {/* ── Slot picker ─────────────────────────────────────────────── */}
         {step === "slot" && (
           <>
-            {header("New Order")}
+            {header(flowLabel)}
             <div className="flex items-start justify-center gap-1 px-3 py-3">
               {offeredSlots.map((s) => (
                 <button
@@ -556,12 +649,35 @@ export function NewCraftOrderModal({
         {/* ── Piece configuration ─────────────────────────────────────── */}
         {step === "config" && slot !== null && (
           <>
-            {header(`New Order — ${slotLabel(slot)}`, () => setStep("slot"))}
+            {header(
+              `${flowLabel} — ${slotLabel(slot)}`,
+              onAssign ? undefined : () => setStep("slot"),
+            )}
             {/* The piece and its spellcraft, above the controls that pick them */}
             <div className="flex items-baseline gap-3 px-3 pt-3">
               <BTText as="div" size="text-base" bold tone="gold" truncate>
                 {recipe?.name ?? "Pick a type to see the item."}
               </BTText>
+              {recipesAtLevel.length > 1 ? (
+                <CraftSelect
+                  value={recipeId}
+                  className="w-[300px] flex-shrink-0"
+                  onChange={(v) => setRecipeId(String(v))}
+                  options={recipesAtLevel.map((r) => ({
+                    value: r.id_nb,
+                    label: r.item?.spd_abs
+                      ? `${r.name} (${(r.item.spd_abs / 10).toFixed(1)}s)`
+                      : r.name,
+                  }))}
+                />
+              ) : (
+                !isArmorSlot &&
+                recipe?.item?.spd_abs && (
+                  <span className="flex-shrink-0 text-[13px] text-neutral-400">
+                    ({(recipe.item.spd_abs / 10).toFixed(1)}s)
+                  </span>
+                )
+              )}
               {orderGems.length > 0 && (
                 <div
                   className={`flex-shrink-0 text-[13px] ${
@@ -626,7 +742,7 @@ export function NewCraftOrderModal({
                 ),
               )}
               {field(
-                "Quality",
+                "Min Quality",
                 <CraftSelect
                   value={quality}
                   className="w-[86px]"
@@ -639,13 +755,23 @@ export function NewCraftOrderModal({
               )}
               <div className="min-w-0 flex-1" />
               <div className="flex flex-col gap-1.5">
+                {onAssign && (
+                  <BTTextButton
+                    variant="primary"
+                    className="w-[130px]"
+                    disabled={!recipe || !imbueFits || !includeBaseItem}
+                    onClick={assignItem}
+                  >
+                    Assign Item
+                  </BTTextButton>
+                )}
                 <BTTextButton
-                  variant="primary"
+                  variant={onAssign ? undefined : "primary"}
                   className="w-[130px]"
                   disabled={!recipe || !imbueFits}
                   onClick={() => setStep("preview")}
                 >
-                  Preview Order
+                  {previewLabel}
                 </BTTextButton>
                 <BTTextButton
                   className="w-[130px]"
@@ -748,8 +874,8 @@ export function NewCraftOrderModal({
               })}
               {draftImbue > imbueCapacity && (
                 <div className="text-[13px] text-red-400">
-                  Over the imbue a level {level} {quality}% item can hold — drop
-                  a bonus or raise the quality.
+                  Over the imbue a level {itemLevel} {quality}% item can hold —
+                  drop a bonus or raise the quality.
                 </div>
               )}
             </div>
@@ -765,7 +891,7 @@ export function NewCraftOrderModal({
                   setStep("preview");
                 }}
               >
-                Preview Order
+                {previewLabel}
               </BTTextButton>
             </div>
           </>
@@ -774,7 +900,9 @@ export function NewCraftOrderModal({
         {/* ── Preview ─────────────────────────────────────────────────── */}
         {step === "preview" && slot !== null && recipe && (
           <>
-            {header(`Preview Order — ${slotLabel(slot)}`)}
+            {header(
+              `${onAssign ? "Assign" : "Preview Order"} — ${slotLabel(slot)}`,
+            )}
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
               <div>
                 <div className="mb-1.5 ysabeauBold text-[13px] uppercase text-neutral-400">
@@ -803,7 +931,8 @@ export function NewCraftOrderModal({
                           {recipe.name}
                         </div>
                         <div className="text-[13px] text-neutral-400">
-                          Level {recipe.item?.level} · Quality {orderQuality}%
+                          Level {recipe.item?.level} · Min Quality{" "}
+                          {orderQuality}%
                           {orderQuality > quality &&
                             " (raised to fit the gems)"}
                         </div>
@@ -890,15 +1019,25 @@ export function NewCraftOrderModal({
               >
                 Cancel
               </BTTextButton>
-              <BTTextButton
-                variant="primary"
-                disabled={
-                  placing || (!includeBaseItem && selectedGems.length === 0)
-                }
-                onClick={placeOrder}
-              >
-                {placing ? "Ordering…" : "Make Order"}
-              </BTTextButton>
+              {onAssign ? (
+                <BTTextButton
+                  variant="primary"
+                  disabled={!includeBaseItem}
+                  onClick={assignItem}
+                >
+                  Assign Item
+                </BTTextButton>
+              ) : (
+                <BTTextButton
+                  variant="primary"
+                  disabled={
+                    placing || (!includeBaseItem && selectedGems.length === 0)
+                  }
+                  onClick={placeOrder}
+                >
+                  {placing ? "Ordering…" : "Make Order"}
+                </BTTextButton>
+              )}
             </div>
           </>
         )}

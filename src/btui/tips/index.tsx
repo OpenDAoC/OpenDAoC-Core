@@ -114,7 +114,7 @@ const openTipFeature = (tip: Tip) => {
     case 11: // Realm Loyalty
       openWindow({ WindowName: "Loyalty" });
       break;
-    case 12: // Template Builder
+    case 12: // Template Builder — a tab in the craft window
       openWindow({ WindowName: "Template" });
       break;
     case 13: // Bug Reports

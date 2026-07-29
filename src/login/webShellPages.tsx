@@ -15,9 +15,6 @@ const InventoryWindow = lazy(() => import("../btui/inventory"));
 const MerchantWindow = lazy(() => import("../btui/merchant"));
 const ItemDatabaseWindow = lazy(() => import("../btui/itemdatabase"));
 const MapPage = lazy(() => import("../btui/map"));
-const TemplateBuilderContainer = lazy(
-  () => import("../btui/templatebuilder/container"),
-);
 const LFGContainer = lazy(() => import("../btui/lfg/container"));
 const GuildFinderContainer = lazy(
   () => import("../btui/guildfinder/container"),
@@ -71,11 +68,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Market Explorer",
     path: "/btui/auctionhouse",
     Component: AuctionHouse,
-  },
-  {
-    label: "Template Builder",
-    path: "/btui/template",
-    Component: TemplateBuilderContainer,
   },
   {
     label: "Character Customiser",
