@@ -38,7 +38,7 @@ import {
   getEnabledMenuItems,
   CRAFT_ITEM_ID,
 } from "../menuItems";
-import { useReviewableOrderBids } from "../hooks/useReviewableOrderBids";
+import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 
 // One menu entry: the icon circle, the gap under it and the keybind chip.
 const ITEM_BLOCK = 50 + 4 + 16;
@@ -105,7 +105,7 @@ function BTUIMenu() {
   // the badge only means anything — and the poll only runs — while that button
   // is on the bar.
   const showsCraft = menuItems.some((item) => item.id === CRAFT_ITEM_ID);
-  const hasBidsToReview = useReviewableOrderBids(showsCraft);
+  const { hasBidsToReview, hasOrdersToCraft } = useCraftOrderBadges(showsCraft);
   // Turning every item off still leaves a bar to right-click, so the long side
   // never shrinks below the short one.
   const itemsExtent = (itemSize: number) =>
@@ -302,7 +302,13 @@ function BTUIMenu() {
             const binding = item.hotkeyAction
               ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
               : "";
-            const showBadge = item.id === CRAFT_ITEM_ID && hasBidsToReview;
+            const isCraft = item.id === CRAFT_ITEM_ID;
+            const showReviewBadge = isCraft && hasBidsToReview;
+            const showActiveBadge = isCraft && hasOrdersToCraft;
+            const badgeLabels = [
+              showReviewBadge ? "bids to review" : null,
+              showActiveBadge ? "orders to craft" : null,
+            ].filter(Boolean);
 
             return (
               <button
@@ -310,7 +316,7 @@ function BTUIMenu() {
                 type="button"
                 title={item.label}
                 aria-label={`${item.label}${binding ? ` (${binding})` : ""}${
-                  showBadge ? " — bids to review" : ""
+                  badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
                 }`}
                 onClick={() => void activateMenuItem(item)}
                 className="group flex w-[56px] flex-col items-center focus:outline-none"
@@ -322,8 +328,11 @@ function BTUIMenu() {
                     draggable={false}
                     className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                   />
-                  {showBadge && (
-                    <span className="btui-badge-dot absolute right-[2px] top-[2px]" />
+                  {showReviewBadge && (
+                    <span className="btui-badge-dot btui-badge-dot-review absolute right-[2px] top-[2px]" />
+                  )}
+                  {showActiveBadge && (
+                    <span className="btui-badge-dot btui-badge-dot-active absolute left-[2px] top-[2px]" />
                   )}
                 </span>
                 <span

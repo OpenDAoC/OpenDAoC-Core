@@ -1157,6 +1157,10 @@ function Craft({
           new Map(prev).set(String(orderId), priceCopper),
         );
         void fetchMyOrders();
+        // An outstanding bid is what can turn into an order to craft, so this
+        // is what gets the badge poll running for a crafter with nothing else
+        // of their own in flight.
+        emitCraftOrdersChanged();
         // A full order is no longer listed — drop it from the board.
         if (res.status === "bids_full") fetchOrdersList();
       } else {
@@ -1311,6 +1315,8 @@ function Craft({
       if (res?.success) {
         refetchInventory();
         await fetchMyOrders();
+        // One less order owed, so the active dots may be done.
+        emitCraftOrdersChanged();
       } else toast.error(res?.error ?? "Failed to fulfill order");
     } catch (e) {
       console.error("[Craft] fulfill error", e);
@@ -1867,7 +1873,15 @@ function Craft({
                   }}
                   tabs={[
                     { value: "browse", label: "Browse" },
-                    { value: "mine", label: "Accepted" },
+                    {
+                      value: "mine",
+                      label: "Accepted",
+                      badgeActive: activeMyAssigned.length > 0,
+                      title:
+                        activeMyAssigned.length > 0
+                          ? "Accepted — orders waiting to be crafted"
+                          : undefined,
+                    },
                     { value: "town", label: "Town Orders" },
                     { value: "keepReforge", label: "Keep Reforging" },
                   ]}

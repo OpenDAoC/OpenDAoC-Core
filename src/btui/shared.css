@@ -1333,9 +1333,11 @@ input[type="number"] {
   text-overflow: clip;
 }
 
-/* Shared attention marker: the BTUI menu button, the craft window's Templates
-   tab and the template builder's My Orders tab all raise the same dot, so it
-   reads as one notification following the player inward. */
+/* Shared attention markers, raised by the BTUI menu buttons and by tabs at
+   every depth so one notification follows the player inward. Two meanings, and
+   the corner carries them as much as the colour does: a review dot is always
+   top-right, an active-work dot always top-left, so which one is showing reads
+   without having to tell amber from green. */
 .btui-badge-dot {
   display: block;
   width: 8px;
@@ -1343,25 +1345,51 @@ input[type="number"] {
   flex: 0 0 auto;
   border: 1px solid rgba(0, 0, 0, 0.6);
   border-radius: 9999px;
+}
+
+/* Bids waiting on the player's decision. */
+.btui-badge-dot-review {
   background: #fbbf24;
   box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+}
+
+/* Orders the player has taken on and owes. */
+.btui-badge-dot-active {
+  background: #4ade80;
+  box-shadow: 0 0 4px rgba(74, 222, 128, 0.55);
 }
 
 /* Offsets are measured against each variant's own border-image, which is what
    the absolute corner is inset by: 7px/8px on the N tabs, far more on the
    default ones, so the latter stays at its padding-box corner. */
-.btui-tab-badge {
+.btui-tab-badge-review,
+.btui-tab-badge-active {
   position: absolute;
   top: 0;
-  right: 0;
   pointer-events: none;
 }
 
-.btui-tabs-n-tab-badge {
+.btui-tab-badge-review {
+  right: 0;
+}
+
+.btui-tab-badge-active {
+  left: 0;
+}
+
+.btui-tabs-n-tab-badge-review,
+.btui-tabs-n-tab-badge-active {
   position: absolute;
   top: -4px;
-  right: -4px;
   pointer-events: none;
+}
+
+.btui-tabs-n-tab-badge-review {
+  right: -4px;
+}
+
+.btui-tabs-n-tab-badge-active {
+  left: -4px;
 }
 
 .btui-tabs-n-close {

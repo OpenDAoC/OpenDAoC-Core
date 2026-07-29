@@ -3413,7 +3413,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           title: hasBidsToReview
             ? "My Orders — bids waiting for review"
             : "My Orders",
-          badge: hasBidsToReview,
+          badgeReview: hasBidsToReview,
         },
         { value: "create", label: "Create", title: "Create Template" },
         { value: "my_templates", label: "My Templates" },

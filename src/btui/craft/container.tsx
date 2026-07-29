@@ -3,7 +3,7 @@ import "./../components/tooltip.css";
 import { craftSkills, eCraftingSkill, WindowType } from "../../util";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
-import { useReviewableOrderBids } from "../hooks/useReviewableOrderBids";
+import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
@@ -109,10 +109,9 @@ function CraftContainer() {
       ? { Width: 1000, Height: 640 }
       : { Width: 800, Height: 572 };
 
-  // The template builder tab owns the bid review UI but is lazy and may never
-  // have mounted, so the badge on its tab comes from the same poll the BTUI
-  // menu badge uses.
-  const hasBidsToReview = useReviewableOrderBids(true);
+  // The panes that own these lists are lazy and may never have mounted, so the
+  // dots on their tabs come from the same poll the BTUI menu badges use.
+  const { hasBidsToReview, hasOrdersToCraft } = useCraftOrderBadges(true);
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
@@ -318,12 +317,19 @@ function CraftContainer() {
                 onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
                 tabs={[
                   { value: "CraftRecipes", label: "Craft Recipes" },
-                  { value: "CraftOrders", label: "Craft Orders" },
+                  {
+                    value: "CraftOrders",
+                    label: "Craft Orders",
+                    badgeActive: hasOrdersToCraft,
+                    title: hasOrdersToCraft
+                      ? "Craft Orders — orders waiting to be crafted"
+                      : undefined,
+                  },
                   { value: "Enhance", label: "Enhance" },
                   {
                     value: "Template",
                     label: "Templates",
-                    badge: hasBidsToReview,
+                    badgeReview: hasBidsToReview,
                     title: hasBidsToReview
                       ? "Templates — bids waiting for review"
                       : undefined,

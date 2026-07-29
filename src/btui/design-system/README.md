@@ -188,11 +188,15 @@ surface, which is what the craft tabs do. Omit `bare` to get the framed
 that needs its own container. Each tab also takes `icon`, `disabled`, and
 `title`.
 
-`badge` puts an amber dot on a tab's top-right corner for a tab holding
-something the player has not dealt with — craft order bids raise it on
-**Templates**, then on **My Orders** inside it. It is the same `.btui-badge-dot`
-the BTUI menu buttons use, so style attention markers with that class rather
-than a new one.
+`badgeReview` and `badgeActive` put a corner dot on a tab holding something the
+player has not dealt with. `badgeReview` is amber on the top-right and means a
+decision is waiting — craft order bids raise it on **Templates**, then on **My
+Orders** inside it. `badgeActive` is green on the top-left and means work the
+player has taken on — assigned craft orders raise it on **Craft Orders**, then
+on **Accepted** inside it. The corner is as load-bearing as the colour, so the
+two stay on opposite sides and never stack. Both use the `.btui-badge-dot`
+classes the BTUI menu buttons use; style attention markers with those rather
+than a new one, and note a top-left dot will sit over a tab's `icon`.
 
 `leadingAction` and `trailingAction` render a control at the start/end of the
 bar past a flexible spacer — a **Back** button on the left, a refresh icon on
