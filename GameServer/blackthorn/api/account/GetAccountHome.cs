@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
@@ -14,7 +15,11 @@ namespace DOL.GS
 		{
 			await base.HandleRequest(c, taskCompletionSource);
 
-			AccountHomeDto home = AccountFriendService.GetAccountHome(AccountName);
+			// Login/reconnect can ask for an authoritative snapshot with ?fresh=1.
+			// Normal reads use the invalidation cache so repeated UI renders do not
+			// rerun the complete friends/account-home projection.
+			bool forceRefresh = string.Equals(c.Request.Query["fresh"].ToString(), "1", StringComparison.Ordinal);
+			AccountHomeDto home = AccountFriendService.GetAccountHome(AccountName, forceRefresh);
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = home != null,

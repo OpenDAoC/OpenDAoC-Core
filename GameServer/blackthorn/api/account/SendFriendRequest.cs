@@ -38,12 +38,13 @@ namespace DOL.GS
 
 				try
 				{
-					FriendOperationResult result = AccountFriendService.SendFriendRequest(accountName, dto.targetIdentifier);
+					FriendOperationResult result = AccountFriendService.SendFriendRequest(accountName, dto.targetIdentifier, false);
 					completionSource.SetResult(new AccountApiResult
 					{
 						Success = result.Success,
 						Message = result.Message,
-						Error = result.Success ? string.Empty : result.Message
+						Error = result.Success ? string.Empty : result.Message,
+						FriendUpdate = result.FriendUpdate
 					});
 				}
 				catch (System.Exception e)
@@ -53,13 +54,12 @@ namespace DOL.GS
 			}, (AccountName, dto, completionSource));
 
 			AccountApiResult response = await completionSource.Task;
-			response.AccountHome = response.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
 			await c.Response.WriteAsJsonAsync(new
 			{
 				success = response.Success,
 				message = response.Message,
 				error = response.Error,
-				accountHome = response.AccountHome
+				friendUpdate = response.FriendUpdate
 			});
 
 			taskCompletionSource.SetResult();

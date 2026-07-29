@@ -137,7 +137,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             RealmLoyaltyService.RecordWorldEntry(player);
             trace?.Mark("record-world-entry");
 
-            AccountFriendService.NotifyFriendsOfPresenceChange(player.Client.Account.Name);
+            AccountFriendService.NotifyFriendPresenceChanged(player.Client.Account.Name, player, true);
             trace?.Mark("notify-friends");
 
             // this is bind stuff

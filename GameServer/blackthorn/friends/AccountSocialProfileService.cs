@@ -198,6 +198,7 @@ namespace DOL.GS
 
 		private static SocialRecommendationSqlData LoadRecommendationSqlData(string accountName)
 		{
+			FriendSqlCharsetInfo sqlCharset = FriendSqlCompatibility.Get();
 			List<QueryParameter> parameters = new List<QueryParameter>
 			{
 				new QueryParameter("@accountName", accountName, typeof(string)),
@@ -205,7 +206,7 @@ namespace DOL.GS
 				new QueryParameter("@limit", MaxCandidateRows, typeof(int))
 			};
 
-			string sql = @"
+			string sql = $@"
 SELECT
 	a.`Name` AS AccountName,
 	a.`DisplayName`,
@@ -223,31 +224,34 @@ SELECT
 	lc.`Class` AS LatestCharacterClass,
 	lc.`Level` AS LatestCharacterLevel
 FROM `account_social_profile` sp
-JOIN `Account` a ON a.`Name` = sp.`AccountName`
+JOIN `Account` a ON a.`Name` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.AccountName, sqlCharset.AccountNameCollation)}
 LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
 	SELECT c.`DOLCharacters_ID`
 	FROM `DOLCharacters` c
-	WHERE c.`AccountName` = sp.`AccountName`
+	WHERE c.`AccountName` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.CoreCharacterAccountName, sqlCharset.CoreCharacterAccountNameCollation)}
 	ORDER BY c.`LastPlayed` DESC, c.`Level` DESC
 	LIMIT 1
 )
 WHERE sp.`IsDiscoverable` = 1
-	AND sp.`AccountName` <> @accountName
+	AND sp.`AccountName` <> {sqlCharset.ConvertExpression("@accountName", sqlCharset.SocialProfileAccountName, sqlCharset.SocialProfileAccountNameCollation)}
 	AND NOT EXISTS (
 		SELECT 1 FROM `friend` f
-		WHERE f.`AccountName` = @accountName AND f.`FriendAccountName` = sp.`AccountName`
+		WHERE f.`AccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendOwnerAccountName, sqlCharset.FriendOwnerAccountNameCollation)}
+			AND f.`FriendAccountName` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.FriendAccountName, sqlCharset.FriendAccountNameCollation)}
 	)
 	AND NOT EXISTS (
 		SELECT 1 FROM `friend_request` r
-		WHERE ((r.`FromAccountName` = @accountName AND r.`ToAccountName` = sp.`AccountName`)
-			OR (r.`ToAccountName` = @accountName AND r.`FromAccountName` = sp.`AccountName`))
+		WHERE ((r.`FromAccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendRequestFromAccountName, sqlCharset.FriendRequestFromAccountNameCollation)}
+				AND r.`ToAccountName` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.FriendRequestToAccountName, sqlCharset.FriendRequestToAccountNameCollation)})
+			OR (r.`ToAccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendRequestToAccountName, sqlCharset.FriendRequestToAccountNameCollation)}
+				AND r.`FromAccountName` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.FriendRequestFromAccountName, sqlCharset.FriendRequestFromAccountNameCollation)}))
 			AND (r.`AcceptedAt` IS NULL OR r.`AcceptedAt` <= '0001-01-01 00:00:00')
 			AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00')
 	)
 	AND NOT EXISTS (
 		SELECT 1 FROM `account_social_recommendation_dismissal` d
-		WHERE d.`AccountName` = @accountName
-			AND d.`DismissedAccountName` = sp.`AccountName`
+		WHERE d.`AccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.SocialDismissalAccountName, sqlCharset.SocialDismissalAccountNameCollation)}
+			AND d.`DismissedAccountName` = {sqlCharset.ConvertExpression("sp.`AccountName`", sqlCharset.SocialDismissedAccountName, sqlCharset.SocialDismissedAccountNameCollation)}
 			AND d.`DismissedAt` >= @dismissedAfter
 	)
 ORDER BY sp.`UpdatedAt` DESC
