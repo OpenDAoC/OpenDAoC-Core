@@ -1,22 +1,16 @@
-using DOL.AI;
-using DOL.AI.Brain;
-using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.Housing;
-using DOL.GS.Movement;
-using DOL.GS.PacketHandler;
-using DOL.GS.Quests;
-using log4net;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Reflection;
-using System.Text;
-using System.Threading.Channels;
 using System.Threading.Tasks;
-using static DOL.AI.Brain.StandardMobBrain;
+using DOL.AI;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.GS.Housing;
+using DOL.GS.Movement;
+using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 
 namespace DOL.GS.Commands
 {
@@ -3489,6 +3483,7 @@ namespace DOL.GS.Commands
 
 			List<string> text = new();
 			ABrain brain = targetMob.Brain;
+			StandardMobBrain standardBrain = brain as StandardMobBrain;
 
 			if (brain != null)
 			{
@@ -3520,22 +3515,22 @@ namespace DOL.GS.Commands
 				text.Add("InView: " + targetMob.TargetInView);
 			}
 
-			if (targetMob.Brain is StandardMobBrain standardBrain)
+			if (standardBrain != null)
 			{
 				int pendingAggroLosCheckCount = standardBrain.PendingAggroLosCheckCount;
 
 				if (pendingAggroLosCheckCount != 0)
 					text.Add($"PendingAggroLosCheckCount: {pendingAggroLosCheckCount}");
 
-				List<OrderedAggroListElement> aggroList = standardBrain.GetOrderedAggroList();
+				var aggroList = standardBrain.GetAggroListDebug();
 
 				if (aggroList.Count > 0)
 				{
 					text.Add("");
 					text.Add("Aggro List:");
 
-					foreach (OrderedAggroListElement orderedAggroListElement in aggroList)
-						text.Add($"{orderedAggroListElement.Living.Name}: {orderedAggroListElement.AggroAmount}");
+					foreach ((GameLiving living, long amount) in aggroList)
+						text.Add($"{living.Name}: {amount}");
 				}
 			}
 

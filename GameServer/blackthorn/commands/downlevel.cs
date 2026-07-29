@@ -169,7 +169,7 @@ namespace DOL.GS.Commands
                 }
 
                 bool hasAggro = npc.Brain is StandardMobBrain brain &&
-                    playerAndPets.Any(brain.HasAggroOn);
+                    playerAndPets.Any(brain.IsInAggroList);
 
                 if (!hasDamageCredit && !hasAggro)
                     continue;
