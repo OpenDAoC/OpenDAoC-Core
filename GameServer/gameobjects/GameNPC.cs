@@ -3447,9 +3447,6 @@ namespace DOL.GS
 				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
 
-			if (HandleTownNpcCraftedSupplyTurnIn(source, item))
-				return true;
-			
 			return base.ReceiveItem(source, item);
 		}
 
@@ -3764,7 +3761,7 @@ namespace DOL.GS
 			return $"{GetPronoun(0, true)} looks like {GetPronoun(0, false).ToLower()} could use crafted replacements: {needText}.";
 		}
 
-		private bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
+		public bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
 		{
 			if (source is not GamePlayer player || !GuardSupplyService.IsPlayerCraftedItem(item))
 				return false;
