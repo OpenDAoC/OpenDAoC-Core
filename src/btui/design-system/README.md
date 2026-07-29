@@ -359,6 +359,48 @@ keep reforge fields needed `text-[15px]!`; `bt-field` needs no `!`.
 fields (background image, fixed 44px height). Item database has been converted;
 auction house still uses them.
 
+## Toasts
+
+Transient feedback — "Crafted X", a failed server action — goes through
+`react-toastify`, and **every toast in BTUI already carries the shared style**.
+A window only has to import the stock stylesheet and render a bare container:
+
+```tsx
+import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer, toast } from "react-toastify";
+
+// once per window, as the last child of the window shell
+<ToastContainer position="top-right" autoClose={3000} />;
+
+// anywhere inside it
+toast.error(res?.error ?? "Failed to fulfill order");
+```
+
+`shared.css` overrides react-toastify's `--toastify-*` custom properties, so the
+toast picks up the BTUI surface automatically: the dark `rgba(10,10,10,0.96)`
+fill and `bt-border-strong` edge every floating BTUI popup uses, square corners,
+Ysabeau at `text-sm`, and a 3px left accent stripe carrying the type
+(error / success / warning / info) instead of a filled coloured panel.
+
+Do **not** restyle toasts at the call site — no `toastClassName`, no `theme`, no
+per-window colour or `style={{ zIndex }}`. The z-index is already lifted above
+the `z-[99990]` modals windows portal over their content, and a local override
+is how the set drifts apart. `position` and `autoClose` are the two knobs worth
+setting per window.
+
+The overrides live outside `@layer components`, unlike the border and field
+classes: `ReactToastify.css` is unlayered, and an unlayered rule beats a layered
+one at **any** specificity, so a layered block would silently lose. They also
+use a doubled `:root:root` and compound class selectors to outrank Toastify's
+own `:root` and single-class rules regardless of stylesheet order, which differs
+per window. Keep both properties if you retune them.
+
+Two things to check when adding a container to a window that lacks one. It must
+be inside the window shell but outside any scaled/clipped content wrapper, and
+a window that calls `toast.*` without rendering a container drops every toast
+silently — craft did exactly that, and its `OrderCraftModal` messages went
+nowhere until the container was added.
+
 Craft-style surfaces can also reuse `BTTabStrip`, `BTTabButton`,
 `BTClientTabButton`, `BTListRow`, `BTListRowButton`, `BTItemSlot`,
 `BTProgressBar`, `BTSectionLabel`, `BTMenuButton`, `BTMenuItems`,

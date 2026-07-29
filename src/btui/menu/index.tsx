@@ -33,7 +33,12 @@ import {
   normalizeMenuLayout,
   type BtuiMenuLayout,
 } from "../menuLayout";
-import { activateMenuItem, getEnabledMenuItems } from "../menuItems";
+import {
+  activateMenuItem,
+  getEnabledMenuItems,
+  TEMPLATE_BUILDER_ITEM_ID,
+} from "../menuItems";
+import { useReviewableOrderBids } from "../hooks/useReviewableOrderBids";
 
 // One menu entry: the icon circle, the gap under it and the keybind chip.
 const ITEM_BLOCK = 50 + 4 + 16;
@@ -96,6 +101,12 @@ function BTUIMenu() {
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
 
   const menuItems = getEnabledMenuItems(settings.layout.items);
+  // Craft order bids are reviewed in the template builder, so the badge only
+  // means anything — and the poll only runs — while that button is on the bar.
+  const showsTemplateBuilder = menuItems.some(
+    (item) => item.id === TEMPLATE_BUILDER_ITEM_ID,
+  );
+  const hasBidsToReview = useReviewableOrderBids(showsTemplateBuilder);
   // Turning every item off still leaves a bar to right-click, so the long side
   // never shrinks below the short one.
   const itemsExtent = (itemSize: number) =>
@@ -292,23 +303,30 @@ function BTUIMenu() {
             const binding = item.hotkeyAction
               ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
               : "";
+            const showBadge =
+              item.id === TEMPLATE_BUILDER_ITEM_ID && hasBidsToReview;
 
             return (
               <button
                 key={item.id}
                 type="button"
                 title={item.label}
-                aria-label={`${item.label}${binding ? ` (${binding})` : ""}`}
+                aria-label={`${item.label}${binding ? ` (${binding})` : ""}${
+                  showBadge ? " — bids to review" : ""
+                }`}
                 onClick={() => void activateMenuItem(item)}
                 className="group flex w-[56px] flex-col items-center focus:outline-none"
               >
-                <span className="grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
+                <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
                   <img
                     src={useBTIconVariant ? item.btIcon : item.icon}
                     alt=""
                     draggable={false}
                     className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                   />
+                  {showBadge && (
+                    <span className="absolute right-[1px] top-[1px] h-2.5 w-2.5 rounded-full border border-black/60 bg-amber-400" />
+                  )}
                 </span>
                 <span
                   className={`mt-[4px] inline-flex min-h-[16px] max-w-[54px] items-center justify-center truncate rounded-[3px] border px-[5px] text-[9px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${

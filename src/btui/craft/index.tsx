@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -12,20 +18,31 @@ import {
 import { useIconVersion } from "../hooks/useIconVersion";
 
 import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { useInterval } from "../../hooks/useInterval";
 import { buyIngredients, craftItem, craftItemQueue } from "../api/inventory";
+import {
+  emitCraftOrdersChanged,
+  getMyBidPrices,
+  getMyCraftOrders,
+} from "../api/craftOrders";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 
 const SC_MODEL_MAP: Record<string, number> = {};
+const SC_RECIPE_MAP: Record<string, any> = {};
 for (const r of spellcraftData as any[]) {
-  if (r.id_nb) SC_MODEL_MAP[r.id_nb.toLowerCase()] = r.model;
+  if (!r.id_nb) continue;
+  const key = r.id_nb.toLowerCase();
+  SC_MODEL_MAP[key] = r.model;
+  SC_RECIPE_MAP[key] = r;
 }
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
-import { FaPlus, FaSyncAlt } from "react-icons/fa";
+import { FaClipboardList, FaPlus, FaSyncAlt } from "react-icons/fa";
 import { httpPost } from "../../http/http";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
 import DAoCGold from "../components/DAoCGold";
@@ -43,12 +60,15 @@ import {
   getTownCraftOrders,
 } from "../api/townOrders";
 import {
+  getAssignedOrderCancelState,
+  getCancelOrderErrorMessage,
   getCraftItemClassName,
   getCraftItemColor,
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
 import OrderCraftModal from "./OrderCraftModal";
+import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
 import {
   BTButton,
   BTChip,
@@ -209,6 +229,50 @@ interface PendingTownCraft {
   need: TownOrderNeed;
 }
 
+const MATERIAL_COST_PARTIAL_HINT =
+  "Switch to the tradeskill that crafts this item to price its materials.";
+
+const EMPTY_CRAFT_RECIPES: CraftRecipesResponse = {
+  success: false,
+  recipes: [],
+  ingredients: [],
+};
+
+const CRAFT_RECIPE_CACHE_MS = 1200000;
+
+// Recipes + ingredient prices for one tradeskill, cached in localStorage for
+// 20 minutes. The cache key is shared with the template builder.
+async function fetchRecipesForSkill(
+  skill: eCraftingSkill,
+  realm: number,
+): Promise<CraftRecipesResponse> {
+  const cacheKey = `craftRecipes_${skill}_realm${realm}`;
+  const cached = localStorage.getItem(cacheKey);
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (parsed.expireTime > Date.now()) return parsed;
+    } catch {}
+    localStorage.removeItem(cacheKey);
+  }
+
+  const response: any = await httpPost(`craft/recipes`, { type: skill, realm });
+  if (!response?.success) return EMPTY_CRAFT_RECIPES;
+
+  const data: CraftRecipesResponse = response.recipes;
+  if (data?.success) {
+    localStorage.setItem(
+      cacheKey,
+      JSON.stringify({
+        recipes: data.recipes,
+        ingredients: data.ingredients,
+        expireTime: Date.now() + CRAFT_RECIPE_CACHE_MS,
+      }),
+    );
+  }
+  return data ?? EMPTY_CRAFT_RECIPES;
+}
+
 const MOCK_CRAFT_ORDER_STATS = {
   armor: {
     itemName: "Tempered duskwood recurve bow",
@@ -286,6 +350,7 @@ const MOCK_ASSIGNED_ORDERS = [
     itemName: "Gleaming composite bow",
     itemIdNb: "mock_composite_bow",
     totalEscrowed: 1850000,
+    cancelMinutesRemaining: 0,
     itemStats: {
       armor: { itemName: "Gleaming composite bow", minQuality: 99 },
       gems: [
@@ -300,6 +365,7 @@ const MOCK_ASSIGNED_ORDERS = [
     itemName: "Balanced shod staff",
     itemIdNb: "mock_balanced_staff",
     totalEscrowed: 740000,
+    cancelMinutesRemaining: 1145,
     itemStats: {
       armor: { itemName: "Balanced shod staff", minQuality: 98 },
       gems: [{ itemName: "Power reserve jewel", itemIdNb: "mock_gem_power" }],
@@ -501,6 +567,7 @@ function Craft({
 }: Props) {
   const { iconVersion } = useIconVersion();
   const [craftOrderModal, setCraftOrderModal] = useState<any | null>(null);
+  const [showNewOrderModal, setShowNewOrderModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(
     undefined,
   ); //craftData[0]);
@@ -566,67 +633,8 @@ function Craft({
   }, [config]);
 
   const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
-    if (!playerInfo) {
-      return {
-        success: false,
-        recipes: [],
-        ingredients: [],
-      };
-    }
-    const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
-    if (localStorage.getItem(cacheKey)) {
-      const cachedCraftRecipes = JSON.parse(
-        localStorage.getItem(cacheKey) || "{}",
-      );
-      if (cachedCraftRecipes.expireTime <= Date.now()) {
-        localStorage.removeItem(cacheKey);
-      } else {
-        // console.log(
-        //     `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
-        //         cachedCraftRecipes,
-        //     )}`,
-        // );
-        return cachedCraftRecipes;
-      }
-    } else {
-    }
-    if (!playerInfo) {
-      return {
-        success: false,
-        recipes: [],
-        ingredients: [],
-      };
-    }
-    const response: any = await httpPost(`craft/recipes`, {
-      type: chosenCraftSkill,
-      realm: playerInfo?.realm,
-    });
-
-    console.log("craftRecipes response", response);
-    console.log(
-      `[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`,
-    );
-    if (!response.success) {
-      return {
-        success: false,
-        recipes: [],
-        ingredients: [],
-      };
-    }
-
-    const data: CraftRecipesResponse = response.recipes;
-
-    if (data.success) {
-      localStorage.setItem(
-        cacheKey,
-        JSON.stringify({
-          recipes: data.recipes,
-          ingredients: data.ingredients,
-          expireTime: Date.now() + 1200000,
-        }),
-      );
-    }
-    return data;
+    if (!playerInfo) return EMPTY_CRAFT_RECIPES;
+    return fetchRecipesForSkill(chosenCraftSkill, playerInfo.realm);
   };
 
   const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
@@ -638,6 +646,30 @@ function Craft({
     enabled: !!playerInfo,
     staleTime: 120000,
   });
+
+  // Order cards price spellcraft gems, which are rarely the crafter's own
+  // tradeskill — pull that ingredient price list separately (same 20m cache).
+  const { data: spellcraftRecipes } = useQuery({
+    queryKey: [`crafting_spellcraft_realm${playerInfo?.realm}_ingredients`],
+    queryFn: () =>
+      fetchRecipesForSkill(eCraftingSkill.SpellCrafting, playerInfo!.realm),
+    enabled:
+      !!playerInfo &&
+      showOrdersPanel &&
+      chosenCraftSkill !== eCraftingSkill.SpellCrafting,
+    staleTime: 1200000,
+  });
+
+  // id_nb (lowercase) -> unit price in copper
+  const ingredientPrices = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const source of [craftRecipes, spellcraftRecipes]) {
+      for (const ing of source?.ingredients ?? []) {
+        if (ing.id_nb) map[ing.id_nb.toLowerCase()] = ing.price ?? 0;
+      }
+    }
+    return map;
+  }, [craftRecipes, spellcraftRecipes]);
 
   const appConfig = useClientStore((state) => state.config);
   console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
@@ -1060,6 +1092,7 @@ function Craft({
   const [myAssigned, setMyAssigned] = useState<any[]>([]);
   const [myPlaced, setMyPlaced] = useState<any[]>([]);
   const [myOrdersLoading, setMyOrdersLoading] = useState(false);
+  const myOrdersRequestId = useRef(0);
   const [keepReforgeOrders, setKeepReforgeOrders] = useState<
     KeepReforgeOrder[]
   >([]);
@@ -1076,63 +1109,60 @@ function Craft({
   const [pendingTownCraft, setPendingTownCraft] =
     useState<PendingTownCraft | null>(null);
   // action loading
-  const [assigningId, setAssigningId] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [startingKeepReforgeId, setStartingKeepReforgeId] = useState<
     string | null
   >(null);
-  const [priceRequestInputs, setPriceRequestInputs] = useState<
-    Record<string, string>
-  >({});
-  const [sendingRequestId, setSendingRequestId] = useState<string | null>(null);
-  const [requestedOrderIds, setRequestedOrderIds] = useState<Set<string>>(
-    () => {
-      try {
-        const saved = localStorage.getItem("craft_requestedOrderIds");
-        if (saved) return new Set<string>(JSON.parse(saved));
-      } catch {}
-      return new Set<string>();
-    },
+  const [bidInputs, setBidInputs] = useState<Record<string, string>>({});
+  const [sendingBidId, setSendingBidId] = useState<string | null>(null);
+  const [myBidPrices, setMyBidPrices] = useState<Map<string, number>>(
+    () => new Map(),
+  );
+  // Orders the player asked to re-bid on: the server still has their old bid,
+  // but they want the input back, so this outranks myBidPrices until they send.
+  const [changingBidIds, setChangingBidIds] = useState<Set<string>>(
+    () => new Set(),
   );
 
-  const updateRequestedOrderIds = (
-    updater: (prev: Set<string>) => Set<string>,
-  ) => {
-    setRequestedOrderIds((prev) => {
-      const next = updater(prev);
-      try {
-        localStorage.setItem(
-          "craft_requestedOrderIds",
-          JSON.stringify([...next]),
-        );
-      } catch {}
-      return next;
-    });
-  };
-
-  const handleSendPriceRequest = async (orderId: string) => {
-    const goldStr = priceRequestInputs[orderId] ?? "";
+  const handleSendBid = async (orderId: string) => {
+    const goldStr = bidInputs[orderId] ?? "";
     const priceCopper = Math.round(parseFloat(goldStr) * 10000);
     if (!goldStr || isNaN(priceCopper) || priceCopper <= 0) return;
-    setSendingRequestId(orderId);
+    setSendingBidId(orderId);
     try {
       const res = await httpPost("craft/order/requestPrice", {
         orderId,
         priceCopper,
       });
       if (res?.success) {
-        setPriceRequestInputs((prev) => {
+        setBidInputs((prev) => {
           const n = { ...prev };
           delete n[orderId];
           return n;
         });
-        updateRequestedOrderIds((prev) => new Set(prev).add(orderId));
-      } else alert(res?.error ?? "Failed to send price request");
+        setChangingBidIds((prev) => {
+          const next = new Set(prev);
+          next.delete(String(orderId));
+          return next;
+        });
+        // Show the bid at once, then let the refetch confirm it.
+        setMyBidPrices((prev) =>
+          new Map(prev).set(String(orderId), priceCopper),
+        );
+        void fetchMyOrders();
+        // A full order is no longer listed — drop it from the board.
+        if (res.status === "bids_full") fetchOrdersList();
+      } else {
+        toast.error(res?.error ?? "Failed to place bid");
+        // Rejected because the order filled up (or vanished) — resync.
+        fetchOrdersList();
+      }
     } catch (e) {
-      console.error("[Craft] sendPriceRequest error", e);
+      console.error("[Craft] sendBid error", e);
+      toast.error("Failed to place bid");
     } finally {
-      setSendingRequestId(null);
+      setSendingBidId(null);
     }
   };
   const [ordersTab, setOrdersTab] = useState<
@@ -1183,22 +1213,9 @@ function Craft({
       // Keep selectedOrdersPlayer in sync with fresh data
       setSelectedOrdersPlayer((prev: any) => {
         if (!prev) return prev;
-        const fresh = players.find(
-          (p: any) => p.playerName === prev.playerName,
+        return (
+          players.find((p: any) => p.playerName === prev.playerName) ?? null
         );
-        if (!fresh) return null;
-        // Clear "Requested" state for orders no longer in the fresh list
-        const freshIds = new Set(
-          (fresh.orders as any[]).map((o: any) => String(o.id)),
-        );
-        updateRequestedOrderIds((ids) => {
-          const next = new Set(ids);
-          for (const id of ids) {
-            if (!freshIds.has(id)) next.delete(id);
-          }
-          return next;
-        });
-        return fresh;
       });
     } catch (e) {
       console.error("[Craft] fetchOrdersList error", e);
@@ -1209,15 +1226,20 @@ function Craft({
 
   const fetchMyOrders = async () => {
     if (!playerInfo) return;
+    // A bid triggers its own refetch, so an older poll must not land on top of
+    // it and resurrect the pre-bid state.
+    const requestId = ++myOrdersRequestId.current;
     setMyOrdersLoading(true);
     try {
-      const res = await httpPost("craft/order/myOrders", {});
+      const res = await getMyCraftOrders();
+      if (requestId !== myOrdersRequestId.current) return;
       setMyAssigned(res?.assignedToMe ?? []);
       setMyPlaced(res?.myOpenOrders ?? []);
+      setMyBidPrices(getMyBidPrices(res?.myBids));
     } catch (e) {
       console.error("[Craft] fetchMyOrders error", e);
     } finally {
-      setMyOrdersLoading(false);
+      if (requestId === myOrdersRequestId.current) setMyOrdersLoading(false);
     }
   };
 
@@ -1260,20 +1282,6 @@ function Craft({
     }
   };
 
-  const handleAssign = async (orderId: string) => {
-    setAssigningId(orderId);
-    try {
-      const res = await httpPost("craft/order/assign", { orderId });
-      if (res?.success) {
-        await Promise.all([fetchOrdersList(), fetchMyOrders()]);
-      } else alert(res?.error ?? "Failed to assign order");
-    } catch (e) {
-      console.error("[Craft] assign error", e);
-    } finally {
-      setAssigningId(null);
-    }
-  };
-
   const handleStartKeepReforge = async (orderId: string) => {
     setStartingKeepReforgeId(orderId);
     try {
@@ -1281,9 +1289,10 @@ function Craft({
       if (res?.success) {
         await fetchKeepReforgeOrders();
         refetchInventory();
-      } else alert(res?.error ?? "Failed to start keep reforge");
+      } else toast.error(res?.error ?? "Failed to start keep reforge");
     } catch (e) {
       console.error("[Craft] start keep reforge error", e);
+      toast.error("Failed to start keep reforge");
     } finally {
       setStartingKeepReforgeId(null);
     }
@@ -1296,9 +1305,10 @@ function Craft({
       if (res?.success) {
         refetchInventory();
         await fetchMyOrders();
-      } else alert(res?.error ?? "Failed to fulfill order");
+      } else toast.error(res?.error ?? "Failed to fulfill order");
     } catch (e) {
       console.error("[Craft] fulfill error", e);
+      toast.error("Failed to fulfill order");
     } finally {
       setFulfillingId(null);
     }
@@ -1308,11 +1318,14 @@ function Craft({
     setCancellingId(orderId);
     try {
       const res = await httpPost("craft/order/cancel", { orderId });
-      if (res?.success) {
-        await fetchMyOrders();
-      } else alert(res?.error ?? "Failed to cancel order");
+      if (!res?.success) {
+        toast.error(getCancelOrderErrorMessage(res));
+      }
+      await fetchMyOrders();
+      emitCraftOrdersChanged();
     } catch (e) {
       console.error("[Craft] cancel error", e);
+      toast.error("Failed to cancel order");
     } finally {
       setCancellingId(null);
     }
@@ -1331,7 +1344,9 @@ function Craft({
     );
 
     if (!recipe) {
-      alert(`I could not find ${need.itemName} in your current recipe list.`);
+      toast.error(
+        `I could not find ${need.itemName} in your current recipe list.`,
+      );
       return;
     }
 
@@ -1411,6 +1426,55 @@ function Craft({
       }
     }
     return raw;
+  };
+
+  const priceRecipeIngredients = (recipe: any): number | null => {
+    if (!recipe?.ingredients?.length) return null;
+    return recipe.ingredients.reduce(
+      (sum: number, ing: any) =>
+        sum + (ingredientPrices[ing.id_nb?.toLowerCase()] ?? 0) * ing.count,
+      0,
+    );
+  };
+
+  // What the raw materials for an order cost the crafter. Gem recipes ship with
+  // the client; the base item is only priceable from the recipe list of the
+  // tradeskill currently selected, so the total is flagged partial otherwise.
+  const getOrderMaterialCost = (order: any) => {
+    const stats = resolveItemStats(order);
+    let total = 0;
+    let priced = 0;
+    let complete = true;
+
+    const addRecipe = (recipe: any) => {
+      const cost = priceRecipeIngredients(recipe);
+      if (cost == null) complete = false;
+      else {
+        total += cost;
+        priced++;
+      }
+    };
+
+    const baseIdNb =
+      stats?.armor?.itemIdNb ??
+      stats?.armor?.item_id_nb ??
+      stats?.craftedItem?.itemIdNb ??
+      stats?.craftedItem?.item_id_nb ??
+      null;
+    if (baseIdNb) {
+      addRecipe(
+        craftRecipes?.recipes?.find(
+          (r) => r.id_nb.toLowerCase() === baseIdNb.toLowerCase(),
+        ),
+      );
+    }
+
+    for (const gem of stats?.gems ?? []) {
+      const gemIdNb = gem.itemIdNb ?? gem.item_id_nb ?? null;
+      addRecipe(gemIdNb ? SC_RECIPE_MAP[gemIdNb.toLowerCase()] : null);
+    }
+
+    return { total, priced, complete };
   };
 
   const getKeepReforgeRewardLabel = (order: KeepReforgeOrder) => {
@@ -1813,14 +1877,39 @@ function Craft({
                     ) : undefined
                   }
                   trailingAction={
-                    <BTIconTextButton
-                      height={26}
-                      icon={<FaSyncAlt aria-hidden="true" />}
-                      onClick={refreshOrders}
-                      title="Refresh"
-                    >
-                      Refresh
-                    </BTIconTextButton>
+                    <div className="flex items-center gap-1.5">
+                      <BTIconTextButton
+                        height={26}
+                        icon={<FaClipboardList aria-hidden="true" />}
+                        onClick={() =>
+                          void openWindow(
+                            { WindowName: "Template" },
+                            {
+                              view: "my_orders",
+                            },
+                          )
+                        }
+                        title="My Orders"
+                      >
+                        My Orders
+                      </BTIconTextButton>
+                      <BTIconTextButton
+                        height={26}
+                        icon={<FaPlus aria-hidden="true" />}
+                        onClick={() => setShowNewOrderModal(true)}
+                        title="New Order"
+                      >
+                        New Order
+                      </BTIconTextButton>
+                      <BTIconTextButton
+                        height={26}
+                        icon={<FaSyncAlt aria-hidden="true" />}
+                        onClick={refreshOrders}
+                        title="Refresh"
+                      >
+                        Refresh
+                      </BTIconTextButton>
+                    </div>
                   }
                 />
                 <div className="craft-order-board-surface flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1985,6 +2074,7 @@ function Craft({
                             order.item_id_nb ??
                             "";
                           const minQ = armor?.minQuality ?? null;
+                          const materialCost = getOrderMaterialCost(order);
                           return (
                             <BTDataCard key={order.id} className="mx-2 mb-2">
                               {/* Order header */}
@@ -2069,28 +2159,74 @@ function Craft({
                                   })}
                                 </div>
                               )}
-                              {/* Send Price Request */}
+                              {(materialCost.priced > 0 ||
+                                !materialCost.complete) && (
+                                <div className="flex items-center justify-end gap-1.5 px-3 pt-1">
+                                  <BTText
+                                    size="text-sm"
+                                    tone="subtle"
+                                    title={
+                                      materialCost.complete
+                                        ? undefined
+                                        : MATERIAL_COST_PARTIAL_HINT
+                                    }
+                                  >
+                                    {materialCost.complete
+                                      ? "Materials"
+                                      : materialCost.priced > 0
+                                        ? "Materials (partial)"
+                                        : "Materials unknown"}
+                                  </BTText>
+                                  {materialCost.priced > 0 && (
+                                    <DAoCGold
+                                      price={materialCost.total}
+                                      small
+                                    />
+                                  )}
+                                </div>
+                              )}
+                              {/* Place / change bid */}
                               <div className="px-3 pb-2 pt-1 flex items-center gap-2 justify-end">
-                                {requestedOrderIds.has(order.id) ? (
-                                  <div className="flex items-center gap-1.5 text-emerald-400">
-                                    <svg
-                                      xmlns="http://www.w3.org/2000/svg"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      strokeWidth={2.5}
-                                      stroke="currentColor"
-                                      className="w-4 h-4 flex-shrink-0"
+                                {myBidPrices.has(String(order.id)) &&
+                                !changingBidIds.has(String(order.id)) ? (
+                                  <>
+                                    <div className="flex items-center gap-1.5 text-emerald-400">
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth={2.5}
+                                        stroke="currentColor"
+                                        className="w-4 h-4 flex-shrink-0"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          d="M5 13l4 4L19 7"
+                                        />
+                                      </svg>
+                                      <BTText bold size="text-sm">
+                                        Bid placed
+                                      </BTText>
+                                    </div>
+                                    <DAoCGold
+                                      price={
+                                        myBidPrices.get(String(order.id)) ?? 0
+                                      }
+                                      small
+                                    />
+                                    <BTTextButton
+                                      variant="toolbar"
+                                      height={26}
+                                      onClick={() =>
+                                        setChangingBidIds((prev) =>
+                                          new Set(prev).add(String(order.id)),
+                                        )
+                                      }
                                     >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M5 13l4 4L19 7"
-                                      />
-                                    </svg>
-                                    <BTText bold size="text-sm">
-                                      Requested
-                                    </BTText>
-                                  </div>
+                                      Change bid
+                                    </BTTextButton>
+                                  </>
                                 ) : (
                                   <>
                                     <img
@@ -2102,10 +2238,10 @@ function Craft({
                                       min="0"
                                       step="0.01"
                                       placeholder="Gold amount…"
-                                      value={priceRequestInputs[order.id] ?? ""}
+                                      value={bidInputs[order.id] ?? ""}
                                       surface="flat"
                                       onChange={(e) =>
-                                        setPriceRequestInputs((prev) => ({
+                                        setBidInputs((prev) => ({
                                           ...prev,
                                           [order.id]: e.target.value,
                                         }))
@@ -2116,19 +2252,17 @@ function Craft({
                                       variant="toolbar"
                                       height={26}
                                       disabled={
-                                        sendingRequestId === order.id ||
-                                        !priceRequestInputs[order.id] ||
+                                        sendingBidId === order.id ||
+                                        !bidInputs[order.id] ||
                                         parseFloat(
-                                          priceRequestInputs[order.id] ?? "0",
+                                          bidInputs[order.id] ?? "0",
                                         ) <= 0
                                       }
-                                      onClick={() =>
-                                        handleSendPriceRequest(order.id)
-                                      }
+                                      onClick={() => handleSendBid(order.id)}
                                     >
-                                      {sendingRequestId === order.id
+                                      {sendingBidId === order.id
                                         ? "Sending…"
-                                        : "Request"}
+                                        : "Bid"}
                                     </BTTextButton>
                                   </>
                                 )}
@@ -2436,6 +2570,7 @@ function Craft({
                           order.item_id_nb ??
                           "";
                         const minQ = armor?.minQuality ?? null;
+                        const cancelState = getAssignedOrderCancelState(order);
                         return (
                           <BTDataCard key={order.id} className="mx-1 mt-2">
                             <BTDataCardHeader className="pb-1">
@@ -2539,7 +2674,27 @@ function Craft({
                                 })}
                               </div>
                             )}
-                            <div className="px-3 pb-2 pt-1 flex justify-end gap-2">
+                            <div className="px-3 pb-2 pt-1 flex items-center justify-end gap-2">
+                              {cancelState.canCancel ? (
+                                <BTTextButton
+                                  variant="toolbar"
+                                  className="mr-auto"
+                                  disabled={cancellingId === order.id}
+                                  onClick={() => handleCancelOrder(order.id)}
+                                >
+                                  {cancellingId === order.id
+                                    ? "Cancelling…"
+                                    : "Cancel"}
+                                </BTTextButton>
+                              ) : cancelState.minutesRemaining != null ? (
+                                <BTText
+                                  size="text-sm"
+                                  tone="subtle"
+                                  className="mr-auto"
+                                >
+                                  {cancelState.statusLabel}
+                                </BTText>
+                              ) : null}
                               <BTTextButton
                                 variant="toolbar"
                                 onClick={() => handleCraftOrder(order)}
@@ -3229,6 +3384,21 @@ function Craft({
           realm={playerInfo?.realm ?? 0}
           iconVersion={iconVersion}
           onClose={() => setCraftOrderModal(null)}
+        />
+      )}
+
+      {/* ── New Order Modal ───────────────────────────────────────────── */}
+      {showNewOrderModal && (
+        <NewCraftOrderModal
+          playerClassId={playerInfo?.classId ?? 0}
+          playerLevel={playerInfo?.level ?? 50}
+          playerRealm={playerInfo?.realm}
+          ingredientPrices={ingredientPrices}
+          onPlaced={() => {
+            fetchMyOrders();
+            fetchOrdersList();
+          }}
+          onClose={() => setShowNewOrderModal(false)}
         />
       )}
     </div>

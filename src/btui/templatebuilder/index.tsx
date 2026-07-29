@@ -1,8 +1,15 @@
 import { useMemo, useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
-import { FaSyncAlt } from "react-icons/fa";
+import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import Tooltip from "rc-tooltip";
-import { BTIconTextButton, BTTextButton } from "../design-system";
+import {
+  BTDataCard,
+  BTDataCardHeader,
+  BTEmptyState,
+  BTIconTextButton,
+  BTText,
+  BTTextButton,
+} from "../design-system";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { InventoryItem } from "../auctionhouse/types";
@@ -41,7 +48,15 @@ import {
   craftItem,
   normalizeEquippedGearResponse,
 } from "../api/inventory";
-// toast notifications are intentionally disabled in the template builder
+import {
+  emitCraftOrdersChanged,
+  getMyCraftOrders,
+  getOrderBids,
+  hasReviewableBids,
+} from "../api/craftOrders";
+// toast notifications are intentionally disabled in the template builder.
+// Craft order actions are the exception — they surface server errors the user
+// has to act on, so they notify through `notify` instead of this stub.
 const toast = {
   success: (_: string) => {},
   error: (_: string) => {},
@@ -78,8 +93,54 @@ import {
 } from "./shared";
 import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
+import { CraftSelect } from "../craftorder/CraftSelect";
+import {
+  buildClassDropdownOptions,
+  ClassDropdown,
+} from "../craftorder/ClassDropdown";
+import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
+import {
+  ALL_ARMOR_RECIPES,
+  ALL_CRAFTED_ITEM_RECIPES,
+  ARMOR_SLOT_SET,
+  COMPETING_MANA_STATS,
+  CRAFT_OVERCHARGE_MAX,
+  type CraftEffect,
+  EFFECT_TYPES,
+  getEffectsByType,
+  MAX_IMBUE_POINTS,
+  PROPERTY_LABEL,
+  SC_RECIPE_MAP,
+  WEAPON_SLOT_SET,
+  formatImbueValue,
+  gemCost,
+  getArmorTypeOptionsForClass,
+  getBestCraftRecipeForSelection,
+  getCraftPieceSectionLabel,
+  getCraftRecipeVariantMeta,
+  getCraftTypeOptionsForSlot,
+  getDefaultArmorTypeForSlot,
+  getDefaultSlotModel,
+  getEffectsForClassRealm,
+  getGemImbuePoints,
+  getImbueByEffectId,
+  getMinCraftQuality,
+  getScGemsForRealm,
+  getValueOptions,
+  isCraftRecipeValidForSlot,
+  isCraftableEquipmentSlot,
+  maxImbue,
+  totalImbueCost,
+} from "../craftorder/craftData";
+import { fetchIngredientPrices } from "../craftorder/ingredientPrices";
 import ItemDatabase from "../itemdatabase/itemdatabase";
+import { readWindowExtraData } from "../windowExtraData";
 import { isTauri, httpPost } from "../../http/http";
+import { toast as notify } from "react-toastify";
+import {
+  getAssignedOrderCancelState,
+  getCancelOrderErrorMessage,
+} from "../utils/craftUtils";
 import { invoke } from "@tauri-apps/api/core";
 import propertyData from "../../data/property_data.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
@@ -89,6 +150,9 @@ import tailoringData from "../../data/crafting/craft_tailoring.json";
 import weaponCraftData from "../../data/crafting/craft_weaponcraft.json";
 import fletchingData from "../../data/crafting/craft_fletching.json";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
+
+// A craft order takes at most 3 bids before the server locks it as "bids_full".
+const DEFAULT_MAX_ORDER_BIDS = 3;
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -275,300 +339,19 @@ type ViewState =
   | "favourites"
   | "my_orders";
 
-// Craft effect type
-interface CraftEffect {
-  id: number;
-  type: string; // "Stats", "Resists", "Skills", "Focus", "Unused"
-  effect: number; // eProperty value
-  value: number;
-}
-
-// Effect type categories for dropdown
-const EFFECT_TYPES = [
-  { value: "Stats", label: "Stats" },
-  { value: "Resists", label: "Resists" },
-  { value: "Hits", label: "H.P." },
-  { value: "Power", label: "Power" },
-  { value: "Focus", label: "Focus" },
-  { value: "Skills", label: "Skills" },
+// The window can be opened straight onto a landing destination (e.g. from the
+// craft window's order board) by passing { view: "my_orders" } as extra data.
+const LANDING_DESTINATIONS: ViewState[] = [
+  "load_template",
+  "browse_by_class",
+  "favourites",
+  "my_orders",
 ];
 
-// Get effects based on type
-const getEffectsByType = (type: string): { value: number; label: string }[] => {
-  switch (type) {
-    case "Stats":
-      return [
-        { value: eProperty.Strength, label: "Strength" },
-        { value: eProperty.Constitution, label: "Constitution" },
-        { value: eProperty.Dexterity, label: "Dexterity" },
-        { value: eProperty.Quickness, label: "Quickness" },
-        { value: eProperty.Intelligence, label: "Intelligence" },
-        { value: eProperty.Empathy, label: "Empathy" },
-        { value: eProperty.Piety, label: "Piety" },
-        { value: eProperty.Charisma, label: "Charisma" },
-        { value: eProperty.Acuity, label: "Acuity" },
-      ];
-    case "Hits":
-      return [{ value: eProperty.MaxHealth, label: "Hits" }];
-    case "Power":
-      return [{ value: eProperty.MaxMana, label: "Power" }];
-    case "Resists":
-      return [
-        { value: eProperty.Resist_Thrust, label: "Thrust" },
-        { value: eProperty.Resist_Crush, label: "Crush" },
-        { value: eProperty.Resist_Slash, label: "Slash" },
-        { value: eProperty.Resist_Heat, label: "Heat" },
-        { value: eProperty.Resist_Cold, label: "Cold" },
-        { value: eProperty.Resist_Matter, label: "Matter" },
-        { value: eProperty.Resist_Energy, label: "Energy" },
-        { value: eProperty.Resist_Spirit, label: "Spirit" },
-        { value: eProperty.Resist_Body, label: "Body" },
-      ];
-    case "Skills":
-      return [
-        { value: eProperty.Skill_Two_Handed, label: "Two Handed" },
-        { value: eProperty.Skill_Body, label: "Body Magic" },
-        { value: eProperty.Skill_Chants, label: "Chants" },
-        { value: eProperty.Skill_Critical_Strike, label: "Critical Strike" },
-        { value: eProperty.Skill_Cross_Bows, label: "Crossbows" },
-        { value: eProperty.Skill_Crushing, label: "Crush Skill" },
-        { value: eProperty.Skill_Dual_Wield, label: "Dual Wield" },
-        { value: eProperty.Skill_Earth, label: "Earth Magic" },
-        { value: eProperty.Skill_Enhancement, label: "Enhancement" },
-        { value: eProperty.Skill_Envenom, label: "Envenom" },
-        { value: eProperty.Skill_Fire, label: "Fire Magic" },
-        { value: eProperty.Skill_Flexible_Weapon, label: "Flexible" },
-        { value: eProperty.Skill_Cold, label: "Cold Magic" },
-        { value: eProperty.Skill_Instruments, label: "Instruments" },
-        { value: eProperty.Skill_Long_bows, label: "Longbows" },
-        { value: eProperty.Skill_Matter, label: "Matter Magic" },
-        { value: eProperty.Skill_Mind, label: "Mind Magic" },
-        { value: eProperty.Skill_Parry, label: "Parry" },
-        { value: eProperty.Skill_Polearms, label: "Polearms" },
-        { value: eProperty.Skill_Rejuvenation, label: "Rejuvenation" },
-        { value: eProperty.Skill_Shields, label: "Shields" },
-        { value: eProperty.Skill_Slashing, label: "Slash Skill" },
-        { value: eProperty.Skill_Smiting, label: "Smiting" },
-        { value: eProperty.Skill_Spirit, label: "Spirit Magic" },
-        { value: eProperty.Skill_Staff, label: "Staff" },
-        { value: eProperty.Skill_Stealth, label: "Stealth" },
-        { value: eProperty.Skill_Thrusting, label: "Thrust Skill" },
-        { value: eProperty.Skill_Wind, label: "Wind Magic" },
-        { value: eProperty.Skill_Sword, label: "Sword" },
-        { value: eProperty.Skill_Hammer, label: "Hammer" },
-        { value: eProperty.Skill_Axe, label: "Axe" },
-        { value: eProperty.Skill_Left_Axe, label: "Left Axe" },
-        { value: eProperty.Skill_Spear, label: "Spear" },
-        { value: eProperty.Skill_Mending, label: "Mending" },
-        { value: eProperty.Skill_Augmentation, label: "Augmentation" },
-        { value: eProperty.Skill_Darkness, label: "Darkness" },
-        { value: eProperty.Skill_Suppression, label: "Suppression" },
-        { value: eProperty.Skill_Runecarving, label: "Runecarving" },
-        { value: eProperty.Skill_Stormcalling, label: "Stormcalling" },
-        { value: eProperty.Skill_BeastCraft, label: "Beastcraft" },
-        { value: eProperty.Skill_Light, label: "Light" },
-        { value: eProperty.Skill_Void, label: "Void" },
-        { value: eProperty.Skill_Mana, label: "Mana" },
-        { value: eProperty.Skill_Battlesongs, label: "Battlesongs" },
-        { value: eProperty.Skill_Enchantments, label: "Enchantments" },
-        { value: eProperty.Skill_Blades, label: "Blades" },
-        { value: eProperty.Skill_Blunt, label: "Blunt" },
-        { value: eProperty.Skill_Piercing, label: "Piercing" },
-        { value: eProperty.Skill_Large_Weapon, label: "Large Weapons" },
-        { value: eProperty.Skill_Mentalism, label: "Mentalism" },
-        { value: eProperty.Skill_Regrowth, label: "Regrowth" },
-        { value: eProperty.Skill_Nurture, label: "Nurture" },
-        { value: eProperty.Skill_Nature, label: "Nature" },
-        { value: eProperty.Skill_Music, label: "Music" },
-        { value: eProperty.Skill_Celtic_Dual, label: "Celtic Dual" },
-        { value: eProperty.Skill_Celtic_Spear, label: "Celtic Spear" },
-        { value: eProperty.Skill_RecurvedBow, label: "Recurve Bow" },
-        { value: eProperty.Skill_Valor, label: "Valor" },
-        { value: eProperty.Skill_Scythe, label: "Scythe" },
-        { value: eProperty.Skill_Archery, label: "Archery" },
-        { value: eProperty.AllMagicSkills, label: "All Magic Skills" },
-        {
-          value: eProperty.AllMeleeWeaponSkills,
-          label: "All Melee Weapon Skills",
-        },
-        {
-          value: eProperty.AllDualWieldingSkills,
-          label: "All Dual Wielding Skills",
-        },
-        { value: eProperty.AllArcherySkills, label: "All Archery Skills" },
-        { value: eProperty.AllSkills, label: "All Skills" },
-      ];
-    case "Focus":
-      return [
-        { value: eProperty.AllFocusLevels, label: "All Focus Spells" },
-        { value: 120, label: "Darkness" },
-        { value: 121, label: "Suppression" },
-        { value: 122, label: "Runecarving" },
-        { value: 123, label: "Spirit" },
-        { value: 124, label: "Fire" },
-        { value: 125, label: "Air" },
-        { value: 126, label: "Cold" },
-        { value: 127, label: "Earth" },
-        { value: 128, label: "Light" },
-        { value: 129, label: "Body" },
-        { value: 130, label: "Matter" },
-        { value: 132, label: "Mind" },
-        { value: 133, label: "Void" },
-        { value: 134, label: "Mana" },
-        { value: 135, label: "Enchantments" },
-        { value: 136, label: "Mentalism" },
-        { value: eProperty.Focus_Summoning, label: "Summoning" },
-        { value: eProperty.Focus_BoneArmy, label: "Bone Army" },
-        { value: eProperty.Focus_PainWorking, label: "Pain Working" },
-        { value: eProperty.Focus_DeathSight, label: "Death Sight" },
-        { value: eProperty.Focus_DeathServant, label: "Death Servant" },
-        { value: eProperty.Focus_Verdant, label: "Verdant" },
-        { value: eProperty.Focus_CreepingPath, label: "Creeping Path" },
-        { value: eProperty.Focus_Arboreal, label: "Arboreal" },
-      ];
-    default:
-      return [];
-  }
-};
-
-// Flat lookup: eProperty value → display label (built from getEffectsByType)
-const PROPERTY_LABEL: Record<number, string> = {};
-for (const type of ["Stats", "Hits", "Power", "Resists", "Skills", "Focus"]) {
-  for (const e of getEffectsByType(type)) PROPERTY_LABEL[e.value] = e.label;
+function parseRequestedView(source: any): ViewState | undefined {
+  const raw = String(source?.view ?? "").toLowerCase();
+  return LANDING_DESTINATIONS.find((destination) => destination === raw);
 }
-
-// The four mana stats that "compete" — at most one applies per class.
-// Used to hide the irrelevant three from the stats overview and craft dropdown.
-const COMPETING_MANA_STATS = new Set<number>([
-  eProperty.Intelligence,
-  eProperty.Piety,
-  eProperty.Empathy,
-  eProperty.Charisma,
-]);
-
-// Get value options based on effect type
-const getValueOptions = (effectType: number): number[] => {
-  if (effectType >= eProperty.Stat_First && effectType <= eProperty.Stat_Last) {
-    // Stats: 1-28 in increments
-    return [1, 4, 7, 10, 13, 16, 19, 22, 25, 28];
-  } else if (effectType === eProperty.MaxHealth) {
-    // HP: 4-200 in increments
-    return [
-      4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132,
-      140, 148, 156, 164, 172, 180, 188, 196, 200,
-    ];
-  } else if (effectType === eProperty.MaxMana) {
-    // Power: 1-26
-    return [1, 2, 3, 5, 6, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 26];
-  } else if (
-    effectType >= eProperty.Resist_First &&
-    effectType <= eProperty.Resist_Last
-  ) {
-    // Resists: 1-17
-    return [1, 2, 3, 5, 7, 9, 11, 13, 15, 17];
-  } else if (
-    effectType >= eProperty.Skill_First &&
-    effectType <= eProperty.Skill_Last
-  ) {
-    // Skills: 1-11
-    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  } else if (
-    effectType === eProperty.AllMagicSkills ||
-    effectType === eProperty.AllMeleeWeaponSkills ||
-    effectType === eProperty.AllDualWieldingSkills ||
-    effectType === eProperty.AllArcherySkills ||
-    effectType === eProperty.AllSkills
-  ) {
-    // All X Skills bonuses: same range as individual skills
-    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  } else if (effectType >= 120) {
-    // Focus: 5-50
-    return [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
-  }
-  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-};
-
-// Max imbue points based on item level (default to level 51)
-// Banker's rounding (round half to even) — matches .NET Math.Round default.
-const bankersRound = (x: number): number => {
-  const floor = Math.floor(x);
-  const diff = x - floor;
-  if (diff !== 0.5) return Math.round(x);
-  // Exactly halfway — round to nearest even
-  return floor % 2 === 0 ? floor : floor + 1;
-};
-
-/**
- * Per-gem imbue cost, matching server-side C# behavior.
- * All integer arithmetic — truncate toward zero.
- */
-const gemCost = (bonusType: number, bonusValue: number): number => {
-  let cost: number;
-  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) {
-    // Stats: ((v-1)*2/3) + 1  e.g. +25 → 17
-    cost = Math.trunc(((bonusValue - 1) * 2) / 3) + 1;
-  } else if (bonusType === eProperty.MaxMana) {
-    // Power pool: (v*2) - 2  e.g. +1 → 0 (clamped), +5 → 8
-    cost = bonusValue * 2 - 2;
-  } else if (bonusType === eProperty.MaxHealth) {
-    // Hits: v/4  e.g. +60 → 15
-    cost = Math.trunc(bonusValue / 4);
-  } else if (
-    bonusType >= eProperty.Resist_First &&
-    bonusType <= eProperty.Resist_Last
-  ) {
-    // Resists: (v*2) - 2  e.g. +9 → 16
-    cost = bonusValue * 2 - 2;
-  } else if (
-    bonusType >= eProperty.Skill_First &&
-    bonusType <= eProperty.Skill_Last
-  ) {
-    // Skills: (v-1)*5  e.g. +11 → 50
-    cost = (bonusValue - 1) * 5;
-  } else {
-    cost = 1;
-  }
-  return cost < 1 ? 1 : cost;
-};
-
-/**
- * Total imbue for a set of gem costs.
- *
- * Rules:
- * - The most expensive gem counts fully.
- * - All other gems count at half value.
- *
- * Equivalent to: (sum(costs) + max(costs)) / 2
- */
-const totalImbueCost = (costs: number[]): number => {
-  if (costs.length === 0) return 0;
-  const sum = costs.reduce((a, b) => a + b, 0);
-  const max = Math.max(...costs);
-  return (sum + max) / 2;
-};
-
-/** Formats imbue values without rounding away decimal precision. */
-const formatImbueValue = (value: number): string => {
-  const normalized = Object.is(value, -0) ? 0 : value;
-  return normalized.toString();
-};
-
-/**
- * Maximum imbue capacity for an item of the given level and quality.
- * Uses banker's rounding to match .NET behavior.
- */
-const maxImbue = (itemLevel: number, itemQuality: number): number => {
-  if (itemLevel < 1) return 0;
-  let multiplier: number;
-  if (itemQuality >= 100) multiplier = 0.625;
-  else if (itemQuality >= 99) multiplier = 0.55;
-  else if (itemQuality >= 98) multiplier = 0.475;
-  else if (itemQuality >= 97) multiplier = 0.42;
-  else if (itemQuality >= 96) multiplier = 0.353;
-  else if (itemQuality >= 95) multiplier = 0.295;
-  else multiplier = 0.2;
-  return bankersRound(multiplier * itemLevel);
-};
 
 // Kept for backward compatibility with calculateBonusTypeUtility (utility display, not gem cost)
 const calculateBonusTypeUtility = (
@@ -592,257 +375,6 @@ const calculateBonusTypeUtility = (
   )
     return value * 10;
   return 0;
-};
-
-// Alias kept so call sites referencing the old name continue to work.
-const getGemImbuePoints = gemCost;
-
-// ─── Class dropdown for the paper doll silhouette ───────────────────────────
-function ClassDropdown({
-  selectedLabel,
-  options,
-  onSelect,
-}: {
-  selectedLabel: string;
-  options: {
-    type: "realm" | "class";
-    label: string;
-    id?: number;
-    realmColor?: string;
-  }[];
-  onSelect: (id: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [rect, setRect] = useState<DOMRect | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const toggle = () => {
-    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
-    setOpen((v) => !v);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (
-        !listRef.current?.contains(e.target as Node) &&
-        !triggerRef.current?.contains(e.target as Node)
-      )
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={toggle}
-        className={`flex items-center justify-between gap-1 pl-2 pr-1.5 py-1.5 text-[13px] transition-colors ${
-          open
-            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
-            : "bg-neutral-800 border border-neutral-700/60 text-neutral-300 hover:bg-neutral-700/60 hover:border-neutral-600"
-        }`}
-        style={{ minWidth: "7rem" }}
-      >
-        <span className="truncate">{selectedLabel}</span>
-        <svg
-          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
-      {open &&
-        rect &&
-        createPortal(
-          <div
-            ref={listRef}
-            style={{
-              position: "fixed",
-              top: rect.bottom + 2,
-              left: rect.left,
-              width: Math.max(rect.width, 130),
-              zIndex: 99999,
-              maxHeight: 250,
-            }}
-            className="bg-neutral-800 border border-neutral-600/80 shadow-xl shadow-black/60 overflow-y-auto py-0.5"
-          >
-            {options.map((opt, i) =>
-              opt.type === "realm" ? (
-                <div
-                  key={`realm-${i}`}
-                  className={`px-2.5 pt-2 pb-0.5 text-[13px] ysabeauBold uppercase select-none ${opt.realmColor}`}
-                >
-                  {opt.label}
-                </div>
-              ) : (
-                <div
-                  key={opt.id}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onSelect(opt.id!);
-                    setOpen(false);
-                  }}
-                  className="px-2.5 py-1.5 pl-4 text-[13px] cursor-pointer whitespace-nowrap text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
-                >
-                  {opt.label}
-                </div>
-              ),
-            )}
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─── Custom dropdown for the inline craft slot editor ───────────────────────
-function CraftSelect({
-  value,
-  options,
-  onChange,
-  placeholder = "—",
-  disabled = false,
-  className = "",
-  upward = false,
-}: {
-  value: string | number;
-  options: { value: string | number; label: string }[];
-  onChange: (v: string | number) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  className?: string;
-  upward?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [rect, setRect] = useState<DOMRect | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-
-  const selectedLabel =
-    options.find((o) => String(o.value) === String(value))?.label ??
-    (value !== "" && value !== 0 ? String(value) : placeholder);
-
-  const toggle = () => {
-    if (disabled) return;
-    setRect(triggerRef.current?.getBoundingClientRect() ?? null);
-    setOpen((v) => !v);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (
-        !listRef.current?.contains(e.target as Node) &&
-        !triggerRef.current?.contains(e.target as Node)
-      )
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={disabled}
-        onClick={toggle}
-        className={`flex items-center justify-between gap-1 pl-2 pr-1.5 py-1 text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-          open
-            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
-            : "bg-neutral-800 border border-neutral-700/60 text-neutral-300 hover:bg-neutral-700/60 hover:border-neutral-600"
-        } ${className}`}
-      >
-        <span className="truncate">{selectedLabel}</span>
-        <svg
-          className={`w-3 h-3 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${
-            open ? (upward ? "" : "rotate-180") : upward ? "rotate-180" : ""
-          }`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
-      {open &&
-        rect &&
-        createPortal(
-          <div
-            ref={listRef}
-            style={{
-              position: "fixed",
-              ...(upward
-                ? { bottom: window.innerHeight - rect.top + 2 }
-                : { top: rect.bottom + 2 }),
-              left: rect.left,
-              width: rect.width,
-              zIndex: 99999,
-              maxHeight: 250,
-            }}
-            className="bg-neutral-800 border border-neutral-600/80 shadow-xl shadow-black/60 overflow-y-auto py-0.5"
-          >
-            {options.map((opt) => (
-              <div
-                key={opt.value}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className="px-2.5 py-0.5 text-[13px] cursor-pointer whitespace-nowrap truncate text-neutral-300 hover:bg-neutral-700 hover:text-neutral-100"
-              >
-                {opt.label}
-              </div>
-            ))}
-          </div>,
-          document.body,
-        )}
-    </>
-  );
-}
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Quality multipliers for DAoC crafted items — ordered lowest→highest so
-// getMinCraftQuality returns the MINIMUM quality tier that can hold the imbue.
-const CRAFT_OVERCHARGE_MAX = 5.5;
-// Max imbue points for a level 51 quality-100 item including full overcharge (32 + 5.5 = 37.5).
-const MAX_IMBUE_POINTS = maxImbue(51, 100) + CRAFT_OVERCHARGE_MAX;
-
-/**
- * Returns the minimum quality (94–100) needed to fit totalImbue points
- * at the given itemLevel (accounting for overcharging), or null if impossible.
- * Uses banker's rounding to match server-side .NET behavior.
- */
-const getMinCraftQuality = (
-  totalImbue: number,
-  itemLevel: number,
-): number | null => {
-  const qualities = [94, 95, 96, 97, 98, 99, 100];
-  for (const quality of qualities) {
-    const baseMax = maxImbue(itemLevel, quality);
-    if (totalImbue <= baseMax + CRAFT_OVERCHARGE_MAX) return quality;
-  }
-  return null;
 };
 
 /**
@@ -886,31 +418,6 @@ function clearLocalMeta(id: string) {
   } catch {
     /* ignore */
   }
-}
-
-// Precompute which bonus types have SC gems per realm so skill/focus pickers can be realm-filtered
-// All crafting recipes for armor pieces, merged from the local JSON data files
-const ALL_ARMOR_RECIPES: any[] = [
-  ...(armorCraftData as any[]),
-  ...(clothworkingData as any[]),
-  ...(leathercraftingData as any[]),
-  ...(tailoringData as any[]),
-];
-
-const ALL_WEAPON_RECIPES: any[] = [
-  ...(weaponCraftData as any[]),
-  ...(fletchingData as any[]),
-];
-
-const ALL_CRAFTED_ITEM_RECIPES: any[] = [
-  ...ALL_ARMOR_RECIPES,
-  ...ALL_WEAPON_RECIPES,
-];
-
-// Module-level map from lowercase id_nb → full recipe (with ingredient models) for spellcrafting
-const SC_RECIPE_MAP: Record<string, any> = {};
-for (const r of spellcraftData as any[]) {
-  if (r.id_nb) SC_RECIPE_MAP[r.id_nb.toLowerCase()] = r;
 }
 
 /** Returns the name of the highest-level crafted armor piece that is wearable
@@ -963,269 +470,6 @@ function getBestArmorCraftRecipe(
   return candidates[0];
 }
 
-const ARMOR_SLOT_SET = new Set<eInventorySlot>([
-  eInventorySlot.HeadArmor,
-  eInventorySlot.TorsoArmor,
-  eInventorySlot.ArmsArmor,
-  eInventorySlot.HandsArmor,
-  eInventorySlot.LegsArmor,
-  eInventorySlot.FeetArmor,
-]);
-
-const WEAPON_SLOT_SET = new Set<eInventorySlot>([
-  eInventorySlot.RightHandWeapon,
-  eInventorySlot.LeftHandWeapon,
-  eInventorySlot.TwoHandWeapon,
-  eInventorySlot.DistanceWeapon,
-]);
-
-const prettifyObjectTypeLabel = (objectType: number): string => {
-  switch (objectType) {
-    case eObjectType.ThrustWeapon:
-      return "Thrust Weapon";
-    case eObjectType.TwoHandedWeapon:
-      return "Two-Handed Weapon";
-    case eObjectType.PolearmWeapon:
-      return "Polearm";
-    case eObjectType.Piercing:
-      return "Piercing Weapon";
-    case eObjectType.LargeWeapons:
-      return "Large Weapon";
-    case eObjectType.CelticSpear:
-      return "Celtic Spear";
-    case eObjectType.RecurvedBow:
-      return "Recurve Bow";
-    case eObjectType.CompositeBow:
-      return "Composite Bow";
-    case eObjectType.MaulerStaff:
-      return "Mauler Staff";
-    default:
-      return (
-        eObjectType[objectType]
-          ?.replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/\bWeapon\b/g, "Weapon") ?? "Weapon"
-      );
-  }
-};
-
-const getCraftRecipeVariantMeta = (
-  recipe: any,
-): { key: string; label: string } => {
-  const objectType = recipe.item?.object_type ?? 0;
-  const name = String(recipe.name ?? recipe.item?.name ?? "").toLowerCase();
-
-  const namedVariant = (
-    checks: Array<{ token: string; key: string; label: string }>,
-  ) => {
-    const found = checks.find((entry) => name.includes(entry.token));
-    return found ? { key: found.key, label: found.label } : null;
-  };
-
-  if (objectType === eObjectType.Shield) {
-    if (name.includes("tower shield")) {
-      return { key: "tower-shield", label: "Tower Shield" };
-    }
-    if (name.includes("kite shield") || name.includes("large round shield")) {
-      return { key: "large-shield", label: "Large Shield" };
-    }
-    if (name.includes("heater shield") || name.includes("block shield")) {
-      return { key: "medium-shield", label: "Medium Shield" };
-    }
-    return { key: "shield", label: "Shield" };
-  }
-
-  if (objectType === eObjectType.Instrument) {
-    if (name.includes("harp")) {
-      return { key: "harp", label: "Harp" };
-    }
-    return { key: "instrument", label: "Instrument" };
-  }
-
-  if (objectType === eObjectType.TwoHandedWeapon) {
-    return (
-      namedVariant([
-        { token: "great sword", key: "great-sword", label: "Great Sword" },
-        {
-          token: "two handed sword",
-          key: "two-handed-sword",
-          label: "Two-Handed Sword",
-        },
-        {
-          token: "two handed war hammer",
-          key: "two-handed-war-hammer",
-          label: "Two-Handed War Hammer",
-        },
-        {
-          token: "great hammer",
-          key: "great-hammer",
-          label: "Great Hammer",
-        },
-        { token: "great axe", key: "great-axe", label: "Great Axe" },
-      ]) ?? { key: "two-handed-weapon", label: "Two-Handed Weapon" }
-    );
-  }
-
-  if (objectType === eObjectType.LargeWeapons) {
-    return (
-      namedVariant([
-        { token: "great sword", key: "great-sword", label: "Great Sword" },
-        {
-          token: "two handed sword",
-          key: "two-handed-sword",
-          label: "Two-Handed Sword",
-        },
-        { token: "great hammer", key: "great-hammer", label: "Great Hammer" },
-        {
-          token: "big shillelagh",
-          key: "big-shillelagh",
-          label: "Big Shillelagh",
-        },
-        {
-          token: "two-hand spiked mace",
-          key: "two-hand-spiked-mace",
-          label: "Two-Handed Spiked Mace",
-        },
-        { token: "large axe", key: "large-axe", label: "Large Axe" },
-        { token: "great axe", key: "great-axe", label: "Great Axe" },
-      ]) ?? { key: "large-weapons-family", label: "Large Weapons Family" }
-    );
-  }
-
-  if (objectType === eObjectType.PolearmWeapon) {
-    return (
-      namedVariant([
-        { token: "halberd", key: "halberd", label: "Halberd" },
-      ]) ?? { key: "polearm", label: "Polearm" }
-    );
-  }
-
-  if (objectType === eObjectType.Scythe) {
-    return (
-      namedVariant([
-        {
-          token: "great war scythe",
-          key: "great-war-scythe",
-          label: "Great War Scythe",
-        },
-        { token: "war scythe", key: "war-scythe", label: "War Scythe" },
-        {
-          token: "martial scythe",
-          key: "martial-scythe",
-          label: "Martial Scythe",
-        },
-        {
-          token: "harvest scythe",
-          key: "harvest-scythe",
-          label: "Harvest Scythe",
-        },
-      ]) ?? { key: "scythe", label: "Scythe" }
-    );
-  }
-
-  return {
-    key: `obj-${objectType}`,
-    label: prettifyObjectTypeLabel(objectType),
-  };
-};
-
-const isCraftRecipeValidForSlot = (
-  recipe: any,
-  slot: eInventorySlot,
-): boolean => {
-  const item = recipe.item;
-  if (!item) return false;
-
-  if (ARMOR_SLOT_SET.has(slot)) {
-    return (
-      item.item_type === slot &&
-      item.object_type >= eObjectType.GenericArmor &&
-      item.object_type <= eObjectType.Scale
-    );
-  }
-
-  if (!WEAPON_SLOT_SET.has(slot)) return false;
-
-  switch (slot) {
-    case eInventorySlot.RightHandWeapon:
-      return item.item_type === 11 && item.object_type !== eObjectType.Shield;
-    case eInventorySlot.LeftHandWeapon:
-      return (
-        item.item_type === 11 &&
-        (item.object_type === eObjectType.Shield ||
-          canUseItemInLeftHand(item.hand))
-      );
-    case eInventorySlot.TwoHandWeapon:
-      return item.item_type === 12;
-    case eInventorySlot.DistanceWeapon:
-      return item.item_type === 13;
-    default:
-      return false;
-  }
-};
-
-const getBestCraftRecipeForSelection = (
-  objectType: number,
-  variantKey: string,
-  slot: eInventorySlot,
-  level: number,
-  realm: number,
-): any | null => {
-  const candidates = ALL_CRAFTED_ITEM_RECIPES.filter((recipe) => {
-    if (realm !== 0 && recipe.realm !== realm) return false;
-    if (!isCraftRecipeValidForSlot(recipe, slot)) return false;
-    if (objectType > 0 && recipe.item?.object_type !== objectType) return false;
-    if (variantKey && getCraftRecipeVariantMeta(recipe).key !== variantKey) {
-      return false;
-    }
-    return getItemConLevel(recipe.item?.level, level) !== "daoc-purple";
-  });
-
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => b.item.level - a.item.level);
-  return candidates[0];
-};
-
-const getCraftTypeOptionsForSlot = (
-  slot: eInventorySlot,
-  realm: number,
-): Array<{
-  value: string;
-  label: string;
-  objectType: number;
-  variantKey: string;
-}> => {
-  const options = new Map<
-    string,
-    { value: string; label: string; objectType: number; variantKey: string }
-  >();
-
-  for (const recipe of ALL_WEAPON_RECIPES) {
-    if (realm !== 0 && recipe.realm !== realm) continue;
-    if (!isCraftRecipeValidForSlot(recipe, slot)) continue;
-
-    const objectType = recipe.item?.object_type ?? 0;
-    if (objectType <= 0) continue;
-
-    const variant = getCraftRecipeVariantMeta(recipe);
-    const value = `${objectType}:${variant.key}`;
-    if (!options.has(value)) {
-      options.set(value, {
-        value,
-        label: variant.label,
-        objectType,
-        variantKey: variant.key,
-      });
-    }
-  }
-
-  return [
-    { value: "", label: "—", objectType: 0, variantKey: "" },
-    ...Array.from(options.values()).sort((a, b) =>
-      a.label.localeCompare(b.label),
-    ),
-  ];
-};
-
 const getBestMatchingCraftRecipeForItem = (
   item: InventoryItem,
   slot: eInventorySlot,
@@ -1258,24 +502,11 @@ const getBestMatchingCraftRecipeForItem = (
   return candidates[0];
 };
 
-const getCraftPieceSectionLabel = (slot: eInventorySlot): string =>
-  ARMOR_SLOT_SET.has(slot) ? "Armor Piece" : "Weapon Piece";
-
-const isCraftableEquipmentSlot = (slot: eInventorySlot): boolean =>
-  ARMOR_SLOT_SET.has(slot) || WEAPON_SLOT_SET.has(slot);
-
-const SCGEM_TYPES_BY_REALM: Record<number, Set<number>> = {
-  1: new Set(),
-  2: new Set(),
-  3: new Set(),
-};
-for (const _gem of scgems) {
-  SCGEM_TYPES_BY_REALM[_gem.Realm]?.add(_gem.Bonus1Type);
-}
-
 function TemplateBuilder() {
   const { iconVersion } = useIconVersion();
-  const [view, setView] = useState<ViewState>("landing");
+  const [view, setView] = useState<ViewState>(
+    () => parseRequestedView(readWindowExtraData()) ?? "landing",
+  );
   const [builderClassId, setBuilderClassId] = useState<number>(0);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
@@ -1362,7 +593,7 @@ function TemplateBuilder() {
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
-      setCraftArmorType(0);
+      setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
       setCraftRecipeVariantKey("");
       setCraftProcType("");
       setCraftProcValue(undefined);
@@ -1569,6 +800,19 @@ function TemplateBuilder() {
     }
   }, [view]);
 
+  // A later open can request a different destination. The window is only
+  // hidden, never destroyed, so the payload arrives as an event rather than an
+  // initial read.
+  useEffect(() => {
+    const applyExtraData = (event: Event) => {
+      const requested = parseRequestedView((event as CustomEvent).detail);
+      if (requested) setView(requested);
+    };
+    window.addEventListener("btui-window-extra-data", applyExtraData);
+    return () =>
+      window.removeEventListener("btui-window-extra-data", applyExtraData);
+  }, []);
+
   // AutoSave — always-current callback ref so the interval captures latest state
   const autoSaveCallbackRef = useRef<(() => Promise<void>) | undefined>(
     undefined,
@@ -1670,32 +914,7 @@ function TemplateBuilder() {
         : null;
       const skills = new Set<eCraftingSkill>([eCraftingSkill.SpellCrafting]);
       if (armorRec?.skillType) skills.add(armorRec.skillType as eCraftingSkill);
-      const priceMap: Record<string, number> = {};
-      await Promise.all(
-        [...skills].map(async (skill) => {
-          const cacheKey = `craftRecipes_${skill}_realm${playerInfo?.realm}`;
-          let recipesRes: any = null;
-          const cached = localStorage.getItem(cacheKey);
-          if (cached) {
-            try {
-              const parsed = JSON.parse(cached);
-              if (parsed.expireTime > Date.now()) recipesRes = parsed;
-            } catch {}
-          }
-          if (!recipesRes) {
-            const response = await httpPost("craft/recipes", {
-              type: skill,
-              realm: playerInfo?.realm,
-            });
-            recipesRes = response?.recipes;
-          }
-          if (recipesRes?.ingredients) {
-            for (const ing of recipesRes.ingredients) {
-              if (ing.id_nb) priceMap[ing.id_nb.toLowerCase()] = ing.price ?? 0;
-            }
-          }
-        }),
-      );
+      const priceMap = await fetchIngredientPrices(skills, playerInfo?.realm);
       if (!cancelled) setCraftIngredientPrices(priceMap);
     };
     doFetch().catch(console.error);
@@ -2991,7 +2210,7 @@ function TemplateBuilder() {
     } else {
       setIsEditingDropItem(false);
       setCraftItemName("");
-      setCraftArmorType(0);
+      setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
       setCraftRecipeVariantKey("");
       setCraftProcType("");
       setCraftProcValue(undefined);
@@ -3051,7 +2270,7 @@ function TemplateBuilder() {
     } else {
       // New item - start fresh
       setCraftItemName("");
-      setCraftArmorType(0);
+      setCraftArmorType(getDefaultArmorTypeForSlot(slot, builderClassId));
       setCraftRecipeVariantKey("");
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
@@ -3120,28 +2339,10 @@ function TemplateBuilder() {
 
   // Per-effect contribution display follows the same weighting as total imbue:
   // one highest-cost effect at full value, all others at half value.
-  const craftImbueByEffectId = useMemo(() => {
-    const entries = craftEffects
-      .filter((e) => e.effect && e.value)
-      .map((e) => ({ id: e.id, cost: gemCost(e.effect, e.value) }));
-
-    const contributions = new Map<number, number>();
-    if (entries.length === 0) return contributions;
-
-    let maxIndex = 0;
-    for (let i = 1; i < entries.length; i++) {
-      if (entries[i].cost > entries[maxIndex].cost) {
-        maxIndex = i;
-      }
-    }
-
-    for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i];
-      contributions.set(entry.id, i === maxIndex ? entry.cost : entry.cost / 2);
-    }
-
-    return contributions;
-  }, [craftEffects]);
+  const craftImbueByEffectId = useMemo(
+    () => getImbueByEffectId(craftEffects),
+    [craftEffects],
+  );
 
   // Check if craft form is valid
   const isCraftValid = useMemo(() => {
@@ -3357,76 +2558,13 @@ function TemplateBuilder() {
     return true;
   };
 
-  const getScGems = (bonusType: number) => {
-    const realm = getRealmForClass(builderClassId);
-    return scgems
-      .filter(
-        (gem) =>
-          gem.Bonus1Type === bonusType && (realm === 0 || gem.Realm === realm),
-      )
-      .map((gem) => ({
-        id: gem.Id_nb,
-        name: gem.NAME,
-        bonus: gem.Bonus1,
-        realm: gem.Realm,
-      }));
-  };
+  const getScGems = (bonusType: number) =>
+    getScGemsForRealm(bonusType, getRealmForClass(builderClassId));
 
-  // For Skills category, filter the effects list to only those
-  // that have SC gems available in the selected class's realm.
-  // Focus is NOT filtered by realm — all focus schools are always selectable.
   const getEffectsForCurrentRealm = (
     type: string,
-  ): { value: number; label: string }[] => {
-    const effects = getEffectsByType(type);
-    if (type === "Stats" && builderClassId !== 0) {
-      const manaStat = getClassManaStat(builderClassId);
-      return effects.filter(
-        (e) => !COMPETING_MANA_STATS.has(e.value) || e.value === manaStat,
-      );
-    }
-    if (type !== "Skills") return effects;
-    const realm = getRealmForClass(builderClassId);
-    if (realm === 0) return effects;
-    const realmTypes = SCGEM_TYPES_BY_REALM[realm] ?? new Set<number>();
-    return effects.filter((e) => realmTypes.has(e.value));
-  };
-
-  const getDefaultSlotModel = (slot: eInventorySlot) => {
-    switch (slot) {
-      case eInventorySlot.HeadArmor:
-        return 62;
-      case eInventorySlot.TorsoArmor:
-        return 31;
-      case eInventorySlot.ArmsArmor:
-        return 33;
-      case eInventorySlot.HandsArmor:
-        return 34;
-      case eInventorySlot.LegsArmor:
-        return 32;
-      case eInventorySlot.FeetArmor:
-        return 40;
-      case eInventorySlot.Neck:
-        return 101;
-      case eInventorySlot.Cloak:
-        return 57;
-      case eInventorySlot.Jewellery:
-        return 115;
-      case eInventorySlot.RightBracer:
-        return 619;
-      case eInventorySlot.LeftBracer:
-        return 619;
-      case eInventorySlot.RightRing:
-        return 103;
-      case eInventorySlot.LeftRing:
-        return 103;
-      case eInventorySlot.Waist:
-        return 597;
-      case eInventorySlot.DistanceWeapon:
-        return 471;
-    }
-    return 1;
-  };
+  ): { value: number; label: string }[] =>
+    getEffectsForClassRealm(type, builderClassId);
 
   // ── Auto Spellcraft clear slots ─────────────────────────────────────────
   const handleAutoSpellcraftClearSlots = (slots: eInventorySlot[]) => {
@@ -4022,84 +3160,71 @@ function TemplateBuilder() {
     setView("browse_by_class");
   };
 
-  const ASSIGNED_ORDER_CANCEL_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
-
-  const getAssignedOrderCancelState = (order: any) => {
-    const assignedAt = order.assignedAt ?? order.assigned_at ?? null;
-    const assignedAtMs = assignedAt ? parseUtcDate(assignedAt).getTime() : NaN;
-
-    if (Number.isNaN(assignedAtMs)) {
-      return {
-        canCancel: false,
-        statusLabel: "Assigned date unavailable",
-      };
-    }
-
-    const elapsedMs = Math.max(0, Date.now() - assignedAtMs);
-    const remainingMs = Math.max(0, ASSIGNED_ORDER_CANCEL_DELAY_MS - elapsedMs);
-    const totalHours = Math.max(0, Math.floor(remainingMs / (1000 * 60 * 60)));
-    const remainingDays = Math.floor(totalHours / 24);
-    const remainingHours = totalHours % 24;
-
-    return {
-      canCancel: remainingMs === 0,
-      statusLabel:
-        remainingMs === 0
-          ? "You can cancel this order now."
-          : remainingDays > 0
-            ? `Cancelable in ${remainingDays}d ${remainingHours}h`
-            : `Cancelable in ${Math.max(1, remainingHours)}h`,
-    };
-  };
-
   // ── My Orders state (placed craft orders) ────────────────────────────────────────
+  const [showNewOrderModal, setShowNewOrderModal] = useState(false);
   const [myPlacedOrders, setMyPlacedOrders] = useState<any[]>([]);
   const [myPlacedOrdersLoading, setMyPlacedOrdersLoading] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
     null,
   );
-  const [hoveredLockedCancelOrderId, setHoveredLockedCancelOrderId] = useState<
-    string | null
-  >(null);
-  const [acceptingRequestId, setAcceptingRequestId] = useState<string | null>(
-    null,
-  );
-  const [decliningRequestId, setDecliningRequestId] = useState<string | null>(
-    null,
-  );
+  // Accept/decline act on a single bid, so the busy key is order + crafter.
+  const [acceptingBidKey, setAcceptingBidKey] = useState<string | null>(null);
+  const [decliningBidKey, setDecliningBidKey] = useState<string | null>(null);
 
-  const handleAcceptPriceRequest = async (orderId: string) => {
-    setAcceptingRequestId(orderId);
+  const bidKey = (orderId: string, crafterId?: any) =>
+    `${orderId}:${crafterId ?? "all"}`;
+
+  const handleAcceptBid = async (orderId: string, crafterId: any) => {
+    setAcceptingBidKey(bidKey(orderId, crafterId));
     try {
-      const res = await httpPost("craft/order/acceptPrice", { orderId });
+      const res = await httpPost("craft/order/acceptPrice", {
+        orderId,
+        crafterId,
+      });
       if (res?.success) {
-        await fetchMyPlacedOrders();
-      } else alert(res?.error ?? "Failed to accept price");
+        notify.success(
+          `${res.crafterName ?? "The crafter"} is now crafting this order.`,
+        );
+      } else {
+        notify.error(res?.error ?? "Failed to accept bid");
+      }
+      // A rejected accept usually means the order moved on without us, so
+      // resync either way.
+      await fetchMyPlacedOrders();
+      emitCraftOrdersChanged();
     } catch (e) {
       console.error("[TemplateBuilder] acceptPrice error", e);
+      notify.error("Failed to accept bid");
     } finally {
-      setAcceptingRequestId(null);
+      setAcceptingBidKey(null);
     }
   };
 
-  const handleDeclinePriceRequest = async (orderId: string) => {
-    setDecliningRequestId(orderId);
+  // Omitting crafterId declines every bid on the order.
+  const handleDeclineBid = async (orderId: string, crafterId?: any) => {
+    setDecliningBidKey(bidKey(orderId, crafterId));
     try {
-      const res = await httpPost("craft/order/declinePrice", { orderId });
-      if (res?.success) {
-        await fetchMyPlacedOrders();
-      } else alert(res?.error ?? "Failed to decline price");
+      const res = await httpPost(
+        "craft/order/declinePrice",
+        crafterId != null ? { orderId, crafterId } : { orderId },
+      );
+      if (!res?.success) {
+        notify.error(res?.error ?? "Failed to decline bid");
+      }
+      await fetchMyPlacedOrders();
+      emitCraftOrdersChanged();
     } catch (e) {
       console.error("[TemplateBuilder] declinePrice error", e);
+      notify.error("Failed to decline bid");
     } finally {
-      setDecliningRequestId(null);
+      setDecliningBidKey(null);
     }
   };
 
   const fetchMyPlacedOrders = async () => {
     setMyPlacedOrdersLoading(true);
     try {
-      const res = await httpPost("craft/order/myOrders", {});
+      const res = await getMyCraftOrders();
       setMyPlacedOrders(res?.myOpenOrders ?? []);
     } catch (e) {
       console.error("[TemplateBuilder] fetchMyPlacedOrders error", e);
@@ -4112,11 +3237,14 @@ function TemplateBuilder() {
     setCancellingOrderId(orderId);
     try {
       const res = await httpPost("craft/order/cancel", { orderId });
-      if (res?.success) {
-        await fetchMyPlacedOrders();
-      } else alert(res?.error ?? "Failed to cancel order");
+      if (!res?.success) {
+        notify.error(getCancelOrderErrorMessage(res));
+      }
+      await fetchMyPlacedOrders();
+      emitCraftOrdersChanged();
     } catch (e) {
       console.error("[TemplateBuilder] cancel order error", e);
+      notify.error("Failed to cancel order");
     } finally {
       setCancellingOrderId(null);
     }
@@ -4298,9 +3426,7 @@ function TemplateBuilder() {
             <span className="text-sm text-neutral-400 mt-1 z-10">
               Your craft requests
             </span>
-            {myPlacedOrders.some(
-              (o: any) => (o.pendingPrice ?? o.pending_price ?? null) != null,
-            ) && (
+            {myPlacedOrders.some(hasReviewableBids) && (
               <span className="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-amber-400 z-20" />
             )}
           </button>
@@ -4640,40 +3766,39 @@ function TemplateBuilder() {
               My Orders
             </div>
           </div>
-          <BTIconTextButton
-            className="relative z-10"
-            icon={
-              <FaSyncAlt
-                className={myPlacedOrdersLoading ? "animate-spin" : ""}
-              />
-            }
-            onClick={fetchMyPlacedOrders}
-          >
-            Refresh
-          </BTIconTextButton>
+          <div className="relative z-10 flex items-center gap-2">
+            <BTIconTextButton
+              icon={<FaPlus />}
+              onClick={() => setShowNewOrderModal(true)}
+            >
+              New Order
+            </BTIconTextButton>
+            <BTIconTextButton
+              icon={
+                <FaSyncAlt
+                  className={myPlacedOrdersLoading ? "animate-spin" : ""}
+                />
+              }
+              onClick={fetchMyPlacedOrders}
+            >
+              Refresh
+            </BTIconTextButton>
+          </div>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto min-h-0 px-6 py-4">
           {myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
-            <div className="flex items-center justify-center h-32 text-neutral-400 text-sm">
-              Loading…
-            </div>
+            <BTEmptyState className="h-32">Loading…</BTEmptyState>
           )}
           {!myPlacedOrdersLoading && myPlacedOrders.length === 0 && (
-            <div className="flex items-center justify-center h-32 text-neutral-400 text-sm">
+            <BTEmptyState className="h-32">
               You have no open orders.
-            </div>
+            </BTEmptyState>
           )}
           <div className="flex flex-col gap-3 max-w-xl mx-auto">
             {myPlacedOrders.map((order: any) => {
               const orderId = String(order.id);
-              const pendingPrice =
-                order.pendingPrice ?? order.pending_price ?? null;
-              const crafterName =
-                order.pendingPriceCrafterName ??
-                order.pending_price_crafter_name ??
-                null;
               const assignedCrafterName =
                 order.assignedToName ??
                 order.assigned_to_name ??
@@ -4681,31 +3806,35 @@ function TemplateBuilder() {
                 order.assigned_to ??
                 order.crafterName ??
                 order.crafter_name ??
-                crafterName ??
                 null;
               const tplName = order.templateName ?? order.template_name ?? null;
               const stats = order.itemStats ?? order.item_stats ?? null;
               const slotName = stats?.slotName ?? null;
               const armor = stats?.armor ?? null;
               const gems: any[] = stats?.gems ?? [];
-              const hasPending = pendingPrice != null && pendingPrice > 0;
-              const assignedCancelState = getAssignedOrderCancelState(order);
-              const canShowAssignedCancel =
-                order.status === "assigned" && !hasPending;
+              const bids = getOrderBids(order);
+              const maxBids =
+                order.maxBids ?? order.max_bids ?? DEFAULT_MAX_ORDER_BIDS;
+              const bidsFull = order.status === "bids_full";
+              const isAssigned = order.status === "assigned";
+              const cancelState = getAssignedOrderCancelState(order);
+              // Any order the server puts a countdown on is locked until it runs
+              // out, whatever its status says.
+              const isCancelLocked =
+                !cancelState.canCancel &&
+                (cancelState.minutesRemaining != null || isAssigned);
+              const cancelLockLabel = isCancelLocked
+                ? cancelState.statusLabel
+                : null;
+              const isCancelling = cancellingOrderId === orderId;
+              const isRespondingToBid =
+                acceptingBidKey?.startsWith(`${orderId}:`) ||
+                decliningBidKey?.startsWith(`${orderId}:`);
 
               const tooltipOverlay = (
-                <div
-                  className="pointer-events-none text-[13px] text-neutral-100"
-                  style={{
-                    background: "rgba(10,10,10,0.97)",
-                    border: "1px solid rgba(76,72,68,0.72)",
-                    boxShadow: "0 8px 18px rgba(0,0,0,0.75)",
-                    minWidth: 180,
-                    maxWidth: 260,
-                  }}
-                >
+                <div className="pointer-events-none min-w-[180px] max-w-[260px] border border-neutral-700/70 bg-black/95 text-[13px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
                   {/* Header: item / template name */}
-                  <div className="px-2 py-[5px] border-b border-[#4a4540]/50 text-[13px] ysabeauBold leading-tight text-white">
+                  <div className="bt-border-b ysabeauBold px-2 py-[5px] text-[13px] leading-tight text-white">
                     {tplName ?? order.itemName}
                   </div>
                   <div
@@ -4748,7 +3877,7 @@ function TemplateBuilder() {
                   </div>
                   {gems.length > 0 && (
                     <div
-                      className="px-2 pb-2 border-t border-neutral-800/70 pt-1"
+                      className="px-2 pb-2 border-t border-neutral-700/70 pt-1"
                       style={{ gap: "1px" }}
                     >
                       {gems.map((g: any, i: number) => {
@@ -4779,19 +3908,9 @@ function TemplateBuilder() {
               );
 
               return (
-                <div
-                  key={order.id}
-                  className="bg-neutral-900 border border-[#5c3a18]/60 shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
-                >
-                  {/* Single row: template name left | item name centered | button right */}
-                  <div className="relative px-4 py-2 flex items-center justify-center">
-                    {tplName && (
-                      <div className="absolute left-4">
-                        <span className="text-sm ysabeauBold text-neutral-400 truncate">
-                          {tplName}
-                        </span>
-                      </div>
-                    )}
+                <BTDataCard key={order.id}>
+                  {/* Item name + slot on the left, source template on the right */}
+                  <BTDataCardHeader className="items-center gap-3">
                     <Tooltip
                       overlayClassName="pop-in pointer-events-none"
                       destroyTooltipOnHide
@@ -4799,118 +3918,158 @@ function TemplateBuilder() {
                       trigger={["hover"]}
                       overlay={tooltipOverlay}
                     >
-                      <div className="text-center cursor-default">
-                        <div className="text-sm text-neutral-300">
+                      <div className="min-w-0 flex-1 cursor-default">
+                        <BTText
+                          as="div"
+                          bold
+                          size="text-sm"
+                          tone="default"
+                          truncate
+                        >
                           {order.itemName}
-                        </div>
+                        </BTText>
                         {slotName && (
-                          <div className="text-sm text-neutral-500 mt-0.5">
+                          <BTText
+                            as="div"
+                            size="text-sm"
+                            tone="subtle"
+                            className="mt-0.5"
+                            truncate
+                          >
                             {slotName}
-                          </div>
-                        )}
-                        {order.status === "assigned" && !hasPending && (
-                          <div className="text-sm text-amber-400 mt-1">
-                            Assigned to {assignedCrafterName ?? "crafter"}
-                          </div>
+                          </BTText>
                         )}
                       </div>
                     </Tooltip>
-                    {order.status === "open" && !hasPending && (
-                      <div className="absolute right-4">
-                        <DAoCButton
-                          type="ingame"
-                          size="sm"
-                          disabled={cancellingOrderId === orderId}
-                          onClick={() => handleCancelPlacedOrder(orderId)}
-                        >
-                          {cancellingOrderId === order.id ? "…" : "Cancel"}
-                        </DAoCButton>
-                      </div>
+                    {tplName && (
+                      <BTText
+                        size="text-sm"
+                        tone="muted"
+                        truncate
+                        className="max-w-[45%] shrink-0"
+                      >
+                        {tplName}
+                      </BTText>
                     )}
-                    {canShowAssignedCancel && (
-                      <div className="absolute right-4 top-2">
-                        {assignedCancelState.canCancel ? (
-                          <DAoCButton
-                            type="ingame"
-                            size="sm"
-                            disabled={cancellingOrderId === orderId}
-                            onClick={() => handleCancelPlacedOrder(orderId)}
-                          >
-                            {cancellingOrderId === orderId ? "..." : "Cancel"}
-                          </DAoCButton>
-                        ) : (
-                          <div
-                            onMouseEnter={() =>
-                              setHoveredLockedCancelOrderId(orderId)
-                            }
-                            onMouseLeave={() =>
-                              setHoveredLockedCancelOrderId((current) =>
-                                current === orderId ? null : current,
-                              )
-                            }
-                          >
-                            <div className="daocbutton-normal-sm flex cursor-default items-center justify-center text-neutral-500 opacity-50">
-                              Cancel
-                            </div>
-                          </div>
-                        )}
-                        {!assignedCancelState.canCancel &&
-                          hoveredLockedCancelOrderId === orderId && (
-                            <div className="absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-tight text-neutral-400">
-                              {assignedCancelState.statusLabel}
-                            </div>
-                          )}
-                      </div>
+                  </BTDataCardHeader>
+
+                  <div className="flex items-center justify-between gap-2 px-3 pb-2 pt-1.5">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      {isAssigned && (
+                        <BTText as="div" size="text-sm" tone="warning">
+                          Assigned to {assignedCrafterName ?? "crafter"}
+                        </BTText>
+                      )}
+                      {cancelLockLabel && (
+                        <BTText as="div" size="text-sm" tone="subtle">
+                          {cancelLockLabel}
+                        </BTText>
+                      )}
+                    </div>
+                    {!isCancelLocked && (
+                      <BTTextButton
+                        variant="toolbar"
+                        className="shrink-0"
+                        disabled={isCancelling}
+                        onClick={() => handleCancelPlacedOrder(orderId)}
+                      >
+                        {isCancelling ? "Cancelling…" : "Cancel"}
+                      </BTTextButton>
                     )}
                   </div>
 
-                  {/* Price request card */}
-                  {hasPending && (
-                    <div className="mx-4 mb-3 border border-[#5c3a18] bg-black/60">
-                      {/* Crafter name + gold on same row */}
-                      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#5c3a18]">
-                        <div>
-                          <span className="text-sm ysabeauBold text-btgold">
-                            {crafterName ?? "A crafter"}
-                          </span>
-                          <span className="text-sm text-neutral-400 ml-1">
-                            sent a price request
-                          </span>
-                        </div>
-                        <DAoCGold price={pendingPrice} />
+                  {/* Bids — cheapest first, capped at maxBids */}
+                  {!isAssigned && bids.length > 0 && (
+                    <div className="border-t border-neutral-900/95">
+                      <div className="flex items-center justify-between gap-3 px-3 pt-2 pb-1">
+                        <BTText as="div" size="text-sm" tone="muted">
+                          {bids.length} of {maxBids} bid
+                          {bids.length === 1 ? "" : "s"}
+                          {bidsFull ? " — no more accepted" : ""}
+                        </BTText>
+                        {bids.length > 1 && (
+                          <BTTextButton
+                            variant="toolbar"
+                            disabled={isRespondingToBid}
+                            onClick={() => handleDeclineBid(order.id)}
+                          >
+                            {decliningBidKey === bidKey(orderId)
+                              ? "Declining…"
+                              : "Decline all"}
+                          </BTTextButton>
+                        )}
                       </div>
-                      {/* Accept / Decline */}
-                      <div className="flex items-center justify-end gap-2 px-4 py-2.5">
-                        <DAoCButton
-                          type="ingame"
-                          size="sm"
-                          disabled={
-                            acceptingRequestId === order.id ||
-                            decliningRequestId === order.id
-                          }
-                          onClick={() => handleDeclinePriceRequest(order.id)}
+                      {bids.map((bid) => {
+                        const thisKey = bidKey(orderId, bid.crafterId);
+                        return (
+                          <div
+                            key={thisKey}
+                            className="flex items-center justify-between gap-2 px-3 py-1.5"
+                          >
+                            <BTText
+                              bold
+                              size="text-sm"
+                              tone="gold"
+                              truncate
+                              className="min-w-0 flex-1"
+                            >
+                              {bid.crafterName}
+                            </BTText>
+                            <DAoCGold price={bid.priceCopper} />
+                            <BTTextButton
+                              variant="toolbar"
+                              disabled={isRespondingToBid}
+                              onClick={() =>
+                                handleDeclineBid(order.id, bid.crafterId)
+                              }
+                            >
+                              {decliningBidKey === thisKey
+                                ? "Declining…"
+                                : "Decline"}
+                            </BTTextButton>
+                            <BTTextButton
+                              variant="toolbar"
+                              disabled={isRespondingToBid}
+                              onClick={() =>
+                                handleAcceptBid(order.id, bid.crafterId)
+                              }
+                            >
+                              {acceptingBidKey === thisKey
+                                ? "Accepting…"
+                                : "Accept"}
+                            </BTTextButton>
+                          </div>
+                        );
+                      })}
+                      {bidsFull && (
+                        <BTText
+                          as="div"
+                          size="text-sm"
+                          tone="subtle"
+                          className="px-3 pb-2"
                         >
-                          {decliningRequestId === order.id ? "…" : "Decline"}
-                        </DAoCButton>
-                        <DAoCButton
-                          type="ingame"
-                          size="sm"
-                          disabled={
-                            acceptingRequestId === order.id ||
-                            decliningRequestId === order.id
-                          }
-                          onClick={() => handleAcceptPriceRequest(order.id)}
-                        >
-                          {acceptingRequestId === order.id ? "…" : "Accept"}
-                        </DAoCButton>
-                      </div>
+                          Accept a bid, or decline one to make room for another
+                          crafter.
+                        </BTText>
+                      )}
                     </div>
                   )}
-                </div>
+                </BTDataCard>
               );
             })}
           </div>
         </div>
+
+        {showNewOrderModal && (
+          <NewCraftOrderModal
+            playerClassId={playerInfo?.classId ?? builderClassId}
+            playerLevel={playerInfo?.level ?? templateLevel}
+            playerRealm={playerInfo?.realm}
+            ingredientPrices={craftIngredientPrices}
+            onPlaced={fetchMyPlacedOrders}
+            onClose={() => setShowNewOrderModal(false)}
+          />
+        )}
       </div>
     );
   }
@@ -7107,104 +6266,10 @@ function TemplateBuilder() {
                             className="flex-1"
                             upward
                             onChange={(v) => setCraftArmorType(v as number)}
-                            options={(() => {
-                              const realm = getRealmForClass(builderClassId);
-                              const maxArmor =
-                                builderClass?.armorType ?? eObjectType.Plate;
-                              const albionTiers = [
-                                { value: eObjectType.Cloth, label: "Cloth" },
-                                {
-                                  value: eObjectType.Leather,
-                                  label: "Leather",
-                                },
-                                {
-                                  value: eObjectType.Studded,
-                                  label: "Studded",
-                                },
-                                { value: eObjectType.Chain, label: "Chain" },
-                                { value: eObjectType.Plate, label: "Plate" },
-                              ];
-                              const midgardTiers = [
-                                { value: eObjectType.Cloth, label: "Cloth" },
-                                {
-                                  value: eObjectType.Leather,
-                                  label: "Leather",
-                                },
-                                {
-                                  value: eObjectType.Studded,
-                                  label: "Studded",
-                                },
-                                { value: eObjectType.Chain, label: "Chain" },
-                              ];
-                              const hiberniaTiers = [
-                                { value: eObjectType.Cloth, label: "Cloth" },
-                                {
-                                  value: eObjectType.Leather,
-                                  label: "Leather",
-                                },
-                                {
-                                  value: eObjectType.Reinforced,
-                                  label: "Reinforced",
-                                },
-                                { value: eObjectType.Scale, label: "Scale" },
-                              ];
-                              const allTiers = [
-                                { value: eObjectType.Cloth, label: "Cloth" },
-                                {
-                                  value: eObjectType.Leather,
-                                  label: "Leather",
-                                },
-                                {
-                                  value: eObjectType.Studded,
-                                  label: "Studded",
-                                },
-                                {
-                                  value: eObjectType.Reinforced,
-                                  label: "Reinforced",
-                                },
-                                { value: eObjectType.Chain, label: "Chain" },
-                                { value: eObjectType.Scale, label: "Scale" },
-                                { value: eObjectType.Plate, label: "Plate" },
-                              ];
-                              const realmTierRank: Record<number, number[]> = {
-                                1: [
-                                  eObjectType.Cloth,
-                                  eObjectType.Leather,
-                                  eObjectType.Studded,
-                                  eObjectType.Chain,
-                                  eObjectType.Plate,
-                                ],
-                                2: [
-                                  eObjectType.Cloth,
-                                  eObjectType.Leather,
-                                  eObjectType.Studded,
-                                  eObjectType.Chain,
-                                ],
-                                3: [
-                                  eObjectType.Cloth,
-                                  eObjectType.Leather,
-                                  eObjectType.Reinforced,
-                                  eObjectType.Scale,
-                                ],
-                              };
-                              let tiers = allTiers;
-                              if (realm === 1) tiers = albionTiers;
-                              else if (realm === 2) tiers = midgardTiers;
-                              else if (realm === 3) tiers = hiberniaTiers;
-                              const order =
-                                realmTierRank[realm] ??
-                                allTiers.map((t) => t.value);
-                              const maxRank = order.indexOf(maxArmor);
-                              const filtered = tiers.filter((t) => {
-                                const rank = order.indexOf(t.value);
-                                return (
-                                  rank === -1 ||
-                                  maxRank === -1 ||
-                                  rank <= maxRank
-                                );
-                              });
-                              return [{ value: 0, label: "—" }, ...filtered];
-                            })()}
+                            options={[
+                              { value: 0, label: "—" },
+                              ...getArmorTypeOptionsForClass(builderClassId),
+                            ]}
                           />
                         ) : (
                           <span className="text-sm text-neutral-300">
@@ -7234,6 +6299,7 @@ function TemplateBuilder() {
                               const option = getCraftTypeOptionsForSlot(
                                 craftSlot,
                                 getRealmForClass(builderClassId),
+                                builderClassId,
                               ).find((opt) => opt.value === v);
                               setCraftArmorType(option?.objectType ?? 0);
                               setCraftRecipeVariantKey(
@@ -7243,6 +6309,7 @@ function TemplateBuilder() {
                             options={getCraftTypeOptionsForSlot(
                               craftSlot,
                               getRealmForClass(builderClassId),
+                              builderClassId,
                             )}
                           />
                         </div>
@@ -7406,61 +6473,14 @@ function TemplateBuilder() {
                     </span>
                   </div>
                   {/* Class */}
-                  {(() => {
-                    const classOptions: {
-                      type: "realm" | "class";
-                      label: string;
-                      id?: number;
-                      realmColor?: string;
-                    }[] = [
-                      {
-                        type: "realm",
-                        label: "Albion",
-                        realmColor: "text-red-400",
-                      },
-                      ...ALBION_CLASSES.sort((a, b) =>
-                        a.name.localeCompare(b.name),
-                      ).map((c) => ({
-                        type: "class" as const,
-                        label: c.name,
-                        id: c.id,
-                      })),
-                      {
-                        type: "realm",
-                        label: "Midgard",
-                        realmColor: "text-blue-400",
-                      },
-                      ...MIDGARD_CLASSES.sort((a, b) =>
-                        a.name.localeCompare(b.name),
-                      ).map((c) => ({
-                        type: "class" as const,
-                        label: c.name,
-                        id: c.id,
-                      })),
-                      {
-                        type: "realm",
-                        label: "Hibernia",
-                        realmColor: "text-emerald-400",
-                      },
-                      ...HIBERNIA_CLASSES.sort((a, b) =>
-                        a.name.localeCompare(b.name),
-                      ).map((c) => ({
-                        type: "class" as const,
-                        label: c.name,
-                        id: c.id,
-                      })),
-                    ];
-                    const selectedClass = ALL_CLASSES.find(
-                      (c) => c.id === builderClassId,
-                    );
-                    return (
-                      <ClassDropdown
-                        selectedLabel={selectedClass?.name ?? "— Class —"}
-                        options={classOptions}
-                        onSelect={(id) => setBuilderClassId(id)}
-                      />
-                    );
-                  })()}
+                  <ClassDropdown
+                    selectedLabel={
+                      ALL_CLASSES.find((c) => c.id === builderClassId)?.name ??
+                      "— Class —"
+                    }
+                    options={buildClassDropdownOptions()}
+                    onSelect={(id) => setBuilderClassId(id)}
+                  />
                   <label className="flex flex-col items-center gap-0.5 text-[13px] text-neutral-500 leading-none">
                     <span>Level</span>
                     <input
@@ -8280,11 +7300,13 @@ function TemplateBuilder() {
               if (res?.success) {
                 setShowMakeOrderModal(false);
                 setMakeOrderSelected(new Set());
+                emitCraftOrdersChanged();
               } else {
-                alert(res?.error ?? "Failed to place order");
+                notify.error(res?.error ?? "Failed to place order");
               }
             } catch (e) {
               console.error("[TemplateBuilder] placeOrder error", e);
+              notify.error("Failed to place order");
             } finally {
               setMakeOrderLoading(false);
             }

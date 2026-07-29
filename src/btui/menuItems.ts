@@ -20,6 +20,8 @@ export type MenuItem = {
   defaultEnabled: boolean;
 };
 
+export const TEMPLATE_BUILDER_ITEM_ID = "templateBuilder";
+
 export const MENU_ITEMS: MenuItem[] = [
   {
     id: "inventory",
@@ -67,7 +69,7 @@ export const MENU_ITEMS: MenuItem[] = [
     defaultEnabled: true,
   },
   {
-    id: "templateBuilder",
+    id: TEMPLATE_BUILDER_ITEM_ID,
     label: "Template Builder",
     icon: "/btui-menu/bt/template.webp",
     btIcon: "/btui-menu/bt/template.webp",

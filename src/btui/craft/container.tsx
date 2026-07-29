@@ -5,6 +5,7 @@ import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer } from "react-toastify";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -25,7 +26,10 @@ import {
   BTWindowShell,
 } from "../design-system";
 import type { CraftWindowExtraData } from ".";
-import { readWindowExtraData as readSharedWindowExtraData } from "../windowExtraData";
+import {
+  readWindowExtraData as readSharedWindowExtraData,
+  WINDOW_EXTRA_DATA_KEY,
+} from "../windowExtraData";
 import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
@@ -59,6 +63,15 @@ const readSelectedTab = (): CraftTab => {
 
   return "CraftRecipes";
 };
+
+// localStorage is shared by every same-origin BTUI webview, so opening any other
+// window fires a storage event here too. Without this guard the craft window
+// re-reads — and resets — its tab whenever an unrelated key changes.
+const isUnrelatedStorageEvent = (
+  event: Event | undefined,
+  key: string,
+): boolean =>
+  event instanceof StorageEvent && event.key !== null && event.key !== key;
 
 const readWindowExtraData = (): CraftWindowExtraData | null => {
   const parsed = readSharedWindowExtraData<CraftWindowExtraData>();
@@ -107,7 +120,8 @@ function CraftContainer() {
   }, []);
 
   useEffect(() => {
-    const syncWindowContext = () => {
+    const syncWindowContext = (event?: Event) => {
+      if (isUnrelatedStorageEvent(event, "Tab")) return;
       setSelectedTab(readSelectedTab());
     };
 
@@ -123,6 +137,7 @@ function CraftContainer() {
 
   useEffect(() => {
     const syncWindowExtraData = (event?: Event) => {
+      if (isUnrelatedStorageEvent(event, WINDOW_EXTRA_DATA_KEY)) return;
       const detail = (event as CustomEvent<CraftWindowExtraData | undefined>)
         ?.detail;
       setWindowExtraData(detail ?? readWindowExtraData());
@@ -366,6 +381,7 @@ function CraftContainer() {
           </div>
         </div>
       </div>
+      <ToastContainer position="top-right" autoClose={3000} />
     </BTWindowShell>
   );
 }

@@ -1,0 +1,1568 @@
+{
+  "source": "GameServer/scripts/gameevents/UniqueItemLootGenerator.cs :: LootGeneratorUniqueItem.GenerateWeaponsForClass / GetShieldSizeFromClass",
+  "shieldSource": "GameServer/Managers/RandomObjectGeneration/GeneratedUniqueItem.cs :: GetMaxShieldSizeFromClass (identical class->size table to GetShieldSizeFromClass, consumed as Util.Random(1, max))",
+  "notes": [
+    "slots/objectTypes maps mirror eInventorySlot (GameServer/gameutils/IGameInventory.cs) and eObjectType (GameServer/Enums/eObjectType.cs).",
+    "Shield size is carried in the item's Type_Damage/eDamageType field: 1=Small, 2=Medium, 3=Large (GlobalConstants.ShieldLevel).",
+    "shield.maxSize is the largest shield the class table allows; shield.usableSizes is every size from Small up to it, because GeneratedUniqueItem rolls Util.Random(1, maxSize) and the equip check is GetAbilityLevel(Abilities.Shield) >= Type_Damage (AbstractServerRules.CheckAbilityToUseItem).",
+    "shield.canUse=false means the class is not enumerated in the shield-size switch and only reaches its `default: return 1`; that fallback is never applied because no shield is generated for it.",
+    "shield.canUse is entitlement, not loot output: Infiltrator, Mercenary, Shadowblade, Berserker, Savage, Nightshade and Ranger are listed in the shield-size switch but GenerateWeaponsForClass never emits a Shield for them, so their weapons array has no Shield entry.",
+    "Actual per-character shield ability levels come from the database class/ability tables, not from source; this file reflects only the hardcoded class tables.",
+    "Damage-type fan-out at generation time: Flexible => Slash+Crush; TwoHandedWeapon/PolearmWeapon => Slash+Crush+Thrust (Slash+Crush in Midgard); LargeWeapons => Slash+Crush."
+  ],
+  "slots": {
+    "RightHandWeapon": 10,
+    "LeftHandWeapon": 11,
+    "TwoHandWeapon": 12,
+    "DistanceWeapon": 13
+  },
+  "objectTypes": {
+    "GenericWeapon": 1,
+    "CrushingWeapon": 2,
+    "SlashingWeapon": 3,
+    "ThrustWeapon": 4,
+    "Fired": 5,
+    "TwoHandedWeapon": 6,
+    "PolearmWeapon": 7,
+    "Staff": 8,
+    "Longbow": 9,
+    "Crossbow": 10,
+    "Sword": 11,
+    "Hammer": 12,
+    "Axe": 13,
+    "Spear": 14,
+    "CompositeBow": 15,
+    "LeftAxe": 17,
+    "RecurveBow": 18,
+    "Blades": 19,
+    "Blunt": 20,
+    "Piercing": 21,
+    "LargeWeapons": 22,
+    "CelticSpear": 23,
+    "Flexible": 24,
+    "HandToHand": 25,
+    "Scythe": 26,
+    "Shield": 42,
+    "Instrument": 45
+  },
+  "shieldSizes": {
+    "Small": 1,
+    "Medium": 2,
+    "Large": 3
+  },
+  "shieldSizeAccess": {
+    "canEquipSize": {
+      "1": [
+        "Paladin",
+        "Armsman",
+        "Scout",
+        "Minstrel",
+        "Cleric",
+        "Infiltrator",
+        "Mercenary",
+        "Reaver",
+        "Thane",
+        "Warrior",
+        "Shadowblade",
+        "Skald",
+        "Healer",
+        "Shaman",
+        "Berserker",
+        "Savage",
+        "Blademaster",
+        "Hero",
+        "Champion",
+        "Warden",
+        "Druid",
+        "Bard",
+        "Nightshade",
+        "Ranger"
+      ],
+      "2": [
+        "Paladin",
+        "Armsman",
+        "Cleric",
+        "Mercenary",
+        "Reaver",
+        "Thane",
+        "Warrior",
+        "Blademaster",
+        "Hero",
+        "Champion",
+        "Warden"
+      ],
+      "3": ["Paladin", "Armsman", "Reaver", "Warrior", "Hero"]
+    },
+    "byMaxSize": {
+      "1": [
+        "Scout",
+        "Minstrel",
+        "Infiltrator",
+        "Shadowblade",
+        "Skald",
+        "Healer",
+        "Shaman",
+        "Berserker",
+        "Savage",
+        "Druid",
+        "Bard",
+        "Nightshade",
+        "Ranger"
+      ],
+      "2": [
+        "Cleric",
+        "Mercenary",
+        "Thane",
+        "Blademaster",
+        "Champion",
+        "Warden"
+      ],
+      "3": ["Paladin", "Armsman", "Reaver", "Warrior", "Hero"]
+    },
+    "noShield": [
+      "Theurgist",
+      "Wizard",
+      "Sorcerer",
+      "Friar",
+      "Necromancer",
+      "Cabalist",
+      "Hunter",
+      "Spiritmaster",
+      "Runemaster",
+      "Bonedancer",
+      "Eldritch",
+      "Enchanter",
+      "Mentalist",
+      "Animist",
+      "Valewalker"
+    ]
+  },
+  "classes": {
+    "Paladin": {
+      "id": 1,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 3,
+        "maxSizeName": "Large",
+        "usableSizes": [1, 2, 3],
+        "usableSizeNames": ["Small", "Medium", "Large"]
+      },
+      "slots": ["TwoHandWeapon", "LeftHandWeapon", "RightHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "TwoHandedWeapon",
+          "objectTypeId": 6,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        }
+      ]
+    },
+    "Armsman": {
+      "id": 2,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 3,
+        "maxSizeName": "Large",
+        "usableSizes": [1, 2, 3],
+        "usableSizeNames": ["Small", "Medium", "Large"]
+      },
+      "slots": [
+        "TwoHandWeapon",
+        "DistanceWeapon",
+        "LeftHandWeapon",
+        "RightHandWeapon"
+      ],
+      "weapons": [
+        {
+          "objectType": "PolearmWeapon",
+          "objectTypeId": 7,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Crossbow",
+          "objectTypeId": 10,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "TwoHandedWeapon",
+          "objectTypeId": 6,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        }
+      ]
+    },
+    "Scout": {
+      "id": 3,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["DistanceWeapon", "LeftHandWeapon", "RightHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Longbow",
+          "objectTypeId": 9,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        }
+      ]
+    },
+    "Minstrel": {
+      "id": 4,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["DistanceWeapon", "RightHandWeapon", "LeftHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Instrument",
+          "objectTypeId": 45,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        }
+      ]
+    },
+    "Theurgist": {
+      "id": 5,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Cleric": {
+      "id": 6,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        }
+      ]
+    },
+    "Wizard": {
+      "id": 7,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Sorcerer": {
+      "id": 8,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Infiltrator": {
+      "id": 9,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "DistanceWeapon"],
+      "weapons": [
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Crossbow",
+          "objectTypeId": 10,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        }
+      ]
+    },
+    "Friar": {
+      "id": 10,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Mercenary": {
+      "id": 11,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "DistanceWeapon"],
+      "weapons": [
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Fired",
+          "objectTypeId": 5,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        }
+      ]
+    },
+    "Necromancer": {
+      "id": 12,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Cabalist": {
+      "id": 13,
+      "realm": "Albion",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Reaver": {
+      "id": 19,
+      "realm": "Albion",
+      "shield": {
+        "canUse": true,
+        "maxSize": 3,
+        "maxSizeName": "Large",
+        "usableSizes": [1, 2, 3],
+        "usableSizeNames": ["Small", "Medium", "Large"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Flexible",
+          "objectTypeId": 24,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "CrushingWeapon",
+          "objectTypeId": 2,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "ThrustWeapon",
+          "objectTypeId": 4,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "SlashingWeapon",
+          "objectTypeId": 3,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        }
+      ]
+    },
+    "Thane": {
+      "id": 21,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Warrior": {
+      "id": 22,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 3,
+        "maxSizeName": "Large",
+        "usableSizes": [1, 2, 3],
+        "usableSizeNames": ["Small", "Medium", "Large"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Shadowblade": {
+      "id": 23,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "LeftAxe",
+          "objectTypeId": 17,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Skald": {
+      "id": 24,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Hunter": {
+      "id": 25,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["RightHandWeapon", "TwoHandWeapon", "DistanceWeapon"],
+      "weapons": [
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "CompositeBow",
+          "objectTypeId": 15,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "Spear",
+          "objectTypeId": 14,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Healer": {
+      "id": 26,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["TwoHandWeapon", "LeftHandWeapon", "RightHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Spiritmaster": {
+      "id": 27,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Shaman": {
+      "id": 28,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["TwoHandWeapon", "LeftHandWeapon", "RightHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Runemaster": {
+      "id": 29,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Bonedancer": {
+      "id": 30,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Berserker": {
+      "id": 31,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "LeftAxe",
+          "objectTypeId": 17,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Savage": {
+      "id": 32,
+      "realm": "Midgard",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["LeftHandWeapon", "RightHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "HandToHand",
+          "objectTypeId": 25,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "HandToHand",
+          "objectTypeId": 25,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Axe",
+          "objectTypeId": 13,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Hammer",
+          "objectTypeId": 12,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Sword",
+          "objectTypeId": 11,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Eldritch": {
+      "id": 40,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Enchanter": {
+      "id": 41,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Mentalist": {
+      "id": 42,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Blademaster": {
+      "id": 43,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["LeftHandWeapon", "RightHandWeapon", "DistanceWeapon"],
+      "weapons": [
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Fired",
+          "objectTypeId": 5,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        }
+      ]
+    },
+    "Hero": {
+      "id": 44,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 3,
+        "maxSizeName": "Large",
+        "usableSizes": [1, 2, 3],
+        "usableSizeNames": ["Small", "Medium", "Large"]
+      },
+      "slots": [
+        "RightHandWeapon",
+        "LeftHandWeapon",
+        "TwoHandWeapon",
+        "DistanceWeapon"
+      ],
+      "weapons": [
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "LargeWeapons",
+          "objectTypeId": 22,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "CelticSpear",
+          "objectTypeId": 23,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        },
+        {
+          "objectType": "Fired",
+          "objectTypeId": 5,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        }
+      ]
+    },
+    "Champion": {
+      "id": 45,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "LargeWeapons",
+          "objectTypeId": 22,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Warden": {
+      "id": 46,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 2,
+        "maxSizeName": "Medium",
+        "usableSizes": [1, 2],
+        "usableSizeNames": ["Small", "Medium"]
+      },
+      "slots": ["LeftHandWeapon", "RightHandWeapon", "DistanceWeapon"],
+      "weapons": [
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Fired",
+          "objectTypeId": 5,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        }
+      ]
+    },
+    "Druid": {
+      "id": 47,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["LeftHandWeapon", "RightHandWeapon", "TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Bard": {
+      "id": 48,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["DistanceWeapon", "LeftHandWeapon", "RightHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Instrument",
+          "objectTypeId": 45,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "Shield",
+          "objectTypeId": 42,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blunt",
+          "objectTypeId": 20,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        }
+      ]
+    },
+    "Nightshade": {
+      "id": 49,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["RightHandWeapon", "LeftHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        }
+      ]
+    },
+    "Ranger": {
+      "id": 50,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": true,
+        "maxSize": 1,
+        "maxSizeName": "Small",
+        "usableSizes": [1],
+        "usableSizeNames": ["Small"]
+      },
+      "slots": ["DistanceWeapon", "RightHandWeapon", "LeftHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "RecurveBow",
+          "objectTypeId": 18,
+          "slot": "DistanceWeapon",
+          "slotId": 13
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "RightHandWeapon",
+          "slotId": 10
+        },
+        {
+          "objectType": "Blades",
+          "objectTypeId": 19,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        },
+        {
+          "objectType": "Piercing",
+          "objectTypeId": 21,
+          "slot": "LeftHandWeapon",
+          "slotId": 11
+        }
+      ]
+    },
+    "Animist": {
+      "id": 55,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    },
+    "Valewalker": {
+      "id": 56,
+      "realm": "Hibernia",
+      "shield": {
+        "canUse": false,
+        "maxSize": null,
+        "maxSizeName": null,
+        "usableSizes": [],
+        "usableSizeNames": []
+      },
+      "slots": ["TwoHandWeapon"],
+      "weapons": [
+        {
+          "objectType": "Staff",
+          "objectTypeId": 8,
+          "slot": "TwoHandWeapon",
+          "slotId": 12
+        }
+      ]
+    }
+  }
+}
