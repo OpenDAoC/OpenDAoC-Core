@@ -1465,18 +1465,15 @@ namespace DOL.GS
 
         public void StartDownLevelEffect()
         {
-            byte prevDownLevelTo = DownLevelTo;
-            
-            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-            if (bolsterEffect != null)
-                bolsterEffect.End();
-             
-
-            DownLevelTo = prevDownLevelTo; 
-            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
-            if (handler != null)
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            if (downLevelEffect is DownLevelECSEffect dlEffect)
             {
-                handler.Execute(null, this);
+                dlEffect.RecalculateBonuses();
+            }
+            else
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
+                handler?.Execute(null, this);
             }
             PlayerObjectCache.Clear();
         }
@@ -2538,6 +2535,10 @@ namespace DOL.GS
                 RefreshBolsterEffect();
                 PlayerObjectCache.Clear();
             }
+
+            if (Group?.LevelSyncEnabled == true)
+                Group.LevelSync.Recompute();
+
             DBPlayerSettings settings = this.Settings;
             if (settings != null)
             {

@@ -30,6 +30,7 @@ namespace DOL.GS
         // [BT]
         private AbstractMission _mission;
         private DownlevelMobKillTracker _downlevelMobKillTracker;
+        private GroupLevelSync _levelSync;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
@@ -77,6 +78,8 @@ namespace DOL.GS
         public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
         public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
+        public GroupLevelSync LevelSync => LazyInitializer.EnsureInitialized(ref _levelSync, () => new GroupLevelSync(this));
+        public bool LevelSyncEnabled => _levelSync?.Enabled == true;
 
         public AbstractMission Mission
         {
@@ -308,6 +311,28 @@ namespace DOL.GS
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
+            // [BT] Cancel any manual downlevel the joining member had active, so a subsequent sync recompute treats them as a fresh activation.
+            if (living is GamePlayer downlevelJoiner)
+            {
+                ECSGameEffect manualDownLevelEffect = EffectListService.GetEffectOnTarget(downlevelJoiner, eEffect.DownLevel);
+
+                if (manualDownLevelEffect != null)
+                {
+                    manualDownLevelEffect.End();
+                    downlevelJoiner.DownLevelTo = 0;
+                    downlevelJoiner.Out.SendMessage("Your manual downlevel has been removed upon joining a group.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            // [BT] Bring the joining member in line with the group's synced level.
+            if (LevelSyncEnabled)
+            {
+                if (living is GamePlayer joiningSyncedPlayer)
+                    joiningSyncedPlayer.Out.SendMessage("Group level sync is active in this group. Your level will be synced to the group's lowest member.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                _levelSync.Recompute();
+            }
+
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
@@ -481,6 +506,10 @@ namespace DOL.GS
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberDisbanded, this, new MemberDisbandedEventArgs(living));
 
+            // [BT] The remaining members may now sync to a different level.
+            if (LevelSyncEnabled)
+                _levelSync.Recompute();
+
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
@@ -515,6 +544,8 @@ namespace DOL.GS
                 _memberPositionUpdateTimer.Stop();
                 _memberPositionUpdateTimer = null;
             }
+
+            _levelSync?.Stop();
 
             lock (_groupMembersLock)
             {

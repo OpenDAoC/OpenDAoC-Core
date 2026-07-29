@@ -70,6 +70,7 @@ namespace DOL.GS
         }
 
         public byte DownLevelTo = 0;
+        public bool HasActiveDownLevel => DownLevelTo > 0 && EffectListService.GetEffectOnTarget(this, eEffect.DownLevel) != null;
         private readonly Dictionary<string, byte> _staticEncounterLevels = new();
 
         public byte StaticEncounterLevel
@@ -131,8 +132,7 @@ namespace DOL.GS
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
 
-                var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-                if (DownLevelTo > 0 && downLevelEffect != null)
+                if (HasActiveDownLevel)
                 {
                     return DownLevelTo;
                 }
@@ -16700,7 +16700,7 @@ namespace DOL.GS
                 if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
-                if (DownLevelTo > 0) return EBolsterType.DownLevel;
+                if (HasActiveDownLevel) return EBolsterType.DownLevel;
                 return EBolsterType.None;
             }
         }
