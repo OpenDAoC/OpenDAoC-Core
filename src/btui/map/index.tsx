@@ -59,6 +59,7 @@ import {
   configurableMarkerTypes,
 } from "./markerSettings";
 import { getCachedExplorationPolygons } from "./exploration";
+import BTStoreTestPanel from "../components/BTStoreTestPanel";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -1528,6 +1529,10 @@ function Map() {
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <MapWindowLayout>{MapWindowContent}</MapWindowLayout>
+      <BTStoreTestPanel
+        windowName="Map"
+        className="bottom-[18px] left-[18px]"
+      />
     </BTUIWindow>
   );
 }

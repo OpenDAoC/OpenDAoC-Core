@@ -13,7 +13,6 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
 import { Suspense, lazy, useEffect, useState, type CSSProperties } from "react";
 import { useListen } from "../../hooks/useListen";
-import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 import {
   BTMenuButton,
@@ -29,6 +28,7 @@ import type { CraftWindowExtraData } from ".";
 import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
+import BTStoreTestPanel from "../components/BTStoreTestPanel";
 
 type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
 
@@ -109,10 +109,6 @@ function CraftContainer() {
     console.info("[Craft Cont] mounted", mountDetails);
     if (isTauri) {
       void info(`[Craft Cont] mounted ${JSON.stringify(mountDetails)}`);
-    }
-
-    if (!isTauri) {
-      websocketService.checkConnected();
     }
   }, []);
 
@@ -356,6 +352,10 @@ function CraftContainer() {
               ) : null}
             </Suspense>
           </div>
+          <BTStoreTestPanel
+            windowName="Craft"
+            className="bottom-[18px] left-1/2 -translate-x-1/2"
+          />
         </div>
       </div>
     </BTWindowShell>
