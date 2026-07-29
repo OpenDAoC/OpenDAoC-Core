@@ -8,6 +8,7 @@ using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.Scripts;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -431,6 +432,7 @@ namespace DOL.GS
 				};
 				GameServer.Database.AddObject(application);
 				StartDbCache.AddOrUpdateGuildFinderApplication(application);
+				GuildApplicationNotificationService.NotifyGuildOfApplication(listing, application);
 
 				completionSource.SetResult(new { success = true, applicationId = application.ObjectId });
 			}, (AccountName, dto, completionSource));
