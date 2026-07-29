@@ -590,7 +590,7 @@ interface LoggedInViewProps {
   clientUpdateState?: ClientUpdateState;
   queueState: LauncherQueueState;
   launcherError?: string;
-  onPlayNow: () => void;
+  onPlayNow: () => void | Promise<void>;
   onLeaveQueue: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (

@@ -104,6 +104,8 @@ export interface LauncherQueueSnapshot {
   readyToEnter: boolean;
   position: number;
   waitingCount: number;
+  activeLoginAdmissions: number;
+  loginAdmissionCapacity: number;
   activeClients: number;
   capacity: number;
   grantExpiresAtUtc: string | null;
@@ -161,6 +163,14 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
     readyToEnter,
     position,
     waitingCount: numberField("waitingCount", "WaitingCount"),
+    activeLoginAdmissions: numberField(
+      "activeLoginAdmissions",
+      "ActiveLoginAdmissions",
+    ),
+    loginAdmissionCapacity: numberField(
+      "loginAdmissionCapacity",
+      "LoginAdmissionCapacity",
+    ),
     activeClients: numberField("activeClients", "ActiveClients"),
     capacity: numberField("capacity", "Capacity"),
     grantExpiresAtUtc:
@@ -177,7 +187,28 @@ const extractQueueSnapshot = (payload: any): LauncherQueueSnapshot | null =>
       payload?.queueSnapshot ??
       payload?.QueueSnapshot ??
       payload?.queueState ??
-      payload?.QueueState,
+      payload?.QueueState ??
+      payload,
+  );
+
+const queueGrantIsExpired = (
+  snapshot: LauncherQueueSnapshot,
+  now = Date.now(),
+) => {
+  if (!snapshot.readyToEnter || !snapshot.grantExpiresAtUtc) {
+    return false;
+  }
+
+  const expiresAt = Date.parse(snapshot.grantExpiresAtUtc);
+  return !Number.isFinite(expiresAt) || expiresAt <= now;
+};
+
+const queueSnapshotAllowsGameLogin = (snapshot: LauncherQueueSnapshot | null) =>
+  Boolean(
+    snapshot &&
+      snapshot.readyToEnter &&
+      snapshot.position === 0 &&
+      !queueGrantIsExpired(snapshot),
   );
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
@@ -882,34 +913,21 @@ export function useLoginActions({
       }
 
       const previousSnapshot = queueStateRef.current.snapshot;
+      const nextWasQueued = Boolean(
+        queueStateRef.current.wasQueued ||
+          previousSnapshot?.inQueue ||
+          (source === "signalr" && snapshot.inQueue),
+      );
+
       queueAttemptActiveRef.current =
+        queueAttemptActiveRef.current ||
         snapshot.inQueue ||
         snapshot.readyToEnter ||
-        queueAttemptActiveRef.current;
+        nextWasQueued;
 
-      if (
-        source === "signalr" &&
-        previousSnapshot == null &&
-        snapshot.inQueue &&
-        snapshot.position > 0
-      ) {
-        logQueueEvent("reconnect restored state", {
-          position: snapshot.position,
-          waitingCount: snapshot.waitingCount,
-        });
-      }
-
-      const nextWasQueued = Boolean(
-        queueStateRef.current.wasQueued || previousSnapshot?.inQueue,
-      );
-      const shouldNotifyQueueReady =
-        nextWasQueued && !queueReadyNotificationSentRef.current;
-      const reachedQueueFront =
-        nextWasQueued &&
-        typeof snapshot.position === "number" &&
-        snapshot.position <= 0;
-
-      if (!snapshot.queueEnabled && snapshot.readyToEnter) {
+      // The server owns whether admission is enabled. When it is disabled,
+      // bypass the queue state machine and use the normal game login path.
+      if (!snapshot.queueEnabled) {
         logQueueEvent("queue disabled; continuing normal launch", {
           queueEnabled: snapshot.queueEnabled,
           readyToEnter: snapshot.readyToEnter,
@@ -925,10 +943,45 @@ export function useLoginActions({
         return;
       }
 
+      if (snapshot.inQueue || snapshot.position > 0) {
+        if (
+          source === "signalr" &&
+          previousSnapshot == null &&
+          snapshot.position > 0
+        ) {
+          logQueueEvent("reconnect restored state", {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+          });
+        }
+
+        logQueueEvent(
+          previousSnapshot?.position !== snapshot.position
+            ? "position changed"
+            : "queue entered",
+          {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+            activeLoginAdmissions: snapshot.activeLoginAdmissions,
+            loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
+          },
+        );
+        setQueueStateSafe({
+          flowState: "queued",
+          snapshot,
+          error: "",
+          wasQueued: true,
+        });
+        return;
+      }
+
       if (
-        snapshot.readyToEnter ||
-        (snapshot.inQueue && snapshot.position <= 0)
+        snapshot.readyToEnter &&
+        snapshot.position === 0 &&
+        !queueGrantIsExpired(snapshot)
       ) {
+        const shouldNotifyQueueReady =
+          nextWasQueued && !queueReadyNotificationSentRef.current;
         logQueueEvent("ready granted", {
           queueEnabled: snapshot.queueEnabled,
           inQueue: snapshot.inQueue,
@@ -953,40 +1006,10 @@ export function useLoginActions({
         return;
       }
 
-      if (reachedQueueFront) {
-        logQueueEvent("queue front reached", {
-          queueEnabled: snapshot.queueEnabled,
-          inQueue: snapshot.inQueue,
-          readyToEnter: snapshot.readyToEnter,
-          position: snapshot.position,
+      if (snapshot.readyToEnter && queueGrantIsExpired(snapshot)) {
+        logQueueEvent("queue grant expired; waiting for server update", {
           grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
         });
-        setQueueStateSafe({
-          flowState: "ready_to_enter",
-          snapshot,
-          error: "",
-          wasQueued: true,
-        });
-        if (shouldNotifyQueueReady) {
-          queueReadyNotificationSentRef.current = true;
-          void notifyQueueReady();
-          void focusLauncherForQueueReady();
-        }
-        return;
-      }
-
-      if (snapshot.inQueue) {
-        logQueueEvent(
-          previousSnapshot?.position !== snapshot.position
-            ? "position changed"
-            : "queue entered",
-          {
-            position: snapshot.position,
-            waitingCount: snapshot.waitingCount,
-            activeClients: snapshot.activeClients,
-            capacity: snapshot.capacity,
-          },
-        );
         setQueueStateSafe({
           flowState: "queued",
           snapshot,
@@ -996,35 +1019,23 @@ export function useLoginActions({
         return;
       }
 
-      if (source === "signalr") {
-        clearQueueState();
-        return;
-      }
-
-      if (!snapshot.queueEnabled) {
-        logQueueEvent("queue disabled; proceeding without queue", {
-          queueEnabled: snapshot.queueEnabled,
-          inQueue: snapshot.inQueue,
-          readyToEnter: snapshot.readyToEnter,
-        });
-        setQueueStateSafe({
-          flowState: "launching",
-          snapshot,
-          error: "",
-          wasQueued: false,
-        });
-        void runLaunchSequence();
-        return;
-      }
-
-      clearQueueState("Queue entry was not granted. Please try again.");
+      // A queue-enabled response without a waiting entry or a valid grant is
+      // not permission to start the game. Keep waiting for the server's next
+      // queue state notification rather than making another API request.
+      setError("");
+      setQueueStateSafe({
+        flowState: nextWasQueued ? "queued" : "requesting_queue",
+        snapshot,
+        error: "",
+        wasQueued: nextWasQueued,
+      });
     },
     [
-      clearQueueState,
       focusLauncherForQueueReady,
       logQueueEvent,
       notifyQueueReady,
       runLaunchSequence,
+      setError,
       setQueueStateSafe,
     ],
   );
@@ -1075,16 +1086,28 @@ export function useLoginActions({
   };
 
   const playNow = async () => {
-    if (queueStateRef.current.flowState === "ready_to_enter") {
-      void runLaunchSequence();
+    const current = queueStateRef.current;
+    if (current.flowState === "ready_to_enter") {
+      if (queueSnapshotAllowsGameLogin(current.snapshot)) {
+        void runLaunchSequence();
+      } else if (current.snapshot?.queueEnabled) {
+        logQueueEvent("ready grant expired; waiting for server update");
+        setQueueStateSafe((state) => ({
+          ...state,
+          flowState: "queued",
+          wasQueued: true,
+          error: "",
+        }));
+      }
       return;
     }
 
     if (
       isLaunchingRef.current ||
       queueEnterInFlightRef.current ||
-      queueStateRef.current.flowState === "queued" ||
-      queueStateRef.current.flowState === "launching"
+      current.flowState === "queued" ||
+      current.flowState === "requesting_queue" ||
+      current.flowState === "launching"
     ) {
       return;
     }
@@ -1141,6 +1164,7 @@ export function useLoginActions({
     const shouldNotifyServer =
       current.flowState === "requesting_queue" ||
       current.flowState === "queued" ||
+      current.flowState === "ready_to_enter" ||
       Boolean(current.snapshot?.inQueue);
 
     if (shouldNotifyServer && !queueLeaveInFlightRef.current) {

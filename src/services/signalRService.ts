@@ -446,6 +446,10 @@ export class SignalRService {
         Position?: number;
         waitingCount?: number;
         WaitingCount?: number;
+        activeLoginAdmissions?: number;
+        ActiveLoginAdmissions?: number;
+        loginAdmissionCapacity?: number;
+        LoginAdmissionCapacity?: number;
         activeClients?: number;
         ActiveClients?: number;
         capacity?: number;
@@ -463,6 +467,16 @@ export class SignalRService {
             position: Number(message.position ?? message.Position ?? 0),
             waitingCount: Number(
               message.waitingCount ?? message.WaitingCount ?? 0,
+            ),
+            activeLoginAdmissions: Number(
+              message.activeLoginAdmissions ??
+                message.ActiveLoginAdmissions ??
+                0,
+            ),
+            loginAdmissionCapacity: Number(
+              message.loginAdmissionCapacity ??
+                message.LoginAdmissionCapacity ??
+                0,
             ),
             activeClients: Number(
               message.activeClients ?? message.ActiveClients ?? 0,
