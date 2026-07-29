@@ -917,10 +917,6 @@ namespace DOL.GS
 		/// <param name="item"></param>
 		public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
 		{
-			// if none of the items are spellcraft gems, it's enhancement, return true
-			if (IsEnhancement(player, item))
-                return true;
-
 			// If the item has gained levels from enhancement, no spellcrafting allowed.
             if (item.ItemData?.ItemLevelPreEnhancement > 0 && item.ItemData?.ItemLevelPreEnhancement < item.Level)
             {
@@ -988,8 +984,7 @@ namespace DOL.GS
 						if (currentItem.Object_Type != (int)eObjectType.SpellcraftGem)
 						{
 							player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "SpellCrafting.IsAllowedToCombine.FalseItem"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							continue;
-							//return false;
+							return false;
 						}
 
 						if (bonusToApply.Contains(currentItem.Bonus1Type))
@@ -1093,47 +1088,56 @@ namespace DOL.GS
 
 			player.Inventory.BeginChanges();
 
-			int bonusMod = item.Bonus;
-			lock (player.TradeWindow.Lock)
+			try
 			{
-				foreach (DbInventoryItem gemme in player.TradeWindow.TradeItems)
+				int bonusMod = item.Bonus;
+				lock (player.TradeWindow.Lock)
 				{
-					switch (gemme.Name)
+					foreach (DbInventoryItem gemme in player.TradeWindow.TradeItems.ToList())
 					{
-						case "coppery imbued dust": bonusMod += 2; break;
-						case "coppery enchanted dust": bonusMod += 4; break;
-						case "coppery glowing dust": bonusMod += 6; break;
-						case "coppery ensorcelled dust": bonusMod += 8; break;
+						if (gemme.Model != 525)
+							continue;
 
-						case "silvery imbued dust": bonusMod += 10; break;
-						case "silvery enchanted dust": bonusMod += 12; break;
-						case "silvery glowing dust": bonusMod += 14; break;
-						case "silvery ensorcelled dust": bonusMod += 16; break;
+						switch (gemme.Name)
+						{
+							case "coppery imbued dust": bonusMod += 2; break;
+							case "coppery enchanted dust": bonusMod += 4; break;
+							case "coppery glowing dust": bonusMod += 6; break;
+							case "coppery ensorcelled dust": bonusMod += 8; break;
 
-						case "golden imbued dust": bonusMod += 18; break;
-						case "golden enchanted dust": bonusMod += 20; break;
-						case "golden glowing dust": bonusMod += 22; break;
-						case "golden ensorcelled dust": bonusMod += 24; break;
+							case "silvery imbued dust": bonusMod += 10; break;
+							case "silvery enchanted dust": bonusMod += 12; break;
+							case "silvery glowing dust": bonusMod += 14; break;
+							case "silvery ensorcelled dust": bonusMod += 16; break;
 
-						case "mithril imbued dust": bonusMod += 26; break;
-						case "mithril enchanted dust": bonusMod += 28; break;
-						case "mithril glowing dust": bonusMod += 30; break;
-						case "mithril ensorcelled dust": bonusMod += 32; break;
+							case "golden imbued dust": bonusMod += 18; break;
+							case "golden enchanted dust": bonusMod += 20; break;
+							case "golden glowing dust": bonusMod += 22; break;
+							case "golden ensorcelled dust": bonusMod += 24; break;
 
-						case "platinum imbued dust": bonusMod += 34; break;
-						case "platinum enchanted dust": bonusMod += 36; break;
-						case "platinum glowing dust": bonusMod += 38; break;
-						case "platinum ensorcelled dust": bonusMod += 40; break;
+							case "mithril imbued dust": bonusMod += 26; break;
+							case "mithril enchanted dust": bonusMod += 28; break;
+							case "mithril glowing dust": bonusMod += 30; break;
+							case "mithril ensorcelled dust": bonusMod += 32; break;
 
+							case "platinum imbued dust": bonusMod += 34; break;
+							case "platinum enchanted dust": bonusMod += 36; break;
+							case "platinum glowing dust": bonusMod += 38; break;
+							case "platinum ensorcelled dust": bonusMod += 40; break;
+
+						}
+						player.Inventory.RemoveCountFromStack(gemme, 1);
+						InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gemme.Template);
 					}
-					player.Inventory.RemoveCountFromStack(gemme, 1);
-					InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gemme.Template);
 				}
+
+				if (item.Template is DbItemUnique)
+					item.Bonus = Math.Min(bonusMod, bonusCap);
 			}
-
-			item.Bonus = Math.Min(bonusMod, bonusCap);
-
-			player.Inventory.CommitChanges();
+			finally
+			{
+				player.Inventory.CommitChanges();
+			}
 		}
 
 		/// <summary>
@@ -1161,6 +1165,9 @@ namespace DOL.GS
 					player.Inventory.BeginChanges();
 					foreach (DbInventoryItem gem in player.TradeWindow.TradeItems.ToList())
 					{
+						if (gem.Object_Type != (int)eObjectType.SpellcraftGem)
+							continue;
+
 						if (item.Bonus1Type == 0)
 						{
 							item.Bonus1Type = gem.Bonus1Type;
