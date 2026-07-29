@@ -447,10 +447,14 @@ namespace DOL.GS
                 return;
             }
 
-            QueueStateUpdateMessage snapshot = IsQueueBypassPrivilege(privilegeLevel)
-                ? RequestAdmission(accountName, token, bypassQueue: true)
-                : GetSnapshotInternal(accountName, token, publishPromotions: false);
-            _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(token, accountName, snapshot);
+            // Connecting SignalR is not queue admission. Only restore a state
+            // that was already created by /queue/enter; a fresh launcher session
+            // must wait until the user explicitly presses Play/Enter the Realm.
+            QueueStateUpdateMessage snapshot = GetSnapshotInternal(accountName, token, publishPromotions: false);
+            if (snapshot.QueueEnabled && (snapshot.InQueue || snapshot.ReadyToEnter))
+            {
+                _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(token, accountName, snapshot);
+            }
 
             lock (_sync)
             {

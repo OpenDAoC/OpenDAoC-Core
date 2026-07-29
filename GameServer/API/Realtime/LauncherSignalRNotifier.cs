@@ -125,6 +125,38 @@ namespace DOL.GS.API.Realtime
                 static (client, _) => client.AccountHomeUpdated());
         }
 
+        public static Task<bool> NotifyFriendPresenceUpdatedAsync(
+            string accountName,
+            FriendPresenceUpdateMessage message)
+        {
+            if (message == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            return SendToAccountConnections(
+                accountName,
+                "FriendPresenceUpdated",
+                message,
+                static (client, value) => client.FriendPresenceUpdated(value));
+        }
+
+        public static Task<bool> NotifyFriendGraphUpdatedAsync(
+            string accountName,
+            FriendGraphUpdateMessage message)
+        {
+            if (message == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            return SendToAccountConnections(
+                accountName,
+                "FriendGraphUpdated",
+                message,
+                static (client, value) => client.FriendGraphUpdated(value));
+        }
+
         public static Task<bool> NotifyInventoryUpdatedAsync(string token)
         {
             return SendToTokenConnections(token, "InventoryUpdated", 0,
@@ -362,6 +394,37 @@ namespace DOL.GS.API.Realtime
                 methodName,
                 innerState,
                 static s => s.sendAction(s.client, s.state));
+            return true;
+        }
+
+        private static async Task<bool> SendToAccountConnections<TState>(
+            string accountName,
+            string methodName,
+            TState state,
+            Func<ILauncherHubClient, TState, Task> sendAction)
+        {
+            if (_hubContext == null || string.IsNullOrWhiteSpace(accountName))
+            {
+                return false;
+            }
+
+            IReadOnlyCollection<string> connectionIds = LauncherHubConnectionStore.GetConnections(accountName);
+            if (connectionIds.Count == 0)
+            {
+                return false;
+            }
+
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR {methodName} sending to {connectionIds.Count} account connection(s): account='{accountName}'");
+            }
+
+            await Task.WhenAll(connectionIds.Select(connectionId => SendToConnection(
+                connectionId,
+                methodName,
+                (client: _hubContext.Clients.Client(connectionId), state, sendAction),
+                static value => value.sendAction(value.client, value.state))));
+
             return true;
         }
 

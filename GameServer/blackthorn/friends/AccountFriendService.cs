@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using BlackthornLauncher;
 using DOL.Database;
-using DOL.Database.Diagnostics;
+using DOL.GS.API.Realtime;
 using DOL.GS.Services;
 using DOL.GS.PacketHandler;
 using DOL.Timing;
@@ -16,7 +16,6 @@ namespace DOL.GS
 {
 	internal static class AccountFriendService
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
 		private const int RecommendedFriendExpiryHours = 48;
@@ -32,15 +31,12 @@ namespace DOL.GS
 		private static Dictionary<string, DbAccount> _accountLookupScope;
 		[ThreadStatic]
 		private static int _accountLookupScopeDepth;
-		[ThreadStatic]
-		private static IDisposable _databaseQueryLogScope;
 
 		private static IDisposable BeginAccountLookupScope()
 		{
 			if (_accountLookupScopeDepth++ == 0)
 			{
 				_accountLookupScope = new Dictionary<string, DbAccount>(StringComparer.OrdinalIgnoreCase);
-				//_databaseQueryLogScope = DatabaseDiagnostics.BeginScope(LogDatabaseQuery);
 			}
 
 			return new AccountLookupScope();
@@ -62,22 +58,16 @@ namespace DOL.GS
 				{
 					_accountLookupScopeDepth = 0;
 					_accountLookupScope = null;
-					//_databaseQueryLogScope?.Dispose();
-					//_databaseQueryLogScope = null;
 				}
 			}
 		}
-		/*
-		private static void LogDatabaseQuery(DatabaseDiagnosticEvent diagnosticEvent)
-		{
-			string commandText = string.IsNullOrWhiteSpace(diagnosticEvent.CommandText)
-				? string.Empty
-				: $", sql={Regex.Replace(diagnosticEvent.CommandText, @"\s+", " ").Trim()}";
-
-			log.Info($"AccountFriendService query: table={diagnosticEvent.TableName}, operation={diagnosticEvent.Operation}, elapsedMs={diagnosticEvent.ElapsedMs}, rows={diagnosticEvent.Rows}{commandText}");
-		}*/
 
 		public static AccountHomeDto GetAccountHome(string accountName)
+		{
+			return GetAccountHome(accountName, false);
+		}
+
+		public static AccountHomeDto GetAccountHome(string accountName, bool forceRefresh)
 		{
 			using (BeginAccountLookupScope())
 			{
@@ -86,42 +76,24 @@ namespace DOL.GS
 				{
 					return null;
                 }
-                log.Info("Building GetACcountHome");
 
-                AccountHomeDto home = BTCache.GetOrUpdate(
+				if (forceRefresh)
+				{
+					InvalidateAccountHome(normalizedAccountName);
+				}
+				AccountHomeDto home = BTCache.GetOrUpdate(
 					GetAccountHomeCacheKey(normalizedAccountName),
 					() => BuildAccountHome(normalizedAccountName),
 					AccountHomeCacheSeconds);
 
-				
-			//	AccountHomeDto home = BuildAccountHome(normalizedAccountName);
-
-                
-				RefreshRecoveryStatus(normalizedAccountName, home);
 				return home;
 			}
 		}
 
-		private static void RefreshRecoveryStatus(string normalizedAccountName, AccountHomeDto home)
-		{
-			if (home == null)
-			{
-				return;
-			}
-
-			var recoveryStatus = AccountRecoveryService.GetRecoveryStatus(normalizedAccountName);
-			home.requiresEmailVerification = recoveryStatus.RequiresEmailVerification;
-			home.maskedEmail = recoveryStatus.MaskedEmail;
-		}
-
 		private static AccountHomeDto BuildAccountHome(string normalizedAccountName)
 		{
-			long totalStart = MonotonicTime.NowMs;
-
-			long redisStart = MonotonicTime.NowMs;
 			List<string> recommendedAccountNames = LoadRecommendedFriendAccountNames(normalizedAccountName);
 			List<FriendActivityCacheEntry> activityEntries = LoadFriendActivityEntries(normalizedAccountName);
-			long redisMs = MonotonicTime.NowMs - redisStart;
 
 			AccountHomeSqlData homeData = LoadAccountHomeSqlData(normalizedAccountName, recommendedAccountNames, activityEntries);
 			if (homeData?.Account == null)
@@ -129,16 +101,8 @@ namespace DOL.GS
 				return null;
 			}
 
-			homeData.Account.SourceAccount = GetAccount(normalizedAccountName);
-			if (homeData.Account.SourceAccount == null)
-			{
-				return null;
-			}
-
-			long shapeStart = MonotonicTime.NowMs;
 			Dictionary<string, BTPlayer> onlinePlayersByAccount = GetOnlinePlayersByAccount();
 			HashSet<string> existingFriends = homeData.Friends.Select(friend => friend.AccountName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-			HashSet<string> pendingAccounts = homeData.PendingRecommendationExclusions;
 			string displayName = NormalizeDisplayName(homeData.Account.DisplayName);
 
 			AccountHomeDto home = new AccountHomeDto
@@ -146,8 +110,6 @@ namespace DOL.GS
 				accountName = homeData.Account.AccountName,
 				displayName = displayName,
 				requiresDisplayName = string.IsNullOrWhiteSpace(displayName),
-				requiresEmailVerification = AccountRecoveryService.RequiresVerifiedEmail(homeData.Account.SourceAccount),
-				maskedEmail = AccountRecoveryService.GetMaskedPendingOrVerifiedEmail(homeData.Account.SourceAccount),
 				privacyMode = homeData.Account.PrivacyMode,
 				characterPage = homeData.Account.CharacterPage,
 				status = new FriendStatusDto
@@ -156,12 +118,17 @@ namespace DOL.GS
 					updatedAt = homeData.Account.StatusUpdatedAt
 				},
 				friends = BuildFriendSummaries(homeData.Friends, onlinePlayersByAccount),
-				recommendedFriends = BuildRecommendedFriendSummaries(homeData.RecommendedAccounts, existingFriends, pendingAccounts, normalizedAccountName, onlinePlayersByAccount),
+				recommendedFriends = BuildRecommendedFriendSummaries(homeData.RecommendedAccounts, existingFriends, normalizedAccountName, onlinePlayersByAccount),
 				pendingFriendRequests = BuildPendingRequestSummaries(homeData.PendingRequests),
 				activityFeed = BuildActivityFeed(activityEntries, homeData.ActivityAccountsByName)
 			};
 
-			long shapeMs = MonotonicTime.NowMs - shapeStart;
+			var recoveryStatus = AccountRecoveryService.BuildRecoveryStatus(
+				homeData.Account.Mail,
+				homeData.Account.PendingEmail,
+				homeData.Account.VerifiedEmailAt);
+			home.requiresEmailVerification = recoveryStatus.RequiresEmailVerification;
+			home.maskedEmail = recoveryStatus.MaskedEmail;
 
 			return home;
 		}
@@ -231,7 +198,7 @@ namespace DOL.GS
 				account.DisplayName = normalizedDisplayName;
 				GameServer.Database.SaveObject(account);
 				UpdateSocialFriendSnapshot(account.Name, account, null);
-				NotifyFriendsOfPresenceChange(account.Name);
+				NotifyFriendPresenceChanged(account.Name);
 				return true;
 			}
 			}
@@ -299,7 +266,7 @@ namespace DOL.GS
 
 			account.FriendPrivacyMode = privacyMode;
 			GameServer.Database.SaveObject(account);
-			NotifyFriendsOfPresenceChange(account.Name);
+			NotifyFriendPresenceChanged(account.Name);
 			return true;
 			}
 		}
@@ -344,26 +311,33 @@ namespace DOL.GS
 				return FriendOperationResult.Fail("You must be logged in to use friends.");
 			}
 
-			return SendFriendRequestInternal(requester.Client.Account, requester.Name, targetCharacterName);
+			return SendFriendRequestInternal(requester.Client.Account, requester.Name, targetCharacterName, true);
 			}
 		}
 
-		public static FriendOperationResult SendFriendRequest(string requesterAccountName, string targetIdentifier)
+		public static FriendOperationResult SendFriendRequest(
+			string requesterAccountName,
+			string targetIdentifier,
+			bool notifyRequesterLauncher = true)
 		{
 			using (BeginAccountLookupScope())
 			{
-			DbAccount requesterAccount = GetAccount(requesterAccountName);
+			DbAccount requesterAccount = GetAccountForFriendMutation(requesterAccountName);
 			if (requesterAccount == null)
 			{
 				return FriendOperationResult.Fail("You must be logged in to use friends.");
 			}
 
 			string requesterCharacterName = GetLatestCharacter(requesterAccount)?.Name ?? GetEffectiveDisplayName(requesterAccount);
-			return SendFriendRequestInternal(requesterAccount, requesterCharacterName, targetIdentifier);
+			return SendFriendRequestInternal(requesterAccount, requesterCharacterName, targetIdentifier, notifyRequesterLauncher);
 			}
 		}
 
-		private static FriendOperationResult SendFriendRequestInternal(DbAccount fromAccount, string requesterCharacterName, string targetIdentifier)
+		private static FriendOperationResult SendFriendRequestInternal(
+			DbAccount fromAccount,
+			string requesterCharacterName,
+			string targetIdentifier,
+			bool notifyRequesterLauncher)
 		{
 			if (!EnsureDisplayNameConfigured(fromAccount, out string displayNameError))
 			{
@@ -397,15 +371,18 @@ namespace DOL.GS
 			if (reverseRequest != null)
 			{
 				string responseMessage;
-				if (!TryRespondToFriendRequest(fromAccount.Name, reverseRequest.ObjectId, true, out responseMessage))
+				FriendGraphUpdateMessage localUpdate;
+				if (!TryRespondToFriendRequest(fromAccount.Name, reverseRequest.ObjectId, true, out responseMessage, out localUpdate, notifyRequesterLauncher))
 				{
 					return FriendOperationResult.Fail(responseMessage);
 				}
 
-					return FriendOperationResult.Ok($"Accepted {GetFriendNotificationLabel(toAccount)}'s pending friend request.");
+				FriendOperationResult acceptedResult = FriendOperationResult.Ok($"Accepted {GetFriendNotificationLabel(toAccount)}'s pending friend request.");
+				acceptedResult.FriendUpdate = localUpdate;
+				return acceptedResult;
 			}
 
-			DbFriendRequest existingRequest = FindPendingRequest(fromAccount.Name, toAccount.Name);
+			DbFriendRequest existingRequest = FindPendingRequest(fromAccount, toAccount.Name);
 			if (existingRequest != null)
 			{
 				return FriendOperationResult.Fail($"You already sent {GetFriendTargetLabel(toAccount)} a friend request.");
@@ -424,18 +401,35 @@ namespace DOL.GS
 			AppendFriendRequest(ref toAccount.IncomingFriendRequests, newRequest);
 			InvalidateAccountHome(fromAccount.Name);
 
-			NotifyIncomingRequest(toAccount.Name, requesterCharacterName, GetFriendNotificationLabel(fromAccount));
+			NotifyIncomingRequest(toAccount.Name, newRequest, fromAccount);
 
 			string targetLabel =  string.Empty;
 			return FriendOperationResult.Ok($"Friend request sent to {GetFriendTargetLabel(toAccount)}{targetLabel}.");
 		}
 
-		public static bool TryRespondToFriendRequest(string targetAccountName, string requestId, bool accept, out string message)
+		public static bool TryRespondToFriendRequest(
+			string targetAccountName,
+			string requestId,
+			bool accept,
+			out string message,
+			bool notifyTargetLauncher = true)
+		{
+			return TryRespondToFriendRequest(targetAccountName, requestId, accept, out message, out _, notifyTargetLauncher);
+		}
+
+		public static bool TryRespondToFriendRequest(
+			string targetAccountName,
+			string requestId,
+			bool accept,
+			out string message,
+			out FriendGraphUpdateMessage localUpdate,
+			bool notifyTargetLauncher = true)
 		{
 			using (BeginAccountLookupScope())
 			{
 			message = string.Empty;
-			DbAccount targetAccount = GetAccount(targetAccountName);
+			localUpdate = null;
+			DbAccount targetAccount = GetAccountForFriendMutation(targetAccountName);
 			if (targetAccount == null)
 			{
 				message = "Friend request account data was not found.";
@@ -473,7 +467,7 @@ namespace DOL.GS
 				RejectReversePendingRequests(targetAccount.Name, requesterAccount.Name);
 				TrackDirectActivity(targetAccount.Name, requesterAccount.Name, "friendship", $"You are now friends with {GetFriendNotificationLabel(requesterAccount)}.");
 				TrackDirectActivity(requesterAccount.Name, targetAccount.Name, "friendship", $"You are now friends with {GetFriendNotificationLabel(targetAccount)}.");
-				NotifyAccepted(targetAccount.Name, requesterAccount.Name);
+				NotifyAccepted(targetAccount, requesterAccount, request, notifyTargetLauncher, out localUpdate);
 				message = $"You are now friends with {GetFriendNotificationLabel(requesterAccount)}.";
 				return true;
 			}
@@ -485,6 +479,22 @@ namespace DOL.GS
 			requesterAccount.IncomingFriendRequests = null;
 			requesterAccount.OutgoingFriendRequests = null;
 			InvalidateAccountHome(targetAccount.Name);
+			InvalidateAccountHome(requesterAccount.Name);
+			localUpdate = new FriendGraphUpdateMessage
+			{
+				AccountName = targetAccount.Name,
+				Operation = "friend_request_removed",
+				FriendAccountName = requesterAccount.Name,
+				Request = new FriendGraphRequestMessage
+				{
+					RequestId = request.ObjectId,
+					RequesterAccountName = requesterAccount.Name
+				}
+			};
+			if (notifyTargetLauncher)
+			{
+				PushFriendGraphUpdate(targetAccount.Name, localUpdate);
+			}
 			NotifyDeclined(targetAccount.Name, requesterAccount.Name);
 			message = $"Declined {GetFriendTargetLabel(requesterAccount)}'s friend request.";
 			return true;
@@ -513,12 +523,27 @@ namespace DOL.GS
 			}
 		}
 
-		public static bool TryRemoveFriend(string accountName, string targetIdentifier, out string message)
+		public static bool TryRemoveFriend(
+			string accountName,
+			string targetIdentifier,
+			out string message,
+			bool notifyRequesterLauncher = true)
+		{
+			return TryRemoveFriend(accountName, targetIdentifier, out message, out _, notifyRequesterLauncher);
+		}
+
+		public static bool TryRemoveFriend(
+			string accountName,
+			string targetIdentifier,
+			out string message,
+			out FriendGraphUpdateMessage localUpdate,
+			bool notifyRequesterLauncher = true)
 		{
 			using (BeginAccountLookupScope())
 			{
 			message = string.Empty;
-			DbAccount account = GetAccount(accountName);
+			localUpdate = null;
+			DbAccount account = GetAccountForFriendMutation(accountName);
 			if (account == null)
 			{
 				message = "You must be logged in to use friends.";
@@ -544,8 +569,24 @@ namespace DOL.GS
 			}
 
 				RemoveFriendship(account, targetAccount);
-				PushAccountHomeUpdate(account.Name);
-				PushAccountHomeUpdate(targetAccount.Name);
+				InvalidateAccountHome(account.Name);
+				InvalidateAccountHome(targetAccount.Name);
+				localUpdate = new FriendGraphUpdateMessage
+				{
+					AccountName = account.Name,
+					Operation = "friend_removed",
+					FriendAccountName = targetAccount.Name
+				};
+				if (notifyRequesterLauncher)
+				{
+					PushFriendGraphUpdate(account.Name, localUpdate);
+				}
+				PushFriendGraphUpdate(targetAccount.Name, new FriendGraphUpdateMessage
+				{
+					AccountName = targetAccount.Name,
+					Operation = "friend_removed",
+					FriendAccountName = account.Name
+				});
 				message = $"Removed {GetFriendTargetLabel(targetAccount)} from your friends.";
 				return true;
 			}
@@ -588,8 +629,20 @@ namespace DOL.GS
 			}
 
 				RemoveFriendship(account, targetAccount);
-				PushAccountHomeUpdate(account.Name);
-				PushAccountHomeUpdate(targetAccount.Name);
+				InvalidateAccountHome(account.Name);
+				InvalidateAccountHome(targetAccount.Name);
+				PushFriendGraphUpdate(account.Name, new FriendGraphUpdateMessage
+				{
+					AccountName = account.Name,
+					Operation = "friend_removed",
+					FriendAccountName = targetAccount.Name
+				});
+				PushFriendGraphUpdate(targetAccount.Name, new FriendGraphUpdateMessage
+				{
+					AccountName = targetAccount.Name,
+					Operation = "friend_removed",
+					FriendAccountName = account.Name
+				});
 				message = $"Removed {GetFriendTargetLabel(targetAccount)} from your friends.";
 				return true;
 			}
@@ -1374,7 +1427,109 @@ namespace DOL.GS
 			}
 		}
 
-		private static void RefreshFriendSocialWindowForOnlineAccount(string accountName)
+		private static void RefreshFriendSocialWindowForPresence(
+			string recipientAccountName,
+			string changedAccountName,
+			DbAccount changedAccount,
+			GamePlayer changedPlayer,
+			bool isOnline)
+		{
+			string normalizedRecipientAccountName = NormalizeAccountName(recipientAccountName);
+			string normalizedChangedAccountName = NormalizeAccountName(changedAccountName);
+			if (string.IsNullOrWhiteSpace(normalizedRecipientAccountName)
+				|| string.IsNullOrWhiteSpace(normalizedChangedAccountName))
+			{
+				return;
+			}
+
+			if (!FriendSocialWindowStates.TryGetValue(normalizedRecipientAccountName, out FriendSocialWindowState state)
+				|| !state.IsWatching)
+			{
+				return;
+			}
+
+			BTPlayer recipientPlayer = GetOnlinePlayerForAccount(normalizedRecipientAccountName);
+			if (recipientPlayer == null)
+			{
+				FriendSocialWindowStates.TryRemove(normalizedRecipientAccountName, out _);
+				return;
+			}
+
+			string updatedLabel = isOnline
+				? BuildSocialFriendLabel(
+					NormalizeDisplayName(changedAccount?.DisplayName),
+					normalizedChangedAccountName,
+					changedPlayer?.Name,
+					true)
+				: string.Empty;
+			List<string> previousLabelsToRemove = new List<string>();
+			bool wasOnline = false;
+			string previousLabel = string.Empty;
+			List<string> updatedOnlineAccounts = new List<string>();
+			List<string> updatedOnlineLabels = new List<string>();
+
+			lock (state.SyncRoot)
+			{
+				string[] previousAccounts = state.LastOnlineAccounts ?? Array.Empty<string>();
+				string[] previousLabels = state.LastOnlineLabels ?? Array.Empty<string>();
+				for (int i = 0; i < previousAccounts.Length; i++)
+				{
+					string previousAccount = previousAccounts[i];
+					if (string.Equals(previousAccount, normalizedChangedAccountName, StringComparison.OrdinalIgnoreCase))
+					{
+						wasOnline = true;
+						if (i < previousLabels.Length)
+						{
+							previousLabel = previousLabels[i] ?? string.Empty;
+						}
+
+						if (!string.IsNullOrWhiteSpace(previousLabel)
+							&& (!isOnline || !string.Equals(previousLabel, updatedLabel, StringComparison.Ordinal)))
+						{
+							previousLabelsToRemove.Add(previousLabel);
+						}
+
+						continue;
+					}
+
+					updatedOnlineAccounts.Add(previousAccount);
+					if (i < previousLabels.Length)
+					{
+						updatedOnlineLabels.Add(previousLabels[i]);
+					}
+				}
+
+				if (isOnline)
+				{
+					updatedOnlineAccounts.Add(normalizedChangedAccountName);
+					updatedOnlineLabels.Add(updatedLabel);
+				}
+
+				state.LastOnlineAccounts = updatedOnlineAccounts.ToArray();
+				state.LastOnlineLabels = updatedOnlineLabels.ToArray();
+				state.HasOnlineState = true;
+			}
+
+			if (previousLabelsToRemove.Count > 0)
+			{
+				recipientPlayer.Out.SendRemoveFriends(previousLabelsToRemove.ToArray());
+			}
+
+			if (isOnline && (!wasOnline || !string.Equals(previousLabel, updatedLabel, StringComparison.Ordinal)))
+			{
+				recipientPlayer.Out.SendAddFriends(new[] { updatedLabel });
+			}
+
+			if (isOnline && !wasOnline)
+			{
+				recipientPlayer.Out.SendMessage(
+					$"Your friend {updatedLabel} entered the game.",
+					eChatType.CT_System,
+					eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private static void RefreshFriendSocialWindowFull(string accountName)
 		{
 			string normalizedAccountName = NormalizeAccountName(accountName);
 			if (string.IsNullOrWhiteSpace(normalizedAccountName))
@@ -1382,19 +1537,18 @@ namespace DOL.GS
 				return;
 			}
 
-			BTPlayer player = GetOnlinePlayerForAccount(accountName);
-			if (player != null)
+			BTPlayer player = GetOnlinePlayerForAccount(normalizedAccountName);
+			if (player == null)
 			{
-				if (!FriendSocialWindowStates.TryGetValue(normalizedAccountName, out FriendSocialWindowState state) || !state.IsWatching)
-				{
-					return;
-				}
-
-				SendFriendSocialWindow(player);
+				FriendSocialWindowStates.TryRemove(normalizedAccountName, out _);
 				return;
 			}
 
-			FriendSocialWindowStates.TryRemove(normalizedAccountName, out _);
+			if (FriendSocialWindowStates.TryGetValue(normalizedAccountName, out FriendSocialWindowState state)
+				&& state.IsWatching)
+			{
+				SendFriendSocialWindow(player);
+			}
 		}
 
 		private static List<FriendSummaryDto> BuildRecommendedFriendSummaries(DbAccount account)
@@ -1426,7 +1580,6 @@ namespace DOL.GS
 		private static List<FriendSummaryDto> BuildRecommendedFriendSummaries(
 			List<AccountProfileSqlRow> recommendedAccounts,
 			HashSet<string> existingFriends,
-			HashSet<string> pendingAccounts,
 			string accountName,
 			Dictionary<string, BTPlayer> onlinePlayersByAccount)
 		{
@@ -1434,8 +1587,7 @@ namespace DOL.GS
 				.Where(candidate =>
 					candidate != null
 					&& !string.Equals(candidate.AccountName, accountName, StringComparison.OrdinalIgnoreCase)
-					&& !existingFriends.Contains(candidate.AccountName)
-					&& !pendingAccounts.Contains(candidate.AccountName))
+					&& !existingFriends.Contains(candidate.AccountName))
 				.Select(candidate =>
 				{
 					onlinePlayersByAccount.TryGetValue(candidate.AccountName, out BTPlayer onlinePlayer);
@@ -1525,7 +1677,17 @@ namespace DOL.GS
 			}
 
 			DbFriendRequest[] requests = account.IncomingFriendRequests;
-			if (requests == null || requests.Length == 0)
+			if (requests == null)
+			{
+				IList<DbFriendRequest> loadedRequests = GameServer.Database.SelectObjects<DbFriendRequest>(
+					DB.Column("ToAccountName").IsEqualTo(NormalizeAccountName(account.Name)));
+				requests = loadedRequests == null || loadedRequests.Count == 0
+					? Array.Empty<DbFriendRequest>()
+					: loadedRequests.ToArray();
+				account.IncomingFriendRequests = requests;
+			}
+
+			if (requests.Length == 0)
 			{
 				return new List<DbFriendRequest>();
 			}
@@ -1545,16 +1707,45 @@ namespace DOL.GS
 
 		private static DbFriendRequest FindPendingRequest(string fromAccountName, string toAccountName)
 		{
-			DbAccount fromAccount = GetAccount(fromAccountName);
+			string normalizedFromAccountName = NormalizeAccountName(fromAccountName);
+			string normalizedToAccountName = NormalizeAccountName(toAccountName);
+			if (string.IsNullOrWhiteSpace(normalizedFromAccountName) || string.IsNullOrWhiteSpace(normalizedToAccountName))
+			{
+				return null;
+			}
+
+			IList<DbFriendRequest> requests = GameServer.Database.SelectObjects<DbFriendRequest>(
+				DB.Column("FromAccountName").IsEqualTo(normalizedFromAccountName).And(
+				DB.Column("ToAccountName").IsEqualTo(normalizedToAccountName)));
+			DbFriendRequest latest = null;
+			for (int i = 0; i < requests.Count; i++)
+			{
+				DbFriendRequest request = requests[i];
+				if (request == null || !request.IsPending)
+				{
+					continue;
+				}
+
+				if (latest == null || request.CreatedAt > latest.CreatedAt)
+				{
+					latest = request;
+				}
+			}
+
+			return latest;
+		}
+
+		private static DbFriendRequest FindPendingRequest(DbAccount fromAccount, string toAccountName)
+		{
 			if (fromAccount == null)
 			{
 				return null;
 			}
 
 			DbFriendRequest[] requests = fromAccount.OutgoingFriendRequests;
-			if (requests == null || requests.Length == 0)
+			if (requests == null)
 			{
-				return null;
+				return FindPendingRequest(fromAccount.Name, toAccountName);
 			}
 
 			string normalizedToAccountName = NormalizeAccountName(toAccountName);
@@ -1562,7 +1753,9 @@ namespace DOL.GS
 			for (int i = 0; i < requests.Length; i++)
 			{
 				DbFriendRequest request = requests[i];
-				if (request == null || !request.IsPending || !string.Equals(NormalizeAccountName(request.ToAccountName), normalizedToAccountName, StringComparison.OrdinalIgnoreCase))
+				if (request == null
+					|| !request.IsPending
+					|| !string.Equals(NormalizeAccountName(request.ToAccountName), normalizedToAccountName, StringComparison.OrdinalIgnoreCase))
 				{
 					continue;
 				}
@@ -1641,21 +1834,21 @@ namespace DOL.GS
 
 		private static void AddFriendship(DbAccount leftAccount, DbAccount rightAccount)
 		{
-			EnsureFriendRow(leftAccount.Name, rightAccount.Name);
-			EnsureFriendRow(rightAccount.Name, leftAccount.Name);
+			EnsureFriendRow(leftAccount, rightAccount.Name);
+			EnsureFriendRow(rightAccount, leftAccount.Name);
 		}
 
 		private static void RemoveFriendship(DbAccount leftAccount, DbAccount rightAccount)
 		{
-			DeleteFriendRow(leftAccount.Name, rightAccount.Name);
-			DeleteFriendRow(rightAccount.Name, leftAccount.Name);
+			DeleteFriendRow(leftAccount, rightAccount.Name);
+			DeleteFriendRow(rightAccount, leftAccount.Name);
 			RemoveSocialFriendSnapshot(leftAccount.Name);
 			RemoveSocialFriendSnapshot(rightAccount.Name);
 		}
 
-		private static void EnsureFriendRow(string accountName, string friendAccountName)
+		private static void EnsureFriendRow(DbAccount account, string friendAccountName)
 		{
-			string normalizedAccountName = NormalizeAccountName(accountName);
+			string normalizedAccountName = NormalizeAccountName(account?.Name);
 			string normalizedFriendAccountName = NormalizeAccountName(friendAccountName);
 			if (string.IsNullOrWhiteSpace(normalizedAccountName)
 				|| string.IsNullOrWhiteSpace(normalizedFriendAccountName)
@@ -1664,7 +1857,7 @@ namespace DOL.GS
 				return;
 			}
 
-			if (FindFriendRow(normalizedAccountName, normalizedFriendAccountName) != null)
+			if (FindFriendRow(account, normalizedFriendAccountName) != null)
 			{
 				return;
 			}
@@ -1678,11 +1871,7 @@ namespace DOL.GS
 			};
 
 			GameServer.Database.AddObject(friendRow);
-			DbAccount account = GetAccount(normalizedAccountName);
-			if (account != null)
-			{
-				AppendFriendRow(ref account.Friends, friendRow);
-			}
+			AppendFriendRow(ref account.Friends, friendRow);
 		}
 
 		private static IEnumerable<string> GetFriendAccountNames(DbAccount account)
@@ -1730,18 +1919,35 @@ namespace DOL.GS
 		private static DbFriend[] GetFriendRows(string accountName)
 		{
 			DbAccount account = GetAccount(accountName);
+			return GetFriendRows(account);
+		}
+
+		private static DbFriend[] GetFriendRows(DbAccount account)
+		{
 			if (account == null)
 			{
 				return Array.Empty<DbFriend>();
 			}
 
 			DbFriend[] friends = account.Friends;
-			if (friends == null || friends.Length == 0)
+			if (friends != null)
+			{
+				return friends.Length == 0 ? Array.Empty<DbFriend>() : friends;
+			}
+
+			string normalizedAccountName = NormalizeAccountName(account.Name);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
 			{
 				return Array.Empty<DbFriend>();
 			}
 
-			return friends;
+			IList<DbFriend> loadedFriends = GameServer.Database.SelectObjects<DbFriend>(
+				DB.Column("AccountName").IsEqualTo(normalizedAccountName));
+			DbFriend[] loadedFriendArray = loadedFriends == null || loadedFriends.Count == 0
+				? Array.Empty<DbFriend>()
+				: loadedFriends.ToArray();
+			account.Friends = loadedFriendArray;
+			return loadedFriendArray;
 		}
 
 		private static bool AreFriends(DbAccount account, string otherAccountName)
@@ -1751,23 +1957,8 @@ namespace DOL.GS
 				return false;
 			}
 
-			DbFriend[] friends = account.Friends;
-			if (friends == null || friends.Length == 0)
-			{
-				return false;
-			}
-
 			string normalizedOtherAccountName = NormalizeAccountName(otherAccountName);
-			for (int i = 0; i < friends.Length; i++)
-			{
-				DbFriend friend = friends[i];
-				if (friend != null && string.Equals(NormalizeAccountName(friend.FriendAccountName), normalizedOtherAccountName, StringComparison.OrdinalIgnoreCase))
-				{
-					return true;
-				}
-			}
-
-			return false;
+			return FindFriendRow(account, normalizedOtherAccountName) != null;
 		}
 
 		private static HashSet<string> GetPendingRecommendationExclusions(string accountName)
@@ -1803,7 +1994,7 @@ namespace DOL.GS
 			GamePlayer onlineCharacter = ClientService.Instance.GetPlayerByExactName(identifier);
 			if (onlineCharacter?.Client?.Account != null)
 			{
-				return GetAccount(onlineCharacter.Client.Account.Name);
+				return onlineCharacter.Client.Account;
 			}
 
 			return FindAccountByDisplayName(identifier);
@@ -1817,71 +2008,106 @@ namespace DOL.GS
 				return null;
 			}
 
-			DbFriend[] friendRows = GetFriendRows(account?.Name);
+			DbFriend[] friendRows = GetFriendRows(account);
 			if (friendRows.Length == 0)
 			{
 				return null;
 			}
 
+			List<string> friendAccountNames = new List<string>(friendRows.Length);
+			HashSet<string> friendAccountNameSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			for (int i = 0; i < friendRows.Length; i++)
 			{
 				DbFriend friendRow = friendRows[i];
-				if (friendRow == null)
+				string friendAccountName = NormalizeAccountName(friendRow?.FriendAccountName);
+				if (!string.IsNullOrWhiteSpace(friendAccountName) && friendAccountNameSet.Add(friendAccountName))
 				{
-					continue;
+					friendAccountNames.Add(friendAccountName);
 				}
+			}
 
-				DbAccount friendAccount = GetAccountCached(friendRow.FriendAccountName);
-				if (friendAccount == null)
+			if (friendAccountNames.Count == 0)
+			{
+				return null;
+			}
+
+			for (int i = 0; i < friendAccountNames.Count; i++)
+			{
+				BTPlayer onlinePlayer = GetOnlinePlayerForAccount(friendAccountNames[i]);
+				if (onlinePlayer?.Client?.Account != null
+					&& string.Equals(onlinePlayer.Name, normalizedIdentifier, StringComparison.OrdinalIgnoreCase))
 				{
-					continue;
+					return onlinePlayer.Client.Account;
 				}
+			}
 
-				if (string.Equals(GetDisplayName(friendAccount), normalizedIdentifier, StringComparison.OrdinalIgnoreCase))
+			string accountInClause = BuildEscapedAccountNameInClause(friendAccountNames);
+			IList<DbAccount> friendAccounts = GameServer.Database.SelectObjectsRaw<DbAccount>($"Name IN ({accountInClause})");
+			for (int i = 0; i < friendAccounts.Count; i++)
+			{
+				DbAccount friendAccount = friendAccounts[i];
+				if (friendAccount != null
+					&& string.Equals(NormalizeDisplayName(friendAccount.DisplayName), NormalizeDisplayName(normalizedIdentifier), StringComparison.OrdinalIgnoreCase))
 				{
 					return friendAccount;
 				}
 			}
 
-			for (int i = 0; i < friendRows.Length; i++)
+			IList<DbCoreCharacter> friendCharacters = GameServer.Database.SelectObjectsRaw<DbCoreCharacter>($"AccountName IN ({accountInClause})");
+			Dictionary<string, DbCoreCharacter> latestCharacters = new Dictionary<string, DbCoreCharacter>(StringComparer.OrdinalIgnoreCase);
+			for (int i = 0; i < friendCharacters.Count; i++)
 			{
-				DbFriend friendRow = friendRows[i];
-				if (friendRow == null)
+				DbCoreCharacter character = friendCharacters[i];
+				if (character == null)
 				{
 					continue;
 				}
 
-				DbAccount friendAccount = GetAccountCached(friendRow.FriendAccountName);
-				if (friendAccount == null)
+				string characterAccountName = NormalizeAccountName(character.AccountName);
+				if (string.IsNullOrWhiteSpace(characterAccountName))
 				{
 					continue;
 				}
 
-				string friendCharacterName = GetFriendCharacterName(friendAccount);
-				if (!string.IsNullOrWhiteSpace(friendCharacterName)
-					&& string.Equals(NormalizeCharacterName(friendCharacterName), normalizedIdentifier, StringComparison.OrdinalIgnoreCase))
+				if (!latestCharacters.TryGetValue(characterAccountName, out DbCoreCharacter latestCharacter)
+					|| character.LastPlayed > latestCharacter.LastPlayed
+					|| (character.LastPlayed == latestCharacter.LastPlayed && character.Level > latestCharacter.Level))
 				{
-					return friendAccount;
+					latestCharacters[characterAccountName] = character;
+				}
+			}
+
+			foreach (KeyValuePair<string, DbCoreCharacter> pair in latestCharacters)
+			{
+				if (pair.Value != null
+					&& string.Equals(NormalizeCharacterName(pair.Value.Name), normalizedIdentifier, StringComparison.OrdinalIgnoreCase))
+				{
+					for (int i = 0; i < friendAccounts.Count; i++)
+					{
+						if (friendAccounts[i] != null
+							&& string.Equals(NormalizeAccountName(friendAccounts[i].Name), pair.Key, StringComparison.OrdinalIgnoreCase))
+						{
+							return friendAccounts[i];
+						}
+					}
 				}
 			}
 
 			return null;
 		}
 
-		private static string GetFriendCharacterName(DbAccount account)
+		private static string BuildEscapedAccountNameInClause(List<string> accountNames)
 		{
-			if (account == null)
+			List<string> escapedNames = new List<string>(accountNames?.Count ?? 0);
+			if (accountNames != null)
 			{
-				return string.Empty;
+				for (int i = 0; i < accountNames.Count; i++)
+				{
+					escapedNames.Add($"'{GameServer.Database.Escape(accountNames[i])}'");
+				}
 			}
 
-			BTPlayer onlinePlayer = GetOnlinePlayerForAccount(account.Name);
-			if (onlinePlayer != null && !string.IsNullOrWhiteSpace(onlinePlayer.Name))
-			{
-				return onlinePlayer.Name.Trim();
-			}
-
-			return GetLatestCharacter(account)?.Name?.Trim() ?? string.Empty;
+			return string.Join(", ", escapedNames);
 		}
 
 		private static string GetFriendTargetLabel(DbAccount account)
@@ -1964,31 +2190,43 @@ namespace DOL.GS
 				.FirstOrDefault();
 		}
 
-		private static DbFriend FindFriendRow(string accountName, string friendAccountName)
+		private static DbFriend FindFriendRow(DbAccount account, string friendAccountName)
 		{
-			DbAccount account = GetAccount(accountName);
 			if (account == null)
 			{
 				return null;
 			}
 
+			string normalizedFriendAccountName = NormalizeAccountName(friendAccountName);
 			DbFriend[] friends = account.Friends;
-			if (friends == null || friends.Length == 0)
+			if (friends != null)
+			{
+				for (int i = 0; i < friends.Length; i++)
+				{
+					DbFriend friend = friends[i];
+					if (friend != null && string.Equals(NormalizeAccountName(friend.FriendAccountName), normalizedFriendAccountName, StringComparison.OrdinalIgnoreCase))
+					{
+						return friend;
+					}
+				}
+
+				return null;
+			}
+
+			string normalizedAccountName = NormalizeAccountName(account.Name);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName) || string.IsNullOrWhiteSpace(normalizedFriendAccountName))
 			{
 				return null;
 			}
 
-			string normalizedFriendAccountName = NormalizeAccountName(friendAccountName);
-			for (int i = 0; i < friends.Length; i++)
-			{
-				DbFriend friend = friends[i];
-				if (friend != null && string.Equals(NormalizeAccountName(friend.FriendAccountName), normalizedFriendAccountName, StringComparison.OrdinalIgnoreCase))
-				{
-					return friend;
-				}
-			}
+			return GameServer.Database.SelectObject<DbFriend>(
+				DB.Column("AccountName").IsEqualTo(normalizedAccountName).And(
+				DB.Column("FriendAccountName").IsEqualTo(normalizedFriendAccountName)));
+		}
 
-			return null;
+		private static DbFriend FindFriendRow(string accountName, string friendAccountName)
+		{
+			return FindFriendRow(GetAccount(accountName), friendAccountName);
 		}
 
 		private static DbFriend FindFriendRowById(string accountName, string friendId)
@@ -2106,17 +2344,13 @@ namespace DOL.GS
 			return updated;
 		}
 
-		private static void DeleteFriendRow(string accountName, string friendAccountName)
+		private static void DeleteFriendRow(DbAccount account, string friendAccountName)
 		{
-			DbFriend existingFriend = FindFriendRow(accountName, friendAccountName);
+			DbFriend existingFriend = FindFriendRow(account, friendAccountName);
 			if (existingFriend != null)
 			{
 				GameServer.Database.DeleteObject(existingFriend);
-				DbAccount account = GetAccount(accountName);
-				if (account != null)
-				{
-					account.Friends = RemoveFriendRowFromArray(account.Friends, friendAccountName);
-				}
+				account.Friends = RemoveFriendRowFromArray(account.Friends, friendAccountName);
 			}
 		}
 
@@ -2139,8 +2373,29 @@ namespace DOL.GS
 
 		private static DbCoreCharacter GetLatestCharacter(DbAccount account)
 		{
-			DbCoreCharacter[] characters = account?.Characters;
-			if (characters == null || characters.Length == 0)
+			if (account == null)
+			{
+				return null;
+			}
+
+			DbCoreCharacter[] characters = account.Characters;
+			if (characters == null)
+			{
+				string normalizedAccountName = NormalizeAccountName(account.Name);
+				if (string.IsNullOrWhiteSpace(normalizedAccountName))
+				{
+					return null;
+				}
+
+				IList<DbCoreCharacter> loadedCharacters = GameServer.Database.SelectObjects<DbCoreCharacter>(
+					DB.Column("AccountName").IsEqualTo(normalizedAccountName));
+				characters = loadedCharacters == null || loadedCharacters.Count == 0
+					? Array.Empty<DbCoreCharacter>()
+					: loadedCharacters.ToArray();
+				account.Characters = characters;
+			}
+
+			if (characters.Length == 0)
 			{
 				return null;
 			}
@@ -2248,9 +2503,21 @@ namespace DOL.GS
 			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
 		}
 
-		private static void NotifyIncomingRequest(string targetAccountName, string requesterCharacterName, string requesterLabel)
+		private static void PushFriendGraphUpdate(string accountName, FriendGraphUpdateMessage message)
 		{
-			PushAccountHomeUpdate(targetAccountName);
+			BlackthornWebSocket.PushFriendGraphUpdate(accountName, message);
+		}
+
+		private static void NotifyIncomingRequest(string targetAccountName, DbFriendRequest request, DbAccount requesterAccount)
+		{
+			InvalidateAccountHome(targetAccountName);
+			PushFriendGraphUpdate(targetAccountName, new FriendGraphUpdateMessage
+			{
+				AccountName = targetAccountName,
+				Operation = "friend_request_added",
+				FriendAccountName = requesterAccount?.Name,
+				Request = BuildFriendGraphRequest(request, requesterAccount)
+			});
 
 			BTPlayer targetPlayer = GetOnlinePlayerForAccount(targetAccountName);
 			if (targetPlayer == null)
@@ -2259,19 +2526,40 @@ namespace DOL.GS
 			}
 
 			targetPlayer.Out.SendMessage(
-				$"{requesterLabel} sent you a friend request. Use /friend accept {requesterCharacterName} or /friend decline {requesterCharacterName}.",
+				$"{GetFriendNotificationLabel(requesterAccount)} sent you a friend request. Use /friend accept {request.RequestCharacterName} or /friend decline {request.RequestCharacterName}.",
 				eChatType.CT_System,
 				eChatLoc.CL_SystemWindow);
 		}
 
-		private static void NotifyAccepted(string targetAccountName, string requesterAccountName)
+		private static void NotifyAccepted(
+			DbAccount targetAccount,
+			DbAccount requesterAccount,
+			DbFriendRequest request,
+			bool notifyTargetLauncher,
+			out FriendGraphUpdateMessage targetUpdate)
 		{
-			PushAccountHomeUpdate(targetAccountName);
-			PushAccountHomeUpdate(requesterAccountName);
+			targetUpdate = BuildFriendAddedUpdate(
+				targetAccount,
+				requesterAccount,
+				request,
+				$"You are now friends with {GetFriendNotificationLabel(requesterAccount)}.");
 
-			DbAccount targetAccount = GetAccount(targetAccountName);
+			InvalidateAccountHome(targetAccount.Name);
+			InvalidateAccountHome(requesterAccount.Name);
+			if (notifyTargetLauncher)
+			{
+				PushFriendGraphUpdate(targetAccount.Name, targetUpdate);
+			}
 
-			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccountName);
+			PushFriendGraphUpdate(
+				requesterAccount.Name,
+				BuildFriendAddedUpdate(
+					requesterAccount,
+					targetAccount,
+					request,
+					$"You are now friends with {GetFriendNotificationLabel(targetAccount)}."));
+
+			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccount.Name);
 			if (requesterPlayer != null)
 			{
 				requesterPlayer.Out.SendMessage($"{GetFriendNotificationLabel(targetAccount)} accepted your friend request.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2280,14 +2568,126 @@ namespace DOL.GS
 
 		private static void NotifyDeclined(string targetAccountName, string requesterAccountName)
 		{
-			PushAccountHomeUpdate(requesterAccountName);
-
 			DbAccount targetAccount = GetAccount(targetAccountName);
 			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccountName);
 			if (requesterPlayer != null)
 			{
 				requesterPlayer.Out.SendMessage($"{GetFriendTargetLabel(targetAccount)} declined your friend request.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
+		}
+
+		private static FriendGraphUpdateMessage BuildFriendAddedUpdate(
+			DbAccount viewerAccount,
+			DbAccount friendAccount,
+			DbFriendRequest request,
+			string activityMessage)
+		{
+			DbFriend friendRow = FindFriendRow(viewerAccount, friendAccount?.Name);
+			return new FriendGraphUpdateMessage
+			{
+				AccountName = viewerAccount?.Name,
+				Operation = "friend_added",
+				FriendAccountName = friendAccount?.Name,
+				Friend = BuildFriendGraphFriend(friendAccount, friendRow == null ? null : friendRow.Id.ToString()),
+				Request = BuildFriendGraphRequest(request, request == null ? null : friendAccount),
+				Activity = BuildFriendGraphActivity(friendAccount, "friendship", activityMessage, DateTime.UtcNow)
+			};
+		}
+
+		private static FriendGraphFriendMessage BuildFriendGraphFriend(DbAccount account, string friendId)
+		{
+			if (account == null)
+			{
+				return null;
+			}
+
+			BTPlayer onlinePlayer = GetOnlinePlayerForAccount(account.Name);
+			DbCoreCharacter latestCharacter = onlinePlayer?.DBCharacter ?? GetLatestCharacter(account);
+			bool privacyMode = IsPrivacyModeEnabled(account);
+			string characterName = onlinePlayer?.Name ?? latestCharacter?.Name ?? string.Empty;
+			string className = onlinePlayer?.CharacterClass?.Name ?? GetClassName(latestCharacter?.Class ?? 0);
+			int classId = onlinePlayer?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0;
+			int level = onlinePlayer?.Level ?? latestCharacter?.Level ?? 0;
+			string zoneName = GetLauncherZoneName(onlinePlayer?.CurrentZone);
+			DateTime lastPlayed = latestCharacter?.LastPlayed ?? default(DateTime);
+
+			if (privacyMode)
+			{
+				characterName = string.Empty;
+				className = string.Empty;
+				classId = 0;
+				level = 0;
+				zoneName = string.Empty;
+				lastPlayed = default(DateTime);
+			}
+
+			string cardSubtitle = privacyMode
+				? onlinePlayer != null ? "Online" : "Offline"
+				: onlinePlayer != null
+					? $"{characterName} · {className} · {zoneName}"
+					: !string.IsNullOrWhiteSpace(characterName)
+						? $"Last seen on {characterName} · {className}"
+						: "No recent character information.";
+
+			return new FriendGraphFriendMessage
+			{
+				FriendId = friendId,
+				AccountName = account.Name,
+				DisplayName = GetEffectiveDisplayName(account),
+				IsFavorite = false,
+				IsOnline = onlinePlayer != null,
+				PrivacyMode = privacyMode,
+				CharacterName = characterName,
+				ZoneName = zoneName,
+				ClassName = className,
+				ClassId = classId,
+				Level = level,
+				LastPlayed = lastPlayed,
+				CardSubtitle = cardSubtitle,
+				Status = new FriendPresenceStatusMessage
+				{
+					Text = NormalizeStatusText(account.FriendStatusText),
+					UpdatedAt = account.FriendStatusUpdatedAt
+				}
+			};
+		}
+
+		private static FriendGraphRequestMessage BuildFriendGraphRequest(DbFriendRequest request, DbAccount requesterAccount)
+		{
+			if (request == null)
+			{
+				return null;
+			}
+
+			return new FriendGraphRequestMessage
+			{
+				RequestId = request.ObjectId,
+				RequesterAccountName = request.FromAccountName,
+				RequesterDisplayName = GetEffectiveDisplayName(requesterAccount),
+				RequesterCharacterName = request.RequestCharacterName,
+				CreatedAt = request.CreatedAt
+			};
+		}
+
+		private static FriendGraphActivityMessage BuildFriendGraphActivity(
+			DbAccount friendAccount,
+			string eventType,
+			string message,
+			DateTime createdAt)
+		{
+			bool privacyMode = IsPrivacyModeEnabled(friendAccount);
+			return new FriendGraphActivityMessage
+			{
+				FriendAccountName = friendAccount?.Name,
+				FriendDisplayName = GetEffectiveDisplayName(friendAccount),
+				EventType = eventType,
+				Message = message,
+				PrivacyMode = privacyMode,
+				CharacterName = string.Empty,
+				ZoneName = string.Empty,
+				ClassName = string.Empty,
+				CreatedAt = createdAt
+			};
 		}
 
 		private static void TrackActivityForFriends(string actorAccountName, string eventType, string message, GamePlayer actorPlayer)
@@ -2573,31 +2973,69 @@ namespace DOL.GS
 		private static AccountHomeSqlData LoadAccountHomeSqlData(string accountName, List<string> recommendedAccountNames, List<FriendActivityCacheEntry> activityEntries)
 		{
 			long start = MonotonicTime.NowMs;
+			FriendSqlCharsetInfo sqlCharset = FriendSqlCompatibility.Get();
 			List<QueryParameter> parameters = new List<QueryParameter>
 			{
 				new QueryParameter("@accountName", accountName, typeof(string))
 			};
 
-			string recommendedInClause = BuildInClause("@recommended", recommendedAccountNames, parameters);
-			List<string> activityAccountNames = activityEntries
-				.Select(activity => NormalizeAccountName(activity.friendAccountName))
-				.Where(name => !string.IsNullOrWhiteSpace(name))
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.ToList();
-			string activityInClause = BuildInClause("@activity", activityAccountNames, parameters);
+            List<string> normalizedRecommendedAccountNames = NormalizeAccountNames(recommendedAccountNames);
+			string recommendedInClause = BuildInClause(
+				"@recommended",
+				normalizedRecommendedAccountNames,
+				parameters,
+				"a.`Name`",
+				sqlCharset.AccountName,
+				sqlCharset.AccountNameCollation);
+			string recommendedCharacterInClause = BuildInClause(
+				"@recommendedCharacter",
+				normalizedRecommendedAccountNames,
+				parameters,
+				"c.`AccountName`",
+				sqlCharset.CoreCharacterAccountName,
+				sqlCharset.CoreCharacterAccountNameCollation);
 
-			string sql = $@"
+			List<string> activityAccountNames = new List<string>();
+			HashSet<string> activityAccountNameSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			if (activityEntries != null)
+			{
+				for (int i = 0; i < activityEntries.Count; i++)
+				{
+					string activityAccountName = NormalizeAccountName(activityEntries[i]?.friendAccountName);
+					if (!string.IsNullOrWhiteSpace(activityAccountName) && activityAccountNameSet.Add(activityAccountName))
+					{
+						activityAccountNames.Add(activityAccountName);
+					}
+				}
+			}
+			string activityInClause = BuildInClause(
+				"@activity",
+				activityAccountNames,
+				parameters,
+				"a.`Name`",
+				sqlCharset.AccountName,
+				sqlCharset.AccountNameCollation);
+
+			List<string> sqlStatements = new List<string>(5)
+			{
+                $@"
 SELECT
 	a.`Name` AS AccountName,
 	a.`DisplayName`,
 	a.`FriendStatusText`,
 	a.`FriendStatusUpdatedAt`,
 	a.`FriendPrivacyMode`,
-	cp.`Value` AS CharacterPage
+cp.`Value` AS CharacterPage,
+	a.`Mail` AS AccountMail,
+	pendingEmail.`Value` AS PendingEmail,
+	verifiedEmail.`Value` AS VerifiedEmailAt
 FROM `Account` a
 LEFT JOIN `AccountXCustomParam` cp ON cp.`Name` = a.`Name` AND cp.`KeyName` = 'CharacterPage'
-WHERE a.`Name` = @accountName;
+LEFT JOIN `AccountXCustomParam` pendingEmail ON pendingEmail.`Name` = a.`Name` AND pendingEmail.`KeyName` = 'bt_pending_email'
+LEFT JOIN `AccountXCustomParam` verifiedEmail ON verifiedEmail.`Name` = a.`Name` AND verifiedEmail.`KeyName` = 'bt_email_verified_utc'
+WHERE a.`Name` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.AccountName, sqlCharset.AccountNameCollation)};",
 
+				$@"
 SELECT
 	CAST(f.`Id` AS CHAR) AS FriendId,
 	f.`FriendAccountName` AS AccountName,
@@ -2611,56 +3049,47 @@ SELECT
 	lc.`Level` AS LatestCharacterLevel,
 	lc.`LastPlayed` AS LatestCharacterLastPlayed
 FROM `friend` f
-JOIN `Account` fa ON fa.`Name` = f.`FriendAccountName`
-LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
-	SELECT c.`DOLCharacters_ID`
-	FROM `DOLCharacters` c
-	WHERE c.`AccountName` = f.`FriendAccountName`
-	ORDER BY c.`LastPlayed` DESC, c.`Level` DESC
-	LIMIT 1
-)
-WHERE f.`AccountName` = @accountName;
+JOIN `Account` fa ON fa.`Name` = {sqlCharset.ConvertExpression("f.`FriendAccountName`", sqlCharset.AccountName, sqlCharset.AccountNameCollation)}
+LEFT JOIN (
+	SELECT ranked.`AccountName`, ranked.`Name`, ranked.`Class`, ranked.`Level`, ranked.`LastPlayed`
+	FROM (
+		SELECT
+			c.`AccountName`,
+			c.`Name`,
+			c.`Class`,
+			c.`Level`,
+			c.`LastPlayed`,
+			ROW_NUMBER() OVER (
+				PARTITION BY c.`AccountName`
+				ORDER BY c.`LastPlayed` DESC, c.`Level` DESC, c.`DOLCharacters_ID` DESC
+			) AS CharacterRank
+		FROM `DOLCharacters` c
+		INNER JOIN (
+			SELECT DISTINCT {sqlCharset.ConvertExpression("friendFilter.`FriendAccountName`", sqlCharset.CoreCharacterAccountName, sqlCharset.CoreCharacterAccountNameCollation)} AS FriendAccountName
+			FROM `friend` friendFilter
+				WHERE friendFilter.`AccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendOwnerAccountName, sqlCharset.FriendOwnerAccountNameCollation)}
+		) friendFilter ON friendFilter.`FriendAccountName` = c.`AccountName`
+	) ranked
+	WHERE ranked.CharacterRank = 1
+) lc ON lc.`AccountName` = {sqlCharset.ConvertExpression("f.`FriendAccountName`", sqlCharset.CoreCharacterAccountName, sqlCharset.CoreCharacterAccountNameCollation)}
+WHERE f.`AccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendOwnerAccountName, sqlCharset.FriendOwnerAccountNameCollation)};
 
 SELECT
 	r.`FromAccountName` AS RequestId,
 	r.`FromAccountName` AS AccountName,
 	r.`RequestCharacterName`,
 	r.`CreatedAt`,
-	ra.`DisplayName`,
-	ra.`FriendStatusText`,
-	ra.`FriendStatusUpdatedAt`,
-	ra.`FriendPrivacyMode`,
-	lc.`Name` AS LatestCharacterName,
-	lc.`Class` AS LatestCharacterClass,
-	lc.`Level` AS LatestCharacterLevel,
-	lc.`LastPlayed` AS LatestCharacterLastPlayed
+	ra.`DisplayName`
 FROM `friend_request` r
-JOIN `Account` ra ON ra.`Name` = r.`FromAccountName`
-LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
-	SELECT c.`DOLCharacters_ID`
-	FROM `DOLCharacters` c
-	WHERE c.`AccountName` = r.`FromAccountName`
-	ORDER BY c.`LastPlayed` DESC, c.`Level` DESC
-	LIMIT 1
-)
-WHERE r.`ToAccountName` = @accountName
+JOIN `Account` ra ON ra.`Name` = {sqlCharset.ConvertExpression("r.`FromAccountName`", sqlCharset.AccountName, sqlCharset.AccountNameCollation)}
+WHERE r.`ToAccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendRequestToAccountName, sqlCharset.FriendRequestToAccountNameCollation)}
 	AND (r.`AcceptedAt` IS NULL OR r.`AcceptedAt` <= '0001-01-01 00:00:00')
-	AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00');
+	AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00');"
+			};
 
-SELECT
-	r.`FromAccountName` AS AccountName
-FROM `friend_request` r
-WHERE r.`ToAccountName` = @accountName
-	AND (r.`AcceptedAt` IS NULL OR r.`AcceptedAt` <= '0001-01-01 00:00:00')
-	AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00')
-UNION
-SELECT
-	r.`ToAccountName` AS AccountName
-FROM `friend_request` r
-WHERE r.`FromAccountName` = @accountName
-	AND (r.`AcceptedAt` IS NULL OR r.`AcceptedAt` <= '0001-01-01 00:00:00')
-	AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00');
-
+			if (normalizedRecommendedAccountNames.Count > 0)
+			{
+				sqlStatements.Add($@"
 SELECT
 	a.`Name` AS AccountName,
 	a.`DisplayName`,
@@ -2672,46 +3101,54 @@ SELECT
 	lc.`Level` AS LatestCharacterLevel,
 	lc.`LastPlayed` AS LatestCharacterLastPlayed
 FROM `Account` a
-LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
-	SELECT c.`DOLCharacters_ID`
-	FROM `DOLCharacters` c
-	WHERE c.`AccountName` = a.`Name`
-	ORDER BY c.`LastPlayed` DESC, c.`Level` DESC
-	LIMIT 1
-)
+LEFT JOIN (
+	SELECT ranked.`AccountName`, ranked.`Name`, ranked.`Class`, ranked.`Level`, ranked.`LastPlayed`
+	FROM (
+		SELECT
+			c.`AccountName`,
+			c.`Name`,
+			c.`Class`,
+			c.`Level`,
+			c.`LastPlayed`,
+			ROW_NUMBER() OVER (
+				PARTITION BY c.`AccountName`
+				ORDER BY c.`LastPlayed` DESC, c.`Level` DESC, c.`DOLCharacters_ID` DESC
+			) AS CharacterRank
+		FROM `DOLCharacters` c
+		WHERE {recommendedCharacterInClause}
+	) ranked
+	WHERE ranked.CharacterRank = 1
+) lc ON lc.`AccountName` = a.`Name`
 WHERE {recommendedInClause}
-	AND a.`Name` <> @accountName
+	AND a.`Name` <> {sqlCharset.ConvertExpression("@accountName", sqlCharset.AccountName, sqlCharset.AccountNameCollation)}
 	AND NOT EXISTS (
 		SELECT 1 FROM `friend` f
-		WHERE f.`AccountName` = @accountName AND f.`FriendAccountName` = a.`Name`
+		WHERE f.`AccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendOwnerAccountName, sqlCharset.FriendOwnerAccountNameCollation)}
+			AND f.`FriendAccountName` = {sqlCharset.ConvertExpression("a.`Name`", sqlCharset.FriendAccountName, sqlCharset.FriendAccountNameCollation)}
 	)
 	AND NOT EXISTS (
 		SELECT 1 FROM `friend_request` r
-		WHERE ((r.`FromAccountName` = @accountName AND r.`ToAccountName` = a.`Name`)
-			OR (r.`ToAccountName` = @accountName AND r.`FromAccountName` = a.`Name`))
+		WHERE ((r.`FromAccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendRequestFromAccountName, sqlCharset.FriendRequestFromAccountNameCollation)}
+				AND r.`ToAccountName` = {sqlCharset.ConvertExpression("a.`Name`", sqlCharset.FriendRequestToAccountName, sqlCharset.FriendRequestToAccountNameCollation)})
+			OR (r.`ToAccountName` = {sqlCharset.ConvertExpression("@accountName", sqlCharset.FriendRequestToAccountName, sqlCharset.FriendRequestToAccountNameCollation)}
+				AND r.`FromAccountName` = {sqlCharset.ConvertExpression("a.`Name`", sqlCharset.FriendRequestFromAccountName, sqlCharset.FriendRequestFromAccountNameCollation)}))
 			AND (r.`AcceptedAt` IS NULL OR r.`AcceptedAt` <= '0001-01-01 00:00:00')
 			AND (r.`DeclinedAt` IS NULL OR r.`DeclinedAt` <= '0001-01-01 00:00:00')
-	);
+);");
+			}
 
+			if (activityAccountNames.Count > 0)
+			{
+				sqlStatements.Add($@"
 SELECT
 	a.`Name` AS AccountName,
 	a.`DisplayName`,
-	a.`FriendStatusText`,
-	a.`FriendStatusUpdatedAt`,
-	a.`FriendPrivacyMode`,
-	lc.`Name` AS LatestCharacterName,
-	lc.`Class` AS LatestCharacterClass,
-	lc.`Level` AS LatestCharacterLevel,
-	lc.`LastPlayed` AS LatestCharacterLastPlayed
+	a.`FriendPrivacyMode`
 FROM `Account` a
-LEFT JOIN `DOLCharacters` lc ON lc.`DOLCharacters_ID` = (
-	SELECT c.`DOLCharacters_ID`
-	FROM `DOLCharacters` c
-	WHERE c.`AccountName` = a.`Name`
-	ORDER BY c.`LastPlayed` DESC, c.`Level` DESC
-	LIMIT 1
-)
-WHERE {activityInClause};";
+WHERE {activityInClause};");
+			}
+
+			string sql = string.Join("\n\n", sqlStatements);
 
 			AccountHomeSqlData data = new AccountHomeSqlData();
 			GameServer.Database.ExecuteReader(sql, parameters, reader =>
@@ -2737,35 +3174,29 @@ WHERE {activityInClause};";
 					data.PendingRequests.Add(ReadPendingRequestRow(reader));
 				}
 
-				if (!reader.NextResult())
-					return;
-
-				while (reader.Read())
+				if (normalizedRecommendedAccountNames.Count > 0)
 				{
-					string pendingAccountName = NormalizeAccountName(ReadString(reader, "AccountName"));
-					if (!string.IsNullOrWhiteSpace(pendingAccountName))
+					if (!reader.NextResult())
+						return;
+
+					while (reader.Read())
 					{
-						data.PendingRecommendationExclusions.Add(pendingAccountName);
+						data.RecommendedAccounts.Add(ReadAccountProfile(reader));
 					}
 				}
 
-				if (!reader.NextResult())
-					return;
-
-				while (reader.Read())
+				if (activityAccountNames.Count > 0)
 				{
-					data.RecommendedAccounts.Add(ReadAccountProfile(reader));
-				}
+					if (!reader.NextResult())
+						return;
 
-				if (!reader.NextResult())
-					return;
-
-				while (reader.Read())
-				{
-					AccountProfileSqlRow account = ReadAccountProfile(reader);
-					if (!string.IsNullOrWhiteSpace(account.AccountName))
+					while (reader.Read())
 					{
-						data.ActivityAccountsByName[account.AccountName] = account;
+						AccountProfileSqlRow account = ReadAccountProfile(reader, false, false, true);
+						if (!string.IsNullOrWhiteSpace(account.AccountName))
+						{
+							data.ActivityAccountsByName[account.AccountName] = account;
+						}
 					}
 				}
 			});
@@ -2775,13 +3206,36 @@ WHERE {activityInClause};";
 			return data;
 		}
 
-		private static string BuildInClause(string parameterPrefix, List<string> values, List<QueryParameter> parameters)
+		private static List<string> NormalizeAccountNames(IEnumerable<string> values)
 		{
-			List<string> normalizedValues = values?
-				.Select(NormalizeAccountName)
-				.Where(value => !string.IsNullOrWhiteSpace(value))
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.ToList() ?? new List<string>();
+			List<string> normalizedValues = new List<string>();
+			HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			if (values == null)
+			{
+				return normalizedValues;
+			}
+
+			foreach (string value in values)
+			{
+				string normalizedValue = NormalizeAccountName(value);
+				if (!string.IsNullOrWhiteSpace(normalizedValue) && seen.Add(normalizedValue))
+				{
+					normalizedValues.Add(normalizedValue);
+				}
+			}
+
+			return normalizedValues;
+		}
+
+		private static string BuildInClause(
+			string parameterPrefix,
+			List<string> values,
+			List<QueryParameter> parameters,
+			string columnExpression = "a.`Name`",
+			string parameterCharacterSet = null,
+			string parameterCollation = null)
+		{
+			List<string> normalizedValues = NormalizeAccountNames(values);
 
 			if (normalizedValues.Count == 0)
 			{
@@ -2792,11 +3246,21 @@ WHERE {activityInClause};";
 			for (int i = 0; i < normalizedValues.Count; i++)
 			{
 				string parameterName = $"{parameterPrefix}{i}";
-				parameterNames.Add(parameterName);
+				if (string.IsNullOrWhiteSpace(parameterCharacterSet))
+				{
+					parameterNames.Add(parameterName);
+				}
+				else
+				{
+					string convertedParameter = $"CONVERT({parameterName} USING {parameterCharacterSet})";
+					parameterNames.Add(string.IsNullOrWhiteSpace(parameterCollation)
+						? convertedParameter
+						: $"{convertedParameter} COLLATE {parameterCollation}");
+				}
 				parameters.Add(new QueryParameter(parameterName, normalizedValues[i], typeof(string)));
 			}
 
-			return $"a.`Name` IN ({string.Join(", ", parameterNames)})";
+			return $"{columnExpression} IN ({string.Join(", ", parameterNames)})";
 		}
 
 		private static AccountHomeSqlRow ReadAccountHomeProfile(IDataRecord reader)
@@ -2808,6 +3272,9 @@ WHERE {activityInClause};";
 				StatusText = ReadString(reader, "FriendStatusText"),
 				StatusUpdatedAt = ReadDateTime(reader, "FriendStatusUpdatedAt"),
 				PrivacyMode = ReadBool(reader, "FriendPrivacyMode"),
+				Mail = ReadString(reader, "AccountMail"),
+				PendingEmail = ReadString(reader, "PendingEmail"),
+				VerifiedEmailAt = ReadString(reader, "VerifiedEmailAt"),
 				CharacterPage = 1
 			};
 
@@ -2838,26 +3305,46 @@ WHERE {activityInClause};";
 				RequestId = ReadString(reader, "RequestId"),
 				RequestCharacterName = ReadString(reader, "RequestCharacterName"),
 				CreatedAt = ReadDateTime(reader, "CreatedAt"),
-				Requester = ReadAccountProfile(reader)
+				Requester = ReadAccountProfile(reader, false, false, false)
 			};
 
 			return row;
 		}
 
-		private static AccountProfileSqlRow ReadAccountProfile(IDataRecord reader)
+		private static AccountProfileSqlRow ReadAccountProfile(
+			IDataRecord reader,
+			bool includeLatestCharacter = true,
+			bool includeStatus = true,
+			bool includePrivacyMode = true)
 		{
 			AccountProfileSqlRow account = new AccountProfileSqlRow();
-			CopyAccountProfile(reader, account);
+			CopyAccountProfile(reader, account, includeLatestCharacter, includeStatus, includePrivacyMode);
 			return account;
 		}
 
-		private static void CopyAccountProfile(IDataRecord reader, AccountProfileSqlRow account)
+		private static void CopyAccountProfile(
+			IDataRecord reader,
+			AccountProfileSqlRow account,
+			bool includeLatestCharacter = true,
+			bool includeStatus = true,
+			bool includePrivacyMode = true)
 		{
 			account.AccountName = NormalizeAccountName(ReadString(reader, "AccountName"));
 			account.DisplayName = ReadString(reader, "DisplayName");
-			account.StatusText = ReadString(reader, "FriendStatusText");
-			account.StatusUpdatedAt = ReadDateTime(reader, "FriendStatusUpdatedAt");
-			account.PrivacyMode = ReadBool(reader, "FriendPrivacyMode");
+			if (includeStatus)
+			{
+				account.StatusText = ReadString(reader, "FriendStatusText");
+				account.StatusUpdatedAt = ReadDateTime(reader, "FriendStatusUpdatedAt");
+			}
+			if (includePrivacyMode)
+			{
+				account.PrivacyMode = ReadBool(reader, "FriendPrivacyMode");
+			}
+			if (!includeLatestCharacter)
+			{
+				return;
+			}
+
 			account.LatestCharacterName = ReadString(reader, "LatestCharacterName");
 			account.LatestCharacterClass = ReadInt(reader, "LatestCharacterClass");
 			account.LatestCharacterLevel = ReadInt(reader, "LatestCharacterLevel");
@@ -2916,10 +3403,38 @@ WHERE {activityInClause};";
 			_accountLookupScope?[normalizedAccountName] = account;
 			return account;
         }
+
+		private static DbAccount GetAccountForFriendMutation(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			{
+				return null;
+			}
+
+			if (_accountLookupScope != null && _accountLookupScope.TryGetValue(normalizedAccountName, out DbAccount scopedAccount))
+			{
+				return scopedAccount;
+			}
+
+			GameClient client = ClientService.Instance.GetClientFromAccountName(normalizedAccountName);
+			if (client?.Account != null)
+			{
+				_accountLookupScope?[normalizedAccountName] = client.Account;
+				return client.Account;
+			}
+
+			string escapedAccountName = GameServer.Database.Escape(normalizedAccountName);
+			DbAccount account = GameServer.Database
+				.SelectObjectsRaw<DbAccount>($"Name = '{escapedAccountName}'")
+				.FirstOrDefault();
+			_accountLookupScope?[normalizedAccountName] = account;
+			return account;
+		}
 		private static DbAccount GetAccountCached(string accountName)
         {
             string normalizedAccountName = NormalizeAccountName(accountName);
-			return BTCache.GetOrUpdate<DbAccount>($"account_{normalizedAccountName}", () =>
+			DbAccount account = BTCache.GetOrUpdate<DbAccount>($"account_{normalizedAccountName}", () =>
 			{
 				if (string.IsNullOrWhiteSpace(normalizedAccountName))
 				{
@@ -2933,6 +3448,8 @@ WHERE {activityInClause};";
                 }
                 return GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName, true);
 			}, 300);
+			_accountLookupScope?[normalizedAccountName] = account;
+			return account;
         }
 
 		private static string GetAccountHomeCacheKey(string accountName)
@@ -3078,37 +3595,130 @@ WHERE {activityInClause};";
 			return string.IsNullOrWhiteSpace(account.AccountName) ? "Unknown player" : account.AccountName;
 		}
 
-		/// <summary>
-		/// Pushes a Type 18 AccountHomeUpdate to every friend that has an open WebSocket.
-		/// Friendship rows are always written in both directions (A→B and B→A) by AddFriendship,
-		/// so account.Friends already contains the complete symmetric set — no reverse lookup needed.
-		/// Cost: O(friend_count), typically well under 100 entries. Zero DB calls.
-		/// </summary>
-			public static void NotifyFriendsOfPresenceChange(string accountName)
+		public static void NotifyFriendPresenceChanged(
+			string accountName,
+			GamePlayer knownPlayer = null,
+			bool? onlineOverride = null)
+		{
+			using (BeginAccountLookupScope())
 			{
-				using (BeginAccountLookupScope())
+				string normalizedAccountName = NormalizeAccountName(accountName);
+				if (string.IsNullOrWhiteSpace(normalizedAccountName))
 				{
-				if (string.IsNullOrWhiteSpace(accountName))
 					return;
-
-				BTPlayer onlinePlayer = GetOnlinePlayerForAccount(accountName);
-				DbAccount account = onlinePlayer?.Client?.Account ?? GetAccount(accountName);
-				if (account != null || onlinePlayer != null)
-				{
-					UpdateSocialFriendSnapshot(accountName, account, onlinePlayer);
 				}
 
-				foreach (DbFriend row in GetFriendRows(accountName))
+				BTPlayer onlinePlayer = GetOnlinePlayerForAccount(normalizedAccountName);
+				GamePlayer presencePlayer = onlinePlayer ?? knownPlayer;
+				bool isOnline = onlineOverride ?? (onlinePlayer != null ||
+					(knownPlayer?.Client?.ClientState == GameClient.eClientState.Playing &&
+					 knownPlayer.ObjectState == GameObject.eObjectState.Active));
+				DbAccount account = presencePlayer?.Client?.Account ?? GetAccount(normalizedAccountName);
+				if (account == null)
 				{
-				PushAccountHomeUpdate(row.FriendAccountName);
-				RefreshFriendSocialWindowForOnlineAccount(row.FriendAccountName);
-			}
+					return;
+				}
 
-			// Refresh the changing player's own launcher view.
-			PushAccountHomeUpdate(accountName);
-			RefreshFriendSocialWindowForOnlineAccount(accountName);
+				UpdateSocialFriendSnapshot(
+					normalizedAccountName,
+					account,
+					onlinePlayer ?? presencePlayer as BTPlayer);
+
+				FriendPresenceUpdateMessage update = BuildFriendPresenceUpdate(
+					normalizedAccountName,
+					account,
+					presencePlayer,
+					isOnline);
+
+				DbFriend[] friendRows = account.Friends ?? Array.Empty<DbFriend>();
+				foreach (DbFriend row in friendRows)
+				{
+					// Keep later non-launcher reads correct without pushing a full
+					// account-home payload to the launcher's connection.
+					InvalidateAccountHome(row.FriendAccountName);
+					BlackthornWebSocket.PushFriendPresenceUpdate(row.FriendAccountName, update);
+					if (knownPlayer != null || onlineOverride.HasValue)
+					{
+						RefreshFriendSocialWindowForPresence(
+							row.FriendAccountName,
+							normalizedAccountName,
+							account,
+							presencePlayer,
+							isOnline);
+					}
+					else
+					{
+						// Profile/privacy changes still need to update the legacy game
+						// social window's offline label.
+						RefreshFriendSocialWindowFull(row.FriendAccountName);
+					}
+				}
+
+				InvalidateAccountHome(normalizedAccountName);
 			}
 		}
+
+		private static FriendPresenceUpdateMessage BuildFriendPresenceUpdate(
+			string accountName,
+			DbAccount account,
+			GamePlayer player,
+			bool isOnline)
+		{
+			DbCoreCharacter latestCharacter = player?.DBCharacter ?? (!isOnline ? GetLatestCharacter(account) : null);
+			string characterName = player?.Name ?? latestCharacter?.Name ?? string.Empty;
+			int classId = player?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0;
+			int level = player?.Level ?? latestCharacter?.Level ?? 0;
+			string className = player?.CharacterClass?.Name ?? GetClassName(classId);
+			string zoneName = isOnline ? GetLauncherZoneName(player?.CurrentZone) : string.Empty;
+			bool privacyMode = IsPrivacyModeEnabled(account);
+
+			if (privacyMode)
+			{
+				characterName = string.Empty;
+				zoneName = string.Empty;
+				className = string.Empty;
+				classId = 0;
+				level = 0;
+			}
+
+			string cardSubtitle;
+			if (privacyMode)
+			{
+				cardSubtitle = isOnline ? "Online" : "Offline";
+			}
+			else if (isOnline)
+			{
+				cardSubtitle = $"{characterName} · {className} · {zoneName}";
+			}
+			else if (!string.IsNullOrWhiteSpace(characterName))
+			{
+				cardSubtitle = $"Last seen on {characterName} · {className}";
+			}
+			else
+			{
+				cardSubtitle = "No recent character information.";
+			}
+
+			return new FriendPresenceUpdateMessage
+			{
+				AccountName = accountName,
+				DisplayName = GetEffectiveDisplayName(account),
+				IsOnline = isOnline,
+				PrivacyMode = privacyMode,
+				CharacterName = characterName,
+				ZoneName = zoneName,
+				ClassName = className,
+				ClassId = classId,
+				Level = level,
+				CardSubtitle = cardSubtitle,
+				Status = new FriendPresenceStatusMessage
+				{
+					Text = NormalizeStatusText(account.FriendStatusText),
+					UpdatedAt = account.FriendStatusUpdatedAt,
+				}
+			};
+		}
+
 	}
 
 	internal sealed class AccountHomeDto
@@ -3189,7 +3799,6 @@ WHERE {activityInClause};";
 		public long QueryMs { get; set; }
 		public List<AccountFriendSqlRow> Friends { get; } = new List<AccountFriendSqlRow>();
 		public List<PendingFriendRequestSqlRow> PendingRequests { get; } = new List<PendingFriendRequestSqlRow>();
-		public HashSet<string> PendingRecommendationExclusions { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		public List<AccountProfileSqlRow> RecommendedAccounts { get; } = new List<AccountProfileSqlRow>();
 		public Dictionary<string, AccountProfileSqlRow> ActivityAccountsByName { get; } = new Dictionary<string, AccountProfileSqlRow>(StringComparer.OrdinalIgnoreCase);
 	}
@@ -3218,7 +3827,9 @@ WHERE {activityInClause};";
 
 	internal sealed class AccountHomeSqlRow : AccountProfileSqlRow
 	{
-		public DbAccount SourceAccount { get; set; }
+		public string Mail { get; set; }
+		public string PendingEmail { get; set; }
+		public string VerifiedEmailAt { get; set; }
 		public int CharacterPage { get; set; } = 1;
 	}
 
@@ -3260,6 +3871,7 @@ WHERE {activityInClause};";
 	{
 		public bool Success { get; private set; }
 		public string Message { get; private set; }
+		public FriendGraphUpdateMessage FriendUpdate { get; set; }
 
 		public static FriendOperationResult Ok(string message)
 		{
