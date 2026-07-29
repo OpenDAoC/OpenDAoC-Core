@@ -250,6 +250,7 @@ namespace DOL.GS.API.Realtime
     public sealed class QueueStateUpdateMessage
     {
         public bool QueueEnabled { get; set; }
+        public bool BypassQueue { get; set; }
         public bool InQueue { get; set; }
         public bool ReadyToEnter { get; set; }
         public int Position { get; set; }

@@ -337,6 +337,16 @@ namespace DOL.GS.API.Routes
                 return true;
             }
 
+            // Access tokens are intentionally long-lived, but privilege changes
+            // must not leave an old elevated claim active. Rotate the token before
+            // returning it so queue and other privilege-sensitive routes see the
+            // account's current privilege level.
+            if (accessClaims.PrivLevel != (int)account.PrivLevel)
+            {
+                accessToken = RotateAccessToken(account, version, "privilege claim changed");
+                log.Info($"API AccessToken refreshed for {username} because the privilege claim changed");
+            }
+
             int number = rand.Next(1000, 9999);
             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
@@ -449,7 +459,8 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
-            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                claims.PrivLevel == (int)account.PrivLevel;
         }
 
         private static void SyncConnectedClientAccessToken(string accountName, string accessToken)

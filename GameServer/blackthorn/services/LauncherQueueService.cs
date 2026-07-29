@@ -158,7 +158,7 @@ namespace DOL.GS
 
         public QueueStateUpdateMessage GetSnapshot(string accountName, string token, bool bypassQueue = false)
         {
-            if (bypassQueue)
+			if (bypassQueue)
             {
                 return RequestAdmission(accountName, token, bypassQueue: true);
             }
@@ -865,9 +865,15 @@ namespace DOL.GS
         private void PruneExpiredGrantsUnsafe()
         {
             DateTime now = DateTime.UtcNow;
+            bool admissionsClosed = IsQueueEnabled && Properties.LOGIN_QUEUE_CONCURRENT_LOGINS == 0;
+
             foreach (QueueEntry entry in _entries.Values)
             {
-                if (entry.State == QueueEntryState.Ready && entry.GrantExpiresAtUtc <= now)
+                // A runtime capacity change to zero must revoke any grants
+                // created before the change. Otherwise RequestAdmission would
+                // return the old Ready state before checking capacity.
+                if (entry.State == QueueEntryState.Ready &&
+                    (entry.GrantExpiresAtUtc <= now || admissionsClosed))
                 {
                     entry.State = QueueEntryState.Waiting;
                     entry.GrantExpiresAtUtc = null;
@@ -1313,6 +1319,7 @@ namespace DOL.GS
             return new QueueStateUpdateMessage
             {
                 QueueEnabled = IsQueueEnabled,
+                BypassQueue = true,
                 InQueue = false,
                 ReadyToEnter = true,
                 Position = 0,
@@ -1419,6 +1426,7 @@ namespace DOL.GS
             return new QueueStateUpdateMessage
             {
                 QueueEnabled = snapshot.QueueEnabled,
+                BypassQueue = snapshot.BypassQueue,
                 InQueue = snapshot.InQueue,
                 ReadyToEnter = snapshot.ReadyToEnter,
                 Position = snapshot.Position,
@@ -1433,6 +1441,9 @@ namespace DOL.GS
 
 		private static bool IsQueueEnabled => Properties.ENABLE_LOGIN_QUEUE;
 
+        private static bool LoginAdmissionsClosed =>
+            IsQueueEnabled && Properties.LOGIN_QUEUE_CONCURRENT_LOGINS == 0;
+
         private int GetActiveLoginAdmissionsUnsafe()
         {
             return IsQueueEnabled ? _activeLoginAdmissions.Count : 0;
@@ -1440,7 +1451,7 @@ namespace DOL.GS
 
         private int GetLoginAdmissionCapacityUnsafe()
         {
-            return IsQueueEnabled ? Math.Max(0, Properties.LOGIN_QUEUE_CONCURRENT_LOGINS) : 0;
+            return IsQueueEnabled ? Properties.LOGIN_QUEUE_CONCURRENT_LOGINS : 0;
         }
 
 		private static bool CountsTowardsCapacity(GameClient client, object _)
