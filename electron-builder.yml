@@ -37,6 +37,7 @@ nsis:
 linux:
   icon: build/icons/icon.png
   category: Game
+  maintainer: Blackthorn <support@blackthorn-daoc.com>
   target:
     - target: AppImage
       arch: [x64]
