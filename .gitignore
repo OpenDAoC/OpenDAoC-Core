@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-electron
+artifacts/electron
 *.local
 *CLAUDE.md
 native/btui-ingame/build*/

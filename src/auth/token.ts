@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../runtime";
 import { CONFIG } from "../config";
 import { getBrowserBTToken, setWebsiteBrowserBTToken } from "./browserToken";
 
@@ -39,8 +39,7 @@ const getWebsiteSessionToken = async (): Promise<string | undefined> => {
 };
 
 export const getBTToken = async (): Promise<string | undefined> => {
-  const isTauri =
-    typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  const isTauri = typeof window !== "undefined" && Boolean(window.blackthorn);
 
   if (!isTauri) {
     return getBrowserBTToken() || (await getWebsiteSessionToken());

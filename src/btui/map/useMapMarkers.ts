@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import dungeonData from "../../data/zone_dungeons.json";
 import { MapMarker, Quest } from "../../models/Quest";

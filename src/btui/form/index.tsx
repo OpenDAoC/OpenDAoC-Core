@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import BTForm, {
   BTFormDefinition,

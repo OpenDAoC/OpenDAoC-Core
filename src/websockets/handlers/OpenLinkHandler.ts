@@ -1,4 +1,4 @@
-import { open } from "@tauri-apps/plugin-shell";
+import { openExternal } from "../../runtime";
 import { getCharacterClassName } from "../../data/CharacterClasses.ts";
 
 interface LinkMessage {
@@ -29,19 +29,19 @@ export const handleOpenLink = async (data: LinkMessage) => {
     const linkType = data.Link.toLowerCase();
     switch (linkType) {
       case "discord":
-        open(LINK_URLS.discord);
+        void openExternal(LINK_URLS.discord);
         break;
       case "wiki":
-        open(LINK_URLS.wiki);
+        void openExternal(LINK_URLS.wiki);
         break;
       case "rules":
-        open(LINK_URLS.rules);
+        void openExternal(LINK_URLS.rules);
         break;
       case "herald":
-        open(LINK_URLS.herald);
+        void openExternal(LINK_URLS.herald);
         break;
       case "community":
-        open(LINK_URLS.community);
+        void openExternal(LINK_URLS.community);
         break;
       case "charbuilder":
         let baseUrl = LINK_URLS.charbuilder;
@@ -50,11 +50,11 @@ export const handleOpenLink = async (data: LinkMessage) => {
           const className = getCharacterClassName(classId);
           if (className) {
             let classSpecificUrl = `${baseUrl}/${className}`;
-            open(classSpecificUrl);
+            void openExternal(classSpecificUrl);
             return;
           }
         }
-        open(baseUrl);
+        void openExternal(baseUrl);
         break;
       default:
         console.warn(`[OpenLinkHandler] Unknown link type: ${data.Link}`);

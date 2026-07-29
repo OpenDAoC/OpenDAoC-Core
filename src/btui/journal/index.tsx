@@ -2,7 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import { JSX, useMemo, useState } from "react";
 import BoringCheckbox from "../components/BoringCheckbox";

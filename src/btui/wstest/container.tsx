@@ -8,7 +8,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import Craft from ".";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
 import { useEffect, useState } from "react";

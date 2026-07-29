@@ -1,5 +1,4 @@
-import { emit as tauriEmit } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
+import { emit as runtimeEmit, invoke } from "../runtime";
 import { isTauri } from "../http/http";
 import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
@@ -80,8 +79,8 @@ function persistBtChatAppTab(data: any): void {
 }
 
 function emit(event: string, payload?: any): void {
-  if (isTauri) {
-    tauriEmit(event, payload);
+  if (isTauri || window.blackthorn) {
+    void runtimeEmit(event, payload);
   } else {
     window.dispatchEvent(new CustomEvent(event, { detail: payload }));
   }

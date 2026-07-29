@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
 import { isInExecutable } from "../../http/http";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
 import {
   DEFAULT_FLOATING_UI_FONT_SIZE,

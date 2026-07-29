@@ -1,15 +1,10 @@
 ﻿import { useEffect, useRef, useState } from "react";
-import { LogicalSize, getCurrentWindow } from "@tauri-apps/api/window";
-import { getVersion } from "@tauri-apps/api/app";
-import {
-  readTextFile,
-  exists,
-  mkdir,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
-import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
-import * as path from "@tauri-apps/api/path";
+import { getCurrentWindow } from "../runtime";
+import { LogicalSize } from "../runtime/geometry";
+import { getVersion, invoke } from "../runtime";
+import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { open } from "../runtime/dialog";
+import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
 import {
   Config,

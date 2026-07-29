@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { InventoryItem } from "../btui/auctionhouse";
 import { getInventoryItems } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
-import { listen } from "@tauri-apps/api/event";
+import { listen } from "../runtime";
 import { errorReportingService } from "../services/errorReportingService";
 import { isTauri } from "../http/http";
 import { useListen } from "./useListen";

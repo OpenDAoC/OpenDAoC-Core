@@ -1,6 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 export default function FloatingUiPositionEditor() {
   const [saving, setSaving] = useState(false);

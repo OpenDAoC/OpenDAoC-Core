@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";

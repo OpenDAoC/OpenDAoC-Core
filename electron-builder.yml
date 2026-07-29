@@ -1,0 +1,51 @@
+appId: com.blackthorn.daoc.launcher
+productName: Blackthorn Launcher
+asar: true
+asarUnpack:
+  - node_modules/koffi/build/koffi/**/*
+  - node_modules/@koromix/koffi-*/**/*
+directories:
+  output: artifacts/electron/${version}
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+extraResources:
+  - from: build/icons
+    to: icons
+  - from: resources
+    to: resources
+  - from: src/btui/runtime/cefWindowManifest.json
+    to: resources/cefWindowManifest.json
+artifactName: Blackthorn-Launcher-${version}-${os}-${arch}.${ext}
+publish:
+  provider: generic
+  url: https://patch.blackthorn-daoc.com/launcher/electron
+win:
+  icon: build/icons/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  verifyUpdateCodeSignature: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Blackthorn Launcher
+linux:
+  icon: build/icons/icon.png
+  category: Game
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+appImage:
+  artifactName: Blackthorn-Launcher-${version}-linux-${arch}.AppImage
+deb:
+  depends:
+    - libayatana-appindicator3-1 | libappindicator3-1

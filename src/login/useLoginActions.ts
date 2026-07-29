@@ -1,12 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useListen } from "../hooks/useListen";
-import { invoke } from "@tauri-apps/api/core";
-import { getVersion } from "@tauri-apps/api/app";
+import { getVersion, invoke } from "../runtime";
 import {
   error as tauriLogError,
   info as tauriLogInfo,
   warn as tauriLogWarn,
-} from "@tauri-apps/plugin-log";
+} from "../runtime/log";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
@@ -22,7 +21,7 @@ import {
   normalizeFloatingUiAppearanceMap,
   readFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
-import * as path from "@tauri-apps/api/path";
+import * as path from "../runtime/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
 import {
@@ -683,7 +682,6 @@ export function useLoginActions({
           }
 
           await invoke("run_command", {
-            command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,

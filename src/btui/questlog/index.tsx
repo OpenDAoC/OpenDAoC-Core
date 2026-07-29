@@ -1,6 +1,6 @@
 import "./../shared.css";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useEffect, useMemo } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";

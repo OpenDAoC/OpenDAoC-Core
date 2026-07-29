@@ -12,7 +12,7 @@ import { PlayerInfo } from "../api/player";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 interface SpellcraftableArmorItem {
   objectId: string;

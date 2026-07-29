@@ -1,7 +1,6 @@
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
 
-const [, , environment = "prod", target = "tauri"] = process.argv;
+const [, , environment = "prod", target = "electron"] = process.argv;
 
 const environments = {
   prod: {},
@@ -16,66 +15,9 @@ const environments = {
 };
 
 const targets = {
-  tauri: ["npm", ["run", "tauri", "dev"]],
+  electron: ["npm", ["run", "electron:dev"]],
   web: ["npx", ["vite"]],
 };
-
-function getVisualStudio2022Path() {
-  const vswherePath =
-    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe";
-
-  if (!existsSync(vswherePath)) {
-    return null;
-  }
-
-  try {
-    const installationPath = execFileSync(
-      vswherePath,
-      [
-        "-latest",
-        "-products",
-        "*",
-        "-version",
-        "[17.0,18.0)",
-        "-requires",
-        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-        "-property",
-        "installationPath",
-      ],
-      { encoding: "utf8" },
-    ).trim();
-    return installationPath || null;
-  } catch {
-    return null;
-  }
-}
-
-function applyWindowsTauriToolchainWorkaround(env, target) {
-  if (process.platform !== "win32" || target !== "tauri") {
-    return;
-  }
-
-  if (env.CMAKE_GENERATOR || env.AWS_LC_SYS_CMAKE_GENERATOR) {
-    return;
-  }
-
-  const installationPath = getVisualStudio2022Path();
-  if (!installationPath) {
-    return;
-  }
-
-  // Pin Cargo's native dependencies to the supported VS 2022 toolchain.
-  // Selecting the newest installed MSVC can choose VS 2026, and switching
-  // between NMake and Visual Studio generators corrupts an existing CMake
-  // build directory with a generator mismatch.
-  env.CMAKE_GENERATOR = "Visual Studio 17 2022";
-  env.CMAKE_GENERATOR_INSTANCE ??= installationPath;
-  env.CMAKE_GENERATOR_PLATFORM ??= "x64";
-
-  console.log(
-    `[bt-launcher] Using Windows CMake generator: ${env.CMAKE_GENERATOR} (${installationPath})`,
-  );
-}
 
 if (!Object.hasOwn(environments, environment)) {
   console.error(`Unknown environment '${environment}'. Use 'prod' or 'local'.`);
@@ -83,17 +25,12 @@ if (!Object.hasOwn(environments, environment)) {
 }
 
 if (!Object.hasOwn(targets, target)) {
-  console.error(`Unknown target '${target}'. Use 'tauri' or 'web'.`);
+  console.error(`Unknown target '${target}'. Use 'electron' or 'web'.`);
   process.exit(1);
 }
 
 const [command, args] = targets[target];
-const env = {
-  ...process.env,
-  ...environments[environment],
-};
-
-applyWindowsTauriToolchainWorkaround(env, target);
+const env = { ...process.env, ...environments[environment] };
 
 console.log(`[bt-launcher] Starting ${target} in ${environment} mode.`);
 if (environment === "local") {
@@ -111,16 +48,10 @@ const child =
           env,
         },
       )
-    : spawn(command, args, {
-        stdio: "inherit",
-        env,
-      });
+    : spawn(command, args, { stdio: "inherit", env });
 
 child.on("error", (error) => {
   console.error(error);
   process.exit(1);
 });
-
-child.on("exit", (code) => {
-  process.exit(code ?? 0);
-});
+child.on("exit", (code) => process.exit(code ?? 0));

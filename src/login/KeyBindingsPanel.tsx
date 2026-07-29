@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../runtime";
 import DAoCButton from "../btui/components/DAoCButton";
 import { isTauri } from "../http/http";
 import { Config, KeyBindings } from "../models/config";

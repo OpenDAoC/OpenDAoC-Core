@@ -7,8 +7,8 @@ The proven Windows implementation, D3D9 invariants, failure history, and live
 DAoC test procedure are documented in
 [`docs/btui-in-game-cef-implementation.md`](../../docs/btui-in-game-cef-implementation.md).
 
-It deliberately stays independent from Tauri lifecycle code until the shared
-frame and input path has been proven inside DAoC.
+It deliberately stays independent from the Electron launcher lifecycle so the
+shared frame and input path can be developed and verified inside DAoC.
 
 ## Current pieces
 
@@ -100,7 +100,7 @@ btui_cef_host.exe `
 ```
 
 The host automatically appends `btuiHost=cef`. React uses that capability to
-render BTUI routes which were previously restricted to Tauri webviews.
+render BTUI routes which are also available in Electron launcher windows.
 
 Configured windows are preloaded but hidden by default. Server window commands
 such as `/craft`, `/map`, and `/items` show the matching route, and issuing a

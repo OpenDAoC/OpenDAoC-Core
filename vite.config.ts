@@ -13,11 +13,8 @@ export default defineConfig(async () => ({
     tailwindcss(),
   ],
 
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent vite from obscuring rust errors
+  // Keep renderer diagnostics visible when Electron is launched alongside Vite.
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
     strictPort: true,
@@ -25,11 +22,7 @@ export default defineConfig(async () => ({
       // Ensure HMR works properly
       overlay: true,
     },
-    watch: {
-      // 3. tell vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-      usePolling: true,
-    },
+    watch: { usePolling: true },
   },
   build: {
     rollupOptions: {

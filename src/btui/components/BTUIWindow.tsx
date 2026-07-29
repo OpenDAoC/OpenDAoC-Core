@@ -1,4 +1,4 @@
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import {
   createContext,
   useCallback,
@@ -11,17 +11,16 @@ import {
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isCefInGame, isInExecutable, isTauri } from "../../http/http";
-import { listen } from "@tauri-apps/api/event";
+import { invoke, listen } from "../../runtime";
 import { MessageType } from "../../websockets/MessageType";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
-import { info, warn } from "@tauri-apps/plugin-log";
+import { saveWindowState, StateFlags } from "../../runtime/windowState";
+import { info, warn } from "../../runtime/log";
 
-import * as fs from "@tauri-apps/plugin-fs";
+import * as fs from "../../runtime/fs";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
-import { LogicalSize } from "@tauri-apps/api/dpi";
+import { LogicalSize } from "../../runtime/geometry";
 import { Config } from "../../models/config";
-import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";

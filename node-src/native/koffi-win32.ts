@@ -1,0 +1,590 @@
+import koffi from "koffi";
+import type {
+  NativeHandle,
+  ProcessModule,
+  Win32Api,
+  WindowRect,
+} from "./win32-types.ts";
+
+const PAGE_EXECUTE_READWRITE = 0x40;
+const LIST_MODULES_32BIT = 0x01;
+const GWL_EXSTYLE = -20;
+const SWP_NOZORDER = 0x0004;
+const SWP_NOACTIVATE = 0x0010;
+let sharedApi: Win32Api | undefined;
+
+function asBigInt(value: number | bigint): bigint {
+  return typeof value === "bigint" ? value : BigInt(value);
+}
+
+export function createKoffiWin32Api(): Win32Api {
+  if (process.platform !== "win32")
+    throw new Error("The Koffi Win32 adapter can only be created on Windows.");
+  if (sharedApi) return sharedApi;
+
+  const kernel32 = koffi.load("kernel32.dll");
+  const psapi = koffi.load("psapi.dll");
+  const user32 = koffi.load("user32.dll");
+  const HANDLE = koffi.pointer("HANDLE", koffi.opaque());
+  const HWND = koffi.alias("HWND", HANDLE);
+  const RECT = koffi.struct("BT_LAUNCHER_RECT", {
+    left: "int32_t",
+    top: "int32_t",
+    right: "int32_t",
+    bottom: "int32_t",
+  });
+  const MEMORY_BASIC_INFORMATION = koffi.struct("BT_MEMORY_BASIC_INFORMATION", {
+    BaseAddress: "uintptr_t",
+    AllocationBase: "uintptr_t",
+    AllocationProtect: "uint32_t",
+    PartitionId: "uint16_t",
+    RegionSize: "uintptr_t",
+    State: "uint32_t",
+    Protect: "uint32_t",
+    Type: "uint32_t",
+  });
+  const STARTUPINFO = koffi.struct("BT_STARTUPINFO", {
+    cb: "uint32_t",
+    lpReserved: "uintptr_t",
+    lpDesktop: "uintptr_t",
+    lpTitle: "uintptr_t",
+    dwX: "uint32_t",
+    dwY: "uint32_t",
+    dwXSize: "uint32_t",
+    dwYSize: "uint32_t",
+    dwXCountChars: "uint32_t",
+    dwYCountChars: "uint32_t",
+    dwFillAttribute: "uint32_t",
+    dwFlags: "uint32_t",
+    wShowWindow: "uint16_t",
+    cbReserved2: "uint16_t",
+    lpReserved2: "uintptr_t",
+    hStdInput: "uintptr_t",
+    hStdOutput: "uintptr_t",
+    hStdError: "uintptr_t",
+  });
+  const PROCESS_INFORMATION = koffi.struct("BT_PROCESS_INFORMATION", {
+    hProcess: "uintptr_t",
+    hThread: "uintptr_t",
+    dwProcessId: "uint32_t",
+    dwThreadId: "uint32_t",
+  });
+  const EnumWindowsCallback = koffi.proto(
+    "__stdcall",
+    "BT_ENUM_WINDOWS_CALLBACK",
+    "int32_t",
+    [HWND, "intptr_t"],
+  );
+
+  const OpenProcess = kernel32.func("__stdcall", "OpenProcess", HANDLE, [
+    "uint32_t",
+    "int32_t",
+    "uint32_t",
+  ]);
+  const CloseHandle = kernel32.func("__stdcall", "CloseHandle", "int32_t", [
+    HANDLE,
+  ]);
+  const GetLastError = kernel32.func(
+    "__stdcall",
+    "GetLastError",
+    "uint32_t",
+    [],
+  );
+  const ReadProcessMemory = kernel32.func(
+    "__stdcall",
+    "ReadProcessMemory",
+    "int32_t",
+    [
+      HANDLE,
+      "uintptr_t",
+      koffi.out(koffi.pointer("uint8_t")),
+      "uintptr_t",
+      koffi.out(koffi.pointer("uintptr_t")),
+    ],
+  );
+  const WriteProcessMemory = kernel32.func(
+    "__stdcall",
+    "WriteProcessMemory",
+    "int32_t",
+    [
+      HANDLE,
+      "uintptr_t",
+      koffi.pointer("uint8_t"),
+      "uintptr_t",
+      koffi.out(koffi.pointer("uintptr_t")),
+    ],
+  );
+  const VirtualProtectEx = kernel32.func(
+    "__stdcall",
+    "VirtualProtectEx",
+    "int32_t",
+    [
+      HANDLE,
+      "uintptr_t",
+      "uintptr_t",
+      "uint32_t",
+      koffi.out(koffi.pointer("uint32_t")),
+    ],
+  );
+  const VirtualQueryEx = kernel32.func(
+    "__stdcall",
+    "VirtualQueryEx",
+    "uintptr_t",
+    [
+      HANDLE,
+      "uintptr_t",
+      koffi.out(koffi.pointer(MEMORY_BASIC_INFORMATION)),
+      "uintptr_t",
+    ],
+  );
+  const VirtualAllocEx = kernel32.func(
+    "__stdcall",
+    "VirtualAllocEx",
+    "uintptr_t",
+    [HANDLE, "uintptr_t", "uintptr_t", "uint32_t", "uint32_t"],
+  );
+  const CreateProcessW = kernel32.func(
+    "__stdcall",
+    "CreateProcessW",
+    "int32_t",
+    [
+      "str16",
+      koffi.inout(koffi.pointer("uint16_t")),
+      "uintptr_t",
+      "uintptr_t",
+      "int32_t",
+      "uint32_t",
+      "uintptr_t",
+      "str16",
+      koffi.inout(koffi.pointer(STARTUPINFO)),
+      koffi.out(koffi.pointer(PROCESS_INFORMATION)),
+    ],
+  );
+  const ResumeThread = kernel32.func("__stdcall", "ResumeThread", "uint32_t", [
+    HANDLE,
+  ]);
+  const WaitForSingleObject = kernel32.func(
+    "__stdcall",
+    "WaitForSingleObject",
+    "uint32_t",
+    [HANDLE, "uint32_t"],
+  );
+  const GetExitCodeProcess = kernel32.func(
+    "__stdcall",
+    "GetExitCodeProcess",
+    "int32_t",
+    [HANDLE, koffi.out(koffi.pointer("uint32_t"))],
+  );
+  const TerminateProcess = kernel32.func(
+    "__stdcall",
+    "TerminateProcess",
+    "int32_t",
+    [HANDLE, "uint32_t"],
+  );
+  const EnumProcessModulesEx = psapi.func(
+    "__stdcall",
+    "EnumProcessModulesEx",
+    "int32_t",
+    [
+      HANDLE,
+      koffi.out(koffi.pointer("uint8_t")),
+      "uint32_t",
+      koffi.out(koffi.pointer("uint32_t")),
+      "uint32_t",
+    ],
+  );
+  const GetModuleBaseNameW = psapi.func(
+    "__stdcall",
+    "GetModuleBaseNameW",
+    "uint32_t",
+    [HANDLE, "uintptr_t", koffi.out(koffi.pointer("uint16_t")), "uint32_t"],
+  );
+  const GetForegroundWindow = user32.func(
+    "__stdcall",
+    "GetForegroundWindow",
+    HWND,
+    [],
+  );
+  const GetWindowThreadProcessId = user32.func(
+    "__stdcall",
+    "GetWindowThreadProcessId",
+    "uint32_t",
+    [HWND, koffi.out(koffi.pointer("uint32_t"))],
+  );
+  const EnumWindows = user32.func("__stdcall", "EnumWindows", "int32_t", [
+    koffi.pointer(EnumWindowsCallback),
+    "intptr_t",
+  ]);
+  const IsWindowVisible = user32.func(
+    "__stdcall",
+    "IsWindowVisible",
+    "int32_t",
+    [HWND],
+  );
+  const SetForegroundWindow = user32.func(
+    "__stdcall",
+    "SetForegroundWindow",
+    "int32_t",
+    [HWND],
+  );
+  const GetWindowRect = user32.func("__stdcall", "GetWindowRect", "int32_t", [
+    HWND,
+    koffi.out(koffi.pointer(RECT)),
+  ]);
+  const GetWindowLongPtrW = user32.func(
+    "__stdcall",
+    "GetWindowLongPtrW",
+    "intptr_t",
+    [HWND, "int32_t"],
+  );
+  const SetWindowLongPtrW = user32.func(
+    "__stdcall",
+    "SetWindowLongPtrW",
+    "intptr_t",
+    [HWND, "int32_t", "intptr_t"],
+  );
+  const SetWindowPos = user32.func("__stdcall", "SetWindowPos", "int32_t", [
+    HWND,
+    HWND,
+    "int32_t",
+    "int32_t",
+    "int32_t",
+    "int32_t",
+    "uint32_t",
+  ]);
+  const GetAsyncKeyState = user32.func(
+    "__stdcall",
+    "GetAsyncKeyState",
+    "int16_t",
+    ["int32_t"],
+  );
+  const ReleaseCapture = user32.func(
+    "__stdcall",
+    "ReleaseCapture",
+    "int32_t",
+    [],
+  );
+  const SendMessageW = user32.func("__stdcall", "SendMessageW", "intptr_t", [
+    HWND,
+    "uint32_t",
+    "uintptr_t",
+    "intptr_t",
+  ]);
+  const SetWindowTextW = user32.func("__stdcall", "SetWindowTextW", "int32_t", [
+    HWND,
+    "str16",
+  ]);
+  const LoadImageW = user32.func("__stdcall", "LoadImageW", HANDLE, [
+    HANDLE,
+    "str16",
+    "uint32_t",
+    "int32_t",
+    "int32_t",
+    "uint32_t",
+  ]);
+  const SetClassLongPtrW = user32.func(
+    "__stdcall",
+    "SetClassLongPtrW",
+    "intptr_t",
+    [HWND, "int32_t", "intptr_t"],
+  );
+  const retainedIcons: NativeHandle[] = [];
+
+  const failure = (operation: string) =>
+    new Error(`${operation} failed with Win32 error ${GetLastError()}.`);
+  const rawAddress = (value: NativeHandle): bigint => koffi.address(value);
+  const requireHandle = (
+    value: NativeHandle,
+    operation: string,
+  ): NativeHandle => {
+    if (value == null || rawAddress(value) === 0n) throw failure(operation);
+    return value;
+  };
+  const pointerBytes = koffi.sizeof("uintptr_t");
+
+  const api: Win32Api = {
+    openProcess(pid, access) {
+      return requireHandle(OpenProcess(access, 0, pid), "OpenProcess");
+    },
+    closeHandle(handle) {
+      if (!CloseHandle(handle)) throw failure("CloseHandle");
+    },
+    readProcessMemory(handle, address, length) {
+      const output = Buffer.alloc(length);
+      const bytesRead: (number | bigint)[] = [0];
+      if (!ReadProcessMemory(handle, address, output, length, bytesRead))
+        throw failure(`ReadProcessMemory(0x${address.toString(16)})`);
+      if (asBigInt(bytesRead[0]) !== BigInt(length))
+        throw new Error(
+          `ReadProcessMemory short read at 0x${address.toString(16)}: ${bytesRead[0]}/${length}.`,
+        );
+      return output;
+    },
+    writeProcessMemory(handle, address, bytes) {
+      const bytesWritten: (number | bigint)[] = [0];
+      if (
+        !WriteProcessMemory(
+          handle,
+          address,
+          Buffer.from(bytes),
+          bytes.length,
+          bytesWritten,
+        )
+      )
+        throw failure(`WriteProcessMemory(0x${address.toString(16)})`);
+      if (asBigInt(bytesWritten[0]) !== BigInt(bytes.length))
+        throw new Error(
+          `WriteProcessMemory short write at 0x${address.toString(16)}: ${bytesWritten[0]}/${bytes.length}.`,
+        );
+    },
+    withWritableMemory(handle, address, length, action) {
+      const oldProtection: number[] = [0];
+      if (
+        !VirtualProtectEx(
+          handle,
+          address,
+          length,
+          PAGE_EXECUTE_READWRITE,
+          oldProtection,
+        )
+      )
+        throw failure(`VirtualProtectEx(0x${address.toString(16)})`);
+      try {
+        return action();
+      } finally {
+        const ignored: number[] = [0];
+        if (
+          !VirtualProtectEx(handle, address, length, oldProtection[0], ignored)
+        )
+          throw failure(`VirtualProtectEx restore(0x${address.toString(16)})`);
+      }
+    },
+    enumerateModules(pid) {
+      const access = 0x0400 | 0x0010;
+      const handle = api.openProcess(pid, access);
+      try {
+        let capacity = 256;
+        for (;;) {
+          const buffer = Buffer.alloc(capacity * pointerBytes);
+          const needed: number[] = [0];
+          if (
+            !EnumProcessModulesEx(
+              handle,
+              buffer,
+              buffer.length,
+              needed,
+              LIST_MODULES_32BIT,
+            )
+          )
+            throw failure("EnumProcessModulesEx");
+          const count = Math.ceil(needed[0] / pointerBytes);
+          if (count > capacity) {
+            capacity = count;
+            continue;
+          }
+          const modules: ProcessModule[] = [];
+          for (let index = 0; index < count; index++) {
+            const offset = index * pointerBytes;
+            const baseAddress =
+              pointerBytes === 8
+                ? buffer.readBigUInt64LE(offset)
+                : BigInt(buffer.readUInt32LE(offset));
+            const nameBuffer = Buffer.alloc(512);
+            const nameLength = GetModuleBaseNameW(
+              handle,
+              baseAddress,
+              nameBuffer,
+              256,
+            );
+            if (nameLength > 0)
+              modules.push({
+                name: nameBuffer
+                  .subarray(0, nameLength * 2)
+                  .toString("utf16le"),
+                baseAddress,
+              });
+          }
+          return modules;
+        }
+      } finally {
+        api.closeHandle(handle);
+      }
+    },
+    queryVirtualMemory(handle, address) {
+      const info = {
+        BaseAddress: 0,
+        AllocationBase: 0,
+        AllocationProtect: 0,
+        PartitionId: 0,
+        RegionSize: 0,
+        State: 0,
+        Protect: 0,
+        Type: 0,
+      };
+      const queried = asBigInt(
+        VirtualQueryEx(
+          handle,
+          address,
+          info,
+          koffi.sizeof(MEMORY_BASIC_INFORMATION),
+        ),
+      );
+      if (queried === 0n) return null;
+      return {
+        baseAddress: asBigInt(info.BaseAddress),
+        size: asBigInt(info.RegionSize),
+        state: info.State,
+        protection: info.Protect,
+      };
+    },
+    allocateProcessMemory(handle, length) {
+      const address = asBigInt(
+        VirtualAllocEx(handle, 0, length, 0x1000 | 0x2000, 0x04),
+      );
+      if (address === 0n) throw failure("VirtualAllocEx");
+      return address;
+    },
+    createSuspendedProcess(executable, commandLine, cwd) {
+      const startup = {
+        cb: koffi.sizeof(STARTUPINFO),
+        lpReserved: 0,
+        lpDesktop: 0,
+        lpTitle: 0,
+        dwX: 0,
+        dwY: 0,
+        dwXSize: 0,
+        dwYSize: 0,
+        dwXCountChars: 0,
+        dwYCountChars: 0,
+        dwFillAttribute: 0,
+        dwFlags: 0,
+        wShowWindow: 0,
+        cbReserved2: 0,
+        lpReserved2: 0,
+        hStdInput: 0,
+        hStdOutput: 0,
+        hStdError: 0,
+      };
+      const info = { hProcess: 0, hThread: 0, dwProcessId: 0, dwThreadId: 0 };
+      const mutableCommand = Buffer.from(`${commandLine}\0`, "utf16le");
+      if (
+        !CreateProcessW(
+          executable,
+          mutableCommand,
+          0,
+          0,
+          0,
+          0x00000004,
+          0,
+          cwd,
+          startup,
+          info,
+        )
+      )
+        throw failure("CreateProcessW(CREATE_SUSPENDED)");
+      return {
+        processId: info.dwProcessId,
+        processHandle: asBigInt(info.hProcess),
+        threadHandle: asBigInt(info.hThread),
+      };
+    },
+    resumeThread(thread) {
+      if (ResumeThread(thread) === 0xffffffff) throw failure("ResumeThread");
+    },
+    pollProcessExit(processHandle) {
+      const wait = WaitForSingleObject(processHandle, 0);
+      if (wait === 0x00000102) return null;
+      if (wait !== 0) throw failure("WaitForSingleObject");
+      const code: number[] = [0];
+      if (!GetExitCodeProcess(processHandle, code))
+        throw failure("GetExitCodeProcess");
+      return code[0];
+    },
+    terminateProcess(processHandle, exitCode) {
+      if (!TerminateProcess(processHandle, exitCode))
+        throw failure("TerminateProcess");
+    },
+    getForegroundWindow() {
+      const hwnd = GetForegroundWindow();
+      return hwnd == null || rawAddress(hwnd) === 0n ? null : rawAddress(hwnd);
+    },
+    getWindowProcessId(hwnd) {
+      const pid: number[] = [0];
+      if (!GetWindowThreadProcessId(hwnd, pid))
+        throw failure("GetWindowThreadProcessId");
+      return pid[0];
+    },
+    findTopLevelWindow(pid) {
+      let found: bigint | null = null;
+      const callback = koffi.register((hwnd: NativeHandle) => {
+        const value = rawAddress(hwnd);
+        if (IsWindowVisible(hwnd) && api.getWindowProcessId(value) === pid) {
+          found = value;
+          return 0;
+        }
+        return 1;
+      }, koffi.pointer(EnumWindowsCallback));
+      try {
+        EnumWindows(callback, 0);
+      } finally {
+        koffi.unregister(callback);
+      }
+      return found;
+    },
+    setForegroundWindow(hwnd) {
+      return Boolean(SetForegroundWindow(hwnd));
+    },
+    getWindowRect(hwnd) {
+      const rect = { left: 0, top: 0, right: 0, bottom: 0 };
+      if (!GetWindowRect(hwnd, rect)) throw failure("GetWindowRect");
+      return rect as WindowRect;
+    },
+    getExtendedWindowStyle(hwnd) {
+      return asBigInt(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
+    },
+    setExtendedWindowStyle(hwnd, style) {
+      SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+    },
+    setWindowPosition(hwnd, rect, noActivate) {
+      const flags = SWP_NOZORDER | (noActivate ? SWP_NOACTIVATE : 0);
+      if (
+        !SetWindowPos(
+          hwnd,
+          null,
+          rect.x,
+          rect.y,
+          rect.width,
+          rect.height,
+          flags,
+        )
+      )
+        throw failure("SetWindowPos");
+    },
+    isShiftPressed() {
+      return (GetAsyncKeyState(0x10) & 0x8000) !== 0;
+    },
+    startCaptionDrag(hwnd) {
+      // ReleaseCapture can legitimately return zero if Chromium released the
+      // capture immediately before this call. WM_NCLBUTTONDOWN remains valid.
+      ReleaseCapture();
+      SendMessageW(hwnd, 0x00a1, 2, 0);
+    },
+    setWindowTitle(hwnd, title) {
+      if (!SetWindowTextW(hwnd, title)) throw failure("SetWindowTextW");
+    },
+    setWindowIconFromFile(hwnd, iconPath) {
+      const icon = requireHandle(
+        LoadImageW(null, iconPath, 1, 0, 0, 0x0010 | 0x0040),
+        "LoadImageW",
+      );
+      const address = rawAddress(icon);
+      SendMessageW(hwnd, 0x0080, 1, address);
+      SendMessageW(hwnd, 0x0080, 0, address);
+      SetClassLongPtrW(hwnd, -14, address);
+      SetClassLongPtrW(hwnd, -34, address);
+      retainedIcons.push(icon);
+    },
+  };
+  sharedApi = api;
+  return api;
+}

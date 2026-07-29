@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { listen } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";

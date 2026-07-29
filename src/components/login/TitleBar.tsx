@@ -1,11 +1,11 @@
-﻿import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "../../runtime";
 
 export function TitleBar() {
   const minimize = () => {
-    getCurrentWindow().minimize();
+    void getCurrentWindow().minimize();
   };
   const close = () => {
-    getCurrentWindow().close();
+    void getCurrentWindow().close();
   };
 
   return (

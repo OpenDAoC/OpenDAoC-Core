@@ -1,0 +1,351 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  createLauncherServiceContext,
+  createLauncherServiceHandlers,
+} from "../integration.ts";
+import {
+  buildCefHostCommand,
+  cefWindowCommandForRoute,
+  validateCefRuntimeManifest,
+} from "./cef-coordinator.ts";
+import {
+  ConfigStore,
+  normalizeLauncherConfig,
+  resolveLauncherConfigPath,
+} from "./config.ts";
+import {
+  buildDaocArguments,
+  GameLauncher,
+  redactDaocArguments,
+} from "./game-launcher.ts";
+import { downloadFile, sha256Text, validateArchiveEntries } from "./files.ts";
+import {
+  getLinuxRuntimeStatus,
+  resolveLinuxGameRunner,
+} from "./platform-runtime.ts";
+import {
+  findDaocProcess,
+  isCamelotRunning,
+  processParsers,
+} from "./processes.ts";
+
+test("Linux runtime reports display and selects runner in priority order", async () => {
+  const available = new Set(["umu-run", "wine"]);
+  const processes = {
+    commandExists: async (command: string) => available.has(command),
+  };
+  const status = await getLinuxRuntimeStatus(processes, "linux", {
+    DISPLAY: ":0",
+    WAYLAND_DISPLAY: "wayland-0",
+  });
+  assert.deepEqual(status, {
+    isLinux: true,
+    displayServer: "wayland",
+    x11Available: true,
+    waylandDetected: true,
+    umuRunAvailable: true,
+    wineAvailable: true,
+    selectedGameRunner: null,
+  });
+  assert.equal(await resolveLinuxGameRunner(processes, {}), "umu-run");
+  assert.equal(
+    await resolveLinuxGameRunner(processes, {
+      BT_LAUNCHER_GAME_RUNNER: " custom-run ",
+    }),
+    "custom-run",
+  );
+});
+
+test("process parsers and matching handle launcher process names", () => {
+  const linux = processParsers.parsePs(
+    " 42 /wine/game1127.dll game1127.dll host 10300\n 77 camelot.bin camelot.bin",
+  );
+  assert.equal(findDaocProcess(linux)?.pid, 42);
+  assert.equal(isCamelotRunning(linux), true);
+  const windows = processParsers.parseTasklistCsv(
+    '"camelot.exe","123","Console","1","10,000 K"',
+  );
+  assert.equal(windows[0].pid, 123);
+  assert.equal(
+    findDaocProcess(
+      [
+        { pid: 5, name: "umu-run", commandLine: "umu-run /game/game1127.dll" },
+        { pid: 42, name: "wine-preloader", commandLine: "wine game1127.dll" },
+      ],
+      new Set([5]),
+    )?.pid,
+    42,
+  );
+});
+
+test("DAoC argument creation validates port and redacts only the secret", () => {
+  const args = buildDaocArguments({
+    gamePath: "/game/game1127.dll",
+    ip: "127.0.0.1",
+    port: 10300,
+    account: "user",
+    password: "secret",
+  });
+  assert.deepEqual(args.slice(0, 6), [
+    "/game/game1127.dll",
+    "127.0.0.1",
+    "10300",
+    "42",
+    "user",
+    "secret",
+  ]);
+  assert.equal(redactDaocArguments(args)[5], "<redacted:6 chars>");
+  assert.throws(
+    () =>
+      buildDaocArguments({
+        gamePath: "x",
+        ip: "x",
+        port: 0,
+        account: "x",
+        password: "x",
+      }),
+    /port/,
+  );
+});
+
+test("generic game launcher delegates Windows to the suspended native adapter", async () => {
+  const child = Object.assign(new EventTarget(), {
+    pid: 5,
+    stdout: null,
+    stderr: null,
+    once() {},
+  });
+  const processes = {
+    async list() {
+      return [{ pid: 42, name: "game1127.dll" }];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn() {
+      return child as never;
+    },
+  };
+  const launcher = new GameLauncher(processes, { platform: "win32" });
+  await assert.rejects(
+    () =>
+      launcher.launch({
+        gamePath: "C:/game/game1127.dll",
+        ip: "1.2.3.4",
+        port: 10300,
+        account: "account",
+        password: "secret",
+        character: "Hero",
+        realm: "Albion",
+      }),
+    /suspended-process native adapter/,
+  );
+});
+
+test("Linux game launch preserves custom-command env and patches the detected PID", async () => {
+  let invocation:
+    | {
+        command: string;
+        args: readonly string[];
+        options: { env?: NodeJS.ProcessEnv };
+      }
+    | undefined;
+  let patched:
+    | {
+        pid: number;
+        charPatch?: readonly string[];
+        buttonPatch?: readonly string[];
+      }
+    | undefined;
+  const child = Object.assign(new EventTarget(), {
+    pid: 5,
+    stdout: null,
+    stderr: null,
+    once() {},
+  });
+  const processes = {
+    async list() {
+      return [{ pid: 42, name: "game1127.dll" }];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn(
+      command: string,
+      args: readonly string[],
+      options: { env?: NodeJS.ProcessEnv },
+    ) {
+      invocation = { command, args, options };
+      return child as never;
+    },
+  };
+  const launcher = new GameLauncher(processes, {
+    platform: "linux",
+    linuxGamePatcher: {
+      async patchGame(pid, patches) {
+        patched = { pid, ...patches };
+      },
+    },
+  });
+  const result = await launcher.launch({
+    gamePath: "/game/game1127.dll",
+    ip: "1.2.3.4",
+    port: 10300,
+    account: "account",
+    password: "secret",
+    character: "Hero",
+    realm: "Albion",
+    customCommand: "exec wine custom-wrapper",
+    charPatch: ["0x10"],
+    buttonPatch: ["0x20"],
+  });
+
+  assert.equal(invocation?.command, "sh");
+  assert.deepEqual(invocation?.args, ["-lc", "exec wine custom-wrapper"]);
+  assert.equal(invocation?.options.env?.BT_DAOC_PASSWORD, "secret");
+  assert.equal((await result.game).pid, 42);
+  assert.deepEqual(patched, {
+    pid: 42,
+    charPatch: ["0x10"],
+    buttonPatch: ["0x20"],
+  });
+});
+
+test("config normalization supplies Rust-compatible defaults and saves atomically", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-config-"));
+  const store = new ConfigStore(path.join(directory, "nested", "config.json"));
+  const config = normalizeLauncherConfig({
+    gamePath: "C:/DAoC/game1127.dll",
+    devOptions: {},
+    loginOptions: {},
+    keyBindings: { good: "F1", bad: 4 },
+  });
+  assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.deepEqual(config.keyBindings, { good: "F1" });
+  await store.save(config);
+  assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
+  assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
+});
+
+test("Linux config path preserves existing portable config before migrating to XDG", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-path-"));
+  const executableDirectory = path.join(directory, "app");
+  await mkdir(executableDirectory);
+  await writeFile(path.join(executableDirectory, "config.json"), "{}");
+  assert.equal(
+    await resolveLauncherConfigPath({
+      executableDirectory,
+      platform: "linux",
+      environment: { XDG_CONFIG_HOME: path.join(directory, "xdg") },
+    }),
+    path.join(executableDirectory, "config.json"),
+  );
+});
+
+test("CEF manifests and command specs retain the native host protocol", () => {
+  const manifest = {
+    version: 1,
+    windows: [
+      { key: "map", path: "/btui/map", width: 976, height: 641, x: 20, y: 20 },
+    ],
+  };
+  const host = buildCefHostCommand({
+    runtime: "C:/runtime",
+    token: "token",
+    manifest,
+    uiOrigin: "http://localhost:1420/",
+  });
+  assert.match(
+    host.args[1],
+    /^--window=map\|http:\/\/localhost:1420\/btui\/map\?btuiController=launcher\|976\|641\|20\|20$/,
+  );
+  assert.equal(
+    cefWindowCommandForRoute({
+      runtime: "C:/runtime",
+      manifest,
+      routePath: "/btui/map",
+      forceShow: true,
+    }).args.at(-1),
+    "show",
+  );
+  assert.throws(
+    () =>
+      validateCefRuntimeManifest({
+        version: "../bad",
+        archiveUrl: "http://bad",
+        sha256: "x",
+      }),
+    /version/,
+  );
+});
+
+test("archive entry validation blocks traversal and downloads verify SHA-256", async () => {
+  assert.doesNotThrow(() =>
+    validateArchiveEntries(["runtime/file.dll", "locales/en-US.pak"]),
+  );
+  assert.throws(() => validateArchiveEntries(["../escape.dll"]), /unsafe/);
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-download-"));
+  const destination = path.join(directory, "payload.bin");
+  const body = "blackthorn";
+  await downloadFile({
+    url: "https://example.test/payload.bin",
+    destination,
+    expectedSha256: sha256Text(body),
+    fetch: async () =>
+      new Response(body, {
+        status: 200,
+        headers: { "content-length": String(body.length) },
+      }),
+  });
+  assert.equal(await readFile(destination, "utf8"), body);
+});
+
+test("integration context exposes shell-neutral handlers", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-context-"));
+  const processes = {
+    list: async () => [{ pid: 55, name: "camelot.exe" }],
+    commandExists: async () => false,
+    run: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+    spawn: () => {
+      throw new Error("not used");
+    },
+  };
+  const context = await createLauncherServiceContext({
+    executableDirectory: directory,
+    platform: "win32",
+    environment: {},
+    processes,
+  });
+  const handlers = createLauncherServiceHandlers(context);
+  handlers.setToken("secret");
+  handlers.setActiveWindows(["Map", "Map", "Craft"]);
+  assert.equal(handlers.getToken(), "secret");
+  assert.deepEqual(handlers.getActiveWindows(), ["Map", "Craft"]);
+  assert.equal(await handlers.isCamelotExeRunning(), true);
+  assert.equal(
+    handlers.getLauncherConfigPath(),
+    path.join(directory, "config.json"),
+  );
+  await handlers.saveFloatingUiPosition(10, 20);
+  assert.deepEqual((await handlers.getConfig()).uiOptions.floatingUiPosition, {
+    x: 10,
+    y: 20,
+  });
+  await handlers.resetFloatingUiPosition();
+  assert.equal((await handlers.getConfig()).uiOptions.floatingUiPosition, null);
+  context.zones.loadText(
+    "[region1]\nzone0_number=7\nzone0_offsetx=1\nzone0_offsety=2\nzone0_width=3\nzone0_height=4",
+  );
+  assert.equal(handlers.getZoneBounds(7)?.width, 3);
+  await assert.rejects(() => handlers.getHwid("x"), /not configured/);
+});

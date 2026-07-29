@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import "./Login.css";
 
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow, invoke } from "./runtime";
 import { isTauri, httpGet } from "./http/http";
 import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
@@ -69,19 +68,44 @@ function Login() {
   const [bgCurrent, setBgCurrent] = useState(0);
   const [bgNext, setBgNext] = useState(1);
   const [bgFading, setBgFading] = useState(false);
+  const [backgroundsReady, setBackgroundsReady] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    void Promise.all(
+      BG_IMAGES.map(async (src) => {
+        const image = new Image();
+        image.src = src;
+        try {
+          await image.decode();
+        } catch {
+          // A failed image remains covered by the solid background layer.
+        }
+      }),
+    ).then(() => {
+      if (!cancelled) setBackgroundsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!backgroundsReady) return;
+    let fade: ReturnType<typeof setTimeout> | undefined;
     const hold = setTimeout(() => {
       setBgFading(true);
-      const fade = setTimeout(() => {
+      fade = setTimeout(() => {
         setBgCurrent(bgNext);
         setBgNext((bgNext + 1) % BG_IMAGES.length);
         setBgFading(false);
       }, BG_FADE_MS);
-      return () => clearTimeout(fade);
     }, BG_HOLD_MS);
-    return () => clearTimeout(hold);
-  }, [bgCurrent, bgNext]);
+    return () => {
+      clearTimeout(hold);
+      if (fade) clearTimeout(fade);
+    };
+  }, [backgroundsReady, bgCurrent, bgNext]);
 
   // --- Config hook ---
   const {
@@ -726,8 +750,8 @@ function Login() {
           opacity: bgFading ? 1 : 0,
           transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
         }}
-        decoding="async"
-        loading="lazy"
+        decoding="sync"
+        loading="eager"
         alt=""
       />
       {/* Current image — always visible, fades out during transition */}

@@ -1,7 +1,7 @@
 import "./../shared.css";
 import "react-toastify/dist/ReactToastify.css";
 import { useState } from "react";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { toast, ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";

@@ -1,0 +1,797 @@
+import {
+  app,
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  net,
+  protocol,
+  screen,
+  session,
+  shell,
+  Tray,
+} from "electron";
+import path from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  IPC,
+  type UpdaterAction,
+  type WindowAction,
+  type WindowEventName,
+} from "./contracts.js";
+import { invokeCommand, registerCommand } from "./command-registry.js";
+import {
+  createInitialWindows,
+  getAllWindows,
+  getWindow,
+  getWindowLabel,
+  sendRuntimeEvent,
+} from "./window-manager.js";
+import {
+  getGameActivity,
+  onGameActivityChanged,
+  setGameActivity,
+} from "./game-activity.js";
+import { AntiMacroSupervisor } from "./anti-macro.js";
+import { createDiscordPresenceService } from "./discord-presence.js";
+import {
+  createSystemProcessAdapter,
+  findDaocProcess,
+  getLinuxHardwareInventory,
+  getWindowsHardwareInventory,
+  isCamelotRunning,
+  CefLifecycle,
+  CefRuntimeInstaller,
+  cefCacheRoot,
+  DEFAULT_CEF_MANIFEST_URL,
+  validateCefWindowManifest,
+  type CefWindowManifest,
+} from "../node-src/services/index.ts";
+import {
+  createLauncherServiceContext,
+  createLauncherServiceHandlers,
+} from "../node-src/integration.ts";
+import { blake3Text, keyedBlake3Text } from "./hashing.js";
+import { registerRuntimeCommands } from "./runtime-commands.js";
+import {
+  dispatchProgressChannel,
+  registerCompatibilityCommands,
+} from "./compat-commands.js";
+import {
+  applyNameplatePatch,
+  createKoffiWin32Api,
+  PowerShellWmiQuery,
+  WindowsChatInput,
+  type ChatTextEncoding,
+  type Win32Api,
+  launchWindowsGameSuspended,
+} from "../node-src/native/index.ts";
+import {
+  checkForUpdates,
+  downloadUpdate,
+  getUpdaterState,
+  initializeUpdater,
+  installUpdate,
+  subscribeToUpdater,
+} from "./updater.js";
+import { initializeLogging } from "./logging.js";
+
+initializeLogging();
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "blackthorn",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
+const gotLock =
+  process.env.BLACKTHORN_SMOKE_TEST === "1" ||
+  Boolean(process.env.ELECTRON_RENDERER_URL) ||
+  app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+
+let cefLifecycle: CefLifecycle | undefined;
+let shutdownComplete = false;
+let shutdownPromise: Promise<void> | undefined;
+const discordPresence = createDiscordPresenceService();
+
+function trustedSender(
+  event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent,
+): BrowserWindow {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (
+    !window ||
+    event.senderFrame !== event.sender.mainFrame ||
+    !getAllWindows().includes(window)
+  ) {
+    throw new Error("Rejected IPC from an untrusted sender");
+  }
+  return window;
+}
+
+function finite(value: unknown, name: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value))
+    throw new TypeError(`${name} must be finite`);
+  return value;
+}
+
+function installIpc(): void {
+  ipcMain.on(IPC.windowLabel, (event) => {
+    event.returnValue = getWindowLabel(trustedSender(event));
+  });
+  ipcMain.handle(IPC.invoke, (event, name, args) =>
+    invokeCommand(name, args, trustedSender(event).webContents.id),
+  );
+  ipcMain.handle(IPC.eventEmit, (event, name: unknown, payload: unknown) => {
+    trustedSender(event);
+    if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
+      throw new TypeError("Invalid event name");
+    for (const window of getAllWindows())
+      window.webContents.send(IPC.eventDispatch, name, payload);
+  });
+  ipcMain.handle(IPC.windowSubscribe, (event, name: WindowEventName) => {
+    const window = trustedSender(event);
+    if (
+      !["close-requested", "moved", "resized", "focus-changed"].includes(name)
+    )
+      throw new TypeError("Invalid window event");
+    const subscriptions = ((
+      window as BrowserWindow & {
+        __blackthornSubscriptions?: Set<WindowEventName>;
+      }
+    ).__blackthornSubscriptions ??= new Set());
+    subscriptions.add(name);
+  });
+  ipcMain.handle(IPC.windowAction, (event, request: WindowAction) => {
+    const window = trustedSender(event);
+    switch (request.action) {
+      case "close":
+        setTimeout(() => window.close(), 50);
+        break;
+      case "destroy":
+        setTimeout(() => window.destroy(), 50);
+        break;
+      case "minimize":
+        window.minimize();
+        break;
+      case "maximize":
+        window.maximize();
+        break;
+      case "unmaximize":
+        window.unmaximize();
+        break;
+      case "toggleMaximize":
+        window.isMaximized() ? window.unmaximize() : window.maximize();
+        break;
+      // Electron implements frameless dragging through CSS
+      // `-webkit-app-region: drag`; the compatibility call is intentionally a no-op.
+      case "startDragging":
+        break;
+      case "show":
+        window.show();
+        break;
+      case "hide":
+        window.hide();
+        break;
+      case "focus":
+        window.focus();
+        break;
+      case "isFocused":
+        return window.isFocused();
+      case "scaleFactor":
+        return screen.getDisplayMatching(window.getBounds()).scaleFactor;
+      case "outerPosition": {
+        const [x, y] = window.getPosition();
+        return { x, y };
+      }
+      case "outerSize": {
+        const [width, height] = window.getSize();
+        return { width, height };
+      }
+      case "setSize":
+        window.setSize(
+          finite(request.width, "width"),
+          finite(request.height, "height"),
+        );
+        break;
+      case "setPosition":
+        window.setPosition(finite(request.x, "x"), finite(request.y, "y"));
+        break;
+      case "setIgnoreCursorEvents":
+        window.setIgnoreMouseEvents(request.ignore, { forward: true });
+        break;
+      default:
+        throw new Error("Unsupported window action");
+    }
+  });
+  ipcMain.handle(IPC.appVersion, (event) => {
+    trustedSender(event);
+    return app.getVersion();
+  });
+  ipcMain.handle(IPC.shellOpenExternal, async (event, value: unknown) => {
+    trustedSender(event);
+    if (typeof value !== "string") throw new TypeError("URL must be a string");
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:")
+      throw new Error("Only HTTP(S) links may be opened");
+    await shell.openExternal(url.toString());
+  });
+  ipcMain.handle(IPC.updaterAction, async (event, action: UpdaterAction) => {
+    trustedSender(event);
+    subscribeToUpdater(event.sender);
+    if (action === "check") return checkForUpdates();
+    if (action === "download") return downloadUpdate();
+    if (action === "getState") return getUpdaterState();
+    if (action === "install") {
+      const next = installUpdate();
+      if (next.installBlockedReason)
+        throw new Error(`Update install blocked: ${next.installBlockedReason}`);
+      return;
+    }
+    throw new Error("Unsupported updater action");
+  });
+}
+
+function registerCoreCommands(): void {
+  registerCommand("close_splashscreen", () => {
+    const splash = getWindow("splashscreen");
+    if (splash) setTimeout(() => splash.close(), 50);
+    getWindow("launcher")?.show();
+  });
+  registerCommand("focus_launcher_window", () => {
+    const launcher = getWindow("launcher");
+    launcher?.show();
+    launcher?.focus();
+  });
+  registerCommand("is_daoc_active", async () => {
+    const processes = await createSystemProcessAdapter().list();
+    return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+  });
+  registerCommand("hash_text", (args) =>
+    blake3Text(
+      typeof args.text === "string" ? args.text : String(args.val ?? ""),
+    ),
+  );
+}
+
+async function registerServiceCommands(): Promise<void> {
+  const resourceRoot = app.isPackaged
+    ? path.join(process.resourcesPath, "resources")
+    : path.join(app.getAppPath(), "resources");
+  const context = await createLauncherServiceContext({
+    executableDirectory: app.getPath("userData"),
+    resourcesRoot: resourceRoot,
+    logger: console,
+  });
+  await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
+  const cefEnabled =
+    context.platform === "win32" && process.env.BTUI_CEF_MODE === "1";
+  console.info(
+    `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
+  );
+  if (cefEnabled) {
+    const manifestPath = app.isPackaged
+      ? path.join(resourceRoot, "cefWindowManifest.json")
+      : path.join(
+          app.getAppPath(),
+          "src",
+          "btui",
+          "runtime",
+          "cefWindowManifest.json",
+        );
+    const cefWindows = validateCefWindowManifest(
+      JSON.parse(await readFile(manifestPath, "utf8")) as CefWindowManifest,
+    );
+    const installer = CefRuntimeInstaller.withSystemAdapters({
+      cacheRoot: cefCacheRoot(process.env),
+      manifestUrl:
+        process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
+      processes: context.processes,
+      localArchiveDirectory: (await context.config.load()).gamePath.trim(),
+    });
+    cefLifecycle = new CefLifecycle({
+      installer,
+      processes: context.processes,
+      windows: cefWindows,
+      uiOrigin: process.env.BTUI_CEF_UI_ORIGIN ?? "http://localhost:1420",
+      logger: console,
+      async terminate(pid) {
+        process.kill(pid);
+      },
+    });
+  }
+  const handlers = createLauncherServiceHandlers(context, {
+    cefLifecycle,
+    hwid: {
+      inventory: async () => {
+        if (context.platform === "linux")
+          return getLinuxHardwareInventory(context.processes);
+        if (context.platform !== "win32")
+          throw new Error(
+            `HWID inventory is unavailable on ${context.platform}`,
+          );
+        return getWindowsHardwareInventory(new PowerShellWmiQuery());
+      },
+      hashes: { hashText: blake3Text, keyedHashText: keyedBlake3Text },
+    },
+  });
+  const nativeApi: Win32Api | undefined =
+    context.platform === "win32" ? createKoffiWin32Api() : undefined;
+  const nativeChat = nativeApi ? new WindowsChatInput(nativeApi) : undefined;
+  const antiMacro = new AntiMacroSupervisor();
+  app.once("before-quit", () => antiMacro.stop());
+  const requireWindowsNative = (): Win32Api => {
+    if (!nativeApi)
+      throw new Error("This native operation is only supported on Windows.");
+    return nativeApi;
+  };
+  const currentDaocPid = async (): Promise<number> => {
+    const running = findDaocProcess(await context.processes.list());
+    if (running) return running.pid;
+    const remembered = handlers.getDaocPid();
+    if (remembered > 0) return remembered;
+    throw new Error("Could not find a running DAoC process.");
+  };
+  registerCommand("get_linux_runtime_status", () =>
+    handlers.getLinuxRuntimeStatus(),
+  );
+  registerCommand("get_launcher_config_path", () =>
+    handlers.getLauncherConfigPath(),
+  );
+  registerCommand("get_config", () => handlers.getConfig());
+  registerCommand("set_config", (args) =>
+    handlers.setConfig(args.val as never),
+  );
+  registerCommand("save_floating_ui_position", (args) =>
+    handlers.saveFloatingUiPosition(Number(args.x), Number(args.y)),
+  );
+  registerCommand("reset_floating_ui_position", () =>
+    handlers.resetFloatingUiPosition(),
+  );
+  registerCommand("get_token", () => handlers.getToken());
+  registerCommand("set_token", (args) =>
+    handlers.setToken(typeof args.val === "string" ? args.val : ""),
+  );
+  registerCommand("get_daoc_pid", () => handlers.getDaocPid());
+  registerCommand("get_active_windows", () => handlers.getActiveWindows());
+  registerCommand("set_active_windows", (args) =>
+    handlers.setActiveWindows(
+      Array.isArray(args.val)
+        ? args.val.filter((value): value is string => typeof value === "string")
+        : [],
+    ),
+  );
+  registerCommand("is_camelot_exe_running", () =>
+    handlers.isCamelotExeRunning(),
+  );
+  registerCommand("get_zone_bounds", (args) =>
+    handlers.getZoneBounds(Number(args.zoneId)),
+  );
+  registerCommand("get_all_zone_bounds", () => handlers.getAllZoneBounds());
+  registerCommand("handle_spec_swap_ini", (args) =>
+    handlers.handleSpecSwapIni(
+      typeof args.characterName === "string" ? args.characterName : "",
+      Number(args.previousSpecSwapId),
+      Number(args.newSpecSwapId),
+      typeof args.directory === "string" ? args.directory : undefined,
+    ),
+  );
+  registerCommand("cancel_chat_log_watch", () => handlers.cancelChatLogWatch());
+  registerCommand("watch_chat_log_for_item", (args) => {
+    if (typeof args.file !== "string")
+      throw new Error("Chat log path is required by the Node runtime");
+    return handlers.watchChatLogForItem(args.file);
+  });
+  registerCommand("get_hwid", (args) =>
+    handlers.getHwid(typeof args.key === "string" ? args.key : ""),
+  );
+  registerCommand("get_client_version", (args) => {
+    if (typeof args.gamePath !== "string")
+      throw new TypeError("gamePath must be a string");
+    return handlers.getClientVersion(args.gamePath);
+  });
+  registerCommand("install_game", () =>
+    handlers.installGame((progress) => {
+      if (progress.event === "install-status")
+        sendRuntimeEvent("install-game-status", progress.status, "launcher");
+    }),
+  );
+  registerCommand("patch_client", () => handlers.patchClient());
+  registerCommand("client_update", async (args, sender) => {
+    if (typeof args.channelId !== "string")
+      throw new TypeError("channelId must be a string");
+    const controller = new AbortController();
+    const senderWindow = senderWindowByWebContents(sender.senderId);
+    if (!senderWindow) throw new Error("Client update sender is unavailable");
+    const abort = () =>
+      controller.abort(new Error("Client update window closed"));
+    senderWindow.webContents.once("destroyed", abort);
+    try {
+      return await handlers.clientUpdate((progress) => {
+        if (progress.event === "started") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "started",
+            data: {
+              file: progress.file,
+              fileNumber: progress.fileNumber,
+              total: progress.total,
+              contentLength: progress.contentLength,
+            },
+          });
+        } else if (progress.event === "progress") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "progress",
+            data: { downloaded: progress.downloaded },
+          });
+        } else if (progress.event === "finished") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "finished",
+            data: { success: progress.success },
+          });
+        }
+      }, controller.signal);
+    } finally {
+      senderWindow.webContents.removeListener("destroyed", abort);
+    }
+  });
+  registerCommand("apply_nameplate_distance_patch", async (args) =>
+    applyNameplatePatch(
+      requireWindowsNative(),
+      await currentDaocPid(),
+      typeof args.monsterRange === "number" ? args.monsterRange : undefined,
+    ),
+  );
+  registerCommand(
+    "apply_nameplate_distance_patch_for_client_state",
+    async (args) => {
+      const clientState = Number(args.clientState);
+      if (!handlers.shouldApplyNameplateForClientState(clientState))
+        return null;
+      const config = await handlers.getConfig();
+      return applyNameplatePatch(
+        requireWindowsNative(),
+        await currentDaocPid(),
+        config.uiOptions.nameplateDistancePatch.monsterRange,
+      );
+    },
+  );
+  registerCommand("get_chat_input_top_y", async () =>
+    nativeChat ? nativeChat.getTopY(await currentDaocPid()) : null,
+  );
+  registerCommand("find_chat_input_text_address", async (args) => {
+    if (!nativeChat) return null;
+    if (typeof args.probe !== "string" || !args.probe.trim()) return null;
+    return nativeChat.findTextAddress(
+      await currentDaocPid(),
+      args.probe.trim(),
+    );
+  });
+  registerCommand("get_chat_input_text_address", async () =>
+    nativeChat ? nativeChat.getTextAddress(await currentDaocPid()) : null,
+  );
+  registerCommand("read_chat_input_text", async (args) => {
+    if (!nativeChat) return "";
+    const address = Number(args.address);
+    const encoding = args.encoding;
+    if (!Number.isSafeInteger(address) || address <= 0)
+      throw new TypeError("address must be a positive safe integer");
+    if (encoding !== "latin1" && encoding !== "utf16")
+      throw new TypeError("encoding must be latin1 or utf16");
+    const maxChars = args.maxChars === undefined ? 256 : Number(args.maxChars);
+    return nativeChat.readText(
+      await currentDaocPid(),
+      BigInt(address),
+      encoding,
+      maxChars,
+    );
+  });
+  registerCommand("write_chat_input_text", async (args) => {
+    if (!nativeChat)
+      throw new Error(
+        "Chat input memory writing is only supported on Windows.",
+      );
+    const address = Number(args.address);
+    const encoding = args.encoding as ChatTextEncoding;
+    const text = args.text;
+    const capacityChars = Number(args.capacityChars);
+    if (!Number.isSafeInteger(address) || address <= 0)
+      throw new TypeError("address must be a positive safe integer");
+    if (encoding !== "latin1" && encoding !== "utf16")
+      throw new TypeError("encoding must be latin1 or utf16");
+    if (typeof text !== "string") throw new TypeError("text must be a string");
+    nativeChat.writeText(
+      await currentDaocPid(),
+      BigInt(address),
+      text,
+      encoding,
+      capacityChars,
+    );
+  });
+  registerCommand("run_command", async (args, sender) => {
+    const values = Array.isArray(args.args)
+      ? args.args.filter((value): value is string => typeof value === "string")
+      : [];
+    if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
+    if (await handlers.isCamelotExeRunning()) return "Game already running";
+    if (cefEnabled) {
+      await handlers.startCefLifecycle(handlers.getToken());
+    }
+    if (nativeApi) {
+      const config = await handlers.getConfig();
+      const iconPath = app.isPackaged
+        ? path.join(process.resourcesPath, "icons", "icon.ico")
+        : path.join(app.getAppPath(), "build", "icons", "icon.ico");
+      const launch = await launchWindowsGameSuspended(
+        nativeApi,
+        {
+          gamePath: values[0],
+          ip: values[1],
+          port: 10300,
+          account: values[2],
+          password: values[3],
+          character: values[4],
+          realm: values[5],
+          iconPath,
+          monsterRange: config.uiOptions.nameplateDistancePatch.enabled
+            ? config.uiOptions.nameplateDistancePatch.monsterRange
+            : undefined,
+          charSelectOffsets: Array.isArray(args.charSelectCombos)
+            ? args.charSelectCombos
+            : [],
+          classButtonOffsets: Array.isArray(args.classButtons)
+            ? args.classButtons
+            : [],
+        },
+        (pid) =>
+          antiMacro.start(
+            path.join(
+              path.dirname(fileURLToPath(import.meta.url)),
+              "anti-macro-helper.cjs",
+            ),
+            pid,
+            values[2],
+            handlers.getToken(),
+          ),
+      );
+      senderWindowByWebContents(sender.senderId)?.minimize();
+      void launch.exit.finally(() => antiMacro.stop());
+      return "Game started";
+    }
+    const result = await handlers.launchDaoc({
+      gamePath: values[0],
+      ip: values[1],
+      port: 10300,
+      account: values[2],
+      password: values[3],
+      character: values[4],
+      realm: values[5],
+      charPatch: Array.isArray(args.charSelectCombos)
+        ? args.charSelectCombos.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      buttonPatch: Array.isArray(args.classButtons)
+        ? args.classButtons.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      customCommand: (await handlers.getConfig()).uiOptions
+        ?.linuxGameCustomCommand,
+    });
+    senderWindowByWebContents(sender.senderId)?.minimize();
+    void result.game.then(
+      () => setGameActivity("running"),
+      (error) => console.warn("DAoC process detection failed", error),
+    );
+    return "Game started";
+  });
+  registerCommand("request_cef_window", (args) =>
+    cefEnabled
+      ? handlers.controlCefWindow(
+          typeof args.routePath === "string" ? args.routePath : "",
+          args.forceShow === true,
+        )
+      : Promise.reject(new Error("CEF mode is not enabled.")),
+  );
+}
+
+async function migrateLegacyConfig(): Promise<void> {
+  const target = path.join(app.getPath("userData"), "config.json");
+  try {
+    await readFile(target);
+    return;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  const legacy = app.isPackaged
+    ? path.join(process.resourcesPath, "resources", "config.json")
+    : path.join(app.getAppPath(), "resources", "config.json");
+  try {
+    const contents = await readFile(legacy);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, contents, { flag: "wx", mode: 0o600 });
+    console.info(`Migrated launcher config to ${target}`);
+  } catch (error) {
+    if (
+      (error as NodeJS.ErrnoException).code !== "ENOENT" &&
+      (error as NodeJS.ErrnoException).code !== "EEXIST"
+    )
+      throw error;
+  }
+}
+
+function senderWindowByWebContents(
+  senderId: number,
+): BrowserWindow | undefined {
+  return getAllWindows().find((window) => window.webContents.id === senderId);
+}
+
+function startGameActivityMonitor(): () => void {
+  const adapter = createSystemProcessAdapter();
+  let stopped = false;
+  let timer: NodeJS.Timeout | undefined;
+  const poll = async () => {
+    try {
+      const processes = await adapter.list();
+      setGameActivity(
+        Boolean(findDaocProcess(processes)) || isCamelotRunning(processes)
+          ? "running"
+          : "stopped",
+      );
+    } catch (error) {
+      // Unknown is intentionally fail-safe: the updater cannot install while
+      // process inspection is unavailable.
+      setGameActivity("unknown");
+      console.warn("Unable to inspect game activity", error);
+    } finally {
+      if (!stopped) timer = setTimeout(poll, 2_000);
+    }
+  };
+  void poll();
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+}
+
+async function installAppProtocol(): Promise<void> {
+  if (process.env.ELECTRON_RENDERER_URL) return;
+  const rendererRoot = path.join(app.getAppPath(), "dist");
+  protocol.handle("blackthorn", (request) => {
+    const url = new URL(request.url);
+    const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+    const candidate = path.resolve(rendererRoot, relative || "index.html");
+    const allowed =
+      candidate === rendererRoot ||
+      candidate.startsWith(`${rendererRoot}${path.sep}`);
+    if (!allowed) return new Response("Forbidden", { status: 403 });
+    const hasExtension = path.extname(candidate) !== "";
+    return net.fetch(
+      pathToFileURL(
+        hasExtension ? candidate : path.join(rendererRoot, "index.html"),
+      ).toString(),
+    );
+  });
+}
+
+function installCsp(): void {
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    if (process.env.ELECTRON_RENDERER_URL)
+      return callback({ responseHeaders: details.responseHeaders });
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        "Content-Security-Policy": [
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        ],
+      },
+    });
+  });
+}
+
+function createTray(): Tray {
+  const icon = app.isPackaged
+    ? path.join(
+        process.resourcesPath,
+        "icons",
+        process.platform === "win32" ? "icon.ico" : "icon.png",
+      )
+    : path.join(
+        app.getAppPath(),
+        "build",
+        "icons",
+        process.platform === "win32" ? "icon.ico" : "icon.png",
+      );
+  const tray = new Tray(icon);
+  tray.setToolTip("Blackthorn Launcher");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: "Open Blackthorn Launcher",
+        click: () => {
+          getWindow("launcher")?.show();
+          getWindow("launcher")?.focus();
+        },
+      },
+      { type: "separator" },
+      { label: "Quit", click: () => app.quit() },
+    ]),
+  );
+  tray.on("double-click", () => {
+    getWindow("launcher")?.show();
+    getWindow("launcher")?.focus();
+  });
+  return tray;
+}
+
+let tray: Tray | undefined;
+let stopGameActivityMonitor: (() => void) | undefined;
+let stopDiscordActivityListener: (() => void) | undefined;
+void app
+  .whenReady()
+  .then(async () => {
+    await migrateLegacyConfig();
+    await installAppProtocol();
+    installCsp();
+    installIpc();
+    registerCoreCommands();
+    registerRuntimeCommands();
+    registerCompatibilityCommands();
+    await registerServiceCommands();
+    createInitialWindows();
+    tray = createTray();
+    initializeUpdater();
+    stopDiscordActivityListener = onGameActivityChanged((activity) => {
+      if (activity === "running") void discordPresence.setPlaying();
+      else if (activity === "stopped") void discordPresence.clear();
+    });
+    if (getGameActivity() === "running") void discordPresence.setPlaying();
+    stopGameActivityMonitor = startGameActivityMonitor();
+    if (app.isPackaged)
+      void checkForUpdates().catch((error) =>
+        console.warn("Update check failed", error),
+      );
+  })
+  .catch((error) => {
+    console.error("Blackthorn launcher startup failed", error);
+    app.exit(1);
+  });
+app.on("before-quit", (event) => {
+  stopGameActivityMonitor?.();
+  stopDiscordActivityListener?.();
+  globalShortcut.unregisterAll();
+  if (shutdownComplete) return;
+  event.preventDefault();
+  shutdownPromise ??= Promise.all([
+    cefLifecycle
+      ?.shutdown()
+      .catch((error) => console.warn("CEF lifecycle shutdown failed", error)),
+    discordPresence.shutdown(),
+  ])
+    .then(() => undefined)
+    .finally(() => {
+      shutdownComplete = true;
+      app.quit();
+    });
+});
+
+app.on("second-instance", () => {
+  const launcher = getWindow("launcher");
+  if (launcher?.isMinimized()) launcher.restore();
+  launcher?.show();
+  launcher?.focus();
+});
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
+app.on("activate", () => {
+  if (getAllWindows().length === 0) createInitialWindows();
+});

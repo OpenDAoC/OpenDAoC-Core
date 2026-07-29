@@ -1,0 +1,87 @@
+import type { Win32Api, WindowRect } from "./win32-types.ts";
+import { requirePid } from "./win32-types.ts";
+
+export const WS_EX_TRANSPARENT = 0x20n;
+export const WS_EX_NOACTIVATE = 0x08000000n;
+
+export class WindowsWindowControl {
+  private readonly api: Win32Api;
+
+  public constructor(api: Win32Api) {
+    this.api = api;
+  }
+
+  isProcessForeground(pid: number): boolean {
+    requirePid(pid);
+    const foreground = this.api.getForegroundWindow();
+    return (
+      foreground !== null && this.api.getWindowProcessId(foreground) === pid
+    );
+  }
+
+  focusProcess(pid: number): boolean {
+    requirePid(pid);
+    const hwnd = this.api.findTopLevelWindow(pid);
+    if (hwnd === null)
+      throw new Error(`No visible top-level window found for PID ${pid}.`);
+    return this.api.setForegroundWindow(hwnd);
+  }
+
+  getProcessWindowRect(pid: number): WindowRect {
+    requirePid(pid);
+    const hwnd = this.api.findTopLevelWindow(pid);
+    if (hwnd === null)
+      throw new Error(`No visible top-level window found for PID ${pid}.`);
+    return this.api.getWindowRect(hwnd);
+  }
+
+  applyNoActivate(hwnd: bigint): void {
+    this.updateStyle(hwnd, (style) => style | WS_EX_NOACTIVATE);
+  }
+
+  makeInteractive(hwnd: bigint): void {
+    this.updateStyle(
+      hwnd,
+      (style) => style & ~WS_EX_NOACTIVATE & ~WS_EX_TRANSPARENT,
+    );
+  }
+
+  enableInput(hwnd: bigint): void {
+    this.updateStyle(hwnd, (style) => style & ~WS_EX_NOACTIVATE);
+    if (!this.api.setForegroundWindow(hwnd))
+      throw new Error(
+        `Windows rejected the foreground request for HWND 0x${hwnd.toString(16)}.`,
+      );
+  }
+
+  resize(
+    hwnd: bigint,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void {
+    for (const value of [x, y, width, height])
+      if (!Number.isInteger(value))
+        throw new Error("Window bounds must be integers.");
+    if (width <= 0 || height <= 0)
+      throw new Error("Window size must be positive.");
+    this.api.setWindowPosition(hwnd, { x, y, width, height }, true);
+  }
+
+  startShiftDrag(hwnd: bigint): boolean {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    if (!this.api.isShiftPressed()) return false;
+    this.api.startCaptionDrag(hwnd);
+    return true;
+  }
+
+  private updateStyle(
+    hwnd: bigint,
+    transform: (style: bigint) => bigint,
+  ): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    const before = this.api.getExtendedWindowStyle(hwnd);
+    this.api.setExtendedWindowStyle(hwnd, transform(before));
+  }
+}

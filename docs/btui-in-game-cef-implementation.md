@@ -61,7 +61,7 @@ into the game.
 - `native/btui-ingame/src/injector_win.cpp`: minimal x86 DLL injector.
 - `native/btui-ingame/src/mock_host.cpp`: deterministic three-window publisher.
 - `native/btui-ingame/src/registry_probe.cpp`: frame, focus, and input probe.
-- `src/http/http.ts`: distinguishes Tauri, CEF in-game, and ordinary web hosts.
+- `src/http/http.ts`: distinguishes Electron, CEF in-game, and ordinary web hosts.
 - `src/btui/components/BTUIProvider.tsx`: applies a transparent document root
   for CEF while retaining the black background used by browser previews.
 
@@ -128,7 +128,7 @@ It is a correctness boundary, not merely a performance check.
 CEF OSR is created with a transparent browser background. The document must
 also remain transparent outside the actual BTUI artwork.
 
-Ordinary non-Tauri web previews add `body.is-web`, which deliberately supplies
+Ordinary non-launcher web previews add `body.is-web`, which deliberately supplies
 a black page background. CEF uses `body.is-cef-ingame` instead. Treating CEF as
 a generic web preview makes every surface rectangular and opaque.
 
@@ -197,11 +197,11 @@ standalone rendering and input diagnostics.
 
 On Windows, `npm run local` now sets `BTUI_CEF_MODE=1` and
 `VITE_BTUI_CEF_MODE=true`. When the player launches or reconnects to DAoC, the
-Tauri backend starts the preloaded hidden CEF host, passes the current game API
+Electron main process starts the preloaded hidden CEF host, passes the current game API
 token through the child environment, republishes it through protocol-v2 shared
 auth state, and retries bridge injection until the game process exists. An
 older running host with an incompatible registry is restarted automatically.
-Tauri remains the single SignalR command authority.
+The Electron launcher remains the single SignalR command authority.
 
 `OpenWindowHandler` routes supported windows to `request_cef_window`, which
 invokes the small cross-platform shared-surface control helper. Consequently a
@@ -340,7 +340,7 @@ link/copy of the registry at the bridge's expected path.
 
 ## Remaining production work
 
-- Tauri-owned host/injector startup, shutdown, and health monitoring.
+- Electron-owned host/injector startup, shutdown, and health monitoring.
 - Runtime create, close, move, resize, hide, and persist-window commands.
 - Authentication/session handoff without development query flags.
 - Dirty-rectangle texture uploads and render-hook performance telemetry.

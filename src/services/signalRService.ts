@@ -5,7 +5,7 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../runtime";
 import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";

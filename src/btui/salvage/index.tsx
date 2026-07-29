@@ -12,7 +12,7 @@ import { salvageItems } from "../api/inventory";
 import { PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 interface Props {
   chosenCraftSkill: eCraftingSkill;

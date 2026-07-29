@@ -1,14 +1,9 @@
 import { useClientStore } from "../store/clientStore";
-import { useQuery } from "@tanstack/react-query";
 import { useListen } from "../hooks/useListen";
-import { invoke } from "@tauri-apps/api/core";
 
 interface Props {}
 
 export default function LauncherProvider({}: Props) {
-  //const clientStore = useClientStore();
-  const clientStore = useClientStore();
-
   const isInInput = useClientStore((a) => a.isInInput);
   useListen("request-focus-change", async (_event: any) => {
     //console.log("requestfocusChange", isInInput);
@@ -25,33 +20,7 @@ export default function LauncherProvider({}: Props) {
     if (isInInput) {
       return;
     }
-    //console.log("requestfocuschange calling changeToGame");
-    // await invoke('dotnet_request', {
-    //     request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName})
-    // })
   });
-  const {} = useQuery({
-    queryKey: ["launcher_config"],
-    queryFn: async () => {
-      try {
-        const response: any = await invoke("dotnet_request", {
-          request: JSON.stringify({ controller: "home", action: "appConfig" }),
-        });
-        console.log("launcherConfig", response);
-        clientStore.setConfig(JSON.parse(response).data);
-        return response;
-      } catch (e) {
-        return null;
-      }
-    },
-    enabled: true,
-    staleTime: 120000,
-  });
-  /*
-     
-    const response = await invoke('dotnet_request', {
-      request: JSON.stringify({ controller: 'home', action: 'greet', data: "josh" })
-    })*/
   // const clientStore = useClientStore();
   /*
     useInterval(

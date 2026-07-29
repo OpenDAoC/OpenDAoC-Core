@@ -1,5 +1,5 @@
 import "./App.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "./runtime";
 
 getCurrentWebviewWindow().onFocusChanged((focused) => {
   console.log("[InGame] onFocusChanged", focused);

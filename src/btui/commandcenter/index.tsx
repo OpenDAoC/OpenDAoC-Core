@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { getAvailableCommands, type CommandInfo } from "../api/commands";

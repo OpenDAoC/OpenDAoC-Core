@@ -101,7 +101,7 @@ The component is designed to work with:
 - DAoC item system (object types, damage types, properties)
 - Existing tooltip system
 - BTUI window management
-- Tauri window controls
+- Electron window controls
 
 ## Example
 

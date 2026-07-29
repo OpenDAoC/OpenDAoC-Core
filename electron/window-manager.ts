@@ -1,0 +1,200 @@
+import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { IPC, type WindowEventName } from "./contracts.js";
+
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+const preload = path.join(moduleDir, "preload.cjs");
+const windows = new Map<string, BrowserWindow>();
+
+export interface LauncherWindowOptions {
+  label: string;
+  route?: string;
+  show?: boolean;
+  width: number;
+  height: number;
+  minWidth?: number;
+  minHeight?: number;
+  resizable?: boolean;
+  transparent?: boolean;
+  skipTaskbar?: boolean;
+  title?: string;
+  x?: number;
+  y?: number;
+  alwaysOnTop?: boolean;
+  focusable?: boolean;
+  frame?: boolean;
+  shadow?: boolean;
+}
+
+function rendererUrl(route: string, label: string): string {
+  const base = process.env.ELECTRON_RENDERER_URL ?? "blackthorn://launcher/";
+  const url = new URL(
+    route.replace(/^\//, ""),
+    base.endsWith("/") ? base : `${base}/`,
+  );
+  url.searchParams.set("label", label);
+  return url.toString();
+}
+
+function hardenWindow(window: BrowserWindow): void {
+  window.webContents.on(
+    "console-message",
+    (_event, level, message, line, sourceId) => {
+      const output = `[renderer:${level}] ${message} (${sourceId}:${line})`;
+      if (level >= 3) console.error(output);
+      else if (level === 2) console.warn(output);
+      else console.log(output);
+    },
+  );
+  window.webContents.on("render-process-gone", (_event, details) => {
+    console.error("Renderer process exited", details);
+  });
+  window.webContents.on("did-fail-load", (_event, code, description, url) => {
+    console.error("Renderer failed to load", { code, description, url });
+  });
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    // External navigation is available only through the validated shell bridge.
+    console.warn(`[security] blocked window.open to ${url}`);
+    return { action: "deny" };
+  });
+  window.webContents.on("will-navigate", (event, url) => {
+    const target = new URL(url);
+    const allowed =
+      target.protocol === "blackthorn:" ||
+      (process.env.ELECTRON_RENDERER_URL !== undefined &&
+        target.origin === new URL(process.env.ELECTRON_RENDERER_URL).origin);
+    if (!allowed) event.preventDefault();
+  });
+}
+
+function wireWindowEvents(window: BrowserWindow): void {
+  const subscriptions = () =>
+    (
+      window as BrowserWindow & {
+        __blackthornSubscriptions?: Set<WindowEventName>;
+      }
+    ).__blackthornSubscriptions;
+  const send = (name: WindowEventName, payload: unknown) => {
+    if (subscriptions()?.has(name) && !window.webContents.isDestroyed())
+      window.webContents.send(IPC.windowEvent, name, payload);
+  };
+  window.on("close", (event) => {
+    if (subscriptions()?.has("close-requested")) {
+      event.preventDefault();
+      send("close-requested", undefined);
+    }
+  });
+  window.on("moved", () => {
+    const [x, y] = window.getPosition();
+    send("moved", { x, y });
+  });
+  window.on("resized", () => {
+    const [width, height] = window.getSize();
+    send("resized", { width, height });
+  });
+  window.on("focus", () => send("focus-changed", true));
+  window.on("blur", () => send("focus-changed", false));
+}
+
+export function createLauncherWindow(
+  options: LauncherWindowOptions,
+): BrowserWindow {
+  const existing = windows.get(options.label);
+  if (existing && !existing.isDestroyed()) return existing;
+
+  const browserOptions: BrowserWindowConstructorOptions = {
+    title: options.title ?? "Blackthorn Launcher",
+    x: options.x,
+    y: options.y,
+    width: options.width,
+    height: options.height,
+    minWidth: options.minWidth,
+    minHeight: options.minHeight,
+    resizable: options.resizable ?? false,
+    transparent: options.transparent ?? true,
+    frame: options.frame ?? false,
+    hasShadow: options.shadow ?? false,
+    alwaysOnTop: options.alwaysOnTop ?? false,
+    focusable: options.focusable ?? true,
+    show: options.show ?? false,
+    skipTaskbar: options.skipTaskbar ?? false,
+    backgroundColor: options.transparent ? "#00000000" : "#0c0a12",
+    webPreferences: {
+      preload,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      spellcheck: false,
+    },
+  };
+  const window = new BrowserWindow(browserOptions);
+  windows.set(options.label, window);
+  hardenWindow(window);
+  wireWindowEvents(window);
+  window.once("closed", () => windows.delete(options.label));
+  void window.loadURL(rendererUrl(options.route ?? "/", options.label));
+  return window;
+}
+
+export function createInitialWindows(): {
+  launcher: BrowserWindow;
+  splash: BrowserWindow;
+} {
+  const splash = createLauncherWindow({
+    label: "splashscreen",
+    route: "/splashscreen.html",
+    title: "BTUI - Splashscreen",
+    width: 480,
+    height: 200,
+    transparent: true,
+    skipTaskbar: true,
+    show: true,
+  });
+  const launcher = createLauncherWindow({
+    label: "launcher",
+    width: 1280,
+    height: 760,
+    minWidth: 790,
+    minHeight: 510,
+    // The launcher paints every pixel. Keeping this as a layered transparent
+    // window on Windows causes intermittent whole-window compositor flashes.
+    transparent: false,
+    show: false,
+  });
+  launcher.once("ready-to-show", () => launcher.show());
+  return { launcher, splash };
+}
+
+export function getWindow(label: string): BrowserWindow | undefined {
+  const window = windows.get(label);
+  return window && !window.isDestroyed() ? window : undefined;
+}
+
+export function getWindowLabel(window: BrowserWindow): string {
+  for (const [label, candidate] of windows)
+    if (candidate === window) return label;
+  throw new Error("Window is not managed by Blackthorn");
+}
+
+export function getAllWindows(): BrowserWindow[] {
+  return [...windows.values()].filter((window) => !window.isDestroyed());
+}
+
+export function sendRuntimeEvent(
+  name: string,
+  payload: unknown,
+  label?: string,
+): void {
+  const targets = label
+    ? [getWindow(label)].filter((value): value is BrowserWindow =>
+        Boolean(value),
+      )
+    : getAllWindows();
+  for (const window of targets) {
+    if (!window.webContents.isDestroyed())
+      window.webContents.send(IPC.eventDispatch, name, payload);
+  }
+}

@@ -2,7 +2,7 @@ import React, { useState, useCallback } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import { WindowType } from "../../util";
 import ItemTooltip from "../components/ItemTooltip";
 

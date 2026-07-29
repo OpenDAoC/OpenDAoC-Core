@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "../runtime/progress";
+import { invoke } from "../runtime";
 
 type ClientFileDownloadEvent =
   | {
@@ -82,11 +83,13 @@ export function useCheckForClientUpdates() {
     };
 
     try {
-      await invoke("client_update", { onEvent });
+      await onEvent.waitUntilReady();
+      await invoke("client_update", { channelId: onEvent.id });
     } catch (e) {
       console.error("[ClientUpdate] update failed:", e);
       throw e;
     } finally {
+      onEvent.dispose();
       setClientUpdateState({
         status: "idle",
         percent: 0,

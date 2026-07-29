@@ -1,7 +1,7 @@
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { readTextFile } from "@tauri-apps/plugin-fs";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "../../runtime";
+import { readTextFile } from "../../runtime/fs";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";

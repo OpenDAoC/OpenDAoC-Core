@@ -29,38 +29,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential \
-            curl \
-            file \
-            libayatana-appindicator3-dev \
-            libudev-dev \
-            librsvg2-dev \
-            libssl-dev \
-            libwebkit2gtk-4.1-dev \
-            libxdo-dev \
-            pkg-config \
             rpm \
-            wget
+            libarchive-tools
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
 
       - name: Install frontend dependencies
         run: npm ci
 
       - name: Build Linux bundles
-        run: npx tauri build --bundles appimage deb rpm --ci --ignore-version-mismatches
+        run: npm run electron:dist:linux
         env:
           CI: true
 
@@ -69,7 +51,9 @@ jobs:
         with:
           name: blackthorn-launcher-linux-${{ github.ref_name }}
           path: |
-            src-tauri/target/release/bundle/appimage/*.AppImage
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
+            artifacts/electron/**/*.AppImage
+            artifacts/electron/**/*.deb
+            artifacts/electron/**/*.rpm
+            artifacts/electron/**/latest-linux.yml
+            artifacts/electron/**/*.blockmap
           if-no-files-found: error

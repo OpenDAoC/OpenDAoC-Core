@@ -1,7 +1,7 @@
 import "./../shared.css";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { open as openShell } from "@tauri-apps/plugin-shell";
+import { openExternal as openShell } from "../../runtime";
 
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";

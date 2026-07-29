@@ -1,11 +1,10 @@
-//import { invoke } from "@tauri-apps/api/core";
 import icons from "./data/icon_data.json";
 import propertyData from "./data/property_data.json";
-import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
-import * as fs from "@tauri-apps/plugin-fs";
+import { BaseDirectory, exists, readTextFile } from "./runtime/fs";
+import * as fs from "./runtime/fs";
 import { isInExecutable, isTauri } from "./http/http";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "./runtime/webview";
+import { invoke } from "./runtime";
 import { setBrowserBTToken } from "./auth/browserToken";
 
 export async function setAuthToken(token: string) {

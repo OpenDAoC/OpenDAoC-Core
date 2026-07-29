@@ -31,7 +31,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
@@ -42,3 +42,12 @@ jobs:
 
       - name: build frontend
         run: npm run build
+
+      - name: build Electron host
+        run: npm run electron:build
+
+      - name: test Node services
+        run: npm run test:node
+
+      - name: verify migration is Rust-free
+        run: npm run migration:audit

@@ -6,9 +6,8 @@ import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions"
 import { Config, FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { CONFIG } from "../config";
 import { httpGet, httpPost, isTauri } from "../http/http";
-import { invoke } from "@tauri-apps/api/core";
-import { open as openShell } from "@tauri-apps/plugin-shell";
-import { listen } from "@tauri-apps/api/event";
+import { invoke, listen } from "../runtime";
+import { openExternal as openShell } from "../runtime";
 import {
   LauncherAccountHome,
   LauncherFriendActivity,

@@ -5,7 +5,7 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType, getItemImageUrl2 } from "../../util";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { InventoryItem } from "../auctionhouse";
 import { getInventoryItems } from "../api/inventory";
 import ItemTooltip from "../components/ItemTooltip";

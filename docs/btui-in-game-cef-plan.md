@@ -1,8 +1,9 @@
 # BTUI In-Game CEF Plan
 
-Status: accepted direction; multi-window vertical MVP rendered successfully in
-the live Windows DAoC client on 2026-07-16. Launcher lifecycle, extended
-stability/performance testing, and Linux validation remain pending.
+Status: accepted direction; updated for the Electron launcher migration.
+The multi-window vertical MVP rendered successfully in the live Windows DAoC
+client on 2026-07-16. Extended stability/performance testing and Linux
+validation remain pending.
 
 ## Goal
 
@@ -30,7 +31,7 @@ Use an out-of-process CEF off-screen-rendering host and a small 32-bit bridge
 inside DAoC:
 
 ```text
-Tauri launcher
+Electron launcher
     |
     | starts/authenticates/monitors
     v
@@ -84,7 +85,7 @@ Primary references:
 
 ### Launcher coordinator
 
-The existing Tauri application remains responsible for login, updates,
+The Electron main process remains responsible for login, updates,
 starting or attaching to DAoC, session credentials, server connections, and
 selecting the renderer mode.
 
@@ -181,7 +182,7 @@ at `GetDeviceState`/`GetDeviceData` as well.
   behaviour.
 - Define the surface, input, window-management, and runtime protocol versions.
 - Define logical/physical coordinate scaling and persisted positions.
-- Keep the current Tauri overlay path as fallback.
+- Keep the Electron companion-window path as fallback.
 
 ### Phase 1: go/no-go MVP
 
@@ -208,19 +209,19 @@ Go criteria:
 
 Do not begin wholesale React migration until Windows and Linux pass this gate.
 
-### Phase 2: decouple React from Tauri
+### Phase 2: decouple React from the desktop host
 
 Introduce a `BTUIRuntime` interface for invoke/listen, window management,
 input capture, session access, storage, and clipboard operations.
 
 Provide:
 
-- `TauriBTUIRuntime` for the existing renderer;
+- `ElectronBTUIRuntime` for the launcher renderer;
 - `CefBTUIRuntime` for the in-game renderer;
 - `BrowserPreviewRuntime` for Vite, Storybook, and Playwright.
 
-The current application has 43 `/btui` routes and many components importing
-Tauri packages directly, so this abstraction precedes broad migration.
+The application has many `/btui` routes, so the runtime abstraction keeps
+Electron IPC out of feature components and remains useful for CEF and previews.
 
 ### Phase 3: production CEF host
 
@@ -291,7 +292,7 @@ alpha-aware topmost hit-testing. The CEF host accepts repeated startup window
 specifications and creates one OSR browser per route.
 
 This separates the uncertain rendering and input path from launcher lifecycle
-integration. Once the vertical path works in DAoC, Tauri will start and monitor
+integration. Once the vertical path works in DAoC, Electron will start and monitor
 the host/injector and send create/close window commands using the same versioned
 session protocol.
 
@@ -303,11 +304,11 @@ session protocol.
 | Input leaks to DAoC                           | Test Win32 and DirectInput consumption early; explicit capture state and releases |
 | CPU upload is expensive                       | Per-window surfaces, dirty rectangles, 30 FPS cap, idle suspension                |
 | Chromium increases package size/security work | Separate runtime pack, pinned hashes, scheduled CEF updates                       |
-| React remains Tauri-coupled                   | Finish `BTUIRuntime` before broad route migration                                 |
+| React becomes desktop-host-coupled            | Keep host access behind `BTUIRuntime`                                             |
 | Bridge failure terminates the game            | Keep CEF external and keep render hooks allocation-free and non-blocking          |
 
 ## Estimate
 
 The complete guarded rollout is approximately 12-16 engineer-weeks. With a
-graphics/C++ engineer and a React/Tauri engineer working in parallel, the
+graphics/C++ engineer and a React/Electron engineer working in parallel, the
 calendar estimate is approximately 8-12 weeks.

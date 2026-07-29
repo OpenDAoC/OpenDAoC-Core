@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { GetShortString, WindowType } from "../../util";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { ToastContainer, toast } from "react-toastify";
 import { httpGet } from "../../http/http";
 import "./../shared.css";

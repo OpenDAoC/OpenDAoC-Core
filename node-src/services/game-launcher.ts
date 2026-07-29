@@ -1,0 +1,158 @@
+import path from "node:path";
+import type { ChildProcess, SpawnOptions } from "node:child_process";
+import { resolveLinuxGameRunner } from "./platform-runtime.ts";
+import { LinuxGamePatcher } from "./linux-game-patcher.ts";
+import { waitForDaocProcess } from "./processes.ts";
+import type {
+  Environment,
+  Logger,
+  Platform,
+  ProcessAdapter,
+  ProcessRecord,
+} from "./types.ts";
+import { silentLogger } from "./types.ts";
+
+export interface DaocLaunchRequest {
+  gamePath: string;
+  ip: string;
+  port: number;
+  account: string;
+  password: string;
+  character?: string | null;
+  realm?: string | null;
+  customCommand?: string | null;
+  charPatch?: readonly string[];
+  buttonPatch?: readonly string[];
+}
+
+export interface LaunchResult {
+  runner: ChildProcess;
+  game: Promise<ProcessRecord>;
+  redactedArguments: string[];
+}
+
+export function buildDaocArguments(request: DaocLaunchRequest): string[] {
+  if (
+    !Number.isInteger(request.port) ||
+    request.port < 1 ||
+    request.port > 65535
+  )
+    throw new Error("DAoC server port is invalid.");
+  if (!request.gamePath.trim()) throw new Error("DAoC game path is required.");
+  return [
+    request.gamePath,
+    request.ip,
+    String(request.port),
+    "42",
+    request.account,
+    request.password,
+    request.character ?? "",
+    request.realm ?? "",
+  ];
+}
+
+export function redactDaocArguments(args: readonly string[]): string[] {
+  return args.map((arg, index) =>
+    index === 5 ? `<redacted:${[...arg].length} chars>` : arg,
+  );
+}
+
+export class GameLauncher {
+  private readonly processes: ProcessAdapter;
+  private readonly options: {
+    platform?: Platform;
+    environment?: Environment;
+    logger?: Logger;
+    detectionTimeoutMs?: number;
+    linuxGamePatcher?: Pick<LinuxGamePatcher, "patchGame">;
+  };
+
+  constructor(
+    processes: ProcessAdapter,
+    options: {
+      platform?: Platform;
+      environment?: Environment;
+      logger?: Logger;
+      detectionTimeoutMs?: number;
+      linuxGamePatcher?: Pick<LinuxGamePatcher, "patchGame">;
+    } = {},
+  ) {
+    this.processes = processes;
+    this.options = options;
+  }
+
+  async launch(request: DaocLaunchRequest): Promise<LaunchResult> {
+    const platform = this.options.platform ?? process.platform;
+    const environment = this.options.environment ?? process.env;
+    const logger = this.options.logger ?? silentLogger;
+    const args = buildDaocArguments(request);
+    const redactedArguments = redactDaocArguments(args);
+    const cwd = path.dirname(request.gamePath);
+    let command: string;
+    let commandArgs: string[];
+    let spawnOptions: SpawnOptions = { cwd };
+
+    if (platform === "linux" && request.customCommand?.trim()) {
+      command = "sh";
+      commandArgs = ["-lc", request.customCommand.trim()];
+      spawnOptions = {
+        cwd,
+        env: {
+          ...process.env,
+          ...environment,
+          BT_DAOC_GAME_PATH: request.gamePath,
+          BT_DAOC_SERVER_IP: request.ip,
+          BT_DAOC_SERVER_PORT: String(request.port),
+          BT_DAOC_ACCOUNT: request.account,
+          BT_DAOC_PASSWORD: request.password,
+          BT_DAOC_CHARACTER: request.character ?? "",
+          BT_DAOC_REALM: request.realm ?? "",
+        },
+      };
+    } else if (platform === "linux") {
+      command = await resolveLinuxGameRunner(this.processes, environment);
+      commandArgs = args;
+    } else if (platform === "win32") {
+      throw new Error(
+        "Windows DAoC launch is owned by the suspended-process native adapter.",
+      );
+    } else {
+      throw new Error(
+        `DAoC launch is not implemented for platform '${platform}'.`,
+      );
+    }
+
+    logger.info("Starting DAoC", {
+      command,
+      arguments: redactedArguments,
+      cwd,
+    });
+    const runner = this.processes.spawn(command, commandArgs, spawnOptions);
+    runner.stdout?.on("data", (chunk) =>
+      logger.info("DAoC runner stdout", String(chunk).trimEnd()),
+    );
+    runner.stderr?.on("data", (chunk) =>
+      logger.warn("DAoC runner stderr", String(chunk).trimEnd()),
+    );
+    const detectedGame = waitForDaocProcess(this.processes, {
+      timeoutMs: this.options.detectionTimeoutMs ?? 60_000,
+      excludePids: runner.pid ? [runner.pid] : [],
+    }).catch((error) => {
+      runner.kill();
+      throw error;
+    });
+    const game =
+      platform === "linux"
+        ? detectedGame.then(async (record) => {
+            const patcher =
+              this.options.linuxGamePatcher ?? new LinuxGamePatcher({ logger });
+            await patcher.patchGame(record.pid, {
+              charPatch: request.charPatch,
+              buttonPatch: request.buttonPatch,
+            });
+            return record;
+          })
+        : detectedGame;
+    return { runner, game, redactedArguments };
+  }
+}

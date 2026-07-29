@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow, invoke } from "../../runtime";
 import { isCefInGame, isTauri } from "../../http/http";
 
 export async function hideCurrentBTUIWindow(): Promise<boolean> {
@@ -11,7 +10,7 @@ export async function hideCurrentBTUIWindow(): Promise<boolean> {
     }
   }
 
-  if (!isTauri) {
+  if (!isTauri && !window.blackthorn) {
     return false;
   }
 

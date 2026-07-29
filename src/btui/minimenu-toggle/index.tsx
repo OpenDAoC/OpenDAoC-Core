@@ -1,9 +1,9 @@
 import "../shared.css";
 import { useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { LogicalPosition } from "@tauri-apps/api/dpi";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
+import { LogicalPosition } from "../../runtime/geometry";
+import { saveWindowState, StateFlags } from "../../runtime/windowState";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { signalRService } from "../../services/signalRService";

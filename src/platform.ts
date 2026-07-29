@@ -1,11 +1,10 @@
-import { platform } from "@tauri-apps/plugin-os";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, platform } from "./runtime";
 import { isTauri } from "./http/http";
 
 export type LauncherPlatform = "windows" | "linux" | "macos" | "web" | string;
 
 export function getLauncherPlatform(): LauncherPlatform {
-  if (!isTauri) {
+  if (!isTauri && !window.blackthorn) {
     return "web";
   }
 
@@ -39,7 +38,7 @@ export interface LinuxRuntimeStatus {
 }
 
 export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
-  if (!isTauri) {
+  if (!isTauri && !window.blackthorn) {
     return {
       isLinux: false,
       displayServer: null,
@@ -67,7 +66,7 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
 }
 
 export async function getChatInputTopY(): Promise<number | null> {
-  if (!isTauri || !isWindowsLauncher()) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher()) {
     return null;
   }
 
@@ -92,7 +91,11 @@ export interface ChatInputTextAddress {
 export async function findChatInputTextAddress(
   probe: string,
 ): Promise<ChatInputTextAddress | null> {
-  if (!isTauri || !isWindowsLauncher() || !probe.trim()) {
+  if (
+    (!isTauri && !window.blackthorn) ||
+    !isWindowsLauncher() ||
+    !probe.trim()
+  ) {
     return null;
   }
 
@@ -107,7 +110,7 @@ export async function findChatInputTextAddress(
 }
 
 export async function getChatInputTextAddress(): Promise<ChatInputTextAddress | null> {
-  if (!isTauri || !isWindowsLauncher()) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher()) {
     return null;
   }
 
@@ -125,7 +128,7 @@ export async function readChatInputText(
   encoding: ChatInputTextEncoding,
   maxChars = 256,
 ): Promise<string> {
-  if (!isTauri || !isWindowsLauncher() || !address) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher() || !address) {
     return "";
   }
 

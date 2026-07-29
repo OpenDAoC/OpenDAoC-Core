@@ -10,7 +10,7 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 import icon_data from "../../data/icon_data.json";
 import { useListen } from "../../hooks/useListen";

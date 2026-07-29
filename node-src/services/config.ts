@@ -1,0 +1,183 @@
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { Environment, Platform } from "./types.ts";
+
+export interface LauncherConfig {
+  gamePath: string;
+  devOptions: { logLevel: string; localServer: boolean };
+  keyBindings: Record<string, string>;
+  loginOptions: {
+    token?: string | null;
+    autoLogin: boolean;
+    character?: string | null;
+    realm?: number | null;
+  };
+  uiOptions: {
+    keepBtuiVisibleOnBlur: boolean;
+    btuiWindowMode: string;
+    linuxGameLaunchMode: string;
+    linuxGameCustomCommand: string;
+    floatingUiPosition?: { x: number; y: number } | null;
+    nameplateDistancePatch: {
+      enabled: boolean;
+      playerRange: number;
+      monsterRange: number;
+    };
+  };
+}
+
+export const defaultLauncherConfig: LauncherConfig = {
+  gamePath: "",
+  devOptions: { logLevel: "info", localServer: false },
+  keyBindings: {},
+  loginOptions: { token: null, autoLogin: false, character: null, realm: null },
+  uiOptions: {
+    keepBtuiVisibleOnBlur: false,
+    btuiWindowMode: "companion",
+    linuxGameLaunchMode: "manual",
+    linuxGameCustomCommand: "",
+    floatingUiPosition: null,
+    nameplateDistancePatch: {
+      enabled: true,
+      playerRange: 1200,
+      monsterRange: 1200,
+    },
+  },
+};
+
+async function exists(file: string): Promise<boolean> {
+  return stat(file).then(
+    () => true,
+    () => false,
+  );
+}
+
+export async function resolveLauncherConfigPath(options: {
+  executableDirectory: string;
+  platform?: Platform;
+  environment?: Environment;
+}): Promise<string> {
+  const platform = options.platform ?? process.platform;
+  const environment = options.environment ?? process.env;
+  const portable = path.join(options.executableDirectory, "config.json");
+  if (platform !== "linux") return portable;
+  const home =
+    environment.XDG_CONFIG_HOME ||
+    (environment.HOME ? path.join(environment.HOME, ".config") : undefined);
+  if (!home) return portable;
+  const userConfig = path.join(home, "com.blackthorn", "config.json");
+  if (await exists(userConfig)) return userConfig;
+  if (await exists(portable)) return portable;
+  return userConfig;
+}
+
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+export function normalizeLauncherConfig(value: unknown): LauncherConfig {
+  const root = object(value);
+  const dev = object(root.devOptions);
+  const login = object(root.loginOptions);
+  const ui = object(root.uiOptions);
+  const nameplate = object(ui.nameplateDistancePatch);
+  return {
+    gamePath: typeof root.gamePath === "string" ? root.gamePath : "",
+    devOptions: {
+      logLevel: typeof dev.logLevel === "string" ? dev.logLevel : "info",
+      localServer:
+        typeof dev.localServer === "boolean" ? dev.localServer : false,
+    },
+    keyBindings: Object.fromEntries(
+      Object.entries(object(root.keyBindings)).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+    loginOptions: {
+      token: typeof login.token === "string" ? login.token : null,
+      autoLogin: typeof login.autoLogin === "boolean" ? login.autoLogin : false,
+      character: typeof login.character === "string" ? login.character : null,
+      realm: typeof login.realm === "number" ? login.realm : null,
+    },
+    uiOptions: {
+      keepBtuiVisibleOnBlur:
+        typeof ui.keepBtuiVisibleOnBlur === "boolean"
+          ? ui.keepBtuiVisibleOnBlur
+          : false,
+      btuiWindowMode:
+        typeof ui.btuiWindowMode === "string" ? ui.btuiWindowMode : "companion",
+      linuxGameLaunchMode:
+        typeof ui.linuxGameLaunchMode === "string"
+          ? ui.linuxGameLaunchMode
+          : "manual",
+      linuxGameCustomCommand:
+        typeof ui.linuxGameCustomCommand === "string"
+          ? ui.linuxGameCustomCommand
+          : "",
+      floatingUiPosition:
+        typeof object(ui.floatingUiPosition).x === "number" &&
+        typeof object(ui.floatingUiPosition).y === "number"
+          ? {
+              x: object(ui.floatingUiPosition).x as number,
+              y: object(ui.floatingUiPosition).y as number,
+            }
+          : null,
+      nameplateDistancePatch: {
+        enabled:
+          typeof nameplate.enabled === "boolean" ? nameplate.enabled : true,
+        playerRange:
+          typeof nameplate.playerRange === "number"
+            ? nameplate.playerRange
+            : 1200,
+        monsterRange:
+          typeof nameplate.monsterRange === "number"
+            ? nameplate.monsterRange
+            : 1200,
+      },
+    },
+  };
+}
+
+export class ConfigStore {
+  readonly file: string;
+
+  constructor(file: string) {
+    this.file = file;
+  }
+
+  async load(): Promise<LauncherConfig> {
+    try {
+      return normalizeLauncherConfig(
+        JSON.parse(await readFile(this.file, "utf8")),
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        return structuredClone(defaultLauncherConfig);
+      throw new Error(
+        `Failed to load launcher config '${this.file}': ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
+  }
+
+  async save(config: LauncherConfig): Promise<void> {
+    await mkdir(path.dirname(this.file), { recursive: true });
+    const temporary = `${this.file}.${process.pid}.tmp`;
+    await writeFile(
+      temporary,
+      `${JSON.stringify(normalizeLauncherConfig(config), null, 2)}\n`,
+      { encoding: "utf8", mode: 0o600 },
+    );
+    await rename(temporary, this.file);
+  }
+}
+
+export class RuntimeState {
+  token = "";
+  daocPid = 0;
+  daocActive = false;
+  btuiActive = false;
+  activeWindows: string[] = [];
+}

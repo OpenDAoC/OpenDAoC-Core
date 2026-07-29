@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
-import {
-  readTextFile,
-  exists,
-  mkdir,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
-import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { LogicalSize } from "@tauri-apps/api/window";
+import { getVersion, invoke } from "../runtime";
+import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { open } from "../runtime/dialog";
+import { getCurrentWindow } from "../runtime";
+import { LogicalSize } from "../runtime/geometry";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -17,7 +11,7 @@ import {
   LogFilter,
 } from "../models/config";
 import { isTauri } from "../http/http";
-import * as path from "@tauri-apps/api/path";
+import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
   normalizeFloatingUiAppearanceMap,

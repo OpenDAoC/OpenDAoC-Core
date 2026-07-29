@@ -1,0 +1,174 @@
+import path from "node:path";
+import type { Environment } from "./types.ts";
+
+export const DEFAULT_CEF_MANIFEST_URL =
+  "https://patch.blackthorn-daoc.com/btui-cef/windows-x86/manifest.json";
+export const REQUIRED_CEF_RUNTIME_FILES = [
+  "btui_cef_host.exe",
+  "btui_game_bridge.dll",
+  "btui_bridge_injector.exe",
+  "btui_window_control.exe",
+  "libcef.dll",
+  "resources.pak",
+] as const;
+
+export interface CefRuntimeManifest {
+  version: string;
+  archiveUrl: string;
+  sha256: string;
+}
+export interface CefWindowDefinition {
+  key: string;
+  path: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+}
+export interface CefWindowManifest {
+  version: number;
+  windows: CefWindowDefinition[];
+}
+export interface CommandSpec {
+  command: string;
+  args: string[];
+  cwd: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+export function validateCefRuntimeManifest(value: unknown): CefRuntimeManifest {
+  const manifest = value as Partial<CefRuntimeManifest>;
+  if (
+    !manifest ||
+    typeof manifest.version !== "string" ||
+    !/^[\w.-]{1,80}$/.test(manifest.version)
+  )
+    throw new Error("CEF runtime manifest has an invalid version.");
+  if (
+    typeof manifest.sha256 !== "string" ||
+    !/^[a-f\d]{64}$/i.test(manifest.sha256)
+  )
+    throw new Error("CEF runtime manifest has an invalid SHA-256 hash.");
+  if (
+    typeof manifest.archiveUrl !== "string" ||
+    new URL(manifest.archiveUrl).protocol !== "https:"
+  )
+    throw new Error("CEF runtime archive URL must use HTTPS.");
+  return manifest as CefRuntimeManifest;
+}
+
+export function validateCefWindowManifest(
+  manifest: CefWindowManifest,
+): CefWindowManifest {
+  if (manifest.version !== 1)
+    throw new Error(
+      `Unsupported CEF window manifest version ${manifest.version}.`,
+    );
+  if (!Array.isArray(manifest.windows) || manifest.windows.length === 0)
+    throw new Error("CEF window manifest contains no windows.");
+  const keys = new Set<string>();
+  for (const window of manifest.windows) {
+    if (
+      !/^[\w-]{1,63}$/.test(window.key) ||
+      keys.has(window.key) ||
+      !window.path.startsWith("/btui/") ||
+      !Number.isInteger(window.width) ||
+      !Number.isInteger(window.height) ||
+      window.width < 1 ||
+      window.height < 1 ||
+      window.width > 8192 ||
+      window.height > 8192
+    ) {
+      throw new Error(
+        `CEF window manifest has an invalid entry for key '${window.key}'.`,
+      );
+    }
+    keys.add(window.key);
+  }
+  return manifest;
+}
+
+export function cefCacheRoot(environment: Environment = process.env): string {
+  if (!environment.LOCALAPPDATA)
+    throw new Error(
+      "LOCALAPPDATA is not set; cannot install the BTUI CEF runtime.",
+    );
+  return path.join(environment.LOCALAPPDATA, "Blackthorn", "btui-cef");
+}
+
+export function buildCefHostCommand(options: {
+  runtime: string;
+  token: string;
+  manifest: CefWindowManifest;
+  uiOrigin?: string;
+}): CommandSpec {
+  const manifest = validateCefWindowManifest(options.manifest);
+  const registry = path.join(options.runtime, "btui-mvp.registry");
+  const origin = (options.uiOrigin ?? "http://localhost:1420").replace(
+    /\/$/,
+    "",
+  );
+  return {
+    command: path.join(options.runtime, "btui_cef_host.exe"),
+    cwd: options.runtime,
+    env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
+    args: [
+      `--registry=${registry}`,
+      ...manifest.windows.map(
+        (window) =>
+          `--window=${window.key}|${origin}${window.path}?btuiController=launcher|${window.width}|${window.height}|${window.x}|${window.y}`,
+      ),
+    ],
+  };
+}
+
+export function buildCefControlCommand(options: {
+  runtime: string;
+  key: string;
+  action: "show" | "hide" | "toggle" | "refresh";
+  token?: string;
+}): CommandSpec {
+  if (options.key !== "@auth" && !/^[\w-]{1,63}$/.test(options.key))
+    throw new Error("CEF window key is invalid.");
+  return {
+    command: path.join(options.runtime, "btui_window_control.exe"),
+    cwd: options.runtime,
+    env:
+      options.token === undefined
+        ? undefined
+        : { ...process.env, BTUI_ACCESS_TOKEN: options.token },
+    args: [
+      path.join(options.runtime, "btui-mvp.registry"),
+      options.key,
+      options.action,
+    ],
+  };
+}
+
+export function buildCefInjectorCommand(runtime: string): CommandSpec {
+  return {
+    command: path.join(runtime, "btui_bridge_injector.exe"),
+    args: [],
+    cwd: runtime,
+  };
+}
+
+export function cefWindowCommandForRoute(options: {
+  runtime: string;
+  manifest: CefWindowManifest;
+  routePath: string;
+  forceShow: boolean;
+}): CommandSpec {
+  const window = validateCefWindowManifest(options.manifest).windows.find(
+    (candidate) => candidate.path === options.routePath,
+  );
+  if (!window)
+    throw new Error(
+      `No configured CEF surface for route ${options.routePath}.`,
+    );
+  return buildCefControlCommand({
+    runtime: options.runtime,
+    key: window.key,
+    action: options.forceShow ? "show" : "toggle",
+  });
+}

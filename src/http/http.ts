@@ -1,6 +1,6 @@
 import { getApiUrl } from "../config";
 import { getBTToken } from "../auth/token";
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { runtimeFetch as tauriFetch } from "../runtime/network";
 
 const MAX_ERROR_BODY_LENGTH = 180;
 
@@ -121,12 +121,15 @@ export const httpPost = async (
 export const isInExecutable = () => {
   const win: any = window;
   try {
-    return "__TAURI_INTERNALS__" in win;
+    return Boolean(win.blackthorn);
   } catch (err) {
     return false;
   }
 };
-export const isTauri = window && "__TAURI_INTERNALS__" in window;
+// Kept under the old export name while feature code migrates. This now means
+// "running in a native launcher host", whether Electron or legacy Tauri.
+export const isTauri =
+  typeof window !== "undefined" && Boolean(window.blackthorn);
 export const isCefInGame =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("btuiHost") === "cef";

@@ -1,0 +1,96 @@
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import process from "node:process";
+import waitOn from "wait-on";
+import { build, context } from "esbuild";
+
+const require = createRequire(import.meta.url);
+
+const developmentEnv = {
+  ...process.env,
+  ...(process.platform === "win32"
+    ? {
+        BTUI_CEF_MODE: process.env.BTUI_CEF_MODE ?? "1",
+        VITE_BTUI_CEF_MODE: process.env.VITE_BTUI_CEF_MODE ?? "true",
+      }
+    : {}),
+};
+
+const children = new Set();
+const terminate = () => {
+  for (const child of children) child.kill();
+};
+process.once("SIGINT", terminate);
+process.once("SIGTERM", terminate);
+process.once("exit", terminate);
+
+const shared = {
+  bundle: true,
+  platform: "node",
+  target: "node22",
+  sourcemap: true,
+};
+const main = await context({
+  ...shared,
+  entryPoints: ["electron/main.ts"],
+  outfile: "dist-electron/main.js",
+  format: "esm",
+  external: ["electron", "electron-updater", "koffi", "@xhayper/discord-rpc"],
+});
+const preload = await context({
+  ...shared,
+  entryPoints: ["electron/preload.ts"],
+  outfile: "dist-electron/preload.cjs",
+  format: "cjs",
+  external: ["electron"],
+});
+await Promise.all([main.watch(), preload.watch()]);
+await build({
+  entryPoints: ["electron/preload.ts"],
+  outfile: "dist-electron/preload.cjs",
+  bundle: true,
+  platform: "node",
+  target: "node22",
+  format: "cjs",
+  external: ["electron"],
+});
+
+const npmCli = process.env.npm_execpath;
+const vite = npmCli
+  ? spawn(process.execPath, [npmCli, "run", "dev", "--", "--host", "127.0.0.1"], {
+      stdio: "inherit",
+      env: developmentEnv,
+    })
+  : spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "dev", "--", "--host", "127.0.0.1"], {
+      stdio: "inherit",
+      shell: process.platform === "win32",
+      env: developmentEnv,
+    });
+children.add(vite);
+vite.once("error", (error) => {
+  console.error("Failed to start the Vite renderer:", error);
+  terminate();
+});
+await waitOn({ resources: ["http-get://127.0.0.1:1420"], timeout: 60_000 });
+
+const electron = spawn(
+  require("electron"),
+  ["."],
+  {
+    stdio: "inherit",
+    env: {
+      ...developmentEnv,
+      ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
+    },
+  },
+);
+children.add(electron);
+electron.once("error", (error) => {
+  console.error("Failed to start Electron:", error);
+  terminate();
+});
+electron.once("exit", async (code) => {
+  terminate();
+  await Promise.all([main.dispose(), preload.dispose()]);
+  process.exitCode = code ?? 0;
+});

@@ -14,7 +14,7 @@ import BTInput from "../components/BTInput";
 import { httpPost } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 import {
   Menu,

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import * as path from "@tauri-apps/api/path";
+import { invoke } from "../runtime";
+import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
 import { httpGet, httpPost } from "../http/http";
 import { Config } from "../models/config";
@@ -219,7 +219,6 @@ export function useLoginAuth({
           );
         }
         await invoke("run_command", {
-          command: "connect.exe",
           args,
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,

@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/* Existing BTUI markup uses this compatibility attribute on custom title bars.
+   Electron consumes the CSS app-region contract rather than a host-specific
+   drag API. Interactive descendants must remain clickable. */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+
+[data-tauri-drag-region]
+  :is(button, input, select, textarea, a, [role="button"]),
+button[data-tauri-drag-region],
+input[data-tauri-drag-region],
+select[data-tauri-drag-region],
+textarea[data-tauri-drag-region],
+a[data-tauri-drag-region] {
+  -webkit-app-region: no-drag;
+}
+
 @font-face {
   font-family: "OldStyle";
   src: url("/font/OLDSSCH_.TTF") format("truetype");

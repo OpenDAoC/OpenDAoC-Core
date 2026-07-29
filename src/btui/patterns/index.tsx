@@ -23,7 +23,7 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import InventoryItemList from "../inventory/InventoryItemList";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 const SIZE = {
   Width: 440,

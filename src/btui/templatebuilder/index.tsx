@@ -75,7 +75,7 @@ import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { isTauri, httpPost } from "../../http/http";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import propertyData from "../../data/property_data.json";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";

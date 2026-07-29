@@ -1,20 +1,17 @@
-import tauri from "./src-tauri/tauri.conf.json" with { type: "json" };
-import fs from "fs";
+import fs from "node:fs";
 
-function increment() {
-  let versions = tauri.version.split(".");
-  let build = 0;
-  if (versions[2].includes("-")) {
-    let patches = versions[2].split("-");
-    versions[2] = patches[0];
-    build = parseInt(patches[1]);
-  }
-  let patch = parseInt(versions[2]);
-  versions[2] = `${patch}-${build + 1}`;
+const packageFile = new URL("./package.json", import.meta.url);
+const lockFile = new URL("./package-lock.json", import.meta.url);
+const manifest = JSON.parse(fs.readFileSync(packageFile, "utf8"));
+const match = /^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(manifest.version);
+if (!match) throw new Error(`Unsupported version '${manifest.version}'`);
 
-  let newConf = tauri;
-  newConf.version = versions.join(".");
-  fs.writeFileSync("./src-tauri/tauri.conf.json", JSON.stringify(newConf));
-}
+const next = `${match[1]}.${match[2]}.${match[3]}-${Number(match[4] ?? 0) + 1}`;
+manifest.version = next;
+fs.writeFileSync(packageFile, `${JSON.stringify(manifest, null, 2)}\n`);
 
-increment();
+const lock = JSON.parse(fs.readFileSync(lockFile, "utf8"));
+lock.version = next;
+lock.packages[""].version = next;
+fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
+console.log(next);

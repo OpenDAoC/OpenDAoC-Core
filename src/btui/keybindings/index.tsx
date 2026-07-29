@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { readTextFile, writeTextFile } from "../../runtime/fs";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import KeyBindingsPanel from "../../login/KeyBindingsPanel";
 import { isTauri } from "../../http/http";
