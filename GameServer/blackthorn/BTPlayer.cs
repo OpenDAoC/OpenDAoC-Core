@@ -201,7 +201,7 @@ namespace DOL.GS
             get
             {
                 if (CurrentZone == null) return false;
-                if (CurrentRegionID == 299) return false;
+                if (CurrentRegionID == 238) return false;
                 return CurrentZone.IsRvR;
             }
         }
