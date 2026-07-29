@@ -15,7 +15,7 @@
     "electron:pack": "npm run electron:build && electron-builder --dir",
     "electron:dist": "npm run electron:build && electron-builder",
     "electron:dist:windows": "npm run electron:build && electron-builder --win nsis",
-    "electron:dist:linux": "npm run electron:build && electron-builder --linux AppImage deb rpm",
+    "electron:dist:linux": "npm run electron:build && electron-builder --linux AppImage tar.gz deb rpm",
     "test:node": "node --experimental-strip-types --test node-src/services/*.test.ts node-src/native/*.test.ts electron/*.test.ts",
     "migration:audit": "node ./scripts/audit-electron-migration.mjs",
     "local": "node ./scripts/run-env.mjs local electron",

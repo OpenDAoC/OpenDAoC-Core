@@ -88,12 +88,30 @@ export function validateCefWindowManifest(
   return manifest;
 }
 
-export function cefCacheRoot(environment: Environment = process.env): string {
-  if (!environment.LOCALAPPDATA)
-    throw new Error(
-      "LOCALAPPDATA is not set; cannot install the BTUI CEF runtime.",
-    );
-  return path.join(environment.LOCALAPPDATA, "Blackthorn", "btui-cef");
+export function cefCacheRoot(
+  environment: Environment = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform === "linux") {
+    const dataHome =
+      environment.XDG_DATA_HOME ||
+      (environment.HOME
+        ? path.join(environment.HOME, ".local", "share")
+        : undefined);
+    if (!dataHome)
+      throw new Error(
+        "XDG_DATA_HOME and HOME are not set; cannot resolve the Linux BTUI runtime directory.",
+      );
+    return path.join(dataHome, "blackthorn", "btui-cef");
+  }
+  if (platform === "win32") {
+    if (!environment.LOCALAPPDATA)
+      throw new Error(
+        "LOCALAPPDATA is not set; cannot install the BTUI CEF runtime.",
+      );
+    return path.join(environment.LOCALAPPDATA, "Blackthorn", "btui-cef");
+  }
+  throw new Error(`BTUI CEF runtime is not supported on ${platform}.`);
 }
 
 export function buildCefHostCommand(options: {

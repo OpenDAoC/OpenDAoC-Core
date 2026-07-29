@@ -295,7 +295,7 @@ async function registerServiceCommands(): Promise<void> {
       JSON.parse(await readFile(manifestPath, "utf8")) as CefWindowManifest,
     );
     const installer = CefRuntimeInstaller.withSystemAdapters({
-      cacheRoot: cefCacheRoot(process.env),
+      cacheRoot: cefCacheRoot(process.env, context.platform),
       manifestUrl:
         process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
       processes: context.processes,

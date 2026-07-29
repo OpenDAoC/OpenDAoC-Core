@@ -45,6 +45,9 @@ Configuration, persistent data, caches, logs, and downloaded runtimes must
 follow the XDG Base Directory convention, including standard per-user fallbacks
 when an `XDG_*` variable is unset. Downloaded runtimes must live outside DAoC
 directories so multiple installations and reinstalls share the same cache.
+The BTUI runtime location is `$XDG_DATA_HOME/blackthorn/btui-cef`, falling back
+to `~/.local/share/blackthorn/btui-cef` when `XDG_DATA_HOME` is unset. Linux
+paths must never depend on Windows `APPDATA` or `LOCALAPPDATA` variables.
 
 Do not hard-code Debian library paths, package-manager commands, a desktop
 environment, a systemd service, Steam, or a particular Wine prefix. Detect

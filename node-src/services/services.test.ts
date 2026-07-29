@@ -9,6 +9,7 @@ import {
 } from "../integration.ts";
 import {
   buildCefHostCommand,
+  cefCacheRoot,
   cefWindowCommandForRoute,
   validateCefRuntimeManifest,
 } from "./cef-coordinator.ts";
@@ -250,6 +251,22 @@ test("Linux config path preserves existing portable config before migrating to X
     }),
     path.join(executableDirectory, "config.json"),
   );
+});
+
+test("CEF cache paths use native per-user data directories", () => {
+  assert.equal(
+    cefCacheRoot({ LOCALAPPDATA: "C:/Users/test/AppData/Local" }, "win32"),
+    path.join("C:/Users/test/AppData/Local", "Blackthorn", "btui-cef"),
+  );
+  assert.equal(
+    cefCacheRoot({ XDG_DATA_HOME: "/data" }, "linux"),
+    path.join("/data", "blackthorn", "btui-cef"),
+  );
+  assert.equal(
+    cefCacheRoot({ HOME: "/home/test" }, "linux"),
+    path.join("/home/test", ".local", "share", "blackthorn", "btui-cef"),
+  );
+  assert.throws(() => cefCacheRoot({}, "linux"), /XDG_DATA_HOME and HOME/);
 });
 
 test("CEF manifests and command specs retain the native host protocol", () => {
