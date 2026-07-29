@@ -438,6 +438,8 @@ export class SignalRService {
       (message: {
         queueEnabled?: boolean;
         QueueEnabled?: boolean;
+        bypassQueue?: boolean;
+        BypassQueue?: boolean;
         inQueue?: boolean;
         InQueue?: boolean;
         readyToEnter?: boolean;
@@ -462,6 +464,7 @@ export class SignalRService {
           Type: MessageType.QueueStateUpdate,
           Data: {
             queueEnabled: Boolean(message.queueEnabled ?? message.QueueEnabled),
+            bypassQueue: Boolean(message.bypassQueue ?? message.BypassQueue),
             inQueue: Boolean(message.inQueue ?? message.InQueue),
             readyToEnter: Boolean(message.readyToEnter ?? message.ReadyToEnter),
             position: Number(message.position ?? message.Position ?? 0),

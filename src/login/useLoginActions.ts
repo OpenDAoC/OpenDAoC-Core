@@ -100,6 +100,7 @@ export interface LauncherAccountHome {
 
 export interface LauncherQueueSnapshot {
   queueEnabled: boolean;
+  bypassQueue: boolean;
   inQueue: boolean;
   readyToEnter: boolean;
   position: number;
@@ -159,6 +160,7 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
 
   return {
     queueEnabled,
+    bypassQueue: Boolean(readQueueField(payload, "bypassQueue", "BypassQueue")),
     inQueue,
     readyToEnter,
     position,
@@ -203,13 +205,25 @@ const queueGrantIsExpired = (
   return !Number.isFinite(expiresAt) || expiresAt <= now;
 };
 
-const queueSnapshotAllowsGameLogin = (snapshot: LauncherQueueSnapshot | null) =>
-  Boolean(
-    snapshot &&
-      snapshot.readyToEnter &&
-      snapshot.position === 0 &&
-      !queueGrantIsExpired(snapshot),
-  );
+const queueSnapshotAllowsGameLogin = (
+  snapshot: LauncherQueueSnapshot | null,
+) => {
+  if (!snapshot || !snapshot.readyToEnter || snapshot.position !== 0) {
+    return false;
+  }
+
+  if (!snapshot.queueEnabled) {
+    return true;
+  }
+
+  // The server's explicit bypass decision is valid without a queue grant.
+  if (snapshot.bypassQueue) {
+    return true;
+  }
+
+  // Every ordinary queued admission must have a current, expiring grant.
+  return Boolean(snapshot.grantExpiresAtUtc) && !queueGrantIsExpired(snapshot);
+};
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
@@ -978,7 +992,7 @@ export function useLoginActions({
       if (
         snapshot.readyToEnter &&
         snapshot.position === 0 &&
-        !queueGrantIsExpired(snapshot)
+        queueSnapshotAllowsGameLogin(snapshot)
       ) {
         const shouldNotifyQueueReady =
           nextWasQueued && !queueReadyNotificationSentRef.current;
@@ -986,6 +1000,8 @@ export function useLoginActions({
           queueEnabled: snapshot.queueEnabled,
           inQueue: snapshot.inQueue,
           position: snapshot.position,
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
           grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
           wasQueued: nextWasQueued,
         });
@@ -1006,8 +1022,10 @@ export function useLoginActions({
         return;
       }
 
-      if (snapshot.readyToEnter && queueGrantIsExpired(snapshot)) {
-        logQueueEvent("queue grant expired; waiting for server update", {
+      if (snapshot.readyToEnter) {
+        logQueueEvent("invalid queue grant; waiting for server update", {
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
           grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
         });
         setQueueStateSafe({
@@ -1091,7 +1109,14 @@ export function useLoginActions({
       if (queueSnapshotAllowsGameLogin(current.snapshot)) {
         void runLaunchSequence();
       } else if (current.snapshot?.queueEnabled) {
-        logQueueEvent("ready grant expired; waiting for server update");
+        logQueueEvent(
+          "queue grant invalid or expired; waiting for server update",
+          {
+            bypassQueue: current.snapshot.bypassQueue,
+            loginAdmissionCapacity: current.snapshot.loginAdmissionCapacity,
+            grantExpiresAtUtc: current.snapshot.grantExpiresAtUtc,
+          },
+        );
         setQueueStateSafe((state) => ({
           ...state,
           flowState: "queued",
