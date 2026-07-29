@@ -12,9 +12,22 @@ npm ci
 npm run electron:dist:linux
 ```
 
-The build produces AppImage, Debian, and RPM packages under
-`artifacts/electron/<version>/`. CI runs the same command and uploads those
-artifacts.
+The release build must produce AppImage and standalone `.tar.gz` packages under
+`artifacts/electron/<version>/`. Debian and RPM packages are optional
+conveniences; they must never be the only Linux downloads. CI runs the same
+packaging flow and uploads all supported artifacts.
+
+Linux artifacts must be built in Linux. Windows developers can reproduce the
+build through Docker Desktop or WSL2, but the packaging command must run inside
+a pinned Linux environment. The release workflow should pin Node.js, Electron,
+Electron Builder, and its container/toolchain rather than depending on mutable
+runner defaults. Native Node dependencies must either provide Linux-compatible
+prebuilt binaries or compile inside that Linux environment.
+
+Publishing only a `.deb` does not qualify as Linux support. The AppImage and
+`.tar.gz` artifacts are release requirements and must not require `apt`,
+`dpkg`, `dnf`, `rpm`, `snapd`, systemd, root access, or installation into a
+system directory.
 
 ## Runtime
 
@@ -28,6 +41,18 @@ Launcher configuration is stored in the XDG config directory. An existing
 portable launcher configuration is retained and migrated rather than silently
 discarded.
 
+Configuration, persistent data, caches, logs, and downloaded runtimes must
+follow the XDG Base Directory convention, including standard per-user fallbacks
+when an `XDG_*` variable is unset. Downloaded runtimes must live outside DAoC
+directories so multiple installations and reinstalls share the same cache.
+
+Do not hard-code Debian library paths, package-manager commands, a desktop
+environment, a systemd service, Steam, or a particular Wine prefix. Detect
+Wine, Proton, and `umu` where supported, retain an explicit custom-runner
+option, and keep normal launcher/companion-window behavior usable on both X11
+and Wayland. Any X11-only overlay behavior must remain optional and clearly
+labelled.
+
 ## Validation
 
 Before publishing a Linux build, run:
@@ -38,7 +63,13 @@ npm run test:node
 npm run electron:dist:linux
 ```
 
-Then smoke-test login, client update, game launch, tray behavior, external-link
-handling, and a launcher update on a supported distribution. The Windows-only
-in-game CEF injection and process-memory features fail explicitly on Linux;
-ordinary launcher windows and the Linux game runner do not depend on them.
+Then test the packaged AppImage and `.tar.gz`, not only the development build,
+on current Ubuntu/Mint, Fedora-family, and Arch-family systems. The minimum
+matrix includes an X11 session, a Wayland session, first launch without existing
+Blackthorn data, cache reuse across multiple DAoC directories, and a real game
+launch through Wine, Proton, or `umu` on at least one machine.
+
+Smoke-test login, client update, game launch, tray behavior, external-link
+handling, and a launcher update. The Windows-only in-game CEF injection and
+process-memory features fail explicitly on Linux; ordinary launcher windows and
+the Linux game runner do not depend on them.
