@@ -1690,13 +1690,8 @@
           ]
         },
         {
-          "name": "on",
-          "example": "/downlevel on",
-          "parameters": []
-        },
-        {
-          "name": "off",
-          "example": "/downlevel off",
+          "name": "sync",
+          "example": "/downlevel sync on|off",
           "parameters": []
         },
         {

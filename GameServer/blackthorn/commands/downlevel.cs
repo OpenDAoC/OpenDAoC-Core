@@ -71,7 +71,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (args.Length >= 2 && args[1].Equals("on", StringComparison.OrdinalIgnoreCase))
+            if (args.Length >= 2 && args[1].Equals("sync", StringComparison.OrdinalIgnoreCase))
             {
                 if (player.Group == null)
                 {
@@ -85,32 +85,33 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                if (player.Group.LevelSyncEnabled)
-                    player.Out.SendMessage("Group level sync is already enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                else
-                    player.Group.LevelSync.Enable(player);
+                string syncArg = args.Length >= 3 ? args[2] : null;
 
-                return;
-            }
-
-            if (args.Length >= 2 && args[1].Equals("off", StringComparison.OrdinalIgnoreCase))
-            {
-                if (player.Group == null)
+                if (syncArg == null)
                 {
-                    player.Out.SendMessage("You must be in a group to use level sync.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    return;
+                    if (player.Group.LevelSyncEnabled)
+                        player.Group.LevelSync.Disable();
+                    else
+                        player.Group.LevelSync.Enable(player);
                 }
-
-                if (player.Group.Leader != player)
+                else if (syncArg.Equals("on", StringComparison.OrdinalIgnoreCase))
                 {
-                    player.Out.SendMessage("Only the group leader can toggle level sync.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    return;
+                    if (player.Group.LevelSyncEnabled)
+                        player.Out.SendMessage("Group level sync is already enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    else
+                        player.Group.LevelSync.Enable(player);
                 }
-
-                if (!player.Group.LevelSyncEnabled)
-                    player.Out.SendMessage("Group level sync is not enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                else if (syncArg.Equals("off", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!player.Group.LevelSyncEnabled)
+                        player.Out.SendMessage("Group level sync is not enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    else
+                        player.Group.LevelSync.Disable();
+                }
                 else
-                    player.Group.LevelSync.Disable();
+                {
+                    player.Out.SendMessage("Usage: /downlevel sync [on|off]", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                }
 
                 return;
             }
@@ -150,7 +151,7 @@ namespace DOL.GS.Commands
             {
                 if (player.Group?.LevelSyncEnabled == true)
                 {
-                    player.Out.SendMessage("Group level sync is controlled by the leader; use /downlevel off.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage("Group level sync is controlled by the leader; use /downlevel sync off.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     return;
                 }
 
@@ -202,13 +203,13 @@ namespace DOL.GS.Commands
             }
             else if (args.Length < 2 || !byte.TryParse(args[1], out level))
             {
-                client.Player.Out.SendMessage("Usage: /downlevel <level> (solo), /downlevel <con color> (solo, requires a target), /downlevel on|off (group leader), /downlevel status, /downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("Usage: /downlevel <level> (solo), /downlevel <con color> (solo, requires a target), /downlevel sync [on|off] (group leader), /downlevel status, /downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
             if (player.Group != null)
             {
-                player.Out.SendMessage("You cannot downlevel manually while grouped - the group leader can enable level sync with /downlevel on.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage("You cannot downlevel manually while grouped - the group leader can enable level sync with /downlevel sync on.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
