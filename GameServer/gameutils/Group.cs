@@ -227,11 +227,12 @@ namespace DOL.GS
             // If the joining player carries a higher cached size from a previous group, all current
             // members are raised to that size. The timer from the original group is preserved.
             UpdateScoutingGroupSizeCache();
-            int listedSize = living is BTPlayer btJoiner ? btJoiner.HighestRecentGroupSize : memberCount;
+            BTPlayer btJoiner = living as BTPlayer;
+            int listedSize = btJoiner?.HighestRecentGroupSize ?? memberCount;
 
             SendMessageToGroupMembers($"{living.Name} has joined the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (listedSize > memberCount && memberCount > 1)
-                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize} ({GroupSizeCache.GetRemainingSeconds(btJoiner)} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else
                 SendMessageToGroupMembers($"Your group size is currently {memberCount}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -482,6 +483,16 @@ namespace DOL.GS
                 }
 
                 player.Out.SendMessage("You leave your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (player is BTPlayer btLeaver)
+                {
+                    int effectiveSize = GroupSizeCache.GetEffectiveSize(btLeaver);
+                    int remainingSeconds = GroupSizeCache.GetRemainingSeconds(btLeaver);
+
+                    if (effectiveSize > 1 && remainingSeconds > 0)
+                        player.Out.SendMessage($"Your group size is currently {effectiveSize} ({remainingSeconds} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
                 player.Notify(GamePlayerEvent.LeaveGroup, player);
             }
 
