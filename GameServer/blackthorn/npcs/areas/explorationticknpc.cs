@@ -390,8 +390,13 @@ public class ExplorationAreaControllerNPC : NPCArea
                 areaProgressByZone.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress areaProgress);
                 areaProgress ??= new ExploreZoneProgress();
                 var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
-                player.ExploreZones[this.CurrentZone.ID].current = areaProgress.current + namedProgress.current;
-                player.ExploreZones[this.CurrentZone.ID].max = areaProgress.max + namedProgress.max;
+                if (!player.ExploreZones.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress zoneProgress))
+                {
+                    zoneProgress = new ExploreZoneProgress();
+                    player.ExploreZones[this.CurrentZone.ID] = zoneProgress;
+                }
+                zoneProgress.current = areaProgress.current + namedProgress.current;
+                zoneProgress.max = areaProgress.max + namedProgress.max;
                 if (player.GainXP)
                 {
                     player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
