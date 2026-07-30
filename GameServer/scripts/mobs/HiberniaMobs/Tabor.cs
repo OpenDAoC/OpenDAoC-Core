@@ -34,15 +34,9 @@ namespace DOL.GS
 			return true;
 		}
 
-		public void BroadcastMessage(string message)
-		{
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-		}
-
 		public override void Die(GameObject killer)
 		{
-			BroadcastMessage($"As {Name} falls to the ground, you feel a breeze in the air.\nA swirl of dirt covers the area.");
+			Message.MessageToArea(this, $"As {Name} falls to the ground, you feel a breeze in the air.\nA swirl of dirt covers the area.", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			SpawnSwirlDirt();
 			base.Die(killer);
 		}
@@ -84,20 +78,14 @@ namespace DOL.GS
 			if (!base.AddToWorld())
 				return false;
 
-			BroadcastMessage($"{Name} says, \"You thought the fight was over, did you?\"");
+			Message.MessageToArea(this, $"{Name} says, \"You thought the fight was over, did you?\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			return true;
-		}
-
-		public void BroadcastMessage(string message)
-		{
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 		}
 
 		public override void Die(GameObject killer)
 		{
 			if (killer != null)
-				BroadcastMessage($"{Name} says, \"I will return some day. Be warned!\"");
+				Message.MessageToArea(this, $"{Name} says, \"I will return some day. Be warned!\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			base.Die(killer);
 		}
