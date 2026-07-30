@@ -1739,8 +1739,15 @@ namespace DOL.AI.Brain
             if (spell == null || Body.IsCasting || !Util.Chance(chancePercent))
                 return false;
 
-            if (Body.TargetObject is not GameLiving target || !target.IsAlive)
-                return false;
+            GameLiving target = Body;
+
+            if (spell.Target is not eSpellTarget.SELF)
+            {
+                if (Body.TargetObject is not GameLiving enemy || !enemy.IsAlive)
+                    return false;
+
+                target = enemy;
+            }
 
             if (skipIfTargetHas.HasValue && target.effectListComponent.ContainsEffectForEffectType(skipIfTargetHas.Value))
                 return false;
