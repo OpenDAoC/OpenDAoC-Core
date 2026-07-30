@@ -503,6 +503,8 @@ namespace DOL.GS
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
+        // Reuse records loaded on login so periodic saves do not query before every update.
+        private static readonly Dictionary<string, DbPredatorProgression> _progressionRecords = new();
 
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
@@ -3405,29 +3407,39 @@ namespace DOL.GS
                 var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
                     DB.Column("PlayerName").IsEqualTo(player.Name)
                     .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+                string key = $"{player.Name}_{player.Realm}";
 
-                if (dbProgression != null)
+                dbProgression ??= new DbPredatorProgression
                 {
-                    string key = $"{player.Name}_{player.Realm}";
+                    PlayerName = player.Name,
+                    Realm = (int)player.Realm
+                };
 
-                    // Create reputation object from database data
-                    var reputation = new CombatReputation(player.Name, player.Realm)
+                lock (_reputationsLock)
+                {
+                    _progressionRecords[key] = dbProgression;
+
+                    if (dbProgression.IsPersisted)
                     {
-                        SuccessfulHunts = dbProgression.SuccessfulHunts,
-                        KillStreak = dbProgression.KillStreak,
-                        BestStreak = dbProgression.BestStreak,
-                        TotalKills = dbProgression.TotalKills,
-                        TotalDeaths = dbProgression.TotalDeaths,
-                        LastActiveTime = dbProgression.LastActiveTime,
-                        SelectedCallingCard = dbProgression.SelectedCallingCard
-                    };
+                        // Create reputation object from database data
+                        var reputation = new CombatReputation(player.Name, player.Realm)
+                        {
+                            SuccessfulHunts = dbProgression.SuccessfulHunts,
+                            KillStreak = dbProgression.KillStreak,
+                            BestStreak = dbProgression.BestStreak,
+                            TotalKills = dbProgression.TotalKills,
+                            TotalDeaths = dbProgression.TotalDeaths,
+                            LastActiveTime = dbProgression.LastActiveTime,
+                            SelectedCallingCard = dbProgression.SelectedCallingCard
+                        };
 
-                    _combatReputations[key] = reputation;
-                    log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
-                }
-                else
-                {
-                    log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                        _combatReputations[key] = reputation;
+                        log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                    }
+                    else
+                    {
+                        log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                    }
                 }
             }
             catch (Exception e)
@@ -3444,25 +3456,38 @@ namespace DOL.GS
             try
             {
                 string key = $"{player.Name}_{player.Realm}";
+                CombatReputation reputation;
+                DbPredatorProgression dbProgression;
 
-                if (!_combatReputations.TryGetValue(key, out var reputation))
+                lock (_reputationsLock)
                 {
-                    // No reputation data to save
-                    return;
+                    if (!_combatReputations.TryGetValue(key, out reputation))
+                    {
+                        // No reputation data to save
+                        return;
+                    }
+
+                    _progressionRecords.TryGetValue(key, out dbProgression);
                 }
 
-                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
-                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
-
+                // Defensive fallback for callers that save without a successful load.
                 if (dbProgression == null)
                 {
-                    // Create new record
-                    dbProgression = new DbPredatorProgression
+                    dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                        DB.Column("PlayerName").IsEqualTo(player.Name)
+                        .And(DB.Column("Realm").IsEqualTo((int)player.Realm))) ?? new DbPredatorProgression
                     {
                         PlayerName = player.Name,
                         Realm = (int)player.Realm
                     };
+
+                    lock (_reputationsLock)
+                    {
+                        if (_progressionRecords.TryGetValue(key, out DbPredatorProgression cachedProgression))
+                            dbProgression = cachedProgression;
+                        else
+                            _progressionRecords[key] = dbProgression;
+                    }
                 }
 
                 // Update all fields
