@@ -81,7 +81,7 @@ namespace DOL.GS
                     }
 
                     // Get the character data
-                    var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+                    var character = BTUtils.GetPlayer(dto.characterId);
                     if (character == null)
                     {
                         responseCompletionSource.SetResult(new

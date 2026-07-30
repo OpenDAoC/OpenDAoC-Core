@@ -437,7 +437,7 @@ namespace DOL.GS.Scripts
             {
                 if (player.IsAlive && !player.IsStealthed && player.Realm == targetRealm && CanAggroTarget(player))
                 {
-                    if (!HasAggroOn(player))
+                    if (!IsInAggroList(player))
                         AddToAggroList(player);
                     return player;
                 }

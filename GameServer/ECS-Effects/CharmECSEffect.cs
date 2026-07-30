@@ -130,7 +130,7 @@ namespace DOL.GS
                     if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
                     {
                         newBrain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-                        newBrain.ForceAddToAggroList(SpellHandler.Caster, 999999);
+                        newBrain.AddToAggroList(SpellHandler.Caster, 999999, true);
                         charmNpc.StartAttack(SpellHandler.Caster);
                         charmNpc.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
                     }

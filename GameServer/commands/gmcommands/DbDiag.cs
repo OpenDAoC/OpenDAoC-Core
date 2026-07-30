@@ -13,6 +13,10 @@ namespace DOL.GS.Commands
         "/dbdiag <top>",
         "/dbdiag view <operation>",
         "/dbdiag view <operation> <top>",
+        "/dbdiag sources",
+        "/dbdiag sources <on|off>",
+        "/dbdiag sources <operation>",
+        "/dbdiag sources <operation> <top>",
         "/dbdiag reset")]
     public class DbDiagCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -25,6 +29,12 @@ namespace DOL.GS.Commands
             {
                 DatabaseDiagnostics.Reset();
                 DisplayMessage(client, "Database diagnostics reset.");
+                return;
+            }
+
+            if (args.Length > 1 && args[1].Equals("sources", StringComparison.OrdinalIgnoreCase))
+            {
+                DisplaySources(client, args);
                 return;
             }
 
@@ -83,6 +93,78 @@ namespace DOL.GS.Commands
                 DisplayMessage(
                     client,
                     $"{snapshot.TableName} | {snapshot.Operation} | {snapshot.Count:n0} | {snapshot.Rows:n0} | {snapshot.AverageElapsedMs:n2} | {snapshot.MaxElapsedMs:n0} | {snapshot.TotalElapsedMs:n0}");
+            }
+        }
+
+        private void DisplaySources(GameClient client, string[] args)
+        {
+            if (args.Length > 2 && args[2].Equals("on", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length > 3)
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
+
+                DatabaseDiagnostics.ResetSources();
+                DatabaseDiagnostics.SetSourceTrackingEnabled(true);
+                DisplayMessage(client, "Database source tracking turned on and previous source diagnostics cleared.");
+                return;
+            }
+
+            if (args.Length > 2 && args[2].Equals("off", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length > 3)
+                {
+                    DisplaySyntax(client);
+                    return;
+                }
+
+                DatabaseDiagnostics.SetSourceTrackingEnabled(false);
+                DisplayMessage(client, "Database source tracking turned off.");
+                return;
+            }
+
+            string operationFilter = args.Length > 2 ? args[2] : null;
+            int top = 15;
+
+            if (args.Length > 3 && (!int.TryParse(args[3], out top) || top <= 0) || args.Length > 4)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            top = Math.Min(top, 50);
+            var query = DatabaseDiagnostics.GetSourceSnapshots().AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(operationFilter))
+                query = query.Where(snapshot => snapshot.Operation.Equals(operationFilter, StringComparison.OrdinalIgnoreCase));
+
+            var snapshots = query.Take(top).ToList();
+            if (snapshots.Count == 0)
+            {
+                string trackingHint = DatabaseDiagnostics.IsSourceTrackingEnabled
+                    ? string.Empty
+                    : " Use /dbdiag sources on to start source tracking.";
+                DisplayMessage(
+                    client,
+                    string.IsNullOrWhiteSpace(operationFilter)
+                        ? $"No database source diagnostics recorded yet.{trackingHint}"
+                        : $"No database source diagnostics recorded for operation '{operationFilter}'.{trackingHint}");
+                return;
+            }
+
+            DisplayMessage(
+                client,
+                string.IsNullOrWhiteSpace(operationFilter)
+                    ? $"Top {snapshots.Count} database call sites by total time:"
+                    : $"Top {snapshots.Count} '{operationFilter}' database call sites by total time:");
+
+            foreach (DatabaseDiagnosticSourceSnapshot snapshot in snapshots)
+            {
+                DisplayMessage(
+                    client,
+                    $"{snapshot.TableName} | {snapshot.Operation} | {snapshot.Count:n0} calls | {snapshot.AverageElapsedMs:n2} avg | {snapshot.MaxElapsedMs:n0} max | {snapshot.TotalElapsedMs:n0} total ms");
+                DisplayMessage(client, $"  {snapshot.Source}");
             }
         }
     }

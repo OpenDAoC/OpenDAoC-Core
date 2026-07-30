@@ -111,7 +111,15 @@ namespace DOL.GS
         /// </summary>
         public static List<DbCraftOrderBid> GetBidsForDisplay(DbCraftOrder order)
         {
-            IList<DbCraftOrderBid> bids = LoadBids(order.ObjectId);
+            return GetBidsForDisplay(order, LoadBids(order.ObjectId));
+        }
+
+        /// <summary>
+        /// Bids on an order for display using bids already loaded by the caller. This allows list
+        /// endpoints to bulk-load bids once while preserving legacy pending-price migration behavior.
+        /// </summary>
+        public static List<DbCraftOrderBid> GetBidsForDisplay(DbCraftOrder order, IList<DbCraftOrderBid> bids)
+        {
             var result = new List<DbCraftOrderBid>(bids.Count + 1);
 
             foreach (DbCraftOrderBid bid in bids)

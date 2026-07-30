@@ -2129,7 +2129,6 @@ namespace DOL.GS
                     receivedEntryMessage = true;
 
                     DateTime eligibilityCutoffUtc = new(2026, 7, 24, 17, 0, 0, DateTimeKind.Utc);
-                    bool isRaceEligible = CreationDate.ToUniversalTime() > eligibilityCutoffUtc;
                     string eligibilityMessage;
                     if (CharacterModeRules.IsRaceTo50(this))
                     {
@@ -2137,9 +2136,16 @@ namespace DOL.GS
                     }
                     else
                     {
+                        DbTimeXLevel levelTwoRecord = GameServer.Database.SelectObject<DbTimeXLevel>(
+                            DB.Column(nameof(DbTimeXLevel.Character_ID)).IsEqualTo(ObjectId)
+                                .And(DB.Column(nameof(DbTimeXLevel.Character_Level)).IsEqualTo(2)));
+                        DateTime levelTwoReachedAtUtc = levelTwoRecord?.RecordedAt.Kind == DateTimeKind.Unspecified
+                            ? DateTime.SpecifyKind(levelTwoRecord.RecordedAt, DateTimeKind.Utc)
+                            : levelTwoRecord?.RecordedAt.ToUniversalTime() ?? DateTime.MinValue;
+                        bool isRaceEligible = levelTwoReachedAtUtc > eligibilityCutoffUtc;
                         eligibilityMessage = isRaceEligible
                             ? $"{Name}, your tale is entered in the Trailblazer track. Reach level 50 to earn RR6 for the Instant 50 phase."
-                            : $"{Name}, your tale began before the Trailblazer call. Only characters created after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
+                            : $"{Name}, your tale began before the Trailblazer call. Only characters that reached level 2 after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
                     }
                     string message = $"Race to 50 is live! On a fresh level 1 character, type /race to join. Read #announcements on Discord for details.\nLevel a fresh character to 50 to earn RR6 for the Instant 50 phase.\n{eligibilityMessage}";
                     foreach (string msg in message.Split('\n'))

@@ -1,375 +1,490 @@
 using System.Collections.Generic;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.Logging;
+using static Google.Protobuf.Compiler.CodeGeneratorResponse.Types;
 
 namespace DOL.GS
 {
-	public abstract class ParthananFarmController : GameNPC
-	{
-		public abstract string FarmId { get; }
+    public class Parthanan : TimeDependentSpawnNpc
+    {
+        public Parthanan() : base(new ParthananBrain()) { }
 
-		public override bool IsVisibleToPlayers => true;
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
+        {
+            ParthananFarmRegistry.GetByTrashPackageId(PackageID)?.OnTrashDeath(this);
+            base.ProcessDeath(killer, measure);
+        }
+    }
 
-		public override bool AddToWorld()
-		{
-			Name = "Parthanan Farm Controller";
-			GuildName = "DO NOT REMOVE";
-			Level = 50;
-			Model = 665;
-			RespawnInterval = 5000;
-			Flags = (eFlags) 28;
+    public class AmalgamateParthanan : GameNPC
+    {
+        public override int MaxHealth => 3000;
 
-			SetOwnBrain(new ParthananFarmBrain());
-			base.AddToWorld();
-			return true;
-		}
-	}
+        private ParthananFarmState FarmState => ParthananFarmRegistry.GetByBossPackageId(PackageID);
 
-	public class ParthananFarmController1 : ParthananFarmController
-	{
-		public override string FarmId => "LoughDerg";
-	}
+        public AmalgamateParthanan() : base(new AmalgamateParthananBrain())
+        {
+            const int TEMPLATE_ID = 60157792;
 
-	public class ParthananFarmController2 : ParthananFarmController
-	{
-		public override string FarmId => "Connacht";
-	}
+            INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(TEMPLATE_ID);
+            LoadTemplate(npcTemplate);
+            LoadedFromScript = true;
+            RespawnInterval = -1;
+        }
 
-	public class ParthananFarmController2b : ParthananFarmController
-	{
-		public override string FarmId => "Connacht2";
-	}
+        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+        {
+            if (source is not GameLiving)
+            {
+                base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+                return;
+            }
 
-	public class ParthananFarmController3 : ParthananFarmController
-	{
-		public override string FarmId => "LoughGur";
-	}
+            bool immuneDamageType = damageType is
+                eDamageType.Body or
+                eDamageType.Cold or
+                eDamageType.Energy or
+                eDamageType.Heat or
+                eDamageType.Matter or
+                eDamageType.Spirit;
 
-	public class ParthananFarmController3b : ParthananFarmController
-	{
-		public override string FarmId => "LoughGur2";
-	}
+            if (!immuneDamageType)
+            {
+                base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+                return;
+            }
 
-	public class Parthanan : HideableNpc
-	{
-		public Parthanan() : base() { }
+            if (source is not GamePlayer player)
+                player = (source as GameSummonedPet)?.Owner as GamePlayer;
 
-		public override bool AddToWorld()
-		{
-			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60164845);
-			LoadTemplate(npcTemplate);
+            player?.Out.SendMessage($"{Name} is immune to this form of attack!", eChatType.CT_SpellResisted, eChatLoc.CL_ChatWindow);
+            base.TakeDamage(source, damageType, 0, 0);
+            return;
+        }
 
-			SetOwnBrain(new ParthananBrain());
-			LoadedFromScript = false;//load from database
-			SaveIntoDatabase();
-			base.AddToWorld();
-			return true;
-		}
 
-		public override void Die(GameObject killer)
-		{
-			(Brain as ParthananBrain)?.Farm?.OnTrashDied(this);
-			base.Die(killer);
-		}
-	}
+        public override void StartAttack(GameObject target)
+        {
+            ParthananFarmState state = FarmState;
 
-	public class AmalgamateParthanan : GameNPC
-	{
-		public ParthananFarmBrain Farm;
+            if (state != null && state.BossIsImmuneToDamage)
+                return;
 
-		public AmalgamateParthanan() : base() { }
+            base.StartAttack(target);
+        }
 
-		public override int MaxHealth => 3000;
+        public override bool HasAbility(string keyName)
+        {
+            if (IsAlive && keyName == GS.Abilities.CCImmunity)
+                return true;
 
-		public override bool AddToWorld()
-		{
-			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60157792);
-			LoadTemplate(npcTemplate);
+            if (IsAlive && keyName == GS.Abilities.DamageImmunity)
+            {
+                ParthananFarmState state = FarmState;
 
-			SetOwnBrain(new AmalgamateParthananBrain());
-			LoadedFromScript = true;
-			RespawnInterval = -1;
-			bool success = base.AddToWorld();
+                if (state != null && state.BossIsImmuneToDamage)
+                    return true;
+            }
 
-			if (success)
-				new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(SacrificeEffect), 500);
+            return base.HasAbility(keyName);
+        }
 
-			return success;
-		}
+        public override bool AddToWorld()
+        {
+            if (!base.AddToWorld())
+                return false;
 
-		public override void StartAttack(GameObject target)
-		{
-			if (Farm?.IsSacrificing == true)
-				return;
+            _ = new ECSGameTimer(this, RitualEffectLoop, 500);
+            return true;
+        }
 
-			base.StartAttack(target);
-		}
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
+        {
+            ParthananFarmRegistry.GetByBossPackageId(PackageID)?.OnBossDeath();
+            base.ProcessDeath(killer, measure);
+        }
 
-		public override bool HasAbility(string keyName)
-		{
-			if (IsAlive && keyName == GS.Abilities.CCImmunity)
-				return true;
+        private int RitualEffectLoop(ECSGameTimer timer)
+        {
+            if (!IsAlive)
+                return 0;
 
-			if (IsAlive && keyName == GS.Abilities.DamageImmunity && Farm?.IsSacrificing == true)
-				return true;
+            ParthananFarmState state = FarmState;
 
-			return base.HasAbility(keyName);
-		}
+            if (state != null && state.BossIsImmuneToDamage)
+            {
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellCastAnimation(this, 2909, 1);
 
-		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
-		{
-			if (IsImmuneTo(source, damageType))
-			{
-				GetPlayerSource(source)?.Out.SendMessage(Name + " is immune to this form of attack!", eChatType.CT_SpellResisted, eChatLoc.CL_ChatWindow);
-				base.TakeDamage(source, damageType, 0, 0);
-				return;
-			}
+                return 1500;
+            }
+            else
+            {
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player?.Out.SendSpellEffectAnimation(this, this, 6159, 0, false, 0x01);
+            }
 
-			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
-		}
+            return 0;
+        }
+    }
 
-		public override void Die(GameObject killer)
-		{
-			Farm?.OnBossDied();
-			base.Die(killer);
-		}
+    public class ParthananFarmController : GameNPC
+    {
+        public override bool IsVisibleToPlayers => true;
 
-		private static bool IsImmuneTo(GameObject source, eDamageType damageType)
-		{
-			if (damageType is not eDamageType.Crush and not eDamageType.Slash and not eDamageType.Thrust)
-				return true;
-
-			if (source is GamePlayer player)
-				return player.ActiveWeapon != null && (player.ActiveWeapon.Object_Type == (int) eObjectType.RecurveBow || player.ActiveWeapon.Object_Type == (int) eObjectType.Fired);
-
-			return source is GameNPC npc && npc.ActiveWeaponSlot is eActiveWeaponSlot.Distance;
-		}
-
-		private static GamePlayer GetPlayerSource(GameObject source)
-		{
-			if (source is GamePlayer player)
-				return player;
-
-			if (source is GameNPC npc && npc.Brain is IControlledBrain brain)
-				return brain.GetPlayerOwner();
-
-			return null;
-		}
-
-		private int SacrificeEffect(ECSGameTimer timer)
-		{
-			if (!IsAlive)
-				return 0;
-
-			if (Farm?.IsSacrificing == true)
-			{
-				foreach (GamePlayer player in GetPlayersInRadius(10000))
-					player.Out.SendSpellCastAnimation(this, 2909, 1);
-
-				return 1500;
-			}
-
-			foreach (GamePlayer player in GetPlayersInRadius(10000))
-				player.Out.SendSpellEffectAnimation(this, this, 6159, 0, false, 0x01);
-
-			return 0;
-		}
-	}
+        public ParthananFarmController() : base(new ParthananFarmControllerBrain()) { }
+    }
 }
 
 namespace DOL.AI.Brain
 {
-	public class ParthananFarmBrain : APlayerVicinityBrain
-	{
-		private const int GATHER_RADIUS = 3000;
-		private const int REQUIRED_WALKERS = 5;
+    public sealed class ParthananFarmConfig
+    {
+        public string FarmId { get; init; }
+        public string TrashPackageId { get; init; }
+        public string BossPackageId { get; init; }
+        public int MinKillsToSacrifice { get; init; } = 60;
+        public int MaxKillsToSacrifice { get; init; } = 120;
+        public int MinionsRequiredForSacrifice { get; init; } = 5;
+        public ushort GatherScanRadius { get; init; } = 3000;
+        public ushort BossDuplicateCheckRadius { get; init; } = 8000;
+    }
 
-		private enum eFarmState
-		{
-			Counting,
-			Sacrificing,
-			BossUp
-		}
+    public static class ParthananFarmDefinitions
+    {
+        public static readonly IReadOnlyList<ParthananFarmConfig> Configs =
+        [
+            new()
+            {
+                FarmId = "ParthananFarmConnacht",
+                TrashPackageId = "ParthananConnacht",
+                BossPackageId = "ParthananBossConnacht",
+                MinKillsToSacrifice = 60,
+                MaxKillsToSacrifice = 120,
+            },
+            new()
+            {
+                FarmId = "ParthananFarmLoughDerg",
+                TrashPackageId = "ParthananLoughDerg",
+                BossPackageId = "ParthananBossLoughDerg",
+                MinKillsToSacrifice = 60,
+                MaxKillsToSacrifice = 120,
+            },
+            new()
+            {
+                FarmId = "ParthananFarmLoughGur",
+                TrashPackageId = "ParthananLoughGur",
+                BossPackageId = "ParthananBossLoughGur",
+                MinKillsToSacrifice = 60,
+                MaxKillsToSacrifice = 120,
+            }
+        ];
 
-		private eFarmState _state = eFarmState.Counting;
-		private HashSet<GameNPC> _walkers = new();
-		private AmalgamateParthanan _boss;
-		private int _gathered;
-		private int _kills;
-		private int _threshold = Util.Random(60, 120);
+        public static ParthananFarmConfig GetByFarmId(string farmId)
+        {
+            if (string.IsNullOrEmpty(farmId))
+                return null;
 
-		public ParthananFarmBrain() : base()
-		{
-			ThinkInterval = 1000;
-		}
+            foreach (ParthananFarmConfig config in Configs)
+            {
+                if (string.Equals(config.FarmId, farmId, StringComparison.OrdinalIgnoreCase))
+                    return config;
+            }
 
-		public string FarmId => ((ParthananFarmController) Body).FarmId;
-		public string TrashPackageId => "Parthanan" + FarmId;
-		public string BossPackageId => "ParthananBoss" + FarmId;
-		public bool IsSacrificing => _state is eFarmState.Sacrificing;
-		public bool IsBossUp => _state is eFarmState.BossUp;
+            return null;
+        }
+    }
 
-		public bool IsWalker(GameNPC npc)
-		{
-			return _walkers.Contains(npc);
-		}
+    public sealed class ParthananFarmState
+    {
+        private readonly Lock _lock = new();
+        private readonly HashSet<Parthanan> _gatheringMinions = new();
 
-		public void OnTrashDied(GameNPC npc)
-		{
-			if (_state is eFarmState.Sacrificing)
-			{
-				_walkers.Remove(npc);
-				return;
-			}
+        private int _killCount;
+        private int _sacrificeThreshold;
+        private bool _canMarchAndDie;
+        private bool _bossSpawned;
 
-			_kills++;
-		}
+        private volatile bool _trashVisible = true;
+        private volatile bool _sacrificing;
 
-		public void OnBossDied()
-		{
-			_boss = null;
-			_walkers.Clear();
-			_gathered = 0;
-			_threshold = Util.Random(60, 120);
-			_state = eFarmState.Counting;
-		}
+        public ParthananFarmConfig Config { get; }
+        public GameNPC ControllerBody { get; }
+        public ParthananFarmPhase Phase { get; private set; }
 
-		public override void Think()
-		{
-			switch (_state)
-			{
-				case eFarmState.Counting:
-				{
-					if (_kills >= _threshold)
-						_state = eFarmState.Sacrificing;
+        public bool TrashIsVisible => _trashVisible;
+        public bool BossIsImmuneToDamage => _sacrificing;
 
-					break;
-				}
-				case eFarmState.Sacrificing:
-				{
-					if (_boss == null)
-					{
-						foreach (GameNPC npc in Body.GetNPCsInRadius(GATHER_RADIUS))
-						{
-							if (npc.IsAlive && npc.Brain is ParthananBrain && npc.PackageID == TrashPackageId && !npc.InCombat && _walkers.Add(npc))
-								_gathered++;
-						}
-					}
+        public ParthananFarmState(ParthananFarmConfig config, GameNPC controllerBody)
+        {
+            Config = config;
+            ControllerBody = controllerBody;
+            ResetCycleUnsafe();
+        }
 
-					if (_gathered >= REQUIRED_WALKERS && _boss == null)
-						SpawnBoss();
+        public bool ShouldMarchAndDie(Parthanan npc)
+        {
+            lock (_lock)
+            {
+                return _canMarchAndDie && _gatheringMinions.Contains(npc);
+            }
+        }
 
-					if (_boss != null && _walkers.Count == 0)
-						_state = eFarmState.BossUp;
+        private void ResetCycleUnsafe()
+        {
+            _killCount = 0;
+            _sacrificeThreshold = Util.Random(Config.MinKillsToSacrifice, Config.MaxKillsToSacrifice);
+            Phase = ParthananFarmPhase.Farming;
+            _canMarchAndDie = false;
+            _bossSpawned = false;
+            _gatheringMinions.Clear();
+            _trashVisible = true;
+            _sacrificing = false;
+        }
 
-					break;
-				}
-				case eFarmState.BossUp:
-				{
-					if (_boss == null || _boss.ObjectState is not GameObject.eObjectState.Active)
-						OnBossDied();
+        public void OnTrashDeath(Parthanan npc)
+        {
+            lock (_lock)
+            {
+                if (Phase is ParthananFarmPhase.Farming)
+                {
+                    _killCount++;
 
-					break;
-				}
-			}
-		}
+                    if (_killCount >= _sacrificeThreshold)
+                    {
+                        Phase = ParthananFarmPhase.Sacrificing;
+                        _sacrificing = true;
+                    }
+                }
+                else if (Phase is ParthananFarmPhase.Sacrificing)
+                {
+                    if (_gatheringMinions.Remove(npc) && _gatheringMinions.Count == 0 && _bossSpawned)
+                    {
+                        Phase = ParthananFarmPhase.BossActive;
+                        _canMarchAndDie = false;
+                        _sacrificing = false;
+                        _trashVisible = false;
+                    }
+                }
+            }
+        }
 
-		private void SpawnBoss()
-		{
-			AmalgamateParthanan boss = new();
-			boss.X = Body.X;
-			boss.Y = Body.Y;
-			boss.Z = Body.Z;
-			boss.Heading = Body.Heading;
-			boss.CurrentRegion = Body.CurrentRegion;
-			boss.PackageID = BossPackageId;
-			boss.Farm = this;
-			boss.AddToWorld();
-			_boss = boss;
-			_kills = 0;
-		}
-	}
+        public void ScanForMinions()
+        {
+            bool needsBossSpawn = false;
 
-	public class ParthananBrain : StandardMobBrain
-	{
-		private const int SACRIFICE_ARRIVAL_RADIUS = 50;
+            lock (_lock)
+            {
+                if (Phase is not ParthananFarmPhase.Sacrificing)
+                    return;
 
-		private ParthananFarmBrain _farm;
+                foreach (GameNPC npc in ControllerBody.GetNPCsInRadius(Config.GatherScanRadius))
+                {
+                    if (npc is Parthanan trash && trash.IsAlive && trash.PackageID == Config.TrashPackageId)
+                        _gatheringMinions.Add(trash);
+                }
 
-		public ParthananBrain() : base()
-		{
-			AggroLevel = 100;
-			AggroRange = 500;
-			ThinkInterval = 1500;
-		}
+                if (_gatheringMinions.Count >= Config.MinionsRequiredForSacrifice)
+                {
+                    _canMarchAndDie = true;
 
-		public ParthananFarmBrain Farm => _farm;
+                    if (!_bossSpawned)
+                    {
+                        _bossSpawned = true;
+                        needsBossSpawn = true;
+                    }
+                }
+            }
 
-		public override void AttackMostWanted()
-		{
-			if (_farm != null && _farm.IsWalker(Body))
-				return;
+            if (needsBossSpawn)
+                SpawnBoss();
+        }
 
-			base.AttackMostWanted();
-		}
+        private void SpawnBoss()
+        {
+            foreach (GameNPC npc in ControllerBody.GetNPCsInRadius(Config.BossDuplicateCheckRadius))
+            {
+                if (npc is AmalgamateParthanan existing && existing.PackageID == Config.BossPackageId)
+                    return;
+            }
 
-		public override void Think()
-		{
-			if (Body.IsAlive && !Body.IsControlledNPC(Body))
-			{
-				ParthananFarmBrain farm = ResolveFarm();
+            new AmalgamateParthanan()
+            {
+                X = ControllerBody.X,
+                Y = ControllerBody.Y,
+                Z = ControllerBody.Z,
+                Heading = ControllerBody.Heading,
+                CurrentRegion = ControllerBody.CurrentRegion,
+                PackageID = Config.BossPackageId
+            }.AddToWorld();
+        }
 
-				if (farm != null)
-				{
-					if (Body is HideableNpc hideable)
-						hideable.SetHidden(farm.IsBossUp && !Body.InCombat);
+        public void OnBossDeath()
+        {
+            lock (_lock)
+            {
+                ResetCycleUnsafe();
+            }
+        }
+    }
 
-					if (farm.IsWalker(Body))
-					{
-						if (HasAggro)
-							ClearAggroList();
+    public static class ParthananFarmRegistry
+    {
+        private static readonly Dictionary<string, ParthananFarmState> ByTrashPackageId = new();
+        private static readonly Dictionary<string, ParthananFarmState> ByBossPackageId = new();
+        private static readonly ReaderWriterLockSlim _lock = new();
 
-						Body.StopAttack();
+        public static void Register(ParthananFarmState state)
+        {
+            _lock.EnterWriteLock();
 
-						if (!Body.IsWithinRadius(farm.Body, SACRIFICE_ARRIVAL_RADIUS))
-							Body.WalkTo(farm.Body, Body.MaxSpeedBase);
-						else
-							Body.Die(farm.Body);
+            try
+            {
+                ByTrashPackageId[state.Config.TrashPackageId] = state;
+                ByBossPackageId[state.Config.BossPackageId] = state;
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
+        }
 
-						return;
-					}
-				}
-			}
+        public static ParthananFarmState GetByTrashPackageId(string packageId)
+        {
+            if (string.IsNullOrEmpty(packageId))
+                return null;
 
-			base.Think();
-		}
+            _lock.EnterReadLock();
 
-		private ParthananFarmBrain ResolveFarm()
-		{
-			if (_farm != null)
-				return _farm;
+            try
+            {
+                return ByTrashPackageId.TryGetValue(packageId, out ParthananFarmState state) ? state : null;
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
+        }
 
-			foreach (GameNPC npc in Body.GetNPCsInRadius(5000))
-			{
-				if (npc.Brain is ParthananFarmBrain farm && farm.TrashPackageId == Body.PackageID)
-				{
-					_farm = farm;
-					break;
-				}
-			}
+        public static ParthananFarmState GetByBossPackageId(string packageId)
+        {
+            if (string.IsNullOrEmpty(packageId))
+                return null;
 
-			return _farm;
-		}
-	}
+            _lock.EnterReadLock();
 
-	public class AmalgamateParthananBrain : StandardMobBrain
-	{
-		public AmalgamateParthananBrain() : base()
-		{
-			AggroLevel = 100;
-			AggroRange = 500;
-			ThinkInterval = 1500;
-		}
-	}
+            try
+            {
+                return ByBossPackageId.TryGetValue(packageId, out ParthananFarmState state) ? state : null;
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
+        }
+    }
+
+    public class ParthananBrain : TimeDependentSpawnBrain
+    {
+        private ParthananFarmState FarmState => ParthananFarmRegistry.GetByTrashPackageId(Body.PackageID);
+
+        public override void Think()
+        {
+            if (Body.IsAlive && !Body.IsControlledNPC(Body))
+            {
+                ParthananFarmState state = FarmState;
+
+                if (state != null && Body is Parthanan self && state.ShouldMarchAndDie(self))
+                {
+                    GameNPC controller = state.ControllerBody;
+
+                    if (!Body.IsWithinRadius(controller, 50))
+                        Body.PathTo(controller, Body.MaxSpeedBase);
+                    else
+                        Body.Die(controller);
+                }
+            }
+
+            base.Think();
+        }
+
+        protected override bool ShouldBeVisible()
+        {
+            ParthananFarmState state = FarmState;
+            return state == null || state.TrashIsVisible;
+        }
+
+        public override void AttackMostWanted()
+        {
+            ParthananFarmState state = FarmState;
+
+            if (state != null && Body is Parthanan self && state.ShouldMarchAndDie(self))
+                return;
+
+            base.AttackMostWanted();
+        }
+    }
+
+    public class AmalgamateParthananBrain : StandardMobBrain
+    {
+        public AmalgamateParthananBrain()
+        {
+            AggroLevel = 100;
+            AggroRange = 500;
+            ThinkInterval = 1500;
+        }
+    }
+
+    public class ParthananFarmControllerBrain : APlayerVicinityBrain
+    {
+        private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        private ParthananFarmState _farmState;
+        private bool _initFailed;
+
+        public override void Think()
+        {
+            if (_farmState == null && !_initFailed)
+                InitializeFarmState();
+
+            if (_farmState != null && _farmState.Phase is ParthananFarmPhase.Sacrificing)
+                _farmState.ScanForMinions();
+        }
+
+        private void InitializeFarmState()
+        {
+            ParthananFarmConfig config = ParthananFarmDefinitions.GetByFarmId(Body.PackageID);
+
+            if (config == null)
+            {
+                string knownIds = string.Empty;
+
+                foreach (ParthananFarmConfig known in ParthananFarmDefinitions.Configs)
+                    knownIds = $"{knownIds}{(knownIds.Length > 0 ? ", " : string.Empty)}{known.FarmId}";
+
+                if (log.IsErrorEnabled)
+                    log.Error($"ParthananFarmController '{Body.Name}' has an unrecognized PackageID ('{Body.PackageID}'). Set its PackageID to one of: {knownIds}. This farm will not function until that's fixed.");
+
+                _initFailed = true;
+                return;
+            }
+
+            _farmState = new(config, Body);
+            ParthananFarmRegistry.Register(_farmState);
+        }
+    }
+
+    public enum ParthananFarmPhase
+    {
+        // Trash is being farmed by players; kills count toward the sacrifice threshold.
+        Farming,
+        // Threshold reached: minions are gathering at the controller and will self-sacrifice;
+        // the boss is spawned but immune while this is in progress.
+        Sacrificing,
+        // All gathered minions are dead: the boss is vulnerable and fighting, trash is hidden.
+        BossActive
+    }
 }
