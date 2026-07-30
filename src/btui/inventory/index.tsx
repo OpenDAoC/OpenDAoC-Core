@@ -22,6 +22,7 @@ import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
+import { emitInventoryItemsDelved } from "../templatebuilder/inventoryImport";
 import { useEquippedGear } from "../hooks/useEquippedGear";
 import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -1543,6 +1544,10 @@ function InventoryWindow() {
     if (isDelvingItem) {
       return;
     }
+
+    // Offer the whole selection to the Template Builder — it only acts on this
+    // while the user has its import toggle switched on.
+    emitInventoryItemsDelved(selectedItems.length > 0 ? selectedItems : [item]);
 
     setIsDelvingItem(true);
     try {

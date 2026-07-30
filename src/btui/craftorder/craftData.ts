@@ -377,6 +377,88 @@ export const getMinCraftQuality = (
   return null;
 };
 
+/** The most SC gems one crafted item can hold. */
+export const MAX_GEMS_PER_ITEM = 4;
+
+/** A gem line reduced to what the spellcraft rules care about. */
+export interface GemBonus {
+  bonusType: number;
+  bonusValue: number;
+}
+
+/**
+ * The bonus types other rows already claim. A gem only applies once per item,
+ * so a second gem of the same bonus type makes the piece uncraftable — the
+ * pickers use this to leave those bonuses off their dropdowns.
+ */
+export const getUsedBonusTypes = (
+  effects: CraftEffect[],
+  exceptId?: number,
+): Set<number> =>
+  new Set(
+    effects
+      .filter((e) => e.id !== exceptId && e.effect > 0)
+      .map((e) => e.effect),
+  );
+
+/** The first bonus type carried by two gems, or null when they're all distinct. */
+export const findDuplicateBonusType = (gems: GemBonus[]): number | null => {
+  const seen = new Set<number>();
+  for (const gem of gems) {
+    if (seen.has(gem.bonusType)) return gem.bonusType;
+    seen.add(gem.bonusType);
+  }
+  return null;
+};
+
+/**
+ * Why this set of gems can't all go on one item, or null when it can. The two
+ * mistakes an order can't recover from: two gems of the same bonus type (only
+ * one of them would ever apply) and more imbue than the piece can hold.
+ */
+export const validateGemSet = (
+  gems: GemBonus[],
+  itemLevel: number,
+  quality: number,
+): string | null => {
+  const duplicate = findDuplicateBonusType(gems);
+  if (duplicate !== null) {
+    const label = PROPERTY_LABEL[duplicate] ?? "bonus";
+    return `Two ${label} gems — an item can only take one gem per bonus.`;
+  }
+  if (gems.length > MAX_GEMS_PER_ITEM) {
+    return `${gems.length} gems — an item can only take ${MAX_GEMS_PER_ITEM}.`;
+  }
+  const level = itemLevel > 0 ? itemLevel : 51;
+  const imbue = totalImbueCost(
+    gems.map((g) => gemCost(g.bonusType, g.bonusValue)),
+  );
+  const capacity = maxImbue(level, quality) + CRAFT_OVERCHARGE_MAX;
+  if (imbue > capacity) {
+    const best = getMinCraftQuality(imbue, level);
+    return best === null
+      ? `${formatImbueValue(imbue)} imbue — over what a level ${level} item can hold even at 100% quality.`
+      : `${formatImbueValue(imbue)} imbue — over the ${formatImbueValue(
+          capacity,
+        )} a level ${level} ${quality}% item holds. Raise the quality to ${best}%.`;
+  }
+  return null;
+};
+
+/** The same check against the bonus rows a picker is editing. */
+export const validateCraftEffects = (
+  effects: CraftEffect[],
+  itemLevel: number,
+  quality: number,
+): string | null =>
+  validateGemSet(
+    effects
+      .filter((e) => e.effect > 0 && e.value > 0)
+      .map((e) => ({ bonusType: e.effect, bonusValue: e.value })),
+    itemLevel,
+    quality,
+  );
+
 // All crafting recipes for armor pieces, merged from the local JSON data files
 export const ALL_ARMOR_RECIPES: any[] = [
   ...(armorCraftData as any[]),

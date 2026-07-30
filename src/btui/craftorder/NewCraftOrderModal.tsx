@@ -34,10 +34,12 @@ import {
   getImbueByEffectId,
   getMinCraftQuality,
   getScGemsForRealm,
+  getUsedBonusTypes,
   getClassWeaponSlots,
   getSlotIconModel,
   maxImbue,
   totalImbueCost,
+  validateGemSet,
   WEAPON_SLOT_SET,
 } from "./craftData";
 import {
@@ -328,6 +330,22 @@ export function NewCraftOrderModal({
   const orderQuality = Math.max(quality, requiredQuality ?? quality);
   const imbueFits = committedImbue <= imbueCapacity;
 
+  // Backstop for the two spellcraft mistakes an order can't be filled with —
+  // a repeated bonus type, or more imbue than the piece holds. The picker keeps
+  // both out of reach; this catches anything that slips past it.
+  const gemSetError = useMemo(
+    () =>
+      validateGemSet(
+        orderGems.map((g) => ({
+          bonusType: g.bonusType,
+          bonusValue: g.bonusValue,
+        })),
+        itemLevel,
+        orderQuality,
+      ),
+    [orderGems, itemLevel, orderQuality],
+  );
+
   // Prices for the material cost: the piece's own skill plus spellcrafting for
   // the gems. Fetched as soon as the piece is known so the preview opens with
   // a number rather than a zero that fills in a moment later. Whatever the
@@ -407,6 +425,29 @@ export function NewCraftOrderModal({
       .map((g) => g.bonus)
       .sort((a, b) => a - b)[0] ?? 0;
 
+  // Only one gem per bonus ever applies, so a bonus another row already took is
+  // off this row's list — its own current pick always stays on it.
+  const availableEffects = (
+    effects: CraftEffect[],
+    row: { id: number; type: string; effect: number },
+  ) => {
+    const used = getUsedBonusTypes(effects, row.id);
+    return getGemBackedEffects(row.type, classId).filter(
+      (o) => o.value === row.effect || !used.has(o.value),
+    );
+  };
+
+  // A category with nothing left to offer — "H.P." once another row holds it —
+  // drops off the type list rather than leaving a row that can't be filled in.
+  const availableTypes = (effects: CraftEffect[], row: CraftEffect) => {
+    const used = getUsedBonusTypes(effects, row.id);
+    return EFFECT_TYPES.filter(
+      (t) =>
+        t.value === row.type ||
+        getGemBackedEffects(t.value, classId).some((o) => !used.has(o.value)),
+    );
+  };
+
   const setEffectField = (
     id: number,
     field: "effect" | "value",
@@ -427,7 +468,7 @@ export function NewCraftOrderModal({
         const remaining = prev.filter((e) => e.id !== id);
         return remaining.length > 0 ? remaining : [blankEffect()];
       }
-      const firstEffect = getGemBackedEffects(type, classId)[0];
+      const firstEffect = availableEffects(prev, { id, type, effect: 0 })[0];
       const firstValue = firstEffect ? smallestGemBonus(firstEffect.value) : 0;
       const updated = prev.map((e) =>
         e.id === id
@@ -444,6 +485,10 @@ export function NewCraftOrderModal({
   const placeOrder = async () => {
     if (!recipe || slot === null) return;
     if (!includeBaseItem && selectedGems.length === 0) return;
+    if (gemSetError) {
+      toast.error(gemSetError);
+      return;
+    }
     setPlacing(true);
     try {
       const slotName = inventorySlotToName(slot);
@@ -495,6 +540,10 @@ export function NewCraftOrderModal({
   // a server order — the template builder drops it straight into the slot.
   const assignItem = () => {
     if (!recipe || slot === null || !onAssign || !includeBaseItem) return;
+    if (gemSetError) {
+      toast.error(gemSetError);
+      return;
+    }
     const item = new InventoryItem();
     item.id_nb = `crafted_${slot}`;
     item.objectId = `crafted_${slot}`;
@@ -678,18 +727,26 @@ export function NewCraftOrderModal({
                   </span>
                 )
               )}
-              {orderGems.length > 0 && (
-                <div
-                  className={`flex-shrink-0 text-[13px] ${
-                    imbueFits ? "text-neutral-500" : "text-red-400"
-                  }`}
-                >
-                  {orderGems.length} gem{orderGems.length === 1 ? "" : "s"} —{" "}
-                  {formatImbueValue(committedImbue)} /{" "}
-                  {formatImbueValue(imbueCapacity)} imbue
-                  {imbueFits ? "" : " — over capacity"}
-                </div>
-              )}
+              {orderGems.length > 0 &&
+                (gemSetError ? (
+                  <div
+                    className="min-w-0 truncate text-[13px] text-red-400"
+                    title={gemSetError}
+                  >
+                    {gemSetError}
+                  </div>
+                ) : (
+                  <div
+                    className={`flex-shrink-0 text-[13px] ${
+                      imbueFits ? "text-neutral-500" : "text-red-400"
+                    }`}
+                  >
+                    {orderGems.length} gem{orderGems.length === 1 ? "" : "s"} —{" "}
+                    {formatImbueValue(committedImbue)} /{" "}
+                    {formatImbueValue(imbueCapacity)} imbue
+                    {imbueFits ? "" : " — over capacity"}
+                  </div>
+                ))}
             </div>
             <div className="flex items-end gap-3 px-3 pb-3 pt-2">
               {field(
@@ -759,7 +816,9 @@ export function NewCraftOrderModal({
                   <BTTextButton
                     variant="primary"
                     className="w-[130px]"
-                    disabled={!recipe || !imbueFits || !includeBaseItem}
+                    disabled={
+                      !recipe || !imbueFits || !includeBaseItem || !!gemSetError
+                    }
                     onClick={assignItem}
                   >
                     Assign Item
@@ -768,7 +827,7 @@ export function NewCraftOrderModal({
                 <BTTextButton
                   variant={onAssign ? undefined : "primary"}
                   className="w-[130px]"
-                  disabled={!recipe || !imbueFits}
+                  disabled={!recipe || !imbueFits || !!gemSetError}
                   onClick={() => setStep("preview")}
                 >
                   {previewLabel}
@@ -829,7 +888,7 @@ export function NewCraftOrderModal({
                       className="w-[92px] flex-shrink-0"
                       options={[
                         { value: "", label: "Undefined" },
-                        ...EFFECT_TYPES,
+                        ...availableTypes(draftEffects, effect),
                       ]}
                       onChange={(v) => setEffectType(effect.id, String(v))}
                     />
@@ -837,7 +896,7 @@ export function NewCraftOrderModal({
                       <CraftSelect
                         value={effect.effect}
                         className="w-[190px] flex-shrink-0"
-                        options={getGemBackedEffects(effect.type, classId)}
+                        options={availableEffects(draftEffects, effect)}
                         onChange={(v) =>
                           setEffectField(effect.id, "effect", Number(v))
                         }
@@ -994,7 +1053,19 @@ export function NewCraftOrderModal({
               </div>
             </div>
             <div className="flex flex-shrink-0 items-center gap-3 border-t border-[var(--bt-border-color-subtle)] px-4 py-2.5">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              {gemSetError && (
+                <div
+                  className="min-w-0 flex-1 truncate text-[13px] text-red-400"
+                  title={gemSetError}
+                >
+                  {gemSetError}
+                </div>
+              )}
+              <div
+                className={`flex min-w-0 items-center gap-1.5 ${
+                  gemSetError ? "flex-shrink-0" : "flex-1"
+                }`}
+              >
                 <BTText
                   size="text-sm"
                   tone="subtle"
@@ -1022,7 +1093,7 @@ export function NewCraftOrderModal({
               {onAssign ? (
                 <BTTextButton
                   variant="primary"
-                  disabled={!includeBaseItem}
+                  disabled={!includeBaseItem || !!gemSetError}
                   onClick={assignItem}
                 >
                   Assign Item
@@ -1031,7 +1102,9 @@ export function NewCraftOrderModal({
                 <BTTextButton
                   variant="primary"
                   disabled={
-                    placing || (!includeBaseItem && selectedGems.length === 0)
+                    placing ||
+                    (!includeBaseItem && selectedGems.length === 0) ||
+                    !!gemSetError
                   }
                   onClick={placeOrder}
                 >

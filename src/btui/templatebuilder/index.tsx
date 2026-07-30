@@ -25,6 +25,12 @@ import {
   getPropertyName,
 } from "../../util";
 import { inventorySlotToName } from "./inventorySlotToName";
+import {
+  TB_INVENTORY_DELVE_EVENT,
+  getItemRealm,
+  isEquipableItem,
+} from "./inventoryImport";
+import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -122,6 +128,7 @@ import {
   getBestCraftRecipeForSelection,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
+  getClassWeaponSlots,
   getCraftTypeOptionsForSlot,
   getDefaultArmorTypeForSlot,
   getDefaultSlotModel,
@@ -130,11 +137,14 @@ import {
   getImbueByEffectId,
   getMinCraftQuality,
   getScGemsForRealm,
+  getUsedBonusTypes,
   getValueOptions,
   isCraftRecipeValidForSlot,
   isCraftableEquipmentSlot,
   maxImbue,
   totalImbueCost,
+  validateCraftEffects,
+  validateGemSet,
 } from "../craftorder/craftData";
 import { fetchIngredientPrices } from "../craftorder/ingredientPrices";
 import ItemDatabase from "../itemdatabase/itemdatabase";
@@ -542,6 +552,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     if (requested) setView(requested);
   }, [viewRequest]);
   const [builderClassId, setBuilderClassId] = useState<number>(0);
+  // Which hands the class can actually fill — a Bonedancer's class table has
+  // no entry for Right/Left/Distance, so those weapon slots hide entirely.
+  const classWeaponSlots = useMemo(
+    () => getClassWeaponSlots(builderClassId),
+    [builderClassId],
+  );
+  const classCanUseWeaponSlot = (slot: eInventorySlot): boolean =>
+    !WEAPON_SLOT_SET.has(slot) ||
+    !classWeaponSlots ||
+    classWeaponSlots.has(slot);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
   const [disabledSlots, setDisabledSlots] = useState<Set<eInventorySlot>>(
@@ -776,6 +796,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     "idle" | "waiting" | "error"
   >("idle");
   const [chatlogImportError, setChatlogImportError] = useState<string>("");
+
+  // Inventory import — while armed, delving in the Inventory window copies the
+  // selection onto the doll instead of only printing it in game.
+  const [inventoryImportArmed, setInventoryImportArmed] = useState(false);
+  const [pendingInventoryImport, setPendingInventoryImport] = useState<
+    InventoryItem[] | null
+  >(null);
 
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
@@ -1932,6 +1959,91 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setChatlogImportState("idle");
   };
 
+  // ── Inventory import ─────────────────────────────────────────────────────────
+
+  // The doll slot a delved item belongs in. Rings and bracers accept either
+  // side, so a pair fills both; every other slot holds one item, and a second
+  // candidate for it overwrites the first.
+  const resolveImportSlot = (
+    item: InventoryItem,
+    claimed: Set<eInventorySlot>,
+    preferredSlot: eInventorySlot | null,
+  ): eInventorySlot | null => {
+    const candidates = getEquipCompareSlots(item).filter(
+      (slot) =>
+        TEMPLATE_EQUIPMENT_SLOTS.has(slot) &&
+        !disabledSlots.has(slot) &&
+        isItemValidForSlot(item, slot),
+    );
+    if (candidates.length === 0) return null;
+    if (
+      preferredSlot !== null &&
+      candidates.includes(preferredSlot) &&
+      !claimed.has(preferredSlot)
+    ) {
+      return preferredSlot;
+    }
+    return (
+      candidates.find((slot) => !claimed.has(slot)) ??
+      candidates[candidates.length - 1]
+    );
+  };
+
+  const importInventoryItems = (candidates: InventoryItem[]) => {
+    const templateRealm = getRealmForClass(builderClassId);
+    const claimed = new Set<eInventorySlot>();
+    const imported: Record<string, InventoryItem> = {};
+
+    for (const item of candidates) {
+      const itemRealm = getItemRealm(item);
+      if (templateRealm > 0 && itemRealm > 0 && itemRealm !== templateRealm) {
+        continue;
+      }
+      const slot = resolveImportSlot(item, claimed, selectedDollSlot);
+      if (slot === null) continue;
+      claimed.add(slot);
+      imported[slot] = item;
+    }
+
+    const importedCount = Object.keys(imported).length;
+    if (importedCount === 0) {
+      notify.error("None of the selected items fit this template.");
+      return;
+    }
+
+    const next = { ...items, ...imported };
+    setItemsWithHistory(next);
+    if (selectedDollSlot !== null && imported[selectedDollSlot]) {
+      syncEditorFromSlot(selectedDollSlot, next);
+    }
+
+    const skipped = candidates.length - importedCount;
+    if (skipped > 0) {
+      notify.info(
+        `Imported ${importedCount} item${importedCount === 1 ? "" : "s"} — ` +
+          `skipped ${skipped} (wrong realm, wrong type, or no free slot).`,
+      );
+    }
+  };
+
+  // Items delved in the Inventory window. Only equipable pieces can go on the
+  // doll; a multi-item selection is confirmed before it overwrites slots.
+  useListen(TB_INVENTORY_DELVE_EVENT, (event: any) => {
+    if (!inventoryImportArmed || selectedDollSlot === null) return;
+    const equipable = ((event.payload ?? []) as InventoryItem[]).filter(
+      isEquipableItem,
+    );
+    if (equipable.length === 0) {
+      notify.error("No equipable items in the inventory selection.");
+      return;
+    }
+    if (equipable.length === 1) {
+      importInventoryItems(equipable);
+      return;
+    }
+    setPendingInventoryImport(equipable);
+  });
+
   // ─────────────────────────────────────────────────────────────────────────────
 
   const handleOpenSearch = (slot: eInventorySlot) => {
@@ -2166,13 +2278,18 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftedItem.model =
       selectedRecipe?.item?.model ?? getDefaultSlotModel(craftSlot);
     craftedItem.level = 51;
-    const effectCosts = craftEffects
-      .filter((e) => e.effect && e.value)
-      .map((e) => gemCost(e.effect, e.value));
-    const effectImbue = totalImbueCost(effectCosts);
     // The player's chosen quality is a floor — it's bumped up (never down) if
-    // the bonuses picked need more room than it holds.
-    const requiredQuality = getMinCraftQuality(effectImbue, 51);
+    // the bonuses picked need more room than it holds. Only armor and weapons
+    // are spellcrafted, so only their quality answers to imbue.
+    const effectImbue = isCraftableEquipmentSlot(craftSlot)
+      ? totalImbueCost(
+          craftEffects
+            .filter((e) => e.effect && e.value)
+            .map((e) => gemCost(e.effect, e.value)),
+        )
+      : 0;
+    const requiredQuality =
+      effectImbue > 0 ? getMinCraftQuality(effectImbue, 51) : null;
     const effectiveQuality = Math.max(
       craftQuality,
       requiredQuality ?? craftQuality,
@@ -2364,11 +2481,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setShowCraftModal(true);
   };
 
+  // Jewelry takes no gems, so the gem rules — four gem slots, gem-sized values,
+  // an imbue budget — only bind armor and weapons.
+  const craftSlotIsSpellcrafted =
+    craftSlot !== null && isCraftableEquipmentSlot(craftSlot);
+  const craftMaxEffectRows = craftSlotIsSpellcrafted ? 4 : 10;
+
   const handleAddEffect = () => {
     // Don't add if already have a trailing empty row
     const lastEffect = craftEffects[craftEffects.length - 1];
     if (lastEffect && !lastEffect.type) return;
-    if (craftEffects.length < 4) {
+    if (craftEffects.length < craftMaxEffectRows) {
       setCraftEffects([
         ...craftEffects,
         { id: Date.now(), type: "", effect: 0, value: 0 },
@@ -2438,14 +2561,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     [craftEffects],
   );
 
+  // Why the forged piece couldn't be spellcrafted, or null when it can be.
+  // Level 51, quality 100 — the only grade used for crafted items here.
+  const craftGemError = useMemo(
+    () =>
+      craftSlotIsSpellcrafted
+        ? validateCraftEffects(craftEffects, 51, 100)
+        : null,
+    [craftEffects, craftSlotIsSpellcrafted],
+  );
+
   // Check if craft form is valid
   const isCraftValid = useMemo(() => {
     if (!craftItemName.trim()) return false;
-    // Level 51, quality 100 — the only grade used for crafted items here
-    const capacity = maxImbue(51, 100) + CRAFT_OVERCHARGE_MAX;
-    if (craftTotalImbue > capacity) return false;
+    if (craftGemError) return false;
     return craftEffects.every((e) => e.type && e.effect && e.value > 0);
-  }, [craftItemName, craftEffects, craftTotalImbue]);
+  }, [craftItemName, craftEffects, craftGemError]);
 
   const handleCraftItem = () => {
     if (!isCraftValid || !craftSlot) return;
@@ -2659,6 +2790,31 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     type: string,
   ): { value: number; label: string }[] =>
     getEffectsForClassRealm(type, builderClassId);
+
+  // A spellcrafted piece takes one gem per bonus, so a bonus another row already
+  // holds is off this row's list — the row keeps its own pick. Drop items aren't
+  // spellcrafted and keep the full list.
+  const getRowEffectOptions = (
+    row: CraftEffect,
+    crafted: boolean,
+  ): { value: number; label: string }[] => {
+    const options = getEffectsForCurrentRealm(row.type);
+    if (!crafted) return options;
+    const used = getUsedBonusTypes(craftEffects, row.id);
+    return options.filter((o) => o.value === row.effect || !used.has(o.value));
+  };
+
+  // A category with nothing left to offer — "H.P." once another row holds it —
+  // drops off the type list rather than leaving a row that can't be filled in.
+  const getRowTypeOptions = (row: CraftEffect, crafted: boolean) => {
+    if (!crafted) return EFFECT_TYPES;
+    const used = getUsedBonusTypes(craftEffects, row.id);
+    return EFFECT_TYPES.filter(
+      (t) =>
+        t.value === row.type ||
+        getEffectsForCurrentRealm(t.value).some((o) => !used.has(o.value)),
+    );
+  };
 
   // ── Auto Spellcraft clear slots ─────────────────────────────────────────
   const handleAutoSpellcraftClearSlots = (slots: eInventorySlot[]) => {
@@ -4526,34 +4682,37 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       {craftTotalUtility.toFixed(1)}
                     </div>
                   </div>
-                  <div className="w-32">
-                    <label className="block text-sm ysabeauBold text-neutral-400 mb-1.5 uppercase">
-                      Imbue
-                    </label>
-                    <div
-                      className={`px-3 py-2.5 border text-center font-mono text-sm ${
-                        craftTotalImbue > MAX_IMBUE_POINTS
-                          ? "bg-red-950/30 border-red-500/30 text-red-400"
-                          : craftTotalImbue > 35
-                            ? "bg-orange-950/20 border-orange-500/30 text-orange-400"
-                            : craftTotalImbue > 0
-                              ? "bg-green-950/20 border-green-500/30 text-green-400"
-                              : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
-                      }`}
-                    >
-                      {formatImbueValue(craftTotalImbue)} / {MAX_IMBUE_POINTS}
+                  {/* Imbue — spellcraftable pieces only; jewelry takes no gems */}
+                  {craftSlotIsSpellcrafted && (
+                    <div className="w-32">
+                      <label className="block text-sm ysabeauBold text-neutral-400 mb-1.5 uppercase">
+                        Imbue
+                      </label>
+                      <div
+                        className={`px-3 py-2.5 border text-center font-mono text-sm ${
+                          craftTotalImbue > MAX_IMBUE_POINTS
+                            ? "bg-red-950/30 border-red-500/30 text-red-400"
+                            : craftTotalImbue > 35
+                              ? "bg-orange-950/20 border-orange-500/30 text-orange-400"
+                              : craftTotalImbue > 0
+                                ? "bg-green-950/20 border-green-500/30 text-green-400"
+                                : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
+                        }`}
+                      >
+                        {formatImbueValue(craftTotalImbue)} / {MAX_IMBUE_POINTS}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Effects Header */}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm ysabeauBold text-neutral-400 uppercase">
-                    Bonuses ({craftEffects.length}/4)
+                    Bonuses ({craftEffects.length}/{craftMaxEffectRows})
                   </span>
                   <button
                     onClick={handleAddEffect}
-                    disabled={craftEffects.length >= 4}
+                    disabled={craftEffects.length >= craftMaxEffectRows}
                     className="flex items-center gap-1.5 px-2.5 py-1 text-sm ysabeauBold text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                   >
                     <svg
@@ -4611,7 +4770,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           <option value="" className="bg-neutral-900">
                             Category
                           </option>
-                          {EFFECT_TYPES.map((t) => (
+                          {getRowTypeOptions(
+                            effect,
+                            craftSlotIsSpellcrafted,
+                          ).map((t) => (
                             <option
                               key={t.value}
                               value={t.value}
@@ -4642,7 +4804,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           <option value={0} className="bg-neutral-900">
                             Select Effect
                           </option>
-                          {getEffectsForCurrentRealm(effect.type)
+                          {getRowEffectOptions(effect, craftSlotIsSpellcrafted)
                             .filter(
                               (e) =>
                                 e.value !== eProperty.Acuity ||
@@ -4698,7 +4860,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           </option>
                           {effect.effect > 0 &&
                             (() => {
-                              const gems = getScGems(effect.effect);
+                              // Only a spellcrafted piece is limited to the
+                              // values a gem actually comes in.
+                              const gems = craftSlotIsSpellcrafted
+                                ? getScGems(effect.effect)
+                                : [];
                               const baseOpts =
                                 gems.length > 0
                                   ? gems
@@ -4723,11 +4889,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         </select>
 
                         {/* Imbue cost badge */}
-                        {effect.effect > 0 && effect.value > 0 && (
-                          <span className="w-10 text-sm text-amber-500/70 text-center font-mono">
-                            +{formatImbueValue(effectImbue)}
-                          </span>
-                        )}
+                        {craftSlotIsSpellcrafted &&
+                          effect.effect > 0 &&
+                          effect.value > 0 && (
+                            <span className="w-10 text-sm text-amber-500/70 text-center font-mono">
+                              +{formatImbueValue(effectImbue)}
+                            </span>
+                          )}
 
                         {/* Delete */}
                         <button
@@ -4758,10 +4926,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
               {/* Footer */}
               <div className="px-6 py-4 border-t border-neutral-800/50 bg-neutral-900/30">
-                {!isCraftValid && (
-                  <p className="text-sm text-neutral-500 mb-3 text-center">
-                    Complete all fields to forge your item
+                {craftGemError ? (
+                  <p className="text-sm text-red-400 mb-3 text-center">
+                    {craftGemError}
                   </p>
+                ) : (
+                  !isCraftValid && (
+                    <p className="text-sm text-neutral-500 mb-3 text-center">
+                      Complete all fields to forge your item
+                    </p>
+                  )
                 )}
                 <div className="flex gap-3">
                   <button
@@ -5668,6 +5842,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           {selectedDollSlot !== null &&
             (() => {
               const isCurrentItemCrafted = !isEditingDropItem;
+              // Only armor and weapons take SC gems. Jewelry has no imbue
+              // budget and no gems to pick from, so its bonuses are edited as
+              // plain numbers — the same way a drop item's are.
+              const isCurrentItemSpellcrafted =
+                isCurrentItemCrafted &&
+                isCraftableEquipmentSlot(selectedDollSlot);
               return (
                 <div
                   className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 overflow-hidden"
@@ -5691,9 +5871,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         {inventorySlotToName(selectedDollSlot)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Imbue points — only for crafted items */}
-                      {isCurrentItemCrafted && (
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {/* Imbue points — only for spellcraftable pieces */}
+                      {isCurrentItemSpellcrafted && (
                         <span
                           className={`text-[13px] font-mono ${
                             craftTotalImbue > craftImbueCapacity
@@ -5729,6 +5909,30 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                           />
                         </svg>
+                      </button>
+                      {/* Import from Inventory delve */}
+                      <button
+                        onClick={() => setInventoryImportArmed((on) => !on)}
+                        className={`p-1 transition-colors ${
+                          inventoryImportArmed
+                            ? "bg-amber-500/10 border border-amber-500/30"
+                            : "border border-transparent"
+                        }`}
+                        title={
+                          inventoryImportArmed
+                            ? "Inventory import on — delve item(s) in the BT Inventory window to copy it here"
+                            : "Import from Inventory — turn on, then delve a selected item(s) in the BT Inventory window"
+                        }
+                      >
+                        <img
+                          src="/client/ui/eye.webp"
+                          alt=""
+                          className={`w-5 h-5 ${
+                            inventoryImportArmed
+                              ? "[filter:brightness(0)_saturate(100%)_invert(78%)_sepia(69%)_saturate(748%)_hue-rotate(345deg)_brightness(101%)_contrast(97%)]"
+                              : "opacity-60 hover:opacity-100"
+                          }`}
+                        />
                       </button>
                       {/* Import from Chatlog */}
                       {isTauri && (
@@ -5768,7 +5972,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               title={
                                 chatlogImportState === "error"
                                   ? `Chatlog error: ${chatlogImportError} — click to retry`
-                                  : "Import from Chatlog — type /chatlog in-game then inspect an item"
+                                  : "Import from Chatlog — type /chatlog in-game, inspect an item, and then /chatlog again."
                               }
                             >
                               <svg
@@ -5867,7 +6071,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 value={effect.type}
                                 options={[
                                   { value: "", label: "Undefined" },
-                                  ...EFFECT_TYPES,
+                                  ...getRowTypeOptions(
+                                    effect,
+                                    isCurrentItemSpellcrafted,
+                                  ),
                                 ]}
                                 className="w-[82px] flex-shrink-0"
                                 onChange={(newType) => {
@@ -5887,7 +6094,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                       const filtered = prev.filter(
                                         (eff) => eff.id !== effect.id,
                                       );
-                                      const maxRows = isCurrentItemCrafted
+                                      const maxRows = isCurrentItemSpellcrafted
                                         ? 4
                                         : 10;
                                       const newLast =
@@ -5910,13 +6117,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                     });
                                     return;
                                   }
-                                  const firstEffect =
-                                    getEffectsForCurrentRealm(t)[0];
+                                  const firstEffect = getRowEffectOptions(
+                                    { ...effect, type: t, effect: 0 },
+                                    isCurrentItemSpellcrafted,
+                                  )[0];
                                   const firstValueOpts = firstEffect
                                     ? (() => {
-                                        const gems = getScGems(
-                                          firstEffect.value,
-                                        );
+                                        // A gem-sized starting value only makes
+                                        // sense where gems are involved.
+                                        const gems = isCurrentItemSpellcrafted
+                                          ? getScGems(firstEffect.value)
+                                          : [];
                                         return gems.length > 0
                                           ? gems
                                               .map((g) => g.bonus)
@@ -5936,7 +6147,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                           }
                                         : eff,
                                     );
-                                    const maxRows = isCurrentItemCrafted
+                                    const maxRows = isCurrentItemSpellcrafted
                                       ? 4
                                       : 10;
                                     if (isLast && t && prev.length < maxRows) {
@@ -5964,8 +6175,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 ) : (
                                   <CraftSelect
                                     value={effect.effect}
-                                    options={getEffectsForCurrentRealm(
-                                      effect.type,
+                                    options={getRowEffectOptions(
+                                      effect,
+                                      isCurrentItemSpellcrafted,
                                     )}
                                     className="flex-1 min-w-[100px] w-full"
                                     onChange={(val) =>
@@ -5983,7 +6195,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               {/* Value + Imbue pts — fixed width so effect dropdown never shifts */}
                               <div className="flex items-center flex-shrink-0 w-[88px]">
                                 {effect.type ? (
-                                  isCurrentItemCrafted ? (
+                                  isCurrentItemSpellcrafted ? (
                                     <CraftSelect
                                       value={effect.value}
                                       disabled={!effect.effect}
@@ -6040,7 +6252,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 ) : (
                                   <div className="w-14" />
                                 )}
-                                {isCurrentItemCrafted &&
+                                {isCurrentItemSpellcrafted &&
                                 effect.effect > 0 &&
                                 effect.value > 0 ? (
                                   <span className="pl-1 text-[13px] text-amber-500/70 font-mono">
@@ -6049,8 +6261,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 ) : null}
                               </div>
                             </div>
-                            {/* SC Gem row — crafted items only */}
-                            {isCurrentItemCrafted &&
+                            {/* SC Gem row — spellcraftable pieces only */}
+                            {isCurrentItemSpellcrafted &&
                               effect.effect > 0 &&
                               effect.value > 0 &&
                               (() => {
@@ -6088,47 +6300,52 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
                   {/* Craft / Make Order buttons — crafted armor and weapons */}
                   <div className="flex-shrink-0 border-t border-neutral-700/60 mb-1">
-                    {isCurrentItemCrafted &&
-                      isCraftableEquipmentSlot(selectedDollSlot) && (
-                        <>
-                          {(() => {
-                            const _item = items[selectedDollSlot];
-                            const craftPieceRecipe =
-                              craftArmorType > 0 && _item
-                                ? getBestCraftRecipeForSelection(
-                                    craftArmorType,
-                                    craftRecipeVariantKey,
-                                    selectedDollSlot,
-                                    templateLevel,
-                                    getRealmForClass(builderClassId),
-                                  )
-                                : null;
-                            return craftPieceRecipe ? (
+                    {isCurrentItemSpellcrafted &&
+                      (() => {
+                        // Craft / Make Order open a modal keyed off the item
+                        // already sitting in this slot — before one exists
+                        // (name/effect/proc/charge not set yet) the click
+                        // silently no-ops and then pops the modal open later
+                        // once the auto-apply effect creates it. Disable
+                        // until there's an item id to key off of.
+                        const _item = items[selectedDollSlot];
+                        const craftPieceRecipe =
+                          craftArmorType > 0 && _item
+                            ? getBestCraftRecipeForSelection(
+                                craftArmorType,
+                                craftRecipeVariantKey,
+                                selectedDollSlot,
+                                templateLevel,
+                                getRealmForClass(builderClassId),
+                              )
+                            : null;
+                        return (
+                          <>
+                            {craftPieceRecipe && (
                               <div className="px-3 py-1 text-[13px] text-neutral-400 text-center truncate">
                                 {craftPieceRecipe.name}
                               </div>
-                            ) : null;
-                          })()}
-                          <div className="flex gap-2 px-3 py-1.5">
-                            <BTTextButton
-                              fullWidth
-                              onClick={() => {
-                                setGemActionState({});
-                                setShowSlotGemsModal(true);
-                              }}
-                            >
-                              Craft
-                            </BTTextButton>
-                            <BTTextButton
-                              fullWidth
-                              onClick={() => {
-                                setGemActionState({});
-                                if (selectedDollSlot !== null) {
-                                  const _item = items[selectedDollSlot];
-                                  const _realm =
-                                    getRealmForClass(builderClassId);
-                                  const _sel = new Set<string>();
-                                  if (_item) {
+                            )}
+                            <div className="flex gap-2 px-3 py-1.5">
+                              <BTTextButton
+                                fullWidth
+                                disabled={!_item}
+                                onClick={() => {
+                                  setGemActionState({});
+                                  setShowSlotGemsModal(true);
+                                }}
+                              >
+                                Craft
+                              </BTTextButton>
+                              <BTTextButton
+                                fullWidth
+                                disabled={!_item}
+                                onClick={() => {
+                                  setGemActionState({});
+                                  if (selectedDollSlot !== null && _item) {
+                                    const _realm =
+                                      getRealmForClass(builderClassId);
+                                    const _sel = new Set<string>();
                                     for (let _i = 1; _i <= 10; _i++) {
                                       const _bt = (_item as any)[
                                         `bonus${_i}Type`
@@ -6159,25 +6376,25 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                       _realm,
                                     );
                                     if (_rec) _sel.add("__armor__");
+                                    setMakeOrderSelected(_sel);
                                   }
-                                  setMakeOrderSelected(_sel);
-                                }
-                                setShowMakeOrderModal(true);
-                              }}
-                            >
-                              Make Order
-                            </BTTextButton>
-                          </div>
-                          <div className="px-3 pb-1.5">
-                            <BTTextButton
-                              fullWidth
-                              onClick={() => setShowSetupAsCraftedModal(true)}
-                            >
-                              Setup as Crafted
-                            </BTTextButton>
-                          </div>
-                        </>
-                      )}
+                                  setShowMakeOrderModal(true);
+                                }}
+                              >
+                                Make Order
+                              </BTTextButton>
+                            </div>
+                            <div className="px-3 pb-1.5">
+                              <BTTextButton
+                                fullWidth
+                                onClick={() => setShowSetupAsCraftedModal(true)}
+                              >
+                                Setup as Crafted
+                              </BTTextButton>
+                            </div>
+                          </>
+                        );
+                      })()}
                   </div>
                   <div
                     className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5 text-left"
@@ -6310,7 +6527,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               label: `${q}%`,
                             }))}
                           />
-                          {craftTotalImbue > 0 &&
+                          {isCurrentItemSpellcrafted &&
+                            craftTotalImbue > 0 &&
                             getMinCraftQuality(craftTotalImbue, 51) ===
                               null && (
                               <span
@@ -6554,96 +6772,132 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               </div>
             </div>
 
-            {/* ── Weapon row: 4 equal slots spanning full width ── */}
-            <div className="flex gap-[3px]" style={{ width: "272px" }}>
-              <div className="flex-1" style={{ height: "60px" }}>
-                {renderDollSlot(
-                  eInventorySlot.RightHandWeapon,
-                  "right",
-                  activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
-                  { width: "100%" },
-                )}
-              </div>
-              <div className="flex-1" style={{ height: "60px" }}>
-                {renderDollSlot(
-                  eInventorySlot.LeftHandWeapon,
-                  "top",
-                  activeWeaponSet === "twohand" || activeWeaponSet === "ranged",
-                  { width: "100%" },
-                )}
-              </div>
-              <div className="flex-1" style={{ height: "60px" }}>
-                {renderDollSlot(
-                  eInventorySlot.TwoHandWeapon,
-                  "left",
-                  activeWeaponSet !== "twohand",
-                  { width: "100%" },
-                )}
-              </div>
-              <div className="flex-1" style={{ height: "60px" }}>
-                {renderDollSlot(
-                  eInventorySlot.DistanceWeapon,
-                  "left",
-                  activeWeaponSet !== "ranged",
-                  { width: "100%" },
-                )}
-              </div>
-            </div>
+            {/* ── Weapon row: hidden slots (class can't equip them) drop out entirely ── */}
+            {(() => {
+              const showRight = classCanUseWeaponSlot(
+                eInventorySlot.RightHandWeapon,
+              );
+              const showLeft = classCanUseWeaponSlot(
+                eInventorySlot.LeftHandWeapon,
+              );
+              const showTwoHand = classCanUseWeaponSlot(
+                eInventorySlot.TwoHandWeapon,
+              );
+              const showDistance = classCanUseWeaponSlot(
+                eInventorySlot.DistanceWeapon,
+              );
+              const showDualToggle = showRight || showLeft;
 
-            {/* ── Weapon set toggle ── */}
-            <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
-              <button
-                className={`flex-1 text-[13px] py-1 ${
-                  activeWeaponSet === "dual"
-                    ? "bg-neutral-600 text-white"
-                    : "text-neutral-500 hover:bg-neutral-800"
-                }`}
-                onClick={() => {
-                  setActiveWeaponSet("dual");
-                  localStorage.setItem(
-                    "templateBuilder_activeWeaponSet",
-                    "dual",
-                  );
-                }}
-                title="Right Hand + Left Hand"
-              >
-                1H
-              </button>
-              <button
-                className={`flex-1 text-[13px] py-1 ${
-                  activeWeaponSet === "twohand"
-                    ? "bg-neutral-600 text-white"
-                    : "text-neutral-500 hover:bg-neutral-800"
-                }`}
-                onClick={() => {
-                  setActiveWeaponSet("twohand");
-                  localStorage.setItem(
-                    "templateBuilder_activeWeaponSet",
-                    "twohand",
-                  );
-                }}
-                title="Two Handed Weapon"
-              >
-                2H
-              </button>
-              <button
-                className={`flex-1 text-[13px] py-1 ${
-                  activeWeaponSet === "ranged"
-                    ? "bg-neutral-600 text-white"
-                    : "text-neutral-500 hover:bg-neutral-800"
-                }`}
-                onClick={() => {
-                  setActiveWeaponSet("ranged");
-                  localStorage.setItem(
-                    "templateBuilder_activeWeaponSet",
-                    "ranged",
-                  );
-                }}
-                title="Ranged Weapon"
-              >
-                Ranged
-              </button>
-            </div>
+              return (
+                <>
+                  <div className="flex gap-[3px]" style={{ width: "272px" }}>
+                    {showRight && (
+                      <div className="flex-1" style={{ height: "60px" }}>
+                        {renderDollSlot(
+                          eInventorySlot.RightHandWeapon,
+                          "right",
+                          activeWeaponSet === "twohand" ||
+                            activeWeaponSet === "ranged",
+                          { width: "100%" },
+                        )}
+                      </div>
+                    )}
+                    {showLeft && (
+                      <div className="flex-1" style={{ height: "60px" }}>
+                        {renderDollSlot(
+                          eInventorySlot.LeftHandWeapon,
+                          "top",
+                          activeWeaponSet === "twohand" ||
+                            activeWeaponSet === "ranged",
+                          { width: "100%" },
+                        )}
+                      </div>
+                    )}
+                    {showTwoHand && (
+                      <div className="flex-1" style={{ height: "60px" }}>
+                        {renderDollSlot(
+                          eInventorySlot.TwoHandWeapon,
+                          "left",
+                          activeWeaponSet !== "twohand",
+                          { width: "100%" },
+                        )}
+                      </div>
+                    )}
+                    {showDistance && (
+                      <div className="flex-1" style={{ height: "60px" }}>
+                        {renderDollSlot(
+                          eInventorySlot.DistanceWeapon,
+                          "left",
+                          activeWeaponSet !== "ranged",
+                          { width: "100%" },
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ── Weapon set toggle ── */}
+                  <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
+                    {showDualToggle && (
+                      <button
+                        className={`flex-1 text-[13px] py-1 ${
+                          activeWeaponSet === "dual"
+                            ? "bg-neutral-600 text-white"
+                            : "text-neutral-500 hover:bg-neutral-800"
+                        }`}
+                        onClick={() => {
+                          setActiveWeaponSet("dual");
+                          localStorage.setItem(
+                            "templateBuilder_activeWeaponSet",
+                            "dual",
+                          );
+                        }}
+                        title="Right Hand + Left Hand"
+                      >
+                        1H
+                      </button>
+                    )}
+                    {showTwoHand && (
+                      <button
+                        className={`flex-1 text-[13px] py-1 ${
+                          activeWeaponSet === "twohand"
+                            ? "bg-neutral-600 text-white"
+                            : "text-neutral-500 hover:bg-neutral-800"
+                        }`}
+                        onClick={() => {
+                          setActiveWeaponSet("twohand");
+                          localStorage.setItem(
+                            "templateBuilder_activeWeaponSet",
+                            "twohand",
+                          );
+                        }}
+                        title="Two Handed Weapon"
+                      >
+                        2H
+                      </button>
+                    )}
+                    {showDistance && (
+                      <button
+                        className={`flex-1 text-[13px] py-1 ${
+                          activeWeaponSet === "ranged"
+                            ? "bg-neutral-600 text-white"
+                            : "text-neutral-500 hover:bg-neutral-800"
+                        }`}
+                        onClick={() => {
+                          setActiveWeaponSet("ranged");
+                          localStorage.setItem(
+                            "templateBuilder_activeWeaponSet",
+                            "ranged",
+                          );
+                        }}
+                        title="Ranged Weapon"
+                      >
+                        Ranged
+                      </button>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
@@ -7215,6 +7469,25 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               : null;
           const ARMOR_ORDER_KEY = "__armor__";
 
+          // The piece ends up holding every gem in the slot, so the whole set is
+          // what has to be craftable — not just the parts being ordered now.
+          const orderItemLevel = craftPieceRecipe?.item?.level ?? 51;
+          const slotGemsImbue = totalImbueCost(slotGems.map((g) => g.imbue));
+          const orderMinQuality = getMinCraftQuality(
+            slotGemsImbue,
+            orderItemLevel,
+          );
+          // Two gems of one bonus, or more imbue than the piece can hold, leave
+          // an order nobody can fill — catch it here, not at the crafter's bench.
+          const gemSetError = validateGemSet(
+            slotGems.map((g) => ({
+              bonusType: g.bonusType,
+              bonusValue: g.bonusValue,
+            })),
+            orderItemLevel,
+            orderMinQuality ?? 100,
+          );
+
           const toggleSelected = (key: string) => {
             setMakeOrderSelected((prev) => {
               const next = new Set(prev);
@@ -7238,14 +7511,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
             const includeArmor =
               makeOrderSelected.has(ARMOR_ORDER_KEY) && !!craftPieceRecipe;
             if (!includeArmor && selectedGems.length === 0) return;
+            if (gemSetError) {
+              notify.error(gemSetError);
+              return;
+            }
 
-            const totalImbue = totalImbueCost(slotGems.map((g) => g.imbue));
-            const minQ = includeArmor
-              ? getMinCraftQuality(
-                  totalImbue,
-                  craftPieceRecipe!.item?.level ?? 51,
-                )
-              : null;
+            const minQ = includeArmor ? orderMinQuality : null;
 
             const slotLabel = inventorySlotToName(selectedDollSlot!);
 
@@ -7334,6 +7605,27 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
                 {/* Scrollable list */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+                  {/* ── Impossible spellcraft ─────────────────────────── */}
+                  {gemSetError && (
+                    <div className="flex items-center gap-2 bt-border bg-red-950/30 px-3 py-2.5 text-sm text-red-300">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        className="h-4 w-4 flex-shrink-0"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                      <span>
+                        {gemSetError} Fix it in the slot editor first.
+                      </span>
+                    </div>
+                  )}
+
                   {/* ── Armor Piece ───────────────────────────────────── */}
                   {craftPieceRecipe && (
                     <div>
@@ -7362,20 +7654,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               <div className="truncate text-sm ysabeauBold text-neutral-100">
                                 {craftPieceRecipe.name}
                               </div>
-                              {(() => {
-                                const totalImbue = totalImbueCost(
-                                  slotGems.map((g) => g.imbue),
-                                );
-                                const minQ = getMinCraftQuality(
-                                  totalImbue,
-                                  craftPieceRecipe.item?.level ?? 51,
-                                );
-                                return minQ !== null ? (
-                                  <div className="text-[13px] text-neutral-400">
-                                    Min Quality: {minQ}%
-                                  </div>
-                                ) : null;
-                              })()}
+                              {orderMinQuality !== null && (
+                                <div className="text-[13px] text-neutral-400">
+                                  Min Quality: {orderMinQuality}%
+                                </div>
+                              )}
                             </div>
                           </div>
                         </DAoCCheckbox>
@@ -7532,7 +7815,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                     <BTTextButton
                       variant="primary"
                       disabled={
-                        makeOrderSelected.size === 0 || makeOrderLoading
+                        makeOrderSelected.size === 0 ||
+                        makeOrderLoading ||
+                        !!gemSetError
                       }
                       onClick={placeOrderAll}
                     >
@@ -7565,6 +7850,38 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           }}
           onClose={() => setShowSetupAsCraftedModal(false)}
         />
+      )}
+
+      {/* Confirm a multi-item inventory import */}
+      {pendingInventoryImport !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+          <div className="bg-neutral-900 border border-neutral-700 p-6 w-[420px] shadow-2xl">
+            <h3 className="text-base ysabeauBold text-white mb-2">
+              Import from Inventory
+            </h3>
+            <p className="text-sm text-neutral-400 mb-6">
+              Do you want to import all {pendingInventoryImport.length} of your
+              selected items into this template?
+            </p>
+            <div className="flex justify-end gap-3">
+              <DAoCButton
+                onClick={() => setPendingInventoryImport(null)}
+                className="px-6 py-3 text-sm"
+              >
+                Cancel
+              </DAoCButton>
+              <DAoCButton
+                onClick={() => {
+                  importInventoryItems(pendingInventoryImport);
+                  setPendingInventoryImport(null);
+                }}
+                className="px-6 py-3 text-sm"
+              >
+                Import
+              </DAoCButton>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Slot enable/disable context menu */}
