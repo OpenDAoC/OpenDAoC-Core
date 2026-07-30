@@ -356,7 +356,7 @@ namespace DOL.GS.Services
             string accountName = ticket.OwnerID;
             if (isGameTicket && !string.IsNullOrWhiteSpace(ticket.OwnerID))
             {
-                DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(ticket.OwnerID);
+                DbCoreCharacter character = BTUtils.GetPlayer(ticket.OwnerID);
                 if (!string.IsNullOrWhiteSpace(character?.AccountName))
                     accountName = character.AccountName;
             }

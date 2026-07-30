@@ -419,6 +419,20 @@ namespace DOL.GS
             return ClientService.Instance.GetPlayerByDBID(request.CharacterId) as BTPlayer;
         }
 
+        /// <summary>
+        /// Gets a character record by its database ID, preferring the record already
+        /// attached to an online player before falling back to the database.
+        /// </summary>
+        public static DbCoreCharacter GetPlayer(string characterId)
+        {
+            if (string.IsNullOrWhiteSpace(characterId))
+                return null;
+
+            GamePlayer onlinePlayer = ClientService.Instance.GetPlayerByDBID(characterId);
+            return onlinePlayer?.DBCharacter
+                ?? GameServer.Database.FindObjectByKey<DbCoreCharacter>(characterId);
+        }
+
         // Does not count savage
 
         public static bool IsDualWielder(BTPlayer player)

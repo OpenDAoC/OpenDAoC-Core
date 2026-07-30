@@ -72,7 +72,7 @@ namespace DOL.GS
 
                     // Verify ownership
 
-                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                    var postingOwner = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                     if (postingOwner == null || postingOwner.AccountName != accountName)
                     {
                         responseCompletionSource.SetResult(new

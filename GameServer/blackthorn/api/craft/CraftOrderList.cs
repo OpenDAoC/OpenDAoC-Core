@@ -61,7 +61,8 @@ namespace DOL.GS
             {
                 var orders = GameServer.Database.SelectObjects<DbCraftOrder>(
                     DB.Column("RealmId").IsEqualTo(effectiveRealm)
-                    .And(DB.Column("Status").IsEqualTo("open"))
+                    // Bid-locked orders are deliberately hidden: no further bids are accepted.
+                    .And(DB.Column("Status").IsEqualTo(CraftOrderHelper.StatusOpen))
                 );
 
                 // Cap at 500.
