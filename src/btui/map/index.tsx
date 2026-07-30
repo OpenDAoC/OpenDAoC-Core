@@ -77,6 +77,7 @@ interface PersistedMapView {
   showRealmOverview?: boolean;
   showQuestsPanel?: boolean;
   overrideZoneId?: number;
+  characterName?: string;
   selectedMarkerId?: string;
   focusedMarkerId?: string;
   mapTransform?: { x: number; y: number; scale: number };
@@ -370,13 +371,35 @@ function Map() {
     useState<MapPingContextMenu | null>(null);
 
   // When the player changes zone, clear manual overrides unless this map was
-  // opened from a shared chat location.
+  // opened from a shared chat location. The first time we learn who's
+  // actually logged in, only keep a persisted override if it was left by
+  // this same character - otherwise it's a stale zone from a previous
+  // login/character and should be discarded so the map syncs to the
+  // player's real zone.
+  const hasSyncedZoneOnLoginRef = useRef(false);
   useEffect(() => {
     if (sharedLocationMarker) return;
-    if (persistedMapView.overrideZoneId != null) return;
+    if (!playerInfo?.isValid) return;
+
+    if (!hasSyncedZoneOnLoginRef.current) {
+      hasSyncedZoneOnLoginRef.current = true;
+      const persistedCharacterName = persistedMapView.characterName
+        ?.trim()
+        .toLowerCase();
+      const currentCharacterName = playerInfo.name?.trim().toLowerCase();
+      if (
+        persistedMapView.overrideZoneId != null &&
+        persistedCharacterName != null &&
+        persistedCharacterName === currentCharacterName
+      ) {
+        return;
+      }
+    }
+
     setOverrideMapZone(undefined);
   }, [
-    persistedMapView.overrideZoneId,
+    playerInfo?.isValid,
+    playerInfo?.name,
     playerInfo?.zoneId,
     sharedLocationMarker,
   ]);
@@ -845,6 +868,7 @@ function Map() {
       showRealmOverview,
       showQuestsPanel,
       overrideZoneId: overrideMapZone?.ZoneID,
+      characterName: playerInfo?.isValid ? playerInfo.name : undefined,
       selectedMarkerId: selectedMarker?.id,
       focusedMarkerId: focusedMarkerId ?? undefined,
       mapTransform,
@@ -854,6 +878,8 @@ function Map() {
     hasRestoredPersistedMarker,
     mapTransform,
     overrideMapZone?.ZoneID,
+    playerInfo?.isValid,
+    playerInfo?.name,
     selectedMarker?.id,
     showRealmOverview,
     showQuestsPanel,
