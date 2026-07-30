@@ -1,4 +1,5 @@
 import { execFile, spawn, type SpawnOptions } from "node:child_process";
+import { constants } from "node:fs";
 import { access, readdir, readFile, readlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -97,8 +98,9 @@ export function createSystemProcessAdapter(
       }
     },
     async commandExists(command) {
+      const accessMode = platform === "win32" ? constants.F_OK : constants.X_OK;
       if (path.isAbsolute(command))
-        return access(command).then(
+        return access(command, accessMode).then(
           () => true,
           () => false,
         );
@@ -114,6 +116,7 @@ export function createSystemProcessAdapter(
           if (
             await access(
               path.join(folder, command + extension.toLowerCase()),
+              accessMode,
             ).then(
               () => true,
               () => false,
@@ -123,6 +126,7 @@ export function createSystemProcessAdapter(
           if (
             await access(
               path.join(folder, command + extension.toUpperCase()),
+              accessMode,
             ).then(
               () => true,
               () => false,

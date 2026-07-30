@@ -59,6 +59,10 @@ function Login() {
   const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
+  const [linuxLaunchFailure, setLinuxLaunchFailure] = useState<{
+    message: string;
+    logPath?: string;
+  } | null>(null);
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
   const [patchData, setPatchData] = useState<PatchData>({
@@ -204,6 +208,17 @@ function Login() {
   useListen("install-game-status", (e: any) => {
     setInstallStatus(e.payload as string);
   });
+
+  useListen(
+    "game-launch-failed",
+    (event: { payload?: { message?: string; logPath?: string } }) => {
+      const message =
+        event.payload?.message ||
+        "DAoC did not start successfully. Check your Wine setup and launcher log.";
+      setLinuxLaunchFailure({ message, logPath: event.payload?.logPath });
+      setError(message);
+    },
+  );
 
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
@@ -850,6 +865,49 @@ function Login() {
                 onClick={() => void completeWinePrefixPrompt(winePrefixDraft)}
               >
                 Save Prefix
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {linuxLaunchFailure && isLinuxLauncher() && (
+        <div className="wine-prefix-prompt-backdrop" role="presentation">
+          <section
+            className="wine-prefix-prompt linux-launch-failure-prompt"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="linux-launch-failure-title"
+          >
+            <h2 id="linux-launch-failure-title">DAoC failed to start</h2>
+            <p>{linuxLaunchFailure.message}</p>
+            {linuxLaunchFailure.logPath && (
+              <div className="linux-launch-failure-log-path">
+                Launcher log: {linuxLaunchFailure.logPath}
+              </div>
+            )}
+            <div className="wine-prefix-prompt-actions linux-launch-failure-actions">
+              <button
+                type="button"
+                className="wine-prefix-prompt-secondary"
+                onClick={() => setLinuxLaunchFailure(null)}
+              >
+                Dismiss
+              </button>
+              <button
+                type="button"
+                onClick={() => void invoke("open_launcher_log")}
+              >
+                Open Launcher Log
+              </button>
+              <button
+                type="button"
+                className="wine-prefix-prompt-primary"
+                onClick={() => {
+                  setLinuxLaunchFailure(null);
+                  setState("settings");
+                }}
+              >
+                Open Linux Settings
               </button>
             </div>
           </section>

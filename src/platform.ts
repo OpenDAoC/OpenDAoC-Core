@@ -36,6 +36,26 @@ export interface LinuxRuntimeStatus {
   selectedGameRunner: string | null;
 }
 
+export interface LinuxWinePreflightResult {
+  ready: boolean;
+  executable: string;
+  prefix: string | null;
+  prefixArchitecture: "win32" | "win64" | null;
+  checks: Array<{
+    key: "executable" | "version" | "prefix" | "windowsRuntime" | "gamePath";
+    status: "pass" | "warning" | "fail";
+    message: string;
+  }>;
+}
+
+export async function checkLinuxWineSetup(options: {
+  wineExecutable: string;
+  winePrefix: string;
+  gamePath: string;
+}): Promise<LinuxWinePreflightResult> {
+  return invoke<LinuxWinePreflightResult>("check_linux_wine_setup", options);
+}
+
 export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
   if (!isTauri && !window.blackthorn) {
     return {

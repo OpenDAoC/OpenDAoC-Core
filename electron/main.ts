@@ -392,6 +392,14 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("get_linux_runtime_status", () =>
     handlers.getLinuxRuntimeStatus(),
   );
+  registerCommand("check_linux_wine_setup", (args) =>
+    handlers.checkLinuxWineSetup({
+      wineExecutable:
+        typeof args.wineExecutable === "string" ? args.wineExecutable : null,
+      winePrefix: typeof args.winePrefix === "string" ? args.winePrefix : null,
+      gamePath: typeof args.gamePath === "string" ? args.gamePath : null,
+    }),
+  );
   registerCommand("get_launcher_log_path", () => getLogFilePath());
   registerCommand("open_launcher_log", () => shell.openPath(getLogFilePath()));
   registerCommand("get_launcher_config_path", () =>
@@ -713,7 +721,28 @@ async function registerServiceCommands(): Promise<void> {
     senderWindowByWebContents(sender.senderId)?.minimize();
     void result.game.then(
       () => setGameActivity("running"),
-      (error) => console.warn("DAoC process detection failed", error),
+      (error) => {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "DAoC did not start successfully.";
+        console.warn("DAoC process detection failed", error);
+        setGameActivity("stopped");
+        const launcherWindow = getWindow("launcher");
+        if (launcherWindow) {
+          if (launcherWindow.isMinimized()) launcherWindow.restore();
+          launcherWindow.show();
+          launcherWindow.focus();
+        }
+        sendRuntimeEvent(
+          "game-launch-failed",
+          {
+            message,
+            logPath: getLogFilePath(),
+          },
+          "launcher",
+        );
+      },
     );
     return "Game started";
   });

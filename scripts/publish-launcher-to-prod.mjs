@@ -108,7 +108,7 @@ function selectArtifacts(releaseDirectory, platform) {
   const payloadPattern =
     platform === "windows"
       ? /\.(exe|blockmap)$/i
-      : /\.(AppImage|deb|rpm|blockmap)$/i;
+      : /\.(AppImage|tar\.gz|deb|rpm|blockmap)$/i;
   const metadata = names.filter((name) => name === metadataName);
   const payloads = names.filter((name) => payloadPattern.test(name));
   if (metadata.length !== 1) {

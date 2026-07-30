@@ -25,6 +25,7 @@ import {
 } from "./game-launcher.ts";
 import { downloadFile, sha256Text, validateArchiveEntries } from "./files.ts";
 import {
+  checkLinuxWineSetup,
   getLinuxRuntimeStatus,
   resolveLinuxGameRunner,
 } from "./platform-runtime.ts";
@@ -51,6 +52,11 @@ test("Linux runtime reports display and selects runner in priority order", async
     wineAvailable: true,
     selectedGameRunner: "wine",
   });
+  assert.equal(
+    (await getLinuxRuntimeStatus(processes, "linux", {}, "/opt/wine/bin/wine"))
+      .selectedGameRunner,
+    "/opt/wine/bin/wine",
+  );
   assert.equal(await resolveLinuxGameRunner(processes, {}), "wine");
   assert.equal(
     await resolveLinuxGameRunner(processes, {
@@ -58,6 +64,66 @@ test("Linux runtime reports display and selects runner in priority order", async
     }),
     "custom-wine",
   );
+});
+
+test("Linux Wine preflight validates executable, prefix, runtime and game path", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-wine-check-"));
+  const prefix = path.join(root, "prefix");
+  const game = path.join(root, "game");
+  await mkdir(prefix);
+  await mkdir(game);
+  await writeFile(
+    path.join(prefix, "system.reg"),
+    "WINE REGISTRY Version 2\n#arch=win32\n",
+  );
+  await writeFile(path.join(game, "camelot.exe"), "game");
+  const calls: Array<{
+    command: string;
+    args: readonly string[];
+    env?: NodeJS.ProcessEnv;
+  }> = [];
+  const result = await checkLinuxWineSetup({
+    platform: "linux",
+    environment: { HOME: root, PATH: "/usr/bin" },
+    wineExecutable: "/opt/wine/bin/wine",
+    winePrefix: prefix,
+    gamePath: game,
+    processes: {
+      commandExists: async (command) => command === "/opt/wine/bin/wine",
+      run: async (command, args, options) => {
+        calls.push({ command, args, env: options?.env });
+        return args.includes("--version")
+          ? { stdout: "wine-10.0\n", stderr: "", exitCode: 0 }
+          : { stdout: "", stderr: "", exitCode: 0 };
+      },
+    },
+  });
+  assert.equal(result.ready, true);
+  assert.equal(result.prefixArchitecture, "win32");
+  assert.equal(
+    result.checks.every((check) => check.status === "pass"),
+    true,
+  );
+  assert.equal(calls.at(-1)?.env?.WINEPREFIX, prefix);
+  assert.equal(calls.at(-1)?.env?.WINEDEBUG, "-all");
+});
+
+test("Linux Wine preflight reports missing Wine without attempting runtime", async () => {
+  let runs = 0;
+  const result = await checkLinuxWineSetup({
+    platform: "linux",
+    environment: { HOME: "/home/test" },
+    processes: {
+      commandExists: async () => false,
+      run: async () => {
+        runs++;
+        return { stdout: "", stderr: "", exitCode: 1 };
+      },
+    },
+  });
+  assert.equal(result.ready, false);
+  assert.equal(runs, 0);
+  assert.equal(result.checks[0].status, "fail");
 });
 
 test("process parsers and matching handle launcher process names", () => {

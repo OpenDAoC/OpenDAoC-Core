@@ -21,9 +21,11 @@ import FriendProfileModal, {
   CLASS_IMAGE_OVERRIDES,
 } from "./components/FriendProfileModal.tsx";
 import {
+  checkLinuxWineSetup,
   getLinuxRuntimeStatus,
   isLinuxLauncher,
   LinuxRuntimeStatus,
+  LinuxWinePreflightResult,
 } from "../platform";
 import {
   readStoredIconVersion,
@@ -2616,6 +2618,9 @@ export function SettingsPanel({
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
+  const [winePreflight, setWinePreflight] =
+    React.useState<LinuxWinePreflightResult | null>(null);
+  const [winePreflightRunning, setWinePreflightRunning] = React.useState(false);
   const [floatingUiCustomizeOpen, setFloatingUiCustomizeOpen] =
     React.useState(false);
   const [floatingUiPositionPickerOpen, setFloatingUiPositionPickerOpen] =
@@ -2764,6 +2769,7 @@ export function SettingsPanel({
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
+    setWinePreflight(null);
   };
   const setLinuxWinePrefix = (prefix: string) => {
     const nextConfig = {
@@ -2772,6 +2778,39 @@ export function SettingsPanel({
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
+    setWinePreflight(null);
+  };
+  const runWinePreflight = async () => {
+    setWinePreflightRunning(true);
+    setWinePreflight(null);
+    try {
+      setWinePreflight(
+        await checkLinuxWineSetup({
+          wineExecutable: linuxWineExecutable,
+          winePrefix: linuxWinePrefix,
+          gamePath: config.gamePath,
+        }),
+      );
+    } catch (error) {
+      setWinePreflight({
+        ready: false,
+        executable: linuxWineExecutable.trim() || "wine",
+        prefix: linuxWinePrefix.trim() || null,
+        prefixArchitecture: null,
+        checks: [
+          {
+            key: "executable",
+            status: "fail",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Wine setup check failed.",
+          },
+        ],
+      });
+    } finally {
+      setWinePreflightRunning(false);
+    }
   };
   const setNameplateDistancePatch = (
     nextPatch: typeof DEFAULT_NAMEPLATE_DISTANCE_PATCH,
@@ -3254,6 +3293,41 @@ export function SettingsPanel({
                       spellCheck={false}
                     />
                   </div>
+                  <button
+                    className="settings-save-btn linux-wine-test-button"
+                    disabled={winePreflightRunning}
+                    onClick={() => void runWinePreflight()}
+                  >
+                    {winePreflightRunning
+                      ? "Testing Wine..."
+                      : "Test Wine Setup"}
+                  </button>
+                  {winePreflight && (
+                    <div
+                      className={`linux-wine-preflight ${winePreflight.ready ? "linux-wine-preflight-ready" : "linux-wine-preflight-failed"}`}
+                    >
+                      <div className="linux-wine-preflight-title">
+                        {winePreflight.ready
+                          ? "Wine setup is ready"
+                          : "Wine setup needs attention"}
+                      </div>
+                      {winePreflight.checks.map((check) => (
+                        <div
+                          key={check.key}
+                          className={`linux-wine-preflight-check linux-wine-preflight-${check.status}`}
+                        >
+                          <span aria-hidden="true">
+                            {check.status === "pass"
+                              ? "OK"
+                              : check.status === "warning"
+                                ? "!"
+                                : "X"}
+                          </span>
+                          <span>{check.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div
                     className="settings-section-label"
                     style={{ marginTop: "0.65rem" }}

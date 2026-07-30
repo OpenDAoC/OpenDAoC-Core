@@ -6,6 +6,7 @@ import {
   createSystemProcessAdapter,
   GameLauncher,
   getLinuxRuntimeStatus,
+  checkLinuxWineSetup,
   isCamelotRunning,
   resolveLauncherConfigPath,
   RuntimeState,
@@ -115,12 +116,31 @@ export function createLauncherServiceHandlers(
   } = {},
 ) {
   return {
-    getLinuxRuntimeStatus: () =>
-      getLinuxRuntimeStatus(
+    getLinuxRuntimeStatus: async () => {
+      const config = await context.config.load();
+      return getLinuxRuntimeStatus(
         context.processes,
         context.platform,
         context.environment,
-      ),
+        config.uiOptions.linuxWineExecutable,
+      );
+    },
+    checkLinuxWineSetup: async (overrides?: {
+      wineExecutable?: string | null;
+      winePrefix?: string | null;
+      gamePath?: string | null;
+    }) => {
+      const config = await context.config.load();
+      return checkLinuxWineSetup({
+        processes: context.processes,
+        platform: context.platform,
+        environment: context.environment,
+        wineExecutable:
+          overrides?.wineExecutable ?? config.uiOptions.linuxWineExecutable,
+        winePrefix: overrides?.winePrefix ?? config.uiOptions.linuxWinePrefix,
+        gamePath: overrides?.gamePath ?? config.gamePath,
+      });
+    },
     getLauncherConfigPath: () => context.config.file,
     getConfig: () => context.config.load(),
     setConfig: (value: LauncherConfig) => context.config.save(value),

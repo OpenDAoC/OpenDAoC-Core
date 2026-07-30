@@ -3389,3 +3389,71 @@
   color: #241b0d;
   background: linear-gradient(180deg, #e1bd6e, #a77b2e);
 }
+
+.linux-wine-test-button {
+  width: 100%;
+  margin-top: 0.65rem;
+}
+
+.linux-wine-preflight {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border: 1px solid rgba(195, 157, 72, 0.3);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.linux-wine-preflight-ready {
+  border-color: rgba(91, 178, 111, 0.5);
+}
+
+.linux-wine-preflight-failed {
+  border-color: rgba(211, 118, 82, 0.52);
+}
+
+.linux-wine-preflight-title {
+  color: #e7c77f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linux-wine-preflight-check {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 5px;
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.linux-wine-preflight-pass {
+  color: #9bd8a8;
+}
+
+.linux-wine-preflight-warning {
+  color: #e7c77f;
+}
+
+.linux-wine-preflight-fail {
+  color: #eea084;
+}
+
+.linux-launch-failure-prompt {
+  border-color: rgba(211, 118, 82, 0.72);
+}
+
+.linux-launch-failure-log-path {
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: rgba(238, 228, 210, 0.72);
+  background: rgba(0, 0, 0, 0.28);
+  font-family: monospace;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.linux-launch-failure-actions {
+  flex-wrap: wrap;
+}

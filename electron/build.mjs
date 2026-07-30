@@ -13,7 +13,16 @@ await Promise.all([
     format: "esm",
     minify: true,
     legalComments: "none",
-    external: ["electron", "electron-updater", "koffi", "@xhayper/discord-rpc"],
+    // unzipper's aggregate entry point exposes optional S3 adapters that
+    // reference @aws-sdk/client-s3. Keep the production dependency external
+    // so esbuild does not traverse adapters the launcher never calls.
+    external: [
+      "electron",
+      "electron-updater",
+      "koffi",
+      "@xhayper/discord-rpc",
+      "unzipper",
+    ],
   }),
   build({
     entryPoints: ["electron/preload.ts"],
