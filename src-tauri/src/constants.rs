@@ -9,7 +9,6 @@ pub const BUG_WINDOW_NAME: &str = "bug";
 pub const MARKET_WINDOW_NAME: &str = "marketexplorer";
 pub const INVENTORY_WINDOW_NAME: &str = "inventory";
 pub const ENHANCE_WINDOW_NAME: &str = "enhance";
-pub const TEMPLATE_WINDOW_NAME: &str = "template";
 pub const SEQUENCES_WINDOW_NAME: &str = "sequences";
 pub const HIDE_ALL_NAME: &str = "hide_all";
 pub const HIDE_OVERLAYS_NAME: &str = "hide_overlays";

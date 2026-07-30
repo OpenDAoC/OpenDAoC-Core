@@ -135,6 +135,29 @@ export enum AppConfigFlag {
 export const getRealmName = (realm: number) => {
   return ["Unknown", "Albion", "Midgard", "Hibernia"][realm] || "Unknown Realm";
 };
+
+/** Coerce a realm coming off the wire (number or name) to 1/2/3, or 0 for
+ *  "all realms / unknown". */
+export const normalizeRealm = (value: unknown): number => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value >= 1 && value <= 3) return value;
+    return 0;
+  }
+
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (!v) return 0;
+    if (v === "1" || v === "albion" || v === "alb") return 1;
+    if (v === "2" || v === "midgard" || v === "mid") return 2;
+    if (v === "3" || v === "hibernia" || v === "hib") return 3;
+    const parsed = Number(v);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
+      return parsed;
+    }
+  }
+
+  return 0;
+};
 export const readJsonFile = async (file: string) => {
   try {
     const doesExist = await exists(file, { baseDir: BaseDirectory.Resource });

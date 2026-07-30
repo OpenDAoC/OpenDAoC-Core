@@ -2,6 +2,7 @@ import "./../shared.css";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 
 import BTUIWindow from "../components/BTUIWindow";
@@ -113,7 +114,7 @@ const openTipFeature = (tip: Tip) => {
     case 11: // Realm Loyalty
       openWindow({ WindowName: "Loyalty" });
       break;
-    case 12: // Template Builder
+    case 12: // Template Builder — a tab in the craft window
       openWindow({ WindowName: "Template" });
       break;
     case 13: // Bug Reports
@@ -201,6 +202,20 @@ function readRequestedTipId(): number | undefined {
   return parseRequestedTipId(readWindowExtraData());
 }
 
+// Rust targets btui-window-hidden at the hidden window's label, but a listener
+// registered through the default `Any` target still receives events aimed at
+// every other window. Closing an unrelated window — Patch Notes, which opens
+// alongside this one on login — would otherwise reshuffle the tips out from
+// under the player mid-read.
+function isThisWindow(label: unknown): boolean {
+  if (!isTauri) return true;
+  try {
+    return label === getCurrentWebviewWindow().label;
+  } catch {
+    return false;
+  }
+}
+
 function TipsWindow() {
   const { playerInfo, setPlayerInfo, authStatus } = usePlayerInfo();
 
@@ -274,7 +289,8 @@ function TipsWindow() {
   // flashes the old tip first; rebuilding on hide is invisible and the new list
   // is already in place by the time the window is shown again. hide_btui_window
   // emits this to the window once it has been hidden.
-  useListen("btui-window-hidden", () => {
+  useListen("btui-window-hidden", (event: any) => {
+    if (!isThisWindow(event?.payload?.label)) return;
     isHiddenRef.current = true;
     rebuildRef.current();
   });

@@ -971,6 +971,10 @@ export interface BTUITabItem {
   disabled?: boolean;
   title?: string;
   className?: string;
+  /** Amber dot, top-right: the tab holds something awaiting a decision. */
+  badgeReview?: boolean;
+  /** Green dot, top-left: the tab holds active work. */
+  badgeActive?: boolean;
 }
 
 const renderBTTabsButton = (
@@ -1005,6 +1009,18 @@ const renderBTTabsButton = (
     >
       {icon}
       <span className="btui-tab-label">{tab.label}</span>
+      {tab.badgeReview && (
+        <span
+          className="btui-tab-badge-review btui-badge-dot btui-badge-dot-review"
+          aria-hidden="true"
+        />
+      )}
+      {tab.badgeActive && (
+        <span
+          className="btui-tab-badge-active btui-badge-dot btui-badge-dot-active"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };
@@ -1118,6 +1134,18 @@ const renderBTTabsNButton = (
     >
       {icon}
       <span className="btui-tabs-n-tab-label">{tab.label}</span>
+      {tab.badgeReview && (
+        <span
+          className="btui-tabs-n-tab-badge-review btui-badge-dot btui-badge-dot-review"
+          aria-hidden="true"
+        />
+      )}
+      {tab.badgeActive && (
+        <span
+          className="btui-tabs-n-tab-badge-active btui-badge-dot btui-badge-dot-active"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };

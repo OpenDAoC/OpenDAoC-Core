@@ -6,6 +6,7 @@ import {
   WindowType,
   eInventorySlot,
   eObjectType,
+  normalizeRealm,
 } from "../../util";
 import SellItemsTab from "../components/SellItemsTab";
 
@@ -220,27 +221,6 @@ function ItemDatabase({
   const effectiveItemTypeToFind = itemTypeToFind ?? storedItemTypeToFind;
   const effectiveObjectTypeToFind = objectTypeToFind ?? storedObjectTypeToFind;
   const effectiveDefaultMenuName = defaultMenuName ?? storedDefaultMenuName;
-  const normalizeRealm = (value: unknown): number => {
-    if (typeof value === "number" && Number.isFinite(value)) {
-      if (value >= 1 && value <= 3) return value;
-      return 0;
-    }
-
-    if (typeof value === "string") {
-      const v = value.trim().toLowerCase();
-      if (!v) return 0;
-      if (v === "1" || v === "albion" || v === "alb") return 1;
-      if (v === "2" || v === "midgard" || v === "mid") return 2;
-      if (v === "3" || v === "hibernia" || v === "hib") return 3;
-      const parsed = Number(v);
-      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
-        return parsed;
-      }
-    }
-
-    return 0;
-  };
-
   const normalizeZoneName = (value: unknown): string => {
     if (typeof value !== "string") return "";
     return value

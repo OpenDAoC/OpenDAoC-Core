@@ -22,7 +22,7 @@ const realmForClass = (classId: number): string => {
 interface BrowseByClassViewProps {
   browseClassId: number;
   templates: Template[];
-  onBack: () => void;
+  tabBar: React.ReactNode;
   onLoadTemplate: (template: Template) => void;
   onCloneTemplate: (template: Template) => void;
   onToggleFavourite: (template: Template, e: React.MouseEvent) => void;
@@ -31,7 +31,7 @@ interface BrowseByClassViewProps {
 export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
   browseClassId,
   templates,
-  onBack,
+  tabBar,
   onLoadTemplate,
   onCloneTemplate,
   onToggleFavourite,
@@ -41,27 +41,8 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
     `Class ${browseClassId}`;
 
   return (
-    <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-      <button
-        onClick={onBack}
-        className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-5 h-5"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-          />
-        </svg>
-        Back
-      </button>
+    <div className="w-full h-full flex flex-col px-4 pt-2 pb-8 relative overflow-y-auto">
+      {tabBar}
       <h1 className="ysabeauBold text-lg text-white outlineText mb-2 text-center mt-4">
         {browseClassName} Templates
       </h1>

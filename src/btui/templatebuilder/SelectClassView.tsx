@@ -6,13 +6,13 @@ import { MIN_ITEMS_TO_SAVE } from "./shared";
 interface SelectClassViewProps {
   isBrowseMode: boolean;
   onClassSelect: (classId: number, templateName?: string) => void;
-  onBack: () => void;
+  tabBar: React.ReactNode;
 }
 
 export const SelectClassView: React.FC<SelectClassViewProps> = ({
   isBrowseMode,
   onClassSelect,
-  onBack,
+  tabBar,
 }) => {
   const [templateName, setTemplateName] = useState("");
   const canSelect = isBrowseMode || templateName.trim().length > 0;
@@ -23,27 +23,8 @@ export const SelectClassView: React.FC<SelectClassViewProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-      <button
-        onClick={onBack}
-        className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-5 h-5"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-          />
-        </svg>
-        Back
-      </button>
+    <div className="w-full h-full flex flex-col px-4 pt-2 pb-8 relative overflow-y-auto">
+      {tabBar}
       <h1 className="ysabeauBold text-lg text-white outlineText mb-6 text-center mt-4">
         {isBrowseMode ? "Browse Templates by Class" : "Create New Template"}
       </h1>

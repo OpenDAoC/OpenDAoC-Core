@@ -65,9 +65,6 @@ const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
 const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
-const TemplateBuilderContainer = lazy(
-  () => import("./btui/templatebuilder/container"),
-);
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
@@ -249,11 +246,6 @@ const router = createBrowserRouter([
   {
     path: "/btui/minimenu-toggle",
     element: <MiniMenuToggle />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/template",
-    element: isTauri ? <TemplateBuilderContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

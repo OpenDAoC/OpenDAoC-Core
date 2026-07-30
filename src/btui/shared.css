@@ -77,6 +77,86 @@
   }
 }
 
+/* Shared BTUI toast: one notification look for every window.
+
+   react-toastify v11 is driven entirely by --toastify-* custom properties, so
+   overriding them here restyles every toast in the app at once — a window only
+   has to render a plain <ToastContainer /> and gets this for free.
+
+   These rules sit outside @layer components on purpose. ReactToastify.css is
+   unlayered, and an unlayered rule beats a layered one at any specificity, so a
+   @layer components block here would silently lose. The doubled :root:root and
+   the compound class selectors below outrank Toastify's own :root and
+   single-class rules whichever stylesheet the bundler emits last — import order
+   differs per window, so ties are not safe to rely on. */
+:root:root {
+  --toastify-toast-background: rgba(10, 10, 10, 0.96);
+  --toastify-color-light: rgba(10, 10, 10, 0.96);
+  --toastify-color-dark: rgba(10, 10, 10, 0.96);
+  --toastify-text-color-light: #e5e5e5;
+  --toastify-text-color-dark: #e5e5e5;
+
+  --toastify-toast-bd-radius: 0;
+  --toastify-toast-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  --toastify-toast-min-height: 0;
+  --toastify-toast-padding: 10px 12px;
+  --toastify-font-family: inherit;
+
+  /* Above the z-[99990] modals windows portal over their own content. */
+  --toastify-z-index: 999999;
+
+  --toastify-color-error: #f87171;
+  --toastify-color-success: #94ef7b;
+  --toastify-color-warning: #fe8331;
+  --toastify-color-info: #6363fb;
+
+  --toastify-color-progress-light: var(--toastify-color-info);
+  --toastify-color-progress-dark: var(--toastify-color-info);
+  --toastify-spinner-color: #a3a3a3;
+  --toastify-spinner-color-empty-area: var(--bt-border-color);
+}
+
+.Toastify__toast.Toastify__toast {
+  border: 1px solid var(--bt-border-color-strong);
+  color: #e5e5e5;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Type reads off a left accent stripe rather than a filled panel, so the toast
+   keeps the same dark surface as every other floating BTUI popup. */
+.Toastify__toast.Toastify__toast--error {
+  border-left: 3px solid var(--toastify-color-error);
+}
+
+.Toastify__toast.Toastify__toast--success {
+  border-left: 3px solid var(--toastify-color-success);
+}
+
+.Toastify__toast.Toastify__toast--warning {
+  border-left: 3px solid var(--toastify-color-warning);
+}
+
+.Toastify__toast.Toastify__toast--info {
+  border-left: 3px solid var(--toastify-color-info);
+}
+
+.Toastify__toast .Toastify__toast-body {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.Toastify__toast .Toastify__close-button {
+  color: #e5e5e5;
+  opacity: 0.55;
+}
+
+.Toastify__toast .Toastify__close-button:hover,
+.Toastify__toast .Toastify__close-button:focus {
+  opacity: 1;
+}
+
 #root {
   text-align: center;
 }
@@ -1253,6 +1333,65 @@ input[type="number"] {
   text-overflow: clip;
 }
 
+/* Shared attention markers, raised by the BTUI menu buttons and by tabs at
+   every depth so one notification follows the player inward. Two meanings, and
+   the corner carries them as much as the colour does: a review dot is always
+   top-right, an active-work dot always top-left, so which one is showing reads
+   without having to tell amber from green. */
+.btui-badge-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 9999px;
+}
+
+/* Bids waiting on the player's decision. */
+.btui-badge-dot-review {
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+}
+
+/* Orders the player has taken on and owes. */
+.btui-badge-dot-active {
+  background: #4ade80;
+  box-shadow: 0 0 4px rgba(74, 222, 128, 0.55);
+}
+
+/* Offsets are measured against each variant's own border-image, which is what
+   the absolute corner is inset by: 7px/8px on the N tabs, far more on the
+   default ones, so the latter stays at its padding-box corner. */
+.btui-tab-badge-review,
+.btui-tab-badge-active {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.btui-tab-badge-review {
+  right: 0;
+}
+
+.btui-tab-badge-active {
+  left: 0;
+}
+
+.btui-tabs-n-tab-badge-review,
+.btui-tabs-n-tab-badge-active {
+  position: absolute;
+  top: -4px;
+  pointer-events: none;
+}
+
+.btui-tabs-n-tab-badge-review {
+  right: -4px;
+}
+
+.btui-tabs-n-tab-badge-active {
+  left: -4px;
+}
+
 .btui-tabs-n-close {
   position: relative;
   z-index: 1;
@@ -1318,14 +1457,26 @@ input[type="number"] {
   --btui-tabs-n-tab-font-size: 13px;
 }
 
+/* The order bar spans the panel so New Order / Refresh sit at its right edge. */
+.craft-order-tabs {
+  width: 100%;
+}
+
 .craft-order-tabs .btui-tabs-n-tabs {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.craft-order-tabs .btui-tabs-n-spacer {
   flex: 1 1 auto;
 }
 
+/* Content-sized rather than a fixed track: the order bar has to fit My Orders,
+   New Order and Refresh alongside four tabs. */
 .craft-order-tabs .btui-tabs-n-tab {
-  flex: 0 0 124px;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 7px;
   color: #c9b99f;
   font-weight: 700;
 }
@@ -1341,6 +1492,7 @@ input[type="number"] {
 }
 
 .craft-order-tabs .btui-tabs-n-action {
+  flex: 0 0 auto;
   padding-left: 6px;
 }
 
