@@ -129,6 +129,7 @@ export class SearchFilter {
   useableOnly!: boolean;
   handFilter?: number;
   useableInLeftHandOnly?: boolean;
+  playerCrafted!: boolean;
 
   characterClass?: number;
 
@@ -157,6 +158,7 @@ export const DefaultSearchFilter: SearchFilter = {
   maxPrice: 0,
   effects: false,
   useableOnly: false,
+  playerCrafted: false,
   handFilter: 0,
   useableInLeftHandOnly: false,
   characterClass: 0,

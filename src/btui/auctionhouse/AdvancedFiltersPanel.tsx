@@ -138,17 +138,30 @@ export default function AdvancedFiltersPanel({
           className="bt-field w-[52px] text-center"
         />
       </div>
-      <DAoCCheckbox
-        checked={searchFilter.useableOnly}
-        onToggled={(toggled) =>
-          setSearchFilter({
-            ...searchFilter,
-            useableOnly: toggled,
-          })
-        }
-      >
-        <div>Only Show Useable Items</div>
-      </DAoCCheckbox>
+      <div className="flex items-center gap-6">
+        <DAoCCheckbox
+          checked={searchFilter.useableOnly}
+          onToggled={(toggled) =>
+            setSearchFilter({
+              ...searchFilter,
+              useableOnly: toggled,
+            })
+          }
+        >
+          <div>Only Show Useable Items</div>
+        </DAoCCheckbox>
+        <DAoCCheckbox
+          checked={searchFilter.playerCrafted}
+          onToggled={(toggled) =>
+            setSearchFilter({
+              ...searchFilter,
+              playerCrafted: toggled,
+            })
+          }
+        >
+          <div>Player Crafted</div>
+        </DAoCCheckbox>
+      </div>
       <div className="mt-2 flex items-center justify-start gap-px">
         <div className="mr-2 w-24 text-left text-neutral-200">Hand Use</div>
         <select
