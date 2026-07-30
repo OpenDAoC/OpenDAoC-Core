@@ -1,7 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.PacketHandler;
-using System;
 
 namespace DOL.GS
 {
@@ -53,13 +52,6 @@ namespace DOL.AI.Brain
 			ThinkInterval = 1500;
 		}
 		private bool CallforHelp = false;
-		public void BroadcastMessage(String message)
-		{
-			foreach (GamePlayer player in Body.GetPlayersInRadius(3000))
-			{
-				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-			}
-		}
 		public override void Think()
 		{
 			if (!CheckProximityAggro())
@@ -74,7 +66,7 @@ namespace DOL.AI.Brain
 				{
 					if (Body.HealthPercent <= 10)
 					{
-						BroadcastMessage("The " + Body.Name + " calls for help!");
+						Message.MessageToArea(Body, "The " + Body.Name + " calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, 3000);
 						PullFriends("VagdushBaf", 1500);
 						CallforHelp = true;
 					}
