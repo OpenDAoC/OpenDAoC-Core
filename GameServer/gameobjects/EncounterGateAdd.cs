@@ -9,10 +9,13 @@ namespace DOL.GS
     {
         public virtual string GateId => PackageID;
         public virtual ushort GateNotifyRadius => 4000;
+        protected virtual bool CountsTowardGate => true;
 
         public override void Die(GameObject killer)
         {
-            EncounterKillCounter.NotifyDeath(this);
+            if (CountsTowardGate)
+                EncounterKillCounter.NotifyDeath(this);
+
             base.Die(killer);
         }
     }
