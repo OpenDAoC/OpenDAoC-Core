@@ -114,12 +114,6 @@ namespace DOL.AI.Brain
 			return true;
 		}
 
-		public void BroadcastMessage(string message)
-		{
-			foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-		}
-
 		public override void Think()
 		{
 			if (IsLeeching && HasAggro && Body.TargetObject != null)
@@ -133,11 +127,11 @@ namespace DOL.AI.Brain
 			if (IsLeeching)
 			{
 				EndLifeLeech();
-				BroadcastMessage($"{Body.Name}'s stolen life energy fades and he returns to normal.");
+				Message.MessageToArea(Body, $"{Body.Name}'s stolen life energy fades and he returns to normal.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			}
 			else if (HasAggro && Body.TargetObject != null)
 			{
-				BroadcastMessage($"{Body.Name} grows in size as he steals {Body.TargetObject.Name}'s life energy!");
+				Message.MessageToArea(Body, $"{Body.Name} grows in size as he steals {Body.TargetObject.Name}'s life energy!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 				_normalSize = Body.Size;
 				Body.Size = 50;
 				IsLeeching = true;
