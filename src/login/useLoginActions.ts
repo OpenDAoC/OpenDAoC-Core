@@ -157,6 +157,13 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
     "grantExpiresAtUtc",
     "GrantExpiresAtUtc",
   );
+  const normalizedGrantExpiresAtUtc =
+    typeof grantExpiresAtUtc === "string" && grantExpiresAtUtc.trim()
+      ? grantExpiresAtUtc
+      : grantExpiresAtUtc instanceof Date &&
+          Number.isFinite(grantExpiresAtUtc.getTime())
+        ? grantExpiresAtUtc.toISOString()
+        : null;
 
   return {
     queueEnabled,
@@ -175,10 +182,7 @@ const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
     ),
     activeClients: numberField("activeClients", "ActiveClients"),
     capacity: numberField("capacity", "Capacity"),
-    grantExpiresAtUtc:
-      typeof grantExpiresAtUtc === "string" && grantExpiresAtUtc.trim()
-        ? grantExpiresAtUtc
-        : null,
+    grantExpiresAtUtc: normalizedGrantExpiresAtUtc,
   };
 };
 
