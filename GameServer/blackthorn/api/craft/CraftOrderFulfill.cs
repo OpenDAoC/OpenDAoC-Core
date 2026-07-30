@@ -113,7 +113,7 @@ namespace DOL.GS
                                 crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                 gemOrderer?.Out.SendMessage(
                                     $"A crafter tried to fulfill your order for '{order.ItemName}' but your vault and backpack are full. Please make room and ask them to try again.",
-                                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                                 responseCompletionSource.SetResult(new { success = false, error = fullError });
                                 return;
                             }
@@ -140,7 +140,7 @@ namespace DOL.GS
 
                             string gemOrdererMsg = $"[Craft Orders] Your order for '{gemItemLabel}' from {crafter.Name} has been fulfilled! The items are in your {gemDeliveryLocation}.";
                             if (gemOrderer != null)
-                                gemOrderer.Out.SendMessage(gemOrdererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                gemOrderer.Out.SendMessage(gemOrdererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                             else if (!string.IsNullOrEmpty(gemOfflineOrdererObjectId))
                                 PendingIngameMessageService.QueueSystemMessage(gemOfflineOrdererObjectId, "craft_order", gemOrdererMsg);
 
@@ -248,7 +248,7 @@ namespace DOL.GS
                             crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             onlineOrderer?.Out.SendMessage(
                                 $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.",
-                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                             responseCompletionSource.SetResult(new { success = false, error = fullError });
                             return;
                         }
@@ -278,7 +278,7 @@ namespace DOL.GS
 
                         string ordererMsg = $"[Craft Orders] Your order for '{itemLabel}' from {crafter.Name} has been fulfilled! The item is in your {deliveryLocation}.";
                         if (onlineOrderer != null)
-                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                         else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
                             PendingIngameMessageService.QueueSystemMessage(offlineOrdererObjectId, "craft_order", ordererMsg);
 
