@@ -52,7 +52,8 @@ namespace DOL.AI.Brain
 					Message.MessageToArea(Body, "Daewain croaks softly as he rests in the shade under the bridge.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 2500);
 			}
 
-			PullFriends("DaewainBaf", 1500);
+			if (PullFriends("DaewainBaf", 1500) > 0)
+				Message.MessageToArea(Body, "Daewain croaks out a deep bellow, and his kin lumber to his aid!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			base.Think();
 		}

@@ -66,8 +66,8 @@ namespace DOL.AI.Brain
 				{
 					if (Body.HealthPercent <= 10)
 					{
-						Message.MessageToArea(Body, "The " + Body.Name + " calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, 3000);
-						PullFriends("VagdushBaf", 1500);
+						if (PullFriends("VagdushBaf", 1500) > 0)
+							Message.MessageToArea(Body, "Vagdush snarls, 'Kill them all! Attack!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, 3000);
 						CallforHelp = true;
 					}
 				}

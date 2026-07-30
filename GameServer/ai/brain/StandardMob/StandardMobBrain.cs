@@ -655,24 +655,33 @@ namespace DOL.AI.Brain
         /// <summary>
         /// Share our aggro table with every nearby idle NPC sharing the given package ID.
         /// </summary>
-        public void PullFriends(string packageId, ushort radius = 1500)
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(string packageId, ushort radius = 1500)
         {
-            PullFriends(npc => npc.PackageID == packageId, radius);
+            return PullFriends(npc => npc.PackageID == packageId, radius);
         }
 
         /// <summary>
         /// Share our aggro table with every nearby idle NPC matching the given filter.
         /// </summary>
-        public void PullFriends(Predicate<GameNPC> filter, ushort radius = 1500)
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(Predicate<GameNPC> filter, ushort radius = 1500)
         {
             if (!HasAggro || Body.TargetObject == null)
-                return;
+                return 0;
+
+            int addedCount = 0;
 
             foreach (GameNPC npc in Body.GetNPCsInRadius(radius))
             {
                 if (npc.IsAlive && npc != Body && filter(npc) && npc.Brain is StandardMobBrain friend && !friend.HasAggro)
+                {
                     AddAggroListTo(friend);
+                    addedCount++;
+                }
             }
+
+            return addedCount;
         }
 
         public virtual void AddToAggroList(GameLiving living, long aggroAmount = 0, bool ignoreConfusion = false)

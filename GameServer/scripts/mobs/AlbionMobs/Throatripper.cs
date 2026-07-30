@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -43,7 +44,9 @@ namespace DOL.AI.Brain
 				GateCounter.Reset();
 
 			((HideableNpc) Body).SetHidden(!(GateCounter.IsOpen && isNight) && !Body.InCombat);
-			PullFriends(npc => npc.Brain is ThroatripperAddBrain, 1000);
+
+			if (PullFriends(npc => npc.Brain is ThroatripperAddBrain, 1000) > 0)
+				Message.MessageToArea(Body, "Throatripper's chilling howl echoes through the night!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Think();
 		}
 	}

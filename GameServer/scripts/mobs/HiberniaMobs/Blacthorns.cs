@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -34,7 +35,8 @@ namespace DOL.AI.Brain
 
 		public override void Think()
 		{
-			PullFriends(npc => npc.PackageID == Body.PackageID && npc.Name.ToLower() == "lunantishee", 1000);
+			if (PullFriends(npc => npc.PackageID == Body.PackageID && npc.Name.ToLower() == "lunantishee", 1000) > 0)
+				Message.MessageToArea(Body, "The blackthorn rustles menacingly, and lunantishee swarm to its defense!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Think();
 		}
 	}

@@ -1,5 +1,6 @@
 ﻿using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -31,8 +32,8 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
-			if (Body.HealthPercent <= 66)
-				PullFriends("SirGerenthBaf", 1500);
+			if (Body.HealthPercent <= 66 && PullFriends("SirGerenthBaf", 1500) > 0)
+				Message.MessageToArea(Body, "Sir Gerenth shouts, 'Rally to me, soldiers of Albion!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Think();
 		}
 	}

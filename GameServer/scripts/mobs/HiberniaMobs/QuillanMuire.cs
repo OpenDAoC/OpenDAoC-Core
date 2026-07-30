@@ -1,5 +1,6 @@
 ﻿using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using System.Collections.Generic;
 
 namespace DOL.GS
@@ -38,8 +39,11 @@ namespace DOL.AI.Brain
 				TryCastSpell(QuillanMuire_DD, 25);
 				TryCastSpell(QuillanMuire_DD2, 25);
 
-				PullFriends("QuillanBaf", 4000);
-				PullFriends(npc => npc.Brain is MuireHerbalistBrain, 4000);
+				int pulledFriends = PullFriends("QuillanBaf", 4000);
+				pulledFriends += PullFriends(npc => npc.Brain is MuireHerbalistBrain, 4000);
+
+				if (pulledFriends > 0)
+					Message.MessageToArea(Body, "Quillan Muire calls out, 'Family! Rise and defend our tomb!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			}
 			base.Think();
 		}

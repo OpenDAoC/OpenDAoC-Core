@@ -1,6 +1,7 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -40,7 +41,9 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro && Body.TargetObject != null)
 			{
-				PullFriends(BafPackageId, 1500);
+				if (PullFriends(BafPackageId, 1500) > 0)
+					Message.MessageToArea(Body, $"{Body.Name} gurgles a war cry, and the tribe surges forth!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
+
 				TryCastSpell(HasteDebuff, 25, eEffect.MeleeHasteDebuff);
 			}
 			base.Think();

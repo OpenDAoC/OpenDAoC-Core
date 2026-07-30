@@ -1,5 +1,6 @@
 ﻿using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -36,7 +37,8 @@ namespace DOL.AI.Brain
 			((HideableNpc)Body).SetHidden(Body.CurrentRegion.IsNightTime && !Body.InCombat);
 			if (Body.TargetObject != null && HasAggro)
 			{
-				PullFriends("RylieBaf", 2500);
+				if (PullFriends("RylieBaf", 2500) > 0)
+					Message.MessageToArea(Body, "Watcher Rylie cries out, 'Defenders of Hibernia, to my side!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 				if (Body.TargetObject is GameLiving target && target.IsAlive)
 				{

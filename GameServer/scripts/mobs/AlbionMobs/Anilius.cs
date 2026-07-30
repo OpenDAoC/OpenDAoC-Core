@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -73,7 +74,9 @@ namespace DOL.AI.Brain
 					SpawnAdds = true;
 				}
 				Adds.RemoveAll(add => add == null || !add.IsAlive);
-				PullFriends(npc => npc.Brain is AniliusAddBrain && Adds.Contains(npc as AniliusAdd), 1500);
+
+				if (PullFriends(npc => npc.Brain is AniliusAddBrain && Adds.Contains(npc as AniliusAdd), 1500) > 0)
+					Message.MessageToArea(Body, "Anilius lets out a piercing hiss, and serpents slither from the shadows!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			}
 			base.Think();
 		}

@@ -1,5 +1,6 @@
 ﻿using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -33,8 +34,8 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
-			if (Body.HealthPercent <= 66)
-				PullFriends("SgtCosworthBaf", 1500);
+			if (Body.HealthPercent <= 66 && PullFriends("SgtCosworthBaf", 1500) > 0)
+				Message.MessageToArea(Body, "Sergeant Cosworth bellows, 'To arms, men! To arms!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Think();
 		}
 	}

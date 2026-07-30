@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -68,8 +69,8 @@ namespace DOL.AI.Brain
 
 		public override void Think()
 		{
-			if (Body.HealthPercent <= 20)
-				PullFriends(npc => npc.Brain is RainbowSpriteBrain, 1000);
+			if (Body.HealthPercent <= 20 && PullFriends(npc => npc.Brain is RainbowSpriteBrain, 1000) > 0)
+				Message.MessageToArea(Body, $"The {Body.Name} chimes a tinkling call, and nearby sprites flit to its aid!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			base.Think();
 		}

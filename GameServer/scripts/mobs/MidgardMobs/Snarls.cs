@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -38,7 +39,9 @@ namespace DOL.AI.Brain
 		public override void Think()
 		{
 			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
-			PullFriends(npc => npc.Brain is SnarlsAddBrain, 1000);
+
+			if (PullFriends(npc => npc.Brain is SnarlsAddBrain, 1000) > 0)
+				Message.MessageToArea(Body, "Snarls lets loose a ferocious growl, calling the pack to the hunt!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Think();
 		}
 	}
