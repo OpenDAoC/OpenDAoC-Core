@@ -7197,16 +7197,6 @@ namespace DOL.GS
             return Money.GetMoney(Mithril, Platinum, Gold, Silver, Copper);
         }
 
-        internal void MergeRaceTo50MoneyWithSharedBalance(long sharedMoney)
-        {
-            long mergedMoney = checked(GetCurrentMoney() + sharedMoney);
-            Mithril = Money.GetMithril(mergedMoney);
-            Platinum = Money.GetPlatinum(mergedMoney);
-            Gold = Money.GetGold(mergedMoney);
-            Silver = Money.GetSilver(mergedMoney);
-            Copper = Money.GetCopper(mergedMoney);
-        }
-
         public long ApplyGuildDues(long money)
         {
             Guild guild = Guild;
