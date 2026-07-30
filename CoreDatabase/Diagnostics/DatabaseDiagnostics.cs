@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 
 namespace DOL.Database.Diagnostics
@@ -26,6 +29,18 @@ namespace DOL.Database.Diagnostics
         public double AverageRows => Count <= 0 ? 0 : (double) Rows / Count;
     }
 
+    public sealed record DatabaseDiagnosticSourceSnapshot(
+        string TableName,
+        string Operation,
+        string Source,
+        long Count,
+        long Rows,
+        long TotalElapsedMs,
+        long MaxElapsedMs)
+    {
+        public double AverageElapsedMs => Count <= 0 ? 0 : (double) TotalElapsedMs / Count;
+    }
+
     public static class DatabaseDiagnostics
     {
         public const string MeterName = "GameServer.DatabaseMetrics";
@@ -45,13 +60,17 @@ namespace DOL.Database.Diagnostics
             description: "Rows or objects touched by database operation");
 
         private static readonly ConcurrentDictionary<DiagnosticKey, DiagnosticStats> Stats = new();
+        private static readonly ConcurrentDictionary<SourceDiagnosticKey, DiagnosticStats> SourceStats = new();
         private static readonly AsyncLocal<ScopedObserver> CurrentObserver = new();
         private static Func<bool> _globalAggregationEnabled = static () => true;
+        private static int _sourceTrackingEnabled;
 
         public static event Action<DatabaseDiagnosticEvent> OperationRecorded;
 
         public static bool IsRecordingEnabled =>
             IsGlobalAggregationEnabled || CurrentObserver.Value != null || OperationRecorded != null;
+
+        public static bool IsSourceTrackingEnabled => Volatile.Read(ref _sourceTrackingEnabled) != 0;
 
         public static void ConfigureGlobalAggregation(Func<bool> enabledProvider)
         {
@@ -68,7 +87,19 @@ namespace DOL.Database.Diagnostics
             return scopedObserver;
         }
 
-        public static void Record(string tableName, string operation, long elapsedMs, long rows = 0, string commandText = null)
+        public static void SetSourceTrackingEnabled(bool enabled)
+        {
+            Volatile.Write(ref _sourceTrackingEnabled, enabled ? 1 : 0);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Record(
+            string tableName,
+            string operation,
+            long elapsedMs,
+            long rows = 0,
+            string commandText = null,
+            string source = null)
         {
             bool aggregateGlobally = IsGlobalAggregationEnabled;
             ScopedObserver scopedObserver = CurrentObserver.Value;
@@ -90,6 +121,16 @@ namespace DOL.Database.Diagnostics
                 var key = new DiagnosticKey(tableName, operation);
                 DiagnosticStats stats = Stats.GetOrAdd(key, static key => new DiagnosticStats(key.TableName, key.Operation));
                 stats.Record(elapsedMs, rows);
+
+                if (IsSourceTrackingEnabled)
+                {
+                    source ??= FindCallingSource();
+                    var sourceKey = new SourceDiagnosticKey(tableName, operation, source);
+                    DiagnosticStats sourceStats = SourceStats.GetOrAdd(
+                        sourceKey,
+                        static key => new DiagnosticStats(key.TableName, key.Operation));
+                    sourceStats.Record(elapsedMs, rows);
+                }
 
                 KeyValuePair<string, object>[] tags = stats.Tags;
                 OperationCounter.Add(1, tags);
@@ -141,12 +182,86 @@ namespace DOL.Database.Diagnostics
                 .ToArray();
         }
 
+        public static IReadOnlyList<DatabaseDiagnosticSourceSnapshot> GetSourceSnapshots()
+        {
+            return SourceStats
+                .Select(kv => kv.Value.ToSourceSnapshot(kv.Key.TableName, kv.Key.Operation, kv.Key.Source))
+                .OrderByDescending(snapshot => snapshot.TotalElapsedMs)
+                .ThenByDescending(snapshot => snapshot.Count)
+                .ToArray();
+        }
+
         public static void Reset()
         {
             Stats.Clear();
+            SourceStats.Clear();
+        }
+
+        public static void ResetSources()
+        {
+            SourceStats.Clear();
         }
 
         private readonly record struct DiagnosticKey(string TableName, string Operation);
+        private readonly record struct SourceDiagnosticKey(string TableName, string Operation, string Source);
+
+        private static string FindCallingSource()
+        {
+            try
+            {
+                var stackTrace = new StackTrace(skipFrames: 1, fNeedFileInfo: false);
+                StackFrame[] frames = stackTrace.GetFrames();
+                if (frames == null)
+                    return "unknown";
+
+                foreach (StackFrame frame in frames)
+                {
+                    MethodBase method = frame.GetMethod();
+                    Type declaringType = method?.DeclaringType;
+                    if (declaringType == null || IsDatabaseInfrastructure(declaringType))
+                        continue;
+
+                    return FormatSource(declaringType, method.Name);
+                }
+            }
+            catch
+            {
+                // Source attribution is diagnostic-only and must never affect database work.
+            }
+
+            return "unknown";
+        }
+
+        private static bool IsDatabaseInfrastructure(Type type)
+        {
+            string namespaceName = type.Namespace;
+            return namespaceName != null &&
+                   (namespaceName.Equals("DOL.Database", StringComparison.Ordinal) ||
+                    namespaceName.StartsWith("DOL.Database.", StringComparison.Ordinal));
+        }
+
+        private static string FormatSource(Type declaringType, string methodName)
+        {
+            if (methodName == "MoveNext" && declaringType.DeclaringType != null)
+            {
+                methodName = ExtractGeneratedMethodName(declaringType.Name) ?? methodName;
+                declaringType = declaringType.DeclaringType;
+            }
+            else
+            {
+                methodName = ExtractGeneratedMethodName(methodName) ?? methodName;
+            }
+
+            string typeName = declaringType.FullName ?? declaringType.Name;
+            return $"{typeName.Replace('+', '.')}.{methodName}";
+        }
+
+        private static string ExtractGeneratedMethodName(string name)
+        {
+            int start = name.IndexOf('<');
+            int end = start < 0 ? -1 : name.IndexOf('>', start + 1);
+            return start >= 0 && end > start + 1 ? name.Substring(start + 1, end - start - 1) : null;
+        }
 
         private sealed class ScopedObserver : IDisposable
         {
@@ -224,6 +339,18 @@ namespace DOL.Database.Diagnostics
                 return new DatabaseDiagnosticSnapshot(
                     tableName,
                     operation,
+                    Volatile.Read(ref _count),
+                    Volatile.Read(ref _rows),
+                    Volatile.Read(ref _totalElapsedMs),
+                    Volatile.Read(ref _maxElapsedMs));
+            }
+
+            public DatabaseDiagnosticSourceSnapshot ToSourceSnapshot(string tableName, string operation, string source)
+            {
+                return new DatabaseDiagnosticSourceSnapshot(
+                    tableName,
+                    operation,
+                    source,
                     Volatile.Read(ref _count),
                     Volatile.Read(ref _rows),
                     Volatile.Read(ref _totalElapsedMs),

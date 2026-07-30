@@ -19,6 +19,8 @@ namespace DOL.GS.API.Realtime
         Task RefetchQuests();
         Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
         Task AccountHomeUpdated();
+        Task FriendPresenceUpdated(FriendPresenceUpdateMessage message);
+        Task FriendGraphUpdated(FriendGraphUpdateMessage message);
         Task InventoryUpdated();
         Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
         Task AccountVaultUpdated(AccountVaultUpdateMessage message);
@@ -46,6 +48,77 @@ namespace DOL.GS.API.Realtime
     public sealed class ClientStateUpdateMessage
     {
         public int State { get; set; }
+    }
+
+    public sealed class FriendPresenceUpdateMessage
+    {
+        public string AccountName { get; set; }
+        public string DisplayName { get; set; }
+        public bool IsOnline { get; set; }
+        public bool PrivacyMode { get; set; }
+        public string CharacterName { get; set; }
+        public string ZoneName { get; set; }
+        public string ClassName { get; set; }
+        public int ClassId { get; set; }
+        public int Level { get; set; }
+        public string CardSubtitle { get; set; }
+        public FriendPresenceStatusMessage Status { get; set; }
+    }
+
+    public sealed class FriendPresenceStatusMessage
+    {
+        public string Text { get; set; }
+        public DateTime UpdatedAt { get; set; }
+    }
+
+    public sealed class FriendGraphUpdateMessage
+    {
+        public string AccountName { get; set; }
+        public string Operation { get; set; }
+        public string FriendAccountName { get; set; }
+        public FriendGraphFriendMessage Friend { get; set; }
+        public FriendGraphRequestMessage Request { get; set; }
+        public FriendGraphActivityMessage Activity { get; set; }
+    }
+
+    public sealed class FriendGraphFriendMessage
+    {
+        public string FriendId { get; set; }
+        public string AccountName { get; set; }
+        public string DisplayName { get; set; }
+        public bool IsFavorite { get; set; }
+        public bool IsOnline { get; set; }
+        public bool PrivacyMode { get; set; }
+        public string CharacterName { get; set; }
+        public string ZoneName { get; set; }
+        public string ClassName { get; set; }
+        public int ClassId { get; set; }
+        public int Level { get; set; }
+        public DateTime LastPlayed { get; set; }
+        public string CardSubtitle { get; set; }
+        public FriendPresenceStatusMessage Status { get; set; }
+    }
+
+    public sealed class FriendGraphRequestMessage
+    {
+        public string RequestId { get; set; }
+        public string RequesterAccountName { get; set; }
+        public string RequesterDisplayName { get; set; }
+        public string RequesterCharacterName { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public sealed class FriendGraphActivityMessage
+    {
+        public string FriendAccountName { get; set; }
+        public string FriendDisplayName { get; set; }
+        public string EventType { get; set; }
+        public string Message { get; set; }
+        public bool PrivacyMode { get; set; }
+        public string CharacterName { get; set; }
+        public string ZoneName { get; set; }
+        public string ClassName { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     public enum FloatingUiEventType
@@ -178,6 +251,7 @@ namespace DOL.GS.API.Realtime
     public sealed class QueueStateUpdateMessage
     {
         public bool QueueEnabled { get; set; }
+        public bool BypassQueue { get; set; }
         public bool InQueue { get; set; }
         public bool ReadyToEnter { get; set; }
         public int Position { get; set; }

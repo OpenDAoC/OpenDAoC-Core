@@ -104,6 +104,14 @@ LIMIT 1;",
                 verifiedAt = reader["VerifiedAt"] == DBNull.Value ? string.Empty : Convert.ToString(reader["VerifiedAt"]);
             });
 
+        return BuildRecoveryStatus(mail, pendingEmail, verifiedAt);
+        }
+
+        internal static (bool RequiresEmailVerification, string MaskedEmail) BuildRecoveryStatus(
+            string mail,
+            string pendingEmail,
+            string verifiedAt)
+        {
         string maskedEmailSource = string.IsNullOrWhiteSpace(pendingEmail) ? mail : pendingEmail;
         bool requiresVerification = Properties.REQUIRE_VERIFIED_RECOVERY_EMAIL &&
             (string.IsNullOrWhiteSpace(mail) || string.IsNullOrWhiteSpace(verifiedAt));

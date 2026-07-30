@@ -42,15 +42,12 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                string ipAddress = GetIpAddress(c);
-
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = null;
                 string password = null;
                 string accessToken = null;
-                string hwid = null;
                 int number;
                 string version = "";
 
@@ -70,13 +67,7 @@ namespace DOL.GS.API.Routes
                     accessToken = request.accessToken;
                 }
                 catch { }
-                try
-                {
-                    hwid = request.hwid;
-                }
-                catch { }
-
-                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, hwid, ipAddress, rand))
+                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, rand))
                 {
                     return;
                 }
@@ -131,95 +122,6 @@ namespace DOL.GS.API.Routes
 
                 if (playerAccount == null)
                 {
-                    // Disabled: launcher login should no longer auto-create accounts.
-                    // TimeSpan timeSpan;
-                    // int totalAccount = 0;
-                    // var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
-                    //
-                    // foreach (DbAccount ac in accountsFromSameIp)
-                    // {
-                    //     timeSpan = DateTime.Now - ac.CreationDate;
-                    //
-                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
-                    //     {
-                    //         if (log.IsWarnEnabled)
-                    //             log.Warn($"Account creation: too many from same IP within set minutes - {username}");
-                    //         await c.Response.WriteAsJsonAsync(new
-                    //         {
-                    //             success = false,
-                    //             error = $"You are making accounts too fast. Please contact support if you believe this is an error."
-                    //         });
-                    //     }
-                    //
-                    //     totalAccount++;
-                    // }
-                    //
-                    // if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
-                    // {
-                    //     if (log.IsWarnEnabled)
-                    //         log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
-                    //
-                    //     await c.Response.WriteAsJsonAsync(new
-                    //     {
-                    //         success = false,
-                    //         error = $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error."
-                    //     });
-                    //
-                    //     return;
-                    // }
-                    //
-                    // if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
-                    // {
-                    //     timeSpan = DateTime.Now - _lastAccountCreateTime;
-                    //
-                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
-                    //     {
-                    //         if (log.IsWarnEnabled)
-                    //             log.Warn($"Account creation: time between account creation too small - {username}:{ipAddress}");
-                    //
-                    //         await c.Response.WriteAsJsonAsync(new
-                    //         {
-                    //             success = false
-                    //         });
-                    //         return;
-                    //     }
-                    // }
-                    //
-                    // _lastAccountCreateTime = DateTime.Now;
-                    //
-                    // playerAccount = new DbAccount();
-                    // playerAccount.Name = username;
-                    // playerAccount.Password = LoginRequestHandler.CryptPassword(password);
-                    // playerAccount.Realm = 0;
-                    // playerAccount.CreationDate = DateTime.Now;
-                    // playerAccount.LastLogin = DateTime.Now;
-                    // playerAccount.LastLoginIP = ipAddress;
-                    // playerAccount.LastClientVersion = 1.ToString();
-                    // playerAccount.Language = Properties.SERV_LANGUAGE;
-                    // playerAccount.PrivLevel = 1;
-                    //
-                    // if (log.IsInfoEnabled)
-                    //     log.Info("New account created: " + username);
-                    //
-                    // GameServer.Database.AddObject(playerAccount);
-                    // RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
-                    //
-                    // log.Info($"API Login Attempt - New account {username}");
-                    //
-                    // string newAccessToken = RotateAccessToken(playerAccount, version, "during account creation");
-                    //
-                    // await c.Response.WriteAsJsonAsync(new
-                    // {
-                    //     success = true,
-                    //     newAcccount = true,
-                    //     token = newAccessToken,
-                    //     accessToken = newAccessToken,
-                    //     accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
-                    //     otp = number,
-                    //     queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, newAccessToken)
-                    // });
-                    // return;
-
                     log.Info($"API Login Attempt - Account not found {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -268,7 +170,6 @@ namespace DOL.GS.API.Routes
 
 
                 string existingAccessToken = GetOrCreateAccessToken(playerAccount, version, "during login");
-                RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
 
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -280,11 +181,7 @@ namespace DOL.GS.API.Routes
                     createdCharacterRealm = charCreationCharacter?.Realm,
                     otp = number,
                     privLevel = playerAccount.PrivLevel,
-                    ip = ServerProperties.Properties.GAME_IP,
-                    queue = LauncherQueueService.Instance.GetSnapshot(
-                        playerAccount.Name,
-                        existingAccessToken,
-                        LauncherQueueService.IsQueueBypassAccount(playerAccount))
+                    ip = ServerProperties.Properties.GAME_IP
                 });
             }
             catch (Exception ex)
@@ -417,7 +314,7 @@ namespace DOL.GS.API.Routes
                 ?? "unknown";
         }
 
-        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, string hwid, string ipAddress, Random rand)
+        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, Random rand)
         {
             if (string.IsNullOrEmpty(accessToken))
             {
@@ -440,10 +337,19 @@ namespace DOL.GS.API.Routes
                 return true;
             }
 
+            // Access tokens are intentionally long-lived, but privilege changes
+            // must not leave an old elevated claim active. Rotate the token before
+            // returning it so queue and other privilege-sensitive routes see the
+            // account's current privilege level.
+            if (accessClaims.PrivLevel != (int)account.PrivLevel)
+            {
+                accessToken = RotateAccessToken(account, version, "privilege claim changed");
+                log.Info($"API AccessToken refreshed for {username} because the privilege claim changed");
+            }
+
             int number = rand.Next(1000, 9999);
             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
-            RealmLoyaltyService.RecordDevice(username, hwid, ipAddress, version);
             BlackthornWebSocket.CacheAccountToken(username, accessToken);
             log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
 
@@ -456,10 +362,7 @@ namespace DOL.GS.API.Routes
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number,
-                queue = LauncherQueueService.Instance.GetSnapshot(
-                    username,
-                    accessToken,
-                    LauncherQueueService.IsQueueBypassAccount(account))
+                ip = ServerProperties.Properties.GAME_IP
             });
             return true;
         }
@@ -556,7 +459,8 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
-            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                claims.PrivLevel == (int)account.PrivLevel;
         }
 
         private static void SyncConnectedClientAccessToken(string accountName, string accessToken)
@@ -634,7 +538,7 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                DbAccount existingAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
+                DbAccount existingAccount = GameServer.Database.FindObjectByKey<DbAccount>(username, false);
                 if (existingAccount != null)
                 {
                     log.Info($"API Account Create Attempt - account already exists {username}");

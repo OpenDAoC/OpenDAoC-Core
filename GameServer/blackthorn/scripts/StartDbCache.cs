@@ -1,16 +1,11 @@
-﻿using DOL.Events;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using DOL.GS;
-using log4net;
-using System.Reflection;
-using DOL.Database;
+﻿using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.GameEvents;
 using DOL.GS.Services;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS.Scripts
 {
@@ -331,6 +326,7 @@ namespace DOL.GS.Scripts
             DumpCraftingData.StartScript(Items);
             UpdateItemPrices.StartScript(Items);
             TrashlootLootGen.SyncTrashlootPrices(Items);
+            ItemSpellTypeCache.Initialize();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);

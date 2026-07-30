@@ -26,10 +26,12 @@ namespace DOL.GS
         private const int HiddenChestMobRadius = 12000;
         private const int HiddenChestMinimumMobRadius = 1500;
         private const int HiddenChestMinimumMobCount = 6;
+        private const ushort HiddenChestFriendlyNpcExclusionRadius = 1000;
         private const int HiddenChestLootChoices = 5;
         private const double HiddenChestMaxLootUtility = 60;
         private const int HiddenChestEmptyPlayerRadius = 6000;
         private const int HiddenChestEmptyCheckInterval = 30000;
+        private const int HiddenChestEmptyDespawnDelay = 10 * 60 * 1000;
         private const int HiddenChestKeyPrice = 100;
         private const float GroundSnapSearchUp = 4096f;
         private const float GroundSnapSearchDown = 8192f;
@@ -70,6 +72,7 @@ namespace DOL.GS
         public string HiddenExploreKeyZoneName { get; private set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
         private ECSGameTimer _emptyAreaTimer;
+        private long _emptyAreaSince;
 
         public bool HasBeenLootedBy(BTPlayer player)
         {
@@ -263,6 +266,24 @@ namespace DOL.GS
             }
 
             return mobs;
+        }
+
+        private static bool HasFriendlyNpcNearby(GameNPC area)
+        {
+            if (area == null)
+            {
+                return false;
+            }
+
+            foreach (GameNPC npc in area.GetNPCsInRadius(HiddenChestFriendlyNpcExclusionRadius))
+            {
+                if (npc != null && npc.Realm != eRealm.None)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsInactiveHiddenChest(LootChest chest)
@@ -561,6 +582,12 @@ namespace DOL.GS
             if (zone == null)
             {
                 message = "No valid zone found for the exploration area.";
+                return false;
+            }
+
+            if (HasFriendlyNpcNearby(area))
+            {
+                message = $"Hidden loot chests do not spawn within {HiddenChestFriendlyNpcExclusionRadius} range of friendly NPCs.";
                 return false;
             }
 
@@ -978,6 +1005,7 @@ namespace DOL.GS
         private void StartEmptyAreaTimer()
         {
             StopEmptyAreaTimer();
+            _emptyAreaSince = 0;
             _emptyAreaTimer = new ECSGameTimer(this)
             {
                 Callback = new ECSGameTimer.ECSTimerCallback(CheckEmptyArea)
@@ -989,6 +1017,7 @@ namespace DOL.GS
         {
             _emptyAreaTimer?.Stop();
             _emptyAreaTimer = null;
+            _emptyAreaSince = 0;
         }
 
         private int CheckEmptyArea(ECSGameTimer timer)
@@ -1002,8 +1031,21 @@ namespace DOL.GS
             {
                 if (player != null)
                 {
+                    _emptyAreaSince = 0;
                     return HiddenChestEmptyCheckInterval;
                 }
+            }
+
+            long now = GameLoop.GameLoopTime;
+            if (_emptyAreaSince == 0)
+            {
+                _emptyAreaSince = now;
+                return HiddenChestEmptyCheckInterval;
+            }
+
+            if (now - _emptyAreaSince < HiddenChestEmptyDespawnDelay)
+            {
+                return HiddenChestEmptyCheckInterval;
             }
 
             Delete();

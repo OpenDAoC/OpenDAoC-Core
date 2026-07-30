@@ -173,7 +173,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static state =>
 			{
 				var (account, characterId, guildName, completionSource) = state;
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				var character = BTUtils.GetPlayer(characterId);
 				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
 					completionSource.SetResult(new { success = false, error = "Character not found" });
@@ -320,7 +320,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static state =>
 			{
 				var (account, characterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource) = state;
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				var character = BTUtils.GetPlayer(characterId);
 				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
 					completionSource.SetResult(new { success = false, error = "Character not found" });
@@ -395,7 +395,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static state =>
 			{
 				var (account, characterId, emblem, completionSource) = state;
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				var character = BTUtils.GetPlayer(characterId);
 				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
 					completionSource.SetResult(new { success = false, error = "Character not found" });
@@ -482,7 +482,7 @@ namespace DOL.GS
 			{
 				var (account, guildId, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || !string.Equals(leader?.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -534,7 +534,7 @@ namespace DOL.GS
 				var (account, guildId, characterId, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(guildId);
 				var guild = GuildMgr.GetGuildByGuildID(guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				var character = BTUtils.GetPlayer(characterId);
 				if (listing == null || guild == null || listing.Access != GuildFinderApi.OpenAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not open to all" });
@@ -590,7 +590,7 @@ namespace DOL.GS
 			{
 				var (account, guildId, characterId, note, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(characterId);
+				var character = BTUtils.GetPlayer(characterId);
 				if (listing == null || listing.Access != GuildFinderApi.PrivateAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not private" });
@@ -657,7 +657,7 @@ namespace DOL.GS
 			{
 				var (account, guildId, applicationId, accepted, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || !string.Equals(leader?.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -666,7 +666,7 @@ namespace DOL.GS
 
 				var application = StartDbCache.GetGuildFinderApplication(applicationId);
 				var guild = GuildMgr.GetGuildByGuildID(guildId);
-				var character = application == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+				var character = application == null ? null : BTUtils.GetPlayer(application.CharacterId);
 				if (application == null || guild == null || character == null || !application.IsPending)
 				{
 					completionSource.SetResult(new { success = false, error = "Application not found" });

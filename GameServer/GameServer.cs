@@ -577,6 +577,11 @@ namespace DOL.GS
                 if (!InitComponent(TriggerManager.Load(), "TriggerManager Init"))
                     return false;
 
+				// Player quest reconstruction depends on this cache. Build it completely before
+				// changing the server status to open and allowing character logins to proceed.
+				if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
+					return false;
+
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				if (log.IsInfoEnabled)

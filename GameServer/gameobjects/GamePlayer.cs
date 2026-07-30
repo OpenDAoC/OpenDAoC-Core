@@ -636,6 +636,15 @@ namespace DOL.GS
             CharacterModes = modes;
         }
 
+        internal bool CompleteRaceTo50Mode()
+        {
+            if (Level != 50 || !HasCharacterMode(CharacterMode.RaceTo50))
+                return false;
+
+            CharacterModes &= ~CharacterMode.RaceTo50;
+            return true;
+        }
+
         public bool HasPermanentDeathMode
         {
             get { return HasCharacterMode(CharacterMode.Permadeath) || (HCFlag && !HCCompleted); }
@@ -1061,7 +1070,7 @@ namespace DOL.GS
                 trace?.Mark("player-quit-cleanup");
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
-                AccountFriendService.NotifyFriendsOfPresenceChange(_owner.Client.Account.Name);
+                AccountFriendService.NotifyFriendPresenceChanged(_owner.Client.Account.Name, _owner, false);
                 trace?.Mark("notify-friends");
                 _owner.SaveIntoDatabase();
                 trace?.Mark("save-player");
@@ -1425,8 +1434,8 @@ namespace DOL.GS
                 {
                     _playerOwner.Client.LinkDeathQuit();
                     // Notify after LinkDeathQuit so the player is already removed from ClientService
-                    // when friends' browsers re-fetch /account/home and check presence.
-                    AccountFriendService.NotifyFriendsOfPresenceChange(linkDeathAccountName);
+                    // when the presence delta is built and sent to friends.
+                    AccountFriendService.NotifyFriendPresenceChanged(linkDeathAccountName, _playerOwner, false);
                 }
 
                 return 0;

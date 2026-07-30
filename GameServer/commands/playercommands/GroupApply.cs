@@ -105,7 +105,7 @@ namespace DOL.GS.Commands
                 // Let's assume we'll make it public or move it.
                 // For now, I'll just send the message directly here to satisfy the requirement.
                 
-                var leaderCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                var leaderCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                 if (leaderCharacter != null)
                 {
                     string message = $"[LFG] {player.Name} (L{player.Level}) has requested to join your group via code {code} for the {role.DBRole.Role} role.";

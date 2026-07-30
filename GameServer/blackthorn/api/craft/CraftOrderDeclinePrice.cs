@@ -6,12 +6,18 @@ using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.POST, "/craft/order/declinePrice", "Decline a pending price quote")]
+    /// <summary>
+    /// Declines bids on an order. Pass a crafterId to decline that one bid, or omit it to decline
+    /// every bid at once. Declining frees a slot, so a locked order goes straight back to taking
+    /// bids rather than waiting until the buyer has cleared all three.
+    /// </summary>
+    [APIRoute(APIMethod.POST, "/craft/order/declinePrice", "Decline one bid, or all bids, on a craft order")]
     public class CraftOrderDeclinePrice : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -47,6 +53,7 @@ namespace DOL.GS
 
             string orderId = dto.orderId;
             string ownerName = player.Name;
+            string declinedCrafterId = string.IsNullOrWhiteSpace(dto.crafterId) ? null : dto.crafterId;
 
             var orderLock = CraftOrderHelper.GetOrderLock(orderId);
             await orderLock.WaitAsync();
@@ -60,45 +67,83 @@ namespace DOL.GS
                     return;
                 }
 
-                if (order.Status != "open")
+                if (!CraftOrderHelper.IsBidding(order))
                 {
                     await c.Response.WriteAsJsonAsync(new { success = false, error = "Order is not open" });
                     return;
                 }
 
-                string declinedCrafterName = order.PendingPriceCrafterName;
+                CraftOrderHelper.MigrateLegacyBid(order);
+                IList<DbCraftOrderBid> bids = CraftOrderHelper.LoadBids(orderId);
 
-                order.PendingPrice = 0;
-                order.PendingPriceCrafterId = null;
-                order.PendingPriceCrafterName = null;
+                var declined = new List<DbCraftOrderBid>(bids.Count);
+                int remainingBids = 0;
+
+                for (int i = 0; i < bids.Count; i++)
+                {
+                    DbCraftOrderBid bid = bids[i];
+
+                    if (declinedCrafterId == null
+                        || string.Equals(bid.CrafterId, declinedCrafterId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        declined.Add(bid);
+                    }
+                    else
+                    {
+                        remainingBids++;
+                    }
+                }
+
+                if (declined.Count == 0)
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "That bid is no longer available" });
+                    return;
+                }
+
+                CraftOrderHelper.DeleteBids(declined);
+                CraftOrderHelper.SyncBiddingStatus(order, remainingBids);
                 order.UpdatedAt = DateTime.UtcNow;
                 GameServer.Database.SaveObject(order);
 
-                // Best-effort in-game notification to the crafter.
-                if (!string.IsNullOrWhiteSpace(declinedCrafterName))
-                {
-                    string itemName = order.ItemName;
-                    GameLoopService.Instance.Post(static state =>
-                    {
-                        var (crafter, item) = state;
-                        try
-                        {
-                            GamePlayer crafterPlayer = ClientService.Instance.GetPlayerByExactName(crafter);
-                            if (crafterPlayer != null)
-                            {
-                                crafterPlayer.Out.SendMessage(
-                                    $"[Craft Orders] Your price quote for '{item}' was declined.",
-                                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            log.Error("CraftOrderDeclinePrice notification error", ex);
-                        }
-                    }, (declinedCrafterName, itemName));
-                }
+                string itemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
+                    ? order.ItemName
+                    : $"{order.ItemName} ({order.TemplateName})";
 
-                await c.Response.WriteAsJsonAsync(new { success = true });
+                var declinedCrafters = new List<(string Name, string ObjectId, long Price)>(declined.Count);
+                for (int i = 0; i < declined.Count; i++)
+                    declinedCrafters.Add((declined[i].CrafterName, declined[i].CrafterId, declined[i].PriceCopper));
+
+                GameLoopService.Instance.Post(static state =>
+                {
+                    var (crafters, item) = state;
+                    try
+                    {
+                        for (int i = 0; i < crafters.Count; i++)
+                        {
+                            var (name, objectId, price) = crafters[i];
+
+                            if (string.IsNullOrWhiteSpace(name))
+                                continue;
+
+                            GamePlayer crafterPlayer = ClientService.Instance.GetPlayerByExactName(name);
+                            CraftOrderHelper.NotifyPlayer(crafterPlayer, objectId,
+                                $"[Craft Orders] Your bid of {Money.GetString(price)} for '{item}' was declined.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error("CraftOrderDeclinePrice notification error", ex);
+                    }
+                }, (declinedCrafters, itemLabel));
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    declinedCount = declined.Count,
+                    bidCount = remainingBids,
+                    maxBids = CraftOrderHelper.MaxBidsPerOrder,
+                    status = order.Status,
+                });
             }
             catch (Exception ex)
             {
@@ -114,6 +159,9 @@ namespace DOL.GS
         public sealed class CraftOrderDeclinePriceDto
         {
             public string orderId { get; set; }
+
+            /// <summary>Crafter character ObjectId to decline. Omit to decline every bid.</summary>
+            public string crafterId { get; set; }
         }
     }
 }

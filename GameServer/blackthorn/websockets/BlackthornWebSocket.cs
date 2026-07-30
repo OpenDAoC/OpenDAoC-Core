@@ -116,6 +116,30 @@ namespace BlackthornLauncher
             _ = LauncherSignalRNotifier.NotifyAccountHomeUpdatedAsync(token);
         }
 
+        public static void PushFriendPresenceUpdate(
+            string accountName,
+            FriendPresenceUpdateMessage message)
+        {
+            if (string.IsNullOrWhiteSpace(accountName) || message == null)
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyFriendPresenceUpdatedAsync(accountName, message);
+        }
+
+        public static void PushFriendGraphUpdate(
+            string accountName,
+            FriendGraphUpdateMessage message)
+        {
+            if (string.IsNullOrWhiteSpace(accountName) || message == null)
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyFriendGraphUpdatedAsync(accountName, message);
+        }
+
         public static void PushOpenWindow(string token, WebSocketMessageDto_OpenWindow dto, object extraData = null)
         {
             if (string.IsNullOrEmpty(token) || dto == null)
