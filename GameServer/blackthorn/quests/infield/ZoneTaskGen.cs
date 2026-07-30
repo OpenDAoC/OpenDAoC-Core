@@ -47,10 +47,13 @@ namespace Blackthorn.GS
         // Regeneration attempts when a generated title is already in use. Bounded because each
         // attempt is a fresh API call; exhausting it falls through to deterministic titles.
         private const int MaxUniqueNameAttempts = 3;
+        private const long FailedZoneRetryDelayMs = 30 * 60 * 1000;
 
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, ZoneQuestIndexEntry> _questsByZone = new();
+        private static readonly Dictionary<ushort, long> _zoneGenerationRetryAfter = new();
+        private static HashSet<string> _assignedQuestGiverInternalIds = new(StringComparer.OrdinalIgnoreCase);
 
         public static void Tick()
         {
@@ -90,6 +93,11 @@ namespace Blackthorn.GS
                         continue;
                     }
 
+                    if (IsZoneGenerationDeferred(zone.ID, Environment.TickCount64))
+                    {
+                        continue;
+                    }
+
                     if (!_zoneGenerationInFlight.TryAdd(zone.ID, 1))
                     {
                         continue;
@@ -114,6 +122,7 @@ namespace Blackthorn.GS
                         ZoneTargetPool targetPool = BuildZoneTargetPool(zone);
                         if (!targetPool.HasAnyTargets)
                         {
+                            DeferZoneGeneration(zone, "no eligible quest targets");
                             continue;
                         }
 
@@ -134,13 +143,19 @@ namespace Blackthorn.GS
 
                         if (created)
                         {
+                            _zoneGenerationRetryAfter.Remove(zone.ID);
                             questsCreated++;
                             log.Info($"ZoneTaskGen created {(createdArea ? "area" : "NPC")} task in zone {zone.Description} ({zone.ID}) " +
                                 $"[area {activeAreaQuests + (createdArea ? 1 : 0)}/{quota.AreaQuests}, npc {activeNpcQuests + (createdArea ? 0 : 1)}/{quota.NpcQuests}]");
                         }
+                        else
+                        {
+                            DeferZoneGeneration(zone, "all required quest types failed to generate");
+                        }
                     }
                     catch (Exception ex)
                     {
+                        DeferZoneGeneration(zone, "generation threw an exception");
                         log.Error($"ZoneTaskGen failed in zone {zone?.Description} ({zone?.ID}): {ex.Message}", ex);
                     }
                     finally
@@ -158,6 +173,36 @@ namespace Blackthorn.GS
                 totalSw.Stop();
                 Interlocked.Exchange(ref _isRunning, 0);
                 log.Debug($"ZoneTaskGen tick complete: {zonesChecked} zones checked, {questsCreated} tasks created, total={totalSw.ElapsedMilliseconds}ms");
+            }
+        }
+
+        private static bool IsZoneGenerationDeferred(ushort zoneId, long nowMs)
+        {
+            if (!_zoneGenerationRetryAfter.TryGetValue(zoneId, out long retryAfterMs))
+            {
+                return false;
+            }
+
+            if (nowMs < retryAfterMs)
+            {
+                return true;
+            }
+
+            _zoneGenerationRetryAfter.Remove(zoneId);
+            return false;
+        }
+
+        private static void DeferZoneGeneration(Zone zone, string reason)
+        {
+            if (zone == null)
+            {
+                return;
+            }
+
+            _zoneGenerationRetryAfter[zone.ID] = Environment.TickCount64 + FailedZoneRetryDelayMs;
+            if (log.IsDebugEnabled)
+            {
+                log.Debug($"ZoneTaskGen deferring zone {zone.Description} ({zone.ID}) for 30 minutes: {reason}.");
             }
         }
 
@@ -298,8 +343,11 @@ namespace Blackthorn.GS
         private static void ReconcileZoneQuestIndex()
         {
             Dictionary<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> activeQuestsByZone = new();
+            HashSet<string> assignedQuestGiverInternalIds = new(StringComparer.OrdinalIgnoreCase);
             foreach (DQRewardQ quest in GameObject.DataQuestCache)
             {
+                AddAssignedQuestGivers(quest, assignedQuestGiverInternalIds);
+
                 if (!IsActiveGeneratedZoneQuest(quest))
                 {
                     continue;
@@ -336,6 +384,67 @@ namespace Blackthorn.GS
                 {
                     _questsByZone.TryRemove(staleZoneId, out _);
                 }
+            }
+
+            _assignedQuestGiverInternalIds = assignedQuestGiverInternalIds;
+        }
+
+        private static void AddAssignedQuestGivers(DQRewardQ quest, HashSet<string> assignedInternalIds)
+        {
+            if (quest == null || !quest.IsActive || assignedInternalIds == null)
+            {
+                return;
+            }
+
+            if (quest.Givers != null)
+            {
+                for (int i = 0; i < quest.Givers.Count; i++)
+                {
+                    if (quest.Givers[i] is GameNPC giver && !string.IsNullOrWhiteSpace(giver.InternalID))
+                    {
+                        assignedInternalIds.Add(giver.InternalID);
+                    }
+                }
+            }
+
+            if (!BTUtils.TryGetStartCriteriaValue(quest.StartCriteria, "InternalID", out object internalIdValue))
+            {
+                return;
+            }
+
+            string internalIds = internalIdValue?.ToString();
+            if (string.IsNullOrWhiteSpace(internalIds))
+            {
+                return;
+            }
+
+            int separatorIndex = internalIds.IndexOf(',');
+            if (separatorIndex < 0)
+            {
+                assignedInternalIds.Add(internalIds.Trim());
+                return;
+            }
+
+            int startIndex = 0;
+            while (startIndex < internalIds.Length)
+            {
+                separatorIndex = internalIds.IndexOf(',', startIndex);
+                int length = separatorIndex < 0 ? internalIds.Length - startIndex : separatorIndex - startIndex;
+                if (length > 0)
+                {
+                    string internalId = internalIds.Substring(startIndex, length).Trim();
+                    if (internalId.Length > 0)
+                    {
+                        assignedInternalIds.Add(internalId);
+                    }
+                }
+
+                if (separatorIndex < 0)
+                {
+                    break;
+                }
+
+                startIndex = separatorIndex + 1;
             }
         }
 
@@ -998,33 +1107,12 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            npc.LoadDataQuests(null);
             if (npc.DQRewardQList != null && npc.DQRewardQList.Count > 0)
             {
                 return false;
             }
 
-            string npcId = npc.InternalID;
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
-            {
-                if (quest == null || quest.Givers == null || quest.Givers.Count == 0)
-                {
-                    continue;
-                }
-
-                if (!quest.IsActive)
-                {
-                    continue;
-                }
-
-                bool hasNpcAsGiver = quest.Givers.Any(g => g != null && string.Equals(g.InternalID, npcId, StringComparison.OrdinalIgnoreCase));
-                if (hasNpcAsGiver)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return !_assignedQuestGiverInternalIds.Contains(npc.InternalID);
         }
 
         private static bool IsTownQuestStarterCandidate(GameNPC npc)
@@ -1552,6 +1640,7 @@ namespace Blackthorn.GS
 
             DQRewardQ loadedQuest = GameObject.DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == dbQuest.ID);
             AddQuestToZoneCache(questZoneId, loadedQuest);
+            _assignedQuestGiverInternalIds.Add(questGiver.InternalID);
 
             questGiver.LoadDataQuests(null);
             return true;

@@ -732,6 +732,7 @@ namespace DOL.GS
         #region Quests
 
         protected static List<DQRewardQ> _dataQuestCache = new();
+		private static DQRewardQ[] _dataQuestCacheSnapshot = Array.Empty<DQRewardQ>();
 		protected static readonly Lock _dataQuestCacheLock = new();
 		private static bool _isDataQuestCacheInitialized;
 		protected static readonly Lock _dqRewardStepsCacheLock = new();
@@ -739,18 +740,14 @@ namespace DOL.GS
         protected readonly Lock _dataQuestsLock = new();
 		private bool _isDataQuestsLoaded;
 		protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+		private static DBRewardQuestStep[] _dqRewardStepsCacheSnapshot = Array.Empty<DBRewardQuestStep>();
 
 		protected static List<DBRewardQuestReward> m_questRewardCache = null;
+		private static DBRewardQuestReward[] _questRewardCacheSnapshot = Array.Empty<DBRewardQuestReward>();
 
-		public static List<DBRewardQuestReward> QuestRewardCache
+		public static IReadOnlyList<DBRewardQuestReward> QuestRewardCache
 		{
-			get
-			{
-				lock (_questRewardCacheLock)
-				{
-					return m_questRewardCache?.ToList() ?? new List<DBRewardQuestReward>();
-				}
-			}
+			get { return Volatile.Read(ref _questRewardCacheSnapshot); }
 		}
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
@@ -785,11 +782,13 @@ namespace DOL.GS
 			lock (_dqRewardStepsCacheLock)
 			{
 				m_dqRewardQStepsCache = loadedSteps;
+				PublishDQRewardStepsCacheSnapshotNoLock();
 			}
 		    log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
 			lock (_questRewardCacheLock)
 			{
 				m_questRewardCache = loadedRewards;
+				PublishQuestRewardCacheSnapshotNoLock();
 			}
 		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
             {
@@ -868,6 +867,7 @@ namespace DOL.GS
 				}
 
 				_dataQuestCache = newDataQuestCache;
+				PublishDataQuestCacheSnapshotNoLock();
 				Volatile.Write(ref _isDataQuestCacheInitialized, true);
 			}
 
@@ -918,6 +918,7 @@ namespace DOL.GS
 				{
 					existingQuest = _dataQuestCache[index];
 					_dataQuestCache.RemoveAt(index);
+					PublishDataQuestCacheSnapshotNoLock();
 				}
 			}
 
@@ -961,6 +962,7 @@ namespace DOL.GS
 				}
 
 				m_questRewardCache.AddRange(rewards);
+				PublishQuestRewardCacheSnapshotNoLock();
 			}
 
 			lock (_dqRewardStepsCacheLock)
@@ -970,6 +972,7 @@ namespace DOL.GS
 
 				// Add the newly loaded steps to the cache so they're available for future lookups.
 				m_dqRewardQStepsCache.AddRange(steps);
+				PublishDQRewardStepsCacheSnapshotNoLock();
 			}
 			DQRewardQ dq = null;// new DQRewardQ(quest, steps);
             if (string.IsNullOrEmpty(quest.ClassType))
@@ -1002,6 +1005,7 @@ namespace DOL.GS
 			{
 				_dataQuestCache.RemoveAll(a => a.ID == id);
 				_dataQuestCache.Add(dq);
+				PublishDataQuestCacheSnapshotNoLock();
 			}
 			GetQuests.InvalidateAvailableQuestCatalog();
 			return true;
@@ -1042,13 +1046,7 @@ namespace DOL.GS
 		/// </summary>
 		public static IReadOnlyList<DQRewardQ> DataQuestCache
 		{
-			get
-			{
-				lock (_dataQuestCacheLock)
-				{
-					return _dataQuestCache.ToArray();
-				}
-			}
+			get { return Volatile.Read(ref _dataQuestCacheSnapshot); }
 		}
 
 		public static bool IsDataQuestCacheInitialized => Volatile.Read(ref _isDataQuestCacheInitialized);
@@ -1063,19 +1061,31 @@ namespace DOL.GS
 			lock (_dataQuestCacheLock)
 			{
 				_dataQuestCache.Add(quest);
+				PublishDataQuestCacheSnapshotNoLock();
 			}
 			GetQuests.InvalidateAvailableQuestCatalog();
 		}
-        public static IList<DBRewardQuestStep> DQRewardStepsCache
+        public static IReadOnlyList<DBRewardQuestStep> DQRewardStepsCache
         {
-            get
-			{
-				lock (_dqRewardStepsCacheLock)
-				{
-					return m_dqRewardQStepsCache?.ToList() ?? new List<DBRewardQuestStep>();
-				}
-			}
+			get { return Volatile.Read(ref _dqRewardStepsCacheSnapshot); }
         }
+
+		// These helpers are called only while holding the corresponding writer lock. Readers consume
+		// an immutable-by-convention array and never allocate or contend with another cache reader.
+		private static void PublishDataQuestCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _dataQuestCacheSnapshot, _dataQuestCache.ToArray());
+		}
+
+		private static void PublishDQRewardStepsCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _dqRewardStepsCacheSnapshot, m_dqRewardQStepsCache?.ToArray() ?? Array.Empty<DBRewardQuestStep>());
+		}
+
+		private static void PublishQuestRewardCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _questRewardCacheSnapshot, m_questRewardCache?.ToArray() ?? Array.Empty<DBRewardQuestReward>());
+		}
 
         /// <summary>
         /// Load any data driven quests for this object
