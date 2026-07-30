@@ -69,6 +69,57 @@ std::optional<std::uintptr_t> FindModule(DWORD process_id, const wchar_t* module
     return std::nullopt;
 }
 
+struct ExportLocation
+{
+    std::wstring module_name;
+    std::uintptr_t rva{};
+};
+
+std::optional<ExportLocation> ResolveExportLocation(
+    std::wstring module_name, const std::string& export_name, unsigned depth = 0)
+{
+    if (depth > 8U) return std::nullopt;
+    HMODULE module = GetModuleHandleW(module_name.c_str());
+    if (module == nullptr) module = LoadLibraryW(module_name.c_str());
+    if (module == nullptr) return std::nullopt;
+
+    const auto base = reinterpret_cast<const std::uint8_t*>(module);
+    const auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return std::nullopt;
+    const auto nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) return std::nullopt;
+    const IMAGE_DATA_DIRECTORY directory =
+        nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    if (directory.VirtualAddress == 0U || directory.Size == 0U) return std::nullopt;
+    const auto exports = reinterpret_cast<const IMAGE_EXPORT_DIRECTORY*>(
+        base + directory.VirtualAddress);
+    const auto names = reinterpret_cast<const DWORD*>(base + exports->AddressOfNames);
+    const auto ordinals = reinterpret_cast<const WORD*>(base + exports->AddressOfNameOrdinals);
+    const auto functions = reinterpret_cast<const DWORD*>(base + exports->AddressOfFunctions);
+    for (DWORD index = 0; index < exports->NumberOfNames; ++index)
+    {
+        const char* name = reinterpret_cast<const char*>(base + names[index]);
+        if (export_name != name) continue;
+        const DWORD rva = functions[ordinals[index]];
+        const DWORD export_end = directory.VirtualAddress + directory.Size;
+        if (rva < directory.VirtualAddress || rva >= export_end)
+        {
+            return ExportLocation{std::move(module_name), rva};
+        }
+
+        const std::string forwarder(reinterpret_cast<const char*>(base + rva));
+        const std::size_t separator = forwarder.find('.');
+        if (separator == std::string::npos) return std::nullopt;
+        std::wstring forwarded_module(
+            forwarder.begin(), forwarder.begin() + static_cast<std::ptrdiff_t>(separator));
+        if (forwarded_module.find(L'.') == std::wstring::npos)
+            forwarded_module += L".dll";
+        return ResolveExportLocation(
+            std::move(forwarded_module), forwarder.substr(separator + 1U), depth + 1U);
+    }
+    return std::nullopt;
+}
+
 std::filesystem::path DefaultBridgePath()
 {
     std::wstring executable_path(32768, L'\0');
@@ -86,48 +137,20 @@ bool Inject(DWORD process_id, const std::filesystem::path& dll_path)
         return true;
     }
 
-    const HMODULE local_kernel32 = GetModuleHandleW(L"kernel32.dll");
-    const FARPROC local_load_library = local_kernel32 == nullptr
-        ? nullptr
-        : GetProcAddress(local_kernel32, "LoadLibraryW");
-    if (local_load_library == nullptr)
+    const auto load_library = ResolveExportLocation(L"kernel32.dll", "LoadLibraryW");
+    if (!load_library.has_value())
     {
-        std::wcerr << L"Could not resolve LoadLibraryW.\n";
+        std::wcerr << L"Could not resolve the PE export for LoadLibraryW.\n";
         return false;
     }
-
-    MEMORY_BASIC_INFORMATION owner_memory{};
-    if (VirtualQuery(
-            reinterpret_cast<const void*>(local_load_library),
-            &owner_memory,
-            sizeof(owner_memory)) == 0)
-    {
-        std::wcerr << L"Could not identify the LoadLibraryW owner module.\n";
-        return false;
-    }
-    const auto local_owner = static_cast<HMODULE>(owner_memory.AllocationBase);
-    std::wstring owner_path(32768, L'\0');
-    const DWORD owner_length = GetModuleFileNameW(
-        local_owner, owner_path.data(), static_cast<DWORD>(owner_path.size()));
-    if (owner_length == 0 || owner_length >= owner_path.size())
-    {
-        std::wcerr << L"Could not read the LoadLibraryW owner path.\n";
-        return false;
-    }
-    owner_path.resize(owner_length);
-    const std::wstring owner_name = std::filesystem::path(owner_path).filename().wstring();
-    const auto remote_owner = FindModule(process_id, owner_name.c_str());
+    const auto remote_owner = FindModule(process_id, load_library->module_name.c_str());
     if (!remote_owner.has_value())
     {
-        std::wcerr << L"Could not find " << owner_name << L" in the target.\n";
+        std::wcerr << L"Could not find " << load_library->module_name << L" in the target.\n";
         return false;
     }
-
-    const std::uintptr_t load_library_offset =
-        reinterpret_cast<std::uintptr_t>(local_load_library) -
-        reinterpret_cast<std::uintptr_t>(local_owner);
     const auto remote_load_library = reinterpret_cast<LPTHREAD_START_ROUTINE>(
-        *remote_owner + load_library_offset);
+        *remote_owner + load_library->rva);
 
     UniqueHandle process(OpenProcess(
         PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_OPERATION |

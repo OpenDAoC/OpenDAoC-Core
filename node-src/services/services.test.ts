@@ -84,6 +84,11 @@ test("Linux Wine preflight validates executable, prefix, runtime and game path",
     "WINE REGISTRY Version 2\n#arch=win32\n",
   );
   await writeFile(path.join(game, "camelot.exe"), "game");
+  await Promise.all([
+    writeFile(path.join(game, "game1127.dll"), "game"),
+    writeFile(path.join(game, "libxml2.dll"), "xml"),
+    writeFile(path.join(game, "mss32.dll"), "sound"),
+  ]);
   const calls: Array<{
     command: string;
     args: readonly string[];
@@ -352,6 +357,8 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     keyBindings: { good: "F1", bad: 4 },
   });
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
+  assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");

@@ -528,7 +528,7 @@ function Login() {
             webShellContent={webShellContent}
             showLinuxManualLaunchNotice={
               isLinuxLauncher() &&
-              (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+              (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
             queueState={queueState}
@@ -569,7 +569,7 @@ function Login() {
               webShellContent={webShellContent}
               showLinuxManualLaunchNotice={
                 isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
               queueState={queueState}
@@ -627,7 +627,7 @@ function Login() {
               webShellContent={webShellContent}
               showLinuxManualLaunchNotice={
                 isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
               queueState={queueState}

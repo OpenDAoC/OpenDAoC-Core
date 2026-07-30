@@ -16,6 +16,7 @@ export interface LauncherConfig {
     keepBtuiVisibleOnBlur: boolean;
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
+    linuxGameLaunchModeConfigured: boolean;
     linuxGameCustomCommand: string;
     linuxWineExecutable: string;
     linuxWinePrefix: string;
@@ -37,7 +38,8 @@ export const defaultLauncherConfig: LauncherConfig = {
   uiOptions: {
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
-    linuxGameLaunchMode: "manual",
+    linuxGameLaunchMode: "auto",
+    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
@@ -117,7 +119,11 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       linuxGameLaunchMode:
         typeof ui.linuxGameLaunchMode === "string"
           ? ui.linuxGameLaunchMode
-          : "manual",
+          : "auto",
+      linuxGameLaunchModeConfigured:
+        typeof ui.linuxGameLaunchModeConfigured === "boolean"
+          ? ui.linuxGameLaunchModeConfigured
+          : false,
       linuxGameCustomCommand:
         typeof ui.linuxGameCustomCommand === "string"
           ? ui.linuxGameCustomCommand

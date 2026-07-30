@@ -40,7 +40,8 @@ const DEFAULT_CONFIG: Config = {
   uiOptions: {
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
-    linuxGameLaunchMode: "manual",
+    linuxGameLaunchMode: "auto",
+    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
@@ -128,7 +129,7 @@ export function useLoginConfig() {
         ...config.uiOptions,
         keepBtuiVisibleOnBlur: config.uiOptions?.keepBtuiVisibleOnBlur ?? false,
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
-        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
         linuxWineExecutable: config.uiOptions?.linuxWineExecutable ?? "",
         linuxWinePrefix: config.uiOptions?.linuxWinePrefix ?? "",
@@ -246,7 +247,8 @@ export function useLoginConfig() {
         uiOptions: {
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
-          linuxGameLaunchMode: "manual",
+          linuxGameLaunchMode: "auto",
+          linuxGameLaunchModeConfigured: true,
           linuxGameCustomCommand: "",
           linuxWineExecutable: "",
           linuxWinePrefix: "",
@@ -269,6 +271,9 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    const migrateLinuxLaunchMode =
+      isLinuxLauncher() &&
+      conf.uiOptions?.linuxGameLaunchModeConfigured !== true;
     const migratedGamePath = shouldUseDefaultGamePath(conf.gamePath);
     if (migratedGamePath) {
       conf.gamePath = defaultGamePath();
@@ -278,7 +283,10 @@ export function useLoginConfig() {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
-      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      linuxGameLaunchMode: migrateLinuxLaunchMode
+        ? "auto"
+        : (conf.uiOptions?.linuxGameLaunchMode ?? "auto"),
+      linuxGameLaunchModeConfigured: true,
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       linuxWineExecutable: conf.uiOptions?.linuxWineExecutable ?? "",
       linuxWinePrefix: conf.uiOptions?.linuxWinePrefix ?? "",
@@ -317,7 +325,8 @@ export function useLoginConfig() {
       conf.uiOptions = {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
-        linuxGameLaunchMode: "manual",
+        linuxGameLaunchMode: "auto",
+        linuxGameLaunchModeConfigured: true,
         linuxGameCustomCommand: "",
         linuxWineExecutable: "",
         linuxWinePrefix: "",
@@ -333,7 +342,7 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
-    if (migratedGamePath) {
+    if (migratedGamePath || migrateLinuxLaunchMode) {
       await saveConfig(conf);
     }
 

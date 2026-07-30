@@ -13,7 +13,13 @@ export interface LinuxRuntimeStatus {
 }
 
 export interface LinuxWinePreflightCheck {
-  key: "executable" | "version" | "prefix" | "windowsRuntime" | "gamePath";
+  key:
+    | "executable"
+    | "version"
+    | "prefix"
+    | "windowsRuntime"
+    | "gamePath"
+    | "gameDependencies";
   status: "pass" | "warning" | "fail";
   message: string;
 }
@@ -171,11 +177,17 @@ export async function checkLinuxWineSetup(options: {
   }
 
   const gamePath = options.gamePath?.trim();
+  let gameDependenciesReady = false;
   if (!gamePath) {
     checks.push({
       key: "gamePath",
       status: "warning",
       message: "No DAoC game directory is configured yet.",
+    });
+    checks.push({
+      key: "gameDependencies",
+      status: "warning",
+      message: "DAoC runtime dependencies cannot be checked yet.",
     });
   } else {
     const camelot = path.join(gamePath, "camelot.exe");
@@ -190,6 +202,28 @@ export async function checkLinuxWineSetup(options: {
         ? `DAoC client found: ${camelot}`
         : `camelot.exe was not found under ${gamePath}`,
     });
+    const requiredDependencies = ["game1127.dll", "libxml2.dll", "mss32.dll"];
+    const missingDependencies = (
+      await Promise.all(
+        requiredDependencies.map(async (file) => ({
+          file,
+          exists: await stat(path.join(gamePath, file)).then(
+            (value) => value.isFile(),
+            () => false,
+          ),
+        })),
+      )
+    )
+      .filter(({ exists }) => !exists)
+      .map(({ file }) => file);
+    gameDependenciesReady = missingDependencies.length === 0;
+    checks.push({
+      key: "gameDependencies",
+      status: gameDependenciesReady ? "pass" : "fail",
+      message: gameDependenciesReady
+        ? "DAoC runtime dependencies are present."
+        : `The installed client is incomplete. Patch or reinstall it; missing: ${missingDependencies.join(", ")}.`,
+    });
   }
 
   return {
@@ -197,7 +231,8 @@ export async function checkLinuxWineSetup(options: {
       executableAvailable &&
       versionSucceeded &&
       prefixWritable &&
-      (runWindowsRuntime ? runtimeSucceeded : true),
+      (runWindowsRuntime ? runtimeSucceeded : true) &&
+      gameDependenciesReady,
     executable,
     prefix,
     prefixArchitecture: architecture,

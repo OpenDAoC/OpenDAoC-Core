@@ -580,7 +580,7 @@ export function useLoginActions({
     }));
     setError("");
     logQueueEvent("launch started", {
-      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
     });
 
     try {
@@ -684,7 +684,7 @@ export function useLoginActions({
 
           if (
             isLinuxLauncher() &&
-            (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
           ) {
             setError(
               `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
@@ -736,7 +736,7 @@ export function useLoginActions({
           }
           if (
             isLinuxLauncher() &&
-            (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
           ) {
             setError(
               `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(

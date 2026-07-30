@@ -2597,7 +2597,7 @@ export function SettingsPanel({
   const keepBtuiVisibleOnBlur =
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
-  const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
+  const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "auto";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
   const linuxWineExecutable = config.uiOptions?.linuxWineExecutable ?? "";
   const linuxWinePrefix = config.uiOptions?.linuxWinePrefix ?? "";
@@ -2743,6 +2743,7 @@ export function SettingsPanel({
         keepBtuiVisibleOnBlur,
         btuiWindowMode,
         linuxGameLaunchMode: mode,
+        linuxGameLaunchModeConfigured: true,
         linuxGameCustomCommand,
       },
     };

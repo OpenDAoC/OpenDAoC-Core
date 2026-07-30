@@ -621,6 +621,10 @@ async function registerServiceCommands(): Promise<void> {
       linuxWineEnvironment = {
         ...process.env,
         ...(winePrefix ? { WINEPREFIX: winePrefix } : {}),
+        // CEF emits thousands of Wine fixme lines during normal operation.
+        // Keep launcher logs actionable unless the player explicitly opted
+        // into Wine diagnostics before starting the launcher.
+        WINEDEBUG: process.env.WINEDEBUG?.trim() || "-all",
       };
       console.info("[Linux Wine] resolved shared runtime", {
         executable: linuxWineCommand,

@@ -21,7 +21,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -37,55 +36,6 @@ constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
 constexpr double kMaximumWindowScale = 1.5;
-
-#ifdef _WIN32
-void StartBridgeInjectionMonitor()
-{
-    std::wstring executable_path(32768, L'\0');
-    const DWORD length = GetModuleFileNameW(
-        nullptr, executable_path.data(), static_cast<DWORD>(executable_path.size()));
-    if (length == 0U || length >= executable_path.size()) return;
-    executable_path.resize(length);
-    const std::filesystem::path injector_path =
-        std::filesystem::path(executable_path).parent_path() / L"btui_bridge_injector.exe";
-    if (!std::filesystem::is_regular_file(injector_path))
-    {
-        std::cerr << "BTUI bridge injector is missing beside the CEF host.\n";
-        return;
-    }
-
-    std::thread([injector_path]
-    {
-        for (;;)
-        {
-            std::wstring command_line = L"\"" + injector_path.wstring() + L"\"";
-            STARTUPINFOW startup{};
-            startup.cb = sizeof(startup);
-            PROCESS_INFORMATION process{};
-            if (CreateProcessW(
-                    nullptr,
-                    command_line.data(),
-                    nullptr,
-                    nullptr,
-                    FALSE,
-                    CREATE_NO_WINDOW,
-                    nullptr,
-                    injector_path.parent_path().c_str(),
-                    &startup,
-                    &process))
-            {
-                WaitForSingleObject(process.hProcess, INFINITE);
-                DWORD exit_code = 1U;
-                GetExitCodeProcess(process.hProcess, &exit_code);
-                CloseHandle(process.hThread);
-                CloseHandle(process.hProcess);
-                if (exit_code == 0U) return;
-            }
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-        }
-    }).detach();
-}
-#endif
 
 struct WindowOptions
 {
@@ -1151,13 +1101,6 @@ int main(int argc, char* argv[])
         std::cerr << "CEF initialization failed.\n";
         return 1;
     }
-
-#ifdef _WIN32
-    // The launcher may be opened long before DAoC reaches the injectable game
-    // process. Keep the compositor attachment coupled to the CEF host lifetime
-    // so a slow login or a DAoC reload cannot leave valid surfaces invisible.
-    StartBridgeInjectionMonitor();
-#endif
 
     CefRunMessageLoop();
     app = nullptr;
