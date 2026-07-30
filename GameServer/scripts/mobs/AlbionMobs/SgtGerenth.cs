@@ -16,8 +16,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			base.AddToWorld();
-			return true;
+			return base.AddToWorld();
 		}
 	}
 }
@@ -25,28 +24,16 @@ namespace DOL.AI.Brain
 {
 	public class SirGerenthBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public SirGerenthBrain() : base()
 		{
 			AggroLevel = 40;
 			AggroRange = 400;
-			ThinkInterval = 1000;
 		}
 		public override void Think()
 		{
-			if (HasAggro && Body.TargetObject != null)
-			{
-				if (Body.HealthPercent <= 66)
-				{
-					foreach (GameNPC npc in Body.GetNPCsInRadius(1500))
-					{
-						if (npc != null && npc.IsAlive && npc.PackageID == "SirGerenthBaf")
-							AddAggroListTo(npc.Brain as StandardMobBrain);
-					}
-				}
-			}
+			if (Body.HealthPercent <= 66)
+				PullFriends("SirGerenthBaf", 1500);
 			base.Think();
 		}
 	}
 }
-
