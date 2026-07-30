@@ -71,8 +71,9 @@ namespace DOL.GS
                 // Exclude any order that also appears in assignedToMe (guard for the impossible
                 // "placed-by and assigned-to same person" edge case).
                 var assignedIds = assignedToMe.Select(o => o.ObjectId).ToHashSet();
-                var myOpenResult = myPlaced
-                    .Where(o => !assignedIds.Contains(o.ObjectId))
+                var myOpenOrders = myPlaced.Where(o => !assignedIds.Contains(o.ObjectId)).ToList();
+                Dictionary<string, List<DbCraftOrderBid>> bidsByOrderId = LoadBidsByOrder(myOpenOrders);
+                var myOpenResult = myOpenOrders
                     .Select(o => new
                     {
                         id = o.ObjectId,
@@ -85,7 +86,7 @@ namespace DOL.GS
                         assignedTo = o.AssignedTo,
                         assignedAt = o.AssignedAt == DateTime.MinValue ? null : o.AssignedAt.ToString("o"),
                         createdAt = o.CreatedAt.ToString("o"),
-                        bids = SerializeBids(o),
+                        bids = SerializeBids(o, bidsByOrderId),
                         maxBids = CraftOrderHelper.MaxBidsPerOrder,
                         cancelMinutesRemaining = CraftOrderHelper.GetCancelLockoutMinutesRemaining(o, now),
                     }).ToList();
@@ -168,13 +169,46 @@ namespace DOL.GS
             return result;
         }
 
+        private static Dictionary<string, List<DbCraftOrderBid>> LoadBidsByOrder(IList<DbCraftOrder> orders)
+        {
+            var bidsByOrderId = new Dictionary<string, List<DbCraftOrderBid>>(orders.Count);
+
+            if (orders.Count == 0)
+                return bidsByOrderId;
+
+            var orderIds = new string[orders.Count];
+            for (int i = 0; i < orders.Count; i++)
+                orderIds[i] = orders[i].ObjectId;
+
+            var bids = GameServer.Database.SelectObjects<DbCraftOrderBid>(DB.Column("OrderId").IsIn(orderIds));
+            for (int i = 0; i < bids.Count; i++)
+            {
+                DbCraftOrderBid bid = bids[i];
+                if (!bidsByOrderId.TryGetValue(bid.OrderId, out List<DbCraftOrderBid> orderBids))
+                {
+                    orderBids = new List<DbCraftOrderBid>();
+                    bidsByOrderId[bid.OrderId] = orderBids;
+                }
+
+                orderBids.Add(bid);
+            }
+
+            return bidsByOrderId;
+        }
+
         /// <summary>
         /// The order's outstanding bids, cheapest first. crafterId is what the buyer passes back
         /// to /craft/order/acceptPrice or /craft/order/declinePrice to pick one out.
         /// </summary>
-        private static List<object> SerializeBids(DbCraftOrder order)
+        private static List<object> SerializeBids(
+            DbCraftOrder order,
+            IReadOnlyDictionary<string, List<DbCraftOrderBid>> bidsByOrderId)
         {
-            List<DbCraftOrderBid> bids = CraftOrderHelper.GetBidsForDisplay(order);
+            IList<DbCraftOrderBid> loadedBids = Array.Empty<DbCraftOrderBid>();
+            if (bidsByOrderId.TryGetValue(order.ObjectId, out List<DbCraftOrderBid> orderBids))
+                loadedBids = orderBids;
+
+            List<DbCraftOrderBid> bids = CraftOrderHelper.GetBidsForDisplay(order, loadedBids);
             bids.Sort(static (first, second) => first.PriceCopper.CompareTo(second.PriceCopper));
 
             var result = new List<object>(bids.Count);
