@@ -636,6 +636,15 @@ namespace DOL.GS
             CharacterModes = modes;
         }
 
+        internal bool CompleteRaceTo50Mode()
+        {
+            if (Level != 50 || !HasCharacterMode(CharacterMode.RaceTo50))
+                return false;
+
+            CharacterModes &= ~CharacterMode.RaceTo50;
+            return true;
+        }
+
         public bool HasPermanentDeathMode
         {
             get { return HasCharacterMode(CharacterMode.Permadeath) || (HCFlag && !HCCompleted); }
