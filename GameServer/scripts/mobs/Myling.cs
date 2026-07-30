@@ -1,49 +1,41 @@
-﻿using DOL.AI;
-
-namespace DOL.GS.Scripts
+﻿namespace DOL.GS.Scripts
 {
     public class Myling : GameNPC
     {
-        
-        public Myling() : base() { }
-        public Myling(ABrain defaultBrain) : base(defaultBrain) { }
-        public Myling(INpcTemplate template) : base(template) { }
-        
-        public bool IsRevealed = false;
-
         protected const ushort mylingModel = 929;
 
-        /// <summary>
-        /// Starts a melee or ranged attack on a given target.
-        /// </summary>
-        /// <param name="attackTarget">The object to attack.</param>
+        private bool _revealed;
+
+        public Myling() : base() { }
+
+        public override bool AddToWorld()
+        {
+            _revealed = false;
+            Model = mylingModel;
+            Flags &= ~eFlags.GHOST;
+            return base.AddToWorld();
+        }
+
         public override void StartAttack(GameObject attackTarget)
         {
-            Reveal();
+            SetRevealed(true);
             attackComponent.RequestStartAttack(attackTarget);
         }
-        
+
         public override void StopAttack()
         {
-            Flags = 0;
-            if (Model != mylingModel)
-            {
-                Model = mylingModel;
-                IsRevealed = false;
-                BroadcastLivingEquipmentUpdate();
-            }
+            SetRevealed(false);
             base.StopAttack();
         }
 
-        /// <summary>
-        /// Reveal the true Myling form.
-        /// </summary>
-        protected void Reveal()
+        protected void SetRevealed(bool revealed)
         {
+            if (_revealed == revealed)
+                return;
 
-            Flags = eFlags.GHOST;
+            _revealed = revealed;
 
-            if (!IsRevealed)
+            if (revealed)
             {
                 switch (Util.Random(8))
                 {
@@ -75,8 +67,16 @@ namespace DOL.GS.Scripts
                         Model = 24; // skeleton
                         break;
                 }
-                IsRevealed = true;
+
+                Flags |= eFlags.GHOST;
             }
+            else
+            {
+                Model = mylingModel;
+                Flags &= ~eFlags.GHOST;
+            }
+
+            BroadcastLivingEquipmentUpdate();
         }
     }
 }
