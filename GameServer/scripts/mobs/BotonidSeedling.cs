@@ -1,7 +1,7 @@
 ﻿using DOL.AI;
 using DOL.AI.Brain;
+using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOL.GS.Scripts.DOL.AI.Brain;
 
 namespace DOL.GS.Scripts
 {
@@ -37,66 +37,68 @@ namespace DOL.GS.Scripts
             //1.30min
             RespawnInterval = 90000;
 
-            base.AddToWorld();
-            return true;
-
-            // 818 scaled to 9
+            return base.AddToWorld();
         }
     }
+}
 
-    namespace DOL.AI.Brain
+namespace DOL.AI.Brain
+{
+    public class BotonidBrain : StandardMobBrain
     {
-        public class BotonidBrain : StandardMobBrain
+        public BotonidBrain() : base()
         {
-            public BotonidBrain() : base()
+            AggroLevel = 100;
+            AggroRange = 500;
+        }
+
+        private bool isScourgin;
+
+        public override int ThinkInterval => 1000;
+
+        public override void Think()
+        {
+            if (HasAggro)
             {
-                AggroLevel = 100;
-                AggroRange = 500;
-            }
-
-            private bool transformed;
-
-            public override int ThinkInterval => 1000;
-
-            public override void Think()
-            {
-                if (HasAggro)
+                if (!Body.IsWithinRadius(Body.TargetObject, 150)) return;
+                if (!isScourgin)
                 {
-                    if (!Body.IsWithinRadius(Body.TargetObject, 150)) return;
-                    if (transformed) return;
+                    Transform(true);
+                    isScourgin = true;
+
                     foreach (GamePlayer player in Body.GetPlayersInRadius(400))
                     {
                         player.Out.SendMessage("The lure dissapears and a scourgin jumps out at " + player.Name + ".",
                             eChatType.CT_Say,
                             eChatLoc.CL_ChatWindow);
-                        Transform(transformed); // scourgin
-                        transformed = true;
                     }
                 }
-                else if (!Body.InCombatInLast(30 * 1000) && !HasAggro)
+            }
+            else if (!Body.InCombatInLast(30 * 1000) && !HasAggro)
+            {
+                if (isScourgin)
                 {
-                    if (!transformed) return;
-                    Transform(transformed); //seedling
-                    transformed = false;
+                    Transform(false);
+                    isScourgin = false;
                 }
-
-                base.Think();
             }
 
-            private void Transform(bool transformed)
+            base.Think();
+        }
+
+        private void Transform(bool toScourgin)
+        {
+            if (toScourgin)
             {
-                if (transformed)
-                {
-                    Body.Size = 9;
-                    Body.Model = 818;
-                    Body.Name = "botonid seedling";
-                }
-                else
-                {
-                    Body.Size = 50;
-                    Body.Model = 914;
-                    Body.Name = "scourgin";
-                }
+                Body.Size = 50;
+                Body.Model = 914;
+                Body.Name = "scourgin";
+            }
+            else
+            {
+                Body.Size = 9;
+                Body.Model = 818;
+                Body.Name = "botonid seedling";
             }
         }
     }
