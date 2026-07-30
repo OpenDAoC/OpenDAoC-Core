@@ -41,6 +41,12 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Test launcher services
+        run: npm run test:node
+
+      - name: Verify Electron and Node types
+        run: npm run electron:check
+
       - name: Build Linux bundles
         run: npm run electron:dist:linux
         env:
@@ -52,6 +58,7 @@ jobs:
           name: blackthorn-launcher-linux-${{ github.ref_name }}
           path: |
             artifacts/electron/**/*.AppImage
+            artifacts/electron/**/*.tar.gz
             artifacts/electron/**/*.deb
             artifacts/electron/**/*.rpm
             artifacts/electron/**/latest-linux.yml

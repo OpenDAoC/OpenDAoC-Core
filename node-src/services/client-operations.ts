@@ -12,6 +12,7 @@ import {
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
+import type { SpawnOptions } from "node:child_process";
 
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
@@ -74,6 +75,7 @@ export class ClientOperations {
       command.command,
       command.args,
       command.cwd,
+      command.env,
     );
     options.onProgress?.({ event: "install-status", status: "complete" });
     return { installed: installed.installed, processId: child.pid };
@@ -94,6 +96,7 @@ export class ClientOperations {
       command.command,
       command.args,
       command.cwd,
+      command.env,
     );
     return { processId: child.pid };
   }
@@ -151,6 +154,13 @@ export class ClientOperations {
       command: runner,
       args: [command.command, ...command.args],
       cwd: command.cwd,
+      env: {
+        ...process.env,
+        ...(this.options.environment ?? process.env),
+        ...(config.uiOptions.linuxWinePrefix?.trim()
+          ? { WINEPREFIX: config.uiOptions.linuxWinePrefix.trim() }
+          : {}),
+      },
     };
   }
 
@@ -158,6 +168,7 @@ export class ClientOperations {
     command: string,
     args: readonly string[],
     cwd?: string,
+    env?: SpawnOptions["env"],
   ): Promise<{ pid?: number }> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -166,6 +177,7 @@ export class ClientOperations {
       // do nothing.
       const child = this.options.processes.spawn(command, args, {
         cwd,
+        env,
         windowsHide: false,
       });
       try {

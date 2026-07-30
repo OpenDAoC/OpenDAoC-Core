@@ -192,12 +192,14 @@ test("Linux client install and patch launch the PE32 bootstrap through configure
   const config = structuredClone(defaultLauncherConfig);
   config.gamePath = game;
   config.uiOptions.linuxWineExecutable = "/opt/wine/bin/wine";
+  config.uiOptions.linuxWinePrefix = path.join(root, "wine-prefix");
   const store = new ConfigStore(path.join(root, "config.json"));
   await store.save(config);
   const spawns: Array<{
     command: string;
     args: readonly string[];
     cwd?: string;
+    winePrefix?: string;
   }> = [];
   const processes: ProcessAdapter = {
     async list() {
@@ -210,7 +212,12 @@ test("Linux client install and patch launch the PE32 bootstrap through configure
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn(command, args, options) {
-      spawns.push({ command, args, cwd: options?.cwd?.toString() });
+      spawns.push({
+        command,
+        args,
+        cwd: options?.cwd?.toString(),
+        winePrefix: options?.env?.WINEPREFIX,
+      });
       const child = Object.assign(new EventEmitter(), {
         pid: 73,
         stdout: null,
@@ -235,5 +242,6 @@ test("Linux client install and patch launch the PE32 bootstrap through configure
     assert.equal(spawn.command, "/opt/wine/bin/wine");
     assert.deepEqual(spawn.args, [path.join(game, "camelot.exe")]);
     assert.equal(spawn.cwd, game);
+    assert.equal(spawn.winePrefix, config.uiOptions.linuxWinePrefix);
   }
 });

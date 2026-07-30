@@ -639,13 +639,16 @@ async function registerServiceCommands(): Promise<void> {
     }
     if (
       context.platform === "linux" &&
-      config.uiOptions.linuxGameLaunchMode !== "manual"
+      (config.uiOptions.linuxGameLaunchMode !== "manual" || cefEnabled)
     ) {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
         winePrefix: config.uiOptions.linuxWinePrefix,
         gamePath: config.gamePath,
-        runWindowsRuntime: false,
+        // Initialize and exercise the selected prefix before starting CEF.
+        // A brand-new Wine prefix can otherwise take longer than the CEF
+        // control handshake and make the first launch fail spuriously.
+        runWindowsRuntime: true,
       });
       if (!preflight.ready) {
         const failures = preflight.checks

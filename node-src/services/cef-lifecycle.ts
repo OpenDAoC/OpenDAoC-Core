@@ -206,6 +206,7 @@ export class CefLifecycle {
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
+    authRetryDelayMs?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
@@ -221,6 +222,7 @@ export class CefLifecycle {
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
+    authRetryDelayMs?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
@@ -501,12 +503,12 @@ export class CefLifecycle {
   ): Promise<void> {
     for (
       let attempt = 0;
-      attempt < (this.options.authAttempts ?? 200);
+      attempt < (this.options.authAttempts ?? 240);
       attempt++
     ) {
       signal.throwIfAborted();
       if (await operation()) return;
-      await this.delay(25, signal);
+      await this.delay(this.options.authRetryDelayMs ?? 250, signal);
     }
     throw new Error(message);
   }
