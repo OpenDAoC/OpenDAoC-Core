@@ -17,6 +17,8 @@ export interface LauncherConfig {
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
     linuxGameCustomCommand: string;
+    linuxWineExecutable: string;
+    linuxWinePrefix: string;
     floatingUiPosition?: { x: number; y: number } | null;
     nameplateDistancePatch: {
       enabled: boolean;
@@ -36,6 +38,8 @@ export const defaultLauncherConfig: LauncherConfig = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
+    linuxWineExecutable: "",
+    linuxWinePrefix: "",
     floatingUiPosition: null,
     nameplateDistancePatch: {
       enabled: true,
@@ -116,6 +120,12 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.linuxGameCustomCommand === "string"
           ? ui.linuxGameCustomCommand
           : "",
+      linuxWineExecutable:
+        typeof ui.linuxWineExecutable === "string"
+          ? ui.linuxWineExecutable.trim()
+          : "",
+      linuxWinePrefix:
+        typeof ui.linuxWinePrefix === "string" ? ui.linuxWinePrefix.trim() : "",
       floatingUiPosition:
         typeof object(ui.floatingUiPosition).x === "number" &&
         typeof object(ui.floatingUiPosition).y === "number"

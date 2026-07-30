@@ -123,8 +123,18 @@ export interface LauncherQueueState {
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
-const buildManualLinuxCommand = (args: string[]) =>
-  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
+const buildManualLinuxCommand = (
+  args: string[],
+  wineExecutable: string,
+  winePrefix: string,
+) =>
+  [
+    ...(winePrefix.trim()
+      ? [`WINEPREFIX=${shellQuote(winePrefix.trim())}`]
+      : []),
+    shellQuote(wineExecutable.trim() || "wine"),
+    ...args.map(shellQuote),
+  ].join(" ");
 
 const safeLogValue = (value: unknown) => {
   try {
@@ -677,7 +687,11 @@ export function useLoginActions({
             (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
           ) {
             setError(
-              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
+                args,
+                config.uiOptions?.linuxWineExecutable ?? "wine",
+                config.uiOptions?.linuxWinePrefix ?? "",
+              )}`,
             );
           }
 
@@ -720,7 +734,20 @@ export function useLoginActions({
               });
             }, 1200);
           }
-          setError("");
+          if (
+            isLinuxLauncher() &&
+            (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+          ) {
+            setError(
+              `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(
+                args,
+                config.uiOptions?.linuxWineExecutable ?? "wine",
+                config.uiOptions?.linuxWinePrefix ?? "",
+              )}`,
+            );
+          } else {
+            setError("");
+          }
           clearQueueState();
           setState("logged in");
         } catch (launchError: any) {
@@ -729,8 +756,8 @@ export function useLoginActions({
             typeof launchError === "string"
               ? launchError
               : launchError?.message || "Failed to start the game.";
-          const resolvedMessage = message.includes("No Linux game runner found")
-            ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+          const resolvedMessage = message.includes("Wine was not found")
+            ? "Wine was not found. Install Wine or configure its executable in Settings."
             : message;
           setError(resolvedMessage);
           clearQueueState(resolvedMessage);

@@ -37,6 +37,8 @@ export interface UiOptions {
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;
+  linuxWineExecutable?: string;
+  linuxWinePrefix?: string;
   floatingUiEnabled?: boolean;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;

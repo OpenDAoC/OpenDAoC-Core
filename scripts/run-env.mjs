@@ -9,8 +9,12 @@ const environments = {
     VITE_SERVER_API_URL: "http://localhost:5000",
     VITE_SERVER_GAME_IP: "localhost",
     VITE_SERVER_WS_URL: "ws://localhost:5001",
-    VITE_BTUI_CEF_MODE: process.platform === "win32" ? "true" : "false",
-    BTUI_CEF_MODE: process.platform === "win32" ? "1" : "0",
+    VITE_BTUI_CEF_MODE:
+      process.platform === "win32" || process.platform === "linux"
+        ? "true"
+        : "false",
+    BTUI_CEF_MODE:
+      process.platform === "win32" || process.platform === "linux" ? "1" : "0",
   },
 };
 

@@ -5,7 +5,6 @@ export interface LinuxRuntimeStatus {
   displayServer: "x11" | "wayland" | null;
   x11Available: boolean;
   waylandDetected: boolean;
-  umuRunAvailable: boolean;
   wineAvailable: boolean;
   selectedGameRunner: string | null;
 }
@@ -21,25 +20,21 @@ export async function getLinuxRuntimeStatus(
       displayServer: null,
       x11Available: false,
       waylandDetected: false,
-      umuRunAvailable: false,
       wineAvailable: false,
       selectedGameRunner: null,
     };
   }
   const x11Available = Boolean(environment.DISPLAY);
   const waylandDetected = Boolean(environment.WAYLAND_DISPLAY);
-  const [umuRunAvailable, wineAvailable] = await Promise.all([
-    processes.commandExists("umu-run"),
-    processes.commandExists("wine"),
-  ]);
+  const wineCommand = environment.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
+  const wineAvailable = await processes.commandExists(wineCommand);
   return {
     isLinux: true,
     displayServer: waylandDetected ? "wayland" : x11Available ? "x11" : null,
     x11Available,
     waylandDetected,
-    umuRunAvailable,
     wineAvailable,
-    selectedGameRunner: environment.BT_LAUNCHER_GAME_RUNNER?.trim() || null,
+    selectedGameRunner: wineCommand,
   };
 }
 
@@ -47,11 +42,12 @@ export async function resolveLinuxGameRunner(
   processes: Pick<ProcessAdapter, "commandExists">,
   environment: Environment = process.env,
 ): Promise<string> {
-  const configured = environment.BT_LAUNCHER_GAME_RUNNER?.trim();
+  const configured =
+    environment.BT_LAUNCHER_WINE_BINARY?.trim() ||
+    environment.BT_LAUNCHER_GAME_RUNNER?.trim();
   if (configured) return configured;
-  if (await processes.commandExists("umu-run")) return "umu-run";
   if (await processes.commandExists("wine")) return "wine";
   throw new Error(
-    "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER.",
+    "Wine was not found. Install wine or configure the Wine executable in launcher settings.",
   );
 }

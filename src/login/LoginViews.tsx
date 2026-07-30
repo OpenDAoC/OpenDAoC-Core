@@ -1454,8 +1454,8 @@ export function LoggedInView({
                       }}
                     >
                       Linux manual launch mode is enabled. After clicking Enter
-                      the Realm, start DAoC yourself with your Wine, umu, or
-                      Proton setup and leave this launcher open.
+                      the Realm, start DAoC with the configured Wine prefix and
+                      leave this native launcher open so it can attach CEF.
                     </div>
                   )}
                   <div
@@ -2596,6 +2596,8 @@ export function SettingsPanel({
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "manual";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
+  const linuxWineExecutable = config.uiOptions?.linuxWineExecutable ?? "";
+  const linuxWinePrefix = config.uiOptions?.linuxWinePrefix ?? "";
   const floatingUiAppearance = normalizeFloatingUiAppearanceMap(
     config.uiOptions?.floatingUiAppearance,
   );
@@ -2751,6 +2753,22 @@ export function SettingsPanel({
         linuxGameLaunchMode,
         linuxGameCustomCommand: command,
       },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setLinuxWineExecutable = (executable: string) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: { ...config.uiOptions, linuxWineExecutable: executable },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setLinuxWinePrefix = (prefix: string) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: { ...config.uiOptions, linuxWinePrefix: prefix },
     };
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
@@ -3208,6 +3226,34 @@ export function SettingsPanel({
                       />
                     </div>
                   )}
+                  <div className="settings-command-wrap">
+                    <div className="settings-slider-header">
+                      <span>Wine executable</span>
+                    </div>
+                    <input
+                      className="settings-command-field"
+                      value={linuxWineExecutable}
+                      onChange={(event) =>
+                        setLinuxWineExecutable(event.target.value)
+                      }
+                      placeholder="wine"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="settings-command-wrap">
+                    <div className="settings-slider-header">
+                      <span>Wine prefix</span>
+                    </div>
+                    <input
+                      className="settings-command-field"
+                      value={linuxWinePrefix}
+                      onChange={(event) =>
+                        setLinuxWinePrefix(event.target.value)
+                      }
+                      placeholder="Optional; blank uses Wine's default prefix"
+                      spellCheck={false}
+                    />
+                  </div>
                   <div
                     className="settings-section-label"
                     style={{ marginTop: "0.65rem" }}
@@ -3249,12 +3295,10 @@ export function SettingsPanel({
                     style={{ marginTop: "0.4rem" }}
                   >
                     Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
-                    umu-run:{" "}
-                    {linuxRuntimeStatus.umuRunAvailable ? "found" : "missing"} ·
                     wine:{" "}
                     {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
                     {linuxRuntimeStatus.selectedGameRunner
-                      ? ` · runner: ${linuxRuntimeStatus.selectedGameRunner}`
+                      ? ` · detected: ${linuxRuntimeStatus.selectedGameRunner}`
                       : ""}
                   </div>
                 </>

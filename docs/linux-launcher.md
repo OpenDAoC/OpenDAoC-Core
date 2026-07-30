@@ -31,11 +31,19 @@ system directory.
 
 ## Runtime
 
-The Node service layer selects a Linux game runner in this order:
+The Electron launcher always runs natively on Linux. Wine is used only for
+DAoC and its Windows integration helpers. The Wine executable is selected in
+this order:
 
-1. the configured custom command;
-2. Wine;
-3. Proton, when a usable installation is available.
+1. the Wine executable configured in launcher settings;
+2. `BT_LAUNCHER_WINE_BINARY`, when set;
+3. `wine` from `PATH`.
+
+The configured executable and `WINEPREFIX` are reused for DAoC, the CEF host,
+window-control helper, and injector. Manual mode leaves DAoC startup to the
+player, monitors for it, and attaches CEF through that same Wine environment.
+umu, Lutris, Bottles, and Proton are optional user-managed wrappers; the
+launcher does not require or automatically prefer them.
 
 Launcher configuration is stored in the XDG config directory. An existing
 portable launcher configuration is retained and migrated rather than silently
@@ -51,8 +59,8 @@ paths must never depend on Windows `APPDATA` or `LOCALAPPDATA` variables.
 
 Do not hard-code Debian library paths, package-manager commands, a desktop
 environment, a systemd service, Steam, or a particular Wine prefix. Detect
-Wine, Proton, and `umu` where supported, retain an explicit custom-runner
-option, and keep normal launcher/companion-window behavior usable on both X11
+Wine, retain an explicit custom-runner option, and keep normal
+launcher/companion-window behavior usable on both X11
 and Wayland. Any X11-only overlay behavior must remain optional and clearly
 labelled.
 
@@ -70,9 +78,9 @@ Then test the packaged AppImage and `.tar.gz`, not only the development build,
 on current Ubuntu/Mint, Fedora-family, and Arch-family systems. The minimum
 matrix includes an X11 session, a Wayland session, first launch without existing
 Blackthorn data, cache reuse across multiple DAoC directories, and a real game
-launch through Wine, Proton, or `umu` on at least one machine.
+automatic launch and manual attach through plain Wine on at least one machine.
 
 Smoke-test login, client update, game launch, tray behavior, external-link
-handling, and a launcher update. The Windows-only in-game CEF injection and
-process-memory features fail explicitly on Linux; ordinary launcher windows and
-the Linux game runner do not depend on them.
+handling, and a launcher update. The CEF host and injector currently run as
+32-bit Windows binaries inside the configured Wine prefix; the Electron
+launcher remains native Linux. Validate injection with both DXVK and WineD3D.

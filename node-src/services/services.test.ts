@@ -48,16 +48,15 @@ test("Linux runtime reports display and selects runner in priority order", async
     displayServer: "wayland",
     x11Available: true,
     waylandDetected: true,
-    umuRunAvailable: true,
     wineAvailable: true,
-    selectedGameRunner: null,
+    selectedGameRunner: "wine",
   });
-  assert.equal(await resolveLinuxGameRunner(processes, {}), "umu-run");
+  assert.equal(await resolveLinuxGameRunner(processes, {}), "wine");
   assert.equal(
     await resolveLinuxGameRunner(processes, {
-      BT_LAUNCHER_GAME_RUNNER: " custom-run ",
+      BT_LAUNCHER_WINE_BINARY: " custom-wine ",
     }),
-    "custom-run",
+    "custom-wine",
   );
 });
 
@@ -207,6 +206,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     character: "Hero",
     realm: "Albion",
     customCommand: "exec wine custom-wrapper",
+    winePrefix: "/prefixes/blackthorn",
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
   });
@@ -214,6 +214,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
   assert.equal(invocation?.command, "sh");
   assert.deepEqual(invocation?.args, ["-lc", "exec wine custom-wrapper"]);
   assert.equal(invocation?.options.env?.BT_DAOC_PASSWORD, "secret");
+  assert.equal(invocation?.options.env?.WINEPREFIX, "/prefixes/blackthorn");
   assert.equal((await result.game).pid, 42);
   assert.deepEqual(patched, {
     pid: 42,

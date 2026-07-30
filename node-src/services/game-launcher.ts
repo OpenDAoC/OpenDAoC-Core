@@ -21,6 +21,8 @@ export interface DaocLaunchRequest {
   character?: string | null;
   realm?: string | null;
   customCommand?: string | null;
+  wineExecutable?: string | null;
+  winePrefix?: string | null;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
 }
@@ -100,6 +102,9 @@ export class GameLauncher {
         env: {
           ...process.env,
           ...environment,
+          ...(request.winePrefix?.trim()
+            ? { WINEPREFIX: request.winePrefix.trim() }
+            : {}),
           BT_DAOC_GAME_PATH: request.gamePath,
           BT_DAOC_SERVER_IP: request.ip,
           BT_DAOC_SERVER_PORT: String(request.port),
@@ -110,8 +115,20 @@ export class GameLauncher {
         },
       };
     } else if (platform === "linux") {
-      command = await resolveLinuxGameRunner(this.processes, environment);
+      command =
+        request.wineExecutable?.trim() ||
+        (await resolveLinuxGameRunner(this.processes, environment));
       commandArgs = args;
+      spawnOptions = {
+        cwd,
+        env: {
+          ...process.env,
+          ...environment,
+          ...(request.winePrefix?.trim()
+            ? { WINEPREFIX: request.winePrefix.trim() }
+            : {}),
+        },
+      };
     } else if (platform === "win32") {
       throw new Error(
         "Windows DAoC launch is owned by the suspended-process native adapter.",

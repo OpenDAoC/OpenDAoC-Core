@@ -48,7 +48,6 @@ import {
   cefCacheRoot,
   DEFAULT_CEF_MANIFEST_URL,
   validateCefWindowManifest,
-  resolveLinuxGameRunner,
   type CefWindowManifest,
 } from "../node-src/services/index.ts";
 import {
@@ -290,11 +289,9 @@ async function registerServiceCommands(): Promise<void> {
   console.info(
     `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
   );
+  let linuxWineCommand = process.env.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
+  let linuxWineEnvironment: NodeJS.ProcessEnv = { ...process.env };
   if (cefEnabled) {
-    const linuxCefRunner =
-      context.platform === "linux"
-        ? await resolveLinuxGameRunner(context.processes, process.env)
-        : undefined;
     const manifestPath = app.isPackaged
       ? path.join(resourceRoot, "cefWindowManifest.json")
       : path.join(
@@ -340,13 +337,15 @@ async function registerServiceCommands(): Promise<void> {
       uiOrigin: cefUiOrigin,
       realtimeRelay,
       logger: console,
-      commandWrapper: linuxCefRunner
-        ? (spec) => ({
-            ...spec,
-            command: linuxCefRunner,
-            args: [spec.command, ...spec.args],
-          })
-        : undefined,
+      commandWrapper:
+        context.platform === "linux"
+          ? (spec) => ({
+              ...spec,
+              command: linuxWineCommand,
+              args: [spec.command, ...spec.args],
+              env: { ...spec.env, ...linuxWineEnvironment },
+            })
+          : undefined,
       async terminate(pid) {
         process.kill(pid);
       },
@@ -588,19 +587,59 @@ async function registerServiceCommands(): Promise<void> {
       ? args.args.filter((value): value is string => typeof value === "string")
       : [];
     if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
-    if (await handlers.isCamelotExeRunning()) return "Game already running";
+    const gameAlreadyRunning = await handlers.isCamelotExeRunning();
     console.info("[Game launch] starting", {
       gamePath: values[0],
       cefEnabled,
       hasCharacter: Boolean(values[4]),
       realm: values[5],
     });
+    const config = await handlers.getConfig();
+    if (context.platform === "linux") {
+      linuxWineCommand =
+        config.uiOptions.linuxWineExecutable?.trim() ||
+        process.env.BT_LAUNCHER_WINE_BINARY?.trim() ||
+        "wine";
+      const winePrefix =
+        config.uiOptions.linuxWinePrefix?.trim() ||
+        process.env.WINEPREFIX?.trim();
+      linuxWineEnvironment = {
+        ...process.env,
+        ...(winePrefix ? { WINEPREFIX: winePrefix } : {}),
+      };
+      console.info("[Linux Wine] resolved shared runtime", {
+        executable: linuxWineCommand,
+        winePrefix: winePrefix || "Wine default prefix",
+        launchMode: config.uiOptions.linuxGameLaunchMode,
+      });
+    }
+    if (
+      gameAlreadyRunning &&
+      !(
+        context.platform === "linux" &&
+        config.uiOptions.linuxGameLaunchMode === "manual"
+      )
+    ) {
+      return "Game already running";
+    }
     if (cefEnabled) {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
     }
+    if (
+      context.platform === "linux" &&
+      config.uiOptions.linuxGameLaunchMode === "manual"
+    ) {
+      console.info(
+        gameAlreadyRunning
+          ? "[Game launch] manual Linux mode attached to running DAoC"
+          : "[Game launch] manual Linux mode armed; waiting for externally launched DAoC",
+      );
+      return gameAlreadyRunning
+        ? "Attached to manually launched DAoC"
+        : "Waiting for manually launched DAoC";
+    }
     if (nativeApi) {
-      const config = await handlers.getConfig();
       const iconPath = app.isPackaged
         ? path.join(process.resourcesPath, "icons", "icon.ico")
         : path.join(app.getAppPath(), "build", "icons", "icon.ico");
@@ -661,8 +700,9 @@ async function registerServiceCommands(): Promise<void> {
             (value): value is string => typeof value === "string",
           )
         : [],
-      customCommand: (await handlers.getConfig()).uiOptions
-        ?.linuxGameCustomCommand,
+      customCommand: config.uiOptions.linuxGameCustomCommand,
+      wineExecutable: config.uiOptions.linuxWineExecutable,
+      winePrefix: config.uiOptions.linuxWinePrefix,
     });
     senderWindowByWebContents(sender.senderId)?.minimize();
     void result.game.then(

@@ -21,8 +21,18 @@ import {
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
-const buildManualLinuxCommand = (args: string[]) =>
-  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
+const buildManualLinuxCommand = (
+  args: string[],
+  wineExecutable: string,
+  winePrefix: string,
+) =>
+  [
+    ...(winePrefix.trim()
+      ? [`WINEPREFIX=${shellQuote(winePrefix.trim())}`]
+      : []),
+    shellQuote(wineExecutable.trim() || "wine"),
+    ...args.map(shellQuote),
+  ].join(" ");
 
 interface UseLoginAuthParams {
   config: Config;
@@ -215,7 +225,11 @@ export function useLoginAuth({
           (cfg.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
         ) {
           setError(
-            `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+            `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
+              args,
+              cfg.uiOptions?.linuxWineExecutable ?? "wine",
+              cfg.uiOptions?.linuxWinePrefix ?? "",
+            )}`,
           );
         }
         await invoke("run_command", {
@@ -223,7 +237,20 @@ export function useLoginAuth({
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,
         });
-        setError("");
+        if (
+          isLinuxLauncher() &&
+          (cfg.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+        ) {
+          setError(
+            `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(
+              args,
+              cfg.uiOptions?.linuxWineExecutable ?? "wine",
+              cfg.uiOptions?.linuxWinePrefix ?? "",
+            )}`,
+          );
+        } else {
+          setError("");
+        }
         setState("ready to login");
       } catch (e: any) {
         console.error("Can't run command", e);

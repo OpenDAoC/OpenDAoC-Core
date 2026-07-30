@@ -32,7 +32,6 @@ export interface LinuxRuntimeStatus {
   displayServer: string | null;
   x11Available: boolean;
   waylandDetected: boolean;
-  umuRunAvailable: boolean;
   wineAvailable: boolean;
   selectedGameRunner: string | null;
 }
@@ -44,7 +43,6 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
       displayServer: null,
       x11Available: false,
       waylandDetected: false,
-      umuRunAvailable: false,
       wineAvailable: false,
       selectedGameRunner: null,
     };
@@ -58,7 +56,6 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
       displayServer: null,
       x11Available: false,
       waylandDetected: false,
-      umuRunAvailable: false,
       wineAvailable: false,
       selectedGameRunner: null,
     };

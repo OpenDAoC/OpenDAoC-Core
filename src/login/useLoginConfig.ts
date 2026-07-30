@@ -42,6 +42,8 @@ const DEFAULT_CONFIG: Config = {
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
+    linuxWineExecutable: "",
+    linuxWinePrefix: "",
     floatingUiEnabled: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
@@ -127,6 +129,8 @@ export function useLoginConfig() {
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
         linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
+        linuxWineExecutable: config.uiOptions?.linuxWineExecutable ?? "",
+        linuxWinePrefix: config.uiOptions?.linuxWinePrefix ?? "",
         floatingUiAppearance: normalizeFloatingUiAppearanceMap(
           config.uiOptions?.floatingUiAppearance,
         ),
@@ -243,6 +247,8 @@ export function useLoginConfig() {
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
+          linuxWineExecutable: "",
+          linuxWinePrefix: "",
           floatingUiEnabled: false,
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
@@ -272,6 +278,8 @@ export function useLoginConfig() {
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
+      linuxWineExecutable: conf.uiOptions?.linuxWineExecutable ?? "",
+      linuxWinePrefix: conf.uiOptions?.linuxWinePrefix ?? "",
       floatingUiEnabled: conf.uiOptions?.floatingUiEnabled ?? false,
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
@@ -306,6 +314,8 @@ export function useLoginConfig() {
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
+        linuxWineExecutable: "",
+        linuxWinePrefix: "",
         floatingUiEnabled: false,
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
