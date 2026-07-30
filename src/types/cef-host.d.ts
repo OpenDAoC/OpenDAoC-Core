@@ -3,6 +3,7 @@ export {};
 declare global {
   interface Window {
     btuiHost?: {
+      startDragging(): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
       requestWindow(

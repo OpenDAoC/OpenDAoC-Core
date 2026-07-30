@@ -64,7 +64,9 @@ const browserWindow: RuntimeWindow = {
   async maximize() {},
   async unmaximize() {},
   async toggleMaximize() {},
-  async startDragging() {},
+  async startDragging() {
+    window.btuiHost?.startDragging();
+  },
   async show() {},
   async hide() {},
   async setFocus() {
