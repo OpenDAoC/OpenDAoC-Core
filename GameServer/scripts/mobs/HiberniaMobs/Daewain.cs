@@ -1,7 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.PacketHandler;
-using System;
 
 namespace DOL.GS
 {
@@ -33,13 +32,6 @@ namespace DOL.AI.Brain
 			AggroRange = 400;
 			ThinkInterval = 1000;
 		}
-		public void BroadcastMessage(String message)
-		{
-			foreach (GamePlayer player in Body.GetPlayersInRadius(2500))
-			{
-				player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-			}
-		}
 		public override void Think()
 		{
 			if (Body.IsAlive)
@@ -57,7 +49,7 @@ namespace DOL.AI.Brain
 				body.SetHidden(!playerNear);
 
 				if (wasHidden && playerNear)
-					BroadcastMessage("Daewain croaks softly as he rests in the shade under the bridge.");
+					Message.MessageToArea(Body, "Daewain croaks softly as he rests in the shade under the bridge.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 2500);
 			}
 
 			PullFriends("DaewainBaf", 1500);
