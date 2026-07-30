@@ -15,7 +15,8 @@ namespace DOL.GS.Commands
         "/mode",
         "/mode list",
         "/mode <hardcore|permadeath|nightmare|i50|raceto50> on",
-        "/race")]
+        "/race",
+        "/race finish")]
     public class ModeCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
@@ -23,6 +24,7 @@ namespace DOL.GS.Commands
         );
 
         private const string PendingModeProperty = "PENDING_CHARACTER_MODE";
+        private const string PendingRaceFinishProperty = "PENDING_RACE_TO_50_FINISH";
         private const string RaceTo50ActivatedAtUtcKey = "RaceTo50ActivatedAtUtc";
         private static readonly HashSet<string> AllowedRaceTo50ItemTemplates = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -54,6 +56,8 @@ namespace DOL.GS.Commands
             {
                 if (args.Length == 1 || args[1].Equals("on", StringComparison.OrdinalIgnoreCase))
                     RequestModeActivation(client, CharacterMode.RaceTo50);
+                else if (args[1].Equals("finish", StringComparison.OrdinalIgnoreCase))
+                    RequestRaceTo50Finish(client);
                 else if (args[1].Equals("off", StringComparison.OrdinalIgnoreCase))
                     DisplayRaceTo50CannotBeDisabled(client);
                 else
@@ -93,6 +97,71 @@ namespace DOL.GS.Commands
             }
 
             RequestModeActivation(client, mode);
+        }
+
+        private static void RequestRaceTo50Finish(GameClient client)
+        {
+            if (!CanFinishRaceTo50(client.Player))
+                return;
+
+            client.Player.TempProperties.SetProperty(PendingRaceFinishProperty, true);
+            client.Out.SendCustomDialog(
+                "Do you want to finish your Race to 50? Your race money will be transferred to your shared account balance, Race to 50 mode will be turned off, and you will be logged out.",
+                new CustomDialogResponse(RaceTo50FinishResponseHandler));
+        }
+
+        private static void RaceTo50FinishResponseHandler(GamePlayer player, byte response)
+        {
+            bool pending = player.TempProperties.GetProperty<bool>(PendingRaceFinishProperty);
+            player.TempProperties.RemoveProperty(PendingRaceFinishProperty);
+
+            if (!pending)
+                return;
+
+            if (response != 1)
+            {
+                player.Out.SendMessage("Your Race to 50 remains active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (!CanFinishRaceTo50(player))
+                return;
+
+            DbAccountXMoney accountMoney = DOLDB<DbAccountXMoney>.SelectObject(
+                DB.Column("AccountID").IsEqualTo(player.Client.Account.ObjectId)
+                    .And(DB.Column("Realm").IsEqualTo(player.Realm)));
+            long sharedMoney = accountMoney == null
+                ? 0
+                : Money.GetMoney(accountMoney.Mithril, accountMoney.Platinum, accountMoney.Gold, accountMoney.Silver, accountMoney.Copper);
+            long raceMoney = player.GetCurrentMoney();
+
+            player.Emote(eEmote.StagFrenzy);
+            player.MergeRaceTo50MoneyWithSharedBalance(sharedMoney);
+            player.CompleteRaceTo50Mode();
+            player.Out.SendMessage(
+                $"Race complete! {Money.GetString(raceMoney)} has been transferred to your shared account balance.",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+
+            log.Info($"Race to 50 finished by {player.Name} (account {player.Client?.Account?.Name}, character id {player.InternalID}); transferred {raceMoney} copper-equivalent to AccountXMoney.");
+            GameServiceUtils.KickPlayerToCharScreen(player);
+        }
+
+        private static bool CanFinishRaceTo50(GamePlayer player)
+        {
+            if (!player.HasCharacterMode(CharacterMode.RaceTo50))
+            {
+                player.Out.SendMessage("Race to 50 mode is not active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (player.Level != 50)
+            {
+                player.Out.SendMessage("You must be level 50 to finish your Race to 50.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            return true;
         }
 
         private static void RequestModeActivation(GameClient client, CharacterMode mode)
@@ -179,7 +248,7 @@ namespace DOL.GS.Commands
 
         private static void DisplayRaceTo50CannotBeDisabled(GameClient client)
         {
-            client.Out.SendMessage("Race to 50 mode cannot be turned off once it is active.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("Race to 50 mode can only be turned off at level 50 by using /race finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void RecordRaceTo50ActivationUtc(GamePlayer player)

@@ -636,6 +636,15 @@ namespace DOL.GS
             CharacterModes = modes;
         }
 
+        internal bool CompleteRaceTo50Mode()
+        {
+            if (Level != 50 || !HasCharacterMode(CharacterMode.RaceTo50))
+                return false;
+
+            CharacterModes &= ~CharacterMode.RaceTo50;
+            return true;
+        }
+
         public bool HasPermanentDeathMode
         {
             get { return HasCharacterMode(CharacterMode.Permadeath) || (HCFlag && !HCCompleted); }
@@ -7186,6 +7195,16 @@ namespace DOL.GS
         public virtual long GetCurrentMoney()
         {
             return Money.GetMoney(Mithril, Platinum, Gold, Silver, Copper);
+        }
+
+        internal void MergeRaceTo50MoneyWithSharedBalance(long sharedMoney)
+        {
+            long mergedMoney = checked(GetCurrentMoney() + sharedMoney);
+            Mithril = Money.GetMithril(mergedMoney);
+            Platinum = Money.GetPlatinum(mergedMoney);
+            Gold = Money.GetGold(mergedMoney);
+            Silver = Money.GetSilver(mergedMoney);
+            Copper = Money.GetCopper(mergedMoney);
         }
 
         public long ApplyGuildDues(long money)
