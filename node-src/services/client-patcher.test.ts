@@ -76,6 +76,7 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
       attempts++;
       const content = attempts === 1 ? "corrupt!!!" : fresh;
       await writeFile(destination, content);
+      onProgress(Math.floor(content.length / 2));
       onProgress(content.length);
     },
   };
@@ -94,10 +95,16 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
     { path: "data/fresh.dat", hash: sha256Text(fresh), size: fresh.length },
   ]);
   const events: string[] = [];
+  const plans: Array<{ files: number; totalBytes: number }> = [];
   const first = await patcher.update({
     gamePath: root,
     manifest,
-    onProgress: (progress) => events.push(progress.event),
+    onProgress: (progress) => {
+      events.push(progress.event);
+      if (progress.event === "download-plan") {
+        plans.push({ files: progress.files, totalBytes: progress.totalBytes });
+      }
+    },
   });
   assert.deepEqual(first.downloaded, ["data/fresh.dat"]);
   assert.deepEqual(first.unchanged, ["data/same.dat"]);
@@ -107,6 +114,8 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
     fresh,
   );
   assert.ok(events.includes("progress"));
+  assert.ok(events.includes("download-plan"));
+  assert.deepEqual(plans, [{ files: 1, totalBytes: fresh.length }]);
   const hashCountAfterFirst = hashes;
   const second = await patcher.update({ gamePath: root, manifest });
   assert.equal(second.cacheHits, 2);

@@ -1428,6 +1428,19 @@ export function LoggedInView({
                   >
                     {installButtonLabel}
                   </button>
+                  {launcherFeedback && (
+                    <div
+                      className="li-inline-feedback"
+                      style={{
+                        maxWidth: "440px",
+                        margin: "0.85rem auto 0",
+                        textAlign: "center",
+                        color: "#fca5a5",
+                      }}
+                    >
+                      {launcherFeedback}
+                    </div>
+                  )}
                 </>
               ) : isTauri ? (
                 <>
@@ -1458,7 +1471,11 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
-                        Verifying files...
+                        Verifying files
+                        {activeUpdateState.total > 0
+                          ? ` ${activeUpdateState.fileNumber}/${activeUpdateState.total}`
+                          : ""}
+                        ...
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">

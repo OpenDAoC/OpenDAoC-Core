@@ -77,6 +77,7 @@ test("client operations compose bootstrap install, patch launch, update progress
   const store = new ConfigStore(path.join(root, "config.json"));
   await store.save(config);
   const spawns: string[] = [];
+  const spawnOptions: Array<Parameters<ProcessAdapter["spawn"]>[2]> = [];
   const child = Object.assign(new EventEmitter(), {
     pid: 3,
     stdout: null,
@@ -93,8 +94,9 @@ test("client operations compose bootstrap install, patch launch, update progress
     async run() {
       return { stdout: "", stderr: "", exitCode: 0 };
     },
-    spawn(command) {
+    spawn(command, _args, options) {
       spawns.push(command);
+      spawnOptions.push(options);
       queueMicrotask(() => {
         spawnAttempts++;
         if (spawnAttempts === 1) {
@@ -149,6 +151,7 @@ test("client operations compose bootstrap install, patch launch, update progress
   assert.equal(installed.installed, true);
   assert.equal(spawns[0], path.join(game, "camelot.exe"));
   assert.equal(spawns.length, 2, "EACCES launch is retried once");
+  assert.equal(spawnOptions[0]?.windowsHide, false);
   assert.deepEqual(
     events
       .filter((event) => event.event === "install-status")

@@ -140,7 +140,13 @@ export class ClientOperations {
   ): Promise<ChildProcess> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const child = this.options.processes.spawn(command, args, { cwd });
+      // camelot.exe is an interactive patcher. Hiding the child process on
+      // Windows also hides its patcher window, making Install Game appear to
+      // do nothing.
+      const child = this.options.processes.spawn(command, args, {
+        cwd,
+        windowsHide: false,
+      });
       try {
         await new Promise<void>((resolve, reject) => {
           child.once("spawn", resolve);

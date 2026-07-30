@@ -4,9 +4,24 @@ import { invoke } from "../runtime";
 
 type ClientFileDownloadEvent =
   | {
+      event: "scanning";
+      data: {
+        file: string;
+        fileNumber: number;
+        total: number;
+      };
+    }
+  | {
+      event: "download-plan";
+      data: {
+        files: number;
+        totalBytes: number;
+      };
+    }
+  | {
       event: "started";
       data: {
-        file: String;
+        file: string;
         fileNumber: number;
         total: number;
         contentLength: number;
@@ -15,7 +30,9 @@ type ClientFileDownloadEvent =
   | {
       event: "progress";
       data: {
+        file: string;
         downloaded: number;
+        contentLength: number;
       };
     }
   | {
@@ -56,28 +73,61 @@ export function useCheckForClientUpdates() {
     const onEvent = new Channel<ClientFileDownloadEvent>();
     let completedFiles = 0;
     let totalFiles = 0;
+    let completedBytes = 0;
+    let totalBytes = 0;
+    let currentFileBytes = 0;
+
+    const patchPercent = (downloadedBytes = 0): number => {
+      if (totalBytes > 0) {
+        const received = completedBytes + Math.max(0, downloadedBytes);
+        return Math.min(100, Math.floor((received / totalBytes) * 100));
+      }
+      return totalFiles > 0
+        ? Math.floor((completedFiles / totalFiles) * 100)
+        : 0;
+    };
 
     onEvent.onmessage = (message) => {
-      if (message.event === "started") {
-        totalFiles = message.data.total;
+      if (message.event === "scanning") {
         setClientUpdateState({
-          status: "patching",
+          status: "checking",
           percent:
-            totalFiles > 0
-              ? Math.floor((completedFiles / totalFiles) * 100)
+            message.data.total > 0
+              ? Math.floor((message.data.fileNumber / message.data.total) * 100)
               : 0,
-          currentFile: message.data.file as string,
+          currentFile: message.data.file,
           fileNumber: message.data.fileNumber,
           total: message.data.total,
         });
-      } else if (message.event === "finished") {
-        if (message.data.success) completedFiles++;
+      } else if (message.event === "download-plan") {
+        totalFiles = message.data.files;
+        totalBytes = message.data.totalBytes;
+      } else if (message.event === "started") {
+        totalFiles = message.data.total;
+        currentFileBytes = message.data.contentLength;
+        setClientUpdateState({
+          status: "patching",
+          percent: patchPercent(),
+          currentFile: message.data.file,
+          fileNumber: message.data.fileNumber,
+          total: message.data.total,
+        });
+      } else if (message.event === "progress") {
         setClientUpdateState((prev) => ({
           ...prev,
-          percent:
-            totalFiles > 0
-              ? Math.floor((completedFiles / totalFiles) * 100)
-              : 0,
+          percent: patchPercent(
+            Math.min(message.data.downloaded, message.data.contentLength),
+          ),
+          currentFile: message.data.file,
+        }));
+      } else if (message.event === "finished") {
+        if (message.data.success) {
+          completedFiles++;
+          completedBytes += currentFileBytes;
+        }
+        setClientUpdateState((prev) => ({
+          ...prev,
+          percent: patchPercent(),
         }));
       }
     };

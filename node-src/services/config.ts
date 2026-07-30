@@ -27,7 +27,7 @@ export interface LauncherConfig {
 }
 
 export const defaultLauncherConfig: LauncherConfig = {
-  gamePath: "",
+  gamePath: process.platform === "win32" ? "C:\\Blackthorn" : "",
   devOptions: { logLevel: "info", localServer: false },
   keyBindings: {},
   loginOptions: { token: null, autoLogin: false, character: null, realm: null },

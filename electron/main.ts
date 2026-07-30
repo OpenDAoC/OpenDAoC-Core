@@ -463,7 +463,24 @@ async function registerServiceCommands(): Promise<void> {
     senderWindow.webContents.once("destroyed", abort);
     try {
       return await handlers.clientUpdate((progress) => {
-        if (progress.event === "started") {
+        if (progress.event === "scanning") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "scanning",
+            data: {
+              file: progress.file,
+              fileNumber: progress.fileNumber,
+              total: progress.total,
+            },
+          });
+        } else if (progress.event === "download-plan") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "download-plan",
+            data: {
+              files: progress.files,
+              totalBytes: progress.totalBytes,
+            },
+          });
+        } else if (progress.event === "started") {
           dispatchProgressChannel(args.channelId as string, {
             event: "started",
             data: {
@@ -476,7 +493,11 @@ async function registerServiceCommands(): Promise<void> {
         } else if (progress.event === "progress") {
           dispatchProgressChannel(args.channelId as string, {
             event: "progress",
-            data: { downloaded: progress.downloaded },
+            data: {
+              file: progress.file,
+              downloaded: progress.downloaded,
+              contentLength: progress.contentLength,
+            },
           });
         } else if (progress.event === "finished") {
           dispatchProgressChannel(args.channelId as string, {

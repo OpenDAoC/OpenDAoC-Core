@@ -36,6 +36,7 @@ export type HashCache = Record<string, HashCacheEntry>;
 
 export type ClientPatchProgress =
   | { event: "scanning"; file: string; fileNumber: number; total: number }
+  | { event: "download-plan"; files: number; totalBytes: number }
   | {
       event: "started";
       file: string;
@@ -198,16 +199,20 @@ async function assertNoSymlinkPath(
   root: string,
   relative: string,
   allowMissingLeaf = true,
+  verifiedDirectories?: Set<string>,
 ): Promise<void> {
   let current = root;
   const parts = safeManifestPath(relative).split("/");
   for (let index = 0; index < parts.length; index++) {
     current = path.join(current, parts[index]);
+    const isLeaf = index === parts.length - 1;
+    if (!isLeaf && verifiedDirectories?.has(current)) continue;
     try {
       if ((await lstat(current)).isSymbolicLink())
         throw new Error(
           `Manifest path '${relative}' traverses a symbolic link.`,
         );
+      if (!isLeaf) verifiedDirectories?.add(current);
     } catch (error) {
       if (
         (error as NodeJS.ErrnoException).code === "ENOENT" &&
@@ -340,6 +345,7 @@ export class ClientPatcher {
     const unchanged: string[] = [];
     let cacheHits = 0;
     let filesHashed = 0;
+    const verifiedDirectories = new Set<string>();
 
     for (const [index, entry] of entries.entries()) {
       signal?.throwIfAborted();
@@ -354,7 +360,12 @@ export class ClientPatcher {
         fileNumber: index + 1,
         total: entries.length,
       });
-      await assertNoSymlinkPath(options.gamePath, entry.path);
+      await assertNoSymlinkPath(
+        options.gamePath,
+        entry.path,
+        true,
+        verifiedDirectories,
+      );
       const local = targetPath(options.gamePath, entry.path);
       let metadata;
       try {
@@ -392,6 +403,11 @@ export class ClientPatcher {
     await saveHashCache(options.gamePath, newCache);
 
     const downloaded: string[] = [];
+    onProgress({
+      event: "download-plan",
+      files: needed.length,
+      totalBytes: needed.reduce((total, entry) => total + entry.size, 0),
+    });
     for (const [index, entry] of needed.entries()) {
       signal?.throwIfAborted();
       const destination = targetPath(options.gamePath, entry.path);

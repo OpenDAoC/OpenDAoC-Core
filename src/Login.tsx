@@ -407,9 +407,11 @@ function Login() {
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
-        typeof error === "string"
-          ? error
-          : "Install Game failed. Check the game path and try again.",
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+            ? error
+            : "Install Game failed. Check the game path and try again.",
       );
     } finally {
       setInstallStatus(null);

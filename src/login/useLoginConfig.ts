@@ -24,9 +24,17 @@ import {
 } from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
 import { useListen } from "../hooks/useListen";
+import { isLinuxLauncher } from "../platform";
+
+const WINDOWS_DEFAULT_GAME_PATH = "C:\\Blackthorn";
+const LEAKED_DEVELOPMENT_GAME_PATH = "c:/games/btnew";
+
+function defaultGamePath(): string {
+  return isLinuxLauncher() ? "" : WINDOWS_DEFAULT_GAME_PATH;
+}
 
 const DEFAULT_CONFIG: Config = {
-  gamePath: "",
+  gamePath: defaultGamePath(),
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
   uiOptions: {
@@ -48,6 +56,11 @@ const DEFAULT_CONFIG: Config = {
 function isUnsetGamePath(value: string | null | undefined): boolean {
   const normalized = (value ?? "").trim().replace(/\\/g, "/");
   return normalized === "" || normalized === "." || normalized === "./";
+}
+
+function shouldUseDefaultGamePath(value: string | null | undefined): boolean {
+  const normalized = (value ?? "").trim().replace(/\\/g, "/").toLowerCase();
+  return isUnsetGamePath(value) || normalized === LEAKED_DEVELOPMENT_GAME_PATH;
 }
 
 export interface InitResult {
@@ -222,7 +235,7 @@ export function useLoginConfig() {
     if (!doesExist) {
       console.info("No config file creating default");
       await saveConfig({
-        gamePath: "",
+        gamePath: defaultGamePath(),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
@@ -248,9 +261,9 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
-    const hadUnsetGamePath = isUnsetGamePath(conf.gamePath);
-    if (hadUnsetGamePath) {
-      conf.gamePath = "";
+    const migratedGamePath = shouldUseDefaultGamePath(conf.gamePath);
+    if (migratedGamePath) {
+      conf.gamePath = defaultGamePath();
     }
     conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
     conf.uiOptions = {
@@ -304,7 +317,7 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
-    if (hadUnsetGamePath && conf.gamePath === "") {
+    if (migratedGamePath) {
       await saveConfig(conf);
     }
 
