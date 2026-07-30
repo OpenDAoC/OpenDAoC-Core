@@ -67,8 +67,7 @@ namespace DOL.GS
 			Intelligence = 200;
 			Dexterity = 200;
 
-			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfZone(CurrentZone))
-				player.Out.SendMessage("An intense supernatural storm explodes in the sky over the northeastern expanse of Lyonesse!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+			Message.MessageToZone(CurrentZone, "An intense supernatural storm explodes in the sky over the northeastern expanse of Lyonesse!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 
 			SpawnAdds();
 			return true;
@@ -78,8 +77,7 @@ namespace DOL.GS
 		{
 			RemoveAdds();
 
-			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfZone(CurrentZone))
-				player.Out.SendMessage("The unnatural storm over the northeastern expanse of Lyonesse breaks apart, its fury spent!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+			Message.MessageToZone(CurrentZone, "The unnatural storm over the northeastern expanse of Lyonesse breaks apart, its fury spent!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 
 			base.Die(killer);
 		}
@@ -232,8 +230,7 @@ namespace DOL.AI.Brain
 			if (_storm == null || _storm.Brain is not StandardMobBrain brain || brain.HasAggro)
 				return;
 
-			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfZone(_storm.CurrentZone))
-				player.Out.SendMessage("The unnatural storm over the northeastern expanse of Lyonesse dissipates with the morning light.", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+			Message.MessageToZone(_storm.CurrentZone, "The unnatural storm over the northeastern expanse of Lyonesse dissipates with the morning light.", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 
 			_storm.Dismiss();
 			_storm = null;

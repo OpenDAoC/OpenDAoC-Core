@@ -42,12 +42,6 @@ namespace DOL.AI.Brain
 		bool spawnRats = false;
 		private bool RemoveAdds = false;
 
-		public void BroadcastMessage(string message)
-		{
-			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfZone(Body.CurrentZone))
-				player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-		}
-
 		public void ClearAdds()
 		{
 			foreach (GameNPC npc in Body.GetNPCsInRadius(5000))
@@ -64,7 +58,7 @@ namespace DOL.AI.Brain
 			body.SetHidden(!Body.CurrentRegion.IsNightTime && !Body.InCombat);
 
 			if (wasHidden && !body.IsHidden)
-				BroadcastMessage("A great growl goes through the woods.");
+				Message.MessageToZone(Body.CurrentZone, "A great growl goes through the woods.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
 
 			if (!HasAggro)
 			{
