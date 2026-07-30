@@ -35,7 +35,7 @@ namespace DOL.GS.Commands
 			}
 			else if (args[1].ToLower().Equals("off"))
 			{
-				if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(client.Player) || GroupHasActiveDownLevel(client.Player))
+				if (client.Player.IsActivelyDownleveled || GroupHasActiveDownLevel(client.Player))
 				{
 					client.Out.SendMessage("You cannot use '/xp off' while you or someone in your group is using /downlevel.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 					return;

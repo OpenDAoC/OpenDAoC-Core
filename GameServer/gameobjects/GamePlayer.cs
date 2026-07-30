@@ -71,6 +71,7 @@ namespace DOL.GS
 
         public byte DownLevelTo = 0;
         public bool HasActiveDownLevel => DownLevelTo > 0 && EffectListService.GetEffectOnTarget(this, eEffect.DownLevel) != null;
+        public bool IsActivelyDownleveled => DownLevelTo > 0 && DownLevelTo < Level;
         private readonly Dictionary<string, byte> _staticEncounterLevels = new();
 
         public byte StaticEncounterLevel
@@ -534,7 +535,7 @@ namespace DOL.GS
 
         public bool GainXP
         {
-            get { return GainXPPreference || DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this) || Group?.HasActiveDownlevelMember() == true; }
+            get { return GainXPPreference || IsActivelyDownleveled || Group?.HasActiveDownlevelMember() == true; }
             set { if (DBCharacter != null) DBCharacter.GainXP = value; }
         }
 
@@ -5044,7 +5045,7 @@ namespace DOL.GS
                 if (arguments.ExpLfgBufferBonus > 0)
                     expLfgBufferBonusStr = $" + {arguments.LfgBufferBonusPercent:P0} LFG buffer bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
-                    expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel repeat-kill penalty";
+                    expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)

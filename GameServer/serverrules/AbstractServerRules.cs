@@ -28,7 +28,6 @@ namespace DOL.GS.ServerRules
     {
         private const int ThidrankiZoneId = 299;
         private const double ThidrankiPvpRewardMultiplier = 0.4;
-        private const string DownlevelMobKillTrackerProperty = "Blackthorn.DownlevelMobKillTracker";
 
         List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
         List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
@@ -1138,8 +1137,6 @@ namespace DOL.GS.ServerRules
             if (playerCountAndDamage.Count == 0)
                 return;
 
-            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties = TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
-
             string killCredit = null;
 
             if (killedNpc.CanAwardKillCredit)
@@ -1160,7 +1157,7 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, downlevelXpPenalties, auditGroupXp, processingIndex);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
 
                     if (auditEntry != null)
                         auditEntries.Add(auditEntry);
@@ -1377,65 +1374,6 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static Dictionary<IGameStaticItemOwner, int> TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
-            Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
-            Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage)
-        {
-            string mobTypeKey = null;
-            Dictionary<IGameStaticItemOwner, int> penalties = null;
-
-            if (groupCountAndDamage != null)
-            {
-                foreach (KeyValuePair<Group, EntityCountTotalDamagePair> pair in groupCountAndDamage)
-                {
-                    Group group = pair.Key;
-
-                    if (group == null || !group.HasActiveDownlevelMember())
-                        continue;
-
-                    mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                    (penalties ??= new())[group] = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
-                }
-            }
-
-            foreach (KeyValuePair<GamePlayer, EntityCountTotalDamagePair> pair in playerCountAndDamage)
-            {
-                GamePlayer player = pair.Key;
-
-                if (player?.Group != null || !DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
-                    continue;
-
-                mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                (penalties ??= new())[player] = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
-            }
-
-            return penalties;
-        }
-
-        private static DownlevelMobKillTracker GetOrCreateDownlevelMobKillTracker(GamePlayer player)
-        {
-            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
-
-            if (tracker != null)
-                return tracker;
-
-            tracker = DownlevelMobKillTrackerCache.GetOrCreate(player.InternalID);
-
-            if (player.TempProperties.TrySetProperty(DownlevelMobKillTrackerProperty, tracker))
-                return tracker;
-
-            return player.TempProperties.GetProperty(DownlevelMobKillTrackerProperty, tracker);
-        }
-
-        internal static void PersistDownlevelMobKillTracker(GamePlayer player)
-        {
-            if (player == null)
-                return;
-
-            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
-            DownlevelMobKillTrackerCache.Store(player.InternalID, tracker);
-        }
-
         /// <summary>
         /// Spawns exploration chests for eligible players with unique items
         /// </summary>
@@ -1562,7 +1500,6 @@ namespace DOL.GS.ServerRules
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
-            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties,
             bool auditGroupXp = false,
             int processingIndex = 0)
         {
@@ -1576,10 +1513,6 @@ namespace DOL.GS.ServerRules
 
             if (entityStats == null)
                 return null;
-
-            IGameStaticItemOwner penaltyOwner = isGrouped ? playerToAward.Group : playerToAward;
-            int downlevelXpPenaltyPercent = 0;
-            downlevelXpPenalties?.TryGetValue(penaltyOwner, out downlevelXpPenaltyPercent);
 
             // Only grouped players are audited, since the point of the audit is to compare members of the same group.
             GroupXpAuditEntry audit = auditGroupXp && isGrouped
@@ -1599,7 +1532,6 @@ namespace DOL.GS.ServerRules
                 npcTotalDamageReceived,
                 groupCountAndDamage,
                 isGrouped,
-                downlevelXpPenaltyPercent,
                 audit);
 
             processor.ProcessRewards();

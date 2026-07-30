@@ -29,7 +29,6 @@ namespace DOL.GS
 
         // [BT]
         private AbstractMission _mission;
-        private DownlevelMobKillTracker _downlevelMobKillTracker;
         private GroupLevelSync _levelSync;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -77,7 +76,6 @@ namespace DOL.GS
         public bool LootRollPaused { get; set; }
         public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
-        public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
         public GroupLevelSync LevelSync => LazyInitializer.EnsureInitialized(ref _levelSync, () => new GroupLevelSync(this));
         public bool LevelSyncEnabled => _levelSync?.Enabled == true;
 
@@ -147,7 +145,7 @@ namespace DOL.GS
             {
                 foreach (GameLiving groupMember in _groupMembers)
                 {
-                    if (groupMember is GamePlayer player && DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
+                    if (groupMember is GamePlayer player && player.IsActivelyDownleveled)
                         return true;
                 }
             }

@@ -2335,7 +2335,7 @@ namespace DOL.GS
                 groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             }
 
-            if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
+            if (IsActivelyDownleveled)
                 settings.DownlevelExperienceThisLevel += expTotal;
 
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
@@ -2710,8 +2710,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            ServerRules.AbstractServerRules.PersistDownlevelMobKillTracker(this);
-
             // Logout clears group size memory immediately.
             ResetGroupSizeCache();
 

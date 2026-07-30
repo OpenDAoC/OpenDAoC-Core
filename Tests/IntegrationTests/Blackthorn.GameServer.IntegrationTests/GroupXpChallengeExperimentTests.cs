@@ -153,8 +153,7 @@ public sealed class GroupXpChallengeExperimentTests
             };
 
             var processor = new NpcKillRewardProcessor(
-                members[i], npc, stats, totalDamage, groupStats, isGrouped: true,
-                downlevelXpPenaltyPercent: 0, audit);
+                members[i], npc, stats, totalDamage, groupStats, isGrouped: true, audit);
             processor.ProcessRewards();
             audits.Add(audit);
         }
