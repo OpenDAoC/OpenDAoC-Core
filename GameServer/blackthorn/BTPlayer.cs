@@ -2559,7 +2559,12 @@ namespace DOL.GS
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+
+                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
             }
 
         }

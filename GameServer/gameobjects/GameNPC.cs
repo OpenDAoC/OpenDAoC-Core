@@ -1869,6 +1869,29 @@ namespace DOL.GS
 			return GetAvailableQuestIndicator(player) != eQuestIndicator.None;
 		}
 
+		public bool HasQuestsToOffer()
+		{
+			lock (_questListToGiveLock)
+			{
+				if (m_questListToGive.Count > 0)
+					return true;
+			}
+
+			lock (_dataQuestsLock)
+			{
+				foreach (DQRewardQ quest in RewardQuestList)
+				{
+					if (quest == null) return false;
+					if (quest is AreaQuest) return false;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+
+					return true;
+				}
+			}
+
+			return false;
+		}
+
 		private static bool UsesLoreQuestIndicator(DQRewardQ quest)
 		{
 			return string.Equals(quest?.Category, "Introduction", StringComparison.OrdinalIgnoreCase);
