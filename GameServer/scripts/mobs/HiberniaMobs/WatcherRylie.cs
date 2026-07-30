@@ -1,12 +1,9 @@
 ﻿using DOL.AI.Brain;
-using DOL.Database;
 using DOL.GS;
-using DOL.GS.PacketHandler;
-using System;
 
 namespace DOL.GS
 {
-	public class WatcherRylie : GameNPC
+	public class WatcherRylie : HideableNpc
 	{
 		public WatcherRylie() : base() { }
 
@@ -20,6 +17,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
+			SetHidden(CurrentRegion.IsNightTime);
 			return base.AddToWorld();
 		}
 	}
@@ -32,38 +30,10 @@ namespace DOL.AI.Brain
 		{
 			AggroLevel = 100;
 			AggroRange = 400;
-			ThinkInterval = 1500;
 		}
-		ushort oldModel;
-		GameNPC.eFlags oldFlags;
-		bool changed;
 		public override void Think()
 		{
-			if (Body.CurrentRegion.IsNightTime)
-			{
-				if (changed == false)
-				{
-					oldFlags = Body.Flags;
-					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
-					Body.Model = 1;
-					changed = true;
-				}
-			}
-			if (Body.CurrentRegion.IsNightTime == false)
-			{
-				if (changed)
-				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
-					changed = false;
-				}
-			}
+			((HideableNpc)Body).SetHidden(Body.CurrentRegion.IsNightTime && !Body.InCombat);
 			if (Body.TargetObject != null && HasAggro)
 			{
 				PullFriends("RylieBaf", 2500);
