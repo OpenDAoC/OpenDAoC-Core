@@ -26,7 +26,6 @@ namespace DOL.AI.Brain
 {
 	public class KoalinthElderBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public KoalinthElderBrain() : base()
 		{
 			AggroLevel = 100;
@@ -37,48 +36,29 @@ namespace DOL.AI.Brain
 		{
 			if (HasAggro && Body.TargetObject != null)
 			{
-				foreach (GameNPC npc in Body.GetNPCsInRadius(1500))
-				{
-					if (npc != null && npc.IsAlive && npc.PackageID == "KoalinthElderBaf")
-						AddAggroListTo(npc.Brain as StandardMobBrain);
-				}
-				GameLiving target = Body.TargetObject as GameLiving;
-				if (Util.Chance(25) && !Body.IsCasting && !target.effectListComponent.ContainsEffectForEffectType(eEffect.MeleeHasteDebuff))
-					Body.CastSpell(KoalinthElder_HasteDebuff, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+				PullFriends("KoalinthElderBaf", 1500);
+				TryCastSpell(KoalinthElder_HasteDebuff, 25, eEffect.MeleeHasteDebuff);
 			}
 			base.Think();
 		}
-		#region Spells		
-		private Spell m_KoalinthElder_HasteDebuff;
-		private Spell KoalinthElder_HasteDebuff
+		#region Spells
+		private static Spell KoalinthElder_HasteDebuff => ScriptSpells.GetOrCreate("KoalinthElderHaste", 13, db =>
 		{
-			get
-			{
-				if (m_KoalinthElder_HasteDebuff == null)
-				{
-					DbSpell spell = new DbSpell();
-					spell.AllowAdd = false;
-					spell.CastTime = 0;
-					spell.RecastDelay = 7;
-					spell.Power = 6;
-					spell.Duration = 45;
-					spell.ClientEffect = 723;
-					spell.Icon = 723;
-					spell.Name = "Inflict Suffering";
-					spell.Description = "Target's attack speed reduced by 17%.";
-					spell.Range = 1500;
-					spell.Value = 17;
-					spell.SpellID = 11971;
-					spell.Target = eSpellTarget.ENEMY.ToString();
-					spell.Type = eSpellType.CombatSpeedDebuff.ToString();
-					spell.DamageType = (int)eDamageType.Body;
-					m_KoalinthElder_HasteDebuff = new Spell(spell, 13);
-				}
-				return m_KoalinthElder_HasteDebuff;
-			}
-		}
+			db.CastTime = 0;
+			db.RecastDelay = 7;
+			db.Power = 6;
+			db.Duration = 45;
+			db.ClientEffect = 723;
+			db.Icon = 723;
+			db.Name = "Inflict Suffering";
+			db.Description = "Target's attack speed reduced by 17%.";
+			db.Range = 1500;
+			db.Value = 17;
+			db.SpellID = 11971;
+			db.Target = eSpellTarget.ENEMY.ToString();
+			db.Type = eSpellType.CombatSpeedDebuff.ToString();
+			db.DamageType = (int)eDamageType.Body;
+		});
 		#endregion
 	}
 }
-
-
