@@ -139,12 +139,6 @@ function installIpc(): void {
     if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
       throw new TypeError("Invalid event name");
     if (name === "cef-realtime-server-message") {
-      console.info("[CEF relay] forwarding server message", {
-        type:
-          payload && typeof payload === "object" && "Type" in payload
-            ? (payload as { Type?: unknown }).Type
-            : undefined,
-      });
       cefRealtimeRelay?.publish(payload);
     }
     for (const window of getAllWindows())

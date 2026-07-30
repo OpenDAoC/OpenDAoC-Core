@@ -292,6 +292,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
     "http://127.0.0.1:43123",
   );
   assert.equal(hostUrl.searchParams.get("btuiRelayToken"), "relay-token");
+  assert.equal(hostUrl.searchParams.get("btuiSurfaceKey"), "map");
   assert.equal(
     cefWindowCommandForRoute({
       runtime: "C:/runtime",

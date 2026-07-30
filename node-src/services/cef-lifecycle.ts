@@ -345,6 +345,11 @@ export class CefLifecycle {
       await this.delay(250, signal);
       hosts = [];
     }
+    const registryPath = path.join(runtime, "btui-mvp.registry");
+    await rm(registryPath, { force: true });
+    this.options.logger?.info("[CEF lifecycle] removed stale registry", {
+      registryPath,
+    });
     const spec = this.wrapCommand(
       buildCefHostCommand({
         runtime,

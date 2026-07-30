@@ -16,6 +16,9 @@ const relayUrl = isCefInGame
 const relayToken = isCefInGame
   ? new URLSearchParams(window.location.search).get("btuiRelayToken")
   : null;
+const surfaceKey = isCefInGame
+  ? new URLSearchParams(window.location.search).get("btuiSurfaceKey")
+  : null;
 const serverMessageListeners = new Set<ServerMessageListener>();
 
 export const shouldProxyCefRealtime = isCefInGame;
@@ -30,6 +33,7 @@ function ensureEventSource(): void {
 
   const eventsUrl = new URL("events", `${relayUrl}/`);
   eventsUrl.searchParams.set("token", relayToken);
+  if (surfaceKey) eventsUrl.searchParams.set("surface", surfaceKey);
   eventSource = new EventSource(eventsUrl);
   eventSource.addEventListener("message", (event) => {
     try {

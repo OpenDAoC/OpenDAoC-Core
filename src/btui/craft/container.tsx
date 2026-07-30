@@ -176,18 +176,13 @@ function CraftContainer() {
 
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
-    console.info("[Craft Cont] received bt websocket message", {
-      type: message?.Type,
-      dataKeys:
-        message?.Data && typeof message.Data === "object"
-          ? Object.keys(message.Data)
-          : [],
-      hasPlayerInfo: Boolean(playerInfo),
-    });
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
       //getCurrentWebviewWindow().destroy();
     } else if (message.Type == MessageType.PlayerInfo) {
+      console.info("[Craft Cont] received player info update", {
+        hasPlayerInfo: Boolean(playerInfo),
+      });
       console.log(
         "[Craft Cont] playerInfo updating via handlebt",
         message.Data,

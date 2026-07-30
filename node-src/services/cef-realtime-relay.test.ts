@@ -17,17 +17,29 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     assert.equal(unauthorized.status, 401);
 
     const streamResponse = await fetch(
-      `${endpoint.url}/events?token=${endpoint.token}`,
+      `${endpoint.url}/events?token=${endpoint.token}&surface=map`,
     );
     assert.equal(streamResponse.status, 200);
     const reader = streamResponse.body!.getReader();
     const decoder = new TextDecoder();
     assert.match(decoder.decode((await reader.read()).value), /connected/);
 
+    const craftStreamResponse = await fetch(
+      `${endpoint.url}/events?token=${endpoint.token}&surface=craft`,
+    );
+    assert.equal(craftStreamResponse.status, 200);
+    const craftReader = craftStreamResponse.body!.getReader();
+    assert.match(decoder.decode((await craftReader.read()).value), /connected/);
+
     relay.publish({ Type: 12, Data: [{ id: "marker" }] });
     const messageFrame = decoder.decode((await reader.read()).value);
     assert.match(messageFrame, /"Type":12/);
     assert.match(messageFrame, /"id":"marker"/);
+
+    relay.publish({ Type: 4, Data: { WindowName: "Craft" } });
+    const craftMessageFrame = decoder.decode((await craftReader.read()).value);
+    assert.match(craftMessageFrame, /"Type":4/);
+    assert.doesNotMatch(craftMessageFrame, /"Type":12/);
 
     const commandResponse = await fetch(
       `${endpoint.url}/commands?token=${endpoint.token}`,
@@ -48,6 +60,7 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
       },
     ]);
     await reader.cancel();
+    await craftReader.cancel();
   } finally {
     await relay.stop();
   }

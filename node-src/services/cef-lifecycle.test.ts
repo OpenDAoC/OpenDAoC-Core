@@ -86,6 +86,9 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
   );
   const runtime = path.join(cache, runtimeManifest.version);
   const hostExecutable = path.join(runtime, "btui_cef_host.exe");
+  const staleRegistry = path.join(runtime, "btui-mvp.registry");
+  await installer.ensure();
+  await writeFile(staleRegistry, "stale");
   let records: ProcessRecord[] = [
     {
       pid: 99,
@@ -150,6 +153,7 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
     }),
   });
   const started = await lifecycle.start("token");
+  await assert.rejects(() => stat(staleRegistry), { code: "ENOENT" });
   assert.deepEqual(terminated, [99]);
   assert.equal(started.running, true);
   await new Promise((resolve) => setTimeout(resolve, 20));

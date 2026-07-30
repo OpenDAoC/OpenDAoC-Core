@@ -143,6 +143,9 @@ const bridge = {
   },
   app: {
     getVersion: () => ipcRenderer.invoke(IPC.appVersion) as Promise<string>,
+    cefEnabled: () =>
+      (process.platform === "win32" || process.platform === "linux") &&
+      process.env.BTUI_CEF_MODE !== "0",
     platform: () =>
       process.platform === "win32"
         ? "windows"

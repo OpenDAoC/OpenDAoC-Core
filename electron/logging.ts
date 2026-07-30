@@ -1,5 +1,11 @@
 import { app, dialog } from "electron";
-import { appendFileSync, mkdirSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+} from "node:fs";
 import path from "node:path";
 import { inspect } from "node:util";
 
@@ -28,6 +34,15 @@ export function initializeLogging(): string {
   const directory = app.getPath("logs");
   mkdirSync(directory, { recursive: true });
   logFile = path.join(directory, "launcher.log");
+  const previousLog = path.join(directory, "launcher.previous.log");
+  try {
+    if (statSync(logFile).size > 5 * 1024 * 1024) {
+      try {
+        unlinkSync(previousLog);
+      } catch {}
+      renameSync(logFile, previousLog);
+    }
+  } catch {}
 
   for (const level of ["log", "info", "warn", "error"] as const) {
     const original = console[level].bind(console);

@@ -134,7 +134,7 @@ export const isCefInGame =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("btuiHost") === "cef";
 export const isLauncherCefMode =
-  isTauri && import.meta.env.VITE_BTUI_CEF_MODE === "true";
+  isTauri && window.blackthorn?.app.cefEnabled() === true;
 
 // Route-level capability: a BTUI screen may render in either the current
 // Tauri webview or the CEF in-game host. Native operations still need to check

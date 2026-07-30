@@ -80,6 +80,7 @@ export interface BlackthornHostBridge {
   window: RuntimeWindow;
   app: {
     getVersion(): Promise<string>;
+    cefEnabled(): boolean;
     platform(): string;
   };
   shell?: { openExternal(url: string): Promise<void> };

@@ -12,15 +12,19 @@ export interface CefRealtimeRelayCommand {
   payload?: unknown;
 }
 
+const MAP_ONLY_MESSAGE_TYPES = new Set([11, 12, 14, 24]);
+
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
-  private readonly clients = new Set<ServerResponse>();
+  private readonly clients = new Map<ServerResponse, string | undefined>();
   private readonly logger?: Logger;
   private readonly onCommand: (
     command: CefRealtimeRelayCommand,
   ) => void | Promise<void>;
   private server?: Server;
   private url?: string;
+  private lastNoClientLogAt = 0;
+  private lastHighFrequencyLogAt = 0;
 
   constructor(
     onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
@@ -51,18 +55,36 @@ export class CefRealtimeRelay {
 
   publish(message: unknown): void {
     const frame = `data: ${JSON.stringify(message)}\n\n`;
-    for (const client of this.clients) client.write(frame);
+    const type =
+      message && typeof message === "object" && "Type" in message
+        ? Number((message as { Type?: unknown }).Type)
+        : undefined;
+    const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
+    let recipients = 0;
+    for (const [client, surface] of this.clients) {
+      if (mapOnly && surface !== "map") continue;
+      client.write(frame);
+      recipients += 1;
+    }
+    if (this.clients.size === 0) {
+      const now = Date.now();
+      if (now - this.lastNoClientLogAt < 30_000) return;
+      this.lastNoClientLogAt = now;
+    }
+    if (mapOnly) {
+      const now = Date.now();
+      if (now - this.lastHighFrequencyLogAt < 30_000) return;
+      this.lastHighFrequencyLogAt = now;
+    }
     this.logger?.info("[CEF relay] message published", {
       clients: this.clients.size,
-      type:
-        message && typeof message === "object" && "Type" in message
-          ? (message as { Type?: unknown }).Type
-          : undefined,
+      recipients,
+      type,
     });
   }
 
   async stop(): Promise<void> {
-    for (const client of this.clients) client.end();
+    for (const client of this.clients.keys()) client.end();
     this.clients.clear();
     const server = this.server;
     this.server = undefined;
@@ -99,9 +121,11 @@ export class CefRealtimeRelay {
         "access-control-allow-origin": "*",
       });
       response.write(": connected\n\n");
-      this.clients.add(response);
+      const surface = requestUrl.searchParams.get("surface") ?? undefined;
+      this.clients.set(response, surface);
       this.logger?.info("[CEF relay] surface connected", {
         clients: this.clients.size,
+        surface,
       });
       request.once("close", () => {
         this.clients.delete(response);
