@@ -21,15 +21,9 @@ namespace DOL.GS
 			return base.AddToWorld();
 		}
 
-		public void BroadcastMessage(string message)
-		{
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-		}
-
 		public override void Die(GameObject killer)
 		{
-			BroadcastMessage($"{Name} cries out and vanishes, his final words lingering in the air, 'You may have defeated us here, but we shall meet again someday!'");
+			Message.MessageToArea(this, $"{Name} cries out and vanishes, his final words lingering in the air, 'You may have defeated us here, but we shall meet again someday!'", eChatType.CT_Say, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			base.Die(killer);
 		}
 	}
@@ -66,8 +60,8 @@ namespace DOL.AI.Brain
 			{
 				if (!Message)
 				{
-					((HighPriestAndania)Body).BroadcastMessage($"{Body.Name} shouts, 'The power of Mithra cleanses this holy place. Out! Out! I command you!'\n" +
-						$"{Body.Name} shouts, 'Come to me, my servants! Come and serve in the glory of Mithra!'");
+					DOL.GS.Message.MessageToArea(Body, $"{Body.Name} shouts, 'The power of Mithra cleanses this holy place. Out! Out! I command you!'\n" +
+						$"{Body.Name} shouts, 'Come to me, my servants! Come and serve in the glory of Mithra!'", eChatType.CT_Say, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 					Message = true;
 				}
 
