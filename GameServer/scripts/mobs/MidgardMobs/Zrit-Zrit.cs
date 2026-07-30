@@ -1,9 +1,9 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.GS;
 
 namespace DOL.GS
 {
-	public class ZritZrit : GameNPC
+	public class ZritZrit : HideableNpc
 	{
 		public ZritZrit() : base() { }
 
@@ -12,7 +12,7 @@ namespace DOL.GS
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60157491);
 			LoadTemplate(npcTemplate);
 
-			ZritZritAdd.ZritZritAddCount = 0;
+			SetHidden(true);
 			ZritZritBrain sbrain = new ZritZritBrain();
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
@@ -24,45 +24,20 @@ namespace DOL.GS
 }
 namespace DOL.AI.Brain
 {
-	public class ZritZritBrain : StandardMobBrain
+	public class ZritZritBrain : StandardMobBrain, IEncounterGateOwner
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public ZritZritBrain() : base()
 		{
 			AggroLevel = 50;
 			AggroRange = 300;
 			ThinkInterval = 1000;
 		}
-		ushort oldModel;
-		GameNPC.eFlags oldFlags;
-		bool changed;
+
+		public EncounterKillCounter GateCounter { get; } = new("ZritZritGate", 20);
+
 		public override void Think()
 		{
-			if (ZritZritAdd.ZritZritAddCount >= 20)
-			{
-				if (changed)
-				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
-					changed = false;
-				}
-			}
-			else
-			{
-				if (changed == false)
-				{
-					oldFlags = Body.Flags;
-					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
-					Body.Model = 1;
-					changed = true;
-				}
-			}
+			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
 			base.Think();
 		}
 	}
@@ -70,9 +45,11 @@ namespace DOL.AI.Brain
 
 namespace DOL.GS
 {
-	public class ZritZritAdd : GameNPC
+	public class ZritZritAdd : EncounterGateAdd
 	{
 		public ZritZritAdd() : base() { }
+
+		public override string GateId => "ZritZritGate";
 
 		public override bool AddToWorld()
 		{
@@ -86,28 +63,15 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-		public static int ZritZritAddCount = 0;
-		public override void Die(GameObject killer)
-		{
-			++ZritZritAddCount;
-			base.Die(killer);
-		}
 	}
 }
 namespace DOL.AI.Brain
 {
 	public class ZritZritAddBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public ZritZritAddBrain() : base()
 		{
 			ThinkInterval = 1500;
 		}
-		public override void Think()
-		{
-			base.Think();
-		}
 	}
 }
-
-
