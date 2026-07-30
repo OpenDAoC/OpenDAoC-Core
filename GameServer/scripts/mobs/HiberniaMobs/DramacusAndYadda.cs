@@ -16,8 +16,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			base.AddToWorld();
-			return true;
+			return base.AddToWorld();
 		}
 	}
 }
@@ -25,27 +24,14 @@ namespace DOL.AI.Brain
 {
 	public class DramacusBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public DramacusBrain() : base()
 		{
 			AggroLevel = 100;
 			AggroRange = 400;
-			ThinkInterval = 1500;
 		}
 		public override void Think()
 		{
-			if (HasAggro && Body.TargetObject != null)
-			{
-				GameLiving target = Body.TargetObject as GameLiving;
-				foreach (GameNPC npc in Body.GetNPCsInRadius(4000))
-				{
-					if (npc != null && npc.IsAlive && npc.Brain is YaddaBrain brian)
-					{
-						if (!brian.HasAggro && brian != null && target != null && target.IsAlive)
-							brian.AddToAggroList(target, 10);
-					}
-				}
-			}
+			PullFriends(npc => npc.Brain is YaddaBrain, 4000);
 			base.Think();
 		}
 	}
@@ -66,8 +52,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			base.AddToWorld();
-			return true;
+			return base.AddToWorld();
 		}
 	}
 }
@@ -75,27 +60,14 @@ namespace DOL.AI.Brain
 {
 	public class YaddaBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public YaddaBrain() : base()
 		{
 			AggroLevel = 100;
 			AggroRange = 400;
-			ThinkInterval = 1500;
 		}
 		public override void Think()
 		{
-			if (HasAggro && Body.TargetObject != null)
-			{
-				GameLiving target = Body.TargetObject as GameLiving;
-				foreach (GameNPC npc in Body.GetNPCsInRadius(4000))
-				{
-					if (npc != null && npc.IsAlive && npc.Brain is DramacusBrain brian)
-					{
-						if (!brian.HasAggro && brian != null && target != null && target.IsAlive)
-							brian.AddToAggroList(target, 10);
-					}
-				}
-			}
+			PullFriends(npc => npc.Brain is DramacusBrain, 4000);
 			base.Think();
 		}
 	}
