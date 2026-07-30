@@ -166,8 +166,7 @@ namespace DOL.AI.Brain
 				{
 					_engaged = true;
 
-					foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-						player.Out.SendMessage("The unnatural storm rumbles violently as bolts of lightning lash the ground below!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+					Message.MessageToArea(Body, "The unnatural storm rumbles violently as bolts of lightning lash the ground below!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 				}
 
 				if (Body.TargetObject != null && !Body.IsCasting)
