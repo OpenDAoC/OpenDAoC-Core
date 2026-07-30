@@ -27,31 +27,27 @@ namespace DOL.GS.API
         ];
 
         private static readonly AsyncLocal<ApiEndpointAttribution> CurrentAttribution = new();
-        private static readonly ConcurrentDictionary<string, ApiEndpointAttribution> EndpointAttributionsById = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<EndpointKey, ApiEndpointAttribution> EndpointAttributionsById = new();
         private static long _startedUtcTicks = DateTime.UtcNow.Ticks;
-        private static long _activeAttributionScopes;
-
-        static ApiEndpointProfiler()
-        {
-            DatabaseDiagnostics.OperationRecorded += OnDatabaseOperationRecorded;
-        }
 
         public static bool IsEnabled => Volatile.Read(ref Properties.API_COST_PROFILING_ENABLED);
 
         public static Func<HttpContext, Func<Task>, Task> MeasureApiRequest()
         {
-            return static (context, next) => IsEnabled ? MeasureApiRequestCore(context, next) : next();
+            return static (context, next) => IsEnabled && !ShouldSkipRequest(context)
+                ? MeasureApiRequestCore(context, next)
+                : next();
         }
 
         private static async Task MeasureApiRequestCore(HttpContext context, Func<Task> next)
         {
             RouteEndpoint routeEndpoint = context.GetEndpoint() as RouteEndpoint;
             string route = NormalizeRoute(routeEndpoint?.RoutePattern.RawText);
-            string method = context.Request.Method?.ToUpperInvariant() ?? "UNKNOWN";
+            string method = context.Request.Method ?? "UNKNOWN";
             ApiEndpointAttribution attribution = GetOrCreateAttribution(method, route);
             ApiEndpointAttribution previous = CurrentAttribution.Value;
-            Interlocked.Increment(ref _activeAttributionScopes);
             CurrentAttribution.Value = attribution;
+            IDisposable databaseScope = DatabaseDiagnostics.BeginScope(attribution.DatabaseObserver);
 
             Stream originalBody = context.Response.Body;
             var countingBody = new CountingWriteStream(originalBody);
@@ -66,8 +62,8 @@ namespace DOL.GS.API
             {
                 double elapsedMs = Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds;
                 context.Response.Body = originalBody;
+                databaseScope.Dispose();
                 CurrentAttribution.Value = previous;
-                Interlocked.Decrement(ref _activeAttributionScopes);
 
                 attribution.Stats.RecordRequest(elapsedMs, context.Response.StatusCode, countingBody.BytesWritten);
                 ApiResponseMeterProvider.RecordApiResponse(
@@ -81,7 +77,7 @@ namespace DOL.GS.API
 
         internal static ApiEndpointAttribution CaptureCurrentAttribution()
         {
-            if (Volatile.Read(ref _activeAttributionScopes) == 0)
+            if (!IsEnabled)
                 return null;
 
             return CurrentAttribution.Value;
@@ -93,9 +89,8 @@ namespace DOL.GS.API
                 return EmptyScope.Instance;
 
             ApiEndpointAttribution previous = CurrentAttribution.Value;
-            Interlocked.Increment(ref _activeAttributionScopes);
             CurrentAttribution.Value = attribution;
-            return new AttributionScope(previous);
+            return new AttributionScope(previous, DatabaseDiagnostics.BeginScope(attribution.DatabaseObserver));
         }
 
         internal static void RecordGameServiceWork(
@@ -141,10 +136,18 @@ namespace DOL.GS.API
 
         private static ApiEndpointAttribution GetOrCreateAttribution(string method, string route)
         {
-            string endpointId = method + " " + route;
+            EndpointKey endpointId = new(method, route);
             return EndpointAttributionsById.GetOrAdd(
                 endpointId,
-                _ => new ApiEndpointAttribution(method, route, new EndpointStats(method, route)));
+                static key => new ApiEndpointAttribution(key.Method, key.Route, new EndpointStats(key.Method, key.Route)));
+        }
+
+        private static bool ShouldSkipRequest(HttpContext context)
+        {
+            // A SignalR hub request remains open for the life of the connection. Treating it as
+            // an API operation keeps attribution state alive for minutes and reports connection
+            // lifetime as handler latency. The short-lived negotiate endpoint remains profiled.
+            return string.Equals(context.Request.Path.Value, "/launcherhub", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string NormalizeRoute(string route)
@@ -155,13 +158,7 @@ namespace DOL.GS.API
             return route.StartsWith('/') ? route : "/" + route;
         }
 
-        private static void OnDatabaseOperationRecorded(DatabaseDiagnosticEvent operation)
-        {
-            if (Volatile.Read(ref _activeAttributionScopes) == 0)
-                return;
-
-            CurrentAttribution.Value?.Stats.RecordDatabase(operation);
-        }
+        private readonly record struct EndpointKey(string Method, string Route);
 
         internal sealed class ApiEndpointAttribution
         {
@@ -170,11 +167,13 @@ namespace DOL.GS.API
                 Method = method;
                 Route = route;
                 Stats = stats;
+                DatabaseObserver = stats.RecordDatabase;
             }
 
             internal string Method { get; }
             internal string Route { get; }
             internal EndpointStats Stats { get; }
+            internal Action<DatabaseDiagnosticEvent> DatabaseObserver { get; }
         }
 
         internal sealed class EndpointStats
@@ -385,16 +384,18 @@ namespace DOL.GS.API
         private sealed class AttributionScope : IDisposable
         {
             private readonly ApiEndpointAttribution _previous;
+            private readonly IDisposable _databaseScope;
 
-            internal AttributionScope(ApiEndpointAttribution previous)
+            internal AttributionScope(ApiEndpointAttribution previous, IDisposable databaseScope)
             {
                 _previous = previous;
+                _databaseScope = databaseScope;
             }
 
             public void Dispose()
             {
+                _databaseScope.Dispose();
                 CurrentAttribution.Value = _previous;
-                Interlocked.Decrement(ref _activeAttributionScopes);
             }
         }
 

@@ -23,6 +23,8 @@ namespace DOL.GS.Blackthorn.API
         public void SetUp()
         {
             Properties.API_COST_PROFILING_ENABLED = true;
+            DatabaseDiagnostics.ConfigureGlobalAggregation(static () => false);
+            DatabaseDiagnostics.Reset();
             ApiEndpointProfiler.Reset();
         }
 
@@ -30,6 +32,8 @@ namespace DOL.GS.Blackthorn.API
         public void TearDown()
         {
             Properties.API_COST_PROFILING_ENABLED = false;
+            DatabaseDiagnostics.ConfigureGlobalAggregation(static () => true);
+            DatabaseDiagnostics.Reset();
             ApiEndpointProfiler.Reset();
         }
 
@@ -42,6 +46,26 @@ namespace DOL.GS.Blackthorn.API
 
             Assert.That((await client.GetAsync("/profile/disabled")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
+            Assert.That(ApiEndpointProfiler.GetReport().Endpoints, Is.Empty);
+        }
+
+        [Test]
+        public void DisabledGlobalDatabaseAggregationSkipsUnscopedOperations()
+        {
+            DatabaseDiagnostics.ConfigureGlobalAggregation(static () => false);
+
+            Assert.That(DatabaseDiagnostics.IsRecordingEnabled, Is.False);
+            DatabaseDiagnostics.Record("InventoryItem", "select", 7, 3);
+            Assert.That(DatabaseDiagnostics.GetSnapshots(), Is.Empty);
+        }
+
+        [Test]
+        public async Task LongLivedLauncherHubRequestIsNotProfiled()
+        {
+            await using WebApplication app = await StartApp(static context => context.Response.WriteAsync("payload"));
+            using HttpClient client = app.GetTestClient();
+
+            Assert.That((await client.GetAsync("/launcherhub")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(ApiEndpointProfiler.GetReport().Endpoints, Is.Empty);
         }
 
@@ -109,6 +133,7 @@ namespace DOL.GS.Blackthorn.API
             WebApplication app = builder.Build();
             app.Use(ApiEndpointProfiler.MeasureApiRequest());
             app.MapGet("/profile/{id}", handler);
+            app.MapGet("/launcherhub", handler);
             await app.StartAsync();
             return app;
         }

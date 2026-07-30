@@ -1,6 +1,7 @@
 using DOL.GS.API;
 using DOL.GS.API.Realtime;
 using DOL.GS.API.Routes;
+using DOL.Database;
 using Microsoft.AspNetCore.Http;
 using System.Threading.Tasks;
 
@@ -17,7 +18,11 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(AccountName))
                 return;
 
-            bool bypassQueue = LauncherQueueService.IsQueueBypassPrivilege(AccountPrivLevel);
+            // Resolve the current privilege from the account instead of trusting
+            // the privilege claim in a long-lived launcher token. Privilege
+            // changes must take effect immediately for queue admission.
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
+            bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(account);
             QueueStateUpdateMessage snapshot = LauncherQueueService.Instance.RequestAdmission(AccountName, c.Request.Headers["BT"], bypassQueue);
 
             await c.Response.WriteAsJsonAsync(new

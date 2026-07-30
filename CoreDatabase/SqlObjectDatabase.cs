@@ -113,7 +113,8 @@ namespace DOL.Database
         /// <returns>True if objects were added successfully; false otherwise</returns>
         protected override IEnumerable<bool> AddObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -200,7 +201,8 @@ namespace DOL.Database
                     log.ErrorFormat("Error while adding data objects in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
-            DatabaseDiagnostics.Record(tableHandler.TableName, "insert", MonotonicTime.NowMs - diagnosticsStart, success.Count);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "insert", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
 
@@ -212,7 +214,8 @@ namespace DOL.Database
         /// <returns>True if objects were saved successfully; false otherwise</returns>
         protected override IEnumerable<bool> SaveObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             List<bool> success = new();
 
             // Pre-filter to only process objects that have been marked as Dirty.
@@ -220,7 +223,8 @@ namespace DOL.Database
 
             if (dataObjectList.Count == 0)
             {
-                DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, 0);
+                if (collectDiagnostics)
+                    DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, 0);
                 return success;
             }
 
@@ -316,7 +320,8 @@ namespace DOL.Database
                     CloseConnection(conn);
             }
 
-            DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, dataObjectList.Count);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "update", MonotonicTime.NowMs - diagnosticsStart, dataObjectList.Count);
             return success;
         }
 
@@ -328,7 +333,8 @@ namespace DOL.Database
         /// <returns>True if objects were deleted successfully; false otherwise</returns>
         protected override IEnumerable<bool> DeleteObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var success = new List<bool>();
             if (!dataObjects.Any())
                 return success;
@@ -379,7 +385,8 @@ namespace DOL.Database
                     log.ErrorFormat("Error while deleting data object in table: {0}\n{1}", tableHandler.TableName, e);
             }
 
-            DatabaseDiagnostics.Record(tableHandler.TableName, "delete", MonotonicTime.NowMs - diagnosticsStart, success.Count);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "delete", MonotonicTime.NowMs - diagnosticsStart, success.Count);
             return success;
         }
         #endregion
@@ -424,7 +431,8 @@ namespace DOL.Database
         /// <returns>a positive integer representing the number of objects that matched the given criteria; zero if no such objects existed</returns>
         protected override int GetObjectCountImpl<TObject>(string whereExpression)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             string tableName = AttributeUtil.GetTableOrViewName(typeof(TObject));
             DataTableHandler tableHandler;
             if (!TableDatasets.TryGetValue(tableName, out tableHandler))
@@ -438,7 +446,8 @@ namespace DOL.Database
 
             var count = ExecuteScalarImpl(command);
 
-            DatabaseDiagnostics.Record(tableName, "count", MonotonicTime.NowMs - diagnosticsStart, 1);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableName, "count", MonotonicTime.NowMs - diagnosticsStart, 1);
             return count is long ? (int)((long)count) : (int)count;
         }
 
@@ -474,7 +483,8 @@ namespace DOL.Database
 
         protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var columns = tableHandler.FieldElementBindings.ToArray();
 
             string command = null;
@@ -495,13 +505,15 @@ namespace DOL.Database
             ExecuteSelectImpl(command, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
             List<DataObject> results = dataObjects.FirstOrDefault()?.ToList() ?? new List<DataObject>();
-            DatabaseDiagnostics.Record(tableHandler.TableName, "select_raw", MonotonicTime.NowMs - diagnosticsStart, results.Count);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "select_raw", MonotonicTime.NowMs - diagnosticsStart, results.Count);
             return results;
         }
 
         protected override List<List<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             var columns = tableHandler.FieldElementBindings.ToArray();
 
             string selectFromExpression = string.Format("SELECT {0} FROM `{1}` ",
@@ -513,7 +525,8 @@ namespace DOL.Database
 
             ExecuteSelectImpl(selectFromExpression, whereClauseBatch, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
-            DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, dataObjects.Sum(result => result.Count));
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record(tableHandler.TableName, "select", MonotonicTime.NowMs - diagnosticsStart, dataObjects.Sum(result => result.Count));
             return dataObjects;
         }
 
@@ -1090,11 +1103,13 @@ namespace DOL.Database
         /// <returns>True if the Command succeeded</returns>
         public override bool ExecuteNonQuery(string rawQuery)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             try
             {
                 bool result = ExecuteNonQueryImpl(rawQuery) > 0;
-                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, result ? 1 : 0);
+                if (collectDiagnostics)
+                    DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, result ? 1 : 0, rawQuery);
                 return result;
             }
             catch (Exception e)
@@ -1103,15 +1118,18 @@ namespace DOL.Database
                     log.ErrorFormat("Error while executing raw query \"{0}\"\n{1}", rawQuery, e);
             }
 
-            DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0, rawQuery);
             return false;
         }
 
         public override void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
         {
-            long diagnosticsStart = MonotonicTime.NowMs;
+            bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long diagnosticsStart = collectDiagnostics ? MonotonicTime.NowMs : 0;
             ExecuteSelectImpl(rawQuery, new[] { parameters ?? Array.Empty<QueryParameter>() }, read);
-            DatabaseDiagnostics.Record("raw", "select", MonotonicTime.NowMs - diagnosticsStart, 0);
+            if (collectDiagnostics)
+                DatabaseDiagnostics.Record("raw", "select", MonotonicTime.NowMs - diagnosticsStart, 0, rawQuery);
         }
 
         /// <summary>

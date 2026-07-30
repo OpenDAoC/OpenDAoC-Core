@@ -66,6 +66,13 @@ namespace DOL.GS.ServerProperties
 		public static bool API_COST_PROFILING_ENABLED;
 
 		/// <summary>
+		/// Enable server-wide database diagnostic aggregation independently of route-scoped API costs.
+		/// API cost profiling still observes database work performed inside profiled API requests.
+		/// </summary>
+		[ServerProperty("system", "database_diagnostics_enabled", "Collect server-wide database operation counters and histograms outside route-scoped API profiling", false)]
+		public static bool DATABASE_DIAGNOSTICS_ENABLED;
+
+		/// <summary>
 		/// Use raw RNG instead of Deck of Cards
 		/// </summary>
 		[ServerProperty("system", "override_deck_rng", "Should we use raw RNG instead of Deck-Of-Cards normalization?", false)]

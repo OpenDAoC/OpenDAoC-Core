@@ -21,7 +21,7 @@ public class StartEmailVerification : InGameRouteHandler
 
         DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
         var result = await AccountRecoveryService.StartEmailVerificationAsync(account, dto?.email);
-        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName, true) : null;
 
         await c.Response.WriteAsJsonAsync(new
         {
@@ -49,7 +49,7 @@ public class ConfirmEmailVerification : InGameRouteHandler
 
         DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(AccountName);
         var result = AccountRecoveryService.ConfirmEmailVerification(account, dto?.code);
-        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName) : null;
+        AccountHomeDto accountHome = result.Success ? AccountFriendService.GetAccountHome(AccountName, true) : null;
 
         await c.Response.WriteAsJsonAsync(new
         {

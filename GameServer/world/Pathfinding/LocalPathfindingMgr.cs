@@ -44,6 +44,9 @@ namespace DOL.GS
 
         public static void LoadNavMesh(Zone zone)
         {
+            if (!zone.InGame)
+                return;
+
             ushort id = zone.ID;
             string path = Path.GetFullPath(Path.Join("navmesh", $"zone{id:D3}.nav"));
 
