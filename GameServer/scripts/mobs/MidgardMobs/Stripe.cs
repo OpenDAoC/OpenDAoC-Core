@@ -1,9 +1,9 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Stripe : GameNPC
+	public class Stripe : HideableNpc
 	{
 		public Stripe() : base() { }
 
@@ -11,9 +11,8 @@ namespace DOL.GS
 		{
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60157492);
 			LoadTemplate(npcTemplate);
-			//RespawnInterval = Util.Random(3600000, 7200000);
 
-			StripeAdd.StripeAddCount = 0;
+			SetHidden(true);
 			StripeBrain sbrain = new StripeBrain();
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
@@ -25,45 +24,20 @@ namespace DOL.GS
 }
 namespace DOL.AI.Brain
 {
-	public class StripeBrain : StandardMobBrain
+	public class StripeBrain : StandardMobBrain, IEncounterGateOwner
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public StripeBrain() : base()
 		{
 			AggroLevel = 50;
 			AggroRange = 300;
 			ThinkInterval = 1000;
 		}
-		ushort oldModel;
-		GameNPC.eFlags oldFlags;
-		bool changed;
+
+		public EncounterKillCounter GateCounter { get; } = new("StripeGate", 20);
+
 		public override void Think()
 		{
-			if (StripeAdd.StripeAddCount >= 20)
-			{
-				if (changed)
-				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
-					changed = false;
-				}
-			}
-			else
-			{
-				if (changed == false)
-				{
-					oldFlags = Body.Flags;
-					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
-					Body.Model = 1;
-					changed = true;
-				}
-			}
+			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
 			base.Think();
 		}
 	}
@@ -71,9 +45,11 @@ namespace DOL.AI.Brain
 
 namespace DOL.GS
 {
-	public class StripeAdd : GameNPC
+	public class StripeAdd : EncounterGateAdd
 	{
 		public StripeAdd() : base() { }
+
+		public override string GateId => "StripeGate";
 
 		public override bool AddToWorld()
 		{
@@ -87,19 +63,12 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-		public static int StripeAddCount = 0;
-		public override void Die(GameObject killer)
-		{
-			++StripeAddCount;
-			base.Die(killer);
-		}
 	}
 }
 namespace DOL.AI.Brain
 {
 	public class StripeAddBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public StripeAddBrain() : base()
 		{
 			ThinkInterval = 1500;
@@ -110,4 +79,3 @@ namespace DOL.AI.Brain
 		}
 	}
 }
-
