@@ -41,11 +41,7 @@ namespace DOL.AI.Brain
 				if (!PrepareStun && Body.TargetObject is GameLiving target && !target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity)
 					&& TryCastSpell(Ruckus_stun, 25, eEffect.Stun))
                 {
-					foreach(GamePlayer player in Body.GetPlayersInRadius(1500))
-                    {
-						if (player != null)
-							player.Out.SendMessage("Ruckus channels his pent-up fury into a single stunning blow!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-                    }
+					Message.MessageToArea(Body, "Ruckus channels his pent-up fury into a single stunning blow!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 1500);
 					PrepareStun = true;
 					new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ResetStun), 20000);
                 }
