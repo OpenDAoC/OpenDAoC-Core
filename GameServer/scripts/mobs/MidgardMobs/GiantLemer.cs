@@ -13,7 +13,7 @@ namespace DOL.GS
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(50014);
 			LoadTemplate(npcTemplate);
 
-			SetHidden(true);
+			SetHidden(!CurrentRegion.IsNightTime);
 			GiantLemerBrain sbrain = new GiantLemerBrain();
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
