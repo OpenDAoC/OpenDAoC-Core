@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import test from "node:test";
 import {
   createLauncherServiceContext,
@@ -23,7 +25,12 @@ import {
   GameLauncher,
   redactDaocArguments,
 } from "./game-launcher.ts";
-import { downloadFile, sha256Text, validateArchiveEntries } from "./files.ts";
+import {
+  downloadFile,
+  extractZipSecurely,
+  sha256Text,
+  validateArchiveEntries,
+} from "./files.ts";
 import {
   checkLinuxWineSetup,
   getLinuxRuntimeStatus,
@@ -289,6 +296,52 @@ test("Linux game launch preserves custom-command env and patches the detected PI
   });
 });
 
+test("Linux game launch reports an early Wine exit with stderr", async () => {
+  const stderr = new PassThrough();
+  const child = Object.assign(new EventEmitter(), {
+    pid: 91,
+    stdout: null,
+    stderr,
+    exitCode: null as number | null,
+    killed: false,
+    kill() {
+      this.killed = true;
+      return true;
+    },
+  });
+  const processes = {
+    async list() {
+      return [];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn() {
+      queueMicrotask(() => {
+        stderr.write("wine: missing 32-bit runtime");
+        child.exitCode = 53;
+        child.emit("exit", 53, null);
+      });
+      return child as never;
+    },
+  };
+  const launcher = new GameLauncher(processes, {
+    platform: "linux",
+    detectionTimeoutMs: 5_000,
+  });
+  const result = await launcher.launch({
+    gamePath: "/game/game1127.dll",
+    ip: "1.2.3.4",
+    port: 10300,
+    account: "account",
+    password: "secret",
+  });
+  await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
+});
+
 test("config normalization supplies Rust-compatible defaults and saves atomically", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-config-"));
   const store = new ConfigStore(path.join(directory, "nested", "config.json"));
@@ -399,6 +452,32 @@ test("archive entry validation blocks traversal and downloads verify SHA-256", a
       }),
   });
   assert.equal(await readFile(destination, "utf8"), body);
+});
+
+test("ZIP extraction normalizes Windows separators on Linux", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-win-zip-"));
+  const archive = path.join(directory, "windows-paths.zip");
+  const destination = path.join(directory, "extracted");
+  await writeFile(
+    archive,
+    Buffer.from(
+      "UEsDBBQAAAAIAI+N/lyMMSsjBgAAAAQAAAAvAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVLT8xNBQBQSwECFAAUAAAACACPjf5cjDErIwYAAAAEAAAALwAAAAAAAAAAAAAAAAAAAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVQSwUGAAAAAAEAAQBdAAAAUwAAAAAA",
+      "base64",
+    ),
+  );
+  await extractZipSecurely(archive, destination);
+  assert.equal(
+    await readFile(
+      path.join(
+        destination,
+        "Electronic Arts",
+        "Dark Age of Camelot",
+        "camelot.exe",
+      ),
+      "utf8",
+    ),
+    "game",
+  );
 });
 
 test("integration context exposes shell-neutral handlers", async () => {

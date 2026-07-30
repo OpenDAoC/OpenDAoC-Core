@@ -398,6 +398,7 @@ async function registerServiceCommands(): Promise<void> {
         typeof args.wineExecutable === "string" ? args.wineExecutable : null,
       winePrefix: typeof args.winePrefix === "string" ? args.winePrefix : null,
       gamePath: typeof args.gamePath === "string" ? args.gamePath : null,
+      runWindowsRuntime: true,
     }),
   );
   registerCommand("get_launcher_log_path", () => getLogFilePath());
@@ -635,6 +636,25 @@ async function registerServiceCommands(): Promise<void> {
       )
     ) {
       return "Game already running";
+    }
+    if (
+      context.platform === "linux" &&
+      config.uiOptions.linuxGameLaunchMode !== "manual"
+    ) {
+      const preflight = await handlers.checkLinuxWineSetup({
+        wineExecutable: config.uiOptions.linuxWineExecutable,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+        gamePath: config.gamePath,
+        runWindowsRuntime: false,
+      });
+      if (!preflight.ready) {
+        const failures = preflight.checks
+          .filter((check) => check.status === "fail")
+          .map((check) => check.message);
+        throw new Error(
+          `Linux Wine setup needs attention before launch: ${failures.join(" ")}`,
+        );
+      }
     }
     if (cefEnabled) {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());

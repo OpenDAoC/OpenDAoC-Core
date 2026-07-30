@@ -129,6 +129,7 @@ export function createLauncherServiceHandlers(
       wineExecutable?: string | null;
       winePrefix?: string | null;
       gamePath?: string | null;
+      runWindowsRuntime?: boolean;
     }) => {
       const config = await context.config.load();
       return checkLinuxWineSetup({
@@ -139,6 +140,7 @@ export function createLauncherServiceHandlers(
           overrides?.wineExecutable ?? config.uiOptions.linuxWineExecutable,
         winePrefix: overrides?.winePrefix ?? config.uiOptions.linuxWinePrefix,
         gamePath: overrides?.gamePath ?? config.gamePath,
+        runWindowsRuntime: overrides?.runWindowsRuntime,
       });
     },
     getLauncherConfigPath: () => context.config.file,

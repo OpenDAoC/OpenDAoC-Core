@@ -145,19 +145,60 @@ export class GameLauncher {
       cwd,
     });
     const runner = this.processes.spawn(command, commandArgs, spawnOptions);
+    let stderrTail = "";
+    let gameDetected = false;
     runner.stdout?.on("data", (chunk) =>
       logger.info("DAoC runner stdout", String(chunk).trimEnd()),
     );
-    runner.stderr?.on("data", (chunk) =>
-      logger.warn("DAoC runner stderr", String(chunk).trimEnd()),
-    );
-    const detectedGame = waitForDaocProcess(this.processes, {
-      timeoutMs: this.options.detectionTimeoutMs ?? 60_000,
-      excludePids: runner.pid ? [runner.pid] : [],
-    }).catch((error) => {
-      runner.kill();
-      throw error;
+    runner.stderr?.on("data", (chunk) => {
+      const text = String(chunk);
+      stderrTail = `${stderrTail}${text}`.slice(-8_192);
+      logger.warn("DAoC runner stderr", text.trimEnd());
     });
+    const detectionController = new AbortController();
+    const runnerEnded = new Promise<never>((_resolve, reject) => {
+      runner.once("error", (error) => {
+        if (gameDetected) return;
+        reject(
+          new Error(`Wine failed to start DAoC: ${error.message}`, {
+            cause: error,
+          }),
+        );
+      });
+      runner.once("exit", (code, signal) => {
+        if (gameDetected) return;
+        const rawDetail = stderrTail.trim();
+        const detail = (
+          request.password
+            ? rawDetail.replaceAll(request.password, "<redacted>")
+            : rawDetail
+        ).slice(-2_000);
+        reject(
+          new Error(
+            `Wine exited before DAoC started (${signal ? `signal ${signal}` : `exit code ${code ?? "unknown"}`})${detail ? `: ${detail}` : "."}`,
+          ),
+        );
+      });
+    });
+    const detectedGame = Promise.race([
+      waitForDaocProcess(this.processes, {
+        timeoutMs: this.options.detectionTimeoutMs ?? 60_000,
+        excludePids: runner.pid ? [runner.pid] : [],
+        signal: detectionController.signal,
+      }),
+      runnerEnded,
+    ]).then(
+      (record) => {
+        gameDetected = true;
+        detectionController.abort();
+        return record;
+      },
+      (error) => {
+        detectionController.abort();
+        if (runner.exitCode === null && !runner.killed) runner.kill();
+        throw error;
+      },
+    );
     const game =
       platform === "linux"
         ? detectedGame.then(async (record) => {

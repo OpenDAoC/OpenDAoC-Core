@@ -3395,6 +3395,23 @@
   margin-top: 0.65rem;
 }
 
+.linux-wine-prefix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.linux-wine-prefix-row .settings-command-field {
+  min-height: 0;
+  resize: none;
+}
+
+.linux-wine-prefix-row button {
+  padding-inline: 9px;
+  font-size: 10px;
+}
+
 .linux-wine-preflight {
   display: grid;
   gap: 6px;

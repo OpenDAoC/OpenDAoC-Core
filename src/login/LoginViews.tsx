@@ -45,6 +45,7 @@ import {
   writeFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import { open } from "../runtime/dialog";
 
 const FEATURED_PANELS = [
   {
@@ -2780,6 +2781,16 @@ export function SettingsPanel({
     onSaveConfig(nextConfig);
     setWinePreflight(null);
   };
+  const browseLinuxWinePrefix = async () => {
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      ...(linuxWinePrefix.trim()
+        ? { defaultPath: linuxWinePrefix.trim() }
+        : {}),
+    });
+    if (selectedPath) setLinuxWinePrefix(selectedPath);
+  };
   const runWinePreflight = async () => {
     setWinePreflightRunning(true);
     setWinePreflight(null);
@@ -3283,15 +3294,32 @@ export function SettingsPanel({
                     <div className="settings-slider-header">
                       <span>Wine prefix</span>
                     </div>
-                    <input
-                      className="settings-command-field"
-                      value={linuxWinePrefix}
-                      onChange={(event) =>
-                        setLinuxWinePrefix(event.target.value)
-                      }
-                      placeholder="Optional; blank uses Wine's default prefix"
-                      spellCheck={false}
-                    />
+                    <div className="linux-wine-prefix-row">
+                      <input
+                        className="settings-command-field"
+                        value={linuxWinePrefix}
+                        onChange={(event) =>
+                          setLinuxWinePrefix(event.target.value)
+                        }
+                        placeholder="Optional; blank uses Wine's default prefix"
+                        spellCheck={false}
+                      />
+                      <button
+                        type="button"
+                        className="li-request-accept-btn"
+                        onClick={() => void browseLinuxWinePrefix()}
+                      >
+                        Browse
+                      </button>
+                      <button
+                        type="button"
+                        className="li-request-decline-btn"
+                        disabled={!linuxWinePrefix}
+                        onClick={() => setLinuxWinePrefix("")}
+                      >
+                        Use Default
+                      </button>
+                    </div>
                   </div>
                   <button
                     className="settings-save-btn linux-wine-test-button"

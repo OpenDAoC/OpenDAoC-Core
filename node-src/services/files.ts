@@ -103,10 +103,28 @@ export async function extractZipSecurely(
   } catch (error) {
     throw new Error("Failed to inspect ZIP archive.", { cause: error });
   }
-  validateArchiveEntries(directory.files.map((entry) => entry.path));
+  const normalizedEntries = directory.files.map((entry) => ({
+    entry,
+    path: entry.path.replaceAll("\\", "/"),
+  }));
+  validateArchiveEntries(normalizedEntries.map(({ path: entry }) => entry));
+  const uniquePaths = new Set<string>();
+  for (const { path: entry } of normalizedEntries) {
+    if (uniquePaths.has(entry))
+      throw new Error(`Archive contains duplicate normalized path '${entry}'.`);
+    uniquePaths.add(entry);
+  }
   await mkdir(destination, { recursive: true });
   try {
-    await directory.extract({ path: destination });
+    for (const { entry, path: normalized } of normalizedEntries) {
+      const target = path.join(destination, ...normalized.split("/"));
+      if (entry.type === "Directory" || normalized.endsWith("/")) {
+        await mkdir(target, { recursive: true });
+        continue;
+      }
+      await mkdir(path.dirname(target), { recursive: true });
+      await pipeline(entry.stream(), createWriteStream(target));
+    }
   } catch (error) {
     throw new Error("Failed to extract ZIP archive.", { cause: error });
   }

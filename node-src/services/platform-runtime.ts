@@ -43,6 +43,7 @@ export async function checkLinuxWineSetup(options: {
   wineExecutable?: string | null;
   winePrefix?: string | null;
   gamePath?: string | null;
+  runWindowsRuntime?: boolean;
 }): Promise<LinuxWinePreflightResult> {
   const platform = options.platform ?? process.platform;
   if (platform !== "linux")
@@ -131,7 +132,14 @@ export async function checkLinuxWineSetup(options: {
   }
 
   let runtimeSucceeded = false;
-  if (executableAvailable && versionSucceeded && prefix && prefixWritable) {
+  const runWindowsRuntime = options.runWindowsRuntime ?? true;
+  if (
+    runWindowsRuntime &&
+    executableAvailable &&
+    versionSucceeded &&
+    prefix &&
+    prefixWritable
+  ) {
     const runtime = await options.processes.run(
       executable,
       ["cmd.exe", "/d", "/c", "exit", "0"],
@@ -153,7 +161,7 @@ export async function checkLinuxWineSetup(options: {
         ? "Wine successfully ran a Windows command in this prefix."
         : `Wine could not run a Windows command in this prefix: ${runtime.stderr.trim() || `exit code ${runtime.exitCode}`}`,
     });
-  } else {
+  } else if (runWindowsRuntime) {
     checks.push({
       key: "windowsRuntime",
       status: "fail",
@@ -189,7 +197,7 @@ export async function checkLinuxWineSetup(options: {
       executableAvailable &&
       versionSucceeded &&
       prefixWritable &&
-      runtimeSucceeded,
+      (runWindowsRuntime ? runtimeSucceeded : true),
     executable,
     prefix,
     prefixArchitecture: architecture,
