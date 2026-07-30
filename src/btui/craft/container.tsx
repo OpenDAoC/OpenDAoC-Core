@@ -28,7 +28,6 @@ import type { CraftWindowExtraData } from ".";
 import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
-import BTStoreTestPanel from "../components/BTStoreTestPanel";
 
 type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
 
@@ -347,10 +346,6 @@ function CraftContainer() {
               ) : null}
             </Suspense>
           </div>
-          <BTStoreTestPanel
-            windowName="Craft"
-            className="bottom-[18px] left-1/2 -translate-x-1/2"
-          />
         </div>
       </div>
     </BTWindowShell>
