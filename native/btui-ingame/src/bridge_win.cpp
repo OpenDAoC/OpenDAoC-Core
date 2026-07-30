@@ -30,6 +30,7 @@ constexpr wchar_t kDummyWindowClass[] = L"BlackthornBtuiD3d9DummyWindow";
 constexpr std::size_t kResetVtableIndex = 16;
 constexpr std::size_t kEndSceneVtableIndex = 42;
 constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+constexpr LONG kDragButtonPixels = 20;
 constexpr LONG kCloseButtonPixels = 30;
 constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
@@ -272,6 +273,7 @@ struct HitResult
 };
 
 bool IsCloseButton(const HitResult& hit);
+bool IsDragButton(const HitResult& hit);
 bool IsResizeGrip(const HitResult& hit);
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
@@ -432,6 +434,15 @@ bool IsResizeGrip(const HitResult& hit)
         hit.display_relative.x < hit.content_size.cx &&
         hit.display_relative.y >= hit.content_size.cy - kResizeGripPixels &&
         hit.display_relative.y < hit.content_size.cy;
+}
+
+bool IsDragButton(const HitResult& hit)
+{
+    // BTUIWindow renders its drag hit area in logical CEF coordinates. Use the
+    // source-relative point so the native hit target follows the UI at every
+    // window scale.
+    return hit.relative.x >= 0 && hit.relative.x < kDragButtonPixels &&
+        hit.relative.y >= 0 && hit.relative.y < kDragButtonPixels;
 }
 
 bool IsCloseButton(const HitResult& hit)
@@ -696,6 +707,10 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             {
                 SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
             }
+            else if (IsDragButton(*hit))
+            {
+                SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
+            }
             else
             {
                 SetCursor(LoadCursorW(nullptr, IDC_ARROW));
@@ -718,7 +733,9 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         const bool shift_drag_start = hit &&
             (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK) &&
             (CurrentModifiers() & btui::protocol::ModifierShift) != 0U;
-        if (shift_drag_start)
+        const bool drag_button_start = hit && IsDragButton(*hit) &&
+            (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK);
+        if (shift_drag_start || drag_button_start)
         {
             SetFocusedWindow(hit->window_id);
             if (BeginWindowDrag(hit->window_id, client))
