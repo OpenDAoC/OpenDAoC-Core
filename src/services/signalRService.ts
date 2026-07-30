@@ -53,6 +53,7 @@ export class SignalRService {
   private connectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalDisconnect = false;
+  private refreshQueueOnNextConnect = false;
   private readonly reconnectDelayMs = 15000;
   private floatingUiOpenRequested = false;
   private btMenuAutoOpenedForSession = false;
@@ -123,6 +124,10 @@ export class SignalRService {
       });
 
     await this.connectPromise;
+    if (this.refreshQueueOnNextConnect) {
+      this.refreshQueueOnNextConnect = false;
+      await this.refreshQueueStateAfterReconnect();
+    }
     await this.resendOpenWindowStates();
   }
 
@@ -138,6 +143,7 @@ export class SignalRService {
     this.connectPromise = null;
     this.connection = null;
     this.token = undefined;
+    this.refreshQueueOnNextConnect = false;
     this.floatingUiOpenRequested = false;
     this.floatingUiBatch = [];
     if (this.floatingUiFlushTimer) {
@@ -281,6 +287,10 @@ export class SignalRService {
       .build();
 
     connection.onclose((error) => {
+      if (!this.intentionalDisconnect && this.token) {
+        this.refreshQueueOnNextConnect = true;
+      }
+
       if (error) {
         console.warn("[SignalR] closed with error", {
           error,
@@ -312,6 +322,7 @@ export class SignalRService {
         connectionId,
         openWindows: [...this.openWindows],
       });
+      void this.refreshQueueStateAfterReconnect();
       void this.resendOpenWindowStates();
     });
 
@@ -456,8 +467,8 @@ export class SignalRService {
         ActiveClients?: number;
         capacity?: number;
         Capacity?: number;
-        grantExpiresAtUtc?: string | null;
-        GrantExpiresAtUtc?: string | null;
+        grantExpiresAtUtc?: string | Date | null;
+        GrantExpiresAtUtc?: string | Date | null;
       }) => {
         console.info("[SignalR] QueueStateUpdated received", message);
         handleServerMessage({
@@ -940,6 +951,22 @@ export class SignalRService {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+  }
+
+  private async refreshQueueStateAfterReconnect(): Promise<void> {
+    const connection = this.connection;
+    if (!connection || connection.state !== HubConnectionState.Connected) {
+      return;
+    }
+
+    try {
+      await connection.invoke("RefreshQueueState");
+      console.info("[SignalR] queue state refreshed after reconnect");
+    } catch (error) {
+      console.warn("[SignalR] queue state refresh after reconnect failed", {
+        error,
+      });
     }
   }
 

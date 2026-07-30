@@ -1026,6 +1026,25 @@ export function useLoginActions({
         return;
       }
 
+      if (!snapshot.inQueue && !snapshot.readyToEnter && nextWasQueued) {
+        logQueueEvent("queue admission no longer exists; allowing rejoin", {
+          source,
+          waitingCount: snapshot.waitingCount,
+          activeClients: snapshot.activeClients,
+          capacity: snapshot.capacity,
+        });
+        queueAttemptActiveRef.current = false;
+        queueEnterInFlightRef.current = false;
+        queueReadyNotificationSentRef.current = false;
+        setQueueStateSafe({
+          flowState: "idle",
+          snapshot,
+          error: "",
+          wasQueued: false,
+        });
+        return;
+      }
+
       if (snapshot.readyToEnter) {
         logQueueEvent("invalid queue grant; waiting for server update", {
           bypassQueue: snapshot.bypassQueue,
