@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -39,14 +40,21 @@ namespace DOL.GS
                 // Query A: orders assigned to this crafter.
                 var assignedToMe = GameServer.Database.SelectObjects<DbCraftOrder>(
                     DB.Column("AssignedTo").IsEqualTo(playerName)
-                    .And(DB.Column("Status").IsEqualTo("assigned"))
+                    .And(DB.Column("Status").IsEqualTo(CraftOrderHelper.StatusAssigned))
                 );
 
-                // Query B: orders placed by this player (open or assigned).
+                // Query B: orders placed by this player that are still live.
                 var myPlaced = GameServer.Database.SelectObjects<DbCraftOrder>(
                     DB.Column("OrdererName").IsEqualTo(playerName)
-                    .And(DB.Column("Status").IsIn(new[] { "open", "assigned" }))
+                    .And(DB.Column("Status").IsIn(new[]
+                    {
+                        CraftOrderHelper.StatusOpen,
+                        CraftOrderHelper.StatusBidsFull,
+                        CraftOrderHelper.StatusAssigned,
+                    }))
                 );
+
+                DateTime now = DateTime.UtcNow;
 
                 var assignedToMeResult = assignedToMe.Select(o => new
                 {
@@ -57,6 +65,7 @@ namespace DOL.GS
                     itemStats = DeserializeStats(o.ItemStats),
                     quantity = o.Quantity,
                     assignedAt = o.AssignedAt == DateTime.MinValue ? null : o.AssignedAt.ToString("o"),
+                    cancelMinutesRemaining = CraftOrderHelper.GetCancelLockoutMinutesRemaining(o, now),
                 }).ToList();
 
                 // Exclude any order that also appears in assignedToMe (guard for the impossible
@@ -76,8 +85,9 @@ namespace DOL.GS
                         assignedTo = o.AssignedTo,
                         assignedAt = o.AssignedAt == DateTime.MinValue ? null : o.AssignedAt.ToString("o"),
                         createdAt = o.CreatedAt.ToString("o"),
-                        pendingPrice = o.PendingPrice > 0 ? (long?)o.PendingPrice : null,
-                        pendingPriceCrafterName = o.PendingPrice > 0 ? o.PendingPriceCrafterName : null,
+                        bids = SerializeBids(o),
+                        maxBids = CraftOrderHelper.MaxBidsPerOrder,
+                        cancelMinutesRemaining = CraftOrderHelper.GetCancelLockoutMinutesRemaining(o, now),
                     }).ToList();
 
                 c.Response.ContentType = "application/json";
@@ -86,6 +96,7 @@ namespace DOL.GS
                     success = true,
                     assignedToMe = assignedToMeResult,
                     myOpenOrders = myOpenResult,
+                    myBids = LoadMyOutstandingBids(player),
                 }));
             }
             catch (Exception ex)
@@ -93,6 +104,94 @@ namespace DOL.GS
                 log.Error("CraftOrderMyOrders error", ex);
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
             }
+        }
+
+        /// <summary>
+        /// Bids this account still has standing on other players' orders.
+        ///
+        /// This is the crafter's source of truth for "I have bid on this order": a bid that was
+        /// declined, accepted, or cancelled is simply absent here, so the client never has to
+        /// remember bid state locally and cannot show a bid that no longer exists.
+        /// </summary>
+        private static List<object> LoadMyOutstandingBids(BTPlayer player)
+        {
+            string accountName = player.Client?.Account?.Name;
+            WhereClause bidFilter = DB.Column("CrafterId").IsEqualTo(player.InternalID);
+
+            // Matched on account as well as character, so a crafter sees bids placed by their alts
+            // — the same scope as the one-bid-per-account rule.
+            if (!string.IsNullOrWhiteSpace(accountName))
+                bidFilter = bidFilter.Or(DB.Column("CrafterAccountName").IsEqualTo(accountName));
+
+            var bids = GameServer.Database.SelectObjects<DbCraftOrderBid>(bidFilter);
+            var result = new List<object>(bids.Count);
+
+            if (bids.Count == 0)
+                return result;
+
+            var orderIds = new string[bids.Count];
+            for (int i = 0; i < bids.Count; i++)
+                orderIds[i] = bids[i].OrderId;
+
+            var orders = GameServer.Database.SelectObjects<DbCraftOrder>(DB.Column("CraftOrders_ID").IsIn(orderIds));
+            var ordersById = new Dictionary<string, DbCraftOrder>(orders.Count);
+
+            foreach (DbCraftOrder order in orders)
+                ordersById[order.ObjectId] = order;
+
+            for (int i = 0; i < bids.Count; i++)
+            {
+                DbCraftOrderBid bid = bids[i];
+
+                // Drop bids whose order has moved on: they are not actionable and would read as
+                // a live bid to the client.
+                if (!ordersById.TryGetValue(bid.OrderId, out DbCraftOrder order) || !CraftOrderHelper.IsBidding(order))
+                    continue;
+
+                result.Add(new
+                {
+                    orderId = order.ObjectId,
+                    ordererName = order.OrdererName,
+                    itemIdNb = order.ItemIdNb,
+                    itemName = order.ItemName,
+                    templateName = order.TemplateName,
+                    itemStats = DeserializeStats(order.ItemStats),
+                    quantity = order.Quantity,
+                    orderStatus = order.Status,
+                    crafterId = bid.CrafterId,
+                    crafterName = bid.CrafterName,
+                    priceCopper = bid.PriceCopper,
+                    createdAt = bid.CreatedAt.ToString("o"),
+                });
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// The order's outstanding bids, cheapest first. crafterId is what the buyer passes back
+        /// to /craft/order/acceptPrice or /craft/order/declinePrice to pick one out.
+        /// </summary>
+        private static List<object> SerializeBids(DbCraftOrder order)
+        {
+            List<DbCraftOrderBid> bids = CraftOrderHelper.GetBidsForDisplay(order);
+            bids.Sort(static (first, second) => first.PriceCopper.CompareTo(second.PriceCopper));
+
+            var result = new List<object>(bids.Count);
+
+            for (int i = 0; i < bids.Count; i++)
+            {
+                DbCraftOrderBid bid = bids[i];
+                result.Add(new
+                {
+                    crafterId = bid.CrafterId,
+                    crafterName = bid.CrafterName,
+                    priceCopper = bid.PriceCopper,
+                    createdAt = bid.CreatedAt.ToString("o"),
+                });
+            }
+
+            return result;
         }
 
         private static JToken DeserializeStats(string json)

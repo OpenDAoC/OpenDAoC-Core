@@ -1,8 +1,9 @@
 ﻿using DOL.Database;
 using DOL.GS;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using static DOL.GS.MarketSearch;
 
 namespace DOL.GS
 {
@@ -159,6 +160,11 @@ namespace DOL.GS
             set;
         }
         public int characterClass { get; set; }
+        public bool playerCrafted
+        {
+            get;
+            set;
+        }
     }
     public class BlackthornMarketSearch
     {
@@ -186,10 +192,10 @@ namespace DOL.GS
                 damageType = 0,
                 levelMin = search.minLevel,
                 levelMax = search.maxLevel,
-                minQual = search.quality,
+                minQual = search.minQuality,
                 priceMin = 0,
                 priceMax = (uint)search.maxPrice,
-                playerCrafted = 0,
+                playerCrafted = search.playerCrafted ? (byte)1 : (byte)0,
                 visual = 0,
                 page = (byte)search.page,
                 clientVersion = string.Empty,
@@ -211,6 +217,8 @@ namespace DOL.GS
                 btUseableInLeftHandOnly = search.useableInLeftHandOnly,
                 btDamageType = search.typeDamage,
                 characterClass = search.characterClass,
+                btChargeType = search.btChargeType,
+                btProcType = search.btProcType,
                 isBtSearch = true
             };
 

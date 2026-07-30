@@ -144,24 +144,22 @@ namespace DOL.GS
             { eRealm.Hibernia, new List<string>() },
         };
 
-        public string SpellTypeToFriendlyName(string typename)
+        private static void TrackTypeForRealm(Dictionary<eRealm, List<string>> typesByRealm, eRealm realm, string friendlyName)
         {
-            switch (typename)
-            {
-                case "AblativeArmor":
-                    return "Ablative";
-                case "DamageAdd":
-                    return "Damage Add";
-                case "DamageOverTime":
-                    return "DoT";
-                case "DirectDamage":
-                    return "DD";
-                case "PowerHeal":
-                    return "Power Heal";
+            if (string.IsNullOrEmpty(friendlyName))
+                return;
 
-            }
-            return typename;
+            if (typesByRealm.TryGetValue(realm, out List<string> types) && !types.Contains(friendlyName))
+                types.Add(friendlyName);
+
+            if (realm != eRealm.None)
+                return;
+
+            TrackTypeForRealm(typesByRealm, eRealm.Albion, friendlyName);
+            TrackTypeForRealm(typesByRealm, eRealm.Midgard, friendlyName);
+            TrackTypeForRealm(typesByRealm, eRealm.Hibernia, friendlyName);
         }
+
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
@@ -193,69 +191,11 @@ namespace DOL.GS
             }
             if (dbItem.MobsThatDrop.Count > 0)
             {
-                if (item.ProcSpellID > 0)
-                {
-                    Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
-                    if (spell != null)
-                    {
-                        dbItem.ProcType = SpellTypeToFriendlyName(spell.SpellType.ToString());
+                dbItem.ProcType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.ProcSpellID);
+                TrackTypeForRealm(allProcTypes, (eRealm)item.Realm, dbItem.ProcType);
 
-
-                    }
-                    if (!allProcTypes[(eRealm)item.Realm].Contains(dbItem.ProcType))
-                    {
-                        allProcTypes[(eRealm)item.Realm].Add(dbItem.ProcType);
-                    }
-
-                    if ((eRealm)item.Realm == eRealm.None)
-                    {
-                        if (!allProcTypes[eRealm.Albion].Contains(dbItem.ProcType))
-                        {
-                            allProcTypes[eRealm.Albion].Add(dbItem.ProcType);
-                        }
-                        if (!allProcTypes[eRealm.Midgard].Contains(dbItem.ProcType))
-                        {
-                            allProcTypes[eRealm.Midgard].Add(dbItem.ProcType);
-                        }
-                        if (!allProcTypes[eRealm.Hibernia].Contains(dbItem.ProcType))
-                        {
-                            allProcTypes[eRealm.Hibernia].Add(dbItem.ProcType);
-                        }
-                    }
-
-                }
-                if (item.SpellID > 0)
-                {
-                    Spell spell = SkillBase.GetSpellByID(item.SpellID);
-                    if (spell != null)
-                    {
-                        dbItem.ChargeType = SpellTypeToFriendlyName(spell.SpellType.ToString());
-
-
-                        if (!allChargeTypes[(eRealm)item.Realm].Contains(dbItem.ChargeType))
-                        {
-                            allChargeTypes[(eRealm)item.Realm].Add(dbItem.ChargeType);
-                        }
-
-                        if ((eRealm)item.Realm == eRealm.None)
-                        {
-
-                            if (!allChargeTypes[eRealm.Albion].Contains(dbItem.ChargeType))
-                            {
-                                allChargeTypes[eRealm.Albion].Add(dbItem.ChargeType);
-                            }
-                            if (!allChargeTypes[eRealm.Midgard].Contains(dbItem.ChargeType))
-                            {
-                                allChargeTypes[eRealm.Midgard].Add(dbItem.ChargeType);
-                            }
-                            if (!allChargeTypes[eRealm.Hibernia].Contains(dbItem.ChargeType))
-                            {
-                                allChargeTypes[eRealm.Hibernia].Add(dbItem.ChargeType);
-                            }
-                        }
-                    }
-
-                }
+                dbItem.ChargeType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.SpellID);
+                TrackTypeForRealm(allChargeTypes, (eRealm)item.Realm, dbItem.ChargeType);
             }
             if (!_allItems.Add(dbItem))
                 return false;
