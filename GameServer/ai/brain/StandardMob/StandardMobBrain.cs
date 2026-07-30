@@ -686,6 +686,29 @@ namespace DOL.AI.Brain
             }
         }
 
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC sharing the given package ID.
+        /// </summary>
+        public void PullFriends(string packageId, ushort radius = 1500)
+        {
+            PullFriends(npc => npc.PackageID == packageId, radius);
+        }
+
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC matching the given filter.
+        /// </summary>
+        public void PullFriends(Predicate<GameNPC> filter, ushort radius = 1500)
+        {
+            if (!HasAggro || Body.TargetObject == null)
+                return;
+
+            foreach (GameNPC npc in Body.GetNPCsInRadius(radius))
+            {
+                if (npc.IsAlive && npc != Body && filter(npc) && npc.Brain is StandardMobBrain friend && !friend.HasAggro)
+                    AddAggroListTo(friend);
+            }
+        }
+
         public virtual void AddToAggroList(GameLiving living, long aggroAmount = 0)
         {
             if (Body.IsConfused || !Body.IsAlive || living == null)
@@ -1889,6 +1912,23 @@ namespace DOL.AI.Brain
         }
 
         protected static SpellLine m_mobSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells);
+
+        /// <summary>
+        /// Casts a spell at our current target, optionally on a chance and unless the target already has an effect.
+        /// </summary>
+        public bool TryCastSpell(Spell spell, int chancePercent = 100, eEffect? skipIfTargetHas = null)
+        {
+            if (spell == null || Body.IsCasting || !Util.Chance(chancePercent))
+                return false;
+
+            if (Body.TargetObject is not GameLiving target || !target.IsAlive)
+                return false;
+
+            if (skipIfTargetHas.HasValue && target.effectListComponent.ContainsEffectForEffectType(skipIfTargetHas.Value))
+                return false;
+
+            return Body.CastSpell(spell, m_mobSpellLine);
+        }
 
         /// <summary>
         /// Checks if the living target has a spell effect.
