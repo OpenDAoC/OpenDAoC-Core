@@ -285,6 +285,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
   });
   const hostUrl = new URL(host.args[1].split("|")[1]);
   assert.equal(hostUrl.pathname, "/btui/map");
+  assert.equal(hostUrl.searchParams.get("btuiHost"), "cef");
   assert.equal(hostUrl.searchParams.get("btuiController"), "launcher");
   assert.equal(
     hostUrl.searchParams.get("btuiRelayUrl"),

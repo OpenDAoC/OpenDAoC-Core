@@ -44,9 +44,11 @@ import {
   CefLifecycle,
   CefRealtimeRelay,
   CefRuntimeInstaller,
+  CefUiServer,
   cefCacheRoot,
   DEFAULT_CEF_MANIFEST_URL,
   validateCefWindowManifest,
+  resolveLinuxGameRunner,
   type CefWindowManifest,
 } from "../node-src/services/index.ts";
 import {
@@ -76,7 +78,7 @@ import {
   installUpdate,
   subscribeToUpdater,
 } from "./updater.js";
-import { initializeLogging } from "./logging.js";
+import { getLogFilePath, initializeLogging } from "./logging.js";
 
 initializeLogging();
 
@@ -100,6 +102,7 @@ if (!gotLock) app.quit();
 
 let cefLifecycle: CefLifecycle | undefined;
 let cefRealtimeRelay: CefRealtimeRelay | undefined;
+let cefUiServer: CefUiServer | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
@@ -136,6 +139,12 @@ function installIpc(): void {
     if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
       throw new TypeError("Invalid event name");
     if (name === "cef-realtime-server-message") {
+      console.info("[CEF relay] forwarding server message", {
+        type:
+          payload && typeof payload === "object" && "Type" in payload
+            ? (payload as { Type?: unknown }).Type
+            : undefined,
+      });
       cefRealtimeRelay?.publish(payload);
     }
     for (const window of getAllWindows())
@@ -267,6 +276,8 @@ function registerCoreCommands(): void {
 }
 
 async function registerServiceCommands(): Promise<void> {
+  const electronFetch: typeof globalThis.fetch = (input, init) =>
+    net.fetch(input instanceof URL ? input.toString() : input, init);
   const resourceRoot = app.isPackaged
     ? path.join(process.resourcesPath, "resources")
     : path.join(app.getAppPath(), "resources");
@@ -274,14 +285,22 @@ async function registerServiceCommands(): Promise<void> {
     executableDirectory: app.getPath("userData"),
     resourcesRoot: resourceRoot,
     logger: console,
+    fetch: electronFetch,
   });
   await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
+  // CEF is the production BTUI runtime on Windows and under the selected Wine
+  // runner on Linux. Packaged apps cannot rely on shell configuration.
   const cefEnabled =
-    context.platform === "win32" && process.env.BTUI_CEF_MODE === "1";
+    (context.platform === "win32" || context.platform === "linux") &&
+    process.env.BTUI_CEF_MODE !== "0";
   console.info(
     `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
   );
   if (cefEnabled) {
+    const linuxCefRunner =
+      context.platform === "linux"
+        ? await resolveLinuxGameRunner(context.processes, process.env)
+        : undefined;
     const manifestPath = app.isPackaged
       ? path.join(resourceRoot, "cefWindowManifest.json")
       : path.join(
@@ -299,6 +318,8 @@ async function registerServiceCommands(): Promise<void> {
       manifestUrl:
         process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
       processes: context.processes,
+      fetch: electronFetch,
+      logger: console,
     });
     cefRealtimeRelay = new CefRealtimeRelay((command) => {
       getWindow("launcher")?.webContents.send(
@@ -306,15 +327,32 @@ async function registerServiceCommands(): Promise<void> {
         "cef-realtime-command",
         command,
       );
-    });
+    }, console);
     const realtimeRelay = await cefRealtimeRelay.start();
+    console.info("[CEF relay] listening", { url: realtimeRelay.url });
+    let cefUiOrigin =
+      process.env.BTUI_CEF_UI_ORIGIN ?? process.env.ELECTRON_RENDERER_URL;
+    if (!cefUiOrigin) {
+      cefUiServer = new CefUiServer(
+        path.join(app.getAppPath(), "dist"),
+        console,
+      );
+      cefUiOrigin = await cefUiServer.start();
+    }
     cefLifecycle = new CefLifecycle({
       installer,
       processes: context.processes,
       windows: cefWindows,
-      uiOrigin: process.env.BTUI_CEF_UI_ORIGIN ?? "http://localhost:1420",
+      uiOrigin: cefUiOrigin,
       realtimeRelay,
       logger: console,
+      commandWrapper: linuxCefRunner
+        ? (spec) => ({
+            ...spec,
+            command: linuxCefRunner,
+            args: [spec.command, ...spec.args],
+          })
+        : undefined,
       async terminate(pid) {
         process.kill(pid);
       },
@@ -355,6 +393,8 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("get_linux_runtime_status", () =>
     handlers.getLinuxRuntimeStatus(),
   );
+  registerCommand("get_launcher_log_path", () => getLogFilePath());
+  registerCommand("open_launcher_log", () => shell.openPath(getLogFilePath()));
   registerCommand("get_launcher_config_path", () =>
     handlers.getLauncherConfigPath(),
   );
@@ -412,6 +452,7 @@ async function registerServiceCommands(): Promise<void> {
   });
   registerCommand("install_game", () =>
     handlers.installGame((progress) => {
+      console.info("[Client install] progress", progress);
       if (progress.event === "install-status")
         sendRuntimeEvent("install-game-status", progress.status, "launcher");
     }),
@@ -533,8 +574,15 @@ async function registerServiceCommands(): Promise<void> {
       : [];
     if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
     if (await handlers.isCamelotExeRunning()) return "Game already running";
+    console.info("[Game launch] starting", {
+      gamePath: values[0],
+      cefEnabled,
+      hasCharacter: Boolean(values[4]),
+      realm: values[5],
+    });
     if (cefEnabled) {
-      await handlers.startCefLifecycle(handlers.getToken());
+      const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+      console.info("[CEF] lifecycle ready before game launch", cefStatus);
     }
     if (nativeApi) {
       const config = await handlers.getConfig();
@@ -573,6 +621,9 @@ async function registerServiceCommands(): Promise<void> {
             handlers.getToken(),
           ),
       );
+      console.info("[Game launch] DAoC process created", {
+        pid: launch.processId,
+      });
       senderWindowByWebContents(sender.senderId)?.minimize();
       void launch.exit.finally(() => antiMacro.stop());
       return "Game started";
@@ -605,14 +656,18 @@ async function registerServiceCommands(): Promise<void> {
     );
     return "Game started";
   });
-  registerCommand("request_cef_window", (args) =>
-    cefEnabled
-      ? handlers.controlCefWindow(
-          typeof args.routePath === "string" ? args.routePath : "",
-          args.forceShow === true,
-        )
-      : Promise.reject(new Error("CEF mode is not enabled.")),
-  );
+  registerCommand("request_cef_window", async (args) => {
+    const routePath = typeof args.routePath === "string" ? args.routePath : "";
+    const forceShow = args.forceShow === true;
+    console.info("[CEF] window requested", {
+      routePath,
+      forceShow,
+      cefEnabled,
+    });
+    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    await handlers.controlCefWindow(routePath, forceShow);
+    console.info("[CEF] window command completed", { routePath, forceShow });
+  });
 }
 
 async function migrateLegacyConfig(): Promise<void> {
@@ -734,6 +789,10 @@ function createTray(): Tray {
           getWindow("launcher")?.focus();
         },
       },
+      {
+        label: "Open Launcher Logs",
+        click: () => shell.showItemInFolder(getLogFilePath()),
+      },
       { type: "separator" },
       { label: "Quit", click: () => app.quit() },
     ]),
@@ -792,6 +851,9 @@ app.on("before-quit", (event) => {
       .catch((error) =>
         console.warn("CEF realtime relay shutdown failed", error),
       ),
+    cefUiServer
+      ?.stop()
+      .catch((error) => console.warn("CEF UI server shutdown failed", error)),
     discordPresence.shutdown(),
   ])
     .then(() => undefined)

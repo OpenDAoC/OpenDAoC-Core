@@ -70,10 +70,12 @@ export class CefRuntimeInstaller {
     manifestUrl: string;
     processes: Pick<ProcessAdapter, "run">;
     fetch?: typeof globalThis.fetch;
+    logger?: Logger;
   }): CefRuntimeInstaller {
     const fetcher = options.fetch ?? globalThis.fetch;
     return new CefRuntimeInstaller(options.cacheRoot, options.manifestUrl, {
       async fetchManifest(url, signal) {
+        options.logger?.info("[CEF installer] fetching manifest", { url });
         if (new URL(url).protocol !== "https:")
           throw new Error("CEF runtime manifest URL must use HTTPS.");
         const response = await fetcher(url, { signal });
@@ -83,15 +85,25 @@ export class CefRuntimeInstaller {
           );
         return response.json();
       },
-      downloadArchive: (manifest, destination, signal) =>
+      downloadArchive: (manifest, destination, signal) => (
+        options.logger?.info("[CEF installer] downloading runtime", {
+          version: manifest.version,
+          url: manifest.archiveUrl,
+          destination,
+        }),
         downloadFile({
           url: manifest.archiveUrl,
           destination,
           expectedSha256: manifest.sha256,
           fetch: fetcher,
           signal,
-        }),
+        })
+      ),
       extractArchive: (archive, destination, signal) => {
+        options.logger?.info("[CEF installer] extracting runtime", {
+          archive,
+          destination,
+        });
         signal?.throwIfAborted();
         return extractZipSecurely(archive, destination, options.processes);
       },
@@ -196,6 +208,7 @@ export class CefLifecycle {
     authAttempts?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
+    commandWrapper?: (spec: CommandSpec) => CommandSpec;
   };
 
   constructor(options: {
@@ -210,18 +223,30 @@ export class CefLifecycle {
     authAttempts?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
+    commandWrapper?: (spec: CommandSpec) => CommandSpec;
   }) {
     this.options = options;
     validateCefWindowManifest(options.windows);
   }
 
   async start(token: string): Promise<CefLifecycleStatus> {
+    this.options.logger?.info("[CEF lifecycle] starting", {
+      tokenPresent: Boolean(token),
+      uiOrigin: this.options.uiOrigin,
+    });
     await this.shutdown();
     this.token = token;
     this.controller = new AbortController();
     this.runtime = await this.options.installer.ensure(this.controller.signal);
+    this.options.logger?.info("[CEF lifecycle] runtime ready", {
+      runtime: this.runtime,
+    });
     await this.ensureHost(this.controller.signal);
+    this.options.logger?.info("[CEF lifecycle] host ready");
     await this.refreshAuthAndHide(this.controller.signal);
+    this.options.logger?.info(
+      "[CEF lifecycle] authenticated and surfaces hidden",
+    );
     this.injecting = true;
     void this.injectWhenDaocStarts(this.controller.signal).catch((error) =>
       this.recordError(error),
@@ -239,6 +264,11 @@ export class CefLifecycle {
     );
     if (!window)
       throw new Error(`No configured CEF surface for route ${routePath}.`);
+    this.options.logger?.info("[CEF lifecycle] controlling window", {
+      routePath,
+      key: window.key,
+      action: forceShow ? "show" : "toggle",
+    });
     await this.runChecked(
       buildCefControlCommand({
         runtime: this.runtime,
@@ -289,6 +319,9 @@ export class CefLifecycle {
   private async ensureHost(signal: AbortSignal): Promise<void> {
     const runtime = this.runtime!;
     let hosts = await this.hostProcesses(runtime);
+    this.options.logger?.info("[CEF lifecycle] discovered hosts", {
+      pids: hosts.map((host) => host.pid),
+    });
     if (hosts.length > 0) {
       // Relay credentials are generated per launcher process and embedded in
       // the preloaded page URLs, so an inherited host must be recreated.
@@ -312,18 +345,37 @@ export class CefLifecycle {
       await this.delay(250, signal);
       hosts = [];
     }
-    const spec = buildCefHostCommand({
-      runtime,
-      token: this.token,
-      manifest: this.options.windows,
-      uiOrigin: this.options.uiOrigin,
-      realtimeRelay: this.options.realtimeRelay,
-    });
+    const spec = this.wrapCommand(
+      buildCefHostCommand({
+        runtime,
+        token: this.token,
+        manifest: this.options.windows,
+        uiOrigin: this.options.uiOrigin,
+        realtimeRelay: this.options.realtimeRelay,
+      }),
+    );
     this.managedHost = this.options.processes.spawn(spec.command, spec.args, {
       cwd: spec.cwd,
       env: spec.env,
-      stdio: "ignore",
+      stdio: ["ignore", "pipe", "pipe"],
     });
+    this.options.logger?.info("[CEF lifecycle] host spawned", {
+      command: spec.command,
+      pid: this.managedHost.pid,
+    });
+    this.managedHost.stdout?.on("data", (chunk) =>
+      this.options.logger?.info("[CEF host stdout]", String(chunk).trimEnd()),
+    );
+    this.managedHost.stderr?.on("data", (chunk) =>
+      this.options.logger?.warn("[CEF host stderr]", String(chunk).trimEnd()),
+    );
+    this.managedHost.once("error", (error) => this.recordError(error));
+    this.managedHost.once("exit", (code, signalName) =>
+      this.options.logger?.warn("[CEF lifecycle] host exited", {
+        code,
+        signal: signalName,
+      }),
+    );
   }
 
   private async refreshAuthAndHide(signal: AbortSignal): Promise<void> {
@@ -367,15 +419,25 @@ export class CefLifecycle {
   }
 
   private async injectWhenDaocStarts(signal: AbortSignal): Promise<void> {
+    let processSeen = false;
     while (!signal.aborted) {
       if (findDaocProcess(await this.options.processes.list())) {
-        if (
-          (await this.run(buildCefInjectorCommand(this.runtime!))).exitCode ===
-          0
-        ) {
+        if (!processSeen) {
+          processSeen = true;
+          this.options.logger?.info(
+            "[CEF lifecycle] DAoC detected; starting injector",
+          );
+        }
+        const result = await this.run(buildCefInjectorCommand(this.runtime!));
+        if (result.exitCode === 0) {
+          this.options.logger?.info("[CEF lifecycle] injector succeeded");
           this.injecting = false;
           return;
         }
+        this.options.logger?.warn("[CEF lifecycle] injector attempt failed", {
+          exitCode: result.exitCode,
+          stderr: result.stderr.trim(),
+        });
       }
       await this.delay(this.options.injectorPollMs ?? 1000, signal);
     }
@@ -394,21 +456,33 @@ export class CefLifecycle {
 
   private async hostProcesses(runtime: string): Promise<ProcessRecord[]> {
     const executable = path.resolve(runtime, "btui_cef_host.exe").toLowerCase();
-    return (await this.options.processes.list()).filter((process) =>
-      process.executable
-        ? path.resolve(process.executable).toLowerCase() === executable
-        : process.name.toLowerCase() === "btui_cef_host.exe",
+    return (await this.options.processes.list()).filter(
+      (process) =>
+        (process.executable
+          ? path.resolve(process.executable).toLowerCase() === executable
+          : false) ||
+        process.name.toLowerCase() === "btui_cef_host.exe" ||
+        process.commandLine?.toLowerCase().includes("btui_cef_host.exe"),
     );
   }
 
   private run(spec: CommandSpec) {
+    spec = this.wrapCommand(spec);
     return this.options.processes.run(spec.command, spec.args, {
       cwd: spec.cwd,
       env: spec.env,
     });
   }
+  private wrapCommand(spec: CommandSpec): CommandSpec {
+    return this.options.commandWrapper?.(spec) ?? spec;
+  }
   private async runChecked(spec: CommandSpec): Promise<void> {
     const result = await this.run(spec);
+    this.options.logger?.info("[CEF lifecycle] command completed", {
+      command: path.basename(spec.command),
+      exitCode: result.exitCode,
+      stderr: result.stderr.trim(),
+    });
     if (result.exitCode !== 0)
       throw new Error(
         result.stderr ||

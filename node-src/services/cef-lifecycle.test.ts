@@ -87,7 +87,12 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
   const runtime = path.join(cache, runtimeManifest.version);
   const hostExecutable = path.join(runtime, "btui_cef_host.exe");
   let records: ProcessRecord[] = [
-    { pid: 99, name: "btui_cef_host.exe", executable: hostExecutable },
+    {
+      pid: 99,
+      name: "wine-preloader",
+      executable: "/usr/bin/wine",
+      commandLine: `wine ${hostExecutable}`,
+    },
     { pid: 77, name: "game1127.dll" },
   ];
   const calls: string[][] = [];
@@ -118,11 +123,12 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
       }
       return { stdout: "", stderr: "", exitCode: 0 };
     },
-    spawn(command) {
+    spawn(command, args) {
       records.push({
         pid: 100,
-        name: "btui_cef_host.exe",
-        executable: command,
+        name: "wine-preloader",
+        executable: "/usr/bin/wine",
+        commandLine: [command, ...args].join(" "),
       });
       return child;
     },
@@ -137,12 +143,22 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
       records = records.filter((item) => item.pid !== pid);
     },
     healthPollMs: 1000,
+    commandWrapper: (spec) => ({
+      ...spec,
+      command: "wine",
+      args: [spec.command, ...spec.args],
+    }),
   });
   const started = await lifecycle.start("token");
   assert.deepEqual(terminated, [99]);
   assert.equal(started.running, true);
   await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.ok(calls.some((call) => call[0].endsWith("btui_bridge_injector.exe")));
+  assert.ok(calls.every((call) => call[0] === "wine"));
+  assert.ok(
+    calls.some((call) =>
+      call.some((arg) => arg.endsWith("btui_bridge_injector.exe")),
+    ),
+  );
   assert.ok(calls.some((call) => call.includes("hide")));
   assert.equal((await lifecycle.status()).injecting, false);
   await lifecycle.control("/btui/map", true);

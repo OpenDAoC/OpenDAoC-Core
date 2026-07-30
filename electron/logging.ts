@@ -49,5 +49,19 @@ export function initializeLogging(): string {
     console.error("Unhandled main-process rejection", reason),
   );
   console.info(`Logging to ${logFile}`);
+  console.info("Launcher process started", {
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    platform: process.platform,
+    arch: process.arch,
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    pid: process.pid,
+  });
+  return logFile;
+}
+
+export function getLogFilePath(): string {
   return logFile;
 }

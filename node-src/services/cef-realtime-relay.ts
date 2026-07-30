@@ -5,6 +5,7 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import type { Logger } from "./types.ts";
 
 export interface CefRealtimeRelayCommand {
   command: string;
@@ -14,6 +15,7 @@ export interface CefRealtimeRelayCommand {
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
   private readonly clients = new Set<ServerResponse>();
+  private readonly logger?: Logger;
   private readonly onCommand: (
     command: CefRealtimeRelayCommand,
   ) => void | Promise<void>;
@@ -22,8 +24,10 @@ export class CefRealtimeRelay {
 
   constructor(
     onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
+    logger?: Logger,
   ) {
     this.onCommand = onCommand;
+    this.logger = logger;
   }
 
   async start(): Promise<{ url: string; token: string }> {
@@ -41,12 +45,20 @@ export class CefRealtimeRelay {
       throw new Error("CEF realtime relay did not bind a TCP port.");
     }
     this.url = `http://127.0.0.1:${address.port}`;
+    this.logger?.info("[CEF relay] started", { url: this.url });
     return { url: this.url, token: this.token };
   }
 
   publish(message: unknown): void {
     const frame = `data: ${JSON.stringify(message)}\n\n`;
     for (const client of this.clients) client.write(frame);
+    this.logger?.info("[CEF relay] message published", {
+      clients: this.clients.size,
+      type:
+        message && typeof message === "object" && "Type" in message
+          ? (message as { Type?: unknown }).Type
+          : undefined,
+    });
   }
 
   async stop(): Promise<void> {
@@ -88,7 +100,15 @@ export class CefRealtimeRelay {
       });
       response.write(": connected\n\n");
       this.clients.add(response);
-      request.once("close", () => this.clients.delete(response));
+      this.logger?.info("[CEF relay] surface connected", {
+        clients: this.clients.size,
+      });
+      request.once("close", () => {
+        this.clients.delete(response);
+        this.logger?.info("[CEF relay] surface disconnected", {
+          clients: this.clients.size,
+        });
+      });
       return;
     }
 
@@ -109,6 +129,9 @@ export class CefRealtimeRelay {
           throw new Error("Invalid command payload.");
         }
         await this.onCommand(value);
+        this.logger?.info("[CEF relay] command received", {
+          command: value.command,
+        });
         response.writeHead(204, { "access-control-allow-origin": "*" }).end();
       } catch (error) {
         response

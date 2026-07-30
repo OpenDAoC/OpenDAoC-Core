@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -76,12 +77,12 @@ test("client operations compose bootstrap install, patch launch, update progress
   const store = new ConfigStore(path.join(root, "config.json"));
   await store.save(config);
   const spawns: string[] = [];
-  const child = Object.assign(new EventTarget(), {
+  const child = Object.assign(new EventEmitter(), {
     pid: 3,
     stdout: null,
     stderr: null,
-    once() {},
   });
+  let spawnAttempts = 0;
   const processes: ProcessAdapter = {
     async list() {
       return [];
@@ -94,6 +95,17 @@ test("client operations compose bootstrap install, patch launch, update progress
     },
     spawn(command) {
       spawns.push(command);
+      queueMicrotask(() => {
+        spawnAttempts++;
+        if (spawnAttempts === 1) {
+          child.emit(
+            "error",
+            Object.assign(new Error("access denied"), { code: "EACCES" }),
+          );
+        } else {
+          child.emit("spawn");
+        }
+      });
       return child as never;
     },
   };
@@ -128,6 +140,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     processes,
     patcher,
     fetch: fetcher,
+    bootstrapRetryDelayMs: 0,
   });
   const events: ClientOperationProgress[] = [];
   const installed = await operations.installGame({
@@ -135,6 +148,7 @@ test("client operations compose bootstrap install, patch launch, update progress
   });
   assert.equal(installed.installed, true);
   assert.equal(spawns[0], path.join(game, "camelot.exe"));
+  assert.equal(spawns.length, 2, "EACCES launch is retried once");
   assert.deepEqual(
     events
       .filter((event) => event.event === "install-status")

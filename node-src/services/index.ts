@@ -15,6 +15,7 @@ export * from "./hwid.ts";
 export * from "./nameplate.ts";
 export * from "./cef-lifecycle.ts";
 export * from "./cef-realtime-relay.ts";
+export * from "./cef-ui-server.ts";
 export * from "./client-bootstrap.ts";
 export * from "./blake3.ts";
 export * from "./client-version.ts";

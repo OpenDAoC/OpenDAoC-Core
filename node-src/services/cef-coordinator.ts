@@ -129,6 +129,7 @@ export function buildCefHostCommand(options: {
   );
   const windowUrl = (window: CefWindowDefinition): string => {
     const url = new URL(window.path, origin);
+    url.searchParams.set("btuiHost", "cef");
     url.searchParams.set("btuiController", "launcher");
     if (options.realtimeRelay) {
       url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
