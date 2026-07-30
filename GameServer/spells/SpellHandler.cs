@@ -2562,7 +2562,7 @@ namespace DOL.GS.Spells
 						spellLevel = playerCaster.LevelToUse; // Fallback to caster's level.
 					}
 					else
-						spellLevel = style.Level;
+						spellLevel = Math.Max(style.Level, playerCaster.GetBaseSpecLevel(style.Spec));
 				}
 				else
 					spellLevel = Spell.Level;
