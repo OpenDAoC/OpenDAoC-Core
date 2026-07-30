@@ -20,8 +20,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			base.AddToWorld();
-			return true;
+			return base.AddToWorld();
 		}
 	}
 }
@@ -29,7 +28,6 @@ namespace DOL.AI.Brain
 {
 	public class WatcherRylieBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public WatcherRylieBrain() : base()
 		{
 			AggroLevel = 100;
@@ -68,76 +66,53 @@ namespace DOL.AI.Brain
 			}
 			if (Body.TargetObject != null && HasAggro)
 			{
-				foreach (GameNPC npc in Body.GetNPCsInRadius(2500))
+				PullFriends("RylieBaf", 2500);
+
+				if (Body.TargetObject is GameLiving target && target.IsAlive)
 				{
-					if (npc != null && npc.IsAlive && npc.PackageID == "RylieBaf")
-						AddAggroListTo(npc.Brain as StandardMobBrain);
+					if (!target.effectListComponent.ContainsEffectForEffectType(eEffect.Stun) && !target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity))
+						TryCastSpell(Rylie_stun, 100);
+					else
+						TryCastSpell(RylieDD, 100);
 				}
-				GameLiving target = Body.TargetObject as GameLiving;
-				if (!target.effectListComponent.ContainsEffectForEffectType(eEffect.Stun) && !target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity))
-					Body.CastSpell(Rylie_stun, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-				else
-					Body.CastSpell(RylieDD, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
 			}
 			base.Think();
 		}
         #region Spells
-        private Spell m_RylieDD;
-		private Spell RylieDD
+        private static Spell RylieDD => ScriptSpells.GetOrCreate("RylieDD", 15, spell =>
 		{
-			get
-			{
-				if (m_RylieDD == null)
-				{
-					DbSpell spell = new DbSpell();
-					spell.AllowAdd = false;
-					spell.CastTime = 3;
-					spell.Power = 0;
-					spell.RecastDelay = Util.Random(5, 7);
-					spell.ClientEffect = 4111;
-					spell.Icon = 4111;
-					spell.Damage = 80;
-					spell.DamageType = (int)eDamageType.Energy;
-					spell.Name = "Energy Blast";
-					spell.Range = 1500;
-					spell.SpellID = 11949;
-					spell.Target = eSpellTarget.ENEMY.ToString();
-					spell.Type = eSpellType.DirectDamageNoVariance.ToString();
-					spell.Uninterruptible = true;
-					m_RylieDD = new Spell(spell, 15);
-				}
-				return m_RylieDD;
-			}
-		}
-		private Spell m_Rylie_stun;
-		private Spell Rylie_stun
+			spell.CastTime = 3;
+			spell.Power = 0;
+			spell.RecastDelay = Util.Random(5, 7);
+			spell.ClientEffect = 4111;
+			spell.Icon = 4111;
+			spell.Damage = 80;
+			spell.DamageType = (int)eDamageType.Energy;
+			spell.Name = "Energy Blast";
+			spell.Range = 1500;
+			spell.SpellID = 11949;
+			spell.Target = eSpellTarget.ENEMY.ToString();
+			spell.Type = eSpellType.DirectDamageNoVariance.ToString();
+			spell.Uninterruptible = true;
+		});
+		private static Spell Rylie_stun => ScriptSpells.GetOrCreate("RylieStun", 15, spell =>
 		{
-			get
-			{
-				if (m_Rylie_stun == null)
-				{
-					DbSpell spell = new DbSpell();
-					spell.AllowAdd = false;
-					spell.CastTime = 2;
-					spell.RecastDelay = 0;
-					spell.ClientEffect = 4125;
-					spell.Icon = 4125;
-					spell.TooltipId = 4125;
-					spell.Duration = 5;
-					spell.Description = "Target is stunned and cannot move or take any other action for the duration of the spell.";
-					spell.Name = "Stun";
-					spell.Range = 1500;
-					spell.SpellID = 11950;
-					spell.Target = eSpellTarget.ENEMY.ToString();
-					spell.Type = eSpellType.Stun.ToString();
-					spell.DamageType = (int)eDamageType.Energy;
-					spell.Uninterruptible = true;
-					spell.MoveCast = true;
-					m_Rylie_stun = new Spell(spell, 15);
-				}
-				return m_Rylie_stun;
-			}
-		}
+			spell.CastTime = 2;
+			spell.RecastDelay = 0;
+			spell.ClientEffect = 4125;
+			spell.Icon = 4125;
+			spell.TooltipId = 4125;
+			spell.Duration = 5;
+			spell.Description = "Target is stunned and cannot move or take any other action for the duration of the spell.";
+			spell.Name = "Stun";
+			spell.Range = 1500;
+			spell.SpellID = 11950;
+			spell.Target = eSpellTarget.ENEMY.ToString();
+			spell.Type = eSpellType.Stun.ToString();
+			spell.DamageType = (int)eDamageType.Energy;
+			spell.Uninterruptible = true;
+			spell.MoveCast = true;
+		});
 		#endregion
 	}
 }
