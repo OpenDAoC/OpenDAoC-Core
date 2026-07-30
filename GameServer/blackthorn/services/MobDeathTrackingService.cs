@@ -17,6 +17,9 @@ namespace DOL.GS.Services
     public sealed class MobDeathTrackingService : GameServiceBase
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        // Temporary kill switch: prevents all MobDeathStats reads and writes.
+        private static readonly bool _temporarilyDisabled = true;
         
         // Ring buffer for daily data
         private const int MAX_DAYS = 30;
@@ -60,6 +63,12 @@ namespace DOL.GS.Services
         /// </summary>
         public static void Init()
         {
+            if (_temporarilyDisabled)
+            {
+                log.Info("MobDeathTrackingService is temporarily disabled; MobDeathStats will not be accessed");
+                return;
+            }
+
             if (!Properties.MOB_DEATH_TRACKING_ENABLED)
             {
                 log.Info("MobDeathTrackingService is disabled via server properties");

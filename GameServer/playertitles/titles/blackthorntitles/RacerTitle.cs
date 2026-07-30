@@ -23,7 +23,7 @@ namespace DOL.GS.PlayerTitles
         }
 
         /// <summary>
-        /// Race to 50 cannot be turned off, so neither can the title.
+        /// The title remains forced until the player finishes Race to 50.
         /// </summary>
         public override bool IsForced(GamePlayer player)
         {

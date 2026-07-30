@@ -935,7 +935,7 @@ namespace DOL.GS
             }
 
             // Get new owner character
-            var newOwnerChar = DOLDB<DbCoreCharacter>.FindObjectByKey(newOwnerId);
+            var newOwnerChar = BTUtils.GetPlayer(newOwnerId);
             if (newOwnerChar == null)
             {
                 error = "New owner character not found.";

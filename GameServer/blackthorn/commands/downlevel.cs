@@ -285,5 +285,52 @@ namespace DOL.GS.Commands
 
             client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}{conContext}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
+
+        private static void ResetDamagedPulls(GamePlayer player, List<GameNPC> nearbyNpcs)
+        {
+            HashSet<GameLiving> playerAndPets = new() { player };
+
+            foreach (GameNPC npc in nearbyNpcs)
+            {
+                if (npc.Brain is IControlledBrain controlledBrain && controlledBrain.GetPlayerOwner() == player)
+                    playerAndPets.Add(npc);
+            }
+
+            foreach (GameNPC npc in nearbyNpcs)
+            {
+                if (!npc.IsAlive || playerAndPets.Contains(npc))
+                    continue;
+
+                bool hasDamageCredit;
+                lock (npc.XpGainersLock)
+                {
+                    hasDamageCredit = npc.XPGainers.Any(pair => pair.Value > 0 && playerAndPets.Contains(pair.Key));
+                }
+
+                bool hasAggro = npc.Brain is StandardMobBrain brain &&
+                    playerAndPets.Any(brain.IsInAggroList);
+
+                if (!hasDamageCredit && !hasAggro)
+                    continue;
+
+                npc.EffectList.CancelAll();
+                npc.effectListComponent.CancelAll();
+
+                lock (npc.XpGainersLock)
+                {
+                    npc.XPGainers.Clear();
+                }
+
+                npc.Health = npc.MaxHealth;
+                npc.Mana = npc.MaxMana;
+                npc.Endurance = npc.MaxEndurance;
+
+                if (npc.Brain is StandardMobBrain standardBrain)
+                {
+                    standardBrain.Disengage();
+                    standardBrain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+                }
+            }
+        }
     }
 }

@@ -94,7 +94,7 @@ namespace DOL.GS.Effects
 
                 if (newBrain is AttackOwnerBrain attackBrain)
                 {
-                    attackBrain.ForceAddToAggroList(controlledBrain.Owner, 9999999);
+                    attackBrain.AddToAggroList(controlledBrain.Owner, 9999999, true);
                     attackBrain.AttackMostWanted();
                 }
             }

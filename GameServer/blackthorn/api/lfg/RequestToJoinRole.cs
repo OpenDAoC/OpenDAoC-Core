@@ -61,7 +61,7 @@ namespace DOL.GS
                 {
                     // Get the character data from database
 
-                    var character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(dto.CharacterId);
+                    var character = BTUtils.GetPlayer(dto.CharacterId);
                     if (character == null)
                     {
                         responseCompletionSource.SetResult(new
@@ -93,7 +93,7 @@ namespace DOL.GS
                         return;
                     }
 
-                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                    var postingOwner = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                     
                     if (posting.DBPosting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
                     {
@@ -349,7 +349,7 @@ namespace DOL.GS
         {
             try
             {
-                var leaderCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                var leaderCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                 if (leaderCharacter == null) return;
 
                 string message = $"[LFG] {requestor.Name} (L{requestor.Level}) has requested to join your group for the {role.DBRole.Role} role.";

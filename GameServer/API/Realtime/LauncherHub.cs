@@ -32,6 +32,21 @@ namespace DOL.GS.API.Realtime
             await base.OnConnectedAsync();
         }
 
+        public async Task RefreshQueueState()
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
+            {
+                log.Warn($"SignalR queue refresh rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return;
+            }
+
+            LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
+            QueueStateUpdateMessage snapshot = LauncherQueueService.Instance.RefreshLauncherQueueState(claims.AccountName, token);
+            await Clients.Caller.QueueStateUpdated(snapshot);
+        }
+
         public override async Task OnDisconnectedAsync(Exception exception)
         {
             var snapshot = LauncherHubConnectionStore.DescribeConnection(Context.ConnectionId);

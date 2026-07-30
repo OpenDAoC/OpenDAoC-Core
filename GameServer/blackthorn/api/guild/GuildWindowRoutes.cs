@@ -256,7 +256,7 @@ namespace DOL.GS
 
             GamePlayer onlineTarget = guild.GetListOfOnlineMembers()
                 .FirstOrDefault(member => member.InternalID == dto.characterId);
-            DbCoreCharacter targetCharacter = onlineTarget?.DBCharacter ?? DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+            DbCoreCharacter targetCharacter = onlineTarget?.DBCharacter ?? BTUtils.GetPlayer(dto.characterId);
 
             if (targetCharacter == null || targetCharacter.GuildID != guild.GuildID)
             {

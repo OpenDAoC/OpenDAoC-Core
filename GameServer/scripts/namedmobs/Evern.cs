@@ -230,7 +230,7 @@ namespace DOL.AI.Brain
         {
             // Get list of players fighting Evern
             var aggroList = GetOrderedAggroList();
-            var playerTargets = aggroList.Where(x => x.Living is GamePlayer).ToList();
+            var playerTargets = aggroList.Where(x => x is GamePlayer).ToList();
 
             for (int i = 0; i < Util.Random(2, 5); i++)
             {
@@ -245,7 +245,7 @@ namespace DOL.AI.Brain
                 // Assign random player targets from Evern's aggro list
                 if (playerTargets.Count > 0 && Add.Brain is EvernFairyBrain fairyBrain)
                 {
-                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)].Living;
+                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)];
                     fairyBrain.AddToAggroList(randomTarget, 100);
                 }
             }

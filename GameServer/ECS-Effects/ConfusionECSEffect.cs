@@ -80,7 +80,7 @@ namespace DOL.GS
                     continue;
 
                 // Only attack players who are already on aggro list OR related to the caster
-                if (!brain.HasAggroOn(target) && !IsRelatedToCaster(target, caster))
+                if (!brain.IsInAggroList(target) && !IsRelatedToCaster(target, caster))
                     continue;
 
                 if (doAttackFriend || target.Realm != npc.Realm)
@@ -99,7 +99,7 @@ namespace DOL.GS
                     if (owner != null)
                     {
                         // Pet owner must be on aggro list or related to caster
-                        if (!brain.HasAggroOn(owner) && !IsRelatedToCaster(owner, caster))
+                        if (!brain.IsInAggroList(owner) && !IsRelatedToCaster(owner, caster))
                             continue;
                     }
                 }
@@ -113,7 +113,7 @@ namespace DOL.GS
 
             brain.Disengage();
             GameLiving randomTarget = targetList[Util.Random(targetList.Count - 1)];
-            brain.ForceAddToAggroList(randomTarget);
+            brain.AddToAggroList(randomTarget, 0, true);
         }
 
         private bool IsRelatedToCaster(GameLiving target, GameLiving caster)

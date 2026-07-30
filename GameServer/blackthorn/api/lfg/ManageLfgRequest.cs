@@ -85,7 +85,7 @@ namespace DOL.GS
 
 
 
-                    var creatorCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                    var creatorCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
  
 
                     // Verify character is the creator of the posting
