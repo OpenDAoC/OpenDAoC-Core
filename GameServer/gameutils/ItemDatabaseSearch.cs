@@ -254,11 +254,17 @@ namespace DOL.GS
 
             if (!string.IsNullOrEmpty(search.btProcType))
             {
-                candidates = candidates.Where(item => item.ProcType == search.btProcType);
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btProcType, out IReadOnlySet<int> procSpellIds))
+                    candidates = candidates.Where(item => procSpellIds.Contains(item.ProcSpellID));
+                else
+                    candidates = [];
             }
             if (!string.IsNullOrEmpty(search.btChargeType))
             {
-                candidates = candidates.Where(item => item.ChargeType == search.btChargeType);
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btChargeType, out IReadOnlySet<int> chargeSpellIds))
+                    candidates = candidates.Where(item => chargeSpellIds.Contains(item.SpellID));
+                else
+                    candidates = [];
             }
 
             if (search.unlockedItems)

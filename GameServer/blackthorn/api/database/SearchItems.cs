@@ -76,7 +76,7 @@ namespace DOL.GS
                     minQual = searchDto.quality > 0 ? searchDto.quality : searchDto.minQuality,
                     priceMin = 0,
                     priceMax = (uint)searchDto.maxPrice,
-                    playerCrafted = 0,
+                    playerCrafted = searchDto.playerCrafted ? (byte)1 : (byte)0,
                     visual = 0,
                     page = (byte)searchDto.page,
                     clientVersion = string.Empty,
