@@ -82,7 +82,7 @@ namespace DOL.GS.Keeps
 
             foreach (var job in jobs)
             {
-                var owningCharacter = GameServer.Instance.IDatabase.FindObjectByKey<DbCoreCharacter>(job.OwningPlayerId);
+                var owningCharacter = BTUtils.GetPlayer(job.OwningPlayerId);
                 var recipe = GameServer.Instance.IDatabase.FindObjectByKey<DbBrokenItemRecipe>(job.ParentRecipeId);
 
                 if(owningCharacter.ObjectId == player.ObjectId)

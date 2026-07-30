@@ -27,7 +27,7 @@ namespace DOL.GS
 			var guild = GuildMgr.GetGuildByGuildID(listing.GuildId);
 			var members = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(listing.GuildId));
 			var pendingApplications = StartDbCache.GetPendingGuildFinderApplications(listing.GuildId);
-			var leaderCharacter = DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+			var leaderCharacter = BTUtils.GetPlayer(listing.LeaderCharacterId);
 			var isOwnGuild = leaderCharacter?.AccountName == accountName;
 			var hasApplied = pendingApplications.Any(a => a.AccountName == accountName);
 
@@ -58,7 +58,7 @@ namespace DOL.GS
 
 		internal static GuildFinderApplicantDto ToApplicantDto(DbGuildFinderApplication application)
 		{
-			var character = DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+			var character = BTUtils.GetPlayer(application.CharacterId);
 			return new GuildFinderApplicantDto
 			{
 				id = application.ObjectId,
@@ -226,7 +226,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static state =>
 			{
 				var (player, accountName, dto, completionSource) = state;
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (character == null || character.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "Character not found" });
@@ -303,7 +303,7 @@ namespace DOL.GS
 			{
 				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -351,7 +351,7 @@ namespace DOL.GS
 				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var guild = GuildMgr.GetGuildByGuildID(dto.guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (listing == null || guild == null || listing.Access != GuildFinderApi.OpenAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not open to all" });
@@ -400,7 +400,7 @@ namespace DOL.GS
 			{
 				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (listing == null || listing.Access != GuildFinderApi.PrivateAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not private" });
@@ -462,7 +462,7 @@ namespace DOL.GS
 			{
 				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -471,7 +471,7 @@ namespace DOL.GS
 
 				var application = StartDbCache.GetGuildFinderApplication(dto.applicationId);
 				var guild = GuildMgr.GetGuildByGuildID(dto.guildId);
-				var character = application == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+				var character = application == null ? null : BTUtils.GetPlayer(application.CharacterId);
 				if (application == null || guild == null || character == null || !application.IsPending)
 				{
 					completionSource.SetResult(new { success = false, error = "Application not found" });
