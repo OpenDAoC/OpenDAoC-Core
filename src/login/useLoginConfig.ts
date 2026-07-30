@@ -44,6 +44,7 @@ const DEFAULT_CONFIG: Config = {
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
+    linuxWinePrefixPrompted: false,
     floatingUiEnabled: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
@@ -249,6 +250,7 @@ export function useLoginConfig() {
           linuxGameCustomCommand: "",
           linuxWineExecutable: "",
           linuxWinePrefix: "",
+          linuxWinePrefixPrompted: false,
           floatingUiEnabled: false,
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
@@ -280,6 +282,9 @@ export function useLoginConfig() {
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       linuxWineExecutable: conf.uiOptions?.linuxWineExecutable ?? "",
       linuxWinePrefix: conf.uiOptions?.linuxWinePrefix ?? "",
+      linuxWinePrefixPrompted:
+        conf.uiOptions?.linuxWinePrefixPrompted ??
+        Boolean(conf.uiOptions?.linuxWinePrefix?.trim()),
       floatingUiEnabled: conf.uiOptions?.floatingUiEnabled ?? false,
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
@@ -316,6 +321,7 @@ export function useLoginConfig() {
         linuxGameCustomCommand: "",
         linuxWineExecutable: "",
         linuxWinePrefix: "",
+        linuxWinePrefixPrompted: false,
         floatingUiEnabled: false,
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {

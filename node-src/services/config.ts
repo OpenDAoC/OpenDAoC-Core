@@ -19,6 +19,7 @@ export interface LauncherConfig {
     linuxGameCustomCommand: string;
     linuxWineExecutable: string;
     linuxWinePrefix: string;
+    linuxWinePrefixPrompted: boolean;
     floatingUiPosition?: { x: number; y: number } | null;
     nameplateDistancePatch: {
       enabled: boolean;
@@ -40,6 +41,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
+    linuxWinePrefixPrompted: false,
     floatingUiPosition: null,
     nameplateDistancePatch: {
       enabled: true,
@@ -126,6 +128,11 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           : "",
       linuxWinePrefix:
         typeof ui.linuxWinePrefix === "string" ? ui.linuxWinePrefix.trim() : "",
+      linuxWinePrefixPrompted:
+        typeof ui.linuxWinePrefixPrompted === "boolean"
+          ? ui.linuxWinePrefixPrompted
+          : typeof ui.linuxWinePrefix === "string" &&
+            Boolean(ui.linuxWinePrefix.trim()),
       floatingUiPosition:
         typeof object(ui.floatingUiPosition).x === "number" &&
         typeof object(ui.floatingUiPosition).y === "number"

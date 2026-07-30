@@ -153,32 +153,18 @@ test("client patch cancellation stops before network or mutation", async () => {
 
 test("installer extraction normalizes the legacy Electronic Arts directory", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-install-"));
-  let calls = 0;
-  const processes = {
-    async run(_command: string, args: readonly string[]) {
-      calls++;
-      if (calls === 1)
-        return {
-          stdout: "Electronic Arts/Dark Age of Camelot/camelot.exe\n",
-          stderr: "",
-          exitCode: 0,
-        };
-      const destination = args.at(-1)!;
-      const nested = path.join(
-        destination,
-        "Electronic Arts",
-        "Dark Age of Camelot",
-      );
-      await mkdir(nested, { recursive: true });
-      await writeFile(path.join(nested, "camelot.exe"), "game");
-      return { stdout: "", stderr: "", exitCode: 0 };
-    },
-  };
+  const archive = path.join(root, "client.zip");
+  await writeFile(
+    archive,
+    Buffer.from(
+      "UEsDBBQAAAAAAI+N/lwAAAAAAAAAAAAAAAAQACAARWxlY3Ryb25pYyBBcnRzL3V4CwABBAAAAAAEAAAAAFVUDQAHbn9ram5/a2puf2tqUEsDBBQAAAAAAI+N/lwAAAAAAAAAAAAAAAAkACAARWxlY3Ryb25pYyBBcnRzL0RhcmsgQWdlIG9mIENhbWVsb3QvdXgLAAEEAAAAAAQAAAAAVVQNAAduf2tqbn9ram5/a2pQSwMEFAAIAAgAj43+XAAAAAAAAAAAAAAAAC8AIABFbGVjdHJvbmljIEFydHMvRGFyayBBZ2Ugb2YgQ2FtZWxvdC9jYW1lbG90LmV4ZXV4CwABBAAAAAAEAAAAAFVUDQAHbn9ram5/a2puf2tqS0/MTQUAUEsHCIwxKyMGAAAABAAAAFBLAQIUAxQAAAAAAI+N/lwAAAAAAAAAAAAAAAAQABgAAAAAAAAAAAD/QQAAAABFbGVjdHJvbmljIEFydHMvdXgLAAEEAAAAAAQAAAAAVVQFAAFuf2tqUEsBAhQDFAAAAAAAj43+XAAAAAAAAAAAAAAAACQAGAAAAAAAAAAAAP9BTgAAAEVsZWN0cm9uaWMgQXJ0cy9EYXJrIEFnZSBvZiBDYW1lbG90L3V4CwABBAAAAAAEAAAAAFVUBQABbn9ralBLAQIUAxQACAAIAI+N/lyMMSsjBgAAAAQAAAAvABgAAAAAAAAAAAD/gbAAAABFbGVjdHJvbmljIEFydHMvRGFyayBBZ2Ugb2YgQ2FtZWxvdC9jYW1lbG90LmV4ZXV4CwABBAAAAAAEAAAAAFVUBQABbn9ralBLBQYAAAAAAwADADUBAAAzAQAAAAA=",
+      "base64",
+    ),
+  );
   await installClientArchive({
-    archive: path.join(root, "client.zip"),
+    archive,
     targetPath: path.join(root, "game"),
-    processes,
-    platform: "linux",
+    processes: { run: async () => ({ stdout: "", stderr: "", exitCode: 0 }) },
   });
   assert.equal(
     (await stat(path.join(root, "game", "camelot.exe"))).isFile(),

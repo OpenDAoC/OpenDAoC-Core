@@ -39,6 +39,7 @@ export interface UiOptions {
   linuxGameCustomCommand: string;
   linuxWineExecutable?: string;
   linuxWinePrefix?: string;
+  linuxWinePrefixPrompted?: boolean;
   floatingUiEnabled?: boolean;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;

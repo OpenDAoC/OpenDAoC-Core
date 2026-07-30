@@ -105,7 +105,7 @@ export class CefRuntimeInstaller {
           destination,
         });
         signal?.throwIfAborted();
-        return extractZipSecurely(archive, destination, options.processes);
+        return extractZipSecurely(archive, destination);
       },
     });
   }

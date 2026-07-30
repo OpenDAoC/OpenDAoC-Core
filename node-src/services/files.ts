@@ -4,7 +4,7 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { ProcessAdapter } from "./types.ts";
+import { Open } from "unzipper";
 
 /** SHA-256 utility for updater/runtime integrity. The legacy Rust hash_text command used BLAKE3. */
 export function sha256Text(text: string): string {
@@ -92,21 +92,22 @@ export function validateArchiveEntries(entries: readonly string[]): void {
 export async function extractZipSecurely(
   archive: string,
   destination: string,
-  processes: Pick<ProcessAdapter, "run">,
-  platform: NodeJS.Platform = process.platform,
+  // Retained for callers that previously supplied command adapters. ZIP
+  // extraction is now in-process so Linux installs do not require `unzip`.
+  _processes?: unknown,
+  _platform?: NodeJS.Platform,
 ): Promise<void> {
-  const listing =
-    platform === "win32"
-      ? await processes.run("tar.exe", ["-tf", archive])
-      : await processes.run("unzip", ["-Z1", archive]);
-  if (listing.exitCode !== 0)
-    throw new Error(`Failed to inspect ZIP archive: ${listing.stderr}`);
-  validateArchiveEntries(listing.stdout.split(/\r?\n/).filter(Boolean));
+  let directory;
+  try {
+    directory = await Open.file(archive);
+  } catch (error) {
+    throw new Error("Failed to inspect ZIP archive.", { cause: error });
+  }
+  validateArchiveEntries(directory.files.map((entry) => entry.path));
   await mkdir(destination, { recursive: true });
-  const extraction =
-    platform === "win32"
-      ? await processes.run("tar.exe", ["-xf", archive, "-C", destination])
-      : await processes.run("unzip", ["-q", archive, "-d", destination]);
-  if (extraction.exitCode !== 0)
-    throw new Error(`Failed to extract ZIP archive: ${extraction.stderr}`);
+  try {
+    await directory.extract({ path: destination });
+  } catch (error) {
+    throw new Error("Failed to extract ZIP archive.", { cause: error });
+  }
 }

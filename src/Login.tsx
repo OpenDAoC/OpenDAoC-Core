@@ -34,6 +34,7 @@ import {
 } from "./login/useCheckForClientUpdates";
 import { isLinuxLauncher } from "./platform";
 import { clearBrowserBTToken } from "./auth/browserToken";
+import { open } from "./runtime/dialog";
 
 const isdev = true;
 
@@ -56,6 +57,8 @@ function Login() {
   const [state, setState] = useState<LoginState>("ready to login");
   const [dllGood, setDllGood] = useState(false);
   const [installStatus, setInstallStatus] = useState<string | null>(null);
+  const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
+  const [winePrefixDraft, setWinePrefixDraft] = useState("");
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
   const [patchData, setPatchData] = useState<PatchData>({
@@ -293,6 +296,13 @@ function Login() {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
         setDllGood(result.dllGood);
+        if (
+          isLinuxLauncher() &&
+          !result.config.uiOptions?.linuxWinePrefixPrompted &&
+          !result.config.uiOptions?.linuxWinePrefix?.trim()
+        ) {
+          setShowWinePrefixPrompt(true);
+        }
         setState((current) =>
           current === "logged in" ? current : "ready to login",
         );
@@ -340,6 +350,31 @@ function Login() {
 
     const valid = await getExeExists(selectedPath);
     setDllGood(valid);
+  };
+
+  const browseWinePrefix = async () => {
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      ...(winePrefixDraft.trim()
+        ? { defaultPath: winePrefixDraft.trim() }
+        : {}),
+    });
+    if (selectedPath) setWinePrefixDraft(selectedPath);
+  };
+
+  const completeWinePrefixPrompt = async (prefix: string) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        linuxWinePrefix: prefix.trim(),
+        linuxWinePrefixPrompted: true,
+      },
+    };
+    setConfig(nextConfig);
+    await saveConfig(nextConfig);
+    setShowWinePrefixPrompt(false);
   };
 
   // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
@@ -771,6 +806,55 @@ function Login() {
       <div className="login-bg-gradient" />
 
       {RenderState(state)}
+      {showWinePrefixPrompt && isLinuxLauncher() && (
+        <div className="wine-prefix-prompt-backdrop" role="presentation">
+          <section
+            className="wine-prefix-prompt"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wine-prefix-prompt-title"
+          >
+            <h2 id="wine-prefix-prompt-title">Choose a Wine prefix</h2>
+            <p>
+              If you use a dedicated Wine prefix for Dark Age of Camelot, enter
+              its path here. This is optional: leaving it blank uses Wine&apos;s
+              default prefix, whose location you can look up online for your
+              Wine installation.
+            </p>
+            <label htmlFor="wine-prefix-prompt-input">Wine prefix path</label>
+            <div className="wine-prefix-prompt-input-row">
+              <input
+                id="wine-prefix-prompt-input"
+                value={winePrefixDraft}
+                onChange={(event) => setWinePrefixDraft(event.target.value)}
+                placeholder="/home/you/.wine"
+                spellCheck={false}
+                autoFocus
+              />
+              <button type="button" onClick={() => void browseWinePrefix()}>
+                Browse
+              </button>
+            </div>
+            <div className="wine-prefix-prompt-actions">
+              <button
+                type="button"
+                className="wine-prefix-prompt-secondary"
+                onClick={() => void completeWinePrefixPrompt("")}
+              >
+                Use Wine Default
+              </button>
+              <button
+                type="button"
+                className="wine-prefix-prompt-primary"
+                disabled={!winePrefixDraft.trim()}
+                onClick={() => void completeWinePrefixPrompt(winePrefixDraft)}
+              >
+                Save Prefix
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -3301,3 +3301,91 @@
 .login-status-dot-checking {
   background: rgba(185, 172, 148, 0.5);
 }
+
+.wine-prefix-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 4, 3, 0.78);
+  backdrop-filter: blur(3px);
+}
+
+.wine-prefix-prompt {
+  width: min(520px, 100%);
+  padding: 22px;
+  border: 1px solid rgba(195, 157, 72, 0.65);
+  border-radius: 6px;
+  color: #eee4d2;
+  background: linear-gradient(180deg, #2d261c 0%, #17130e 100%);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+}
+
+.wine-prefix-prompt h2 {
+  margin: 0 0 10px;
+  color: #e7c77f;
+  font-size: 20px;
+}
+
+.wine-prefix-prompt p {
+  margin: 0 0 18px;
+  color: rgba(238, 228, 210, 0.82);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.wine-prefix-prompt label {
+  display: block;
+  margin-bottom: 6px;
+  color: rgba(238, 228, 210, 0.9);
+  font-size: 12px;
+}
+
+.wine-prefix-prompt-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.wine-prefix-prompt input {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 10px;
+  border: 1px solid rgba(195, 157, 72, 0.38);
+  border-radius: 4px;
+  color: #fff8e9;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.wine-prefix-prompt button {
+  padding: 9px 14px;
+  border: 1px solid rgba(195, 157, 72, 0.48);
+  border-radius: 4px;
+  color: #eee4d2;
+  background: rgba(71, 56, 31, 0.72);
+  cursor: pointer;
+}
+
+.wine-prefix-prompt button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.wine-prefix-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.wine-prefix-prompt .wine-prefix-prompt-secondary {
+  color: rgba(238, 228, 210, 0.78);
+  background: transparent;
+}
+
+.wine-prefix-prompt .wine-prefix-prompt-primary {
+  color: #241b0d;
+  background: linear-gradient(180deg, #e1bd6e, #a77b2e);
+}
