@@ -299,7 +299,7 @@ function Login() {
       }),
       checkForUpdates(),
       tryAutoLogin(),
-      isTauri
+      isTauri && !isLinuxLauncher()
         ? invoke("delete_delve_file").catch((error) => {
             console.warn("Failed to delete delve.txt:", error);
           })

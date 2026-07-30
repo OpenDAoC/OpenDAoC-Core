@@ -90,6 +90,8 @@ export async function createLauncherServiceContext(options: {
           processes,
           patchBaseUrl: options.patchBaseUrl,
           fetch: options.fetch,
+          platform,
+          environment,
         })
       : undefined,
   };

@@ -10,8 +10,8 @@ import {
   type ClientPatchResult,
 } from "./client-patcher.ts";
 import type { ConfigStore } from "./config.ts";
-import type { ProcessAdapter } from "./types.ts";
-import type { ChildProcess } from "node:child_process";
+import { resolveLinuxGameRunner } from "./platform-runtime.ts";
+import type { Environment, Platform, ProcessAdapter } from "./types.ts";
 
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
@@ -27,6 +27,8 @@ export class ClientOperations {
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
     bootstrapRetryDelayMs?: number;
+    platform?: Platform;
+    environment?: Environment;
   };
 
   constructor(options: {
@@ -37,6 +39,8 @@ export class ClientOperations {
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
     bootstrapRetryDelayMs?: number;
+    platform?: Platform;
+    environment?: Environment;
   }) {
     this.options = options;
     this.patcher =
@@ -65,7 +69,7 @@ export class ClientOperations {
     );
     options.signal?.throwIfAborted();
     options.onProgress?.({ event: "install-status", status: "launching" });
-    const command = this.options.bootstrap.camelotLaunchCommand(gamePath);
+    const command = await this.bootstrapCommand(gamePath);
     const child = await this.spawnBootstrap(
       command.command,
       command.args,
@@ -85,7 +89,7 @@ export class ClientOperations {
     const gamePath = await this.gamePath();
     await this.options.bootstrap.ensure(gamePath, options.signal);
     options.signal?.throwIfAborted();
-    const command = this.options.bootstrap.camelotLaunchCommand(gamePath);
+    const command = await this.bootstrapCommand(gamePath);
     const child = await this.spawnBootstrap(
       command.command,
       command.args,
@@ -133,11 +137,28 @@ export class ClientOperations {
     return gamePath;
   }
 
+  private async bootstrapCommand(gamePath: string) {
+    const command = this.options.bootstrap.camelotLaunchCommand(gamePath);
+    if ((this.options.platform ?? process.platform) !== "linux") return command;
+    const config = await this.options.config.load();
+    const runner =
+      config.uiOptions.linuxWineExecutable?.trim() ||
+      (await resolveLinuxGameRunner(
+        this.options.processes,
+        this.options.environment ?? process.env,
+      ));
+    return {
+      command: runner,
+      args: [command.command, ...command.args],
+      cwd: command.cwd,
+    };
+  }
+
   private async spawnBootstrap(
     command: string,
     args: readonly string[],
     cwd?: string,
-  ): Promise<ChildProcess> {
+  ): Promise<{ pid?: number }> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= 3; attempt++) {
       // camelot.exe is an interactive patcher. Hiding the child process on
@@ -162,11 +183,39 @@ export class ClientOperations {
         );
       }
     }
+    if ((this.options.platform ?? process.platform) === "win32") {
+      const shellResult = await this.launchWithWindowsShell(command, cwd);
+      if (shellResult) return shellResult;
+    }
     const detail =
       lastError instanceof Error ? lastError.message : String(lastError);
-    throw new Error(
-      `Windows denied access while starting '${command}'. Check the folder permissions and antivirus quarantine, then try again. (${detail})`,
-      { cause: lastError },
+    const platform = this.options.platform ?? process.platform;
+    const message =
+      platform === "win32"
+        ? `Windows denied access while starting '${command}'. Check the folder permissions and antivirus quarantine, then try again. (${detail})`
+        : `Failed to start the client bootstrap with '${command}'. Check the configured Wine executable and folder permissions, then try again. (${detail})`;
+    throw new Error(message, { cause: lastError });
+  }
+
+  private async launchWithWindowsShell(
+    command: string,
+    cwd?: string,
+  ): Promise<{ pid?: number } | undefined> {
+    const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+    const script = [
+      `$process = Start-Process -FilePath ${quote(command)}`,
+      cwd ? `-WorkingDirectory ${quote(cwd)}` : "",
+      "-PassThru -ErrorAction Stop; [Console]::Out.Write($process.Id)",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const result = await this.options.processes.run(
+      "powershell.exe",
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+      { windowsHide: true },
     );
+    if (result.exitCode !== 0) return undefined;
+    const pid = Number.parseInt(result.stdout.trim(), 10);
+    return { pid: Number.isSafeInteger(pid) && pid > 0 ? pid : undefined };
   }
 }

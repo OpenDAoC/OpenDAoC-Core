@@ -1,4 +1,4 @@
-import type { WebContents } from "electron";
+import { app, type WebContents } from "electron";
 import electronUpdater, {
   type ProgressInfo,
   type UpdateInfo,
@@ -16,6 +16,16 @@ const { autoUpdater } = electronUpdater;
 let state: UpdaterState = { phase: "idle", gameActivity: getGameActivity() };
 const subscribers = new Set<WebContents>();
 let initialized = false;
+
+function updatesSupported(): boolean {
+  // electron-updater's Linux self-update transport is AppImage-specific.
+  // Extracted AppImages and distro/container wrappers do not expose APPIMAGE.
+  return (
+    !app.isPackaged ||
+    process.platform !== "linux" ||
+    Boolean(process.env.APPIMAGE)
+  );
+}
 
 function summary(info: UpdateInfo): UpdateSummary {
   const notes =
@@ -101,6 +111,7 @@ export function getUpdaterState(): UpdaterState {
 }
 
 export async function checkForUpdates(): Promise<UpdaterState> {
+  if (!updatesSupported()) return getUpdaterState();
   await autoUpdater.checkForUpdates();
   return getUpdaterState();
 }

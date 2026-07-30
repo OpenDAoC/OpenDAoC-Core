@@ -1,5 +1,5 @@
 import { execFile, spawn, type SpawnOptions } from "node:child_process";
-import { access } from "node:fs/promises";
+import { access, readdir, readFile, readlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import type {
@@ -43,6 +43,34 @@ function parsePs(text: string): ProcessRecord[] {
   return records;
 }
 
+async function listProcfs(): Promise<ProcessRecord[]> {
+  const entries = await readdir("/proc", { withFileTypes: true });
+  const records = await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
+      .map(async (entry): Promise<ProcessRecord | undefined> => {
+        const pid = Number(entry.name);
+        const base = path.join("/proc", entry.name);
+        try {
+          const [name, commandLine, executable] = await Promise.all([
+            readFile(path.join(base, "comm"), "utf8").then((value) =>
+              value.trim(),
+            ),
+            readFile(path.join(base, "cmdline"), "utf8")
+              .then((value) => value.replaceAll("\0", " ").trim())
+              .catch(() => ""),
+            readlink(path.join(base, "exe")).catch(() => undefined),
+          ]);
+          return { pid, name, commandLine, executable };
+        } catch {
+          // Processes may exit or be inaccessible while /proc is enumerated.
+          return undefined;
+        }
+      }),
+  );
+  return records.filter((value): value is ProcessRecord => Boolean(value));
+}
+
 export function createSystemProcessAdapter(
   platform: Platform = process.platform,
   environment: Environment = process.env,
@@ -57,8 +85,16 @@ export function createSystemProcessAdapter(
         );
         return parseTasklistCsv(stdout);
       }
-      const { stdout } = await execFileAsync("ps", ["-eo", "pid=,comm=,args="]);
-      return parsePs(stdout);
+      try {
+        const { stdout } = await execFileAsync("ps", [
+          "-eo",
+          "pid=,comm=,args=",
+        ]);
+        return parsePs(stdout);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        return listProcfs();
+      }
     },
     async commandExists(command) {
       if (path.isAbsolute(command))

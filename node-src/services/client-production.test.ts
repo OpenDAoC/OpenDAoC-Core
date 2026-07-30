@@ -84,6 +84,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     stderr: null,
   });
   let spawnAttempts = 0;
+  const runs: Array<{ command: string; args: readonly string[] }> = [];
   const processes: ProcessAdapter = {
     async list() {
       return [];
@@ -91,22 +92,19 @@ test("client operations compose bootstrap install, patch launch, update progress
     async commandExists() {
       return true;
     },
-    async run() {
-      return { stdout: "", stderr: "", exitCode: 0 };
+    async run(command, args) {
+      runs.push({ command, args });
+      return { stdout: "41", stderr: "", exitCode: 0 };
     },
     spawn(command, _args, options) {
       spawns.push(command);
       spawnOptions.push(options);
       queueMicrotask(() => {
         spawnAttempts++;
-        if (spawnAttempts === 1) {
-          child.emit(
-            "error",
-            Object.assign(new Error("access denied"), { code: "EACCES" }),
-          );
-        } else {
-          child.emit("spawn");
-        }
+        child.emit(
+          "error",
+          Object.assign(new Error("access denied"), { code: "EACCES" }),
+        );
       });
       return child as never;
     },
@@ -143,15 +141,23 @@ test("client operations compose bootstrap install, patch launch, update progress
     patcher,
     fetch: fetcher,
     bootstrapRetryDelayMs: 0,
+    platform: "win32",
   });
   const events: ClientOperationProgress[] = [];
   const installed = await operations.installGame({
     onProgress: (event) => events.push(event),
   });
   assert.equal(installed.installed, true);
+  assert.equal(installed.processId, 41);
   assert.equal(spawns[0], path.join(game, "camelot.exe"));
-  assert.equal(spawns.length, 2, "EACCES launch is retried once");
+  assert.equal(
+    spawns.length,
+    3,
+    "EACCES launch is retried before shell fallback",
+  );
   assert.equal(spawnOptions[0]?.windowsHide, false);
+  assert.equal(runs[0]?.command, "powershell.exe");
+  assert.match(runs[0]?.args.at(-1) ?? "", /Start-Process/);
   assert.deepEqual(
     events
       .filter((event) => event.event === "install-status")
@@ -172,4 +178,62 @@ test("client operations compose bootstrap install, patch launch, update progress
     () => operations.clientUpdate({ signal: controller.signal }),
     /abort/i,
   );
+});
+
+test("Linux client install and patch launch the PE32 bootstrap through configured Wine", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-linux-ops-"));
+  const resources = path.join(root, "resources");
+  const game = path.join(root, "game");
+  await mkdir(path.join(resources, "client-installer"), { recursive: true });
+  await writeFile(
+    path.join(resources, "client-installer", "camelot.exe"),
+    "bootstrap",
+  );
+  const config = structuredClone(defaultLauncherConfig);
+  config.gamePath = game;
+  config.uiOptions.linuxWineExecutable = "/opt/wine/bin/wine";
+  const store = new ConfigStore(path.join(root, "config.json"));
+  await store.save(config);
+  const spawns: Array<{
+    command: string;
+    args: readonly string[];
+    cwd?: string;
+  }> = [];
+  const processes: ProcessAdapter = {
+    async list() {
+      return [];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn(command, args, options) {
+      spawns.push({ command, args, cwd: options?.cwd?.toString() });
+      const child = Object.assign(new EventEmitter(), {
+        pid: 73,
+        stdout: null,
+        stderr: null,
+      });
+      queueMicrotask(() => child.emit("spawn"));
+      return child as never;
+    },
+  };
+  const operations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    platform: "linux",
+    environment: {},
+  });
+
+  assert.equal((await operations.installGame()).processId, 73);
+  assert.equal((await operations.patchClient()).processId, 73);
+  assert.equal(spawns.length, 2);
+  for (const spawn of spawns) {
+    assert.equal(spawn.command, "/opt/wine/bin/wine");
+    assert.deepEqual(spawn.args, [path.join(game, "camelot.exe")]);
+    assert.equal(spawn.cwd, game);
+  }
 });

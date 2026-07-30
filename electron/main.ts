@@ -81,6 +81,12 @@ import { getLogFilePath, initializeLogging } from "./logging.js";
 
 initializeLogging();
 
+// Some portable Linux/container runtimes expose X11 without a usable GLX/EGL
+// implementation. The launcher UI does not require GPU acceleration, so use
+// Chromium's software rendering path there unless explicitly overridden.
+if (process.platform === "linux" && process.env.BT_LAUNCHER_ENABLE_GPU !== "1")
+  app.disableHardwareAcceleration();
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "blackthorn",
