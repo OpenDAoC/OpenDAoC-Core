@@ -774,6 +774,11 @@ namespace DOL.GS
 			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
 			List<DBRewardQuestReward> loadedRewards = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
 			List<DBRewardQuest> loadedQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+			(HashSet<string> activeQuestCodes, HashSet<int> activeQuestIds) = LoadActiveRewardQuestIdentities();
+			loadedQuests = loadedQuests
+				.OrderByDescending(quest => IsActiveRewardQuestTemplate(quest, activeQuestCodes, activeQuestIds))
+				.ThenBy(quest => quest.ID)
+				.ToList();
 			DateTime expiredQuestCacheCutoff = DateTime.UtcNow.AddDays(-7);
 			List<JsonQuestLoader.ImportedQuestDefinition> importedQuests = JsonQuestLoader.LoadAllQuests(loadedQuests.Select(quest => quest.ID));
 			loadedSteps.AddRange(importedQuests.SelectMany(quest => quest.Steps));
@@ -796,7 +801,9 @@ namespace DOL.GS
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year > 2025 && quest.EndTime < expiredQuestCacheCutoff)
+				if ((EQuestType)quest.Type == EQuestType.DynamicTimed
+					&& quest.EndTime.Year > 2025
+					&& quest.EndTime < expiredQuestCacheCutoff)
 				{
 					continue;
 				}
@@ -907,6 +914,55 @@ namespace DOL.GS
             //  if (!_isDataQuestsLoaded)
             //  LoadDataQuests();
         }
+
+		private static (HashSet<string> QuestCodes, HashSet<int> QuestIds) LoadActiveRewardQuestIdentities()
+		{
+			HashSet<string> questCodes = new(StringComparer.Ordinal);
+			HashSet<int> questIds = new();
+
+			GameServer.Database.ExecuteReader(
+				@"SELECT DataQuestCode, DataQuestID
+				  FROM characterxrewardquest
+				 WHERE Step > 0
+				 GROUP BY DataQuestCode, DataQuestID",
+				Array.Empty<QueryParameter>(),
+				reader =>
+				{
+					while (reader.Read())
+					{
+						if (!reader.IsDBNull(0))
+						{
+							string questCode = reader.GetString(0)?.Trim();
+							if (!string.IsNullOrWhiteSpace(questCode))
+							{
+								questCodes.Add(questCode);
+							}
+						}
+
+						if (!reader.IsDBNull(1))
+						{
+							questIds.Add(Convert.ToInt32(reader.GetValue(1)));
+						}
+					}
+				});
+
+			log.Info($"Prioritizing {questCodes.Count} active quest codes and {questIds.Count} active quest IDs during cache initialization.");
+			return (questCodes, questIds);
+		}
+
+		private static bool IsActiveRewardQuestTemplate(
+			DBRewardQuest quest,
+			ISet<string> activeQuestCodes,
+			ISet<int> activeQuestIds)
+		{
+			if (quest == null)
+			{
+				return false;
+			}
+
+			return (!string.IsNullOrWhiteSpace(quest.UUID) && activeQuestCodes.Contains(quest.UUID.Trim()))
+				|| activeQuestIds.Contains(quest.ID);
+		}
 
         public static bool RefreshQuest(int id)
 		{
