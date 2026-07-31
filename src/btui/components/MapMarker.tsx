@@ -127,7 +127,9 @@ const MARKER_ICON_SCALE = 0.5;
 const AREA_TASK_ICON_SCALE = 0.65;
 const MARKER_DISC_RATIO = 1.1;
 /** Mirrors the offset `.btmap-marker-label-town` adds in shared.css. */
-const TOWN_LABEL_GAP = 10;
+export const TOWN_LABEL_GAP = 10;
+/** Type size of a town's name label, before the map's marker scaling. */
+export const TOWN_LABEL_FONT_SIZE = 13;
 
 const markerDiscStyle: React.CSSProperties = {
   borderRadius: "999px",
@@ -221,7 +223,7 @@ export const getServiceMarkerIcon = (type: MapMarkerType) =>
  * harmless — and the map's bottom edge, or nothing where the view scrolls over
  * content larger than itself and no fixed edge exists.
  */
-const labelOverflowsBottom = (
+export const labelOverflowsBottom = (
   centerY: number,
   iconHalfHeight: number,
   fontSize: number,
@@ -560,7 +562,7 @@ export default function UIMapMarker({
         );
       case MapMarkerType.Town: {
         if (!marker.imagePath) return null;
-        const labelFontSize = Math.max(scaledSize(13), 9);
+        const labelFontSize = Math.max(scaledSize(TOWN_LABEL_FONT_SIZE), 9);
         // Town art is never taller than it is wide (measured max h/w 1.02), so
         // markerWidth stands in for the container height without a layout read.
         // The extra gap of `.btmap-marker-label-town` counts toward the reach.
