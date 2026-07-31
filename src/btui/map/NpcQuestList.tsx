@@ -1,4 +1,5 @@
 import { Quest } from "../../models/Quest";
+import QuestStepCount from "../components/QuestStepCount";
 
 interface NpcQuestListProps {
   npcName: string;
@@ -67,6 +68,7 @@ const NpcQuestList: React.FC<NpcQuestListProps> = ({
                   (Lvl. {quest.recommendedLevel})
                 </span>
               )}
+              <QuestStepCount quest={quest} />
             </span>
             {statusLabel && (
               <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">

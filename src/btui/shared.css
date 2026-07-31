@@ -6130,26 +6130,14 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   top: auto;
 }
 
-.btmap-town-cluster {
-  border-radius: 999px;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 4600;
+/* Towns collect quest icons on top of them, so their name hangs further off. */
+.btmap-marker-label-town {
+  top: calc(100% + 10px);
 }
 
-.btmap-town-cluster-halo {
-  animation: btmapTownClusterOpen 0.16s ease-out;
-  background: radial-gradient(
-    circle,
-    rgba(2, 6, 23, 0.42) 0%,
-    rgba(2, 6, 23, 0.26) 54%,
-    rgba(2, 6, 23, 0) 78%
-  );
-  border: 1px solid rgba(208, 188, 128, 0.24);
-  border-radius: 999px;
-  pointer-events: none;
-  position: absolute;
-  transform: translate(-50%, -50%);
+.btmap-marker-label-town.btmap-marker-label-above {
+  bottom: calc(100% + 10px);
+  top: auto;
 }
 
 .btmap-town-cluster-count {
@@ -6169,22 +6157,6 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   pointer-events: none;
   position: absolute;
   transform: translate(-50%, -50%);
-}
-
-.btmap-town-cluster-slot {
-  animation: btmapTownClusterOpen 0.16s ease-out;
-  height: 0;
-  position: absolute;
-  width: 0;
-}
-
-@keyframes btmapTownClusterOpen {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .goldBorder {

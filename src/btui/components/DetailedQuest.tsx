@@ -12,6 +12,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
@@ -258,6 +259,7 @@ export default function DetailedQuest({
           <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
             <div className=" mb-1 font-bold ysabeauBold">
               Current Objective:
+              <QuestStepCount quest={quest} />
             </div>
             {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                         <div className='flex justify-start items-center gap-2' >

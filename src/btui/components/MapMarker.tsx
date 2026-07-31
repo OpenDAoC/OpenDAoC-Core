@@ -126,6 +126,8 @@ const MARKER_ICON_SCALE = 0.5;
 
 const AREA_TASK_ICON_SCALE = 0.65;
 const MARKER_DISC_RATIO = 1.1;
+/** Mirrors the offset `.btmap-marker-label-town` adds in shared.css. */
+const TOWN_LABEL_GAP = 10;
 
 const markerDiscStyle: React.CSSProperties = {
   borderRadius: "999px",
@@ -148,7 +150,6 @@ const MarkerIconDisc = ({
   x,
   y,
   zIndex,
-  iconFilter,
   className = "",
   children,
   onClick,
@@ -160,7 +161,6 @@ const MarkerIconDisc = ({
   x: number;
   y: number;
   zIndex: number;
-  iconFilter?: string;
   className?: string;
   children?: React.ReactNode;
   onClick: () => void;
@@ -190,7 +190,6 @@ const MarkerIconDisc = ({
           width: `${iconWidth}px`,
           height: "auto",
           display: "block",
-          filter: iconFilter,
         }}
       />
       {children}
@@ -507,7 +506,6 @@ export default function UIMapMarker({
             x={drawCoords.x}
             y={drawCoords.y}
             zIndex={20}
-            iconFilter={`drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`}
             onClick={() => setSelectedMarker(marker)}
           />
         );
@@ -565,9 +563,10 @@ export default function UIMapMarker({
         const labelFontSize = Math.max(scaledSize(13), 9);
         // Town art is never taller than it is wide (measured max h/w 1.02), so
         // markerWidth stands in for the container height without a layout read.
+        // The extra gap of `.btmap-marker-label-town` counts toward the reach.
         const labelAbove = labelOverflowsBottom(
           drawCoords.y,
-          markerWidth / 2,
+          markerWidth / 2 + TOWN_LABEL_GAP,
           labelFontSize,
           labelBottomBound,
         );
@@ -608,7 +607,7 @@ export default function UIMapMarker({
             </div>
             {showLabel && marker.name && (
               <span
-                className={`btmap-marker-label ysabeauBold${
+                className={`btmap-marker-label btmap-marker-label-town ysabeauBold${
                   labelAbove ? " btmap-marker-label-above" : ""
                 }`}
                 style={{ fontSize: `${labelFontSize}px` }}

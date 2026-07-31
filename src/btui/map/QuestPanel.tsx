@@ -4,6 +4,7 @@ import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
+import QuestStepCount from "../components/QuestStepCount";
 import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
 import { isQuestReadyToFinish } from "../questState";
@@ -232,7 +233,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             <button
               type="button"
               onClick={onClearQuestHeatmaps}
-              className="shrink-0 border border-red-500/50 px-1.5 py-0.5 text-[11px] leading-none text-red-300 transition-colors hover:border-red-400 hover:text-red-200"
+              className="shrink-0 border border-red-500/50 px-1.5 py-0.5 text-[12px] leading-none text-red-300 transition-colors hover:border-red-400 hover:text-red-200"
             >
               Clear {heatmapQuestIds.length} Heatmap
               {heatmapQuestIds.length > 1 ? "s" : ""}
@@ -552,6 +553,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                               (Lvl. {quest.recommendedLevel})
                             </span>
                           )}
+                          <QuestStepCount quest={quest} />
                         </span>
                       </div>
                       <Tooltip

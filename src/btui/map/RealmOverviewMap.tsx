@@ -361,7 +361,6 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             ? undefined
             : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
-          willChange: "transform",
           cursor: isDragging ? "grabbing" : "grab",
           pointerEvents: isDragging ? "none" : undefined,
         }}

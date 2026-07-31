@@ -478,8 +478,12 @@ export const useMapMarkers = ({
       collapseMarkersPerNpc(
         markerBrowserMarkers.filter(
           (marker) =>
-            isVisibleMarkerType(marker, markerVisibility) ||
-            marker.id === focusedMarkerId,
+            // A quest handed in with /finish has no location of its own, so its
+            // marker is stamped at the player and would just sit under the
+            // player arrow. The marker list still carries it.
+            !marker.metadata?.isFinishCommand &&
+            (isVisibleMarkerType(marker, markerVisibility) ||
+              marker.id === focusedMarkerId),
         ),
         focusedMarkerId,
       ),

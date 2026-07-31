@@ -2,6 +2,7 @@ import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
 import RealmOverviewMap from "./RealmOverviewMap";
 import SingleZoneMap from "./SingleZoneMap";
+import { TownCluster } from "./townClustering";
 
 interface MapRendererProps {
   showRealmOverview: boolean;
@@ -29,11 +30,10 @@ interface MapRendererProps {
   innerTransformRef?: React.RefObject<HTMLDivElement | null>;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
-  groupTownMarkers: boolean;
+  townClusters: TownCluster[];
   showTownNames: boolean;
   showKeepNames: boolean;
   showDungeonNames: boolean;
-  selectedQuest: any;
   heatmapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   connectedZones: {
@@ -80,11 +80,10 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   innerTransformRef,
   showAreaRegions,
   showAreaLabels,
-  groupTownMarkers,
+  townClusters,
   showTownNames,
   showKeepNames,
   showDungeonNames,
-  selectedQuest,
   heatmapMarkers,
   focusedMarkerId,
   connectedZones,
@@ -130,13 +129,12 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       currentMap={currentMap}
       showAreaRegions={showAreaRegions}
       showAreaLabels={showAreaLabels}
-      groupTownMarkers={groupTownMarkers}
+      townClusters={townClusters}
       showTownNames={showTownNames}
       showKeepNames={showKeepNames}
       showDungeonNames={showDungeonNames}
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
-      selectedQuest={selectedQuest}
       heatmapMarkers={heatmapMarkers}
       focusedMarkerId={focusedMarkerId}
       connectedZones={connectedZones}

@@ -57,6 +57,7 @@ import {
   configurableMarkerTypes,
 } from "./markerSettings";
 import { getCachedExplorationPolygons } from "./exploration";
+import { buildTownClusters, TownCluster } from "./townClustering";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -345,10 +346,6 @@ function Map() {
   );
   const [showMonsterThreat, setShowMonsterThreat] = useLocalStorage(
     "btui-map-show-monster-threat",
-    true,
-  );
-  const [groupTownMarkers, setGroupTownMarkers] = useLocalStorage(
-    "btui-map-group-town-markers",
     true,
   );
   const [showTownNames, setShowTownNames] = useLocalStorage(
@@ -849,6 +846,41 @@ function Map() {
     );
   }, [visibleMapMarkers, markerSearch, customRightSide]);
 
+  // Clustering lives here rather than in the map view because the town detail
+  // panel lists the same members the map stops drawing. Overview maps show only
+  // strategic markers, so there is nothing to gather into a town there.
+  const { visibleMarkers: drawableMapMarkers, townClusters } = useMemo(() => {
+    if (showRealmOverview || showingFrontiers) {
+      return {
+        visibleMarkers: searchFilteredMapMarkers,
+        townClusters: [] as TownCluster[],
+      };
+    }
+
+    const { visibleMarkers, clusters } = buildTownClusters(
+      searchFilteredMapMarkers,
+      currentMap,
+      { focusedMarkerId },
+    );
+    return { visibleMarkers, townClusters: clusters };
+  }, [
+    searchFilteredMapMarkers,
+    currentMap,
+    focusedMarkerId,
+    showRealmOverview,
+    showingFrontiers,
+  ]);
+
+  // Everything that belongs to the town currently open in the detail panel.
+  const selectedTownMarkers = useMemo(() => {
+    if (selectedMarker?.type !== MapMarkerType.Town) return [];
+    return (
+      townClusters
+        .find((cluster) => cluster.town.id === selectedMarker.id)
+        ?.members.map((member) => member.marker) ?? []
+    );
+  }, [selectedMarker, townClusters]);
+
   useEffect(() => {
     if (hasRestoredPersistedMarker) {
       return;
@@ -1201,8 +1233,6 @@ function Map() {
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
                   setShowAreaLabels={setShowAreaLabels}
-                  groupTownMarkers={groupTownMarkers as boolean}
-                  setGroupTownMarkers={setGroupTownMarkers}
                   showTownNames={showTownNames as boolean}
                   setShowTownNames={setShowTownNames}
                   showKeepNames={showKeepNames as boolean}
@@ -1275,7 +1305,8 @@ function Map() {
                           overviewFrontiersOnly={overviewFrontiersOnly}
                           currentMap={currentMap}
                           allZones={allZones}
-                          mapMarkersToDraw={searchFilteredMapMarkers}
+                          mapMarkersToDraw={drawableMapMarkers}
+                          townClusters={townClusters}
                           mapTransform={mapTransform}
                           isDragging={isDragging}
                           onSelectMap={onSelectMap}
@@ -1291,11 +1322,9 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
-                          groupTownMarkers={groupTownMarkers as boolean}
                           showTownNames={showTownNames as boolean}
                           showKeepNames={showKeepNames as boolean}
                           showDungeonNames={showDungeonNames as boolean}
-                          selectedQuest={selectedQuest}
                           heatmapMarkers={heatmapMarkers}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
@@ -1485,6 +1514,7 @@ function Map() {
                         ) as MapMarker[]),
                       ]}
                       allZones={allZones}
+                      townMarkers={selectedTownMarkers}
                       getInfluence={getInfluence}
                       onFocusMarker={onFocusMarker}
                       setCustomRightSide={setCustomRightSide}
