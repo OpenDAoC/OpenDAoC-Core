@@ -1,5 +1,5 @@
 import Tooltip from "rc-tooltip";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -26,8 +26,11 @@ const TAB_INACTIVE =
 const TAB_LABEL = "relative truncate";
 const TAB_LABEL_ACTIVE = "ysabeauBold relative truncate text-btgold";
 
-// Only quests the player is actually on can drive a heatmap.
+// Only quests the player is actually on can drive a heatmap, and they are the
+// only ones spread across zones - every other category is already one zone.
 const CURRENT_QUESTS_CATEGORY = "Current Quests";
+
+const questZoneLabel = (quest?: Quest) => quest?.zone?.trim() || "Other Quests";
 
 export type QuestPanelTab = "quests" | "exploration";
 
@@ -382,7 +385,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
             const greyActiveQuests = category.quests.filter(
               (quest) => isActiveQuest(quest) && awardsNoExperience(quest),
             );
-            const allowHeatmaps = category.name === CURRENT_QUESTS_CATEGORY;
+            const isCurrentQuests = category.name === CURRENT_QUESTS_CATEGORY;
+            const allowHeatmaps = isCurrentQuests;
+            const showZoneGroups = isCurrentQuests;
 
             return (
               <div
@@ -447,146 +452,162 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 </div>
                 {isCategoryExpanded(category.name) && (
                   <div className="flex flex-col">
-                    {category.quests.map((quest) => (
-                      <div
-                        key={quest.id}
-                        className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900"
-                      >
-                        <div
-                          className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
-                            selectedQuestId === quest.id
-                              ? "text-yellow-300"
-                              : "text-neutral-300"
-                          } ${
-                            quest.isLocked || !quest.playerHas
-                              ? "opacity-40"
-                              : ""
-                          }`}
-                        >
-                          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-                            {isQuestReadyToFinish(quest) ? (
-                              <span className="handInAnim text-base leading-none text-yellow-200">
-                                !
+                    {category.quests.map((quest, index) => {
+                      const zoneLabel = questZoneLabel(quest);
+                      const startsZoneGroup =
+                        showZoneGroups &&
+                        (index === 0 ||
+                          questZoneLabel(category.quests[index - 1]) !==
+                            zoneLabel);
+
+                      return (
+                        <Fragment key={quest.id}>
+                          {startsZoneGroup && (
+                            <div className="flex h-[16px] items-center gap-2 bg-black/70 px-3">
+                              <span className="shrink-0 text-[10px] uppercase leading-none tracking-[0.14em] text-neutral-500">
+                                {zoneLabel}
                               </span>
-                            ) : (!quest.isLocked &&
-                                !isQuestReadyToFinish(quest)) ||
-                              quest.isFinished ? (
-                              <BoringCheckbox
-                                defaultValue={quest.isFinished}
-                                showHalfValue={quest.steps.some(
-                                  (a: QuestStep) => a.current > 0,
+                              <span className="h-px flex-1 bg-neutral-800" />
+                            </div>
+                          )}
+                          <div className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900">
+                            <div
+                              className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
+                                selectedQuestId === quest.id
+                                  ? "text-yellow-300"
+                                  : "text-neutral-300"
+                              } ${
+                                quest.isLocked || !quest.playerHas
+                                  ? "opacity-40"
+                                  : ""
+                              }`}
+                            >
+                              <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                                {isQuestReadyToFinish(quest) ? (
+                                  <span className="handInAnim text-base leading-none text-yellow-200">
+                                    !
+                                  </span>
+                                ) : (!quest.isLocked &&
+                                    !isQuestReadyToFinish(quest)) ||
+                                  quest.isFinished ? (
+                                  <BoringCheckbox
+                                    defaultValue={quest.isFinished}
+                                    showHalfValue={quest.steps.some(
+                                      (a: QuestStep) => a.current > 0,
+                                    )}
+                                    onToggled={() => {}}
+                                  />
+                                ) : quest.isLocked && !quest.isComplete ? (
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="rgb(85,85,85)"
+                                    className="size-4"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                                    />
+                                  </svg>
+                                ) : null}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">
+                                {quest.name}{" "}
+                                {category.name !== "Introduction" && (
+                                  <span className={quest.nameColor}>
+                                    (Lvl. {quest.recommendedLevel})
+                                  </span>
                                 )}
-                                onToggled={() => {}}
-                              />
-                            ) : quest.isLocked && !quest.isComplete ? (
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="rgb(85,85,85)"
-                                className="size-4"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                                />
-                              </svg>
-                            ) : null}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate">
-                            {quest.name}{" "}
-                            {category.name !== "Introduction" && (
-                              <span className={quest.nameColor}>
-                                (Lvl. {quest.recommendedLevel})
+                                <QuestStepCount quest={quest} />
                               </span>
+                            </div>
+                            {!allowHeatmaps && (
+                              <span className="h-[22px] w-[22px] shrink-0" />
                             )}
-                            <QuestStepCount quest={quest} />
-                          </span>
-                        </div>
-                        {!allowHeatmaps && (
-                          <span className="h-[22px] w-[22px] shrink-0" />
-                        )}
-                        {allowHeatmaps && (
-                          <Tooltip
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
-                            placement="top"
-                            trigger={["hover"]}
-                            getTooltipContainer={() => document.body}
-                            overlay={
-                              <div className="px-2 py-1 bg-black text-white">
-                                {isHeatmapEnabled(quest)
-                                  ? "Hide this quest's heatmap."
-                                  : "Show this quest's heatmap on the map. Several quests can be shown at once."}
-                              </div>
-                            }
-                          >
+                            {allowHeatmaps && (
+                              <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                getTooltipContainer={() => document.body}
+                                overlay={
+                                  <div className="px-2 py-1 bg-black text-white">
+                                    {isHeatmapEnabled(quest)
+                                      ? "Hide this quest's heatmap."
+                                      : "Show this quest's heatmap on the map. Several quests can be shown at once."}
+                                  </div>
+                                }
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleQuestHeatmap(quest)}
+                                  className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+                                >
+                                  <img
+                                    src="/client/ui/eye.webp"
+                                    alt="Toggle quest heatmap"
+                                    draggable={false}
+                                    className={`h-[22px] w-[22px] object-contain ${
+                                      isHeatmapEnabled(quest)
+                                        ? HEATMAP_ACTIVE_ICON_FILTER
+                                        : "opacity-60 hover:opacity-100"
+                                    }`}
+                                  />
+                                </button>
+                              </Tooltip>
+                            )}
                             <button
                               type="button"
-                              onClick={() => onToggleQuestHeatmap(quest)}
-                              className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+                              onClick={() => onSelectQuest(quest)}
+                              className={`shrink-0 border px-1.5 py-0.5 text-[12px] leading-none transition-colors ${
+                                isPendingRewardClaim(quest)
+                                  ? "border-yellow-400/80 bg-yellow-500/10 text-yellow-200 hover:border-yellow-300 hover:text-yellow-100"
+                                  : selectedQuestId === quest.id
+                                    ? "border-yellow-500/70 text-yellow-200 hover:border-yellow-400"
+                                    : "border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white"
+                              }`}
                             >
-                              <img
-                                src="/client/ui/eye.webp"
-                                alt="Toggle quest heatmap"
-                                draggable={false}
-                                className={`h-[22px] w-[22px] object-contain ${
-                                  isHeatmapEnabled(quest)
-                                    ? HEATMAP_ACTIVE_ICON_FILTER
-                                    : "opacity-60 hover:opacity-100"
-                                }`}
-                              />
+                              {isPendingRewardClaim(quest) ? "Claim" : "Info"}
                             </button>
-                          </Tooltip>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onSelectQuest(quest)}
-                          className={`shrink-0 border px-1.5 py-0.5 text-[12px] leading-none transition-colors ${
-                            isPendingRewardClaim(quest)
-                              ? "border-yellow-400/80 bg-yellow-500/10 text-yellow-200 hover:border-yellow-300 hover:text-yellow-100"
-                              : selectedQuestId === quest.id
-                                ? "border-yellow-500/70 text-yellow-200 hover:border-yellow-400"
-                                : "border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white"
-                          }`}
-                        >
-                          {isPendingRewardClaim(quest) ? "Claim" : "Info"}
-                        </button>
-                        {!isActiveQuest(quest) && (
-                          <span className="h-[22px] w-[22px] shrink-0" />
-                        )}
-                        {isActiveQuest(quest) && (
-                          <Tooltip
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
-                            placement="top"
-                            trigger={["hover"]}
-                            getTooltipContainer={() => document.body}
-                            overlay={
-                              <div className="px-2 py-1 bg-black text-white">
-                                Abandon this quest.
-                              </div>
-                            }
-                          >
-                            <button
-                              type="button"
-                              disabled={isAbandoning}
-                              onClick={() => onAbandonQuestClick(quest)}
-                              className="flex h-[22px] w-[22px] shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
-                            >
-                              <img
-                                src="/client/ui/destroy.webp"
-                                alt="Abandon quest"
-                                draggable={false}
-                                className="h-[18px] w-[18px] shrink-0 object-contain"
-                              />
-                            </button>
-                          </Tooltip>
-                        )}
-                      </div>
-                    ))}
+                            {!isActiveQuest(quest) && (
+                              <span className="h-[22px] w-[22px] shrink-0" />
+                            )}
+                            {isActiveQuest(quest) && (
+                              <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                getTooltipContainer={() => document.body}
+                                overlay={
+                                  <div className="px-2 py-1 bg-black text-white">
+                                    Abandon this quest.
+                                  </div>
+                                }
+                              >
+                                <button
+                                  type="button"
+                                  disabled={isAbandoning}
+                                  onClick={() => onAbandonQuestClick(quest)}
+                                  className="flex h-[22px] w-[22px] shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                                >
+                                  <img
+                                    src="/client/ui/destroy.webp"
+                                    alt="Abandon quest"
+                                    draggable={false}
+                                    className="h-[18px] w-[18px] shrink-0 object-contain"
+                                  />
+                                </button>
+                              </Tooltip>
+                            )}
+                          </div>
+                        </Fragment>
+                      );
+                    })}
                   </div>
                 )}
               </div>

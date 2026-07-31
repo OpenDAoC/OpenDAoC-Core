@@ -50,10 +50,12 @@ export const useQuestLogic = ({
     );
   };
 
+  const getQuestZoneId = (quest: Quest) =>
+    quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
+    quest.zoneId;
+
   const getQuestZoneName = (quest: Quest) => {
-    const resolvedZoneId =
-      quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
-      quest.zoneId;
+    const resolvedZoneId = getQuestZoneId(quest);
 
     if (resolvedZoneId != null) {
       return (
@@ -160,9 +162,31 @@ export const useQuestLogic = ({
     const newCategories: QuestCategory[] = [];
 
     if (activeQuests.length > 0) {
+      // Current quests span the whole realm, so they are grouped by zone with
+      // the zone the player is standing in first. The resolved name is written
+      // back so the panel can label each group without re-resolving it.
+      const playerZoneId = playerInfo?.zoneId;
+      const zoneRankByQuestId = new Map<number, number>();
+      const zonedActiveQuests = activeQuests.map((quest) => {
+        const zone = getQuestZoneName(quest) ?? quest.zone;
+        // An unresolved zone can't be grouped with anything, so it goes last.
+        zoneRankByQuestId.set(
+          quest.id,
+          !zone ? 2 : getQuestZoneId(quest) === playerZoneId ? 0 : 1,
+        );
+
+        return { ...quest, zone };
+      });
+      zonedActiveQuests.sort(
+        (a, b) =>
+          (zoneRankByQuestId.get(a.id) ?? 1) -
+            (zoneRankByQuestId.get(b.id) ?? 1) ||
+          (a.zone ?? "").localeCompare(b.zone ?? ""),
+      );
+
       newCategories.push({
         name: "Current Quests",
-        quests: activeQuests,
+        quests: zonedActiveQuests,
       });
     }
 
