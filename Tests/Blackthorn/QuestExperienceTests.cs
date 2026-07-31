@@ -26,8 +26,8 @@ namespace DOL.GS
         public void OldFrontiersBolsteredQuestRewardIsCappedToRealPlayerLevel()
         {
             int realLevel = 32;
-            long level50SizedReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
-            long realLevelThirtyPercent = (long)((GamePlayer.GetExperienceAmountForLevel(realLevel + 1) - GamePlayer.GetExperienceAmountForLevel(realLevel)) * 0.30);
+            long level50SizedReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
+            long realLevelThirtyPercent = (long)(GetExperienceSpan(realLevel) * 0.30);
 
             var quest = CreateQuest(level50SizedReward, creator: "Generator");
             var bolsteredPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.OldFrontiers, levelToUse: 50);
@@ -42,8 +42,8 @@ namespace DOL.GS
         public void OldFrontiersBolsteredQuestRewardKeepsHalfBubbleCapThroughLevelThirty()
         {
             int realLevel = 30;
-            long level50SizedReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
-            long realLevelHalfBubble = (GamePlayer.GetExperienceAmountForLevel(realLevel + 1) - GamePlayer.GetExperienceAmountForLevel(realLevel)) / 2;
+            long level50SizedReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
+            long realLevelHalfBubble = GetExperienceSpan(realLevel) / 2;
 
             var quest = CreateQuest(level50SizedReward, creator: "Generator");
             var bolsteredPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.OldFrontiers, levelToUse: 50);
@@ -54,7 +54,7 @@ namespace DOL.GS
         [Test]
         public void NonBolsteredQuestRewardKeepsConfiguredReward()
         {
-            long configuredReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
+            long configuredReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
             var quest = CreateQuest(configuredReward, creator: "Generator");
             var normalPlayer = new QuestExperienceTestPlayer(realLevel: 32, bolsterType: EBolsterType.None, levelToUse: 32);
 
@@ -65,8 +65,8 @@ namespace DOL.GS
         public void InFieldQuestRewardIsCappedToPlayerLevelEvenWhenQuestIsNotAboveLevel()
         {
             int realLevel = 43;
-            long level50SizedReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
-            long realLevelThirtyPercent = (long)((GamePlayer.GetExperienceAmountForLevel(realLevel + 1) - GamePlayer.GetExperienceAmountForLevel(realLevel)) * 0.30);
+            long level50SizedReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
+            long realLevelThirtyPercent = (long)(GetExperienceSpan(realLevel) * 0.30);
 
             var quest = CreateQuest(level50SizedReward, creator: "ZoneTaskGen", minLevel: 37);
             var normalPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.None, levelToUse: (byte)realLevel);
@@ -96,8 +96,8 @@ namespace DOL.GS
         public void QuestAboveRealPlayerLevelStaysCappedAfterBolsterEnds()
         {
             int realLevel = 32;
-            long level50SizedReward = GamePlayer.GetExperienceAmountForLevel(50) - GamePlayer.GetExperienceAmountForLevel(49);
-            long realLevelThirtyPercent = (long)((GamePlayer.GetExperienceAmountForLevel(realLevel + 1) - GamePlayer.GetExperienceAmountForLevel(realLevel)) * 0.30);
+            long level50SizedReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
+            long realLevelThirtyPercent = (long)(GetExperienceSpan(realLevel) * 0.30);
 
             var quest = CreateQuest(level50SizedReward, creator: "Generator", minLevel: 48);
             var playerAfterLeavingOldFrontiers = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.None, levelToUse: (byte)realLevel);
@@ -109,7 +109,7 @@ namespace DOL.GS
         public void ExperiencePercentPreservesFractionalQuestRewards()
         {
             const int playerLevel = 49;
-            long levelSpanXp = GamePlayer.GetExperienceAmountForLevel(playerLevel + 1) - GamePlayer.GetExperienceAmountForLevel(playerLevel);
+            long levelSpanXp = GetExperienceSpan(playerLevel);
             long halfPercentReward = levelSpanXp / 200;
             var quest = CreateQuest(halfPercentReward, creator: "Generator");
             var player = new QuestExperienceTestPlayer(realLevel: playerLevel, bolsterType: EBolsterType.None, levelToUse: playerLevel);
@@ -117,6 +117,25 @@ namespace DOL.GS
             ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(player), 0.001f);
             ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(playerLevel), 0.001f);
             ClassicAssert.AreEqual(0.5f, quest.ExperiencePercent(playerLevel, capRewardToPlayerLevel: false), 0.001f);
+        }
+
+        [Test]
+        public void Level49QuestRewardUsesLevel49To50Span()
+        {
+            const int playerLevel = 49;
+            const long rewardXp = 4914350922;
+            var quest = CreateQuest(rewardXp, creator: "Generator");
+
+            float expectedPercent = (float)(rewardXp * 100.0 / GetExperienceSpan(playerLevel));
+
+            ClassicAssert.AreEqual(10.11436f, quest.ExperiencePercent(playerLevel), 0.00001f);
+            ClassicAssert.AreEqual(expectedPercent, quest.ExperiencePercent(playerLevel), 0.00001f);
+        }
+
+        private static long GetExperienceSpan(int level)
+        {
+            return GamePlayer.GetExperienceAmountForLevel(level) -
+                GamePlayer.GetExperienceAmountForLevel(level - 1);
         }
 
         private static DQRewardQ CreateQuest(long rewardXp, string creator, byte minLevel = 1, double rewardForLevelXp = 0, byte recommendedLevel = 0)
