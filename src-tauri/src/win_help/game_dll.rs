@@ -127,6 +127,19 @@ const TRAINER_MOVE_CLOSE_BRANCH_OFFSET: usize = 0x3850F;
 const TRAINER_MOVE_CLOSE_BRANCH_EXPECTED: u8 = 0x74;
 const TRAINER_MOVE_CLOSE_BRANCH_PATCHED: u8 = 0xEB;
 
+// game1127.dll's hotbar/action handler suppresses every repeat of the same
+// action within 250 ms before it reaches the spell handler. That means a
+// second spell press can be discarded without a packet or client feedback.
+// The branch is redirected to a runtime code cave so only spell actions
+// (action type 3) bypass this debounce; all other action types retain the
+// original suppression behavior.
+const SPELL_INPUT_DEBOUNCE_BRANCH_RVA: usize = 0x79D9;
+const SPELL_INPUT_DEBOUNCE_CAVE_RVA: usize = 0x1E1095;
+const SPELL_INPUT_DEBOUNCE_CONTINUE_RVA: usize = 0x79DF;
+const SPELL_INPUT_DEBOUNCE_SUPPRESS_RVA: usize = 0x7E20;
+const SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED: [u8; 6] = [0x0F, 0x82, 0x41, 0x04, 0x00, 0x00];
+const SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED: [u8; 14] = [0xCC; 14];
+
 fn bytes_to_hex(bytes: &[u8]) -> String {
     bytes
         .iter()
@@ -307,6 +320,169 @@ fn apply_trainer_window_move_patch(process_id: u32, base_address: usize) -> Resu
     log::info!(
         "[TrainerMovePatch] Applied trainer window movement patch at 0x{:X}",
         target_address
+    );
+    Ok(())
+}
+
+fn relative_i32(
+    from_after_instruction: usize,
+    target: usize,
+    label: &str,
+) -> Result<[u8; 4], String> {
+    let displacement = target as i64 - from_after_instruction as i64;
+    if displacement < i32::MIN as i64 || displacement > i32::MAX as i64 {
+        return Err(format!(
+            "{} target is outside the rel32 range: from=0x{:X} target=0x{:X}",
+            label, from_after_instruction, target
+        ));
+    }
+
+    Ok((displacement as i32).to_le_bytes())
+}
+
+fn build_spell_input_debounce_patch(base_address: usize) -> Result<([u8; 6], [u8; 14]), String> {
+    let branch_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_BRANCH_RVA)
+        .ok_or_else(|| "spell debounce branch address overflow".to_string())?;
+    let cave_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_CAVE_RVA)
+        .ok_or_else(|| "spell debounce code-cave address overflow".to_string())?;
+    let continue_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_CONTINUE_RVA)
+        .ok_or_else(|| "spell debounce continue address overflow".to_string())?;
+    let suppress_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_SUPPRESS_RVA)
+        .ok_or_else(|| "spell debounce suppress address overflow".to_string())?;
+
+    // Keep the original JB condition at the source. If the 250 ms window has
+    // not elapsed, execution enters the cave; otherwise it falls through to
+    // the original code at SPELL_INPUT_DEBOUNCE_CONTINUE_RVA.
+    let mut branch_patch = [0x0F, 0x82, 0x00, 0x00, 0x00, 0x00];
+    branch_patch[2..].copy_from_slice(&relative_i32(
+        branch_address + 6,
+        cave_address,
+        "spell debounce branch",
+    )?);
+
+    // When the original JB condition is met, bypass it only for action type
+    // 3 (the spell path). Every other action returns to the original drop
+    // target, preserving the client's existing anti-spam behavior.
+    let mut cave_patch = [0xCC; 14];
+    cave_patch[0..3].copy_from_slice(&[0x83, 0xFF, 0x03]); // cmp edi, 3
+    cave_patch[3..5].copy_from_slice(&[0x0F, 0x84]); // je spell path
+    cave_patch[5..9].copy_from_slice(&relative_i32(
+        cave_address + 9,
+        continue_address,
+        "spell debounce spell continuation",
+    )?);
+    cave_patch[9] = 0xE9; // jmp original suppression target
+    cave_patch[10..14].copy_from_slice(&relative_i32(
+        cave_address + 14,
+        suppress_address,
+        "spell debounce suppression continuation",
+    )?);
+
+    Ok((branch_patch, cave_patch))
+}
+
+fn apply_spell_input_debounce_patch(process_id: u32, base_address: usize) -> Result<(), String> {
+    let branch_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_BRANCH_RVA)
+        .ok_or_else(|| "spell debounce branch address overflow".to_string())?;
+    let cave_address = base_address
+        .checked_add(SPELL_INPUT_DEBOUNCE_CAVE_RVA)
+        .ok_or_else(|| "spell debounce code-cave address overflow".to_string())?;
+    let (branch_patch, cave_patch) = build_spell_input_debounce_patch(base_address)?;
+
+    // Preflight both locations before changing either one. This is also
+    // idempotent, so a later patch pass will not reject an already-patched
+    // client process.
+    let current_branch = patcher::read_memory(
+        process_id,
+        branch_address,
+        SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED.len(),
+    )?;
+    let current_cave = patcher::read_memory(
+        process_id,
+        cave_address,
+        SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED.len(),
+    )?;
+
+    let branch_already_applied = current_branch.as_slice() == branch_patch.as_slice();
+    let cave_already_applied = current_cave.as_slice() == cave_patch.as_slice();
+
+    if !branch_already_applied
+        && current_branch.as_slice() != SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED.as_slice()
+    {
+        return Err(format!(
+            "spell debounce branch at 0x{:X} did not match expected. expected=[{}] current=[{}]",
+            branch_address,
+            bytes_to_hex(&SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED),
+            bytes_to_hex(&current_branch)
+        ));
+    }
+    if !cave_already_applied
+        && current_cave.as_slice() != SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED.as_slice()
+    {
+        return Err(format!(
+            "spell debounce code cave at 0x{:X} was not unused. expected=[{}] current=[{}]",
+            cave_address,
+            bytes_to_hex(&SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED),
+            bytes_to_hex(&current_cave)
+        ));
+    }
+
+    if branch_already_applied && cave_already_applied {
+        log::debug!(
+            "[SpellInputDebouncePatch] already applied at branch 0x{:X} and cave 0x{:X}",
+            branch_address,
+            cave_address
+        );
+        return Ok(());
+    }
+
+    // Populate the cave first. If writing the branch fails afterward, the
+    // untouched original branch will never execute the new cave.
+    if !cave_already_applied {
+        patcher::write_memory(process_id, cave_address, &cave_patch).map_err(|error| {
+            format!(
+                "Failed to write spell debounce code cave at 0x{:X}: {}",
+                cave_address, error
+            )
+        })?;
+        let written = patcher::read_memory(process_id, cave_address, cave_patch.len())?;
+        if written != cave_patch {
+            return Err(format!(
+                "Verification failed for spell debounce code cave at 0x{:X}. expected=[{}] current=[{}]",
+                cave_address,
+                bytes_to_hex(&cave_patch),
+                bytes_to_hex(&written)
+            ));
+        }
+    }
+
+    if !branch_already_applied {
+        patcher::write_memory(process_id, branch_address, &branch_patch).map_err(|error| {
+            format!(
+                "Failed to write spell debounce branch at 0x{:X}: {}",
+                branch_address, error
+            )
+        })?;
+        let written = patcher::read_memory(process_id, branch_address, branch_patch.len())?;
+        if written != branch_patch {
+            return Err(format!(
+                "Verification failed for spell debounce branch at 0x{:X}. expected=[{}] current=[{}]",
+                branch_address,
+                bytes_to_hex(&branch_patch),
+                bytes_to_hex(&written)
+            ));
+        }
+    }
+
+    log::info!(
+        "[SpellInputDebouncePatch] Applied spell-only repeat-input bypass at branch 0x{:X} using cave 0x{:X}",
+        branch_address,
+        cave_address
     );
     Ok(())
 }
@@ -633,6 +809,10 @@ fn apply_char_select_patches(
             module_name,
             timeout.as_secs()
         ));
+    }
+
+    if let Err(e) = apply_spell_input_debounce_patch(process_id, base_address) {
+        log::error!("[SpellInputDebouncePatch] Failed to apply patch: {}", e);
     }
 
     if let Err(e) = apply_trainer_window_move_patch(process_id, base_address) {
