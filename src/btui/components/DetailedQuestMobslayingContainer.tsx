@@ -230,7 +230,7 @@ export default function DetailedQuestMobslayingContainer({
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
             Abandon
