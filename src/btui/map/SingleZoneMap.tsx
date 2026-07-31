@@ -41,9 +41,8 @@ interface SingleZoneMapProps {
   showDungeonNames: boolean;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
-  quests: any;
   selectedQuest: any;
-  questMapMarkers: MapMarker[];
+  heatmapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -68,6 +67,8 @@ interface SingleZoneMapProps {
   highlightedNamedPolygonIds?: string[];
   mapTransform: { x: number; y: number; scale: number };
   isDragging: boolean;
+  dragDistance: number;
+  onClearSelection?: () => void;
   handleMouseDown: (e: React.MouseEvent) => void;
   handleMouseMove: (e: React.MouseEvent) => void;
   handleMouseUp: () => void;
@@ -87,9 +88,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   showDungeonNames,
   mapMarkersToDraw,
   onSelectMarker,
-  quests,
   selectedQuest,
-  questMapMarkers,
+  heatmapMarkers,
   focusedMarkerId,
   connectedZones,
   onSelectMap,
@@ -99,6 +99,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   highlightedNamedPolygonIds,
   mapTransform,
   isDragging,
+  dragDistance,
+  onClearSelection,
   handleMouseDown,
   handleMouseMove,
   handleMouseUp,
@@ -222,6 +224,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       ) {
         return 58 * 0.7;
       }
+      if (marker.type === MapMarkerType.ClassTrainer) {
+        return 50;
+      }
       return 34;
     }
     return 50;
@@ -280,6 +285,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       onMouseLeave={() => {
         handleMouseLeave();
         setCursorLoc(null);
+      }}
+      onClick={(event) => {
+        // Markers stop their own clicks, so anything reaching here is empty map.
+        if (event.button !== 0 || dragDistance >= 5) return;
+        onClearSelection?.();
       }}
       onWheel={handleWheel}
       onMouseDownCapture={(event) => {
@@ -360,10 +370,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         ))}
         <MapHeatmap
           key="map-heatmap"
-          quests={quests}
           currentMap={currentMap}
-          selectedQuest={selectedQuest}
-          questMapMarkers={questMapMarkers}
+          markers={heatmapMarkers}
         />
         <FogOfWarOverlay
           key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}

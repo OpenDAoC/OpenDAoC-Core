@@ -55,6 +55,11 @@ export enum MapMarkerType {
 const serviceMarkerConfig: Partial<
   Record<MapMarkerType, { src: string; alt: string; glow: string }>
 > = {
+  [MapMarkerType.ClassTrainer]: {
+    src: "/client/maps/objects/class_trainer.webp",
+    alt: "Class Trainer",
+    glow: "rgba(125,211,252,0.6)",
+  },
   [MapMarkerType.PoisonMerchant]: {
     src: "/client/maps/objects/poison_merchant.webp",
     alt: "Poison Merchant",
@@ -117,8 +122,94 @@ const serviceMarkerConfig: Partial<
   },
 };
 
+const MARKER_ICON_SCALE = 0.5;
+
+const AREA_TASK_ICON_SCALE = 0.65;
+const MARKER_DISC_RATIO = 1.1;
+
+const markerDiscStyle: React.CSSProperties = {
+  borderRadius: "999px",
+  border: "1px solid rgba(121, 107, 74, 0.75)",
+  background:
+    "linear-gradient(180deg, rgba(35, 33, 26, 0.78) 0%, rgba(17, 16, 13, 0.82) 100%)",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 4px rgba(0,0,0,0.65)",
+};
+
+/**
+ * Small icons get lost against busy terrain at full size, so NPC and quest
+ * markers draw at half scale on a translucent disc modelled on the named-mob
+ * name badge.
+ */
+const MarkerIconDisc = ({
+  src,
+  alt,
+  title,
+  iconWidth,
+  x,
+  y,
+  zIndex,
+  iconFilter,
+  className = "",
+  children,
+  onClick,
+}: {
+  src: string;
+  alt: string;
+  title?: string;
+  iconWidth: number;
+  x: number;
+  y: number;
+  zIndex: number;
+  iconFilter?: string;
+  className?: string;
+  children?: React.ReactNode;
+  onClick: () => void;
+}) => {
+  const discSize = iconWidth * MARKER_DISC_RATIO;
+
+  return (
+    <div
+      onClick={onClick}
+      className={`absolute flex cursor-pointer items-center justify-center ${className}`}
+      style={{
+        ...markerDiscStyle,
+        left: `${x}px`,
+        top: `${y}px`,
+        width: `${discSize}px`,
+        height: `${discSize}px`,
+        transform: "translateX(-50%) translateY(-50%)",
+        zIndex,
+      }}
+      title={title}
+    >
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        style={{
+          width: `${iconWidth}px`,
+          height: "auto",
+          display: "block",
+          filter: iconFilter,
+        }}
+      />
+      {children}
+    </div>
+  );
+};
+
 export const serviceMarkerTypes = new Set<MapMarkerType>(
   Object.keys(serviceMarkerConfig) as MapMarkerType[],
+);
+
+const campMarkerTypes = new Set<MapMarkerType>([
+  MapMarkerType.SupplyCamp,
+  MapMarkerType.ScoutCamp,
+]);
+
+/** Service markers that sit on an actual NPC, i.e. everything but the camps. */
+export const npcMarkerTypes = new Set<MapMarkerType>(
+  [...serviceMarkerTypes].filter((type) => !campMarkerTypes.has(type)),
 );
 
 export const getServiceMarkerIcon = (type: MapMarkerType) =>
@@ -315,59 +406,35 @@ export default function UIMapMarker({
 
       case MapMarkerType.QuestAccept:
         return (
-          <div
+          <MarkerIconDisc
             key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="btmap-pop-marker cursor-pointer"
-            style={{
-              zIndex: 24,
-              width: `${markerWidth}px`,
-              height: `${markerWidth}px`,
-              position: "absolute",
-              left: `${drawCoords.x - 0}px`,
-              top: `${drawCoords.y - 0}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-            }}
+            src={
+              marker.metadata?.isAreaTask
+                ? "/client/maps/objects/area_task_icon.webp"
+                : "/client/maps/objects/quest_accept_icon.webp"
+            }
+            alt={marker.metadata?.isAreaTask ? "Area task" : "Quest available"}
             title={marker.name}
-          >
-            <img
-              src={
-                marker.metadata?.isAreaTask
-                  ? "/client/maps/objects/area_task_icon.webp"
-                  : "/client/maps/objects/quest_accept_icon.webp"
-              }
-              alt={
-                marker.metadata?.isAreaTask ? "Area task" : "Quest available"
-              }
-              className="h-full w-full object-contain"
-              draggable={false}
-            />
-          </div>
+            iconWidth={markerWidth * AREA_TASK_ICON_SCALE}
+            x={drawCoords.x}
+            y={drawCoords.y}
+            zIndex={24}
+            onClick={() => setSelectedMarker(marker)}
+          />
         );
       case MapMarkerType.QuestFinish:
         return (
-          <div
+          <MarkerIconDisc
             key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="btmap-pop-marker cursor-pointer"
-            style={{
-              zIndex: 25,
-              width: `${markerWidth}px`,
-              height: `${markerWidth}px`,
-              position: "absolute",
-              left: `${drawCoords.x - 0}px`,
-              top: `${drawCoords.y - 0}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-            }}
+            src="/client/maps/objects/quest_finish_icon.webp"
+            alt="Quest turn-in"
             title={marker.name}
-          >
-            <img
-              src="/client/maps/objects/quest_finish_icon.webp"
-              alt="Quest turn-in"
-              className="h-full w-full object-contain"
-              draggable={false}
-            />
-          </div>
+            iconWidth={markerWidth * MARKER_ICON_SCALE}
+            x={drawCoords.x}
+            y={drawCoords.y}
+            zIndex={25}
+            onClick={() => setSelectedMarker(marker)}
+          />
         );
       case MapMarkerType.QuestStepGoal:
         return (
@@ -388,36 +455,6 @@ export default function UIMapMarker({
           </button>
         );
       case MapMarkerType.ClassTrainer:
-        return (
-          <div
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="class-trainer-marker-container cursor-pointer"
-            style={{
-              position: "absolute",
-              left: `${drawCoords.x - 0}px`,
-              top: `${drawCoords.y - 0}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              width: `${markerWidth}px`,
-              height: "auto",
-              filter:
-                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(125, 211, 252, 0.6))",
-              transition: "all 0.3s ease",
-              zIndex: 2,
-            }}
-            title={marker.name}
-          >
-            <img
-              src="/client/maps/objects/class_trainer.webp"
-              alt="Class Trainer"
-              style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
-              }}
-            />
-          </div>
-        );
       case MapMarkerType.PoisonMerchant:
       case MapMarkerType.PotionMerchant:
       case MapMarkerType.ArrowMerchant:
@@ -432,36 +469,47 @@ export default function UIMapMarker({
       case MapMarkerType.ScoutCamp: {
         const config = serviceMarkerConfig[marker.type];
         if (!config) return null;
-        const isCampMarker =
-          marker.type === MapMarkerType.SupplyCamp ||
-          marker.type === MapMarkerType.ScoutCamp;
+        if (campMarkerTypes.has(marker.type)) {
+          return (
+            <div
+              key={marker.id}
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-20 cursor-pointer"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${markerWidth}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                filter: `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
+              }}
+              title={marker.name}
+            >
+              <img
+                src={config.src}
+                alt={config.alt}
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                }}
+              />
+            </div>
+          );
+        }
 
         return (
-          <div
+          <MarkerIconDisc
             key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-20 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${markerWidth}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              filter: isCampMarker
-                ? `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`
-                : `drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`,
-            }}
+            src={config.src}
+            alt={config.alt}
             title={marker.name}
-          >
-            <img
-              src={config.src}
-              alt={config.alt}
-              style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
-              }}
-            />
-          </div>
+            iconWidth={markerWidth * MARKER_ICON_SCALE}
+            x={drawCoords.x}
+            y={drawCoords.y}
+            zIndex={20}
+            iconFilter={`drop-shadow(0 0 2px rgba(255,255,255,0.65)) drop-shadow(0 0 6px ${config.glow})`}
+            onClick={() => setSelectedMarker(marker)}
+          />
         );
       }
       case MapMarkerType.Gravestone:
@@ -856,57 +904,21 @@ export default function UIMapMarker({
 
       case MapMarkerType.Boss:
         return (
-          <div
+          <MarkerIconDisc
             key={marker.id}
+            src="/client/maps/objects/named_icon.webp"
+            alt="Named monster"
+            iconWidth={markerWidth * MARKER_ICON_SCALE}
+            x={drawCoords.x}
+            y={drawCoords.y}
+            zIndex={4}
+            className="group btmap-marker-hover-top"
             onClick={() => setSelectedMarker(marker)}
-            className="absolute cursor-pointer"
-            style={{
-              zIndex: 4,
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              transition: "all 0.2s ease",
-            }}
-            title={marker.name}
           >
-            <div
+            <span
+              className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap group-hover:block"
               style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                width: "18px",
-                height: "1px",
-                transform: "translate(-1px, -50%)",
-                background:
-                  "linear-gradient(90deg, rgba(208, 188, 128, 0.9), rgba(208, 188, 128, 0.35))",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.9)",
-                pointerEvents: "none",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                width: "6px",
-                height: "6px",
-                transform: "translate(-50%, -50%)",
-                borderRadius: "999px",
-                border: "1px solid rgba(225, 207, 150, 0.95)",
-                background: "rgba(42, 34, 18, 0.95)",
-                boxShadow:
-                  "0 0 0 1px rgba(0,0,0,0.9), 0 0 4px rgba(235, 211, 139, 0.45)",
-                pointerEvents: "none",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                left: "18px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                minWidth: "42px",
-                maxWidth: "132px",
+                maxWidth: "160px",
                 padding: "3px 9px 4px",
                 borderRadius: "6px",
                 border: "1px solid rgba(121, 107, 74, 0.96)",
@@ -921,13 +933,11 @@ export default function UIMapMarker({
                   "0 1px 1px rgba(0,0,0,0.95), 0 0 4px rgba(255, 239, 189, 0.22)",
                 boxShadow:
                   "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.88), 0 0 5px rgba(238, 210, 139, 0.18)",
-                whiteSpace: "normal",
-                overflowWrap: "break-word",
               }}
             >
               {marker.name}
-            </div>
-          </div>
+            </span>
+          </MarkerIconDisc>
         );
       case MapMarkerType.EchoCamp:
         return (

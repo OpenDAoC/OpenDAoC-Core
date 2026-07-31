@@ -13,10 +13,17 @@ import { useIconVersion } from "../hooks/useIconVersion";
 
 const TOME_ITEM_MODEL = 499;
 
+// Tints the eye icon to match the red the heatmap draws with.
+const HEATMAP_ACTIVE_ICON_FILTER =
+  "[filter:brightness(0)_saturate(100%)_invert(45%)_sepia(72%)_saturate(2476%)_hue-rotate(343deg)_brightness(97%)_contrast(96%)]";
+
 interface QuestPanelProps {
   questCategories: QuestCategory[];
   selectedQuestId: number;
   onSelectQuest: (quest: Quest) => void;
+  heatmapQuestIds: number[];
+  onToggleQuestHeatmap: (quest: Quest) => void;
+  onClearQuestHeatmaps: () => void;
   isFetching: boolean;
   isFetched: boolean;
   refetchQuests: () => void;
@@ -53,6 +60,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   questCategories,
   selectedQuestId,
   onSelectQuest,
+  heatmapQuestIds,
+  onToggleQuestHeatmap,
+  onClearQuestHeatmaps,
   isFetching,
   isFetched,
   refetchQuests,
@@ -88,6 +98,15 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
 
   const isActiveQuest = (quest: Quest) =>
     !!quest.playerHas && !quest.isFinished;
+
+  const isHeatmapEnabled = (quest: Quest) => heatmapQuestIds.includes(quest.id);
+
+  // A finished quest that still owes the player a reward choice can only be
+  // handed in from the detail view, so the button advertises that instead.
+  const isPendingRewardClaim = (quest: Quest) =>
+    isQuestReadyToFinish(quest) &&
+    (quest.optionalRewards?.length ?? 0) > 0 &&
+    (quest.numOptionalRewardsChoice ?? 0) > 0;
 
   // Grey-con quests award no experience, so abandoning them needs no warning.
   // Without both levels the con is unknown, so treat the quest as rewarding.
@@ -189,25 +208,37 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       )}
       {/* Header */}
       <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
-        <Tooltip
-          overlayClassName="pop-in pointer-events-none"
-          destroyTooltipOnHide={true}
-          placement="top"
-          trigger={["hover"]}
-          getTooltipContainer={() => document.body}
-          overlay={
-            <div className="px-2 py-1 bg-black text-white">
-              Click to refresh quests
-            </div>
-          }
-        >
-          <button
-            className="ysabeauBold text-base text-btgold transition-[filter]"
-            onClick={() => refetchQuests()}
+        <div className="flex min-w-0 items-center gap-2">
+          <Tooltip
+            overlayClassName="pop-in pointer-events-none"
+            destroyTooltipOnHide={true}
+            placement="top"
+            trigger={["hover"]}
+            getTooltipContainer={() => document.body}
+            overlay={
+              <div className="px-2 py-1 bg-black text-white">
+                Click to refresh quests
+              </div>
+            }
           >
-            {isFetching ? "Refreshing..." : "Quests"}
-          </button>
-        </Tooltip>
+            <button
+              className="ysabeauBold text-base text-btgold transition-[filter]"
+              onClick={() => refetchQuests()}
+            >
+              {isFetching ? "Refreshing..." : "Quests"}
+            </button>
+          </Tooltip>
+          {heatmapQuestIds.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearQuestHeatmaps}
+              className="shrink-0 border border-red-500/50 px-1.5 py-0.5 text-[11px] leading-none text-red-300 transition-colors hover:border-red-400 hover:text-red-200"
+            >
+              Clear {heatmapQuestIds.length} Heatmap
+              {heatmapQuestIds.length > 1 ? "s" : ""}
+            </button>
+          )}
+        </div>
         <div className="-mr-2 flex items-center gap-1.5 -translate-x-[15px]">
           <span
             className={`text-xs ${showAllQuests ? "text-white" : "text-neutral-500"}`}
@@ -471,10 +502,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                   {category.quests.map((quest) => (
                     <div
                       key={quest.id}
-                      className="flex w-full items-center border-b border-neutral-900 bg-black/55 transition-colors last:border-b-0 hover:bg-neutral-900"
+                      className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900"
                     >
-                      <button
-                        onClick={() => onSelectQuest(quest)}
+                      <div
                         className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
                           selectedQuestId === quest.id
                             ? "text-yellow-300"
@@ -523,7 +553,54 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                             </span>
                           )}
                         </span>
+                      </div>
+                      <Tooltip
+                        overlayClassName="pop-in pointer-events-none"
+                        destroyTooltipOnHide={true}
+                        placement="top"
+                        trigger={["hover"]}
+                        getTooltipContainer={() => document.body}
+                        overlay={
+                          <div className="px-2 py-1 bg-black text-white">
+                            {isHeatmapEnabled(quest)
+                              ? "Hide this quest's heatmap."
+                              : "Show this quest's heatmap on the map. Several quests can be shown at once."}
+                          </div>
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onToggleQuestHeatmap(quest)}
+                          className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+                        >
+                          <img
+                            src="/client/ui/eye.webp"
+                            alt="Toggle quest heatmap"
+                            draggable={false}
+                            className={`h-[22px] w-[22px] object-contain ${
+                              isHeatmapEnabled(quest)
+                                ? HEATMAP_ACTIVE_ICON_FILTER
+                                : "opacity-60 hover:opacity-100"
+                            }`}
+                          />
+                        </button>
+                      </Tooltip>
+                      <button
+                        type="button"
+                        onClick={() => onSelectQuest(quest)}
+                        className={`shrink-0 border px-1.5 py-0.5 text-[12px] leading-none transition-colors ${
+                          isPendingRewardClaim(quest)
+                            ? "border-yellow-400/80 bg-yellow-500/10 text-yellow-200 hover:border-yellow-300 hover:text-yellow-100"
+                            : selectedQuestId === quest.id
+                              ? "border-yellow-500/70 text-yellow-200 hover:border-yellow-400"
+                              : "border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white"
+                        }`}
+                      >
+                        {isPendingRewardClaim(quest) ? "Claim" : "Info"}
                       </button>
+                      {!isActiveQuest(quest) && (
+                        <span className="h-[22px] w-[22px] shrink-0" />
+                      )}
                       {isActiveQuest(quest) && (
                         <Tooltip
                           overlayClassName="pop-in pointer-events-none"
@@ -541,7 +618,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                             type="button"
                             disabled={isAbandoning}
                             onClick={() => onAbandonQuestClick(quest)}
-                            className="mr-2 flex h-[22px] w-[22px] shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+                            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             <img
                               src="/client/ui/destroy.webp"

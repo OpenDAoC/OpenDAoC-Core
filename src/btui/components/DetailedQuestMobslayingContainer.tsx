@@ -154,6 +154,7 @@ export default function DetailedQuestMobslayingContainer({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
