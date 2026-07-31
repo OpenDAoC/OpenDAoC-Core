@@ -19,6 +19,7 @@ import ItemTooltip from "../components/ItemTooltip";
 import spellcraftModelLocations from "../../data/crafting/spellcraft_model_locations.json";
 
 const SC_MODEL_MAP: Record<string, number> = spellcraftModelLocations;
+const RECIPE_VISIBILITY_SKILL_BUFFER = 200;
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
@@ -657,7 +658,7 @@ function Craft({
 
     const playerCraftSkill = getCraftSkill(playerInfo, chosenCraftSkill);
     const cd = craftRecipes.recipes?.filter(
-      (a) => a.skill <= playerCraftSkill + 100,
+      (a) => a.skill <= playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER,
     );
     if (!selectedItem) {
       setSelectedItem(cd[0]);
@@ -724,7 +725,10 @@ function Craft({
         };
         categories.push(category);
       }
-      if (playerCraftSkill + 100 >= craftItem.skill) {
+      if (
+        playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER >=
+        craftItem.skill
+      ) {
         category.items.push(craftItem);
       }
     }
