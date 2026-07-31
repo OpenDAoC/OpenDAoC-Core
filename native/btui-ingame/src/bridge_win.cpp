@@ -762,6 +762,10 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             {
                 SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
             }
+            else if (IsCloseButton(*hit))
+            {
+                SetCursor(LoadCursorW(nullptr, IDC_HAND));
+            }
             else
             {
                 SetCursor(LoadCursorW(nullptr, IDC_ARROW));
@@ -773,6 +777,10 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             PushInput(hit->window_id, event);
             return 0;
         }
+        // The bridge owns the system cursor while it is over BTUI chrome.
+        // Restore the normal cursor as soon as hit-testing leaves every BTUI
+        // surface so resize/close cursors cannot remain latched over the game.
+        SetCursor(LoadCursorW(nullptr, IDC_ARROW));
     }
     else if (mouse_button)
     {

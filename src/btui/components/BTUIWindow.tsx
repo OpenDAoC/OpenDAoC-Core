@@ -1387,7 +1387,7 @@ export default function BTUIWindow({
               event.stopPropagation();
               void closeWindow();
             }}
-            className="absolute z-10 right-[0px] top-0 w-[25px] h-[25px]"
+            className="absolute z-10 right-[0px] top-0 w-[25px] h-[25px] cursor-pointer"
           ></button>
         )}
         {/* Corner button visuals. These are purely indicative (pointer-events
