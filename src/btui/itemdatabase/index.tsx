@@ -16,7 +16,7 @@ const FRAME_BORDER = 8;
 // on each side rather than shrinking the content into it.
 const CONTENT = {
   Width: 950,
-  Height: 596,
+  Height: 620,
 };
 
 const SIZE = {

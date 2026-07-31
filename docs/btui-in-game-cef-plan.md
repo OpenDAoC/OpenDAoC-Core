@@ -284,7 +284,7 @@ The first source tree lives under `native/btui-ingame` and contains:
 - focused protocol tests.
 
 The implemented multi-window extension adds a fixed-size session registry and
-independent surface files. The current limit is 16 simultaneous windows. The
+independent surface files. The current limit is 64 simultaneous windows. The
 bridge discovers additions/removals off the render thread, owns one D3D9
 texture per visible window, draws in z-order, raises clicked windows, preserves
 mouse capture through button-up, enforces one keyboard owner, and performs

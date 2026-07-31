@@ -34,8 +34,8 @@
     {
       "key": "items",
       "path": "/btui/itemdatabase",
-      "width": 950,
-      "height": 620,
+      "width": 966,
+      "height": 636,
       "x": 900,
       "y": 80,
       "aliases": [{ "windowName": "Items", "toggle": true }]
@@ -79,6 +79,305 @@
       "x": 80,
       "y": 160,
       "aliases": [{ "windowName": "MiniMenu", "toggle": true }]
+    },
+    {
+      "key": "auctionhouse",
+      "path": "/btui/auctionhouse",
+      "width": 948,
+      "height": 630,
+      "x": 120,
+      "y": 120,
+      "aliases": [{ "windowName": "MarketExplorer", "toggle": true }]
+    },
+    {
+      "key": "patterns",
+      "path": "/btui/patterns",
+      "width": 461,
+      "height": 680,
+      "x": 160,
+      "y": 160,
+      "aliases": [
+        { "windowName": "Pattern", "toggle": true },
+        { "windowName": "Patterns" }
+      ]
+    },
+    {
+      "key": "patchnotes",
+      "path": "/btui/patchnotes",
+      "width": 780,
+      "height": 560,
+      "x": 200,
+      "y": 200,
+      "aliases": [{ "windowName": "PatchNotes", "toggle": true }]
+    },
+    {
+      "key": "merchant",
+      "path": "/btui/merchant",
+      "width": 548,
+      "height": 704,
+      "x": 240,
+      "y": 120,
+      "aliases": [{ "windowName": "Merchant", "toggle": true }]
+    },
+    {
+      "key": "lootchest",
+      "path": "/btui/lootchest",
+      "width": 486,
+      "height": 560,
+      "x": 280,
+      "y": 160,
+      "aliases": [{ "windowName": "LootChest", "toggle": true }]
+    },
+    {
+      "key": "lootroll",
+      "path": "/btui/lootroll",
+      "width": 432,
+      "height": 144,
+      "x": 320,
+      "y": 200,
+      "aliases": [{ "windowName": "LootRoll", "toggle": true }]
+    },
+    {
+      "key": "lfg",
+      "path": "/btui/lfg",
+      "width": 850,
+      "height": 580,
+      "x": 360,
+      "y": 120,
+      "aliases": [{ "windowName": "LFG", "toggle": true }]
+    },
+    {
+      "key": "guildfinder",
+      "path": "/btui/guildfinder",
+      "width": 850,
+      "height": 580,
+      "x": 400,
+      "y": 160,
+      "aliases": [{ "windowName": "GuildFinder", "toggle": true }]
+    },
+    {
+      "key": "guild",
+      "path": "/btui/guild",
+      "width": 943,
+      "height": 620,
+      "x": 440,
+      "y": 200,
+      "aliases": [{ "windowName": "Guild", "toggle": true }]
+    },
+    {
+      "key": "realmwar",
+      "path": "/btui/realmwar",
+      "width": 1180,
+      "height": 760,
+      "x": 80,
+      "y": 80,
+      "aliases": [{ "windowName": "RealmWar", "toggle": true }]
+    },
+    {
+      "key": "gmnpc",
+      "path": "/btui/gmnpc",
+      "width": 980,
+      "height": 660,
+      "x": 120,
+      "y": 120,
+      "aliases": [
+        { "windowName": "GmNpc", "toggle": true },
+        { "windowName": "GMNpc" },
+        { "windowName": "GameNPC" }
+      ]
+    },
+    {
+      "key": "chat",
+      "path": "/btui/chat",
+      "width": 640,
+      "height": 420,
+      "x": 160,
+      "y": 160,
+      "aliases": [{ "windowName": "Chat", "toggle": true }]
+    },
+    {
+      "key": "keybindings",
+      "path": "/btui/keybindings",
+      "width": 900,
+      "height": 650,
+      "x": 200,
+      "y": 200,
+      "aliases": [
+        { "windowName": "KeyBindings", "toggle": true },
+        { "windowName": "Keybindings" },
+        { "windowName": "Keys" }
+      ]
+    },
+    {
+      "key": "ingamesettings",
+      "path": "/btui/ingamesettings",
+      "width": 760,
+      "height": 560,
+      "x": 240,
+      "y": 120,
+      "aliases": [
+        { "windowName": "InGameSettings", "toggle": true },
+        { "windowName": "Settings" }
+      ]
+    },
+    {
+      "key": "keepreforge",
+      "path": "/btui/keepreforge",
+      "width": 890,
+      "height": 620,
+      "x": 280,
+      "y": 160,
+      "aliases": [
+        { "windowName": "KeepReforge", "toggle": true },
+        { "windowName": "Reforge" }
+      ]
+    },
+    {
+      "key": "charactercustomiser",
+      "path": "/btui/charactercustomiser",
+      "width": 520,
+      "height": 390,
+      "x": 320,
+      "y": 200,
+      "aliases": [
+        { "windowName": "Customise", "toggle": true },
+        { "windowName": "CharacterCustomiser" }
+      ]
+    },
+    {
+      "key": "character",
+      "path": "/btui/character",
+      "width": 760,
+      "height": 500,
+      "x": 360,
+      "y": 120,
+      "aliases": [{ "windowName": "CharacterPage", "toggle": true }]
+    },
+    {
+      "key": "bugs",
+      "path": "/btui/bugs",
+      "width": 650,
+      "height": 785,
+      "x": 400,
+      "y": 160,
+      "aliases": [{ "windowName": "Bug", "toggle": true }]
+    },
+    {
+      "key": "feedback",
+      "path": "/btui/feedback",
+      "width": 461,
+      "height": 790,
+      "x": 440,
+      "y": 200,
+      "aliases": [{ "windowName": "Feedback", "toggle": true }]
+    },
+    {
+      "key": "questlog",
+      "path": "/btui/questlog",
+      "width": 275,
+      "height": 310,
+      "x": 480,
+      "y": 120,
+      "aliases": [{ "windowName": "QuestLog", "toggle": true }]
+    },
+    {
+      "key": "form",
+      "path": "/btui/form",
+      "width": 520,
+      "height": 430,
+      "x": 520,
+      "y": 160,
+      "aliases": [
+        { "windowName": "Form", "toggle": true },
+        { "windowName": "BTForm" }
+      ]
+    },
+    {
+      "key": "basic",
+      "path": "/btui/basic",
+      "width": 470,
+      "height": 785,
+      "x": 560,
+      "y": 200,
+      "aliases": [{ "windowName": "Basic", "toggle": true }]
+    },
+    {
+      "key": "sequences",
+      "path": "/btui/sequences",
+      "width": 470,
+      "height": 785,
+      "x": 600,
+      "y": 120,
+      "aliases": [{ "windowName": "Sequences", "toggle": true }]
+    },
+    {
+      "key": "menu",
+      "path": "/btui/menu",
+      "width": 600,
+      "height": 118,
+      "x": 640,
+      "y": 160,
+      "aliases": [{ "windowName": "Menu", "toggle": true }]
+    },
+    {
+      "key": "btmenu",
+      "path": "/btui/menu?variant=bt",
+      "width": 600,
+      "height": 118,
+      "x": 640,
+      "y": 200,
+      "aliases": [
+        { "windowName": "BTMenu", "toggle": true },
+        { "windowName": "MiniMenuToggle" }
+      ]
+    },
+    {
+      "key": "realmhonor",
+      "path": "/btui/realmhonormenu",
+      "width": 1000,
+      "height": 657,
+      "x": 680,
+      "y": 120,
+      "aliases": [{ "windowName": "RealmHonor", "toggle": true }]
+    },
+    {
+      "key": "loyalty",
+      "path": "/btui/loyalty",
+      "width": 720,
+      "height": 520,
+      "x": 720,
+      "y": 160,
+      "aliases": [
+        { "windowName": "Loyalty", "toggle": true },
+        { "windowName": "RealmLoyalty" }
+      ]
+    },
+    {
+      "key": "tips",
+      "path": "/btui/tips",
+      "width": 780,
+      "height": 300,
+      "x": 760,
+      "y": 200,
+      "aliases": [{ "windowName": "Tips", "toggle": true }]
+    },
+    {
+      "key": "floatingui",
+      "path": "/btui/floating-ui",
+      "width": 520,
+      "height": 256,
+      "x": 800,
+      "y": 120,
+      "aliases": [{ "windowName": "FloatingUI", "toggle": true }]
+    },
+    {
+      "key": "floatinguipositioneditor",
+      "path": "/btui/floating-ui-position-editor",
+      "width": 520,
+      "height": 520,
+      "x": 840,
+      "y": 160,
+      "aliases": [{ "windowName": "FloatingUiPositionEditor", "toggle": true }]
     }
   ]
 }

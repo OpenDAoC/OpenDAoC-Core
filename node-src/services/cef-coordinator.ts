@@ -121,6 +121,7 @@ export function buildCefHostCommand(options: {
   manifest: CefWindowManifest;
   uiOrigin?: string;
   realtimeRelay?: { url: string; token: string };
+  preloadWindows?: boolean;
 }): CommandSpec {
   const manifest = validateCefWindowManifest(options.manifest);
   const registry = path.join(options.runtime, "btui-mvp.registry");
@@ -145,10 +146,53 @@ export function buildCefHostCommand(options: {
     env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
       `--registry=${registry}`,
-      ...manifest.windows.map(
-        (window) =>
-          `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
-      ),
+      ...(options.preloadWindows === false
+        ? []
+        : manifest.windows.map(
+            (window) =>
+              `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
+          )),
+    ],
+  };
+}
+
+export function buildCefCreateCommand(options: {
+  runtime: string;
+  window: CefWindowDefinition;
+  uiOrigin?: string;
+  realtimeRelay?: { url: string; token: string };
+}): CommandSpec {
+  const window = options.window;
+  const origin = (options.uiOrigin ?? "http://localhost:1420").replace(
+    /\/$/,
+    "",
+  );
+  const url = new URL(window.path, origin);
+  url.searchParams.set("btuiHost", "cef");
+  url.searchParams.set("btuiController", "launcher");
+  url.searchParams.set("btuiSurfaceKey", window.key);
+  if (options.realtimeRelay) {
+    url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
+    url.searchParams.set("btuiRelayToken", options.realtimeRelay.token);
+  }
+  const registry = path.join(options.runtime, "btui-mvp.registry");
+  const surface = path.join(
+    options.runtime,
+    `${path.basename(registry, path.extname(registry))}.${window.key}.surface`,
+  );
+  return {
+    command: path.join(options.runtime, "btui_window_control.exe"),
+    cwd: options.runtime,
+    args: [
+      registry,
+      "@create",
+      window.key,
+      url.toString(),
+      String(window.width),
+      String(window.height),
+      String(window.x),
+      String(window.y),
+      surface,
     ],
   };
 }

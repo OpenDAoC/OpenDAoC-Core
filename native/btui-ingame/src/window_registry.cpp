@@ -421,6 +421,69 @@ bool SharedWindowRegistry::SetAccessToken(std::string_view token)
     return true;
 }
 
+bool SharedWindowRegistry::PublishCreateWindow(
+    std::string_view key,
+    std::string_view url,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::int32_t x,
+    std::int32_t y,
+    const std::filesystem::path& surface_path)
+{
+    if (!IsOpen() || key.empty() || key.size() >= protocol::kWindowKeyBytes ||
+        url.empty() || url.size() >= protocol::kWindowUrlBytes || width == 0 ||
+        height == 0 || width > 8192 || height > 8192)
+    {
+        return false;
+    }
+    const std::string path = PathToUtf8(surface_path);
+    if (path.empty() || path.size() >= protocol::kSurfacePathBytes) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    for (protocol::WindowCommand& command : header.commands)
+    {
+        std::uint32_t expected = 0;
+        if (!std::atomic_ref(command.active).compare_exchange_strong(
+                expected, 2U, std::memory_order_acq_rel))
+        {
+            continue;
+        }
+        command.type = static_cast<std::uint32_t>(protocol::WindowCommandType::Create);
+        command.sequence += 1U;
+        command.width = width;
+        command.height = height;
+        command.x = x;
+        command.y = y;
+        std::memset(command.key, 0, sizeof(command.key));
+        std::memset(command.url, 0, sizeof(command.url));
+        std::memset(command.surface_path, 0, sizeof(command.surface_path));
+        std::memcpy(command.key, key.data(), key.size());
+        std::memcpy(command.url, url.data(), url.size());
+        std::memcpy(command.surface_path, path.data(), path.size());
+        StoreRelease(command.active, 1U);
+        return true;
+    }
+    return false;
+}
+
+bool SharedWindowRegistry::ConsumeCommand(protocol::WindowCommand& command)
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    for (protocol::WindowCommand& candidate : header.commands)
+    {
+        std::uint32_t expected = 1U;
+        if (!std::atomic_ref(candidate.active).compare_exchange_strong(
+                expected, 2U, std::memory_order_acq_rel))
+        {
+            continue;
+        }
+        command = candidate;
+        StoreRelease(candidate.active, 0U);
+        return true;
+    }
+    return false;
+}
+
 void SharedWindowRegistry::Close()
 {
     if (mapping_ != nullptr)

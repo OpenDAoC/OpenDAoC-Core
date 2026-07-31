@@ -611,6 +611,7 @@ input[type="number"] {
    replaces the old pl-[11px] pr-[34px] padding. */
 .nine-slice-frame {
   box-sizing: border-box;
+  border-radius: 0;
   border-style: solid;
   /* Reserved border/gap on every side. Now that the frame art is a thin line,
      individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull

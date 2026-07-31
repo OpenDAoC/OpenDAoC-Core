@@ -24,6 +24,10 @@ type CefWindowAlias = {
 type CefWindowDefinition = {
   key: string;
   path: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
   aliases: CefWindowAlias[];
 };
 
@@ -90,9 +94,13 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
 };
 
-function getCefWindowRoute(
-  windowName: string,
-): { route: WindowRoute; toggle: boolean } | undefined {
+function getCefWindowRoute(windowName: string):
+  | {
+      route: WindowRoute;
+      toggle: boolean;
+      definition: CefWindowDefinition;
+    }
+  | undefined {
   const definitions = cefWindowManifest.windows as CefWindowDefinition[];
   for (const definition of definitions) {
     const alias = definition.aliases.find(
@@ -100,6 +108,7 @@ function getCefWindowRoute(
     );
     if (alias) {
       return {
+        definition,
         route: {
           path: definition.path,
           tab: alias.tab,
@@ -164,6 +173,7 @@ function requestCefWindow(
   route: WindowRoute,
   extraData?: unknown,
   toggle = false,
+  definition?: CefWindowDefinition,
 ) {
   const host = window.btuiHost;
   if (!host?.requestWindow) {
@@ -171,14 +181,24 @@ function requestCefWindow(
   }
 
   const isPlainToggle = extraData == null && toggle;
-  const routePath = new URL(route.path, window.location.origin).pathname;
+  const resolvedRoute = new URL(route.path, window.location.origin);
+  const routePath = resolvedRoute.toString();
   const signature = JSON.stringify([
     windowName,
     isPlainToggle ? "toggle" : "show",
     extraData ?? null,
   ]);
 
-  host.requestWindow(routePath, !isPlainToggle, signature);
+  host.requestWindow(
+    routePath,
+    !isPlainToggle,
+    signature,
+    definition?.key,
+    definition?.width,
+    definition?.height,
+    definition?.x,
+    definition?.y,
+  );
 }
 
 export const openWindow = async (
@@ -213,6 +233,7 @@ export const openWindow = async (
         cefWindow.route,
         extraData,
         cefWindow.toggle,
+        cefWindow.definition,
       );
     } catch (error) {
       const message = `Internal CEF host error opening ${dto.WindowName}: ${error}`;
@@ -236,7 +257,13 @@ export const openWindow = async (
     }
     const isPlainToggle = extraData == null && cefWindow.toggle;
     await invoke("request_cef_window", {
-      routePath: new URL(cefWindow.route.path, window.location.origin).pathname,
+      routePath: (() => {
+        const resolvedRoute = new URL(
+          cefWindow.route.path,
+          window.location.origin,
+        );
+        return `${resolvedRoute.pathname}${resolvedRoute.search}`;
+      })(),
       forceShow: !isPlainToggle,
     });
     return;

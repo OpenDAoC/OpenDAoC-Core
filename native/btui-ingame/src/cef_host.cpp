@@ -16,8 +16,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -265,17 +267,37 @@ cef_mouse_button_type_t CefButton(btui::protocol::MouseButton button)
 }
 
 class HostClient;
+class HostApp;
+
+class CommandPumpTask final : public CefTask
+{
+public:
+    explicit CommandPumpTask(HostApp* app) : app_(app) {}
+    void Execute() override;
+
+private:
+    HostApp* app_{};
+    IMPLEMENT_REFCOUNTING(CommandPumpTask);
+};
 
 class HostWindowCoordinator
 {
 public:
+    using CreateHandler = std::function<void(WindowOptions)>;
+
     void Register(HostClient* client);
     void Unregister(HostClient* client);
-    void Request(std::string target, bool force_show, std::string signature);
+    void SetCreateHandler(CreateHandler handler);
+    void Request(
+        std::string target,
+        bool force_show,
+        std::string signature,
+        std::optional<WindowOptions> dynamic_window = std::nullopt);
 
 private:
     std::vector<HostClient*> clients_;
     std::unordered_map<std::string, std::chrono::steady_clock::time_point> recent_requests_;
+    CreateHandler create_handler_;
 };
 
 class HostLifetime
@@ -515,8 +537,25 @@ public:
         if (message->GetName() == kWindowRequestMessage)
         {
             CefRefPtr<CefListValue> arguments = message->GetArgumentList();
+            std::optional<WindowOptions> dynamic_window;
+            if (arguments->GetSize() >= 8 && arguments->GetString(3).length() > 0)
+            {
+                dynamic_window = WindowOptions{
+                    .key = arguments->GetString(3).ToString(),
+                    .url = WithCefCapability(arguments->GetString(0).ToString()),
+                    .surface_path = {},
+                    .width = arguments->GetInt(4),
+                    .height = arguments->GetInt(5),
+                    .x = arguments->GetInt(6),
+                    .y = arguments->GetInt(7),
+                    .visible_at_start = false,
+                };
+                dynamic_window->surface_path = WindowSurfacePath(
+                    registry_->Path(), dynamic_window->key);
+            }
             coordinator_->Request(
-                arguments->GetString(0), arguments->GetBool(1), arguments->GetString(2));
+                arguments->GetString(0), arguments->GetBool(1), arguments->GetString(2),
+                std::move(dynamic_window));
             return true;
         }
         return false;
@@ -719,10 +758,17 @@ void HostWindowCoordinator::Unregister(HostClient* client)
     clients_.erase(std::remove(clients_.begin(), clients_.end(), client), clients_.end());
 }
 
+void HostWindowCoordinator::SetCreateHandler(CreateHandler handler)
+{
+    CEF_REQUIRE_UI_THREAD();
+    create_handler_ = std::move(handler);
+}
+
 void HostWindowCoordinator::Request(
     std::string target,
     bool force_show,
-    std::string signature)
+    std::string signature,
+    std::optional<WindowOptions> dynamic_window)
 {
     CEF_REQUIRE_UI_THREAD();
     const auto now = std::chrono::steady_clock::now();
@@ -753,7 +799,16 @@ void HostWindowCoordinator::Request(
     });
     if (match == clients_.end())
     {
-        std::cerr << "No configured BTUI CEF window matches '" << target << "'.\n";
+        if (dynamic_window && create_handler_)
+        {
+            const std::string dynamic_key = dynamic_window->key;
+            create_handler_(std::move(*dynamic_window));
+            const auto created = std::find_if(clients_.begin(), clients_.end(),
+                [&](HostClient* client) { return client->Key() == dynamic_key; });
+            if (created != clients_.end()) (*created)->SetVisible(force_show);
+            return;
+        }
+        std::cerr << "No BTUI CEF window matches '" << target << "'.\n";
         return;
     }
 
@@ -846,9 +901,13 @@ public:
         CefString& exception) override
     {
         CEF_REQUIRE_RENDERER_THREAD();
-        if (name != "requestWindow" || arguments.size() != 3 ||
+        if (name != "requestWindow" || (arguments.size() != 3 && arguments.size() != 8) ||
             !arguments[0]->IsString() || !arguments[1]->IsBool() ||
-            !arguments[2]->IsString())
+            !arguments[2]->IsString() ||
+            (arguments.size() == 8 &&
+                (!arguments[3]->IsString() || !arguments[4]->IsInt() ||
+                 !arguments[5]->IsInt() || !arguments[6]->IsInt() ||
+                 !arguments[7]->IsInt())))
         {
             exception = "requestWindow expects a route, force-show boolean, and signature";
             return true;
@@ -864,6 +923,14 @@ public:
         message_arguments->SetString(0, arguments[0]->GetStringValue());
         message_arguments->SetBool(1, arguments[1]->GetBoolValue());
         message_arguments->SetString(2, arguments[2]->GetStringValue());
+        if (arguments.size() == 8)
+        {
+            message_arguments->SetString(3, arguments[3]->GetStringValue());
+            message_arguments->SetInt(4, arguments[4]->GetIntValue());
+            message_arguments->SetInt(5, arguments[5]->GetIntValue());
+            message_arguments->SetInt(6, arguments[6]->GetIntValue());
+            message_arguments->SetInt(7, arguments[7]->GetIntValue());
+        }
         context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
         retval = CefV8Value::CreateBool(true);
         return true;
@@ -937,17 +1004,14 @@ public:
         }
         lifetime_ = std::make_shared<HostLifetime>(options_.windows.size());
         coordinator_ = std::make_shared<HostWindowCoordinator>();
+        coordinator_->SetCreateHandler([this](WindowOptions window) {
+            CreateDynamicWindow(std::move(window));
+        });
         for (WindowOptions& window : options_.windows)
         {
-            CefRefPtr<HostClient> client =
-                new HostClient(std::move(window), registry_, lifetime_, coordinator_);
-            if (!client->InitializeSurface() || !client->CreateBrowser())
-            {
-                lifetime_->BrowserClosed();
-                continue;
-            }
-            clients_.push_back(client);
+            CreateDynamicWindow(std::move(window));
         }
+        PollCommands();
     }
 
     void OnContextCreated(
@@ -1030,6 +1094,53 @@ public:
     }
 
 private:
+    friend class CommandPumpTask;
+
+    void CreateDynamicWindow(WindowOptions window)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (window.key.empty() || window.url.empty() ||
+            !IsValidKey(window.key) ||
+            std::find_if(clients_.begin(), clients_.end(), [&](const auto& client) {
+                return client->Key() == window.key;
+            }) != clients_.end())
+        {
+            return;
+        }
+        CefRefPtr<HostClient> client =
+            new HostClient(std::move(window), registry_, lifetime_, coordinator_);
+        if (!client->InitializeSurface() || !client->CreateBrowser()) return;
+        clients_.push_back(client);
+    }
+
+    void PollCommands()
+    {
+        CEF_REQUIRE_UI_THREAD();
+        btui::protocol::WindowCommand command{};
+        while (registry_->ConsumeCommand(command))
+        {
+            if (command.type != static_cast<std::uint32_t>(
+                    btui::protocol::WindowCommandType::Create))
+            {
+                continue;
+            }
+            WindowOptions window;
+            window.key = command.key;
+            window.url = WithCefCapability(command.url);
+            window.width = command.width;
+            window.height = command.height;
+            window.x = command.x;
+            window.y = command.y;
+            window.surface_path = command.surface_path;
+            CreateDynamicWindow(std::move(window));
+            auto created = std::find_if(clients_.begin(), clients_.end(), [&](const auto& client) {
+                return client->Key() == command.key;
+            });
+            if (created != clients_.end()) (*created)->SetVisible(true);
+        }
+        CefPostDelayedTask(TID_UI, new CommandPumpTask(this), 25);
+    }
+
     HostOptions options_;
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
     std::shared_ptr<HostLifetime> lifetime_;
@@ -1037,6 +1148,12 @@ private:
     std::vector<CefRefPtr<HostClient>> clients_;
     IMPLEMENT_REFCOUNTING(HostApp);
 };
+
+void CommandPumpTask::Execute()
+{
+    CEF_REQUIRE_UI_THREAD();
+    if (app_ != nullptr) app_->PollCommands();
+}
 } // namespace
 
 int main(int argc, char* argv[])

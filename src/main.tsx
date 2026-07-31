@@ -11,7 +11,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
 import "./services/errorReportingService"; // Initialize error reporting service
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { isBTUIRuntime, isTauri } from "./http/http";
+import { isBTUIRuntime, isCefInGame, isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
 import { isWebShellPage } from "./login/webShellPages";
@@ -319,11 +319,18 @@ const router = createBrowserRouter([
 
 const queryClient = new QueryClient({});
 lockLauncherTextScaling();
-if (
+const rootElement = document.getElementById("root");
+if (isCefInGame) {
+  // CEF surfaces are transparent game overlays, not launcher cards. Apply
+  // this before the first paint so the shared launcher shell cannot round or
+  // clip the surface during the initial frame.
+  rootElement?.classList.remove("launcher-window");
+  document.body.classList.add("is-cef-ingame");
+} else if (
   !window.location.pathname.startsWith("/btui") ||
   (!isTauri && isWebShellPage(window.location.pathname))
 ) {
-  document.getElementById("root")?.classList.add("launcher-window");
+  rootElement?.classList.add("launcher-window");
 }
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <QueryClientProvider client={queryClient}>

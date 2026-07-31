@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   buildCefControlCommand,
+  buildCefCreateCommand,
   buildCefHostCommand,
   buildCefInjectorCommand,
   REQUIRED_CEF_RUNTIME_FILES,
@@ -401,10 +402,11 @@ export class CefLifecycle {
       action: forceShow ? "show" : "toggle",
     });
     await this.runChecked(
-      buildCefControlCommand({
+      buildCefCreateCommand({
         runtime: this.runtime,
-        key: window.key,
-        action: forceShow ? "show" : "toggle",
+        window,
+        uiOrigin: this.options.uiOrigin,
+        realtimeRelay: this.options.realtimeRelay,
       }),
     );
   }
@@ -488,6 +490,7 @@ export class CefLifecycle {
         manifest: this.options.windows,
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
+        preloadWindows: false,
       }),
     );
     this.managedHost = this.options.processes.spawn(spec.command, spec.args, {
@@ -531,27 +534,26 @@ export class CefLifecycle {
       "Could not refresh the CEF host access token.",
       signal,
     );
-    await this.retry(
-      async () => {
-        for (const window of this.options.windows.windows) {
-          if (
-            (
-              await this.run(
-                buildCefControlCommand({
-                  runtime,
-                  key: window.key,
-                  action: "hide",
-                }),
-              )
-            ).exitCode !== 0
-          )
-            return false;
-        }
-        return true;
-      },
-      "Could not reset preloaded CEF surfaces to hidden.",
-      signal,
-    );
+    for (const window of this.options.windows.windows) {
+      signal.throwIfAborted();
+      const result = await this.run(
+        buildCefControlCommand({
+          runtime,
+          key: window.key,
+          action: "hide",
+        }),
+      );
+      if (result.exitCode !== 0) {
+        this.options.logger?.warn(
+          "[CEF lifecycle] could not reset surface to hidden; continuing game launch",
+          {
+            key: window.key,
+            exitCode: result.exitCode,
+            stderr: result.stderr.trim(),
+          },
+        );
+      }
+    }
   }
 
   private async injectWhenDaocStarts(signal: AbortSignal): Promise<void> {

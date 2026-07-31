@@ -10,6 +10,11 @@ declare global {
         routePath: string,
         forceShow: boolean,
         signature: string,
+        key?: string,
+        width?: number,
+        height?: number,
+        x?: number,
+        y?: number,
       ): boolean;
     };
   }

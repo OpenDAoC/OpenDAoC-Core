@@ -57,6 +57,15 @@ public:
     bool RaiseWindow(std::uint32_t window_id);
     void SetFocusedWindow(std::uint32_t window_id);
     bool SetAccessToken(std::string_view token);
+    bool PublishCreateWindow(
+        std::string_view key,
+        std::string_view url,
+        std::uint32_t width,
+        std::uint32_t height,
+        std::int32_t x,
+        std::int32_t y,
+        const std::filesystem::path& surface_path);
+    bool ConsumeCommand(protocol::WindowCommand& command);
 
 private:
     void Close();

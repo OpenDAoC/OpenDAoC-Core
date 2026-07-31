@@ -9,10 +9,11 @@
 
 int main(int argc, char* argv[])
 {
-    if (argc != 4)
+    if (argc != 4 && argc != 10)
     {
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
-                  << "       btui_window_control <registry> @auth refresh\n";
+                  << "       btui_window_control <registry> @auth refresh\n"
+                  << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface>\n";
         return 2;
     }
 
@@ -27,6 +28,19 @@ int main(int argc, char* argv[])
 
     const std::string key = argv[2];
     const std::string action = argv[3];
+    if (key == "@create")
+    {
+        if (argc != 10 || !registry.PublishCreateWindow(
+                argv[3], argv[4], static_cast<std::uint32_t>(std::stoul(argv[5])),
+                static_cast<std::uint32_t>(std::stoul(argv[6])),
+                static_cast<std::int32_t>(std::stol(argv[7])),
+                static_cast<std::int32_t>(std::stol(argv[8])), argv[9]))
+        {
+            std::cerr << "Could not publish BTUI create command.\n";
+            return 9;
+        }
+        return 0;
+    }
     if (key == "@auth")
     {
         if (action != "refresh")

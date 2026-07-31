@@ -236,7 +236,7 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 
 ## MVP limitations
 
-- A maximum of 16 startup-defined windows; command-driven visibility works for
+- A maximum of 64 startup-defined windows; command-driven visibility works for
   those configured routes, but dynamic browser creation is not wired into the
   launcher lifecycle yet.
 - Win32 window-message input only; DAoC DirectInput filtering still needs to

@@ -10,7 +10,7 @@ transparent desktop windows. DAoC remains the foreground OS window.
 
 The working vertical slice supports:
 
-- up to 16 independent BTUI windows;
+- up to 64 independent BTUI windows;
 - one off-screen CEF browser per React route;
 - independently sized, positioned, visible, and ordered surfaces;
 - premultiplied-alpha composition into DAoC's final backbuffer;
