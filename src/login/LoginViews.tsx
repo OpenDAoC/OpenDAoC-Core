@@ -1487,7 +1487,22 @@ export function LoggedInView({
                     }}
                   >
                     {activeUpdateState?.status === "checking" ? (
-                      <button className="li-action-btn li-action-btn--checking">
+                      <button
+                        className="li-action-btn li-action-btn--checking"
+                        style={
+                          {
+                            "--checking-progress": `${Math.max(
+                              0,
+                              Math.min(
+                                100,
+                                isNaN(activeUpdateState.percent)
+                                  ? 0
+                                  : activeUpdateState.percent,
+                              ),
+                            )}%`,
+                          } as React.CSSProperties
+                        }
+                      >
                         Verifying files {activeUpdateState.percent}%...
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
