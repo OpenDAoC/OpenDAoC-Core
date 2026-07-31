@@ -368,6 +368,10 @@ export class CefLifecycle {
     this.options.logger?.info("[CEF lifecycle] runtime ready", {
       runtime: this.runtime,
     });
+    await rm(path.join(this.runtime, "btui-game-bridge.log"), { force: true });
+    void this.streamBridgeDiagnostics(this.controller.signal).catch((error) =>
+      this.recordError(error),
+    );
     await this.ensureHost(this.controller.signal);
     this.options.logger?.info("[CEF lifecycle] host ready");
     await this.refreshAuthAndHide(this.controller.signal);
@@ -583,6 +587,26 @@ export class CefLifecycle {
         await this.ensureHost(signal);
         await this.refreshAuthAndHide(signal);
       }
+    }
+  }
+
+  private async streamBridgeDiagnostics(signal: AbortSignal): Promise<void> {
+    const diagnosticPath = path.join(this.runtime!, "btui-game-bridge.log");
+    let emittedLength = 0;
+    while (!signal.aborted) {
+      const contents = await readFile(diagnosticPath, "utf8").catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") return "";
+          throw error;
+        },
+      );
+      if (contents.length < emittedLength) emittedLength = 0;
+      const appended = contents.slice(emittedLength);
+      emittedLength = contents.length;
+      for (const line of appended.split(/\r?\n/u).filter(Boolean)) {
+        this.options.logger?.info("[CEF bridge]", line);
+      }
+      await this.delay(500, signal);
     }
   }
 

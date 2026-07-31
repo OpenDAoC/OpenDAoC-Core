@@ -80,6 +80,7 @@ WNDPROC g_original_window_proc{};
 std::atomic_bool g_local_game_input{true};
 std::atomic_uint32_t g_hover_window{};
 std::atomic_uint32_t g_pointer_window{};
+std::atomic_bool g_registry_failure_logged{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 
 struct WindowDragState
@@ -107,6 +108,20 @@ void DebugMessage(const wchar_t* message)
     OutputDebugStringW(L"[btui-game-bridge] ");
     OutputDebugStringW(message);
     OutputDebugStringW(L"\n");
+
+    std::wstring module_path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(
+        g_module, module_path.data(), static_cast<DWORD>(module_path.size()));
+    if (length == 0 || length >= module_path.size()) return;
+    module_path.resize(length);
+    const std::filesystem::path log_path =
+        std::filesystem::path(module_path).parent_path() / L"btui-game-bridge.log";
+    std::wofstream log(log_path, std::ios::app);
+    if (log)
+    {
+        log << L"pid=" << GetCurrentProcessId() << L" thread="
+            << GetCurrentThreadId() << L" " << message << L'\n';
+    }
 }
 
 std::filesystem::path RegistryPath()
@@ -180,8 +195,19 @@ bool EnsureRegistry()
     std::string error;
     btui::SharedWindowRegistry opened =
         btui::SharedWindowRegistry::Open(RegistryPath(), &error);
-    if (!opened.IsOpen()) return false;
+    if (!opened.IsOpen())
+    {
+        if (!g_registry_failure_logged.exchange(true))
+        {
+            const std::wstring detail(error.begin(), error.end());
+            const std::wstring message = L"Could not open BTUI window registry at " +
+                RegistryPath().wstring() + L": " + detail;
+            DebugMessage(message.c_str());
+        }
+        return false;
+    }
     g_registry = std::make_unique<btui::SharedWindowRegistry>(std::move(opened));
+    g_registry_failure_logged = false;
     DebugMessage(L"Connected to BTUI window registry.");
     return true;
 }
@@ -1324,6 +1350,7 @@ bool InstallHooks()
 
 DWORD WINAPI InitializeBridge(void*)
 {
+    DebugMessage(L"Bridge initialization started.");
     for (DWORD attempt = 0; attempt < 600; ++attempt)
     {
         EnsureRegistry();
