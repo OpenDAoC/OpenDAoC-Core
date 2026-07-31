@@ -1860,7 +1860,7 @@ function Craft({
           {/* RIGHT PANEL: Item details, ingredients, or orders */}
           <BTPanel
             variant="embedded"
-            className="relative flex min-h-0 flex-1 flex-col overflow-hidden text-left"
+            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden text-left"
           >
             {/* ── Orders panel ─────────────────────────────────────────── */}
             {showOrdersPanel && (
@@ -3207,7 +3207,7 @@ function Craft({
                     </BTEmptyState>
                   )}
                 </div>
-                <div className="relative flex mt-[4px] w-full shrink-0 items-center justify-start ">
+                <div className="relative mt-[4px] flex w-full min-w-0 shrink-0 items-center justify-between gap-[4px]">
                   {buyError && (
                     <div
                       onClick={() => {
@@ -3287,7 +3287,7 @@ function Craft({
                       </svg>
                     </BTButton>
                   </div>
-                  <div className="flex items-center gap-[0px]">
+                  <div className="flex min-w-0 items-center gap-[0px]">
                     <BTTextButton
                       variant="action"
                       height={35}

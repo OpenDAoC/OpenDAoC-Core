@@ -823,6 +823,11 @@ void HostWindowCoordinator::Request(
     std::optional<WindowOptions> dynamic_window)
 {
     CEF_REQUIRE_UI_THREAD();
+    // The renderer sends an absolute URL so a window can also be created on
+    // demand. Existing clients expose only their pathname, however, so compare
+    // like-for-like. Without this normalization menu clicks miss every
+    // pre-registered window and the attempted duplicate surface cannot open.
+    const std::string target_path = UrlPath(target);
     const auto now = std::chrono::steady_clock::now();
     if (signature.empty())
     {
@@ -847,7 +852,7 @@ void HostWindowCoordinator::Request(
 
     const auto match = std::find_if(clients_.begin(), clients_.end(), [&](HostClient* client)
     {
-        return client->Key() == target || client->RoutePath() == target;
+        return client->Key() == target || client->RoutePath() == target_path;
     });
     if (match == clients_.end())
     {

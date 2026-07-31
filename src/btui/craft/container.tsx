@@ -106,7 +106,7 @@ function CraftContainer() {
   const SIZE =
     selectedTab === "Template"
       ? { Width: 1000, Height: 640 }
-      : { Width: 800, Height: 572 };
+      : { Width: 840, Height: 572 };
 
   // The panes that own these lists are lazy and may never have mounted, so the
   // dots on their tabs come from the same poll the BTUI menu badges use.
@@ -283,7 +283,7 @@ function CraftContainer() {
         className="ysabeau nine-slice-frame h-full w-full text-white"
         style={{ "--nine-slice-border": "8px" } as CSSProperties}
       >
-        <div className="relative h-[calc(100%+16px)] w-full -translate-y-[16px] overflow-hidden">
+        <div className="relative h-full w-full overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
           <div className="absolute inset-x-0 top-0 z-[2] px-[0px]   pr-[2px] text-left">
             <div className="flex items-center gap-[28px]">

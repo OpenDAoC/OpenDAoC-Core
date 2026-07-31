@@ -86,9 +86,9 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 432,
     height: 144,
   },
-  Craft: { route: "/btui/craft", label: "craft", width: 650, height: 785 },
-  Enhance: { route: "/btui/craft", label: "craft", width: 650, height: 785 },
-  Template: { route: "/btui/craft", label: "craft", width: 800, height: 572 },
+  Craft: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
+  Enhance: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
+  Template: { route: "/btui/craft", label: "craft", width: 1000, height: 640 },
   LFG: { route: "/btui/lfg", label: "lfg", width: 850, height: 580 },
   Group: { route: "/btui/group", label: "group", width: 870, height: 580 },
   GuildFinder: {

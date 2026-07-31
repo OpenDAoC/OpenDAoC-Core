@@ -106,6 +106,13 @@ body.is-web {
 body.is-cef-ingame {
   background-color: transparent;
 }
+/* BTUI surfaces are game panels, not launcher cards. Keep their backing
+   surface square even if launcher-window chrome changes independently. */
+body.is-cef-ingame,
+body.is-cef-ingame #root,
+body.is-cef-ingame #mainBTUI {
+  border-radius: 0 !important;
+}
 #mainBTUI {
 }
 img {

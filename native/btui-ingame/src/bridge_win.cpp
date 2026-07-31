@@ -81,6 +81,11 @@ std::atomic_bool g_local_game_input{true};
 std::atomic_uint32_t g_hover_window{};
 std::atomic_uint32_t g_pointer_window{};
 std::atomic_bool g_registry_failure_logged{};
+// BTUI positions are expressed in the same pixel coordinate space as the D3D
+// overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
+// back buffer, which used to clamp windows before the visual bottom/right edge.
+std::atomic_uint32_t g_overlay_width{};
+std::atomic_uint32_t g_overlay_height{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 
 struct WindowDragState
@@ -319,15 +324,40 @@ std::uint32_t DisplayHeight(const WindowRenderState& window)
     return window.display_height != 0U ? window.display_height : window.state.height;
 }
 
+std::uint32_t VisibleDisplayWidth(const WindowRenderState& window)
+{
+    const std::uint32_t source_width = window.state.width;
+    const std::uint32_t display_width = DisplayWidth(window);
+    return window.content_width != 0U
+        ? static_cast<std::uint32_t>(std::max<std::int64_t>(1,
+            static_cast<std::int64_t>(window.content_width) * display_width /
+                std::max<std::uint32_t>(1U, source_width)))
+        : display_width;
+}
+
+std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
+{
+    const std::uint32_t source_height = window.state.height;
+    const std::uint32_t display_height = DisplayHeight(window);
+    return window.content_height != 0U
+        ? static_cast<std::uint32_t>(std::max<std::int64_t>(1,
+            static_cast<std::int64_t>(window.content_height) * display_height /
+                std::max<std::uint32_t>(1U, source_height)))
+        : display_height;
+}
+
 POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height)
 {
-    if (g_game_window == nullptr) return desired;
-
-    RECT game_client{};
-    if (!GetClientRect(g_game_window, &game_client)) return desired;
-
-    const LONG game_width = game_client.right - game_client.left;
-    const LONG game_height = game_client.bottom - game_client.top;
+    LONG game_width = static_cast<LONG>(g_overlay_width.load(std::memory_order_acquire));
+    LONG game_height = static_cast<LONG>(g_overlay_height.load(std::memory_order_acquire));
+    if (game_width <= 0 || game_height <= 0)
+    {
+        if (g_game_window == nullptr) return desired;
+        RECT game_client{};
+        if (!GetClientRect(g_game_window, &game_client)) return desired;
+        game_width = game_client.right - game_client.left;
+        game_height = game_client.bottom - game_client.top;
+    }
     const LONG max_x = std::max<LONG>(0, game_width - static_cast<LONG>(width));
     const LONG max_y = std::max<LONG>(0, game_height - static_cast<LONG>(height));
     return {
@@ -469,8 +499,8 @@ bool UpdateWindowDrag(POINT client)
         (client.y - g_window_drag->pointer_origin.y);
     const POINT position = ClampWindowPosition(
         {desired_x, desired_y},
-        DisplayWidth(*found->second),
-        DisplayHeight(*found->second));
+        VisibleDisplayWidth(*found->second),
+        VisibleDisplayHeight(*found->second));
     found->second->surface.SetPosition(position.x, position.y);
     found->second->state.x = position.x;
     found->second->state.y = position.y;
@@ -1186,6 +1216,13 @@ bool IsPrimaryBackBuffer(IDirect3DDevice9* device)
 
 void DrawSurfaces(IDirect3DDevice9* device)
 {
+    D3DVIEWPORT9 viewport{};
+    if (SUCCEEDED(device->GetViewport(&viewport)))
+    {
+        g_overlay_width.store(viewport.Width, std::memory_order_release);
+        g_overlay_height.store(viewport.Height, std::memory_order_release);
+    }
+
     std::scoped_lock lock(g_windows_mutex);
     for (auto iterator = g_windows.begin(); iterator != g_windows.end();)
     {
