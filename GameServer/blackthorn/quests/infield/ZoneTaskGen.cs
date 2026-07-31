@@ -982,8 +982,13 @@ namespace Blackthorn.GS
                 return null;
             }
 
+            // A generated task must be discoverable by name in the world. If the same name is
+            // used by another NPC, binding the task to one internal ID makes the quest appear
+            // randomly missing depending on which duplicate the player interacts with.
+            HashSet<string> uniqueWorldNpcNames = GetUniqueWorldNpcNames();
             List<GameNPC> candidates = NpcMgr.GetNPCOfZoneID(zone.ID)
                 .Where(IsTownQuestStarterCandidate)
+                .Where(npc => !string.IsNullOrWhiteSpace(npc.Name) && uniqueWorldNpcNames.Contains(npc.Name.Trim()))
                 .Where(npc => requiredRealm == eRealm.None || npc.Realm == requiredRealm)
                 .Where(EnsureNpcHasInternalId)
                 .ToList();
@@ -1011,6 +1016,17 @@ namespace Blackthorn.GS
             }
 
             return closest;
+        }
+
+        private static HashSet<string> GetUniqueWorldNpcNames()
+        {
+            return new HashSet<string>(
+                WorldMgr.GetAllNPCs()
+                    .Where(npc => npc != null && !string.IsNullOrWhiteSpace(npc.Name))
+                    .GroupBy(npc => npc.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .Where(group => group.Count() == 1)
+                    .Select(group => group.Key),
+                StringComparer.OrdinalIgnoreCase);
         }
 
         private static GameNPC FindQuestGiverOutsideDungeon(Zone dungeonZone)
