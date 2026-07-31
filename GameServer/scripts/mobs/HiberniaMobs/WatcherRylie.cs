@@ -34,7 +34,11 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
-			((HideableNpc)Body).SetHidden(Body.CurrentRegion.IsNightTime && !Body.InCombat);
+			bool hidden = Body.CurrentRegion.IsNightTime && !Body.InCombat;
+
+			if (((HideableNpc)Body).SetHidden(hidden) && !hidden)
+				Message.MessageToArea(Body, "Watcher Rylie steps back onto her post as the light returns.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+
 			if (Body.TargetObject != null && HasAggro)
 			{
 				if (PullFriends("RylieBaf", 2500) > 0)
@@ -77,6 +81,10 @@ namespace DOL.AI.Brain
 			spell.Duration = 5;
 			spell.Description = "Target is stunned and cannot move or take any other action for the duration of the spell.";
 			spell.Name = "Stun";
+			spell.Message1 = "You are stunned!";
+			spell.Message2 = "{0} is stunned!";
+			spell.Message3 = "You recover from the stun.";
+			spell.Message4 = "{0} recovers from the stun.";
 			spell.Range = 1500;
 			spell.SpellID = 11950;
 			spell.Target = eSpellTarget.ENEMY.ToString();

@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -31,13 +32,24 @@ namespace DOL.AI.Brain
 			AggroLevel = 50;
 			AggroRange = 300;
 			ThinkInterval = 1000;
+			GateCounter = new("ZritZritGate", 20, (kills, required) =>
+			{
+				if (kills == required / 2)
+					Message.MessageToArea(Body, "Furious chittering echoes from the cracks in the rock.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				else if (kills == required - 1)
+					Message.MessageToArea(Body, "Pebbles rattle loose. Something is forcing its way out.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+			});
 		}
 
-		public EncounterKillCounter GateCounter { get; } = new("ZritZritGate", 20);
+		public EncounterKillCounter GateCounter { get; }
 
 		public override void Think()
 		{
-			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
+			HideableNpc body = (HideableNpc)Body;
+
+			if (body.SetHidden(!GateCounter.IsOpen) && !body.IsHidden)
+				Message.MessageToArea(Body, "Zrit-Zrit squeezes out of a crack in the rock, chittering furiously!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+
 			base.Think();
 		}
 	}

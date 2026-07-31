@@ -207,11 +207,11 @@ namespace DOL.AI.Brain
 		{
 			db.CastTime = 3.5;
 			db.RecastDelay = Util.Random(15, 20);
-			db.ClientEffect = 5087;
-			db.Icon = 5087;
-			db.TooltipId = 5087;
+			db.ClientEffect = 6159;
+			db.Icon = 6159;
+			db.TooltipId = 6169;
 			db.Damage = 80;
-			db.Name = "Earth Blast";
+			db.Name = "Earth Shatter";
 			db.Range = 1500;
 			db.Radius = 350;
 			db.SpellID = 11932;
@@ -229,10 +229,10 @@ namespace DOL.AI.Brain
 			db.Icon = 3411;
 			db.Name = "Poison";
 			db.Description = "Inflicts 25 damage to the target every 4 sec for 20 seconds";
-			db.Message1 = "An acidic cloud surrounds you!";
-			db.Message2 = "{0} is surrounded by an acidic cloud!";
-			db.Message3 = "The acidic mist around you dissipates.";
-			db.Message4 = "The acidic mist around {0} dissipates.";
+			db.Message1 = "A cloud of stinging poison surrounds you!";
+			db.Message2 = "{0} is engulfed in stinging poison!";
+			db.Message3 = "The poison wears off.";
+			db.Message4 = "{0} recovers from the poison.";
 			db.TooltipId = 3411;
 			db.Range = 1500;
 			db.Damage = 25;

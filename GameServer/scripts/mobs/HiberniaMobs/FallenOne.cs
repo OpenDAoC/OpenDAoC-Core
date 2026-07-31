@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -31,7 +32,11 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
-			((HideableNpc)Body).SetHidden(!Body.CurrentRegion.IsNightTime && !Body.InCombat);
+			bool hidden = !Body.CurrentRegion.IsNightTime && !Body.InCombat;
+
+			if (((HideableNpc)Body).SetHidden(hidden) && !hidden)
+				Message.MessageToZone(Body.CurrentZone, "A chill settles over the ground as the fallen one rises from the earth.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
+
 			base.Think();
 		}
 	}

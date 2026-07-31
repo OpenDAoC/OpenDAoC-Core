@@ -27,6 +27,7 @@ namespace DOL.GS
 
 		public override void Die(GameObject killer)
 		{
+			Message.MessageToArea(this, "Ick bursts apart, and a writhing knot of worms spills out!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			SpawnWorms();
 			base.Die(killer);
 		}
@@ -127,11 +128,11 @@ namespace DOL.AI.Brain
 			if (IsLeeching)
 			{
 				EndLifeLeech();
-				Message.MessageToArea(Body, $"{Body.Name}'s stolen life energy fades and he returns to normal.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				Message.MessageToArea(Body, $"{Body.Name}'s stolen life energy fades and its body returns to normal.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			}
 			else if (HasAggro && Body.TargetObject != null)
 			{
-				Message.MessageToArea(Body, $"{Body.Name} grows in size as he steals {Body.TargetObject.Name}'s life energy!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				Message.MessageToArea(Body, "Ick grows in size, drinking in stolen life; his wounds closing as he drains!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 				_normalSize = Body.Size;
 				Body.Size = 50;
 				IsLeeching = true;

@@ -21,6 +21,7 @@ namespace DOL.GS.Scripts
 		private byte _spawnLevel;
 		private byte _spawnSize;
 		private bool _spawnStatsCaptured;
+		private bool _splitExhaustedAnnounced;
 
 		public override bool AddToWorld()
 		{
@@ -41,8 +42,22 @@ namespace DOL.GS.Scripts
 		{
 			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
-			if (IsAlive && HealthPercent <= SPLIT_HEALTH_PERCENT && Level >= MIN_SPLIT_LEVEL + LEVELS_LOST_PER_SPLIT)
+			if (!IsAlive)
+				return;
+
+			if (HealthPercent > SPLIT_HEALTH_PERCENT)
+			{
+				_splitExhaustedAnnounced = false;
+				return;
+			}
+
+			if (Level >= MIN_SPLIT_LEVEL + LEVELS_LOST_PER_SPLIT)
 				Split(source);
+			else if (!_splitExhaustedAnnounced)
+			{
+				_splitExhaustedAnnounced = true;
+				Message.MessageToArea(this, $"{Name} shudders, but holds together. It is too small to split any further.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+			}
 		}
 
 		public override void Die(GameObject killer)
@@ -72,6 +87,8 @@ namespace DOL.GS.Scripts
 				return;
 
 			_minions.Add(minion);
+
+			Message.MessageToArea(this, $"{Name} convulses and tears itself in two!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			GameLiving target = source as GameLiving;
 

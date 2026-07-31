@@ -32,13 +32,23 @@ namespace DOL.AI.Brain
 			AggroLevel = 80;
 			AggroRange = 400;
 			ThinkInterval = 1000;
+			GateCounter = new("QueenMajorGate", 20, (kills, required) =>
+			{
+				if (kills == required / 2)
+					Message.MessageToArea(Body, "An angry buzz rises from the nest below.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				else if (kills == required - 1)
+					Message.MessageToArea(Body, "The ground trembles as something vast stirs in the nest.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+			});
 		}
 
-		public EncounterKillCounter GateCounter { get; } = new("QueenMajorGate", 20);
+		public EncounterKillCounter GateCounter { get; }
 
 		public override void Think()
 		{
-			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
+			HideableNpc body = (HideableNpc)Body;
+
+			if (body.SetHidden(!GateCounter.IsOpen) && !body.IsHidden)
+				Message.MessageToArea(Body, "Queen Major hauls herself up from the nest, mandibles wide!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			int pulledFriends = PullFriends(npc => npc.Brain is QueenMajorAddBrain, 1000);
 			pulledFriends += PullFriends("QueenMajorBaf", 1000);

@@ -1,3 +1,4 @@
+using System;
 using DOL.GS;
 
 namespace DOL.AI.Brain
@@ -15,10 +16,13 @@ namespace DOL.AI.Brain
     /// </summary>
     public sealed class EncounterKillCounter
     {
-        public EncounterKillCounter(string gateId, int requiredKills)
+        private readonly Action<int, int> _onProgress;
+
+        public EncounterKillCounter(string gateId, int requiredKills, Action<int, int> onProgress = null)
         {
             GateId = gateId;
             RequiredKills = requiredKills;
+            _onProgress = onProgress;
         }
 
         public string GateId { get; }
@@ -36,7 +40,12 @@ namespace DOL.AI.Brain
             foreach (GameNPC npc in add.GetNPCsInRadius(add.GateNotifyRadius))
             {
                 if (npc.Brain is IEncounterGateOwner owner && owner.GateCounter is EncounterKillCounter counter && counter.GateId == add.GateId)
+                {
                     counter.Kills++;
+
+                    if (!counter.IsOpen)
+                        counter._onProgress?.Invoke(counter.Kills, counter.RequiredKills);
+                }
             }
         }
     }

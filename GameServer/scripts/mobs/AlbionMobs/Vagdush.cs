@@ -52,12 +52,14 @@ namespace DOL.AI.Brain
 			ThinkInterval = 1500;
 		}
 		private bool CallforHelp = false;
+		private bool Rooted = false;
 		public override void Think()
 		{
 			if (!CheckProximityAggro())
 			{
 				CallforHelp = false;
 				Body.MaxSpeedBase = Body.NPCTemplate.MaxSpeed;
+				Rooted = false;
 			}
 
 			if (HasAggro && Body.TargetObject != null)
@@ -73,6 +75,11 @@ namespace DOL.AI.Brain
 				}
 				if (Body.TargetObject is GameLiving target && target.IsAlive && !target.IsWithinRadius(Body, Body.attackComponent.AttackRange))
 				{
+					if (!Rooted)
+					{
+						Message.MessageToArea(Body, "Vagdush plants his feet and snarls, channeling a powerful curse!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, 3000);
+						Rooted = true;
+					}
 					Body.MaxSpeedBase = 0;
 					if (!target.effectListComponent.ContainsEffectForEffectType(eEffect.Disease))
 						TryCastSpell(VagdushDisease, 100);
@@ -82,6 +89,7 @@ namespace DOL.AI.Brain
 				else
 				{
 					Body.MaxSpeedBase = Body.NPCTemplate.MaxSpeed;
+					Rooted = false;
 				}
 			}
 			base.Think();

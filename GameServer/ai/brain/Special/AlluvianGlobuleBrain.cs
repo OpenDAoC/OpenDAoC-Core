@@ -1,4 +1,5 @@
 ﻿using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.Scheduler;
 
 namespace DOL.AI.Brain
@@ -73,6 +74,7 @@ namespace DOL.AI.Brain
 			Body.Level = (byte)Util.Random(10, 11);
 			Body.SetStats();
 			hasGrown = true;
+			Message.MessageToArea(Body, "Storm-water sluices into the alluvian globule, and it swells to twice its size!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 		}
 	}
 }

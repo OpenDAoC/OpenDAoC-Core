@@ -45,7 +45,8 @@ namespace DOL.AI.Brain
 					PrepareStun = true;
 					new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ResetStun), 20000);
                 }
-				TryCastSpell(RuckusDA, 100, eEffect.DamageAdd);
+				if (TryCastSpell(RuckusDA, 100, eEffect.DamageAdd))
+					Message.MessageToArea(Body, "Ruckus's fists take on an earthen sheen.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 1500);
 			}
 			base.Think();
 		}

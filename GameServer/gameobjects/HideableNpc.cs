@@ -17,15 +17,20 @@ namespace DOL.GS
         public override eFlags Flags => _hidden && !_suppressMask ? base.Flags | HiddenFlags : base.Flags;
         public override ushort Model => _hidden && !_suppressMask ? HiddenModel : base.Model;
 
-        public void SetHidden(bool hidden)
+        /// <summary>
+        /// Sets the hidden state. Returns true if the call actually changed the hidden state.
+        /// </summary>
+        public bool SetHidden(bool hidden)
         {
             if (_hidden == hidden)
-                return;
+                return false;
 
             _hidden = hidden;
 
             if (ObjectState == eObjectState.Active)
                 ClientService.CreateObjectForPlayers(this);
+
+            return true;
         }
 
         public override void SaveIntoDatabase()

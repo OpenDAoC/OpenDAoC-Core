@@ -66,12 +66,10 @@ namespace DOL.AI.Brain
                     Transform(true);
                     isScourgin = true;
 
-                    foreach (GamePlayer player in Body.GetPlayersInRadius(400))
-                    {
-                        player.Out.SendMessage("The lure dissapears and a scourgin jumps out at " + player.Name + ".",
-                            eChatType.CT_Say,
-                            eChatLoc.CL_ChatWindow);
-                    }
+                    if (Body.TargetObject != null)
+                        Message.MessageToArea(Body, $"The lure disappears and a scourgin lunges at {Body.TargetObject.Name}!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 400);
+                    else
+                        Message.MessageToArea(Body, "The lure disappears and a scourgin springs out!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 400);
                 }
             }
             else if (!Body.InCombatInLast(30 * 1000) && !HasAggro)

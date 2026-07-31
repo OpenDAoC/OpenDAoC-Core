@@ -32,18 +32,32 @@ namespace DOL.AI.Brain
 			AggroLevel = 80;
 			AggroRange = 400;
 			ThinkInterval = 1000;
+			GateCounter = new("ThroatripperGate", 10, (kills, required) =>
+			{
+				if (kills == required / 2)
+					Message.MessageToArea(Body, "Distant howls answer one another in the dark.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				else if (kills == required - 1)
+					Message.MessageToArea(Body, "The howling stops, and the forest falls into an eerie silence...", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+			});
 		}
 
-		public EncounterKillCounter GateCounter { get; } = new("ThroatripperGate", 10);
+		public EncounterKillCounter GateCounter { get; }
 
 		public override void Think()
 		{
 			bool isNight = Body.CurrentRegion.IsNightTime;
 
 			if (!isNight)
+			{
+				if (GateCounter.Kills > 0)
+					Message.MessageToArea(Body, "The pack scatters as the sky pales; the hunt is over for tonight.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 				GateCounter.Reset();
+			}
 
-			((HideableNpc) Body).SetHidden(!(GateCounter.IsOpen && isNight) && !Body.InCombat);
+			HideableNpc body = (HideableNpc)Body;
+
+			if (body.SetHidden(!(GateCounter.IsOpen && isNight) && !Body.InCombat) && !body.IsHidden)
+				Message.MessageToArea(Body, "A shape detaches itself from the treeline. Throatripper has come.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 
 			if (PullFriends(npc => npc.Brain is ThroatripperAddBrain, 1000) > 0)
 				Message.MessageToArea(Body, "Throatripper's chilling howl echoes through the night!", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);

@@ -61,6 +61,10 @@ namespace DOL.AI.Brain
 				db.Icon = 723;
 				db.Name = "Inflict Suffering";
 				db.Description = "Target's attack speed reduced by 17%.";
+				db.Message1 = "Your limbs grow heavy with suffering!";
+				db.Message2 = "{0}'s movements grow sluggish.";
+				db.Message3 = "The suffering leaves your limbs.";
+				db.Message4 = "{0} shakes off the suffering.";
 				db.Range = 1500;
 				db.Value = 17;
 				db.SpellID = spellId;

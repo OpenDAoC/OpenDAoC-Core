@@ -49,7 +49,7 @@ namespace DOL.AI.Brain
 				body.SetHidden(!playerNear);
 
 				if (wasHidden && playerNear)
-					Message.MessageToArea(Body, "Daewain croaks softly as he rests in the shade under the bridge.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 2500);
+					Message.MessageToArea(Body, "A deep croak echoes from beneath the bridge as Daewain stirs from the shade.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 2500);
 			}
 
 			if (PullFriends("DaewainBaf", 1500) > 0)

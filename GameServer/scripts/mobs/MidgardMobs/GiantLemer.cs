@@ -92,6 +92,7 @@ namespace DOL.AI.Brain
 		}
 		private void SpawnRats()
 		{
+			Message.MessageToArea(Body, "Squealing rats boil out of the underbrush at the giant lemer's call!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 			for (int i = 0; i < Util.Random(2,4); i++)
 			{
 				GiantLemerAdd npc = new GiantLemerAdd();

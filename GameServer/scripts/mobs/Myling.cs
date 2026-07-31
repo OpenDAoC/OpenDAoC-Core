@@ -1,4 +1,6 @@
-﻿namespace DOL.GS.Scripts
+﻿using DOL.GS.PacketHandler;
+
+namespace DOL.GS.Scripts
 {
     public class Myling : GameNPC
     {
@@ -69,11 +71,13 @@
                 }
 
                 Flags |= eFlags.GHOST;
+                Message.MessageToArea(this, "The myling's shape runs like wax and settles into a face you almost recognize.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
             }
             else
             {
                 Model = mylingModel;
                 Flags &= ~eFlags.GHOST;
+                Message.MessageToArea(this, "The stolen face sloughs away, and the myling fades back into the murk.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
             }
 
             BroadcastLivingEquipmentUpdate();

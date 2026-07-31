@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -31,13 +32,24 @@ namespace DOL.AI.Brain
 			AggroLevel = 50;
 			AggroRange = 300;
 			ThinkInterval = 1000;
+			GateCounter = new("StripeGate", 20, (kills, required) =>
+			{
+				if (kills == required / 2)
+					Message.MessageToArea(Body, "The grass sways! Something big is circling closer...", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+				else if (kills == required - 1)
+					Message.MessageToArea(Body, "A low snarl rolls out of the grass, very nearby.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+			});
 		}
 
-		public EncounterKillCounter GateCounter { get; } = new("StripeGate", 20);
+		public EncounterKillCounter GateCounter { get; }
 
 		public override void Think()
 		{
-			((HideableNpc)Body).SetHidden(!GateCounter.IsOpen);
+			HideableNpc body = (HideableNpc)Body;
+
+			if (body.SetHidden(!GateCounter.IsOpen) && !body.IsHidden)
+				Message.MessageToArea(Body, "Stripe slinks out of the tall grass, teeth bared.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+
 			base.Think();
 		}
 	}

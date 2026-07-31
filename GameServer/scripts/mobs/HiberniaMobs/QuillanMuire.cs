@@ -124,6 +124,7 @@ namespace DOL.AI.Brain
 		}
 		private GameNPC HealNpc;
 		private GameNPC BuffNpc;
+		private bool _healAnnounced;
 		private void HealAndBuff()
 		{
 			if (HealNpc != null && (!HealNpc.IsAlive || HealNpc.HealthPercent >= 50 || !HealNpc.IsWithinRadius(Body, 1500)))
@@ -151,6 +152,12 @@ namespace DOL.AI.Brain
 					Body.TargetObject = HealNpc;
 					Body.CastSpell(MuireHerbalistHeal, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
 					Body.TargetObject = oldTarget;
+
+					if (!_healAnnounced)
+					{
+						Message.MessageToArea(Body, "The Muire herbalist chants over the wounded, and torn flesh knits closed!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
+						_healAnnounced = true;
+					}
 				}
 
 				return;
@@ -186,6 +193,9 @@ namespace DOL.AI.Brain
 
         public override void Think()
 		{
+			if (!HasAggro)
+				_healAnnounced = false;
+
 			if (Body.IsAlive)
 				HealAndBuff();
 

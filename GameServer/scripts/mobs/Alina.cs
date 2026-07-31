@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -29,6 +30,7 @@ namespace DOL.GS
                 Realm = eRealm.None;
                 EquipmentTemplateID = null;
                 Inventory = null;
+                Message.MessageToArea(this, "Alina doubles over with a strangled cry, 'No, not again! Get away from me!'", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
             }
             else
             {
@@ -37,6 +39,7 @@ namespace DOL.GS
                 Level = 19;
                 Realm = eRealm.Midgard;
                 LoadEquipmentTemplateFromDatabase("Alina");
+                Message.MessageToArea(this, "The werewolf's snarl softens into a woman's ragged breathing. Alina is herself again.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
             }
 
             BroadcastLivingEquipmentUpdate();

@@ -98,6 +98,10 @@ namespace DOL.AI.Brain
 			db.Value = 99;
 			db.Name = "Earthen Grasp";
 			db.Description = "Target is rooted in place and unable to move for the duration of the spell.";
+			db.Message1 = "Roots coil around your legs!";
+			db.Message2 = "{0} is caught fast by grasping roots!";
+			db.Message3 = "The roots crumble away.";
+			db.Message4 = "{0} pulls free of the roots.";
 			db.Range = 1500;
 			db.SpellID = 11989;
 			db.Target = eSpellTarget.ENEMY.ToString();
@@ -112,8 +116,8 @@ namespace DOL.AI.Brain
 	{
 		public override void Think()
 		{
-			if (HasAggro && Body.TargetObject != null)
-				TryCastSpell(DazzlingFlash, 15, eEffect.Mez);
+			if (HasAggro && Body.TargetObject != null && TryCastSpell(DazzlingFlash, 15, eEffect.Mez))
+				Message.MessageToArea(Body, "The white sprite's wings flare with blinding light!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, 1000);
 
 			base.Think();
 		}
@@ -130,6 +134,10 @@ namespace DOL.AI.Brain
 			db.Duration = 6;
 			db.Name = "Dazzling Flash";
 			db.Description = "Targets around the caster are mesmerized and cannot move or take any other action for the duration of the spell.";
+			db.Message1 = "You are mesmerized!";
+			db.Message2 = "{0} is mesmerized!";
+			db.Message3 = "You recover from the mesmerize.";
+			db.Message4 = "{0} recovers from the mesmerize.";
 			db.Radius = 350;
 			db.Range = 0;
 			db.SpellID = 11991;
