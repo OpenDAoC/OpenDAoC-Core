@@ -319,6 +319,23 @@ std::uint32_t DisplayHeight(const WindowRenderState& window)
     return window.display_height != 0U ? window.display_height : window.state.height;
 }
 
+POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height)
+{
+    if (g_game_window == nullptr) return desired;
+
+    RECT game_client{};
+    if (!GetClientRect(g_game_window, &game_client)) return desired;
+
+    const LONG game_width = game_client.right - game_client.left;
+    const LONG game_height = game_client.bottom - game_client.top;
+    const LONG max_x = std::max<LONG>(0, game_width - static_cast<LONG>(width));
+    const LONG max_y = std::max<LONG>(0, game_height - static_cast<LONG>(height));
+    return {
+        std::clamp(desired.x, 0L, max_x),
+        std::clamp(desired.y, 0L, max_y),
+    };
+}
+
 LONG ScaleCoordinate(LONG coordinate, std::uint32_t source, std::uint32_t destination)
 {
     if (source == 0U || destination == 0U) return coordinate;
@@ -446,13 +463,17 @@ bool UpdateWindowDrag(POINT client)
         return false;
     }
 
-    const LONG x = g_window_drag->window_origin.x +
+    const LONG desired_x = g_window_drag->window_origin.x +
         (client.x - g_window_drag->pointer_origin.x);
-    const LONG y = g_window_drag->window_origin.y +
+    const LONG desired_y = g_window_drag->window_origin.y +
         (client.y - g_window_drag->pointer_origin.y);
-    found->second->surface.SetPosition(x, y);
-    found->second->state.x = x;
-    found->second->state.y = y;
+    const POINT position = ClampWindowPosition(
+        {desired_x, desired_y},
+        DisplayWidth(*found->second),
+        DisplayHeight(*found->second));
+    found->second->surface.SetPosition(position.x, position.y);
+    found->second->state.x = position.x;
+    found->second->state.y = position.y;
     return true;
 }
 
