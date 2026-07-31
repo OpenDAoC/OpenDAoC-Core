@@ -37,6 +37,7 @@ const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
+const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
@@ -54,6 +55,7 @@ const MiniMenu = lazy(() => import("./btui/minimenu"));
 const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
 const MyTest = lazy(() => import("./btui/mytest"));
+const PatchNotesWindow = lazy(() => import("./btui/patchnotes"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
 const PlayerDashboard = lazy(() => import("./btui/dashboard"));
 const QuestLog = lazy(() => import("./btui/questlog"));
@@ -61,10 +63,8 @@ const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
+const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
-const TemplateBuilderContainer = lazy(
-  () => import("./btui/templatebuilder/container"),
-);
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
@@ -216,6 +216,11 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/tooltip-overlay",
+    element: isTauri ? <TooltipOverlayWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/floating-ui-position-editor",
     element: isBTUIRuntime ? <FloatingUiPositionEditor /> : <Login />,
     errorElement: <RouterErrorBoundary />,
@@ -246,11 +251,6 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/template",
-    element: isBTUIRuntime ? <TemplateBuilderContainer /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
     path: "/btui/charactercustomiser",
     element: isBTUIRuntime ? <CharacterCustomiser /> : <Login />,
     errorElement: <RouterErrorBoundary />,
@@ -271,8 +271,18 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
+    path: "/btui/ingamesettings",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <InGameSettings /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
     path: "/btui/patterns",
     element: isBTUIRuntime ? <PatternsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/patchnotes",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <PatchNotesWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

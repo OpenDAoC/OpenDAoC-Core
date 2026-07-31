@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
@@ -18,6 +18,10 @@ import {
   MapCursorLocDisplay,
   CursorLoc,
 } from "./MapCursorLoc";
+import { MAP_RENDER_SIZE } from "./mapCoordinates";
+import { isMarkerNameVisible } from "./markerSettings";
+import { buildTownClusters } from "./townClustering";
+import TownClusterOverlay from "./TownClusterOverlay";
 
 const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
 const formatZoneMapFileName = (zoneId: number) =>
@@ -31,6 +35,10 @@ interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
+  groupTownMarkers: boolean;
+  showTownNames: boolean;
+  showKeepNames: boolean;
+  showDungeonNames: boolean;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
   quests: any;
@@ -73,6 +81,10 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   currentMap,
   showAreaRegions,
   showAreaLabels,
+  groupTownMarkers,
+  showTownNames,
+  showKeepNames,
+  showDungeonNames,
   mapMarkersToDraw,
   onSelectMarker,
   quests,
@@ -96,6 +108,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const [openTownClusterId, setOpenTownClusterId] = useState<string | null>(
+    null,
+  );
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
@@ -103,6 +118,33 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   const zoomPercent = Math.round(mapTransform.scale * 100);
   const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
+
+  const { visibleMarkers, clusters } = useMemo(
+    () =>
+      groupTownMarkers
+        ? buildTownClusters(mapMarkersToDraw, currentMap, {
+            focusedMarkerId,
+            selectedQuestId: selectedQuest?.id,
+          })
+        : { visibleMarkers: mapMarkersToDraw, clusters: [] },
+    [
+      groupTownMarkers,
+      mapMarkersToDraw,
+      currentMap,
+      focusedMarkerId,
+      selectedQuest?.id,
+    ],
+  );
+
+  // Panning shouldn't drag an open ring around with the cursor, and a zone
+  // change or a toggle invalidates whichever town was open.
+  useEffect(() => {
+    if (isDragging) setOpenTownClusterId(null);
+  }, [isDragging]);
+
+  useEffect(() => {
+    setOpenTownClusterId(null);
+  }, [currentMap?.ZoneID, groupTownMarkers]);
 
   useEffect(() => {
     if (
@@ -283,7 +325,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           />
         )}
 
-        {mapMarkersToDraw.map((marker) => (
+        {visibleMarkers.map((marker) => (
           <UIMapMarker
             key={marker.id}
             currentMap={currentMap}
@@ -292,6 +334,28 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             width={getMarkerWidth(marker)}
             sizeScale={markerSizeScale}
             isFocused={marker.id === focusedMarkerId}
+            showLabel={isMarkerNameVisible(marker.type, {
+              showTownNames,
+              showKeepNames,
+              showDungeonNames,
+            })}
+            labelBottomBound={MAP_RENDER_SIZE}
+          />
+        ))}
+        {clusters.map((cluster) => (
+          <TownClusterOverlay
+            key={`town-cluster-${cluster.town.id}`}
+            cluster={cluster}
+            isOpen={openTownClusterId === cluster.town.id}
+            currentMap={currentMap}
+            sizeScale={markerSizeScale}
+            townWidth={getMarkerWidth(cluster.town) * markerSizeScale}
+            onOpen={() => {
+              if (!isDragging) setOpenTownClusterId(cluster.town.id);
+            }}
+            onClose={() => setOpenTownClusterId(null)}
+            onSelectMarker={onSelectMarker}
+            onSelectTown={onSelectMarker}
           />
         ))}
         <MapHeatmap

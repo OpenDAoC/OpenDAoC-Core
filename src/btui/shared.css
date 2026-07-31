@@ -1,5 +1,162 @@
 @import "tailwindcss";
 
+/* Shared BTUI border language: square corners, neutral grey edges — the look
+   the pattern window and the design-system primitives already have. Reach for
+   these instead of hand-rolling an edge per window, so the whole BTUI can be
+   retuned from one place.
+
+   Unlike the rest of this file these live in @layer components, so a Tailwind
+   border utility on the same element still wins: a row can add
+   `border-cyan-200/60` when selected, or `border-dashed` for a placeholder.
+   Unlayered rules would outrank those utilities and make such states
+   impossible — the same trap `.btui-text-button` documents for h-*. */
+:root {
+  --bt-border-color: rgba(64, 64, 64, 0.65);
+  --bt-border-color-strong: rgba(82, 82, 82, 0.85);
+  --bt-border-color-subtle: rgba(64, 64, 64, 0.55);
+}
+
+@layer components {
+  .bt-border {
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+  }
+
+  /* Brighter edge for surfaces that read as inset: slots, fields, wells. */
+  .bt-border-strong {
+    border: 1px solid var(--bt-border-color-strong);
+    border-radius: 0;
+  }
+
+  /* Divider under a panel header or between list rows. */
+  .bt-border-b {
+    border-bottom: 1px solid var(--bt-border-color-subtle);
+  }
+
+  /* Shared BTUI text box: the keep reforge stat pattern look (Value / Util).
+     One height and one edge for every <input>, <select>, and read-only value
+     box, so a row of them lines up. Width stays with the call site — a numeric
+     box matching keep reforge's Value column takes w-[52px].
+
+     Prefer this over `.lfg-field`, which is unlayered and therefore silently
+     beats the utilities a call site sets beside it: `.lfg-field rounded-none`
+     still renders an 8px radius. Being in this layer, .bt-field loses to
+     `text-center`, `w-*`, and `hover:border-*` the way a call site expects. */
+  .bt-field {
+    box-sizing: border-box;
+    height: 38px;
+    min-width: 0;
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 0 8px;
+    color: #e5e5e5;
+    font-size: 15px;
+    line-height: 1;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .bt-field:focus {
+    border-color: var(--bt-border-color-strong);
+  }
+
+  .bt-field::placeholder {
+    color: rgba(163, 163, 163, 0.5);
+  }
+
+  /* The native option popup ignores the translucent field background, and
+     renders light without an explicit dark scheme. */
+  select.bt-field {
+    color-scheme: dark;
+  }
+
+  select.bt-field option {
+    background-color: #0a0a0a;
+    color: #e5e5e5;
+  }
+}
+
+/* Shared BTUI toast: one notification look for every window.
+
+   react-toastify v11 is driven entirely by --toastify-* custom properties, so
+   overriding them here restyles every toast in the app at once — a window only
+   has to render a plain <ToastContainer /> and gets this for free.
+
+   These rules sit outside @layer components on purpose. ReactToastify.css is
+   unlayered, and an unlayered rule beats a layered one at any specificity, so a
+   @layer components block here would silently lose. The doubled :root:root and
+   the compound class selectors below outrank Toastify's own :root and
+   single-class rules whichever stylesheet the bundler emits last — import order
+   differs per window, so ties are not safe to rely on. */
+:root:root {
+  --toastify-toast-background: rgba(10, 10, 10, 0.96);
+  --toastify-color-light: rgba(10, 10, 10, 0.96);
+  --toastify-color-dark: rgba(10, 10, 10, 0.96);
+  --toastify-text-color-light: #e5e5e5;
+  --toastify-text-color-dark: #e5e5e5;
+
+  --toastify-toast-bd-radius: 0;
+  --toastify-toast-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  --toastify-toast-min-height: 0;
+  --toastify-toast-padding: 10px 12px;
+  --toastify-font-family: inherit;
+
+  /* Above the z-[99990] modals windows portal over their own content. */
+  --toastify-z-index: 999999;
+
+  --toastify-color-error: #f87171;
+  --toastify-color-success: #94ef7b;
+  --toastify-color-warning: #fe8331;
+  --toastify-color-info: #6363fb;
+
+  --toastify-color-progress-light: var(--toastify-color-info);
+  --toastify-color-progress-dark: var(--toastify-color-info);
+  --toastify-spinner-color: #a3a3a3;
+  --toastify-spinner-color-empty-area: var(--bt-border-color);
+}
+
+.Toastify__toast.Toastify__toast {
+  border: 1px solid var(--bt-border-color-strong);
+  color: #e5e5e5;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Type reads off a left accent stripe rather than a filled panel, so the toast
+   keeps the same dark surface as every other floating BTUI popup. */
+.Toastify__toast.Toastify__toast--error {
+  border-left: 3px solid var(--toastify-color-error);
+}
+
+.Toastify__toast.Toastify__toast--success {
+  border-left: 3px solid var(--toastify-color-success);
+}
+
+.Toastify__toast.Toastify__toast--warning {
+  border-left: 3px solid var(--toastify-color-warning);
+}
+
+.Toastify__toast.Toastify__toast--info {
+  border-left: 3px solid var(--toastify-color-info);
+}
+
+.Toastify__toast .Toastify__toast-body {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.Toastify__toast .Toastify__close-button {
+  color: #e5e5e5;
+  opacity: 0.55;
+}
+
+.Toastify__toast .Toastify__close-button:hover,
+.Toastify__toast .Toastify__close-button:focus {
+  opacity: 1;
+}
+
 #root {
   text-align: center;
 }
@@ -322,11 +479,6 @@ input[type="number"] {
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
-.bg {
-  background: url(/client/bg.webp);
-  background-size: cover;
-}
-
 .bg2 {
   background: url(/client/bg2.jpg);
   background-size: cover;
@@ -445,11 +597,6 @@ input[type="number"] {
   color: transparent;
 }
 
-.bg_80p {
-  background: url(/client/bg_80p.webp);
-  background-size: cover;
-  @apply pl-[11px] pr-[35px];
-}
 .bg_61p {
   background: url(/client/bg_61p.webp);
   background-size: cover;
@@ -468,7 +615,7 @@ input[type="number"] {
   /* Reserved border/gap on every side. Now that the frame art is a thin line,
      individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
      their content closer to the edge without changing the shared default. */
-  border-width: var(--nine-slice-border, 32px);
+  border-width: var(--nine-slice-border, 8px);
   /* Keep a transparent border so the box model / content inset / positioning
      of children is identical to a real border of that width. The frame art is
      drawn by the ::before layer below. */
@@ -487,9 +634,9 @@ input[type="number"] {
      laid out against the padding box, which sits inside the border, so inset:0
      would shrink the frame art inward by the border width on every side.
      Negative insets equal to the border width pull it back out to the full box. */
-  inset: calc(-1 * var(--nine-slice-border, 32px));
+  inset: calc(-1 * var(--nine-slice-border, 8px));
   box-sizing: border-box;
-  border: var(--nine-slice-border, 32px) solid transparent;
+  border: var(--nine-slice-border, 4px) solid transparent;
   /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
      thin edge lines stretch cleanly across the border of any window. */
   border-image-source: url(/client/ui/slim_window_9slice.webp);
@@ -615,6 +762,20 @@ input[type="number"] {
   width: 100%;
 }
 
+/* Shared treatment for text-only action buttons (no icon slot) — the keep
+   reforge Check / Add / Place / Save look. The height here is the default that
+   keeps these lined up across windows; a one-off overrides it with
+   BTTextButton's `height` prop. Width is deliberately left to the call site, so
+   a button either fits its own text or takes a w-* / .btui-button-full class
+   when a row of them has to match.
+   Height must be set through --btui-button-height rather than a Tailwind h-*
+   class: this file is unlayered and therefore outranks Tailwind's
+   @layer utilities, so an h-* class on .btui-button never applies. */
+.btui-text-button {
+  --btui-button-height: 32px;
+  letter-spacing: 0.02em;
+}
+
 .btui-button-content {
   width: 100%;
   position: relative;
@@ -636,6 +797,7 @@ input[type="number"] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.5;
 }
 
 .btui-button-icon {
@@ -1171,6 +1333,65 @@ input[type="number"] {
   text-overflow: clip;
 }
 
+/* Shared attention markers, raised by the BTUI menu buttons and by tabs at
+   every depth so one notification follows the player inward. Two meanings, and
+   the corner carries them as much as the colour does: a review dot is always
+   top-right, an active-work dot always top-left, so which one is showing reads
+   without having to tell amber from green. */
+.btui-badge-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 9999px;
+}
+
+/* Bids waiting on the player's decision. */
+.btui-badge-dot-review {
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+}
+
+/* Orders the player has taken on and owes. */
+.btui-badge-dot-active {
+  background: #4ade80;
+  box-shadow: 0 0 4px rgba(74, 222, 128, 0.55);
+}
+
+/* Offsets are measured against each variant's own border-image, which is what
+   the absolute corner is inset by: 7px/8px on the N tabs, far more on the
+   default ones, so the latter stays at its padding-box corner. */
+.btui-tab-badge-review,
+.btui-tab-badge-active {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.btui-tab-badge-review {
+  right: 0;
+}
+
+.btui-tab-badge-active {
+  left: 0;
+}
+
+.btui-tabs-n-tab-badge-review,
+.btui-tabs-n-tab-badge-active {
+  position: absolute;
+  top: -4px;
+  pointer-events: none;
+}
+
+.btui-tabs-n-tab-badge-review {
+  right: -4px;
+}
+
+.btui-tabs-n-tab-badge-active {
+  left: -4px;
+}
+
 .btui-tabs-n-close {
   position: relative;
   z-index: 1;
@@ -1236,14 +1457,26 @@ input[type="number"] {
   --btui-tabs-n-tab-font-size: 13px;
 }
 
+/* The order bar spans the panel so New Order / Refresh sit at its right edge. */
+.craft-order-tabs {
+  width: 100%;
+}
+
 .craft-order-tabs .btui-tabs-n-tabs {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.craft-order-tabs .btui-tabs-n-spacer {
   flex: 1 1 auto;
 }
 
+/* Content-sized rather than a fixed track: the order bar has to fit My Orders,
+   New Order and Refresh alongside four tabs. */
 .craft-order-tabs .btui-tabs-n-tab {
-  flex: 0 0 124px;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 7px;
   color: #c9b99f;
   font-weight: 700;
 }
@@ -1259,6 +1492,7 @@ input[type="number"] {
 }
 
 .craft-order-tabs .btui-tabs-n-action {
+  flex: 0 0 auto;
   padding-left: 6px;
 }
 
@@ -1424,7 +1658,7 @@ input[type="number"] {
   border: 1px solid rgba(70, 66, 59, 0.96);
   background: rgba(0, 0, 0, 0.68);
   color: #d8d0c0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
 }
@@ -1549,7 +1783,6 @@ input[type="number"] {
 
 .craft-recipe-hero {
   position: relative;
-  border: 1px solid rgba(77, 70, 61, 0.82);
   background:
     radial-gradient(
       140px 140px at 50px 46px,
@@ -1577,15 +1810,12 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid rgba(74, 64, 48, 0.75);
-  border-radius: 5px;
   background: rgba(0, 0, 0, 0.32);
   padding: 3px 8px;
   line-height: 1;
 }
 
 .craft-ingredients-table {
-  border: 1px solid rgba(61, 57, 52, 0.88);
   background: rgba(0, 0, 0, 0.55);
   overflow-x: hidden;
   box-shadow:
@@ -1599,7 +1829,6 @@ input[type="number"] {
   grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
   padding: 10px 11px;
 }
@@ -1683,10 +1912,6 @@ input[type="number"] {
   border-bottom: 0;
 }
 
-.bg_61pN {
-  background: url(/client/bg_61pn.webp);
-  background-size: cover;
-}
 .bg_81p {
   background: url(/client/bg_81p.webp);
   background-size: cover;
@@ -1928,25 +2153,44 @@ input[type="number"] {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
+/* Keep validation feedback above the actions: craft requirements can be longer
+   than the space remaining beside the paired fixed-width buttons. */
 .enhance-detail-actions {
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 126px 190px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 30px;
+}
+
+.enhance-detail-buttons {
+  display: flex;
+  justify-content: center;
   gap: 8px;
-  border-top: 1px solid #404040;
-  padding-top: 4px;
 }
 
 .df-seal-item-row {
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(90deg, rgba(14, 37, 38, 0.72), rgba(18, 14, 10, 0.64) 54%),
-    rgba(8, 8, 8, 0.72);
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(111, 35, 17, 0.24),
+      transparent 34%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 7, 7, 0.96),
+      rgba(20, 13, 10, 0.94) 58%,
+      rgba(33, 16, 10, 0.9)
+    ),
+    #070504;
   box-shadow:
     inset 3px 0 0 rgba(231, 154, 52, 0.64),
-    inset 0 -1px 0 rgba(97, 82, 50, 0.55);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.82),
+    inset 52px 0 72px rgba(0, 0, 0, 0.34);
 }
 
 .df-seal-item-row::after {
@@ -1956,19 +2200,33 @@ input[type="number"] {
   pointer-events: none;
   background: linear-gradient(
     100deg,
-    transparent,
-    rgba(128, 230, 220, 0.08) 44%,
-    rgba(247, 181, 83, 0.11) 56%,
-    transparent
+    transparent 0 42%,
+    rgba(255, 181, 89, 0.025) 52%,
+    transparent 66%
   );
-  opacity: 0.75;
+}
+
+.df-seal-item-row:hover {
+  background:
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(145, 48, 22, 0.28),
+      transparent 36%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(9, 9, 9, 0.97),
+      rgba(25, 15, 10, 0.95) 58%,
+      rgba(44, 20, 11, 0.92)
+    ),
+    #080504;
 }
 
 .df-seal-badge {
   border: 1px solid rgba(192, 138, 54, 0.42);
   background: rgba(28, 19, 10, 0.86);
   color: #f8ddb0;
-  box-shadow: inset 0 0 10px rgba(81, 220, 207, 0.08);
+  box-shadow: inset 0 0 10px rgba(192, 138, 54, 0.1);
 }
 
 .df-seal-option {
@@ -2141,7 +2399,8 @@ input[type="number"] {
 }
 
 .df-seal-panel {
-  min-height: 116px;
+  min-height: 134px;
+  margin-inline: -20px;
   display: grid;
   grid-template-columns: 82px minmax(0, 1fr);
   align-items: center;
@@ -2191,7 +2450,7 @@ input[type="number"] {
 
 .df-seal-metric {
   min-width: 0;
-  height: 62px;
+  min-height: 76px;
   display: grid;
   align-content: center;
   gap: 3px;
@@ -5859,6 +6118,85 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   border-right: 2px solid;
   bottom: 7px;
   right: 7px;
+}
+
+.btmap-marker-label {
+  color: rgba(246, 238, 210, 0.98);
+  left: 50%;
+  line-height: 1.1;
+  pointer-events: none;
+  position: absolute;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 1),
+    0 0 4px rgba(0, 0, 0, 0.95),
+    -1px -1px 1px rgba(0, 0, 0, 0.9);
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* Markers hard against the bottom of the map would otherwise clip their name. */
+.btmap-marker-label-above {
+  bottom: calc(100% + 2px);
+  top: auto;
+}
+
+.btmap-town-cluster {
+  border-radius: 999px;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4600;
+}
+
+.btmap-town-cluster-halo {
+  animation: btmapTownClusterOpen 0.16s ease-out;
+  background: radial-gradient(
+    circle,
+    rgba(2, 6, 23, 0.42) 0%,
+    rgba(2, 6, 23, 0.26) 54%,
+    rgba(2, 6, 23, 0) 78%
+  );
+  border: 1px solid rgba(208, 188, 128, 0.24);
+  border-radius: 999px;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.btmap-town-cluster-count {
+  align-items: center;
+  background: rgba(10, 9, 6, 0.92);
+  border: 1px solid rgba(208, 188, 128, 0.7);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 1px 3px rgba(0, 0, 0, 0.9);
+  color: rgba(246, 238, 210, 0.98);
+  display: flex;
+  justify-content: center;
+  line-height: 1;
+  min-width: 15px;
+  padding: 1px 4px;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.btmap-town-cluster-slot {
+  animation: btmapTownClusterOpen 0.16s ease-out;
+  height: 0;
+  position: absolute;
+  width: 0;
+}
+
+@keyframes btmapTownClusterOpen {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .goldBorder {

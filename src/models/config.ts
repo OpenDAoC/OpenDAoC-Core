@@ -32,8 +32,20 @@ export interface LoginOptions {
   realm?: number;
 }
 
+export type BtuiMenuOrientation = "horizontal" | "vertical";
+
 export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
+  /** Lay the BTUI menu icons out in a row (default) or a column. */
+  btuiMenuOrientation?: BtuiMenuOrientation;
+  /** Pixels of space between BTUI menu items. */
+  btuiMenuItemGap?: number;
+  /** Size multiplier for the whole BTUI menu, 1 being its natural size. */
+  btuiMenuScale?: number;
+  /** Per-item BTUI menu toggles, keyed by menu item id. */
+  btuiMenuItems?: Record<string, boolean>;
+  /** BTUI windows opened automatically on login, keyed by window id. */
+  btuiAutoOpenWindows?: Record<string, boolean>;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameLaunchModeConfigured?: boolean;
@@ -42,6 +54,7 @@ export interface UiOptions {
   linuxWinePrefix?: string;
   linuxWinePrefixPrompted?: boolean;
   floatingUiEnabled?: boolean;
+  floatingUiStaggerMs?: number;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   floatingUiAppearance: Record<
@@ -49,9 +62,12 @@ export interface UiOptions {
     {
       enabled: boolean;
       fontColor: string;
+      critColor?: string;
       fontSize: number;
+      critFontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
+      bold?: boolean;
     }
   >;
 }

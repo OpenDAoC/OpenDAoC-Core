@@ -21,6 +21,7 @@ import {
   GiMagicPalm,
 } from "react-icons/gi";
 import { type IconType } from "react-icons";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -40,6 +41,7 @@ import {
   BTChip,
   BTContentWell,
   BTEmptyState,
+  BTIconTextButton,
   BTMenuButton,
   BTMenuItemButton,
   BTMenuItems,
@@ -750,7 +752,8 @@ export default function GroupWindow() {
         minLevel: normalizedLevelFilter.min,
         maxLevel: normalizedLevelFilter.max,
       }),
-    refetchInterval: 20000,
+    enabled: authStatus === AuthStatus.Valid,
+    refetchInterval: 180000,
   });
 
   useEffect(() => {
@@ -1023,21 +1026,16 @@ export default function GroupWindow() {
                 }
               />
               <div className="flex items-center gap-[8px] pr-[6px]">
-                <BTButton
-                  variant="toolbar"
-                  surface="flat"
+                <BTIconTextButton
+                  height={30}
+                  icon={
+                    <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
+                  }
                   onClick={() => void refetch()}
-                  className="h-[30px] min-w-0 px-[10px] text-[13px]"
                   title="Refresh List"
                 >
-                  <FaSyncAlt
-                    size={11}
-                    className={isFetching ? "animate-spin" : ""}
-                  />
-                  <span className="ml-[6px]">
-                    {isFetching ? "Refreshing" : "Refresh"}
-                  </span>
-                </BTButton>
+                  {isFetching ? "Refreshing" : "Refresh"}
+                </BTIconTextButton>
                 <BTProgressBar
                   percent={(members.length / GROUP_CAPACITY) * 100}
                   surface="embedded"
@@ -1059,12 +1057,7 @@ export default function GroupWindow() {
               className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between px-[4px] pb-[6px]">
-                <BTText
-                  bold
-                  size="text-sm"
-                  tone="gold"
-                  className="uppercase tracking-[0.12em]"
-                >
+                <BTText bold size="text-sm" tone="gold" className="uppercase">
                   My Group
                 </BTText>
                 <BTChip
@@ -1088,18 +1081,14 @@ export default function GroupWindow() {
                       />
                     ))
                   ) : (
-                    <BTEmptyState className="h-full" style={{ fontSize: 14 }}>
+                    <BTEmptyState className="h-full">
                       Not in a group yet.
                     </BTEmptyState>
                   )}
                 </div>
               </BTContentWell>
               <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
-                <BTText
-                  size="text-sm"
-                  tone="muted"
-                  className="uppercase tracking-[0.1em]"
-                >
+                <BTText size="text-sm" tone="muted" className="uppercase">
                   Group XP Bonus
                 </BTText>
                 <div className="mt-[4px] flex items-end gap-[8px]">
@@ -1145,7 +1134,7 @@ export default function GroupWindow() {
                     as="div"
                     size="text-sm"
                     tone="muted"
-                    className="mb-[5px] uppercase tracking-[0.1em]"
+                    className="mb-[5px] uppercase"
                   >
                     Group Visibility
                   </BTText>
@@ -1162,7 +1151,7 @@ export default function GroupWindow() {
                         surface="flat"
                         disabled={visibilityMutation.isPending}
                         onClick={() => visibilityMutation.mutate(isPublic)}
-                        className="h-[24px] flex-1 min-w-0 px-[4px] text-[13px]"
+                        className="h-[24px] flex-1 min-w-0 px-[4px]"
                         title={
                           isPublic
                             ? "Visible to LFG players"
@@ -1258,10 +1247,7 @@ export default function GroupWindow() {
                               </BTMenuItemButton>
                             ))
                           ) : (
-                            <BTEmptyState
-                              className="h-[32px]"
-                              style={{ fontSize: 14 }}
-                            >
+                            <BTEmptyState className="h-[32px]">
                               Realm unavailable
                             </BTEmptyState>
                           )}
@@ -1341,7 +1327,7 @@ export default function GroupWindow() {
                                   max: MAX_LEVEL,
                                 })
                               }
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Reset
                             </BTButton>
@@ -1350,7 +1336,7 @@ export default function GroupWindow() {
                               colorScheme="yellow"
                               surface="flat"
                               onClick={() => setOpenFilter(null)}
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Done
                             </BTButton>
@@ -1360,7 +1346,7 @@ export default function GroupWindow() {
                     </div>
                   </div>
 
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div />
                     <div>Players Looking for Group</div>
                     <div>Buffer</div>
@@ -1379,10 +1365,7 @@ export default function GroupWindow() {
                   >
                     <div className="h-full overflow-y-auto">
                       {isLoading ? (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Searching...
                         </BTEmptyState>
                       ) : filteredCandidates.length ? (
@@ -1401,10 +1384,7 @@ export default function GroupWindow() {
                           />
                         ))
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           No players match these filters.
                         </BTEmptyState>
                       )}
@@ -1424,7 +1404,7 @@ export default function GroupWindow() {
                       {`${publicGroups.length} available`}
                     </BTText>
                   </div>
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div>Group / Leader Zone</div>
                     <div>Levels</div>
                     <div className="text-right">Members</div>
@@ -1455,10 +1435,7 @@ export default function GroupWindow() {
                             />
                           ))
                         ) : (
-                          <BTEmptyState
-                            className="h-full"
-                            style={{ fontSize: 14 }}
-                          >
+                          <BTEmptyState className="h-full">
                             No public groups are recruiting right now.
                           </BTEmptyState>
                         )}
@@ -1486,7 +1463,7 @@ export default function GroupWindow() {
                             as="div"
                             tone="subtle"
                             size="text-sm"
-                            className="mb-[7px] mt-[10px] uppercase tracking-[0.08em]"
+                            className="mb-[7px] mt-[10px] uppercase"
                           >
                             Members ({selectedPublicGroupMembers.length})
                           </BTText>
@@ -1522,10 +1499,7 @@ export default function GroupWindow() {
                           </div>
                         </>
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Select a group to view its members.
                         </BTEmptyState>
                       )}

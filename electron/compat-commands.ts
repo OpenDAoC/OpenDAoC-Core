@@ -88,6 +88,7 @@ const descriptors: Record<string, WindowDescriptor> = {
   },
   Craft: { route: "/btui/craft", label: "craft", width: 650, height: 785 },
   Enhance: { route: "/btui/craft", label: "craft", width: 650, height: 785 },
+  Template: { route: "/btui/craft", label: "craft", width: 800, height: 572 },
   LFG: { route: "/btui/lfg", label: "lfg", width: 850, height: 580 },
   Group: { route: "/btui/group", label: "group", width: 870, height: 580 },
   GuildFinder: {
@@ -255,12 +256,6 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 256,
     title: "Floating UI Position Editor",
   },
-  Template: {
-    route: "/btui/template",
-    label: "template",
-    width: 1000,
-    height: 657,
-  },
 };
 
 const toggleNames = new Set([
@@ -329,7 +324,9 @@ function sendWindowData(
       ? "Enhance"
       : requestedName === "Craft"
         ? "Craft"
-        : undefined;
+        : requestedName === "Template"
+          ? "Template"
+          : undefined;
   const script = `(() => {
     ${tab ? `localStorage.setItem("Tab", ${JSON.stringify(JSON.stringify({ tab }))}); window.dispatchEvent(new CustomEvent("btui-tab-updated", { detail: ${JSON.stringify({ tab })} }));` : ""}
     ${requestedName === "RealmWarMap" ? `localStorage.setItem("Map", ${JSON.stringify(JSON.stringify({ map: "Frontiers" }))});` : ""}

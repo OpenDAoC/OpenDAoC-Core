@@ -114,6 +114,31 @@ export const getEquippedGear = async (): Promise<EquippedGearResponse> => {
   return await httpGet(`inventory/equipped`);
 };
 
+export function normalizeEquippedGearResponse(
+  response: EquippedGearResponse | null | undefined,
+): InventoryItem[] {
+  if (!response) return [];
+
+  const mappedEntries =
+    response.equippedBySlot ?? response.itemsBySlot ?? undefined;
+  if (mappedEntries) {
+    const items: InventoryItem[] = [];
+    for (const [slotKey, item] of Object.entries(mappedEntries)) {
+      if (!item) continue;
+      const slot =
+        typeof item.slot === "number"
+          ? item.slot
+          : Number.parseInt(slotKey, 10);
+      if (!Number.isFinite(slot)) continue;
+      items.push({ ...item, slot } as InventoryItem);
+    }
+    return items;
+  }
+
+  const list = response.equippedItems ?? response.items ?? [];
+  return list.filter(Boolean) as InventoryItem[];
+}
+
 export const buyIngredients = async (missingIngredients: Array<any>) => {
   return await httpPost(`merchant/buy-ingredients`, {
     ingredients: missingIngredients,
@@ -136,12 +161,22 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+// Flip the lock flag on each item: locked items become unlocked and vice versa.
+export const toggleItemLock = async (objectIds: string[]) => {
+  return await httpPost(`toggle-lock`, {
+    objectIds,
+  });
+};
+
 export const sellItems = async (objectIds: string[]) => {
   return await httpPost(`sell-items`, {
     objectIds,
   });
 };
 
+// Equip an inventory item into the natural slot the server picks for it. To
+// equip into a specific slot (drag onto a weapon slot), use a move-item
+// request with the equip slot as the destination instead.
 export const equipItem = async (objectId: string) => {
   return await httpPost(`equip-item`, {
     objectId,

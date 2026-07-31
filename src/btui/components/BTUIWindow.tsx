@@ -13,8 +13,8 @@ import { useListen } from "../../hooks/useListen";
 import { isCefInGame, isInExecutable, isTauri } from "../../http/http";
 import { invoke, listen } from "../../runtime";
 import { MessageType } from "../../websockets/MessageType";
-import { saveWindowState, StateFlags } from "../../runtime/windowState";
 import { info, warn } from "../../runtime/log";
+import { saveWindowGeometry, StateFlags } from "../windowState";
 
 import * as fs from "../../runtime/fs";
 import { WindowType } from "../../util";
@@ -28,6 +28,9 @@ import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+
+// Size of the move / close / resize corner hit areas
+const CORNER_HIT_AREA_SIZE = 25;
 
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
@@ -344,7 +347,7 @@ export default function BTUIWindow({
   type,
   children,
   onBeforeClose,
-  stickyInputFocus = false,
+  stickyInputFocus = true,
   alwaysShowContent = false,
   showDragHandle = true,
   showDefaultCloseButton = true,
@@ -438,6 +441,11 @@ export default function BTUIWindow({
     isUniformDeltaResize && height != null
       ? height + windowResizeDelta
       : height;
+  // The drag/close hit areas live inside the scaled <main>, but the resize
+  // handle sits on the unscaled outer container, so it has to apply the scale
+  // itself to stay the same on-screen size as them.
+  const resizeHandleSize =
+    CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
 
   useEffect(() => {
     if (isUniformDeltaResize) {
@@ -1203,17 +1211,33 @@ export default function BTUIWindow({
   const alwaysShow =
     new URLSearchParams(window.location.search).get("mock") === "1" ||
     !windowsOverlayFocus;
+  // On a Windows BTUI overlay a plain startDragging() is cancelled the instant
+  // the modal move loop foregrounds the window, because the focus listener
+  // hands focus straight back to the game. start_window_drag marks drag mode so
+  // the listener leaves the drag alone until the mouse is released; everywhere
+  // else the direct call is fine. Drag mode is also what tells a queued
+  // saveWindowGeometry to hold off until the modal loop has ended, so every
+  // Windows drag has to go through the command.
+  const beginWindowDrag = async () => {
+    if (isTauri && windowsOverlayFocus) {
+      try {
+        await invoke("start_window_drag");
+      } catch (error) {
+        console.warn("[BTUIWindow] Failed to start window drag", error);
+      }
+      return;
+    }
+
+    await getCurrentWebviewWindow().startDragging();
+  };
+
   const onClickDragButton = async (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
-      //setWindowHasFocus(true)
-      await getCurrentWebviewWindow().startDragging();
-      saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
-      setTimeout(() => {
-        //  setWindowHasFocus(false);
-      }, 5000);
+      await beginWindowDrag();
+      void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
     }
   };
 
@@ -1240,8 +1264,8 @@ export default function BTUIWindow({
       e.stopPropagation();
       e.nativeEvent.stopImmediatePropagation();
       // Small delay to avoid system-level hooks
-      setTimeout(async () => {
-        await getCurrentWebviewWindow().startDragging();
+      setTimeout(() => {
+        void beginWindowDrag();
       }, 1);
     }
   };
@@ -1352,7 +1376,7 @@ export default function BTUIWindow({
             id="btuidrag"
             onMouseDown={(e) => onClickDragButton(e)}
             onKeyDown={stopKeyDown}
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
+            className="absolute left-[0px] top-0 w-[25px] h-[25px] cursor-move z-10 "
           ></button>
         )}
         {showDefaultCloseButton && (
@@ -1363,7 +1387,7 @@ export default function BTUIWindow({
               event.stopPropagation();
               void closeWindow();
             }}
-            className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
+            className="absolute z-10 right-[0px] top-0 w-[25px] h-[25px]"
           ></button>
         )}
         {/* Corner button visuals. These are purely indicative (pointer-events
@@ -1521,8 +1545,8 @@ export default function BTUIWindow({
               position: "absolute",
               right: 0,
               bottom: 0,
-              width: "36px",
-              height: "36px",
+              width: `${resizeHandleSize}px`,
+              height: `${resizeHandleSize}px`,
               cursor: "nwse-resize",
               zIndex: 9999,
             }}

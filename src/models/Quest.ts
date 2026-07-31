@@ -50,8 +50,28 @@ export class QuestStep {
   max!: number;
   showProgressBar?: boolean;
   isComplete?: boolean;
+  isActive?: boolean;
   townInfluenceRewards?: { name: string; value: number }[];
 }
+
+export interface QuestProgressStepUpdate {
+  stepId: number;
+  current: number;
+  max: number;
+  isActive: boolean;
+  isComplete?: boolean;
+  stepText?: string;
+  stepDisplayText?: string;
+}
+
+export interface QuestProgressUpdate {
+  questId: number;
+  currentStepId: number;
+  activeStepIds: number[];
+  isComplete: boolean;
+  steps: QuestProgressStepUpdate[];
+}
+
 export class MapMarker {
   id!: string;
   name!: string;

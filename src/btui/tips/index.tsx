@@ -1,9 +1,15 @@
 import "./../shared.css";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { openExternal as openShell } from "../../runtime";
+import {
+  getCurrentWebviewWindow,
+  invoke,
+  openExternal as openShell,
+} from "../../runtime";
 
 import BTUIWindow from "../components/BTUIWindow";
+import DAoCCheckbox from "../components/DAoCCheckbox";
+import { BTTextButton } from "../design-system";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -12,6 +18,7 @@ import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { toggleTips } from "../api/tips";
+import { readWindowExtraData } from "../windowExtraData";
 import tipData from "../../data/tip_data.json";
 
 const SIZE = {
@@ -66,6 +73,15 @@ const shuffle = <T,>(items: T[]): T[] => {
   return copy;
 };
 
+// Some features are configured in the launcher itself rather than in a BTUI
+// window, so those tips bring the launcher forward instead.
+const focusLauncher = () => {
+  if (!isTauri) return;
+  invoke("focus_launcher_window").catch((err) =>
+    console.warn("[Tips] Failed to focus the launcher window", err),
+  );
+};
+
 // Opens the feature window relevant to a tip. Keyed by TipID so new tips can be
 // wired up here without touching the rest of the component.
 const openTipFeature = (tip: Tip) => {
@@ -100,14 +116,26 @@ const openTipFeature = (tip: Tip) => {
     case 11: // Realm Loyalty
       openWindow({ WindowName: "Loyalty" });
       break;
-    case 12: // Template Builder
+    case 12: // Template Builder — a tab in the craft window
       openWindow({ WindowName: "Template" });
       break;
     case 13: // Bug Reports
       openWindow({ WindowName: "Bug" });
       break;
-    case 29: // BT UI Basics — BT Menu (/btm)
+    case 28: // BT Keybinds
+      openWindow({ WindowName: "KeyBindings" });
+      break;
+    case 29: // BT UI Basics — BT Menu (/bto)
       openWindow({ WindowName: "MiniMenu" });
+      break;
+    case 44: // Nameplates — in-game settings, Nameplates tab
+      openWindow({ WindowName: "InGameSettings" }, { category: "nameplates" });
+      break;
+    case 68: // Loot Rolling
+      openWindow({ WindowName: "LootRoll" });
+      break;
+    case 69: // Floating Combat Text — configured in the launcher settings
+      focusLauncher();
       break;
     default:
       console.warn(`[Tips] No feature UI wired for TipID ${tip.TipID}`);
@@ -141,8 +169,12 @@ function buildTips(
     (tip.PlayerMaxLevel === 0 || level <= tip.PlayerMaxLevel) &&
     (tip.PlayerMaxRealmRank === 0 || realmRank <= tip.PlayerMaxRealmRank);
 
+  const hasDescription = (tip: Tip) =>
+    (tip.Description ?? "").trim().length > 0;
+
   const eligible = TIPS.filter(
-    (tip) => classRelevant(tip) && meetsRequirements(tip),
+    (tip) =>
+      hasDescription(tip) && classRelevant(tip) && meetsRequirements(tip),
   );
 
   const veteranTips = eligible.filter((tip) => !tip.IsNewbieTip);
@@ -169,13 +201,21 @@ function parseRequestedTipId(source: any): number | undefined {
 }
 
 function readRequestedTipId(): number | undefined {
+  return parseRequestedTipId(readWindowExtraData());
+}
+
+// Rust targets btui-window-hidden at the hidden window's label, but a listener
+// registered through the default `Any` target still receives events aimed at
+// every other window. Closing an unrelated window — Patch Notes, which opens
+// alongside this one on login — would otherwise reshuffle the tips out from
+// under the player mid-read.
+function isThisWindow(label: unknown): boolean {
+  if (!isTauri) return true;
   try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (raw) {
-      return parseRequestedTipId(JSON.parse(raw));
-    }
-  } catch {}
-  return undefined;
+    return label === getCurrentWebviewWindow().label;
+  } catch {
+    return false;
+  }
 }
 
 function TipsWindow() {
@@ -251,7 +291,8 @@ function TipsWindow() {
   // flashes the old tip first; rebuilding on hide is invisible and the new list
   // is already in place by the time the window is shown again. hide_btui_window
   // emits this to the window once it has been hidden.
-  useListen("btui-window-hidden", () => {
+  useListen("btui-window-hidden", (event: any) => {
+    if (!isThisWindow(event?.payload?.label)) return;
     isHiddenRef.current = true;
     rebuildRef.current();
   });
@@ -312,7 +353,7 @@ function TipsWindow() {
           {
             width: SIZE.Width,
             height: SIZE.Height,
-            "--nine-slice-border": "21px",
+            "--nine-slice-border": "8px",
           } as CSSProperties
         }
       >
@@ -336,8 +377,8 @@ function TipsWindow() {
             {/* Title / divider / description stack. Keeping these in flow means
                 the divider and description reflow automatically if the title
                 font size changes. */}
-            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[14px]">
-              <div className="mt-[-6px] ysabeauBold text-center text-[21px] leading-[23px] tracking-wide text-[#d9d9d9]">
+            <div className="absolute inset-0 flex flex-col items-center px-[46px] pt-[0px] pb-[30px]">
+              <div className="mt-[8px] ysabeauBold text-center text-[21px] leading-[23px] text-[#d9d9d9]">
                 Tip: {currentTip.Title}
               </div>
               <img
@@ -352,15 +393,24 @@ function TipsWindow() {
             </div>
 
             {/* Bottom buttons — centered, each hidden when its data is missing */}
-            <div className="absolute bottom-[-10px] left-0 right-0 flex items-center justify-center gap-[18px]">
+            <div className="absolute bottom-[2px] left-0 right-0 flex items-center justify-center gap-[18px]">
               {currentTip.CanOpenUI && (
-                <BottomButton
-                  label="Go To Feature"
+                <BTTextButton
+                  tabIndex={-1}
+                  className="w-[140px]"
                   onClick={() => openTipFeature(currentTip)}
-                />
+                >
+                  Go To Feature
+                </BTTextButton>
               )}
               {currentTip.WikiURL && (
-                <BottomButton label="View Wiki" onClick={onViewWiki} />
+                <BTTextButton
+                  tabIndex={-1}
+                  className="w-[140px]"
+                  onClick={onViewWiki}
+                >
+                  View Wiki
+                </BTTextButton>
               )}
             </div>
           </>
@@ -371,18 +421,18 @@ function TipsWindow() {
         )}
 
         {/* Auto-show toggle, pinned to the bottom-left corner */}
-        <label
+        <div
           title="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well."
-          className="absolute bottom-[-13px] left-[-8px] flex cursor-pointer items-center gap-[6px] text-[15px] text-[#c9c4bb] hover:text-white"
+          className="absolute bottom-[2px] left-[6px]"
         >
-          <input
-            type="checkbox"
-            tabIndex={-1}
+          <DAoCCheckbox
             checked={tipsEnabled}
-            onChange={(e) => onToggleTips(e.target.checked)}
-          />
-          Show tips
-        </label>
+            onToggled={onToggleTips}
+            containerClassName="text-[15px] text-[#c9c4bb] hover:text-white"
+          >
+            <div>Show tips</div>
+          </DAoCCheckbox>
+        </div>
       </div>
     </BTUIWindow>
   );
@@ -411,7 +461,7 @@ function ArrowButton({
       title={label}
       aria-label={label}
       className={`absolute top-1/2 z-10 h-[34px] w-[34px] -translate-y-1/2 ${
-        side === "left" ? "left-[-10px]" : "right-[-10px]"
+        side === "left" ? "left-[6px]" : "right-[6px]"
       } ${
         enabled
           ? "opacity-90 hover:opacity-100"
@@ -419,28 +469,6 @@ function ArrowButton({
       }`}
       style={{ background: `url(${src}) center / contain no-repeat` }}
     />
-  );
-}
-
-function BottomButton({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      tabIndex={-1}
-      onClick={onClick}
-      className="relative flex h-[28px] w-[106px] items-center justify-center ysabeau text-[10px] uppercase tracking-wide text-[#d0cbc2] transition-colors hover:text-white"
-      style={{
-        background:
-          "url(/client/TipBottomButton.webp) 0 0 / 100% 100% no-repeat",
-      }}
-    >
-      {label}
-    </button>
   );
 }
 

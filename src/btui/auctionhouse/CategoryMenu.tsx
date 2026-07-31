@@ -6,6 +6,7 @@ interface CategoryMenuProps {
   setToggledType: (type: string) => void;
   setToggledMenu: (menu: string) => void;
   setSelectedMenu: (menu: Menu | undefined) => void;
+  heightClassName?: string;
 }
 
 export default function CategoryMenu({
@@ -14,9 +15,12 @@ export default function CategoryMenu({
   setToggledType,
   setToggledMenu,
   setSelectedMenu,
+  heightClassName = "h-[260px]",
 }: CategoryMenuProps) {
   return (
-    <div className="h-[260px] overflow-y-auto overflow-x-hidden mb-4">
+    <div
+      className={`${heightClassName} overflow-y-auto overflow-x-hidden mb-4`}
+    >
       {menus.map((menu, key) => (
         <div key={key}>
           <button

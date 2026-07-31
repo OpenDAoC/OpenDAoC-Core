@@ -6,9 +6,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getItemImageUrl2, type IconVersion } from "../../util";
 import DAoCGold from "../components/DAoCGold";
 
@@ -27,10 +26,17 @@ interface InventoryItemListProps {
   disabledIds?: string[];
   dimmedIds?: string[];
   onToggleItem: (item: InventoryItem) => void;
+  // Double-clicking a row. The two single clicks still fire first (toggling
+  // selection on and back off), so this needs no debounce on the caller side.
+  onItemDoubleClick?: (item: InventoryItem) => void;
   onBackgroundClick?: () => void;
   onRowContextMenu?: (event: MouseEvent, item: InventoryItem) => void;
   getItemStatus?: (item: InventoryItem) => string | undefined;
   getTooltipExtra?: (item: InventoryItem) => ReactNode;
+  // Opt-in tooltip comparison mode: return the currently equipped item(s) that
+  // the hovered item would replace, and they render to the left of the hovered
+  // item's tooltip, each labeled with its equip slot.
+  getTooltipCompareItems?: (item: InventoryItem) => InventoryItem[];
   renderSubtitle?: (item: InventoryItem) => ReactNode;
   renderRightMeta?: (item: InventoryItem) => ReactNode;
   selectedClassName?: string;
@@ -72,6 +78,15 @@ interface InventoryItemListProps {
   // Used for non-bag sorts where no per-slot targets are rendered.
   containerDropMode?: boolean;
   onDragOverContainerChange?: (container: string | null) => void;
+  // When false, drags can still start (so equip drops keep working) but
+  // releasing over a slot or container does nothing — used by sorted views
+  // where reordering by drag has no meaning.
+  moveDropsEnabled?: boolean;
+  // When set, elements carrying data-equip-slot (the equipped-weapons row) are
+  // drop targets too: releasing over one equips the dragged item into that
+  // slot instead of moving it.
+  onEquipToSlot?: (item: InventoryItem, slot: number, count?: number) => void;
+  onDragOverEquipSlotChange?: (slot: number | null) => void;
 }
 
 const DRAG_THRESHOLD = 5;
@@ -85,10 +100,12 @@ export default function InventoryItemList({
   disabledIds = [],
   dimmedIds = [],
   onToggleItem,
+  onItemDoubleClick,
   onBackgroundClick,
   onRowContextMenu,
   getItemStatus,
   getTooltipExtra,
+  getTooltipCompareItems,
   renderSubtitle,
   renderRightMeta,
   selectedClassName = "text-yellow-400",
@@ -109,6 +126,9 @@ export default function InventoryItemList({
   dropContainerId,
   containerDropMode = false,
   onDragOverContainerChange,
+  moveDropsEnabled = true,
+  onEquipToSlot,
+  onDragOverEquipSlotChange,
 }: InventoryItemListProps) {
   const disabledSet = new Set(disabledIds);
   const dimmedSet = new Set(dimmedIds);
@@ -164,9 +184,30 @@ export default function InventoryItemList({
     return container && container !== dropContainerId ? container : null;
   };
 
-  // During a drag, highlight either the slot under the cursor (bag mode) or the
-  // destination container (container-drop mode).
+  // Resolve the equip slot (weapon row cell) under a point, if any.
+  const getEquipSlotAtPoint = (x: number, y: number): number | null => {
+    if (!onEquipToSlot) {
+      return null;
+    }
+    const el = document.elementFromPoint(x, y);
+    const slotEl = el?.closest("[data-equip-slot]");
+    if (!slotEl) {
+      return null;
+    }
+    const slot = Number(slotEl.getAttribute("data-equip-slot"));
+    return Number.isNaN(slot) ? null : slot;
+  };
+
+  // During a drag, highlight either the equip slot, the slot under the cursor
+  // (bag mode) or the destination container (container-drop mode).
   const updateDropHighlight = (x: number, y: number) => {
+    const equipSlot = getEquipSlotAtPoint(x, y);
+    onDragOverEquipSlotChange?.(equipSlot);
+    if (equipSlot != null || !moveDropsEnabled) {
+      onDragOverSlotChange?.(null);
+      onDragOverContainerChange?.(null);
+      return;
+    }
     if (containerDropMode) {
       onDragOverContainerChange?.(getDropContainerAtPoint(x, y));
       onDragOverSlotChange?.(null);
@@ -175,14 +216,23 @@ export default function InventoryItemList({
     }
   };
 
-  // Commit a drop at a point: an exact slot in bag mode, or the next free slot
-  // of the destination container in container-drop mode.
+  // Commit a drop at a point: an equip slot in the weapons row, an exact slot
+  // in bag mode, or the next free slot of the destination container in
+  // container-drop mode.
   const commitDropAtPoint = (
     item: InventoryItem,
     x: number,
     y: number,
     count?: number,
   ) => {
+    const equipSlot = getEquipSlotAtPoint(x, y);
+    if (equipSlot != null) {
+      onEquipToSlot?.(item, equipSlot, count);
+      return;
+    }
+    if (!moveDropsEnabled) {
+      return;
+    }
     if (containerDropMode) {
       const container = getDropContainerAtPoint(x, y);
       if (container) {
@@ -267,6 +317,7 @@ export default function InventoryItemList({
         onDragActiveChange?.(false);
         onDragOverSlotChange?.(null);
         onDragOverContainerChange?.(null);
+        onDragOverEquipSlotChange?.(null);
       }
       if (!draggedRef.current || !pending) {
         return;
@@ -318,6 +369,7 @@ export default function InventoryItemList({
       onDragActiveChange?.(false);
       onDragOverSlotChange?.(null);
       onDragOverContainerChange?.(null);
+      onDragOverEquipSlotChange?.(null);
     };
 
     const onDown = (downEvent: globalThis.MouseEvent) => {
@@ -445,6 +497,12 @@ export default function InventoryItemList({
           }
           onToggleItem(item);
         }}
+        onDoubleClick={() => {
+          if (draggedRef.current || suppressClickRef.current) {
+            return;
+          }
+          onItemDoubleClick?.(item);
+        }}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
         className={`relative block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
@@ -461,21 +519,11 @@ export default function InventoryItemList({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 min-w-0">
-            <Tooltip
-              overlayClassName="pop-in"
-              destroyTooltipOnHide={true}
-              placement="right"
-              trigger={["hover"]}
-              overlay={
-                <>
-                  <ItemTooltip
-                    item={item}
-                    showIcon={true}
-                    playerLevel={playerLevel}
-                  />
-                  {getTooltipExtra?.(item)}
-                </>
-              }
+            <OverlayItemTooltip
+              item={item}
+              playerLevel={playerLevel}
+              compareItems={getTooltipCompareItems?.(item)}
+              extra={getTooltipExtra?.(item)}
             >
               <div
                 className={`w-[24px] h-[24px] rounded ${
@@ -485,7 +533,7 @@ export default function InventoryItemList({
                   background: getItemImageUrl2(item.model, 0.75, iconVersion),
                 }}
               ></div>
-            </Tooltip>
+            </OverlayItemTooltip>
             <div className="min-w-0">
               <div className="text-sm ysabeauBold truncate">
                 {item.count > 1 ? `${item.name} x${item.count}` : item.name}
@@ -500,7 +548,7 @@ export default function InventoryItemList({
           <div className="shrink-0 flex items-center gap-2">
             {renderRightMeta?.(item)}
             {showVaultTag && item.isVaultItem && (
-              <div className="text-[10px] uppercase tracking-[0.15em] text-blue-300 font-bold">
+              <div className="text-[10px] uppercase text-blue-300 font-bold">
                 [V]
               </div>
             )}
@@ -509,6 +557,15 @@ export default function InventoryItemList({
                 <DAoCGold price={item.price || 0} />
               </div>
             )}
+            {item.isLocked && (
+              <img
+                src="/client/ui/lock.webp"
+                alt="Locked"
+                title="Locked — can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage"
+                draggable={false}
+                className="h-[14px] w-auto"
+              />
+            )}
           </div>
         </div>
         {/* Overlaid (absolute) so the status label never adds to the row's
@@ -516,7 +573,7 @@ export default function InventoryItemList({
             status such as "Salvaging" appears. */}
         {status && (
           <div
-            className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-neutral-950/70 px-1 text-[10px] font-bold uppercase tracking-[0.15em] ${statusClassName}`}
+            className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-neutral-950/70 px-1 text-[10px] font-bold uppercase ${statusClassName}`}
           >
             {status}
           </div>
@@ -677,13 +734,21 @@ export default function InventoryItemList({
   }
 
   if (columns > 1) {
-    const perColumn =
-      rowsPerColumn ?? Math.max(1, Math.ceil(items.length / columns));
+    // Never spill past the configured column count: a measured capacity a row
+    // or two short of what the list needs would otherwise open a third column
+    // and shrink every column to a third of the width.
+    const perColumn = Math.max(
+      rowsPerColumn ?? 0,
+      Math.ceil(items.length / columns),
+      1,
+    );
     const columnGroups: InventoryItem[][] = [];
     for (let i = 0; i < items.length; i += perColumn) {
       columnGroups.push(items.slice(i, i + perColumn));
     }
-    if (columnGroups.length === 0) {
+    // Always render the full set of columns so each keeps the same width even
+    // when the items all fit in the first one.
+    while (columnGroups.length < columns) {
       columnGroups.push([]);
     }
 

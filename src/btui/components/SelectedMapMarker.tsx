@@ -655,7 +655,7 @@ export default function SelectedMapMarker({
               </svg>
             </div>
             <div className="flex-1">
-              <div className="text-gray-300 text-sm ysabeau uppercase tracking-wider">
+              <div className="text-gray-300 text-sm ysabeau uppercase">
                 Reputation
               </div>
               <div className={`text-sm ysabeauBold ${levelColor}`}>{tier}</div>

@@ -296,15 +296,15 @@ const guildClasses = {
     "grid grid-cols-[minmax(0,1fr)_280px] items-center gap-3 border border-neutral-700 bg-[linear-gradient(180deg,rgba(24,24,24,0.92),rgba(12,12,12,0.92))] px-3 py-2",
   title: "truncate ysabeauBold text-[22px] leading-none text-white",
   heading: "ysabeauBold text-[15px] leading-none text-white",
-  kicker: "mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-300",
+  kicker: "mt-1 text-[10px] uppercase text-slate-300",
   motd: "mt-1 truncate text-[11px] leading-snug text-neutral-400",
   small: "text-[10px] leading-snug text-neutral-400",
   statStrip: "grid grid-cols-3 gap-2",
-  stat: "flex h-[44px] flex-col items-center justify-center border border-neutral-600 bg-[rgba(12,12,12,0.82)] text-[10px] uppercase tracking-[0.14em] text-neutral-300 transition-colors hover:bg-neutral-800",
+  stat: "flex h-[44px] flex-col items-center justify-center border border-neutral-600 bg-[rgba(12,12,12,0.82)] text-[10px] uppercase text-neutral-300 transition-colors hover:bg-neutral-800",
   statActive:
     "border-slate-400 bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
   tabs: "flex h-[28px] items-stretch border border-neutral-700 bg-[rgba(12,12,12,0.82)]",
-  tab: "min-w-[118px] border-r border-neutral-700 px-3 text-[11px] uppercase tracking-[0.14em] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200 last:border-r-0",
+  tab: "min-w-[118px] border-r border-neutral-700 px-3 text-[11px] uppercase text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200 last:border-r-0",
   tabActive:
     "bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
   panel:
@@ -314,7 +314,7 @@ const guildClasses = {
   sectionTitleCentered:
     "mb-2 flex items-center justify-between gap-3 border-b border-neutral-700 pb-2 text-center",
   miniButton:
-    "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-700 disabled:text-neutral-500",
+    "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase text-neutral-200 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:border-neutral-700 disabled:text-neutral-500",
   list: "min-h-0 overflow-y-auto pr-1",
   empty:
     "border border-dashed border-neutral-700 bg-[rgba(12,12,12,0.72)] px-3 py-4 text-center text-sm text-neutral-400",
@@ -353,7 +353,7 @@ const guildClasses = {
   eventForm: "flex flex-col gap-2",
   timePresets: "flex gap-2",
   eventRow: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
-  rsvp: "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:bg-neutral-800",
+  rsvp: "h-[24px] border border-neutral-600 bg-neutral-900 px-2 text-[10px] uppercase text-neutral-200 transition-colors hover:bg-neutral-800",
   rsvpActive:
     "border-slate-400 bg-neutral-800 text-slate-100 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
   eventDescription: "mt-2 text-[11px] leading-snug text-neutral-300",
@@ -386,14 +386,14 @@ const guildClasses = {
   memberNote: "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-3 py-2",
   permissionList: "flex flex-wrap gap-1.5",
   permissionBadge:
-    "border border-neutral-600 bg-neutral-900 px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-neutral-300",
+    "border border-neutral-600 bg-neutral-900 px-2 py-1 text-[10px] uppercase text-neutral-300",
   rankLadder: "grid grid-cols-2 gap-1.5",
   rankLadderButton:
     "border border-neutral-700 bg-[rgba(14,14,14,0.82)] px-2 py-2 text-left transition-colors hover:bg-neutral-800",
   rankLadderActive:
     "border-slate-400 bg-neutral-800 shadow-[inset_0_-2px_0_rgba(203,213,225,0.7)]",
   footer:
-    "grid grid-cols-[170px_minmax(0,1fr)] items-center gap-3 border border-neutral-700 bg-[rgba(10,10,10,0.9)] px-3 text-[10px] uppercase tracking-[0.14em] text-neutral-400",
+    "grid grid-cols-[170px_minmax(0,1fr)] items-center gap-3 border border-neutral-700 bg-[rgba(10,10,10,0.9)] px-3 text-[10px] uppercase text-neutral-400",
 };
 
 function SectionTitle({
@@ -1212,7 +1212,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       </div>
                     </div>
                     <div className={guildClasses.rankBadge}>
-                      <span className="block text-[10px] uppercase tracking-[0.14em] text-neutral-400">
+                      <span className="block text-[10px] uppercase text-neutral-400">
                         Rank {selectedMember?.rankLevel ?? "-"}
                       </span>
                       <strong className="block text-[12px] font-semibold text-slate-200">
@@ -1254,7 +1254,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   )}
 
                   <div className={guildClasses.memberNote}>
-                    <span className="inline-block border border-neutral-600 bg-neutral-900 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-slate-200">
+                    <span className="inline-block border border-neutral-600 bg-neutral-900 px-2 py-0.5 text-[10px] uppercase text-slate-200">
                       {selectedMember?.online ? "Online" : "Offline"}
                     </span>
                     <p className="mt-2 text-[12px] leading-snug text-neutral-300">

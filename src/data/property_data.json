@@ -1,242 +1,1067 @@
 [
-  { "name": 1, "value": "Strength" },
-  { "name": 2, "value": "Dexterity" },
-  { "name": 3, "value": "Constitution" },
-  { "name": 4, "value": "Quickness" },
-  { "name": 5, "value": "Intelligence" },
-  { "name": 6, "value": "Piety" },
-  { "name": 7, "value": "Empathy" },
-  { "name": 8, "value": "Charisma" },
-  { "name": 9, "value": "Power" },
-  { "name": 10, "value": "Hits" },
-  { "name": 11, "value": "Body" },
-  { "name": 249, "value": "Essence" },
-  { "name": 12, "value": "Cold" },
-  { "name": 13, "value": "Crush Resist" },
-  { "name": 14, "value": "Energy" },
-  { "name": 15, "value": "Heat" },
-  { "name": 16, "value": "Matter" },
-  { "name": 17, "value": "Slash Resist" },
-  { "name": 18, "value": "Spirit" },
-  { "name": 19, "value": "Thrust Resist" },
-  { "name": 221, "value": "Body cap" },
-  { "name": 222, "value": "Cold cap" },
-  { "name": 223, "value": "Crush cap" },
-  { "name": 224, "value": "Energy cap" },
-  { "name": 225, "value": "Heat cap" },
-  { "name": 226, "value": "Matter cap" },
-  { "name": 227, "value": "Slash cap" },
-  { "name": 228, "value": "Spirit cap" },
-  { "name": 229, "value": "Thrust cap" },
-  { "name": 233, "value": "Mythical Safe Fall" },
-  { "name": 234, "value": "Mythical Discumbering" },
-  { "name": 235, "value": "Mythical Coin" },
-  { "name": 218, "value": "Spell Focus" },
-  { "name": 251, "value": "Conversion" },
-  { "name": 250, "value": "Extra Health Points" },
-  { "name": 252, "value": "Style Absorb" },
-  { "name": 254, "value": "Arcane Syphon" },
-  { "name": 253, "value": "Realm Points" },
-  { "name": 247, "value": "Bounty Points" },
-  { "name": 248, "value": "Experience Points" },
-  { "name": 20, "value": "Two Handed" },
-  { "name": 21, "value": "Body Magic" },
-  { "name": 22, "value": "Chants" },
-  { "name": 23, "value": "Critical Strike" },
-  { "name": 24, "value": "Crossbow" },
-  { "name": 25, "value": "Crush Skill" },
-  { "name": 26, "value": "Death Servant" },
-  { "name": 27, "value": "Deathsight" },
-  { "name": 28, "value": "Dual Wield" },
-  { "name": 29, "value": "Earth Magic" },
-  { "name": 30, "value": "Enhancement" },
-  { "name": 31, "value": "Envenom" },
-  { "name": 32, "value": "Fire Magic" },
-  { "name": 33, "value": "Flexible" },
-  { "name": 34, "value": "Cold Magic" },
-  { "name": 35, "value": "Instruments" },
-  { "name": 36, "value": "Longbow" },
-  { "name": 37, "value": "Matter Magic" },
-  { "name": 38, "value": "Mind Magic" },
-  { "name": 39, "value": "Painworking" },
-  { "name": 40, "value": "Parry" },
-  { "name": 41, "value": "Polearm" },
-  { "name": 42, "value": "Rejuvenation" },
-  { "name": 43, "value": "Shields" },
-  { "name": 44, "value": "Slash Skill" },
-  { "name": 45, "value": "Smiting" },
-  { "name": 46, "value": "Soulrending" },
-  { "name": 47, "value": "Spirit Magic" },
-  { "name": 48, "value": "Staff" },
-  { "name": 49, "value": "Stealth" },
-  { "name": 50, "value": "Thrust Skill" },
-  { "name": 51, "value": "Wind Magic" },
-  { "name": 52, "value": "Sword" },
-  { "name": 53, "value": "Hammer" },
-  { "name": 54, "value": "Axe" },
-  { "name": 55, "value": "Left Axe" },
-  { "name": 56, "value": "Spear" },
-  { "name": 57, "value": "Mending" },
-  { "name": 58, "value": "Augmentation" },
-  { "name": 60, "value": "Darkness" },
-  { "name": 61, "value": "Suppression" },
-  { "name": 62, "value": "Runecarving" },
-  { "name": 63, "value": "Stormcalling" },
-  { "name": 64, "value": "Beastcraft" },
-  { "name": 65, "value": "Light Magic" },
-  { "name": 66, "value": "Void Magic" },
-  { "name": 67, "value": "Mana Magic" },
-  { "name": 68, "value": "Composite Bow" },
-  { "name": 69, "value": "Battlesongs" },
-  { "name": 70, "value": "Enchantment" },
-  { "name": 72, "value": "Blades" },
-  { "name": 73, "value": "Blunt" },
-  { "name": 74, "value": "Piercing" },
-  { "name": 75, "value": "Large Weapons" },
-  { "name": 76, "value": "Mentalism" },
-  { "name": 77, "value": "Regrowth" },
-  { "name": 78, "value": "Nurture" },
-  { "name": 79, "value": "Nature" },
-  { "name": 80, "value": "Music" },
-  { "name": 81, "value": "Celtic Dual" },
-  { "name": 82, "value": "Celtic Spear" },
-  { "name": 83, "value": "Recurved Bow" },
-  { "name": 84, "value": "Valor" },
-  { "name": 85, "value": "Cave Magic" },
-  { "name": 86, "value": "Bone Army" },
-  { "name": 87, "value": "Verdant Path" },
-  { "name": 88, "value": "Creeping Path" },
-  { "name": 89, "value": "Arboreal Path" },
-  { "name": 90, "value": "Scythe" },
-  { "name": 91, "value": "Throwing" },
-  { "name": 92, "value": "Hand to Hand" },
-  { "name": 93, "value": "Short Bow" },
-  { "name": 94, "value": "Pacification" },
-  { "name": 95, "value": "Savagery" },
-  { "name": 96, "value": "Nightshade Magic" },
-  { "name": 97, "value": "Pathfinding" },
-  { "name": 98, "value": "Summoning" },
-  { "name": 115, "value": "Archery" },
-  { "name": 110, "value": "Fist Wraps" },
-  { "name": 109, "value": "Mauler Staff" },
-  { "name": 111, "value": "Power Strikes" },
-  { "name": 112, "value": "Magnetism" },
-  { "name": 113, "value": "Aura Manipulation" },
-  { "name": 99, "value": "Dementia" },
-  { "name": 100, "value": "Shadow Mastery" },
-  { "name": 101, "value": "Vampiiric Embrace" },
-  { "name": 102, "value": "Ethereal Shriek" },
-  { "name": 103, "value": "Phantasmal Wail" },
-  { "name": 104, "value": "Spectral Force" },
-  { "name": 114, "value": "Spectral Guard" },
-  { "name": 105, "value": "Odin's Will" },
-  { "name": 106, "value": "Cursing" },
-  { "name": 107, "value": "Hexing" },
-  { "name": 108, "value": "Witchcraft" },
-  { "name": 120, "value": "Darkness Focus" },
-  { "name": 121, "value": "Suppression Focus" },
-  { "name": 122, "value": "Runecarving Focus" },
-  { "name": 123, "value": "Spirit Magic Focus" },
-  { "name": 124, "value": "Fire Magic Focus" },
-  { "name": 125, "value": "Wind Magic Focus" },
-  { "name": 126, "value": "Cold Magic Focus" },
-  { "name": 127, "value": "Earth Magic Focus" },
-  { "name": 128, "value": "Light Magic Focus" },
-  { "name": 129, "value": "Body Magic Focus" },
-  { "name": 130, "value": "Matter Magic Focus" },
-  { "name": 132, "value": "Mind Magic Focus" },
-  { "name": 133, "value": "Void Magic Focus" },
-  { "name": 134, "value": "Mana Magic Focus" },
-  { "name": 135, "value": "Enchantment Focus" },
-  { "name": 136, "value": "Mentalism Focus" },
-  { "name": 137, "value": "Summoning Focus" },
-  { "name": 138, "value": "Bone Army Focus" },
-  { "name": 139, "value": "Painworking Focus" },
-  { "name": 140, "value": "Deathsight Focus" },
-  { "name": 141, "value": "Death Servant Focus" },
-  { "name": 142, "value": "Verdant Focus" },
-  { "name": 143, "value": "Creeping Path Focus" },
-  { "name": 144, "value": "Arboreal Focus" },
-  { "name": 157, "value": "Ethereal Shriek Focus" },
-  { "name": 158, "value": "Phantasmal Wail Focus" },
-  { "name": 159, "value": "Spectral Force Focus" },
-  { "name": 160, "value": "Cursing Focus" },
-  { "name": 161, "value": "Hexing Focus" },
-  { "name": 162, "value": "Witchcraft Focus" },
-  { "name": 145, "value": "Maximum Speed" },
-  { "name": 147, "value": "Concentration" },
-  { "name": 148, "value": "Bonus to armor factor (AF)" },
-  { "name": 149, "value": "Bonus to armor absorption (ABS)" },
-  { "name": 150, "value": "Health Regeneration" },
-  { "name": 151, "value": "Power Regeneration" },
-  { "name": 152, "value": "Endurance Regeneration" },
-  { "name": 153, "value": "Spell Range" },
-  { "name": 154, "value": "Archery Range" },
-  { "name": 156, "value": "Acuity" },
-  { "name": 163, "value": "ALL Magic Skills" },
-  { "name": 164, "value": "ALL Melee Weapon Skills" },
-  { "name": 165, "value": "ALL Spell Lines" },
-  { "name": 167, "value": "ALL Dual Wielding Skills" },
-  { "name": 168, "value": "ALL Archery Skills" },
-  { "name": 166, "value": "Effective level" },
-  { "name": 169, "value": "Evade chance" },
-  { "name": 170, "value": "Block chance" },
-  { "name": 171, "value": "Parry chance" },
-  { "name": 175, "value": "Fumble Chance" },
-  { "name": 173, "value": "Bonus to melee damage" },
-  { "name": 174, "value": "all Ranged Damage" },
-  { "name": 176, "value": "Mesmerize Duration" },
-  { "name": 177, "value": "Stun Duration" },
-  { "name": 178, "value": "Speed Decrease Duration" },
-  { "name": 179, "value": "- Bladeturn reinforcement: {0}% (PvE Only)" },
-  { "name": 180, "value": "- Defensive Bonus: {0}% (PvE Only)" },
-  { "name": 183, "value": "- Piece Ablative: {0}% (PvE Only)" },
+  {
+    "name": 1,
+    "value": "Strength",
+    "realm": 0
+  },
+  {
+    "name": 2,
+    "value": "Dexterity",
+    "realm": 0
+  },
+  {
+    "name": 3,
+    "value": "Constitution",
+    "realm": 0
+  },
+  {
+    "name": 4,
+    "value": "Quickness",
+    "realm": 0
+  },
+  {
+    "name": 5,
+    "value": "Intelligence",
+    "realm": 0
+  },
+  {
+    "name": 6,
+    "value": "Piety",
+    "realm": 0
+  },
+  {
+    "name": 7,
+    "value": "Empathy",
+    "realm": 0
+  },
+  {
+    "name": 8,
+    "value": "Charisma",
+    "realm": 0
+  },
+  {
+    "name": 9,
+    "value": "Power",
+    "realm": 0
+  },
+  {
+    "name": 10,
+    "value": "Hits",
+    "realm": 0
+  },
+  {
+    "name": 11,
+    "value": "Body",
+    "realm": 0
+  },
+  {
+    "name": 249,
+    "value": "Essence",
+    "realm": 0
+  },
+  {
+    "name": 12,
+    "value": "Cold",
+    "realm": 0
+  },
+  {
+    "name": 13,
+    "value": "Crush Resist",
+    "realm": 0
+  },
+  {
+    "name": 14,
+    "value": "Energy",
+    "realm": 0
+  },
+  {
+    "name": 15,
+    "value": "Heat",
+    "realm": 0
+  },
+  {
+    "name": 16,
+    "value": "Matter",
+    "realm": 0
+  },
+  {
+    "name": 17,
+    "value": "Slash Resist",
+    "realm": 0
+  },
+  {
+    "name": 18,
+    "value": "Spirit",
+    "realm": 0
+  },
+  {
+    "name": 19,
+    "value": "Thrust Resist",
+    "realm": 0
+  },
+  {
+    "name": 221,
+    "value": "Body cap",
+    "realm": 0
+  },
+  {
+    "name": 222,
+    "value": "Cold cap",
+    "realm": 0
+  },
+  {
+    "name": 223,
+    "value": "Crush cap",
+    "realm": 0
+  },
+  {
+    "name": 224,
+    "value": "Energy cap",
+    "realm": 0
+  },
+  {
+    "name": 225,
+    "value": "Heat cap",
+    "realm": 0
+  },
+  {
+    "name": 226,
+    "value": "Matter cap",
+    "realm": 0
+  },
+  {
+    "name": 227,
+    "value": "Slash cap",
+    "realm": 0
+  },
+  {
+    "name": 228,
+    "value": "Spirit cap",
+    "realm": 0
+  },
+  {
+    "name": 229,
+    "value": "Thrust cap",
+    "realm": 0
+  },
+  {
+    "name": 233,
+    "value": "Mythical Safe Fall",
+    "realm": 0
+  },
+  {
+    "name": 234,
+    "value": "Mythical Discumbering",
+    "realm": 0
+  },
+  {
+    "name": 235,
+    "value": "Mythical Coin",
+    "realm": 0
+  },
+  {
+    "name": 218,
+    "value": "Spell Focus",
+    "realm": 0
+  },
+  {
+    "name": 251,
+    "value": "Conversion",
+    "realm": 0
+  },
+  {
+    "name": 250,
+    "value": "Extra Health Points",
+    "realm": 0
+  },
+  {
+    "name": 252,
+    "value": "Style Absorb",
+    "realm": 0
+  },
+  {
+    "name": 254,
+    "value": "Arcane Syphon",
+    "realm": 0
+  },
+  {
+    "name": 253,
+    "value": "Realm Points",
+    "realm": 0
+  },
+  {
+    "name": 247,
+    "value": "Bounty Points",
+    "realm": 0
+  },
+  {
+    "name": 248,
+    "value": "Experience Points",
+    "realm": 0
+  },
+  {
+    "name": 20,
+    "value": "Two Handed",
+    "realm": 1
+  },
+  {
+    "name": 21,
+    "value": "Body Magic",
+    "realm": 1
+  },
+  {
+    "name": 22,
+    "value": "Chants",
+    "realm": 1
+  },
+  {
+    "name": 23,
+    "value": "Critical Strike",
+    "realm": 0
+  },
+  {
+    "name": 24,
+    "value": "Crossbow",
+    "realm": 1
+  },
+  {
+    "name": 25,
+    "value": "Crush Skill",
+    "realm": 1
+  },
+  {
+    "name": 26,
+    "value": "Death Servant",
+    "realm": 1
+  },
+  {
+    "name": 27,
+    "value": "Deathsight",
+    "realm": 1
+  },
+  {
+    "name": 28,
+    "value": "Dual Wield",
+    "realm": 1
+  },
+  {
+    "name": 29,
+    "value": "Earth Magic",
+    "realm": 1
+  },
+  {
+    "name": 30,
+    "value": "Enhancement",
+    "realm": 1
+  },
+  {
+    "name": 31,
+    "value": "Envenom",
+    "realm": 0
+  },
+  {
+    "name": 32,
+    "value": "Fire Magic",
+    "realm": 1
+  },
+  {
+    "name": 33,
+    "value": "Flexible",
+    "realm": 1
+  },
+  {
+    "name": 34,
+    "value": "Cold Magic",
+    "realm": 1
+  },
+  {
+    "name": 35,
+    "value": "Instruments",
+    "realm": 1
+  },
+  {
+    "name": 36,
+    "value": "Longbow",
+    "realm": 1
+  },
+  {
+    "name": 37,
+    "value": "Matter Magic",
+    "realm": 1
+  },
+  {
+    "name": 38,
+    "value": "Mind Magic",
+    "realm": 1
+  },
+  {
+    "name": 39,
+    "value": "Painworking",
+    "realm": 1
+  },
+  {
+    "name": 40,
+    "value": "Parry",
+    "realm": 0
+  },
+  {
+    "name": 41,
+    "value": "Polearm",
+    "realm": 1
+  },
+  {
+    "name": 42,
+    "value": "Rejuvenation",
+    "realm": 1
+  },
+  {
+    "name": 43,
+    "value": "Shields",
+    "realm": 0
+  },
+  {
+    "name": 44,
+    "value": "Slash Skill",
+    "realm": 1
+  },
+  {
+    "name": 45,
+    "value": "Smiting",
+    "realm": 1
+  },
+  {
+    "name": 46,
+    "value": "Soulrending",
+    "realm": 1
+  },
+  {
+    "name": 47,
+    "value": "Spirit Magic",
+    "realm": 1
+  },
+  {
+    "name": 48,
+    "value": "Staff",
+    "realm": 1
+  },
+  {
+    "name": 49,
+    "value": "Stealth",
+    "realm": 0
+  },
+  {
+    "name": 50,
+    "value": "Thrust Skill",
+    "realm": 1
+  },
+  {
+    "name": 51,
+    "value": "Wind Magic",
+    "realm": 1
+  },
+  {
+    "name": 52,
+    "value": "Sword",
+    "realm": 2
+  },
+  {
+    "name": 53,
+    "value": "Hammer",
+    "realm": 2
+  },
+  {
+    "name": 54,
+    "value": "Axe",
+    "realm": 2
+  },
+  {
+    "name": 55,
+    "value": "Left Axe",
+    "realm": 2
+  },
+  {
+    "name": 56,
+    "value": "Spear",
+    "realm": 2
+  },
+  {
+    "name": 57,
+    "value": "Mending",
+    "realm": 2
+  },
+  {
+    "name": 58,
+    "value": "Augmentation",
+    "realm": 2
+  },
+  {
+    "name": 60,
+    "value": "Darkness",
+    "realm": 2
+  },
+  {
+    "name": 61,
+    "value": "Suppression",
+    "realm": 2
+  },
+  {
+    "name": 62,
+    "value": "Runecarving",
+    "realm": 2
+  },
+  {
+    "name": 63,
+    "value": "Stormcalling",
+    "realm": 2
+  },
+  {
+    "name": 64,
+    "value": "Beastcraft",
+    "realm": 2
+  },
+  {
+    "name": 65,
+    "value": "Light Magic",
+    "realm": 3
+  },
+  {
+    "name": 66,
+    "value": "Void Magic",
+    "realm": 3
+  },
+  {
+    "name": 67,
+    "value": "Mana Magic",
+    "realm": 3
+  },
+  {
+    "name": 68,
+    "value": "Composite Bow",
+    "realm": 2
+  },
+  {
+    "name": 69,
+    "value": "Battlesongs",
+    "realm": 2
+  },
+  {
+    "name": 70,
+    "value": "Enchantment",
+    "realm": 3
+  },
+  {
+    "name": 72,
+    "value": "Blades",
+    "realm": 3
+  },
+  {
+    "name": 73,
+    "value": "Blunt",
+    "realm": 3
+  },
+  {
+    "name": 74,
+    "value": "Piercing",
+    "realm": 3
+  },
+  {
+    "name": 75,
+    "value": "Large Weapons",
+    "realm": 3
+  },
+  {
+    "name": 76,
+    "value": "Mentalism",
+    "realm": 3
+  },
+  {
+    "name": 77,
+    "value": "Regrowth",
+    "realm": 3
+  },
+  {
+    "name": 78,
+    "value": "Nurture",
+    "realm": 3
+  },
+  {
+    "name": 79,
+    "value": "Nature",
+    "realm": 3
+  },
+  {
+    "name": 80,
+    "value": "Music",
+    "realm": 3
+  },
+  {
+    "name": 81,
+    "value": "Celtic Dual",
+    "realm": 3
+  },
+  {
+    "name": 82,
+    "value": "Celtic Spear",
+    "realm": 3
+  },
+  {
+    "name": 83,
+    "value": "EN RecurvedBow",
+    "realm": 3
+  },
+  {
+    "name": 84,
+    "value": "Valor",
+    "realm": 3
+  },
+  {
+    "name": 85,
+    "value": "Cave Magic",
+    "realm": 2
+  },
+  {
+    "name": 86,
+    "value": "Bone Army",
+    "realm": 2
+  },
+  {
+    "name": 87,
+    "value": "Verdant Path",
+    "realm": 3
+  },
+  {
+    "name": 88,
+    "value": "Creeping Path",
+    "realm": 3
+  },
+  {
+    "name": 89,
+    "value": "Arboreal Path",
+    "realm": 3
+  },
+  {
+    "name": 90,
+    "value": "Scythe",
+    "realm": 3
+  },
+  {
+    "name": 91,
+    "value": "Throwing",
+    "realm": 2
+  },
+  {
+    "name": 92,
+    "value": "Hand to Hand",
+    "realm": 2
+  },
+  {
+    "name": 94,
+    "value": "Pacification",
+    "realm": 2
+  },
+  {
+    "name": 95,
+    "value": "Savagery",
+    "realm": 2
+  },
+  {
+    "name": 96,
+    "value": "Nightshade Magic",
+    "realm": 3
+  },
+  {
+    "name": 97,
+    "value": "Pathfinding",
+    "realm": 3
+  },
+  {
+    "name": 98,
+    "value": "Summoning",
+    "realm": 2
+  },
+  {
+    "name": 120,
+    "value": "Darkness Focus",
+    "realm": 2
+  },
+  {
+    "name": 121,
+    "value": "Suppression Focus",
+    "realm": 2
+  },
+  {
+    "name": 122,
+    "value": "Runecarving Focus",
+    "realm": 2
+  },
+  {
+    "name": 123,
+    "value": "Spirit Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 124,
+    "value": "Fire Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 125,
+    "value": "Wind Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 126,
+    "value": "Cold Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 127,
+    "value": "Earth Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 128,
+    "value": "Light Magic Focus",
+    "realm": 3
+  },
+  {
+    "name": 129,
+    "value": "Body Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 130,
+    "value": "Matter Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 132,
+    "value": "Mind Magic Focus",
+    "realm": 1
+  },
+  {
+    "name": 133,
+    "value": "Void Magic Focus",
+    "realm": 3
+  },
+  {
+    "name": 134,
+    "value": "Mana Magic Focus",
+    "realm": 3
+  },
+  {
+    "name": 135,
+    "value": "Enchantment Focus",
+    "realm": 3
+  },
+  {
+    "name": 136,
+    "value": "Mentalism Focus",
+    "realm": 3
+  },
+  {
+    "name": 137,
+    "value": "Summoning Focus",
+    "realm": 2
+  },
+  {
+    "name": 138,
+    "value": "Bone Army Focus",
+    "realm": 2
+  },
+  {
+    "name": 139,
+    "value": "Painworking Focus",
+    "realm": 1
+  },
+  {
+    "name": 140,
+    "value": "Deathsight Focus",
+    "realm": 1
+  },
+  {
+    "name": 141,
+    "value": "Death Servant Focus",
+    "realm": 1
+  },
+  {
+    "name": 142,
+    "value": "Verdant Focus",
+    "realm": 3
+  },
+  {
+    "name": 143,
+    "value": "Creeping Path Focus",
+    "realm": 3
+  },
+  {
+    "name": 144,
+    "value": "Arboreal Focus",
+    "realm": 3
+  },
+  {
+    "name": 145,
+    "value": "Maximum Speed",
+    "realm": 0
+  },
+  {
+    "name": 147,
+    "value": "Concentration",
+    "realm": 0
+  },
+  {
+    "name": 148,
+    "value": "Bonus to armor factor (AF)",
+    "realm": 0
+  },
+  {
+    "name": 149,
+    "value": "Bonus to armor absorption (ABS)",
+    "realm": 0
+  },
+  {
+    "name": 150,
+    "value": "Health Regeneration",
+    "realm": 0
+  },
+  {
+    "name": 151,
+    "value": "Power Regeneration",
+    "realm": 0
+  },
+  {
+    "name": 152,
+    "value": "Endurance Regeneration",
+    "realm": 0
+  },
+  {
+    "name": 153,
+    "value": "Spell Range",
+    "realm": 0
+  },
+  {
+    "name": 154,
+    "value": "Archery Range",
+    "realm": 0
+  },
+  {
+    "name": 156,
+    "value": "Acuity",
+    "realm": 0
+  },
+  {
+    "name": 163,
+    "value": "ALL Magic Skills",
+    "realm": 0
+  },
+  {
+    "name": 164,
+    "value": "ALL Melee Weapon Skills",
+    "realm": 0
+  },
+  {
+    "name": 165,
+    "value": "ALL Spell Lines",
+    "realm": 0
+  },
+  {
+    "name": 167,
+    "value": "ALL Dual Wielding Skills",
+    "realm": 0
+  },
+  {
+    "name": 168,
+    "value": "ALL Archery Skills",
+    "realm": 0
+  },
+  {
+    "name": 166,
+    "value": "Effective level",
+    "realm": 0
+  },
+  {
+    "name": 169,
+    "value": "Evade chance",
+    "realm": 0
+  },
+  {
+    "name": 170,
+    "value": "Block chance",
+    "realm": 0
+  },
+  {
+    "name": 171,
+    "value": "Parry chance",
+    "realm": 0
+  },
+  {
+    "name": 175,
+    "value": "Fumble Chance",
+    "realm": 0
+  },
+  {
+    "name": 173,
+    "value": "Bonus to melee damage",
+    "realm": 0
+  },
+  {
+    "name": 174,
+    "value": "all Ranged Damage",
+    "realm": 0
+  },
+  {
+    "name": 176,
+    "value": "Mesmerize Duration",
+    "realm": 0
+  },
+  {
+    "name": 177,
+    "value": "Stun Duration",
+    "realm": 0
+  },
+  {
+    "name": 178,
+    "value": "Speed Decrease Duration",
+    "realm": 0
+  },
+  {
+    "name": 179,
+    "value": "- Bladeturn reinforcement: {0}% (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 180,
+    "value": "- Defensive Bonus: {0}% (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 183,
+    "value": "- Piece Ablative: {0}% (PvE Only)",
+    "realm": 0
+  },
   {
     "name": 182,
-    "value": "- Negative effect duration reduction: {0}% (PvE Only)"
+    "value": "- Negative effect duration reduction: {0}% (PvE Only)",
+    "realm": 0
   },
-  { "name": 184, "value": "- Reactionary Style Damage Bonus: {0}% (PvE Only)" },
-  { "name": 185, "value": "- Spell Power Cost Reduction: {0}% (PvE Only)" },
-  { "name": 186, "value": "- Style Cost Reduction: {0} pts (PvE Only)" },
-  { "name": 187, "value": "- To-hit bonus: {0}% (PvE Only)" },
-  { "name": 188, "value": "Archery Speed" },
-  { "name": 189, "value": "Arrow Recovery" },
-  { "name": 190, "value": "all Stat Buff Spells" },
-  { "name": 191, "value": "Bonus to casting speed" },
-  { "name": 192, "value": "EN OffhandChanceAndDamage" },
-  { "name": 193, "value": "Debuff Effectiveness" },
-  { "name": 194, "value": "Fatigue" },
-  { "name": 195, "value": "Bonus to healing effectiveness" },
-  { "name": 196, "value": "Power Pool" },
-  { "name": 197, "value": "Resist Pierce" },
-  { "name": 198, "value": "Bonus to magic damage" },
-  { "name": 199, "value": "Spell Duration" },
-  { "name": 200, "value": "Bonus to style damage" },
-  { "name": 155, "value": "Bonus to melee combat speed" },
-  { "name": 201, "value": "Bonus to Strength attribute bonus cap" },
-  { "name": 202, "value": "Bonus to Dexterity attribute bonus cap" },
-  { "name": 203, "value": "Bonus to Constitution attribute bonus cap" },
-  { "name": 204, "value": "Bonus to Quickness attribute bonus cap" },
-  { "name": 205, "value": "Bonus to Intelligence attribute bonus cap" },
-  { "name": 206, "value": "Bonus to Piety attribute bonus cap" },
-  { "name": 208, "value": "Bonus to Charisma attribute bonus cap" },
-  { "name": 207, "value": "Bonus to Empathy attribute bonus cap" },
-  { "name": 209, "value": "Bonus to Acuity attribute bonus cap" },
-  { "name": 210, "value": "Bonus to hit points bonus cap" },
-  { "name": 211, "value": "Bonus to power bonus cap" },
-  { "name": 212, "value": "Bonus to Weaponskill" },
-  { "name": 213, "value": "All Skills" },
-  { "name": 215, "value": "Bonus to critical archery hit chance" },
-  { "name": 214, "value": "Bonus to critical melee hit chance" },
-  { "name": 216, "value": "Bonus to critical spell hit chance" },
-  { "name": 232, "value": "Bonus to critical heal hit chance" },
-  { "name": 236, "value": "Mythical Stat Cap (Strength)" },
-  { "name": 237, "value": "Mythical Stat Cap (Dexterity)" },
-  { "name": 238, "value": "Mythical Stat Cap (Constitution)" },
-  { "name": 239, "value": "Mythical Stat Cap (Quickness)" },
-  { "name": 240, "value": "Mythical Stat Cap (Intelligence)" },
-  { "name": 241, "value": "Mythical Stat Cap (Piety)" },
-  { "name": 243, "value": "Mythical Stat Cap (Charisma)" },
-  { "name": 242, "value": "Mythical Stat Cap (Empathy)" },
-  { "name": 244, "value": "Mythical Stat Cap (Acuity)" }
+  {
+    "name": 184,
+    "value": "- Reactionary Style Damage Bonus: {0}% (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 185,
+    "value": "- Spell Power Cost Reduction: {0}% (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 186,
+    "value": "- Style Cost Reduction: {0} pts (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 187,
+    "value": "- To-hit bonus: {0}% (PvE Only)",
+    "realm": 0
+  },
+  {
+    "name": 188,
+    "value": "Archery Speed",
+    "realm": 0
+  },
+  {
+    "name": 189,
+    "value": "Arrow Recovery",
+    "realm": 0
+  },
+  {
+    "name": 190,
+    "value": "all Stat Buff Spells",
+    "realm": 0
+  },
+  {
+    "name": 191,
+    "value": "Bonus to casting speed",
+    "realm": 0
+  },
+  {
+    "name": 192,
+    "value": "EN OffhandChanceAndDamage",
+    "realm": 0
+  },
+  {
+    "name": 193,
+    "value": "Debuff Effectiveness",
+    "realm": 0
+  },
+  {
+    "name": 194,
+    "value": "Fatigue",
+    "realm": 0
+  },
+  {
+    "name": 195,
+    "value": "Bonus to healing effectiveness",
+    "realm": 0
+  },
+  {
+    "name": 196,
+    "value": "Power Pool",
+    "realm": 0
+  },
+  {
+    "name": 197,
+    "value": "Resist Pierce",
+    "realm": 0
+  },
+  {
+    "name": 198,
+    "value": "Bonus to magic damage",
+    "realm": 0
+  },
+  {
+    "name": 199,
+    "value": "Spell Duration",
+    "realm": 0
+  },
+  {
+    "name": 200,
+    "value": "Bonus to style damage",
+    "realm": 0
+  },
+  {
+    "name": 155,
+    "value": "Bonus to melee combat speed",
+    "realm": 0
+  },
+  {
+    "name": 201,
+    "value": "Bonus to Strength attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 202,
+    "value": "Bonus to Dexterity attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 203,
+    "value": "Bonus to Constitution attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 204,
+    "value": "Bonus to Quickness attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 205,
+    "value": "Bonus to Intelligence attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 206,
+    "value": "Bonus to Piety attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 208,
+    "value": "Bonus to Charisma attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 207,
+    "value": "Bonus to Empathy attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 209,
+    "value": "Bonus to Acuity attribute bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 210,
+    "value": "Bonus to hit points bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 211,
+    "value": "Bonus to power bonus cap",
+    "realm": 0
+  },
+  {
+    "name": 212,
+    "value": "Bonus to Weaponskill",
+    "realm": 0
+  },
+  {
+    "name": 213,
+    "value": "All Skills",
+    "realm": 0
+  },
+  {
+    "name": 215,
+    "value": "Bonus to critical archery hit chance",
+    "realm": 0
+  },
+  {
+    "name": 214,
+    "value": "Bonus to critical melee hit chance",
+    "realm": 0
+  },
+  {
+    "name": 216,
+    "value": "Bonus to critical spell hit chance",
+    "realm": 0
+  },
+  {
+    "name": 232,
+    "value": "Bonus to critical heal hit chance",
+    "realm": 0
+  },
+  {
+    "name": 236,
+    "value": "Mythical Stat Cap (Strength)",
+    "realm": 0
+  },
+  {
+    "name": 237,
+    "value": "Mythical Stat Cap (Dexterity)",
+    "realm": 0
+  },
+  {
+    "name": 238,
+    "value": "Mythical Stat Cap (Constitution)",
+    "realm": 0
+  },
+  {
+    "name": 239,
+    "value": "Mythical Stat Cap (Quickness)",
+    "realm": 0
+  },
+  {
+    "name": 240,
+    "value": "Mythical Stat Cap (Intelligence)",
+    "realm": 0
+  },
+  {
+    "name": 241,
+    "value": "Mythical Stat Cap (Piety)",
+    "realm": 0
+  },
+  {
+    "name": 243,
+    "value": "Mythical Stat Cap (Charisma)",
+    "realm": 0
+  },
+  {
+    "name": 242,
+    "value": "Mythical Stat Cap (Empathy)",
+    "realm": 0
+  },
+  {
+    "name": 244,
+    "value": "Mythical Stat Cap (Acuity)",
+    "realm": 0
+  }
 ]

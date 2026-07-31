@@ -110,7 +110,7 @@ function BadgesPage() {
                   <div className="flex-1 flex flex-col justify-center min-h-[64px]">
                     <div className="flex justify-between items-start">
                       <div
-                        className={`font-bold leading-none tracking-wide group-hover:text-white transition-colors ${badge.earned ? "text-[#ffd700]" : "text-gray-400"}`}
+                        className={`font-bold leading-none group-hover:text-white transition-colors ${badge.earned ? "text-[#ffd700]" : "text-gray-400"}`}
                       >
                         {badge.name}
                       </div>
@@ -235,13 +235,13 @@ function BadgesPage() {
             {/* Tabs */}
             {/*<div 
                 onClick={() => setActiveTab("achievements")}
-                className={`cursor-pointer pb-1 text-lg font-bold outlineText tracking-wider transition-colors border-b-2 ${activeTab === "achievements" ? "text-[#ffd700] border-[#ffd700]" : "text-gray-500 border-transparent hover:text-gray-300"}`}
+                className={`cursor-pointer pb-1 text-lg font-bold outlineText transition-colors border-b-2 ${activeTab === "achievements" ? "text-[#ffd700] border-[#ffd700]" : "text-gray-500 border-transparent hover:text-gray-300"}`}
              >
                Achievements
              </div>*/}
             <div
               onClick={() => setActiveTab("badges")}
-              className={`cursor-pointer pb-1 text-lg font-bold outlineText tracking-wider transition-colors border-b-2 ${activeTab === "badges" ? "text-[#ffd700] border-[#ffd700]" : "text-gray-500 border-transparent hover:text-gray-300"}`}
+              className={`cursor-pointer pb-1 text-lg font-bold outlineText transition-colors border-b-2 ${activeTab === "badges" ? "text-[#ffd700] border-[#ffd700]" : "text-gray-500 border-transparent hover:text-gray-300"}`}
             >
               Badges
             </div>

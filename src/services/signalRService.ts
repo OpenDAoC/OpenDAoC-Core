@@ -10,6 +10,8 @@ import { CONFIG, getLauncherHubUrl } from "../config";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
+import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
+import { readAutoOpenWindows } from "../btui/autoOpenWindows";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
@@ -56,9 +58,11 @@ export class SignalRService {
   private connectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalDisconnect = false;
+  private refreshQueueOnNextConnect = false;
   private readonly reconnectDelayMs = 15000;
   private floatingUiOpenRequested = false;
   private btMenuAutoOpenedForSession = false;
+  private windowsAutoOpenedForSession = false;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -132,6 +136,10 @@ export class SignalRService {
       });
 
     await this.connectPromise;
+    if (this.refreshQueueOnNextConnect) {
+      this.refreshQueueOnNextConnect = false;
+      await this.refreshQueueStateAfterReconnect();
+    }
     await this.resendOpenWindowStates();
   }
 
@@ -147,6 +155,7 @@ export class SignalRService {
     this.connectPromise = null;
     this.connection = null;
     this.token = undefined;
+    this.refreshQueueOnNextConnect = false;
     this.floatingUiOpenRequested = false;
     this.floatingUiBatch = [];
     if (this.floatingUiFlushTimer) {
@@ -348,6 +357,10 @@ export class SignalRService {
       .build();
 
     connection.onclose((error) => {
+      if (!this.intentionalDisconnect && this.token) {
+        this.refreshQueueOnNextConnect = true;
+      }
+
       if (error) {
         console.warn("[SignalR] closed with error", {
           error,
@@ -379,6 +392,7 @@ export class SignalRService {
         connectionId,
         openWindows: [...this.openWindows],
       });
+      void this.refreshQueueStateAfterReconnect();
       void this.resendOpenWindowStates();
     });
 
@@ -406,15 +420,38 @@ export class SignalRService {
 
         if (!this.btMenuAutoOpenedForSession) {
           this.btMenuAutoOpenedForSession = true;
-          void openWindow({ WindowName: "BTMenu" }, undefined, {
-            forceShow: true,
-          }).catch((error) => {
-            this.btMenuAutoOpenedForSession = false;
-            console.warn("[SignalR] failed to auto-open BTMenu", error);
-          });
+          void waitForBtuiMenuOnLoginEnabled()
+            .then((menuEnabled) => {
+              if (!menuEnabled) return;
+
+              return openWindow({ WindowName: "BTMenu" }, undefined, {
+                forceShow: true,
+              });
+            })
+            .catch((error) => {
+              this.btMenuAutoOpenedForSession = false;
+              console.warn("[SignalR] failed to auto-open BTMenu", error);
+            });
+        }
+
+        if (!this.windowsAutoOpenedForSession) {
+          this.windowsAutoOpenedForSession = true;
+          void readAutoOpenWindows()
+            .then(async (entries) => {
+              for (const entry of entries) {
+                await openWindow({ WindowName: entry.windowName }, undefined, {
+                  forceShow: true,
+                });
+              }
+            })
+            .catch((error) => {
+              this.windowsAutoOpenedForSession = false;
+              console.warn("[SignalR] failed to auto-open windows", error);
+            });
         }
       } else {
         this.btMenuAutoOpenedForSession = false;
+        this.windowsAutoOpenedForSession = false;
         if (isTauri) {
           void invoke("hide_btui_window", { label: "btmenu" }).catch(
             (error) => {
@@ -480,27 +517,57 @@ export class SignalRService {
     connection.on(
       "QueueStateUpdated",
       (message: {
-        queueEnabled: boolean;
-        inQueue: boolean;
-        readyToEnter: boolean;
-        position: number;
-        waitingCount: number;
-        activeClients: number;
-        capacity: number;
-        grantExpiresAtUtc: string | null;
+        queueEnabled?: boolean;
+        QueueEnabled?: boolean;
+        bypassQueue?: boolean;
+        BypassQueue?: boolean;
+        inQueue?: boolean;
+        InQueue?: boolean;
+        readyToEnter?: boolean;
+        ReadyToEnter?: boolean;
+        position?: number;
+        Position?: number;
+        waitingCount?: number;
+        WaitingCount?: number;
+        activeLoginAdmissions?: number;
+        ActiveLoginAdmissions?: number;
+        loginAdmissionCapacity?: number;
+        LoginAdmissionCapacity?: number;
+        activeClients?: number;
+        ActiveClients?: number;
+        capacity?: number;
+        Capacity?: number;
+        grantExpiresAtUtc?: string | Date | null;
+        GrantExpiresAtUtc?: string | Date | null;
       }) => {
         console.info("[SignalR] QueueStateUpdated received", message);
         handleServerMessage({
           Type: MessageType.QueueStateUpdate,
           Data: {
-            queueEnabled: Boolean(message.queueEnabled),
-            inQueue: Boolean(message.inQueue),
-            readyToEnter: Boolean(message.readyToEnter),
-            position: Number(message.position ?? 0),
-            waitingCount: Number(message.waitingCount ?? 0),
-            activeClients: Number(message.activeClients ?? 0),
-            capacity: Number(message.capacity ?? 0),
-            grantExpiresAtUtc: message.grantExpiresAtUtc ?? null,
+            queueEnabled: Boolean(message.queueEnabled ?? message.QueueEnabled),
+            bypassQueue: Boolean(message.bypassQueue ?? message.BypassQueue),
+            inQueue: Boolean(message.inQueue ?? message.InQueue),
+            readyToEnter: Boolean(message.readyToEnter ?? message.ReadyToEnter),
+            position: Number(message.position ?? message.Position ?? 0),
+            waitingCount: Number(
+              message.waitingCount ?? message.WaitingCount ?? 0,
+            ),
+            activeLoginAdmissions: Number(
+              message.activeLoginAdmissions ??
+                message.ActiveLoginAdmissions ??
+                0,
+            ),
+            loginAdmissionCapacity: Number(
+              message.loginAdmissionCapacity ??
+                message.LoginAdmissionCapacity ??
+                0,
+            ),
+            activeClients: Number(
+              message.activeClients ?? message.ActiveClients ?? 0,
+            ),
+            capacity: Number(message.capacity ?? message.Capacity ?? 0),
+            grantExpiresAtUtc:
+              message.grantExpiresAtUtc ?? message.GrantExpiresAtUtc ?? null,
           },
         });
       },
@@ -785,6 +852,9 @@ export class SignalRService {
           Current: number;
           Max: number;
           IsActive: boolean;
+          IsComplete?: boolean;
+          StepText?: string;
+          StepDisplayText?: string;
         }>;
       }) => {
         handleServerMessage({
@@ -799,6 +869,9 @@ export class SignalRService {
               current: step.Current,
               max: step.Max,
               isActive: step.IsActive,
+              isComplete: step.IsComplete,
+              stepText: step.StepText,
+              stepDisplayText: step.StepDisplayText,
             })),
           },
         });
@@ -948,6 +1021,22 @@ export class SignalRService {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+  }
+
+  private async refreshQueueStateAfterReconnect(): Promise<void> {
+    const connection = this.connection;
+    if (!connection || connection.state !== HubConnectionState.Connected) {
+      return;
+    }
+
+    try {
+      await connection.invoke("RefreshQueueState");
+      console.info("[SignalR] queue state refreshed after reconnect");
+    } catch (error) {
+      console.warn("[SignalR] queue state refresh after reconnect failed", {
+        error,
+      });
     }
   }
 

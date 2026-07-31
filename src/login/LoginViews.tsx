@@ -41,8 +41,13 @@ import {
   type FloatingUiAppearanceKey,
   normalizeFloatingUiAppearanceMap,
   normalizeFloatingUiFontColor,
+  supportsFloatingUiCrit,
+  readFloatingUiStaggerMs,
   writeFloatingUiAppearanceSettings,
   writeFloatingUiEnabled,
+  writeFloatingUiStaggerMs,
+  MIN_FLOATING_UI_STAGGER_MS,
+  MAX_FLOATING_UI_STAGGER_MS,
 } from "../btui/floating-ui/settings";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { open } from "../runtime/dialog";
@@ -485,7 +490,9 @@ export function LoginForm({
                 ? "login-status-dot-checking"
                 : isOffline
                   ? "login-status-dot-offline"
-                  : "login-status-dot-online"
+                  : isStaffOnly
+                    ? "login-status-dot-staff"
+                    : "login-status-dot-online"
             }`}
           />
           <span>
@@ -493,7 +500,9 @@ export function LoginForm({
               ? "Connecting\u2026"
               : isOffline
                 ? "Blackthorn is Offline"
-                : "Blackthorn is Online"}
+                : isStaffOnly
+                  ? "Staff Only"
+                  : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>
@@ -587,7 +596,7 @@ interface LoggedInViewProps {
   } | null;
   queueState: LauncherQueueState;
   launcherError?: string;
-  onPlayNow: () => void;
+  onPlayNow: () => void | Promise<void>;
   onLeaveQueue: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -1783,13 +1792,13 @@ export function LoggedInView({
       <div className="li-bottom-bar">
         <div className="flex items-center gap-2">
           <span
-            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-offline" : "li-status-dot-online"}`}
+            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : isStaffOnly ? "li-status-dot-staff" : "li-status-dot-online"}`}
           />
           <span>
             {isOffline
               ? "Blackthorn is offline"
               : isStaffOnly
-                ? "Blackthorn is Staff Only"
+                ? "Staff Only"
                 : "Blackthorn is Online"}
           </span>
         </div>
@@ -2032,6 +2041,10 @@ export function PatchingOldView({ currentFile, onSkip }: PatchingOldViewProps) {
 }
 
 // --- Settings Panel ---
+
+const FLOATING_UI_ROW_COLUMNS =
+  "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px 96px 72px";
+const FLOATING_UI_ROW_MIN_WIDTH = "810px";
 
 interface SettingsPanelProps {
   config: Config;
@@ -2634,6 +2647,14 @@ export function SettingsPanel({
   );
   const floatingUiEnabled =
     config.uiOptions?.floatingUiEnabled ?? readFloatingUiEnabled();
+  const floatingUiStaggerMs =
+    config.uiOptions?.floatingUiStaggerMs ?? readFloatingUiStaggerMs();
+  const floatingUiCommonFont = (() => {
+    const fonts = FLOATING_UI_APPEARANCE_OPTIONS.map(
+      (option) => floatingUiAppearance[option.key].fontFamily,
+    );
+    return fonts.every((font) => font === fonts[0]) ? fonts[0] : "";
+  })();
   const nameplateDistancePatch = {
     ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
     ...(config.uiOptions?.nameplateDistancePatch ?? {}),
@@ -2874,9 +2895,12 @@ export function SettingsPanel({
     nextValues: {
       enabled?: boolean;
       fontColor?: string;
+      critColor?: string;
       fontSize?: number;
+      critFontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
+      bold?: boolean;
     },
   ) => {
     const currentAppearance = floatingUiAppearance[key];
@@ -2888,11 +2912,19 @@ export function SettingsPanel({
           normalizeFloatingUiFontColor(
             nextValues.fontColor ?? currentAppearance.fontColor,
           ) || currentAppearance.fontColor,
+        critColor:
+          normalizeFloatingUiFontColor(
+            nextValues.critColor ?? currentAppearance.critColor,
+          ) || currentAppearance.critColor,
         fontSize: clampFloatingUiFontSize(
           nextValues.fontSize ?? currentAppearance.fontSize,
         ),
+        critFontSize: clampFloatingUiFontSize(
+          nextValues.critFontSize ?? currentAppearance.critFontSize,
+        ),
         fontFamily: nextValues.fontFamily ?? currentAppearance.fontFamily,
         direction: nextValues.direction ?? currentAppearance.direction,
+        bold: nextValues.bold ?? currentAppearance.bold,
       },
     };
     writeFloatingUiAppearanceSettings(nextAppearance);
@@ -2918,6 +2950,40 @@ export function SettingsPanel({
         ...config.uiOptions,
         floatingUiEnabled: enabled,
         floatingUiAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setAllFloatingUiFonts = (fontFamily: string) => {
+    const nextAppearance = FLOATING_UI_APPEARANCE_OPTIONS.reduce(
+      (result, option) => {
+        result[option.key] = {
+          ...floatingUiAppearance[option.key],
+          fontFamily,
+        };
+        return result;
+      },
+      { ...floatingUiAppearance },
+    );
+    writeFloatingUiAppearanceSettings(nextAppearance);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        floatingUiAppearance: nextAppearance,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setFloatingUiStaggerMs = (value: number) => {
+    const clamped = writeFloatingUiStaggerMs(value);
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        floatingUiStaggerMs: clamped,
       },
     };
     onConfigChange(nextConfig);
@@ -3588,7 +3654,7 @@ export function SettingsPanel({
           <div
             className="settings-card"
             style={{
-              width: "min(720px, calc(100vw - 2rem))",
+              width: "min(920px, calc(100vw - 2rem))",
               height: "min(600px, calc(100vh - 2rem))",
               maxHeight: "calc(100vh - 2rem)",
             }}
@@ -3668,13 +3734,70 @@ export function SettingsPanel({
               >
                 Change Position
               </button>
-              <div style={{ overflowX: "auto" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "0.75rem",
+                  marginBottom: "1rem",
+                }}
+              >
+                <div>
+                  <div
+                    className="settings-section-label"
+                    style={{
+                      margin: "0 0 0.35rem",
+                      fontSize: "0.66rem",
+                      letterSpacing: "0.18em",
+                    }}
+                  >
+                    Font (all events)
+                  </div>
+                  <FloatingUiSelect
+                    value={floatingUiCommonFont || "Mixed"}
+                    options={FLOATING_UI_FONT_FAMILIES}
+                    onChange={setAllFloatingUiFonts}
+                    ariaLabel="Font for all event types"
+                    width="100%"
+                  />
+                </div>
+                <div>
+                  <div
+                    className="settings-section-label"
+                    style={{
+                      margin: "0 0 0.35rem",
+                      fontSize: "0.66rem",
+                      letterSpacing: "0.18em",
+                    }}
+                  >
+                    Message stagger (ms)
+                  </div>
+                  <input
+                    className="settings-command-field"
+                    type="number"
+                    min={MIN_FLOATING_UI_STAGGER_MS}
+                    max={MAX_FLOATING_UI_STAGGER_MS}
+                    step={50}
+                    value={floatingUiStaggerMs}
+                    onChange={(e) =>
+                      setFloatingUiStaggerMs(Number(e.target.value))
+                    }
+                    aria-label="Message stagger in milliseconds"
+                    style={{
+                      width: "100%",
+                      minHeight: "28px",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.76rem",
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ overflowX: "auto", width: "100%" }}>
                 <div
-                  className="mb-2 grid items-center gap-2 px-3"
+                  className="mb-2 grid items-center gap-2 pr-3"
                   style={{
-                    gridTemplateColumns:
-                      "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
-                    minWidth: "560px",
+                    gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
+                    minWidth: FLOATING_UI_ROW_MIN_WIDTH,
                   }}
                 >
                   {[
@@ -3683,7 +3806,10 @@ export function SettingsPanel({
                     "Color",
                     "Size",
                     "Font",
+                    "Bold",
                     "Movement",
+                    "Crit Color",
+                    "Crit Size",
                   ].map((label) => (
                     <span
                       key={label}
@@ -3705,18 +3831,20 @@ export function SettingsPanel({
                       key={option.key}
                       style={{
                         display: "grid",
-                        gridTemplateColumns:
-                          "minmax(150px, 1fr) 58px 40px 56px 120px 94px",
+                        gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
                         alignItems: "center",
                         gap: "0.5rem",
-                        minWidth: "560px",
+                        minWidth: FLOATING_UI_ROW_MIN_WIDTH,
                         minHeight: "46px",
-                        padding: "0.45rem 0.75rem",
+                        padding: "0.45rem 0.75rem 0.45rem 0",
                         borderTop: "1px solid rgba(255,255,255,0.08)",
                         background: "rgba(14,13,14,0.28)",
                       }}
                     >
-                      <span className="text-sm font-semibold text-neutral-200">
+                      <span
+                        className="text-sm font-semibold text-neutral-200"
+                        style={{ width: "100%", textAlign: "left" }}
+                      >
                         {option.label}
                       </span>
                       <button
@@ -3795,6 +3923,29 @@ export function SettingsPanel({
                         ariaLabel={`${option.label} font family`}
                         width="120px"
                       />
+                      <button
+                        type="button"
+                        className="settings-toggle-row"
+                        onClick={() =>
+                          setFloatingUiAppearance(option.key, {
+                            bold: !appearance.bold,
+                          })
+                        }
+                        aria-label={`${option.label} bold ${appearance.bold ? "on" : "off"}`}
+                        style={{
+                          width: "auto",
+                          padding: 0,
+                          background: "transparent",
+                          border: "none",
+                          justifySelf: "start",
+                        }}
+                      >
+                        <span
+                          className={`settings-toggle ${appearance.bold ? "settings-toggle-on" : ""}`}
+                        >
+                          <span className="settings-toggle-knob" />
+                        </span>
+                      </button>
                       <FloatingUiSelect
                         value={
                           appearance.direction === "up"
@@ -3810,6 +3961,54 @@ export function SettingsPanel({
                         ariaLabel={`${option.label} movement`}
                         width="94px"
                       />
+                      {supportsFloatingUiCrit(option.key) ? (
+                        <>
+                          <input
+                            type="color"
+                            value={appearance.critColor}
+                            onChange={(e) =>
+                              setFloatingUiAppearance(option.key, {
+                                critColor: e.target.value,
+                              })
+                            }
+                            aria-label={`${option.label} critical hit color`}
+                            style={{
+                              width: "36px",
+                              height: "28px",
+                              padding: "0.1rem",
+                              background: "rgba(14,13,14,0.75)",
+                              border: "1px solid rgba(255,255,255,0.12)",
+                              borderRadius: "4px",
+                              justifySelf: "start",
+                            }}
+                          />
+                          <input
+                            className="settings-command-field"
+                            style={{
+                              width: "56px",
+                              minHeight: "28px",
+                              padding: "0.25rem",
+                              fontSize: "0.76rem",
+                            }}
+                            type="number"
+                            min={0}
+                            max={48}
+                            step={1}
+                            value={appearance.critFontSize}
+                            onChange={(e) =>
+                              setFloatingUiAppearance(option.key, {
+                                critFontSize: Number(e.target.value),
+                              })
+                            }
+                            aria-label={`${option.label} critical hit font size`}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <span />
+                          <span />
+                        </>
+                      )}
                     </div>
                   );
                 })}

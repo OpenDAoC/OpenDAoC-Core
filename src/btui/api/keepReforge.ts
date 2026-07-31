@@ -37,10 +37,6 @@ export interface KeepReforgeOrder {
   statusName: string;
   crafterName?: string;
   crafterSignature?: string;
-  pveDropItemName?: string;
-  pveTargetKey?: string;
-  priorityContractSeconds: number;
-  canBuyPriorityContract: boolean;
   secondsRemaining: number;
   isMine: boolean;
   canDeposit: boolean;
@@ -49,15 +45,6 @@ export interface KeepReforgeOrder {
   canCancel: boolean;
   canEditStats: boolean;
   stats: KeepReforgeStatLine[];
-  pveBonuses?: KeepReforgePveBonus[];
-}
-
-export interface KeepReforgePveBonus {
-  targetKey: string;
-  sourceItemName?: string;
-  targetTokens?: string[];
-  power: number;
-  damagePercent: number;
 }
 
 export interface KeepReforgeIntel {
@@ -90,8 +77,6 @@ export interface KeepReforgeState {
   frontierResourceCarryCap?: number;
   crafterBountyReward?: number;
   crafterSkillReward?: number;
-  priorityContractCostBp?: number;
-  priorityContractHours?: number;
   carriedResources?: {
     albion: number;
     midgard: number;
@@ -108,7 +93,6 @@ export interface KeepReforgeState {
     completedAt: string;
   };
   items: InventoryItem[];
-  pveDropItems?: InventoryItem[];
   orders: KeepReforgeOrder[];
 }
 
@@ -170,15 +154,8 @@ export const depositKeepReforgeMaterials = async (orderId: string) => {
   return await httpPost("keep-reforge/deposit", { orderId });
 };
 
-export const startKeepReforge = async (
-  orderId: string,
-  pveDropItemId?: string,
-) => {
-  return await httpPost("keep-reforge/start", { orderId, pveDropItemId });
-};
-
-export const buyKeepReforgePriorityContract = async (orderId: string) => {
-  return await httpPost("keep-reforge/priority-contract", { orderId });
+export const startKeepReforge = async (orderId: string) => {
+  return await httpPost("keep-reforge/start", { orderId });
 };
 
 export const claimKeepReforge = async (

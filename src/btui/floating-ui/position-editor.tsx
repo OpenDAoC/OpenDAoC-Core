@@ -54,9 +54,7 @@ export default function FloatingUiPositionEditor() {
         <div className="relative space-y-0.5 text-center font-semibold leading-none">
           <div className="text-[34px] text-orange-300">123</div>
           <div className="text-[28px] text-emerald-300">+245</div>
-          <div className="pt-1 text-[24px] tracking-[0.08em] text-slate-100">
-            IMMUNE
-          </div>
+          <div className="pt-1 text-[24px] text-slate-100">IMMUNE</div>
         </div>
         <button
           type="button"
@@ -66,7 +64,7 @@ export default function FloatingUiPositionEditor() {
             event.stopPropagation();
             void save();
           }}
-          className="absolute right-3 top-3 border border-blue-200/40 bg-blue-950/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-50 transition-colors hover:border-blue-100/70 hover:bg-blue-900 hover:text-white disabled:cursor-wait disabled:opacity-50"
+          className="absolute right-3 top-3 border border-blue-200/40 bg-blue-950/80 px-3 py-1.5 text-[10px] font-bold uppercase text-blue-50 transition-colors hover:border-blue-100/70 hover:bg-blue-900 hover:text-white disabled:cursor-wait disabled:opacity-50"
         >
           {saving ? "Saving" : "Save"}
         </button>

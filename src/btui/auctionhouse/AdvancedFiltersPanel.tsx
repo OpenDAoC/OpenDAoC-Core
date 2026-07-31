@@ -5,6 +5,12 @@ import BTInput from "../components/BTInput";
 import { SearchFilter } from "./types";
 import { CHARGES_DATA } from "../itemdatabase/charges";
 import { PROCS_DATA } from "../itemdatabase/procs";
+import {
+  ALBION_CLASSES,
+  MIDGARD_CLASSES,
+  HIBERNIA_CLASSES,
+  ALL_CLASSES,
+} from "../templatebuilder/ClassData";
 
 // Map realm numbers to data keys
 const REALM_KEY_MAP: Record<number, keyof typeof PROCS_DATA> = {
@@ -12,6 +18,13 @@ const REALM_KEY_MAP: Record<number, keyof typeof PROCS_DATA> = {
   1: "_FirstPlayerRealm",
   2: "Midgard",
   3: "_LastPlayerRealm",
+};
+
+// Classes available for the "Search for Class" dropdown, keyed by realm.
+const REALM_CLASSES: Record<number, { id: number; name: string }[]> = {
+  1: ALBION_CLASSES,
+  2: MIDGARD_CLASSES,
+  3: HIBERNIA_CLASSES,
 };
 
 interface AdvancedFiltersPanelProps {
@@ -34,6 +47,7 @@ interface AdvancedFiltersPanelProps {
     text: string;
   } | null>;
   realm?: number;
+  showClassFilter?: boolean;
 }
 
 export default function AdvancedFiltersPanel({
@@ -47,6 +61,7 @@ export default function AdvancedFiltersPanel({
   stat3Ref,
   stat3TypeRef,
   realm = 0,
+  showClassFilter = false,
 }: AdvancedFiltersPanelProps) {
   const [showProcDropdown, setShowProcDropdown] = useState(false);
   const [showChargeDropdown, setShowChargeDropdown] = useState(false);
@@ -84,6 +99,13 @@ export default function AdvancedFiltersPanel({
     return uniqueProcs.sort();
   }, [realm]);
 
+  // Classes to offer in the "Search for Class" dropdown for the current realm.
+  // Falls back to every class when no realm is known.
+  const classOptions = useMemo(() => {
+    const classes = REALM_CLASSES[realm] ?? ALL_CLASSES;
+    return [...classes].sort((a, b) => a.name.localeCompare(b.name));
+  }, [realm]);
+
   // Get unique charge types for the current realm
   const chargeTypes = useMemo(() => {
     const realmKey = REALM_KEY_MAP[realm] || "None";
@@ -96,10 +118,10 @@ export default function AdvancedFiltersPanel({
 
   return (
     <div
-      className={`flex-grow overflow-visible p-4 ${visible ? "block" : "hidden"}`}
+      className={`flex-grow overflow-visible h-[433px] p-4 ${visible ? "block" : "hidden"}`}
     >
       <div className="flex justify-start items-center gap-px">
-        <div className="font-bold mr-2 w-24 text-left">Min Quality</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Min Quality</div>
         <BTInput
           type="number"
           min={0}
@@ -112,59 +134,99 @@ export default function AdvancedFiltersPanel({
                 : e.target.valueAsNumber,
             })
           }
-          className={`daocInputSmaller px-2`}
+          onFocus={(e) => e.target.select()}
+          className="bt-field w-[52px] text-center"
         />
       </div>
-      <DAoCCheckbox
-        defaultValue={searchFilter.useableOnly}
-        onToggled={() => {
-          setSearchFilter({
-            ...searchFilter,
-            useableOnly: !searchFilter.useableOnly,
-          });
-        }}
-      >
-        <div>Only Show Useable Items</div>
-      </DAoCCheckbox>
+      <div className="flex items-center gap-6">
+        <DAoCCheckbox
+          checked={searchFilter.useableOnly}
+          onToggled={(toggled) =>
+            setSearchFilter({
+              ...searchFilter,
+              useableOnly: toggled,
+            })
+          }
+        >
+          <div>Only Show Useable Items</div>
+        </DAoCCheckbox>
+        <DAoCCheckbox
+          checked={searchFilter.playerCrafted}
+          onToggled={(toggled) =>
+            setSearchFilter({
+              ...searchFilter,
+              playerCrafted: toggled,
+            })
+          }
+        >
+          <div>Player Crafted</div>
+        </DAoCCheckbox>
+      </div>
       <div className="mt-2 flex items-center justify-start gap-px">
-        <div className="font-bold mr-2 w-24 text-left">Hand Use</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Hand Use</div>
         <select
           value={
             searchFilter.handFilter ??
-            (searchFilter.useableInLeftHandOnly ? 1 : 0)
+            (searchFilter.useableInLeftHandOnly ? 2 : 0)
           }
           onChange={(e) => {
             const handFilter = Number(e.target.value);
             setSearchFilter({
               ...searchFilter,
               handFilter,
-              useableInLeftHandOnly: handFilter === 1,
+              useableInLeftHandOnly: handFilter === 2,
             });
           }}
-          className="w-[180px] bg-neutral-800 border border-neutral-700 rounded-md px-2 py-1 text-sm text-neutral-200 focus:outline-none"
+          className="bt-field w-[180px]"
         >
           <option value={0}>Any</option>
-          <option value={1}>Left Hand</option>
-          <option value={2}>Two-Handed</option>
+          <option value={1}>Two-Handed</option>
+          <option value={2}>Left Hand</option>
+          <option value={3}>Right Hand Only</option>
         </select>
       </div>
 
+      {showClassFilter && (
+        <div className="mt-2 flex items-center justify-start gap-px">
+          <div className="mr-2 w-24 text-left text-neutral-200">
+            Search for Class
+          </div>
+          <select
+            value={searchFilter.characterClass ?? 0}
+            onChange={(e) =>
+              setSearchFilter({
+                ...searchFilter,
+                characterClass: Number(e.target.value),
+              })
+            }
+            className="bt-field w-[180px]"
+          >
+            <option value={0}>Any</option>
+            {classOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="flex justify-start items-center gap-px mt-4">
-        <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Proc Type</div>
         <div className="relative" ref={procDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
+            className="bt-field flex w-[280px] cursor-pointer items-center"
             onClick={() => {
               setShowProcDropdown((prev) => !prev);
               setShowChargeDropdown(false);
             }}
           >
-            {searchFilter.btProcType || "Any"}
+            <span className="truncate">{searchFilter.btProcType || "Any"}</span>
           </div>
           {showProcDropdown && (
-            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
+            <div className="bt-border absolute left-0 top-full z-20 mt-[2px] flex w-[280px] flex-col bg-neutral-950">
               <div
-                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
+                className="bt-border-b px-2 py-1 cursor-pointer hover:bg-neutral-800 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btProcType: undefined });
                   setShowProcDropdown(false);
@@ -176,7 +238,7 @@ export default function AdvancedFiltersPanel({
                 {procTypes.map((proc) => (
                   <div
                     key={proc}
-                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm"
                     onClick={() => {
                       setSearchFilter({
                         ...searchFilter,
@@ -195,21 +257,23 @@ export default function AdvancedFiltersPanel({
       </div>
 
       <div className="flex justify-start items-center gap-px mt-2">
-        <div className="font-bold mr-2 w-24 text-left">Charge Type</div>
+        <div className="mr-2 w-24 text-left text-neutral-200">Charge Type</div>
         <div className="relative" ref={chargeDropdownRef}>
           <div
-            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer w-[280px]"
+            className="bt-field flex w-[280px] cursor-pointer items-center"
             onClick={() => {
               setShowChargeDropdown((prev) => !prev);
               setShowProcDropdown(false);
             }}
           >
-            {searchFilter.btChargeType || "Any"}
+            <span className="truncate">
+              {searchFilter.btChargeType || "Any"}
+            </span>
           </div>
           {showChargeDropdown && (
-            <div className="z-20 w-[280px] absolute top-[34px] left-0 bg-neutral-800 border border-neutral-700 rounded-md flex flex-col">
+            <div className="bt-border absolute left-0 top-full z-20 mt-[2px] flex w-[280px] flex-col bg-neutral-950">
               <div
-                className="px-2 py-1 cursor-pointer hover:bg-neutral-700 border-b border-neutral-700 text-sm"
+                className="bt-border-b px-2 py-1 cursor-pointer hover:bg-neutral-800 text-sm"
                 onClick={() => {
                   setSearchFilter({ ...searchFilter, btChargeType: undefined });
                   setShowChargeDropdown(false);
@@ -221,7 +285,7 @@ export default function AdvancedFiltersPanel({
                 {chargeTypes.map((charge) => (
                   <div
                     key={charge}
-                    className="hover:bg-neutral-700 px-2 py-0.5 cursor-pointer text-sm"
+                    className="hover:bg-neutral-800 px-2 py-0.5 cursor-pointer text-sm"
                     onClick={() => {
                       setSearchFilter({
                         ...searchFilter,
@@ -239,7 +303,7 @@ export default function AdvancedFiltersPanel({
         </div>
       </div>
 
-      <div className="font-bold mr-2 mt-4 w-24 text-left">Stats</div>
+      <div className="mr-2 mt-4 w-24 text-left text-neutral-200">Stats</div>
       <DAoCStatSelection ref={stat1Ref} refType={stat1TypeRef} />
       <DAoCStatSelection ref={stat2Ref} refType={stat2TypeRef} />
       <DAoCStatSelection ref={stat3Ref} refType={stat3TypeRef} />

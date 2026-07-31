@@ -15,6 +15,7 @@ import { signalRService } from "../../services/signalRService";
 import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { isTauri } from "../../http/http";
+import { writeWindowExtraData } from "../windowExtraData";
 
 type ChatChannel =
   | "Say"
@@ -1351,7 +1352,7 @@ export default function Chat() {
       },
     };
 
-    localStorage.setItem("WindowExtraData", JSON.stringify(payload));
+    writeWindowExtraData(payload);
     window.dispatchEvent(
       new CustomEvent("btui-window-extra-data", { detail: payload }),
     );

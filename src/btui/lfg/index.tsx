@@ -3,13 +3,16 @@ import { useSearchParams } from "react-router-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
+import { FaSyncAlt } from "react-icons/fa";
 import DAoCButton from "../components/DAoCButton";
+import { BTIconTextButton } from "../design-system";
 import "react-toastify/dist/ReactToastify.css";
 import { PlayerInfo } from "../api/player";
 import { httpGet, httpPost } from "../../http/http";
 import { useQuery } from "@tanstack/react-query";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { getRealmName } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import LFGForm, {
   CreateLFGPostingDto,
   eLFGActivityType,
@@ -97,16 +100,9 @@ interface Props {
 }
 
 const readPostingIdFromWindowExtraData = () => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return "";
-
-    const parsed = JSON.parse(raw);
-    const source = parsed?.payload ?? parsed;
-    return typeof source?.postingId === "string" ? source.postingId : "";
-  } catch {
-    return "";
-  }
+  const parsed = readWindowExtraData<any>();
+  const source = parsed?.payload ?? parsed;
+  return typeof source?.postingId === "string" ? source.postingId : "";
 };
 
 const getAgeColorClass = (color: string) => {
@@ -1003,14 +999,14 @@ function EmptyListingsState({
               <div className="text-[30px] ysabeauBold leading-none text-neutral-100">
                 LFG
               </div>
-              <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+              <div className="mt-2 text-[10px] font-bold uppercase text-slate-400">
                 Board
               </div>
             </div>
           </div>
 
           <div className="flex min-w-0 flex-col justify-center text-left">
-            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-300">
+            <div className="text-[11px] font-bold uppercase text-slate-300">
               Recruitment Board
             </div>
             <div className="mt-2 text-[28px] ysabeauBold leading-none text-white">
@@ -1028,7 +1024,7 @@ function EmptyListingsState({
               {["Leveling", "RvR", "Raids"].map((label) => (
                 <span
                   key={label}
-                  className="border border-neutral-700/70 bg-black/25 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-neutral-300"
+                  className="border border-neutral-700/70 bg-black/25 px-3 py-1 text-[11px] uppercase text-neutral-300"
                 >
                   {label}
                 </span>
@@ -1041,7 +1037,7 @@ function EmptyListingsState({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="h-9 border border-slate-500/35 bg-slate-800/60 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-100 transition-colors hover:border-slate-300/50 hover:bg-slate-700/70"
+                className="h-9 border border-slate-500/35 bg-slate-800/60 px-4 text-[11px] font-bold uppercase text-slate-100 transition-colors hover:border-slate-300/50 hover:bg-slate-700/70"
               >
                 Show Notices
               </button>
@@ -1049,7 +1045,7 @@ function EmptyListingsState({
             <button
               type="button"
               onClick={onCreateListing}
-              className="h-9 border border-neutral-600/80 bg-black/35 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-200 transition-colors hover:border-slate-400/40 hover:text-white"
+              className="h-9 border border-neutral-600/80 bg-black/35 px-4 text-[11px] font-bold uppercase text-neutral-200 transition-colors hover:border-slate-400/40 hover:text-white"
             >
               Create Listing
             </button>
@@ -1159,6 +1155,13 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
   }, [searchParams, selectedPostingId, setSearchParams]);
 
   const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
+    return {
+      success: false,
+      count: 0,
+      realm: 0,
+      postings: [],
+    };
+    /*
     if (!playerInfo) {
       return {
         success: false,
@@ -1178,7 +1181,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         realm: 0,
         postings: [],
       };
-    }
+    }*/
   };
 
   const {
@@ -1617,12 +1620,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-toolbar-button"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
               <button
                 onClick={() => {
                   setShowForm(false);
@@ -1652,12 +1655,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-toolbar-button"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
               <button
                 onClick={() => setSelectedPostingId("")}
                 className="lfg-toolbar-button"
@@ -1686,12 +1689,12 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                 <span className="lfg-reference-plus">+</span>
                 Create Listing
               </button>
-              <button
+              <BTIconTextButton
+                icon={<FaSyncAlt className={isLoading ? "animate-spin" : ""} />}
                 onClick={() => refetchPostings()}
-                className="lfg-reference-secondary"
               >
                 Refresh
-              </button>
+              </BTIconTextButton>
             </div>
           </div>
 
@@ -2083,7 +2086,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                                     ),
                                   ).map(([roleKey, roles]) => (
                                     <div key={roleKey}>
-                                      <div className="text-xs uppercase tracking-[0.2em] text-slate-300 mb-2 text-left">
+                                      <div className="text-xs uppercase text-slate-300 mb-2 text-left">
                                         {getRoleLabel(
                                           roleKey as keyof typeof eLFGClassRole,
                                         )}

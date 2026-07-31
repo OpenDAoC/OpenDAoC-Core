@@ -133,11 +133,11 @@ export const useQuestLogic = ({
   ]);
 
   const questCategories = useMemo(() => {
-    // Area tasks ("skull" quests) are found via their map marker, so they are
-    // kept out of the list. Filtered here rather than in visibleQuests because
-    // useMapMarkers derives the map's quest markers from that same list.
+    // Unacquired area tasks ("skull" quests) are found via their map marker, so
+    // keep those out of the list. Once acquired, list them with current quests
+    // so BTMap can display their live step progress.
     const listedQuests = visibleQuests.filter(
-      (quest) => !isAreaTaskQuest(quest),
+      (quest) => !isAreaTaskQuest(quest) || !!quest.playerHas,
     );
 
     const activeQuests = listedQuests.filter(

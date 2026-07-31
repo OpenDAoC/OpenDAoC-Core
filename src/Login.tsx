@@ -426,7 +426,7 @@ function Login() {
       );
       return;
     }
-    playNow();
+    await playNow();
   };
 
   const onInstallGame = async () => {

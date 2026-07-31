@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import "../btui/shared.css";
+
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { invoke } from "../runtime";
-import DAoCButton from "../btui/components/DAoCButton";
+import {
+  BTHeaderButton,
+  BTSearchField,
+  BTTextButton,
+} from "../btui/design-system";
 import { isTauri } from "../http/http";
 import { Config, KeyBindings } from "../models/config";
 import {
@@ -22,7 +28,16 @@ interface KeyBindingsPanelProps {
   onKeyBindingsChange: (bindings: KeyBindings) => void;
   onSaveConfig: (config: Config) => void;
   onBack: () => void;
+  // Set when the panel is the whole content of a BTUIWindow: the window frame
+  // supplies the close control, so the Back button and the modal dimmer that
+  // the launcher needs both come off.
+  inWindow?: boolean;
 }
+
+const SIZE = {
+  Width: 900,
+  Height: 650,
+};
 
 const CATEGORIES = ["Windows", "Tools", "Interface"] as const;
 
@@ -45,7 +60,7 @@ function eventToBinding(event: KeyboardEvent): string {
 function Keycap({ value, muted }: { value: string; muted?: boolean }) {
   if (!value) {
     return (
-      <span className="inline-flex h-[28px] min-w-[82px] items-center justify-center border border-neutral-700 bg-black/40 px-3 text-[11px] uppercase text-neutral-500">
+      <span className="bt-border inline-flex h-[32px] min-w-[42px] items-center justify-center justify-self-start bg-black/40 px-3 text-[13px] text-neutral-500">
         Unbound
       </span>
     );
@@ -53,10 +68,8 @@ function Keycap({ value, muted }: { value: string; muted?: boolean }) {
 
   return (
     <span
-      className={`inline-flex min-h-[28px] min-w-[82px] items-center justify-center border px-3 text-[11px] font-semibold uppercase shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] ${
-        muted
-          ? "border-neutral-600 bg-neutral-800 text-neutral-300"
-          : "border-amber-500/50 bg-[#1f1a11] text-amber-200"
+      className={`bt-border-strong ysabeauBold inline-flex min-h-[32px] min-w-[42px] items-center justify-center justify-self-start bg-black/60 px-3 text-[13px] ${
+        muted ? "text-neutral-300" : "text-btgold"
       }`}
     >
       {value.split("+").join(" + ")}
@@ -73,6 +86,7 @@ export default function KeyBindingsPanel({
   onKeyBindingsChange,
   onSaveConfig,
   onBack,
+  inWindow = false,
 }: KeyBindingsPanelProps) {
   const [keyBindings, setKeyBindings] = useState<KeyBindings>(
     normalizeKeyBindings(initialKeyBindings),
@@ -238,199 +252,196 @@ export default function KeyBindingsPanel({
     );
   });
 
-  return (
-    <div className="relative z-20 flex h-screen w-screen items-center justify-center text-white">
-      <div className="absolute inset-0 bg-black/55" />
-      <div className="relative flex h-[650px] w-[900px] flex-col border border-[#7a6841] bg-[#12100c]/95 shadow-2xl">
-        <div className="h-[3px] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
-        <div
-          className="flex cursor-move items-center justify-between border-b border-[#3d3524] px-5 py-4"
-          data-tauri-drag-region
-        >
-          <div>
-            <div className="text-[22px] font-semibold text-amber-100">
-              Keybindings
-            </div>
-            <div className="text-xs text-neutral-400">
-              Bind launcher actions to global hotkeys for in-game access.
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-emerald-300">{status}</span>
-            <button
-              className="h-8 w-8 border border-neutral-600 bg-black/30 text-neutral-200 hover:border-amber-400 hover:text-amber-100"
+  const frame = (
+    <div
+      className="ysabeau nine-slice-frame relative flex select-none flex-col text-neutral-100"
+      style={
+        {
+          width: SIZE.Width,
+          height: SIZE.Height,
+          "--nine-slice-border": "8px",
+        } as CSSProperties
+      }
+    >
+      <div
+        className="relative flex h-[34px] shrink-0 cursor-move items-center justify-between px-3"
+        data-tauri-drag-region
+      >
+        <div className="relative z-10 flex items-center gap-2">
+          {!inWindow && (
+            <BTHeaderButton
               onMouseDown={(event) => event.stopPropagation()}
               onClick={onBack}
-              aria-label="Close keybindings"
             >
-              X
-            </button>
+              ← Back
+            </BTHeaderButton>
+          )}
+        </div>
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="ysabeauBold text-lg text-white outlineText">
+            Keybindings
           </div>
         </div>
+        <span className="relative z-10 mr-[30px] text-[13px] text-neutral-400">
+          {status}
+        </span>
+      </div>
 
-        <div className="flex items-center gap-3 border-b border-[#2c271b] px-5 py-3">
-          <input
-            className="h-9 flex-1 border border-neutral-700 bg-black/40 px-3 text-sm text-white outline-none focus:border-amber-400"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search actions"
-          />
-          <button
-            className="h-9 border border-neutral-700 bg-black/30 px-3 text-xs text-neutral-200 hover:border-amber-400 hover:text-amber-100"
-            onClick={resetAll}
-          >
-            Reset All
-          </button>
+      <div className="bt-border-b flex shrink-0 items-center gap-3 px-3 pb-3 pt-1">
+        <BTSearchField
+          containerClassName="flex-1"
+          placeholder="Search actions"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <BTTextButton className="w-[120px]" onClick={resetAll}>
+          Reset All
+        </BTTextButton>
+      </div>
+
+      <div className="bt-border-b shrink-0 bg-black/40 px-3 py-2 text-[13px] text-neutral-300">
+        Single-key global bindings like Q can fire while the game has focus. Use
+        them deliberately; Ctrl, Alt, or Shift combinations are safer for
+        actions you do not want to trigger during normal play.
+      </div>
+
+      {(error || captureKeyFor) && (
+        <div className="bt-border-b shrink-0 px-3 py-2 text-[13px]">
+          {captureKeyFor && (
+            <span className="text-btgold">
+              Press a key for {HOTKEY_ACTION_BY_ID[captureKeyFor].label}. Esc
+              cancels, Backspace clears.
+            </span>
+          )}
+          {error && (
+            <span
+              className={captureKeyFor ? "ml-3 text-red-300" : "text-red-300"}
+            >
+              {error}
+            </span>
+          )}
         </div>
+      )}
 
-        <div className="border-b border-[#2c271b] bg-amber-950/20 px-5 py-3 text-xs text-amber-100">
-          Single-key global bindings like Q can fire while the game has focus.
-          Use them deliberately; Ctrl, Alt, or Shift combinations are safer for
-          actions you do not want to trigger during normal play.
-        </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        {CATEGORIES.map((category) => {
+          const actions = filteredActions.filter(
+            (action) => action.category === category,
+          );
+          if (actions.length === 0) return null;
 
-        {(error || captureKeyFor) && (
-          <div className="border-b border-[#2c271b] px-5 py-2 text-xs">
-            {captureKeyFor && (
-              <span className="text-amber-200">
-                Press a key for {HOTKEY_ACTION_BY_ID[captureKeyFor].label}. Esc
-                cancels, Backspace clears.
-              </span>
-            )}
-            {error && (
-              <span
-                className={
-                  captureKeyFor ? "ml-3 text-yellow-300" : "text-yellow-300"
-                }
-              >
-                {error}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {CATEGORIES.map((category) => {
-            const actions = filteredActions.filter(
-              (action) => action.category === category,
-            );
-            if (actions.length === 0) return null;
-
-            return (
-              <section key={category} className="mb-5">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                    {category}
-                  </div>
-                  <button
-                    className="text-xs text-neutral-400 hover:text-amber-200"
-                    onClick={() => resetCategory(category)}
-                  >
-                    Reset category
-                  </button>
+          return (
+            <section key={category} className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <div className="ysabeauBold text-base text-btgold">
+                  {category}
                 </div>
+                <BTHeaderButton onClick={() => resetCategory(category)}>
+                  Reset category
+                </BTHeaderButton>
+              </div>
 
-                <div className="border border-[#332d20]">
-                  {actions.map((action) => {
-                    const binding = normalizeHotkeyBinding(
-                      keyBindings[action.id] ?? "",
-                    );
-                    const defaultBinding = DEFAULT_KEY_BINDINGS[action.id];
-                    const changed = binding !== defaultBinding;
-                    const conflicts =
-                      binding &&
-                      (conflictByBinding.get(binding)?.length ?? 0) > 1;
-                    const singleGlobal = binding && isSingleKeyBinding(binding);
+              <div className="bt-border">
+                {actions.map((action) => {
+                  const binding = normalizeHotkeyBinding(
+                    keyBindings[action.id] ?? "",
+                  );
+                  const defaultBinding = DEFAULT_KEY_BINDINGS[action.id];
+                  const changed = binding !== defaultBinding;
+                  const conflicts =
+                    binding &&
+                    (conflictByBinding.get(binding)?.length ?? 0) > 1;
+                  const singleGlobal = binding && isSingleKeyBinding(binding);
 
-                    return (
-                      <div
-                        key={action.id}
-                        className={`grid grid-cols-[minmax(0,1fr)_120px_190px] items-center gap-4 border-b border-[#2c271b] px-4 py-3 last:border-b-0 ${
-                          captureKeyFor === action.id
-                            ? "bg-amber-950/35"
-                            : "bg-black/20"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-neutral-100">
-                              {action.label}
+                  return (
+                    <div
+                      key={action.id}
+                      className={`bt-border-b grid grid-cols-[minmax(0,1fr)_120px_316px] items-center gap-4 px-3 py-2 last:border-b-0 ${
+                        captureKeyFor === action.id
+                          ? "bg-black/70"
+                          : "bg-black/40"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="ysabeauBold text-sm text-neutral-100">
+                            {action.label}
+                          </span>
+                          {singleGlobal && (
+                            <span className="bt-border bg-black/50 px-2 py-[1px] text-[13px] text-btgold">
+                              Global single key
                             </span>
-                            {singleGlobal && (
-                              <span className="border border-amber-700/50 bg-amber-950/50 px-2 py-[1px] text-[10px] uppercase text-amber-200">
-                                Global single key
-                              </span>
-                            )}
-                            {conflicts && (
-                              <span className="border border-red-700/60 bg-red-950/50 px-2 py-[1px] text-[10px] uppercase text-red-200">
-                                Conflict
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-1 truncate text-xs text-neutral-400">
-                            {action.description}
-                          </div>
+                          )}
+                          {conflicts && (
+                            <span className="bt-border bg-black/50 px-2 py-[1px] text-[13px] text-red-300">
+                              Conflict
+                            </span>
+                          )}
                         </div>
-
-                        <Keycap
-                          value={
-                            captureKeyFor === action.id
-                              ? "Listening..."
-                              : binding
-                          }
-                          muted={captureKeyFor !== action.id && !binding}
-                        />
-
-                        <div className="flex justify-end gap-2">
-                          <button
-                            className="h-8 border border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-100 hover:border-amber-400 hover:text-amber-100"
-                            onClick={() => {
-                              setCaptureKeyFor(action.id);
-                              setStatus("Listening");
-                              setError("");
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="h-8 border border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-300 hover:border-amber-400 hover:text-amber-100"
-                            onClick={() => clearBinding(action.id)}
-                          >
-                            Clear
-                          </button>
-                          <button
-                            className="h-8 border border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-300 hover:border-amber-400 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-35"
-                            disabled={!changed}
-                            onClick={() => resetBinding(action.id)}
-                          >
-                            Default
-                          </button>
+                        <div className="mt-1 truncate text-left text-sm text-neutral-400">
+                          {action.description}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
 
-        <div className="flex items-center justify-between border-t border-[#3d3524] px-5 py-4">
-          <div className="min-w-0 text-xs text-neutral-400">
-            <div>
-              Changes save immediately. Empty bindings are ignored at runtime.
-            </div>
-            {debugEntries.length > 0 && (
-              <div className="mt-1 max-w-[620px] truncate text-[11px] text-neutral-500">
-                Debug: {debugEntries.map((entry) => entry.message).join(" | ")}
+                      <Keycap
+                        value={
+                          captureKeyFor === action.id ? "Listening..." : binding
+                        }
+                        muted={captureKeyFor !== action.id && !binding}
+                      />
+
+                      <div className="flex justify-end gap-2">
+                        <BTTextButton
+                          className="w-[100px]"
+                          onClick={() => {
+                            setCaptureKeyFor(action.id);
+                            setStatus("Listening");
+                            setError("");
+                          }}
+                        >
+                          Edit
+                        </BTTextButton>
+                        <BTTextButton
+                          className="w-[100px]"
+                          onClick={() => clearBinding(action.id)}
+                        >
+                          Clear
+                        </BTTextButton>
+                        <BTTextButton
+                          className="w-[100px]"
+                          disabled={!changed}
+                          onClick={() => resetBinding(action.id)}
+                        >
+                          Default
+                        </BTTextButton>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </div>
-          <DAoCButton onClick={onBack} className="w-32 py-2">
-            Back
-          </DAoCButton>
-        </div>
+            </section>
+          );
+        })}
       </div>
+
+      <div className="shrink-0 border-t border-neutral-800 px-3 py-2 text-[13px] text-neutral-400">
+        <div>
+          Changes save immediately. Empty bindings are ignored at runtime.
+        </div>
+        {debugEntries.length > 0 && (
+          <div className="mt-1 truncate text-[13px] text-neutral-500">
+            Debug: {debugEntries.map((entry) => entry.message).join(" | ")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  if (inWindow) return frame;
+
+  return (
+    <div className="relative z-20 flex h-screen w-screen items-center justify-center">
+      {frame}
     </div>
   );
 }

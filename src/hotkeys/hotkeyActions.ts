@@ -9,8 +9,6 @@ export type HotkeyActionId =
   | "keyBindings"
   | "marketExplorer"
   | "itemDatabase"
-  | "templateBuilder"
-  | "sequences"
   | "commandCenter"
   | "miniMenu";
 
@@ -84,24 +82,6 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     description: "Open the item database.",
     defaultBinding: "",
     windowName: "Items",
-    globalSafe: true,
-  },
-  {
-    id: "templateBuilder",
-    category: "Tools",
-    label: "Template Builder",
-    description: "Open the template builder.",
-    defaultBinding: "",
-    windowName: "Template",
-    globalSafe: true,
-  },
-  {
-    id: "sequences",
-    category: "Tools",
-    label: "Sequences",
-    description: "Open the macro sequence editor.",
-    defaultBinding: "",
-    windowName: "Sequences",
     globalSafe: true,
   },
   {

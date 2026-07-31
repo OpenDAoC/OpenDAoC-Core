@@ -27,7 +27,6 @@ const PAGE_ICONS: Record<string, SpriteCoord> = {
   "/btui/feedback": { col: 7, row: 7 },
   "/btui/itemdatabase": { col: 4, row: 7 },
   "/btui/auctionhouse": { col: 3, row: 3 },
-  "/btui/template": { col: 5, row: 7 },
   "/btui/charactercustomiser": { col: 8, row: 7 },
   "/btui/sequences": { col: 3, row: 7 },
   "/btui/inventory": { col: 8, row: 3 },
@@ -154,7 +153,7 @@ export default function WebHamburgerMenuOptions({
                 placement="bottom"
                 trigger={["hover"]}
                 overlay={
-                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
+                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
                     {page.label}
                   </div>
                 }

@@ -1,4 +1,5 @@
 import BTInput from "../components/BTInput";
+import { BTTextButton } from "../design-system";
 
 interface SaveFilterModalProps {
   filterName: string;
@@ -13,18 +14,16 @@ export default function SaveFilterModal({
   onSave,
   onClose,
 }: SaveFilterModalProps) {
-  const daocInputClasses = "daocInput focus:outline-none ";
-
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[1000]"
       onClick={onClose}
     >
       <div
-        className="bg-[#1a1a1a] border-2 border-neutral-600 rounded-lg p-6 w-[400px] shadow-2xl"
+        className="bt-border bg-[#1a1a1a] p-6 w-[400px] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-xl font-bold mb-4 text-center outlineText text-yellow-500">
+        <h2 className="text-xl ysabeauBold mb-4 text-center outlineText text-yellow-500">
           Save Filter
         </h2>
 
@@ -33,7 +32,7 @@ export default function SaveFilterModal({
             Filter Name:
           </label>
           <BTInput
-            className={`px-2 w-full ${daocInputClasses}`}
+            className="bt-field w-full"
             value={filterName}
             onChange={(e) => setFilterName(e.target.value)}
             onKeyDown={(e) => {
@@ -46,19 +45,13 @@ export default function SaveFilterModal({
         </div>
 
         <div className="flex gap-2 justify-end">
-          <button
-            className="charCreationButton w-[120px] h-[32px] px-4 text-xs"
-            onClick={onClose}
-          >
-            <div className="text outlineText">Cancel</div>
-          </button>
+          <BTTextButton className="w-[120px]" onClick={onClose}>
+            Cancel
+          </BTTextButton>
 
-          <button
-            className="charCreationButton w-[120px] h-[32px] px-4 text-xs"
-            onClick={onSave}
-          >
-            <div className="text outlineText">Save</div>
-          </button>
+          <BTTextButton className="w-[120px]" onClick={onSave}>
+            Save
+          </BTTextButton>
         </div>
       </div>
     </div>

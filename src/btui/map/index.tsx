@@ -20,6 +20,7 @@ import {
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -49,9 +50,7 @@ import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
-import { httpGet } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
-import type { ActivePosting, ActivePostingsResponse } from "../lfg";
 import {
   MAP_MARKER_VISIBILITY_STORAGE_KEY,
   MarkerVisibilitySettings,
@@ -160,14 +159,9 @@ const writePersistedMapView = (view: PersistedMapView): void => {
 };
 
 const readSharedLocationPayload = (): SharedLocationPayload | null => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return normalizeSharedLocationPayload(parsed);
-  } catch {
-    return null;
-  }
+  const parsed = readWindowExtraData();
+  if (parsed == null) return null;
+  return normalizeSharedLocationPayload(parsed);
 };
 
 const normalizeSharedLocationPayload = (
@@ -235,66 +229,15 @@ const getRealmForMap = (
   return Number.isFinite(realm) && realm > 0 ? realm : fallbackRealm;
 };
 
-const getAcceptedGroupSize = (posting: ActivePosting) =>
-  Math.max(posting.currentSize || 0, posting.creatorCharacterId ? 1 : 0);
-
-const getOpenSlotCount = (posting: ActivePosting) =>
-  Math.max(
-    0,
-    (posting.neededRoles || []).reduce(
-      (count, role) =>
-        count +
-        Math.max(
-          0,
-          (role.dbRole?.countNeeded || 0) -
-            role.joinRequests.filter((request) => request.isAccepted).length,
-        ),
-      0,
-    ),
-  );
-
-const isPostingExpired = (posting: ActivePosting) => {
-  if (typeof posting.minutesUntilExpiration === "number") {
-    return posting.minutesUntilExpiration <= 0;
-  }
-
-  const expiresAt = new Date(posting.expiresAt);
-  if (Number.isNaN(expiresAt.getTime())) {
-    return false;
-  }
-
-  return expiresAt.getTime() <= Date.now();
-};
-
-const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
-  try {
-    return await httpGet("lfg/active-postings");
-  } catch (_err) {
-    return {
-      success: false,
-      count: 0,
-      realm: 0,
-      postings: [],
-    };
-  }
-};
-
 function Map() {
   const persistedMapView = useMemo(readPersistedMapView, []);
-  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
+  const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
+    useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
   const { showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems } = usePlayerInventory();
-  const { data: activePostings } = useQuery({
-    queryKey: ["lfg-active-postings"],
-    queryFn: fetchActivePostings,
-    enabled: !!playerInfo,
-    refetchInterval: 30000,
-    staleTime: 15000,
-  });
-
   // Fetch entity influences data when component loads
   useEffect(() => {
     refetchEntityInfluences();
@@ -379,6 +322,22 @@ function Map() {
     "btui-map-show-monster-threat",
     true,
   );
+  const [groupTownMarkers, setGroupTownMarkers] = useLocalStorage(
+    "btui-map-group-town-markers",
+    true,
+  );
+  const [showTownNames, setShowTownNames] = useLocalStorage(
+    "btui-map-show-town-names",
+    true,
+  );
+  const [showKeepNames, setShowKeepNames] = useLocalStorage(
+    "btui-map-show-keep-names",
+    true,
+  );
+  const [showDungeonNames, setShowDungeonNames] = useLocalStorage(
+    "btui-map-show-dungeon-names",
+    true,
+  );
   const [showQuestsPanel, setShowQuestsPanel] = useState(
     persistedMapView.showQuestsPanel ?? true,
   );
@@ -449,6 +408,7 @@ function Map() {
   const { stateMarkers } = useMapWebsocket(
     setEntityInfluences,
     refetchQuests,
+    updateQuestProgress,
     setPlayerInfo,
   );
 
@@ -835,31 +795,6 @@ function Map() {
     );
   }, [visibleMapMarkers, markerSearch, customRightSide]);
 
-  const activeGroupsNeedingPlayers = useMemo(() => {
-    const playerLevel = playerInfo?.level ?? 0;
-
-    if (playerLevel <= 0) {
-      return [];
-    }
-
-    return (activePostings?.postings || [])
-      .filter((posting) => {
-        if (posting.isFull || isPostingExpired(posting)) {
-          return false;
-        }
-
-        if (getOpenSlotCount(posting) <= 0) {
-          return false;
-        }
-
-        return (
-          playerLevel >= posting.minLevel && playerLevel <= posting.maxLevel
-        );
-      })
-      .sort((a, b) => getAcceptedGroupSize(b) - getAcceptedGroupSize(a))
-      .slice(0, 5);
-  }, [activePostings, playerInfo?.level]);
-
   useEffect(() => {
     if (hasRestoredPersistedMarker) {
       return;
@@ -1102,11 +1037,11 @@ function Map() {
           ></button>
 
           {SHOW_MAP_SIZE_SELECTOR && (
-            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[12px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
+            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[13px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
               <span className="whitespace-nowrap">Map Size</span>
               <select
                 aria-label="Map size"
-                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[12px] text-[#f0e2b6] outline-none"
+                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[13px] text-[#f0e2b6] outline-none"
                 value={selectedMapSizePreset}
                 onChange={(event) => {
                   const nextValue = event.target.value;
@@ -1158,6 +1093,14 @@ function Map() {
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
                   setShowAreaLabels={setShowAreaLabels}
+                  groupTownMarkers={groupTownMarkers as boolean}
+                  setGroupTownMarkers={setGroupTownMarkers}
+                  showTownNames={showTownNames as boolean}
+                  setShowTownNames={setShowTownNames}
+                  showKeepNames={showKeepNames as boolean}
+                  setShowKeepNames={setShowKeepNames}
+                  showDungeonNames={showDungeonNames as boolean}
+                  setShowDungeonNames={setShowDungeonNames}
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1240,6 +1183,10 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
+                          groupTownMarkers={groupTownMarkers as boolean}
+                          showTownNames={showTownNames as boolean}
+                          showKeepNames={showKeepNames as boolean}
+                          showDungeonNames={showDungeonNames as boolean}
                           quests={quests}
                           selectedQuest={selectedQuest}
                           questMapMarkers={questMapMarkers}
@@ -1299,9 +1246,6 @@ function Map() {
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
-                          activeGroupsNeedingPlayers={
-                            activeGroupsNeedingPlayers
-                          }
                           zoneExploreProgress={zoneExploreProgress}
                           onShowMissingExploration={
                             handleShowMissingExploration
@@ -1333,13 +1277,13 @@ function Map() {
                         <button
                           type="button"
                           onClick={() => setShowMissingExploration(false)}
-                          className="-mr-2 border border-neutral-700 px-2 py-1 text-xs text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
+                          className="mr-[17px] border border-neutral-700 px-2 py-1 text-[13px] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
                         >
                           Back
                         </button>
                       </div>
                       <div className="border-b border-neutral-800 bg-black px-3 py-2">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-[13px]">
                           <span className="text-neutral-400">
                             {currentMap?.ZoneName ?? playerInfo?.zoneName}
                           </span>
@@ -1367,11 +1311,11 @@ function Map() {
                                 <span className="min-w-0 truncate text-sm text-neutral-200">
                                   {item.name}
                                 </span>
-                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[10px] uppercase leading-none text-neutral-400">
+                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">
                                   {item.type}
                                 </span>
                               </div>
-                              <div className="mt-0.5 truncate text-xs text-neutral-500">
+                              <div className="mt-0.5 truncate text-[13px] text-neutral-500">
                                 {item.area}
                               </div>
                             </div>
@@ -1430,32 +1374,32 @@ function Map() {
                       {hoveredFogArea.name}
                     </div>
                     {hoveredFogArea.progress && (
-                      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+                      <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
                         <span className="text-neutral-500">
                           Exploration Areas Discovered
                         </span>
-                        <span className="font-semibold text-neutral-300">
+                        <span className="ysabeauBold text-neutral-300">
                           {hoveredFogArea.progress.percent}% (
                           {hoveredFogArea.progress.current}/
                           {hoveredFogArea.progress.max})
                         </span>
                       </div>
                     )}
-                    <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
+                    <div className="mb-2 grid grid-cols-2 gap-2 text-[13px]">
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Area Quests
                         </div>
-                        <div className="font-semibold text-yellow-200">
+                        <div className="ysabeauBold text-yellow-200">
                           {hoveredFogArea.areaQuestDiscoveredCount ?? 0}/
                           {hoveredFogArea.areaQuestCount ?? 0}
                         </div>
                       </div>
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Named Killed
                         </div>
-                        <div className="font-semibold text-red-200">
+                        <div className="ysabeauBold text-red-200">
                           {hoveredFogArea.namedMonsterKilledCount ?? 0}/
                           {hoveredFogArea.namedMonsterCount ?? 0}
                         </div>
@@ -1463,7 +1407,7 @@ function Map() {
                     </div>
                     {hoveredFogArea.composition && (
                       <>
-                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="mb-1 text-[13px] uppercase text-neutral-500">
                           Monster Threat
                         </div>
                         <div
@@ -1487,7 +1431,7 @@ function Map() {
                           )}
                         </div>
                         <div
-                          className="text-xs font-semibold"
+                          className="text-[13px] ysabeauBold"
                           style={{
                             color: hoveredFogArea.composition.dominantColor,
                           }}

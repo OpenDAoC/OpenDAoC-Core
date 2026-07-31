@@ -4,6 +4,7 @@ import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { clearExplorationPolygonsCache } from "../map/exploration";
 import { isCefInGame } from "../../http/http";
+import { getRealmForClass } from "../templatebuilder/ClassData";
 
 type PlayerInfoContextType = {
   playerInfo: PlayerInfo | undefined;
@@ -138,4 +139,11 @@ export const usePlayerInfo = () => {
     throw new Error("usePlayerInfo must be used within a PlayerInfoProvider");
   }
   return context;
+};
+
+/** The realm to scope realm-tagged data to, falling back to the realm of the
+ *  player's class. Returns 0 while the player info is still unknown. */
+export const usePlayerRealm = () => {
+  const { playerInfo } = usePlayerInfo();
+  return playerInfo?.realm || getRealmForClass(playerInfo?.classId ?? 0);
 };

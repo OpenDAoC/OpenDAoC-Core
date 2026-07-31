@@ -22,7 +22,7 @@ const realmForClass = (classId: number): string => {
 interface BrowseByClassViewProps {
   browseClassId: number;
   templates: Template[];
-  onBack: () => void;
+  tabBar: React.ReactNode;
   onLoadTemplate: (template: Template) => void;
   onCloneTemplate: (template: Template) => void;
   onToggleFavourite: (template: Template, e: React.MouseEvent) => void;
@@ -31,7 +31,7 @@ interface BrowseByClassViewProps {
 export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
   browseClassId,
   templates,
-  onBack,
+  tabBar,
   onLoadTemplate,
   onCloneTemplate,
   onToggleFavourite,
@@ -41,28 +41,9 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
     `Class ${browseClassId}`;
 
   return (
-    <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-      <button
-        onClick={onBack}
-        className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-5 h-5"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
-          />
-        </svg>
-        Back
-      </button>
-      <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">
+    <div className="w-full h-full flex flex-col px-4 pt-2 pb-8 relative overflow-y-auto">
+      {tabBar}
+      <h1 className="ysabeauBold text-lg text-white outlineText mb-2 text-center mt-4">
         {browseClassName} Templates
       </h1>
       <p className="text-neutral-500 text-center text-sm mb-6">
@@ -71,7 +52,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
 
       <div className="max-w-2xl mx-auto w-full flex flex-col gap-1.5">
         {templates.filter((t) => !t.isOwner).length === 0 ? (
-          <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded border border-neutral-800">
+          <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 bt-border">
             No templates found for this class.
           </div>
         ) : (
@@ -80,7 +61,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
             .map((t) => (
               <div
                 key={t.id}
-                className="group border border-neutral-700/50 bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
+                className="group bt-border bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
                 onClick={() => onLoadTemplate(t)}
               >
                 <div className="flex items-center p-3 gap-3">
@@ -95,17 +76,17 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-white text-sm leading-tight truncate text-left">
+                    <div className="ysabeauBold text-white text-sm leading-tight truncate text-left">
                       {t.name}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-xs text-neutral-500">
+                      <span className="text-sm text-neutral-500">
                         {getCharacterClassName(t.classId) ||
                           `Class ${t.classId}`}
                       </span>
                       <span className="text-neutral-700">·</span>
                       <span
-                        className={`text-xs ${
+                        className={`text-sm ${
                           t.isOwner ? "text-cyan-400" : "text-neutral-400"
                         }`}
                       >
@@ -115,7 +96,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                       {t.lastTimeRowUpdated && (
                         <>
                           <span className="text-neutral-700">·</span>
-                          <span className="text-xs text-neutral-400">
+                          <span className="text-sm text-neutral-400">
                             {(() => {
                               try {
                                 const d = parseUtcDate(t.lastTimeRowUpdated);
@@ -138,6 +119,11 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                         </>
                       )}
                     </div>
+                    {t.description && (
+                      <div className="text-sm text-neutral-400/80 mt-1 truncate text-left">
+                        {t.description}
+                      </div>
+                    )}
                   </div>
 
                   {/* Actions */}
@@ -146,7 +132,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                       <div onClick={(e) => e.stopPropagation()}>
                         <DAoCButton
                           onClick={() => onCloneTemplate(t)}
-                          className="px-4 py-3 text-xs"
+                          className="px-4 py-3 text-sm"
                         >
                           Clone
                         </DAoCButton>
@@ -154,7 +140,7 @@ export const BrowseByClassView: React.FC<BrowseByClassViewProps> = ({
                     )}
                     <button
                       onClick={(e) => onToggleFavourite(t, e)}
-                      className={`p-1.5 rounded hover:bg-neutral-700 transition-colors ${
+                      className={`p-1.5 hover:bg-neutral-700 transition-colors ${
                         t.isFavourite
                           ? "text-yellow-400"
                           : "text-neutral-600 hover:text-yellow-400"

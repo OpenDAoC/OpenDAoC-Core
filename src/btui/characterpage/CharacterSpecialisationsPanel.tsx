@@ -74,7 +74,7 @@ function CharacterSpecialisationsPanel({
           <div className="text-[17px] font-serif text-[#e5c56d]">
             Specialisation
           </div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-[#8f7a49]">
+          <div className="text-[11px] uppercase text-[#8f7a49]">
             Active page {activeSpecSwapId ?? 1}
           </div>
         </div>
@@ -113,7 +113,7 @@ function CharacterSpecialisationsPanel({
                     : "border-[#383225] bg-black/25 text-[#716753]"
               }`}
             >
-              <div className="uppercase tracking-[0.12em]">Slot {slot}</div>
+              <div className="uppercase">Slot {slot}</div>
               <div className="mt-[2px] truncate">{slotStatus}</div>
             </div>
           );
@@ -136,7 +136,7 @@ function CharacterSpecialisationsPanel({
         {feeText}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_56px_70px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase tracking-[0.18em] text-[#8f7a49]">
+      <div className="grid grid-cols-[minmax(0,1fr)_56px_70px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase text-[#8f7a49]">
         <div>Line</div>
         <div className="text-right">Base</div>
         <div className="text-right">Effective</div>
@@ -182,7 +182,7 @@ function CharacterSpecialisationsPanel({
 function SpecSwapStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="border border-[#3f331e] bg-black/35 px-2 py-[5px]">
-      <div className="uppercase tracking-[0.12em] text-[#766c55]">{label}</div>
+      <div className="uppercase text-[#766c55]">{label}</div>
       <div className="mt-[3px] truncate text-[13px] leading-[14px] text-[#eadfbf]">
         {value}
       </div>

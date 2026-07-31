@@ -8,6 +8,7 @@ import BTForm, {
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { signalRService } from "../../services/signalRService";
 import { WindowType } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import "../shared.css";
 
 const SIZE = {
@@ -16,12 +17,7 @@ const SIZE = {
 };
 
 function readExtraData(): BTFormDefinition | null {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return readWindowExtraData<BTFormDefinition>();
 }
 
 const fallbackForm: BTFormDefinition = {

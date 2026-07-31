@@ -8,10 +8,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
-import Tooltip from "rc-tooltip";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
+import { BTTextButton } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { useVaultInventory } from "../../hooks/useVaultInventory";
@@ -20,7 +20,11 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { WindowType, getItemImageUrl2 } from "../../util";
+import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
+import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
+import { emitInventoryItemsDelved } from "../templatebuilder/inventoryImport";
+import { useEquippedGear } from "../hooks/useEquippedGear";
+import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
@@ -38,6 +42,7 @@ import {
   sellItems,
   setConsignmentMerchantPrice,
   startTrade,
+  toggleItemLock,
   useItem,
   withdrawConsignmentMerchantMoney,
 } from "../api/inventory";
@@ -110,6 +115,21 @@ const FRAME_BORDER_TOTAL = FRAME_BORDER * 2;
 // rather than ones backed by a fixed, always-available slot range.
 const isTargetedVaultType = (type: string) =>
   type === "house" || type === "consignment";
+
+// Extra frame height taken by the equipped-weapons row shown inside the frame
+// above the Items/Enc header (row height plus its margins).
+const WEAPONS_TAB_HEIGHT = 68;
+const WEAPONS_TAB_KEY = "bt_inventory_show_weapons";
+const COMPARE_TOOLTIPS_KEY = "bt_inventory_compare_tooltips";
+
+// The four weapon slots shown in the tab, with the grayscale placeholder icon
+// used while a slot is empty (matching the template builder's weapon row).
+const WEAPON_TAB_SLOTS: { slot: eInventorySlot; placeholderModel: number }[] = [
+  { slot: eInventorySlot.RightHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.LeftHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.TwoHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.DistanceWeapon, placeholderModel: 471 },
+];
 
 type SortDirection = "asc" | "desc";
 
@@ -218,7 +238,39 @@ function InventoryWindow() {
   const [dropTargetContainer, setDropTargetContainer] = useState<string | null>(
     null,
   );
+  // Weapon-row slot currently hovered while dragging an inventory item.
+  const [dropTargetEquipSlot, setDropTargetEquipSlot] = useState<number | null>(
+    null,
+  );
   const [vaultMode, setVaultMode] = useState(false);
+  const [showWeaponsTab, setShowWeaponsTabState] = useState(
+    () => localStorage.getItem(WEAPONS_TAB_KEY) === "1",
+  );
+  const setShowWeaponsTab = (on: boolean) => {
+    localStorage.setItem(WEAPONS_TAB_KEY, on ? "1" : "0");
+    setShowWeaponsTabState(on);
+  };
+  // Tooltip comparison against equipped gear; on by default.
+  const [compareTooltips, setCompareTooltipsState] = useState(
+    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
+  );
+  const setCompareTooltips = (on: boolean) => {
+    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
+    setCompareTooltipsState(on);
+  };
+  const { gear, refetchGear } = useEquippedGear(
+    showWeaponsTab || compareTooltips,
+  );
+  const getTooltipCompareItems = useCallback(
+    (item: InventoryItem) =>
+      getEquipCompareSlots(item).flatMap((slot) => {
+        const equipped = gear[slot];
+        return equipped && equipped.objectId !== item.objectId
+          ? [equipped]
+          : [];
+      }),
+    [gear],
+  );
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
   const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
@@ -255,6 +307,7 @@ function InventoryWindow() {
   const [isDroppingItem, setIsDroppingItem] = useState(false);
   const [isDestroyingItem, setIsDestroyingItem] = useState(false);
   const [isMovingItems, setIsMovingItems] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -342,10 +395,24 @@ function InventoryWindow() {
     [inventoryItems, selectedIds],
   );
 
+  // Locked items are excluded from every destructive/transfer action before the
+  // request is built, so a mixed selection still acts on the rest.
+  const unlockedSelectedItems = useMemo(
+    () => selectedItems.filter((item) => !item.isLocked),
+    [selectedItems],
+  );
+
+  const unlockedSelectedIds = useMemo(
+    () => unlockedSelectedItems.map((item) => item.objectId),
+    [unlockedSelectedItems],
+  );
+
   const salvageableSelectedIds = useMemo(
     () =>
-      selectedItems.filter((item) => item.salvage).map((item) => item.objectId),
-    [selectedItems],
+      unlockedSelectedItems
+        .filter((item) => item.salvage)
+        .map((item) => item.objectId),
+    [unlockedSelectedItems],
   );
 
   const salvagePreviewItems = useMemo(() => {
@@ -354,7 +421,7 @@ function InventoryWindow() {
       { id_nb: string; name: string; model: number; count: number }
     >();
 
-    for (const item of selectedItems) {
+    for (const item of unlockedSelectedItems) {
       if (!item.salvage) {
         continue;
       }
@@ -374,11 +441,12 @@ function InventoryWindow() {
     }
 
     return [...preview.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [selectedItems]);
+  }, [unlockedSelectedItems]);
 
   const totalSellGold = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
-    [selectedItems],
+    () =>
+      unlockedSelectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
+    [unlockedSelectedItems],
   );
 
   const contextMenuPosition = useMemo(() => {
@@ -767,10 +835,17 @@ function InventoryWindow() {
     : 0;
   const vaultUsedCount = vaultCapacity - emptyVaultSlots.length;
 
+  // House vaults and consignment merchants are shared storage, so locked items
+  // never travel there; the private vaults accept them normally.
+  const isSharedVaultActive = isTargetedVaultType(activeVaultConfig.type);
+  const movableSelectedItems = isSharedVaultActive
+    ? unlockedSelectedItems
+    : selectedItems;
+
   const canMoveToVault =
     activeSlotRange != null &&
-    selectedItems.length > 0 &&
-    selectedItems.length <= emptyVaultSlots.length;
+    movableSelectedItems.length > 0 &&
+    movableSelectedItems.length <= emptyVaultSlots.length;
 
   const canMoveToInventory =
     vaultSelectedItems.length > 0 &&
@@ -827,7 +902,7 @@ function InventoryWindow() {
     // For the consignment merchant, listing needs a price: prompt once and give
     // every selected item the same price as it moves into a free CM slot.
     if (isConsignmentActive) {
-      const targets = selectedItems.map((item, index) => ({
+      const targets = movableSelectedItems.map((item, index) => ({
         objectId: item.objectId,
         slot: emptyVaultSlots[index],
       }));
@@ -851,7 +926,7 @@ function InventoryWindow() {
     setIsMovingItems(true);
     try {
       await moveItemFromInventory(
-        selectedItems.map((item, index) => ({
+        movableSelectedItems.map((item, index) => ({
           objectId: item.objectId,
           slot: emptyVaultSlots[index],
         })),
@@ -966,6 +1041,8 @@ function InventoryWindow() {
   };
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
+  const windowHeight =
+    layout.windowHeight + (showWeaponsTab ? WEAPONS_TAB_HEIGHT : 0);
   const invColumnWidth = layout.windowWidth - FRAME_BORDER_TOTAL;
   const vaultColumnWidth = layout.windowWidth;
 
@@ -1149,11 +1226,6 @@ function InventoryWindow() {
     return () => container.removeEventListener("wheel", onWheel);
   }, [bagMode, isScrollable, getBagMetrics, scrollToBag]);
 
-  const moneyMax = useMemo(
-    () => breakdownMoney(playerInfo?.playerMoney || 0),
-    [playerInfo?.playerMoney],
-  );
-
   const tradeMoneyTotal = useMemo(
     () =>
       CURRENCIES.reduce(
@@ -1164,8 +1236,31 @@ function InventoryWindow() {
     [tradeMoney],
   );
 
+  // The most of `key` that can still be traded given what the other fields
+  // already claim, bounded by the player's total money. Coin types are
+  // fungible, so there is no fixed per-currency cap — 1 platinum can be traded
+  // as up to 1000 gold — only the shared total the player holds constrains each
+  // field.
+  const tradeCurrencyMax = useCallback(
+    (key: CurrencyKey) => {
+      const otherTotal = CURRENCIES.reduce(
+        (sum, currency) =>
+          currency.key === key
+            ? sum
+            : sum + tradeMoney[currency.key] * CURRENCY_VALUES[currency.key],
+        0,
+      );
+      const remaining = Math.max(
+        0,
+        (playerInfo?.playerMoney || 0) - otherTotal,
+      );
+      return Math.floor(remaining / CURRENCY_VALUES[key]);
+    },
+    [tradeMoney, playerInfo?.playerMoney],
+  );
+
   const setTradeCurrency = (key: CurrencyKey, value: number) => {
-    const clamped = Math.max(0, Math.min(value || 0, moneyMax[key]));
+    const clamped = Math.max(0, Math.min(value || 0, tradeCurrencyMax(key)));
     setTradeMoney((previous) => ({ ...previous, [key]: clamped }));
   };
 
@@ -1307,14 +1402,38 @@ function InventoryWindow() {
     }
   };
 
+  // Flip the lock on every selected item; the server toggles each one, so a
+  // mixed selection ends up inverted rather than uniformly locked.
+  const onToggleLock = async () => {
+    if (selectedIds.length === 0 || isTogglingLock) {
+      return;
+    }
+
+    // Items that just became locked are dropped from the selection, since most
+    // follow-up actions can't apply to them. Ones that became unlocked stay
+    // selected so they can be acted on right away.
+    const nowLockedIds = new Set(unlockedSelectedIds);
+
+    setIsTogglingLock(true);
+    try {
+      await toggleItemLock(selectedIds);
+      setSelectedIds((previous) =>
+        previous.filter((id) => !nowLockedIds.has(id)),
+      );
+      await refetchInventory();
+    } finally {
+      setIsTogglingLock(false);
+    }
+  };
+
   const onSellSelectedItems = async () => {
-    if (selectedIds.length === 0 || isSellingItems) {
+    if (unlockedSelectedIds.length === 0 || isSellingItems) {
       return false;
     }
 
     setIsSellingItems(true);
     try {
-      const response = await sellItems(selectedIds);
+      const response = await sellItems(unlockedSelectedIds);
       if (!response?.success) {
         const errorMessage = response?.error || "Failed to sell items.";
         setSellError({
@@ -1344,16 +1463,33 @@ function InventoryWindow() {
     }
   };
 
-  const onEquipItem = async (item: InventoryItem) => {
+  const onEquipItem = async (
+    item: InventoryItem,
+    slot?: number,
+    count?: number,
+  ) => {
     if (isEquipping) {
       return;
     }
 
     setIsEquipping(true);
     try {
-      await equipItem(item.objectId);
+      // A drop onto a specific weapon slot is a move to that exact slot — the
+      // server validates the destination, so a left-hand-capable weapon can
+      // land in either hand and a poison lands on the equipped weapon. The
+      // equip endpoint instead resolves the item's natural slot itself, so
+      // it's only used when no slot was chosen (double-click / shift-right-
+      // click).
+      if (slot != null) {
+        await moveItemFromInventory([{ objectId: item.objectId, slot, count }]);
+      } else {
+        await equipItem(item.objectId);
+      }
       setSelectedIds([]);
       await refetchInventory();
+      if (showWeaponsTab || compareTooltips) {
+        await refetchGear();
+      }
     } finally {
       setIsEquipping(false);
     }
@@ -1409,6 +1545,10 @@ function InventoryWindow() {
       return;
     }
 
+    // Offer the whole selection to the Template Builder — it only acts on this
+    // while the user has its import toggle switched on.
+    emitInventoryItemsDelved(selectedItems.length > 0 ? selectedItems : [item]);
+
     setIsDelvingItem(true);
     try {
       await delveItemFromInventory(item.objectId);
@@ -1418,13 +1558,13 @@ function InventoryWindow() {
   };
 
   const onDropItem = async () => {
-    if (selectedIds.length === 0 || isDroppingItem) {
+    if (unlockedSelectedIds.length === 0 || isDroppingItem) {
       return;
     }
 
     setIsDroppingItem(true);
     try {
-      await dropItem(selectedIds);
+      await dropItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1433,13 +1573,13 @@ function InventoryWindow() {
   };
 
   const onDestroyItem = async () => {
-    if (selectedIds.length === 0 || isDestroyingItem) {
+    if (unlockedSelectedIds.length === 0 || isDestroyingItem) {
       return;
     }
 
     setIsDestroyingItem(true);
     try {
-      await destroyItem(selectedIds);
+      await destroyItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1468,6 +1608,16 @@ function InventoryWindow() {
     count?: number,
     dropContainer?: string | null,
   ) => {
+    // A locked item can't be dragged into shared storage either.
+    if (item.isLocked && isSharedVaultActive) {
+      const destination =
+        dropContainer ??
+        (targetSlot != null ? containerOfSlot(targetSlot) : null);
+      if (destination === "vault") {
+        return;
+      }
+    }
+
     // The consignment merchant uses its own listing endpoints whenever the move
     // touches the CM side; inventory-only reorders fall through to the generic
     // path below.
@@ -1620,7 +1770,9 @@ function InventoryWindow() {
             ? "bg-red-950/70 text-red-200"
             : "text-neutral-100 hover:bg-neutral-800"
         }`}
-        disabled={selectedIds.length === 0 || isSellingItems || !!sellError}
+        disabled={
+          unlockedSelectedIds.length === 0 || isSellingItems || !!sellError
+        }
         onClick={async () => {
           const soldSuccessfully = await onSellSelectedItems();
           if (soldSuccessfully) {
@@ -1629,7 +1781,7 @@ function InventoryWindow() {
         }}
       >
         {sellError ? (
-          <div className="w-full truncate text-left text-red-500 text-xs font-semibold tracking-[0.04em]">
+          <div className="w-full truncate text-left text-red-500 text-xs font-semibold">
             {sellError.message}
           </div>
         ) : (
@@ -1637,7 +1789,7 @@ function InventoryWindow() {
             <div>
               {isSellingItems
                 ? "Selling items..."
-                : `Sell selected (${selectedIds.length})`}
+                : `Sell selected (${unlockedSelectedIds.length})`}
             </div>
             <DAoCGold price={totalSellGold} />
           </>
@@ -1651,8 +1803,8 @@ function InventoryWindow() {
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
         width={frameWidth}
-        height={layout.windowHeight}
-        parentSizes={frameWidth * 10000 + layout.windowHeight}
+        height={windowHeight}
+        parentSizes={frameWidth * 10000 + windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
         showCornerIcons
@@ -1663,7 +1815,7 @@ function InventoryWindow() {
             style={
               {
                 width: frameWidth,
-                height: layout.windowHeight,
+                height: windowHeight,
                 "--nine-slice-border": `${FRAME_BORDER}px`,
               } as CSSProperties
             }
@@ -1672,6 +1824,61 @@ function InventoryWindow() {
               className="relative flex min-h-0 flex-col"
               style={{ width: invColumnWidth }}
             >
+              {/* Pulled up into the frame's top border so the row sits nearly
+                  flush with the window top; the bottom margin clears the
+                  Items/Enc labels, which extend above their header row. The
+                  net flow height (-16 + 60 + 24) must equal WEAPONS_TAB_HEIGHT. */}
+              {showWeaponsTab && (
+                <div className="-mt-4 mb-6 flex h-[60px] select-none justify-center gap-[0px]">
+                  {WEAPON_TAB_SLOTS.map(({ slot, placeholderModel }) => {
+                    const item = gear[slot] ?? null;
+                    const isEquipTarget = dropTargetEquipSlot === slot;
+                    const cell = (
+                      <div
+                        data-equip-slot={slot}
+                        className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
+                          isEquipTarget
+                            ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                            : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                        }`}
+                      >
+                        <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
+                          <div
+                            className={`h-9 w-9${item ? "" : " opacity-25 grayscale group-hover:opacity-40 transition-opacity"}`}
+                            style={{
+                              background: getItemImageUrl2(
+                                item ? item.model : placeholderModel,
+                                1.125,
+                                iconVersion,
+                              ),
+                              backgroundRepeat: "no-repeat",
+                            }}
+                          />
+                        </div>
+                        <div className="w-full truncate px-0.5 text-center text-[13px] leading-none text-neutral-300 transition-colors group-hover:text-white">
+                          {inventorySlotToName(slot)}
+                        </div>
+                      </div>
+                    );
+                    return (
+                      <div key={slot} className="h-full w-[71px] shrink-0">
+                        {item ? (
+                          <OverlayItemTooltip
+                            item={item}
+                            playerLevel={playerInfo?.level || 1}
+                            placement="bottom"
+                            showIcon={false}
+                          >
+                            {cell}
+                          </OverlayItemTooltip>
+                        ) : (
+                          cell
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
                 <div className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
                   <div
@@ -1893,6 +2100,36 @@ function InventoryWindow() {
                         </div>
 
                         <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            showWeaponsTab
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setShowWeaponsTab(!showWeaponsTab);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Show Weapons</span>
+                          {showWeaponsTab && <span>✓</span>}
+                        </button>
+
+                        <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            compareTooltips
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setCompareTooltips(!compareTooltips);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Compare Equipped</span>
+                          {compareTooltips && <span>✓</span>}
+                        </button>
+
+                        <button
                           className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                           onClick={() => {
                             onSelectAll();
@@ -1933,7 +2170,7 @@ function InventoryWindow() {
                         : "translate-y-0 opacity-100 scale-100"
                     }`}
                   >
-                    <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
+                    <div className="ysabeauBold text-[11px] uppercase text-yellow-300/85">
                       Items Sold
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
@@ -1978,15 +2215,24 @@ function InventoryWindow() {
                     sortBy={sortBy}
                     columns={layout.columns}
                     showVaultTag={searchMode}
-                    dragEnabled={bagMode || vaultMode}
+                    dragEnabled={bagMode || vaultMode || showWeaponsTab}
+                    moveDropsEnabled={bagMode || vaultMode}
                     dropContainerId="inventory"
                     containerDropMode={containerDropMode}
                     onMoveItem={onMoveItem}
+                    onEquipToSlot={
+                      showWeaponsTab
+                        ? (item, slot, count) =>
+                            void onEquipItem(item, slot, count)
+                        : undefined
+                    }
+                    onDragOverEquipSlotChange={setDropTargetEquipSlot}
                     onDragActiveChange={(active) => {
                       setIsDraggingItem(active);
                       if (!active) {
                         clearBagHoverTimer();
                         setDropTargetContainer(null);
+                        setDropTargetEquipSlot(null);
                       }
                     }}
                     dropTargetSlot={dropTargetSlot}
@@ -1995,12 +2241,16 @@ function InventoryWindow() {
                     rowSpacingClassName="py-0"
                     rowPaddingClassName="pl-0.5 pr-2"
                     onToggleItem={onToggleItem}
+                    onItemDoubleClick={(item) => void onEquipItem(item)}
                     onBackgroundClick={onClearSelection}
                     onRowContextMenu={onRowContextMenu}
                     getItemStatus={(item) =>
                       salvagingIds.includes(item.objectId)
                         ? "Salvaging"
                         : undefined
+                    }
+                    getTooltipCompareItems={
+                      compareTooltips ? getTooltipCompareItems : undefined
                     }
                   />
                 </div>
@@ -2073,7 +2323,7 @@ function InventoryWindow() {
                           <input
                             type="number"
                             min={0}
-                            max={moneyMax[currency.key]}
+                            max={tradeCurrencyMax(currency.key)}
                             value={tradeMoney[currency.key]}
                             onFocus={(event) => event.target.select()}
                             onChange={(event) =>
@@ -2084,9 +2334,6 @@ function InventoryWindow() {
                             }
                             className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                           />
-                          <span className="w-[48px] text-right text-xs text-neutral-500">
-                            /{moneyMax[currency.key]}
-                          </span>
                         </div>
                       ))}
                     </div>
@@ -2096,26 +2343,24 @@ function InventoryWindow() {
                       <div className="mb-1">
                         <DAoCGold price={tradeMoneyTotal} small />
                       </div>
-                      <DAoCButton
-                        className="mt-[15px] w-[90px] h-[24px]"
+                      <BTTextButton
+                        className="mt-[15px] w-[90px]"
+                        height={24}
                         onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
                       >
                         Reset
-                      </DAoCButton>
-                      <button
-                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                        title="Start trade with selected items and money. You can pay rent with this inside your house."
+                      </BTTextButton>
+                      <BTTextButton
+                        className="w-[90px]"
+                        height={24}
+                        tooltip="Start trade with selected items and money. You can pay rent with this inside your house."
                         onClick={() => {
-                          void startTrade(tradeMoneyTotal, selectedIds);
+                          void startTrade(tradeMoneyTotal, unlockedSelectedIds);
                           closeMenus();
                         }}
                       >
-                        <img
-                          src="/client/ui/bag_trade_arrows.webp"
-                          alt="Trade"
-                          className="h-[24px] w-auto"
-                        />
-                      </button>
+                        Trade
+                      </BTTextButton>
                     </div>
                   </div>
                 )}
@@ -2123,7 +2368,7 @@ function InventoryWindow() {
                   className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
                   title="Start trade with selected items, or give to a NPC"
                   onClick={() => {
-                    void startTrade(0, selectedIds);
+                    void startTrade(0, unlockedSelectedIds);
                   }}
                 >
                   <img
@@ -2135,16 +2380,18 @@ function InventoryWindow() {
               </div>
 
               <div
-                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] pr-[5px] ${
+                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[8px] pr-[5px] ${
                   selectedIds.length > 0 ? "" : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="absolute left-[-8px] flex items-center gap-[10px]">
+                <div className="absolute left-[-10px] flex items-center gap-[8px]">
                   <button
                     title="Sell selected item(s)"
                     disabled={
-                      selectedIds.length === 0 || isSellingItems || !!sellError
+                      unlockedSelectedIds.length === 0 ||
+                      isSellingItems ||
+                      !!sellError
                     }
                     onClick={() => {
                       void onSellSelectedItems();
@@ -2243,7 +2490,8 @@ function InventoryWindow() {
                       icon: "/client/ui/drop.webp",
                       title: "Drop select item(s)",
                       className: "text-neutral-100",
-                      disabled: selectedIds.length === 0 || isDroppingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDroppingItem,
                       onClick: () => {
                         void onDropItem();
                       },
@@ -2254,9 +2502,22 @@ function InventoryWindow() {
                       icon: "/client/ui/destroy.webp",
                       title: "Destroy selected item(s)",
                       className: "text-red-400",
-                      disabled: selectedIds.length === 0 || isDestroyingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDestroyingItem,
                       onClick: () => {
                         void onDestroyItem();
+                      },
+                    },
+                    {
+                      key: "lock",
+                      label: "L",
+                      icon: "/client/ui/lock.webp",
+                      title:
+                        "Lock / unlock selected item(s). Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage.",
+                      className: "text-neutral-100",
+                      disabled: selectedIds.length === 0 || isTogglingLock,
+                      onClick: () => {
+                        void onToggleLock();
                       },
                     },
                   ];
@@ -2344,6 +2605,14 @@ function InventoryWindow() {
                 className="relative flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
+                {/* Mirrors the inventory column's weapons row so the vault
+                    header and list line up with the inventory side. */}
+                {showWeaponsTab && (
+                  <div
+                    style={{ height: WEAPONS_TAB_HEIGHT }}
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
                     <button
@@ -2471,6 +2740,9 @@ function InventoryWindow() {
                         }
                         onToggleItem={onToggleVaultItem}
                         onBackgroundClick={onClearVaultSelection}
+                        getTooltipCompareItems={
+                          compareTooltips ? getTooltipCompareItems : undefined
+                        }
                       />
                     </div>
                     {isVaultLoading && sortedVaultItems.length === 0 ? (
@@ -2657,7 +2929,7 @@ function InventoryWindow() {
                 onClick={() => setShowWithdrawPopup(false)}
               >
                 <div
-                  className="w-[300px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  className="w-[270px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="mb-2 text-center text-sm ysabeauBold text-neutral-100">
@@ -2690,9 +2962,6 @@ function InventoryWindow() {
                           }
                           className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                         />
-                        <span className="w-[40px] text-right text-xs text-neutral-500">
-                          /{withdrawCurrencyMax(currency.key)}
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -2701,24 +2970,25 @@ function InventoryWindow() {
                     <DAoCGold price={withdrawTotal} small />
                   </div>
                   <div className="mt-3 flex items-center justify-end gap-2">
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-300 hover:bg-neutral-800"
+                    <BTTextButton
+                      height={28}
                       onClick={() => setWithdrawMoney(withdrawMax)}
                     >
                       All
-                    </button>
-                    <DAoCButton
-                      className="h-[28px] w-[90px]"
+                    </BTTextButton>
+                    <BTTextButton
+                      className="w-[100px]"
+                      height={28}
                       onClick={() => void onWithdraw()}
                     >
                       Withdraw
-                    </DAoCButton>
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                    </BTTextButton>
+                    <BTTextButton
+                      height={28}
                       onClick={() => setShowWithdrawPopup(false)}
                     >
                       Cancel
-                    </button>
+                    </BTTextButton>
                   </div>
                 </div>
               </div>
@@ -2811,17 +3081,13 @@ function InventoryWindow() {
                                 data-search-row
                                 className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-800/60"
                               >
-                                <Tooltip
-                                  overlayClassName="pop-in"
-                                  destroyTooltipOnHide={true}
-                                  placement="right"
-                                  trigger={["hover"]}
-                                  overlay={
-                                    <ItemTooltip
-                                      item={row.item}
-                                      showIcon={true}
-                                      playerLevel={playerInfo?.level || 1}
-                                    />
+                                <OverlayItemTooltip
+                                  item={row.item}
+                                  playerLevel={playerInfo?.level || 1}
+                                  compareItems={
+                                    compareTooltips
+                                      ? getTooltipCompareItems(row.item)
+                                      : undefined
                                   }
                                 >
                                   <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2845,11 +3111,11 @@ function InventoryWindow() {
                                       )}
                                     </div>
                                   </div>
-                                </Tooltip>
+                                </OverlayItemTooltip>
                                 {row.source.label && (
                                   <div
                                     title={row.source.title}
-                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300"
+                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase text-neutral-300"
                                   >
                                     {row.source.label}
                                   </div>

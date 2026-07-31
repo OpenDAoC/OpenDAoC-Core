@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useRef, useEffect } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   eInventorySlot,
@@ -8,7 +9,13 @@ import {
 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import { useIconVersion } from "../hooks/useIconVersion";
-import DAoCButton from "../components/DAoCButton";
+import {
+  BTChip,
+  BTEmptyState,
+  BTMenuItemButton,
+  BTProgressBar,
+  BTTextButton,
+} from "../design-system";
 import {
   ARCHERY_SKILLS,
   CLASS_SKILLS,
@@ -543,13 +550,13 @@ function GemLine({ bonusType, value }: GemLineProps) {
   const name = getStatName(bonusType);
   return (
     <div className="flex items-center gap-2 py-0.5 min-w-0">
-      <span className="text-xs text-neutral-400 w-[46px] flex-shrink-0 italic">
+      <span className="text-sm text-neutral-400 w-[46px] flex-shrink-0 italic">
         ({tag})
       </span>
-      <span className="text-xs text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums font-semibold">
+      <span className="text-sm text-[#b28a57] w-[36px] flex-shrink-0 tabular-nums ysabeauBold">
         {valStr}
       </span>
-      <span className="text-xs text-neutral-200 truncate">{name}</span>
+      <span className="text-sm text-neutral-200 truncate">{name}</span>
     </div>
   );
 }
@@ -631,10 +638,10 @@ function QualityDropdown({
         ref={triggerRef}
         type="button"
         onClick={toggle}
-        className={`flex items-center justify-between gap-1 pl-2.5 pr-1.5 py-1 text-[13px] rounded-md transition-colors ${
+        className={`bt-border flex items-center justify-between gap-1 py-1 pl-2.5 pr-1.5 text-[13px] transition-colors ${
           isOpen
-            ? "bg-neutral-700 border border-neutral-600 text-neutral-100"
-            : "bg-neutral-800 border border-neutral-700/60 text-neutral-200 hover:bg-neutral-700/60 hover:border-neutral-600"
+            ? "bg-neutral-900 text-neutral-100"
+            : "bg-black/40 text-neutral-200 hover:bg-neutral-900"
         }`}
         style={{ minWidth: "6.5rem" }}
       >
@@ -668,24 +675,22 @@ function QualityDropdown({
               zIndex: 99999,
               maxHeight,
             }}
-            className="bg-neutral-800 border border-neutral-600/80 rounded-md shadow-xl shadow-black/60 overflow-y-auto py-0.5"
+            className="bt-border overflow-y-auto bg-black py-0.5 shadow-[0_14px_30px_rgba(0,0,0,0.48)]"
           >
             {QUALITY_DROPDOWN_OPTIONS.map((option) => (
-              <div
+              <BTMenuItemButton
                 key={option.value}
                 onMouseDown={(event) => {
                   event.preventDefault();
                   onChange(option.value);
                   onOpenChange(false);
                 }}
-                className={`px-2.5 py-1.5 text-[13px] cursor-pointer whitespace-nowrap hover:bg-neutral-700 hover:text-neutral-100 ${
-                  option.value === value
-                    ? "text-neutral-100 bg-neutral-700/60"
-                    : "text-neutral-300"
-                }`}
+                className={
+                  option.value === value ? "bg-neutral-900 text-white" : ""
+                }
               >
                 {option.label}
-              </div>
+              </BTMenuItemButton>
             ))}
           </div>,
           document.body,
@@ -736,15 +741,13 @@ function PieceCard({
 
   return (
     <div
-      className={`border rounded mb-2 overflow-hidden transition-opacity ${
-        isDropItem || excluded
-          ? "border-neutral-800 bg-black/45 opacity-45"
-          : "border-neutral-800 bg-neutral-950/30"
+      className={`bt-border mb-2 overflow-hidden transition-opacity ${
+        isDropItem || excluded ? "bg-black/45 opacity-45" : "bg-neutral-950/30"
       }`}
     >
       {/* Card header */}
-      <div className="flex items-center gap-2 px-2.5 py-2 bg-neutral-900/70 border-b border-neutral-800">
-        <div className="relative w-[24px] h-[24px] flex-shrink-0 rounded border border-neutral-600 bg-neutral-900 overflow-hidden">
+      <div className="bt-border-b flex items-center gap-2 bg-neutral-900/70 px-2.5 py-2">
+        <div className="bt-border-strong relative h-[24px] w-[24px] flex-shrink-0 overflow-hidden bg-neutral-900">
           <div
             className="w-[24px] h-[24px] grayscale opacity-30"
             style={{
@@ -774,11 +777,11 @@ function PieceCard({
             <div className="absolute inset-0 pointer-events-none bg-black/35" />
           )}
         </div>
-        <span className="text-[13px] font-semibold text-neutral-100 flex-1 underline underline-offset-2 decoration-neutral-700">
+        <span className="text-[13px] ysabeauBold text-neutral-100 flex-1 underline underline-offset-2 decoration-neutral-700">
           {label}
         </span>
         {isDropItem ? (
-          <span className="text-[11px] text-neutral-500 italic mr-1">drop</span>
+          <span className="text-[13px] text-neutral-500 italic mr-1">drop</span>
         ) : (
           <QualityDropdown
             value={quality}
@@ -788,16 +791,16 @@ function PieceCard({
           />
         )}
         <div className="flex flex-col items-end ml-1 flex-shrink-0">
-          <span className="text-[11px] text-neutral-400 tabular-nums">
+          <span className="text-[13px] text-neutral-400 tabular-nums">
             Util: {fmtUtil(util)}
           </span>
           {excluded ? (
-            <span className="text-[11px] tabular-nums font-semibold text-neutral-500">
+            <span className="text-[13px] tabular-nums ysabeauBold text-neutral-500">
               Excluded
             </span>
           ) : (
             <span
-              className={`text-[11px] tabular-nums font-semibold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
+              className={`text-[13px] tabular-nums ysabeauBold ${ipFull ? "text-neutral-300" : "text-neutral-500"}`}
             >
               IP: {fmtImbue(totalImbue)}&nbsp;/&nbsp;{fmtImbue(budget)}
             </span>
@@ -807,7 +810,7 @@ function PieceCard({
       {/* Gem lines */}
       <div className="px-2.5 py-1.5 min-h-[40px]">
         {isEmpty ? (
-          <span className="text-xs text-neutral-600 italic">
+          <span className="text-sm text-neutral-600 italic">
             {isDropItem
               ? "—"
               : craftable && hasRunResults
@@ -1307,18 +1310,16 @@ export function AutoSpellcraft({
       }}
     >
       <div
-        className="relative border border-neutral-700 rounded-md shadow-2xl flex flex-col overflow-hidden"
-        style={{
-          width: 900,
-          aspectRatio: "2500 / 1643",
-          maxWidth: "calc(100vw - 48px)",
-          maxHeight: "calc(100vh - 48px)",
-          backgroundImage: "url(/client/bg_152pn.webp)",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-          backgroundSize: "100% 100%",
-          backgroundColor: "#050505",
-        }}
+        className="nine-slice-frame relative flex flex-col"
+        style={
+          {
+            width: 900,
+            aspectRatio: "2500 / 1643",
+            maxWidth: "calc(100vw - 48px)",
+            maxHeight: "calc(100vh - 48px)",
+            "--nine-slice-border": "8px",
+          } as CSSProperties
+        }
         onMouseDown={(e) => e.stopPropagation()}
       >
         <button
@@ -1341,43 +1342,40 @@ export function AutoSpellcraft({
             />
           </svg>
         </button>
-        <div className="flex items-center gap-1.5 px-4 pt-5 pb-1.5 flex-shrink-0">
-          <DAoCButton
-            type="ingame"
-            size="sm"
-            onClick={handleClear}
-            className="ml-1 flex-shrink-0"
-          >
-            Clear Stats
-          </DAoCButton>
-          <div className="flex-1 text-center">
-            <span className="text-[13px] font-semibold text-neutral-200">
-              Items for Calculation —{" "}
-              <span className="text-[#b28a57]">{craftableSlots.length}</span>
-            </span>
+        <div className="relative flex h-[34px] flex-shrink-0 items-center justify-between px-4 pt-3">
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
+            <BTTextButton height={24} onClick={handleClear}>
+              Clear Stats
+            </BTTextButton>
           </div>
-          <div className="mr-3 flex items-center gap-1.5 flex-shrink-0">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-3">
+            <div className="ysabeauBold text-lg text-white outlineText">
+              Auto Spellcraft
+            </div>
+          </div>
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
+            <BTChip
+              surface="flat"
+              tone="highlight"
+              className="bt-border h-[24px] px-2 text-[13px]"
+            >
+              {craftableSlots.length} items
+            </BTChip>
             {hasApplicableResults && (
-              <DAoCButton
-                type="ingame"
-                size="sm"
-                onClick={handleApply}
-                className="flex-shrink-0"
-              >
+              <BTTextButton height={24} onClick={handleApply}>
                 Apply
-              </DAoCButton>
+              </BTTextButton>
             )}
-            <DAoCButton
-              type="ingame"
-              size="sm"
+            <BTTextButton
+              height={24}
+              className="min-w-[90px]"
               onClick={handleRun}
               disabled={craftableSlots.length === 0 || isCalculating}
-              className="flex-shrink-0 min-w-[90px]"
             >
               {isCalculating ? (
-                <span className="flex items-center gap-1.5 justify-center">
+                <span className="flex items-center justify-center gap-1.5">
                   <svg
-                    className="w-3.5 h-3.5 animate-spin"
+                    className="h-3.5 w-3.5 animate-spin"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
                     viewBox="0 0 24 24"
@@ -1401,40 +1399,37 @@ export function AutoSpellcraft({
               ) : (
                 "Calculate"
               )}
-            </DAoCButton>
+            </BTTextButton>
           </div>
         </div>
 
         {/* ── Progress bar (visible while calculating) ── */}
         {isCalculating && progress && (
-          <div className="flex-shrink-0 px-3 py-1 border-b border-neutral-800 bg-neutral-900/50">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-neutral-400">
+          <div className="bt-border-b flex-shrink-0 bg-neutral-900/50 px-3 py-1">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-[13px] text-neutral-400">
                 Optimizing combinations…
               </span>
-              <span className="text-[11px] text-neutral-300 tabular-nums font-semibold">
+              <span className="ysabeauBold text-[13px] tabular-nums text-neutral-300">
                 {progress.done} / {progress.total}
               </span>
             </div>
-            <div className="text-[10px] text-neutral-500 mb-1">
+            <div className="mb-1 text-[13px] text-neutral-500">
               Changing quality/priority/excluded stats cancels the current run.
             </div>
-            <div className="h-[3px] rounded-full bg-neutral-800 overflow-hidden">
-              <div
-                className="h-full transition-all duration-75 rounded-full"
-                style={{
-                  width: `${progressPct}%`,
-                  backgroundColor: "#705837",
-                }}
-              />
-            </div>
+            <BTProgressBar
+              surface="flat"
+              percent={progressPct}
+              className="h-[3px]"
+              fillClassName="bg-[#705837] bg-none transition-all duration-75"
+            />
           </div>
         )}
 
         <div className="flex flex-1 min-h-0 overflow-hidden pt-3 pb-3">
           <div
             ref={itemListRef}
-            className="overflow-y-auto border-r border-neutral-800 py-1.5 pl-5 pr-2"
+            className="overflow-y-auto border-r border-[color:var(--bt-border-color-subtle)] py-1.5 pl-5 pr-2"
             style={{ width: 456, flexShrink: 0 }}
           >
             {orderedSCSlots.map((slot) => {
@@ -1482,27 +1477,27 @@ export function AutoSpellcraft({
           {/* Right: utility summary + priority list */}
           <div className="flex flex-col flex-1 min-w-0 overflow-hidden pr-5">
             {hasPreviewResults && previewScUtil !== null && (
-              <div className="border-b border-neutral-800 pl-2 pr-2 py-2 flex-shrink-0 space-y-1">
-                <div className="flex items-center justify-between text-xs">
+              <div className="bt-border-b flex-shrink-0 space-y-1 px-2 py-2">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">
                     {isCalculating
                       ? "Preview Util (Best So Far)"
                       : "Util From Equipped Spellcraft"}
                   </span>
-                  <span className="text-neutral-100 tabular-nums font-semibold">
+                  <span className="text-neutral-100 tabular-nums ysabeauBold">
                     {fmtUtil(previewScUtil)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Total Utility</span>
-                  <span className="text-neutral-100 tabular-nums font-semibold">
+                  <span className="text-neutral-100 tabular-nums ysabeauBold">
                     {fmtUtil(previewScUtil + fixedUtil)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-neutral-400">Missing Utility</span>
                   <span
-                    className={`tabular-nums font-bold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
+                    className={`tabular-nums ysabeauBold text-sm ${(previewMissingUtil ?? 0) > 0 ? "text-[#b28a57]" : "text-emerald-400"}`}
                   >
                     {fmtUtil(previewMissingUtil ?? 0)}
                   </span>
@@ -1510,11 +1505,11 @@ export function AutoSpellcraft({
               </div>
             )}
 
-            <div className="pl-2 pr-2 pt-2.5 pb-1 flex-shrink-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            <div className="flex-shrink-0 px-2 pb-1 pt-2.5">
+              <div className="ysabeauBold text-sm uppercase text-neutral-400">
                 Stat Priority
               </div>
-              <div className="text-[11px] text-neutral-500 mt-0.5">
+              <div className="mt-0.5 text-[13px] text-neutral-500">
                 Drag rows to reorder priority — × excludes from spellcraft
               </div>
             </div>
@@ -1551,26 +1546,26 @@ export function AutoSpellcraft({
                       onDrop={() => handleDrop(origIndex)}
                       onDragEnd={handleDragEnd}
                       className={[
-                        "flex items-center gap-2 px-2.5 py-2 rounded border select-none",
-                        "cursor-grab active:cursor-grabbing transition-colors duration-100",
-                        isDragging ? "opacity-45 scale-[0.99]" : "",
+                        "bt-border flex select-none items-center gap-2 px-2.5 py-2",
+                        "cursor-grab transition-colors duration-100 active:cursor-grabbing",
+                        isDragging ? "scale-[0.99] opacity-45" : "",
                         isTarget
-                          ? "bg-neutral-700/45 border-neutral-500"
+                          ? "border-neutral-500 bg-neutral-700/45"
                           : isExcluded
-                            ? "bg-black/45 border-neutral-800 hover:bg-black/55"
-                            : "bg-neutral-950/25 border-neutral-800 hover:bg-neutral-800/50 hover:border-neutral-700",
+                            ? "bg-black/45 hover:bg-black/55"
+                            : "bg-neutral-950/25 hover:border-neutral-700 hover:bg-neutral-800/50",
                       ]
                         .filter(Boolean)
                         .join(" ")}
                     >
-                      <span className="text-[11px] text-neutral-500 w-6 text-right flex-shrink-0 tabular-nums">
+                      <span className="text-[13px] text-neutral-500 w-6 text-right flex-shrink-0 tabular-nums">
                         {isExcluded ? "-" : `${visualIndex + 1}.`}
                       </span>
-                      <span className="text-[11px] text-neutral-500 w-[52px] flex-shrink-0 italic">
+                      <span className="text-[13px] text-neutral-500 w-[52px] flex-shrink-0 italic">
                         ({tag})
                       </span>
                       <span
-                        className={`text-[13px] font-medium flex-1 min-w-0 truncate ${
+                        className={`text-[13px] ysabeauBold flex-1 min-w-0 truncate ${
                           isExcluded
                             ? "text-red-300/60"
                             : isCapped
@@ -1582,23 +1577,23 @@ export function AutoSpellcraft({
                       >
                         {stat.name}
                       </span>
-                      <span className="text-[11px] text-neutral-400 tabular-nums flex-shrink-0 mx-1">
+                      <span className="text-[13px] text-neutral-400 tabular-nums flex-shrink-0 mx-1">
                         {shownValue}/{stat.max}
                       </span>
                       {isExcluded ? (
-                        <span className="text-[11px] text-red-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-red-400 w-[44px] text-right flex-shrink-0 ysabeauBold">
                           skip
                         </span>
                       ) : isCapped ? (
-                        <span className="text-[11px] text-neutral-600 w-[44px] text-right flex-shrink-0">
+                        <span className="text-[13px] text-neutral-600 w-[44px] text-right flex-shrink-0">
                           capped
                         </span>
                       ) : isFilledBySC ? (
-                        <span className="text-[11px] text-emerald-400 w-[44px] text-right flex-shrink-0 font-semibold">
+                        <span className="text-[13px] text-emerald-400 w-[44px] text-right flex-shrink-0 ysabeauBold">
                           done
                         </span>
                       ) : (
-                        <span className="text-[11px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums font-semibold">
+                        <span className="text-[13px] text-[#b28a57] w-[44px] text-right flex-shrink-0 tabular-nums ysabeauBold">
                           -{remaining}
                         </span>
                       )}
@@ -1607,7 +1602,7 @@ export function AutoSpellcraft({
                           e.stopPropagation();
                           handleExclude(stat.property);
                         }}
-                        className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 rounded transition-colors font-bold ${
+                        className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 transition-colors ysabeauBold ${
                           isExcluded
                             ? "text-red-400 hover:text-[#b28a57] bg-red-900/40"
                             : "text-neutral-500 hover:text-red-400 hover:bg-neutral-700"
@@ -1627,11 +1622,9 @@ export function AutoSpellcraft({
 
               {/* All-capped message */}
               {hasResults && allCapped && (
-                <p className="mt-3 text-xs text-neutral-500 italic leading-relaxed px-1">
-                  All stats already capped by other items —
-                  <br />
-                  no SC gems required.
-                </p>
+                <BTEmptyState className="mt-3 px-1 leading-relaxed">
+                  All stats already capped by other items — no SC gems required.
+                </BTEmptyState>
               )}
             </div>
           </div>

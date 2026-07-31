@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { LogicalPosition } from "../../runtime/geometry";
-import { saveWindowState, StateFlags } from "../../runtime/windowState";
+import { saveWindowGeometry, StateFlags } from "../windowState";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
@@ -172,7 +172,7 @@ function MiniMenuToggle() {
           if (wasDragging) {
             suppressNextClickRef.current = true;
             clearClickSuppressionSoon();
-            saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
+            void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
           }
 
           try {

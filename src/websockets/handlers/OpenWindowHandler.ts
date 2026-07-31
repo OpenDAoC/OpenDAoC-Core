@@ -2,6 +2,7 @@ import { invoke } from "../../runtime";
 import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
+import { writeWindowExtraData } from "../../btui/windowExtraData";
 
 type WindowRoute = {
   path: string;
@@ -32,11 +33,15 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Inventory: { path: "/btui/inventory" },
   Pattern: { path: "/btui/patterns" },
   Patterns: { path: "/btui/patterns" },
+  PatchNotes: { path: "/btui/patchnotes" },
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
   LootRoll: { path: "/btui/lootroll" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
+  // The template builder is a craft window tab; older servers still send
+  // "Template" as its own window.
+  Template: { path: "/btui/craft", tab: "Template" },
   LFG: { path: "/btui/lfg" },
   Group: { path: "/btui/group" },
   GuildFinder: { path: "/btui/guildfinder" },
@@ -52,6 +57,8 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   KeyBindings: { path: "/btui/keybindings" },
   Keybindings: { path: "/btui/keybindings" },
   Keys: { path: "/btui/keybindings" },
+  InGameSettings: { path: "/btui/ingamesettings" },
+  Settings: { path: "/btui/ingamesettings" },
   KeepReforge: { path: "/btui/keepreforge" },
   Reforge: { path: "/btui/keepreforge" },
   Customise: { path: "/btui/charactercustomiser" },
@@ -81,7 +88,6 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Tips: { path: "/btui/tips" },
   FloatingUI: { path: "/btui/floating-ui" },
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
-  Template: { path: "/btui/template" },
 };
 
 function getCefWindowRoute(
@@ -134,12 +140,12 @@ function persistWebWindowData(route: WindowRoute, extraData?: any) {
           : extraData;
 
   if (payload == null) {
-    localStorage.removeItem("WindowExtraData");
+    writeWindowExtraData(null);
     window.dispatchEvent(new CustomEvent("btui-window-extra-data"));
     return;
   }
 
-  localStorage.setItem("WindowExtraData", JSON.stringify(payload));
+  writeWindowExtraData(payload);
   window.dispatchEvent(
     new CustomEvent("btui-window-extra-data", { detail: payload }),
   );

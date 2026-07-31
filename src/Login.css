@@ -2533,6 +2533,9 @@
 .li-status-dot-offline {
   background: #f87171;
 }
+.li-status-dot-staff {
+  background: #fbbf24;
+}
 
 /* ── Settings overlay ── */
 
@@ -3296,6 +3299,10 @@
 
 .login-status-dot-offline {
   background: #f87171;
+}
+
+.login-status-dot-staff {
+  background: #fbbf24;
 }
 
 .login-status-dot-checking {

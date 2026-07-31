@@ -13,8 +13,10 @@ import {
 } from "../models/config";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
@@ -253,6 +255,9 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     }
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
+    writeFloatingUiStaggerMs(
+      conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
     setConfigLoaded(true);
     if (
       false &&

@@ -65,6 +65,7 @@ export class PlayerInfo {
   isValid?: boolean;
   isVeteran?: boolean;
   isTipsEnabled?: boolean;
+  isBtuiMenuEnabled?: boolean;
   playerMoney?: number;
   inventoryWeight?: number;
   inventoryWeightMax?: number;
@@ -168,6 +169,9 @@ export const teleportToGuildKeep = async (): Promise<{
 export const getQuests = async () => {
   let data = await httpGet(`quests/get`);
   return data;
+};
+export const getQuestCatalog = async () => {
+  return await httpGet(`quests/catalog`);
 };
 export const completeQuest = async (
   questId: number,
@@ -281,7 +285,7 @@ export const takeLootChestItem = async (chestId: string, itemId: string) => {
 
 export const chooseLootRoll = async (
   rollId: string,
-  choice: "Roll" | "Close",
+  choice: "Roll" | "Pass" | "Need" | "Greed",
 ) => {
   return await httpPost(`loot-roll/choice`, {
     rollId,
@@ -291,6 +295,58 @@ export const chooseLootRoll = async (
 
 export const getActiveLootRolls = async () => {
   return await httpGet(`loot-roll/active`);
+};
+
+export type LootRollSettingsMode = "raid" | "needgreed" | "treasurer";
+
+export interface LootRollSettings {
+  mode?: string;
+  timer?: number;
+  maxRolls?: number;
+  // The mob level chosen for the current mode, or null when it's using the
+  // mode default. The per-mode defaults are supplied alongside so the UI can
+  // display and reset to the right value for whichever mode is selected.
+  levelOverride?: number | null;
+  raidDefaultLevel?: number;
+  needGreedDefaultLevel?: number;
+  // The minimum item utility a raid drop needs to start a roll (Raid mode
+  // only). minUtility is the effective value; minUtilityDefault is the server
+  // constant used when nothing has been set.
+  minUtility?: number;
+  minUtilityDefault?: number;
+  // Raid mode only: whether the leader has paused new loot rolls, and how many
+  // items are queued waiting to roll while paused.
+  isPaused?: boolean;
+  pausedCount?: number;
+}
+
+// Partial-update payload for the loot-roll settings window. Any null/undefined
+// field is left unchanged; an empty mode is likewise ignored. A negative level
+// resets it to the mode default. Leadership is enforced entirely server-side.
+export interface LootRollSettingsDto {
+  mode?: string | null;
+  timer?: number | null;
+  maxRolls?: number | null;
+  level?: number | null;
+  minUtility?: number | null;
+}
+
+export interface LootRollSettingsResponse {
+  success: boolean;
+  errors?: string[];
+  settings?: LootRollSettings;
+}
+
+export const updateLootRollSettings = async (
+  settings: LootRollSettingsDto,
+): Promise<LootRollSettingsResponse> => {
+  return await httpPost(`loot-roll/settings`, settings);
+};
+
+export const setLootRollPaused = async (
+  paused: boolean,
+): Promise<LootRollSettingsResponse> => {
+  return await httpPost(`loot-roll/pause`, { paused });
 };
 export const getQuestMapMarkers = async (questId: number) => {
   let data = await httpPost(`map/map-markers`, {

@@ -32,8 +32,8 @@ export function inventorySlotToName(slot: eInventorySlot): string {
       return "Bracer";
     case eInventorySlot.LeftBracer:
       return "Bracer";
-    case eInventorySlot.Neck:
-      return "Necklace";
+    case eInventorySlot.Jewellery:
+      return "Jewel";
   }
   return eInventorySlot[slot];
 }

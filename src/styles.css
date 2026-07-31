@@ -57,6 +57,31 @@ a[data-tauri-drag-region] {
   src: url("/font/ysabeau/YsabeauOffice-Bold.woff2") format("woff2");
   font-display: swap;
 }
+@font-face {
+  font-family: "New Rocker";
+  src: url("/font/NewRocker-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MedievalSharp";
+  src: url("/font/MedievalSharp-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Metal Mania";
+  src: url("/font/MetalMania-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Squealer";
+  src: url("/font/Squealer.otf") format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Aetherius";
+  src: url("/font/Aetherius.ttf") format("truetype");
+  font-display: swap;
+}
 .imperator {
   font-family: "Imperator";
 }
@@ -110,6 +135,11 @@ img {
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: none;
   -webkit-text-size-adjust: none;
+
+  /* Disable Ysabeau's contextual-alternate swash (calt) so a capital Q
+     followed by a lowercase letter (Qu, Qa, Qi, Qo) renders the plain Q
+     instead of the long-tailed swash form. Inherited by all BTUI text. */
+  font-feature-settings: "calt" 0;
 }
 .titlebar {
   height: 30px;

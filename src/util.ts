@@ -37,12 +37,28 @@ export function getCookie(key: string): string | undefined {
   return match ? decodeURIComponent(match[1]) : undefined;
 }
 
+export interface PropertyOption {
+  name: number;
+  value: string;
+  realm: number;
+}
+
 export const getPropertyName = (property: number) => {
   return (
     propertyData.find((a) => property == a.name)?.value ||
     "Nothing for " + property
   );
 };
+
+/** A property's realm tag is 0 for every realm, or 1/2/3 for Albion/Midgard/
+ *  Hibernia only. A viewer realm of 0 means "unknown", which shows everything. */
+export const isPropertyInRealm = (property: PropertyOption, realm: number) =>
+  property.realm === 0 || realm === 0 || property.realm === realm;
+
+/** Properties a player of `realm` may pick from. Never use this for id → label
+ *  lookups: an item can carry another realm's property and still needs a name. */
+export const getPropertiesForRealm = (realm: number): PropertyOption[] =>
+  propertyData.filter((property) => isPropertyInRealm(property, realm));
 export const getPropertyLineText = (i: number, item: any) => {
   if (
     !item[`bonus${i}Type`] ||
@@ -108,12 +124,38 @@ export enum WindowType {
   Tips,
   FloatingUi,
   UITest,
+  InGameSettings,
+  BTMenu,
+  PatchNotes,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
 }
 export const getRealmName = (realm: number) => {
   return ["Unknown", "Albion", "Midgard", "Hibernia"][realm] || "Unknown Realm";
+};
+
+/** Coerce a realm coming off the wire (number or name) to 1/2/3, or 0 for
+ *  "all realms / unknown". */
+export const normalizeRealm = (value: unknown): number => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value >= 1 && value <= 3) return value;
+    return 0;
+  }
+
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (!v) return 0;
+    if (v === "1" || v === "albion" || v === "alb") return 1;
+    if (v === "2" || v === "midgard" || v === "mid") return 2;
+    if (v === "3" || v === "hibernia" || v === "hib") return 3;
+    const parsed = Number(v);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
+      return parsed;
+    }
+  }
+
+  return 0;
 };
 export const readJsonFile = async (file: string) => {
   try {
@@ -1198,7 +1240,7 @@ export function getItemHandLabel(hand?: number | null) {
 }
 
 export function canUseItemInLeftHand(hand?: number | null) {
-  return hand !== 2;
+  return hand === 2;
 }
 
 export enum eCraftingSkill {

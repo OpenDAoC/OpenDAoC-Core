@@ -5,13 +5,17 @@ import type {
   ForwardedRef,
   HTMLAttributes,
   InputHTMLAttributes,
+  ReactElement,
   ReactNode,
+  Ref,
   TextareaHTMLAttributes,
 } from "react";
 import { forwardRef } from "react";
+import Tooltip from "rc-tooltip";
 import type { AuthStatus } from "../../hooks/usePlayerInfo";
 import type { WindowType } from "../../util";
 import BTUIWindow from "../components/BTUIWindow";
+import BTInput from "../components/BTInput";
 
 const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
@@ -344,9 +348,43 @@ export type BTTextSize =
   | "text-8xl"
   | "text-9xl";
 
+export type BTTooltipPlacement = "top" | "bottom" | "left" | "right";
+
+/**
+ * Wraps `children` in the shared BTUI hover tooltip. The child must be a single
+ * element that can receive a ref (a DOM element or ref-forwarding component).
+ */
+export function BTTooltip({
+  children,
+  tooltip,
+  placement = "top",
+}: {
+  children: ReactElement;
+  tooltip: ReactNode;
+  placement?: BTTooltipPlacement;
+}) {
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement={placement}
+      trigger={["hover"]}
+      overlay={
+        <div className="border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+          {tooltip}
+        </div>
+      }
+    >
+      {children}
+    </Tooltip>
+  );
+}
+
 export interface BTTextProps extends Omit<TextProps, "variant"> {
   bold?: boolean;
   size?: BTTextSize;
+  tooltip?: ReactNode;
+  tooltipPlacement?: BTTooltipPlacement;
 }
 
 const TEXT_VARIANT_CLASS: Record<TextVariant, string> = {
@@ -418,11 +456,16 @@ export function BTText({
   children,
   className,
   size = "text-base",
+  title,
   tone,
+  tooltip,
+  tooltipPlacement = "top",
   truncate = false,
   ...props
 }: BTTextProps) {
-  return (
+  const tip = tooltip ?? title;
+
+  const element = (
     <Component
       {...props}
       className={cx(
@@ -436,6 +479,14 @@ export function BTText({
     >
       {children}
     </Component>
+  );
+
+  if (tip == null || tip === "") return element;
+
+  return (
+    <BTTooltip tooltip={tip} placement={tooltipPlacement}>
+      {element}
+    </BTTooltip>
   );
 }
 
@@ -537,7 +588,7 @@ export function BTEmptyState({
     <div
       {...props}
       className={cx(
-        "flex items-center justify-center px-4 text-center text-xs text-neutral-500",
+        "flex items-center justify-center px-4 text-center text-sm text-neutral-500",
         className,
       )}
     >
@@ -596,7 +647,7 @@ export function BTButton({
         {...props}
         type={buttonType}
         className={cx(
-          "inline-flex items-center justify-center gap-[6px] rounded-none text-[11px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          "inline-flex items-center justify-center gap-[6px] rounded-none text-[13px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
           iconOnly
             ? "min-h-[32px] min-w-[32px] px-0"
             : "min-h-[24px] min-w-[64px] px-[10px]",
@@ -665,6 +716,209 @@ export function BTButton({
   );
 }
 
+export interface BTTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "icon" | "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+  tooltip?: ReactNode;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
+}
+
+/**
+ * Text-only action button. Pass a width through `className` (or `fullWidth`
+ * inside a grid/flex row) when several buttons need to match; with neither it
+ * sizes to its own label.
+ *
+ * `height` overrides the shared default for a one-off. It has to be applied as
+ * a custom property rather than a Tailwind `h-*` class, because shared.css is
+ * unlayered and outranks `@layer utilities` — see `.btui-text-button`.
+ */
+export function BTTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  style,
+  tooltip,
+  tooltipPlacement = "top",
+  ...props
+}: BTTextButtonProps) {
+  const button = (
+    <BTButton
+      {...props}
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <BTTooltip tooltip={tooltip} placement={tooltipPlacement}>
+      <span className={fullWidth ? "block w-full" : "inline-block"}>
+        {button}
+      </span>
+    </BTTooltip>
+  );
+}
+
+export interface BTIconTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+  tooltip?: ReactNode;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
+}
+
+/**
+ * Text action button with an icon to the left of the label. Shares
+ * `BTTextButton`'s look — pass a react-icons element (or an image `src` string)
+ * as `icon`. Width and `height` behave the same way as on `BTTextButton`.
+ */
+export function BTIconTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  icon,
+  style,
+  tooltip,
+  tooltipPlacement = "top",
+  ...props
+}: BTIconTextButtonProps) {
+  const button = (
+    <BTButton
+      {...props}
+      icon={icon}
+      iconPosition="start"
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+
+  if (!tooltip) return button;
+
+  return (
+    <BTTooltip tooltip={tooltip} placement={tooltipPlacement}>
+      <span className={fullWidth ? "block w-full" : "inline-block"}>
+        {button}
+      </span>
+    </BTTooltip>
+  );
+}
+
+export interface BTPaginationProps {
+  currentPage: number;
+  isLastPage: boolean;
+  itemCount: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+function BTPaginationButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={cx(
+        "flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none",
+        disabled
+          ? "text-neutral-500 cursor-not-allowed"
+          : "text-white hover:text-yellow-500",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * First/prev/next pager with a "Page N (M items)" readout. Server-side paging
+ * only knows it has reached the end when a page returns fewer than a full set,
+ * so forward navigation is gated on `isLastPage` rather than a total count.
+ */
+export function BTPagination({
+  currentPage,
+  isLastPage,
+  itemCount,
+  onPageChange,
+  className,
+}: BTPaginationProps) {
+  const goToPage = (page: number) => {
+    if (page >= 1 && (page <= currentPage || !isLastPage)) {
+      onPageChange(page);
+    }
+  };
+
+  return (
+    <div className={cx("flex items-center justify-center gap-2", className)}>
+      <BTPaginationButton
+        label="First page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(1)}
+      >
+        ««
+      </BTPaginationButton>
+      <BTPaginationButton
+        label="Previous page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(currentPage - 1)}
+      >
+        «
+      </BTPaginationButton>
+
+      <span className="text-[15px] text-neutral-300 px-2">
+        Page {currentPage}
+      </span>
+      <span className="text-[15px] text-neutral-500">({itemCount} items)</span>
+
+      <BTPaginationButton
+        label="Next page"
+        disabled={isLastPage}
+        onClick={() => goToPage(currentPage + 1)}
+      >
+        »
+      </BTPaginationButton>
+    </div>
+  );
+}
+
 export interface BTChipProps extends HTMLAttributes<HTMLSpanElement> {
   surface?: "default" | "flat";
   tone?: "default" | "soft" | "highlight";
@@ -717,6 +971,10 @@ export interface BTUITabItem {
   disabled?: boolean;
   title?: string;
   className?: string;
+  /** Amber dot, top-right: the tab holds something awaiting a decision. */
+  badgeReview?: boolean;
+  /** Green dot, top-left: the tab holds active work. */
+  badgeActive?: boolean;
 }
 
 const renderBTTabsButton = (
@@ -751,6 +1009,18 @@ const renderBTTabsButton = (
     >
       {icon}
       <span className="btui-tab-label">{tab.label}</span>
+      {tab.badgeReview && (
+        <span
+          className="btui-tab-badge-review btui-badge-dot btui-badge-dot-review"
+          aria-hidden="true"
+        />
+      )}
+      {tab.badgeActive && (
+        <span
+          className="btui-tab-badge-active btui-badge-dot btui-badge-dot-active"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };
@@ -864,6 +1134,18 @@ const renderBTTabsNButton = (
     >
       {icon}
       <span className="btui-tabs-n-tab-label">{tab.label}</span>
+      {tab.badgeReview && (
+        <span
+          className="btui-tabs-n-tab-badge-review btui-badge-dot btui-badge-dot-review"
+          aria-hidden="true"
+        />
+      )}
+      {tab.badgeActive && (
+        <span
+          className="btui-tabs-n-tab-badge-active btui-badge-dot btui-badge-dot-active"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };
@@ -1259,10 +1541,8 @@ function BTMenuButtonBase(
         {...props}
         ref={ref}
         className={cx(
-          "inline-flex items-center justify-center gap-[5px] rounded-none text-neutral-200 transition-colors hover:text-white disabled:cursor-default disabled:opacity-50",
-          compact
-            ? "min-h-[24px] px-[7px] text-[11px]"
-            : "min-h-[28px] px-[9px] text-[12px]",
+          "inline-flex items-center justify-center gap-[5px] rounded-none text-[13px] text-neutral-200 transition-colors hover:text-white disabled:cursor-default disabled:opacity-50",
+          compact ? "min-h-[24px] px-[7px]" : "min-h-[28px] px-[9px]",
           surface === "ghost"
             ? "border-0 bg-transparent"
             : "border border-neutral-700/90 bg-black/80 hover:border-neutral-500 hover:bg-neutral-900",
@@ -1358,6 +1638,66 @@ export function BTTextField({
         className,
       )}
     />
+  );
+}
+
+export interface BTSearchFieldProps
+  extends InputHTMLAttributes<HTMLInputElement> {
+  containerClassName?: string;
+  onSearch?: (value: string) => void;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/**
+ * Search box with the magnifier sitting inside the field. Give the width to
+ * `containerClassName` — the input fills it.
+ *
+ * `onSearch` fires on Enter. Omit it for a field that filters as you type;
+ * pass it when the search only runs on demand.
+ */
+export function BTSearchField({
+  className,
+  containerClassName,
+  onKeyDown,
+  onSearch,
+  placeholder = "Search",
+  ...props
+}: BTSearchFieldProps) {
+  return (
+    <div className={cx("relative", containerClassName)}>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[12px] top-1/2 z-[1] h-[18px] w-[18px] -translate-y-1/2 text-neutral-500"
+      >
+        <circle
+          cx="11"
+          cy="11"
+          r="6.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M16 16l4 4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <BTInput
+        {...props}
+        placeholder={placeholder}
+        className={cx("bt-field w-full pl-[38px]", className)}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.key === "Enter" && !event.defaultPrevented) {
+            onSearch?.(event.currentTarget.value);
+          }
+        }}
+      />
+    </div>
   );
 }
 

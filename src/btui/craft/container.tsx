@@ -3,8 +3,10 @@ import "./../components/tooltip.css";
 import { craftSkills, eCraftingSkill, WindowType } from "../../util";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 
 import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer } from "react-toastify";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "../../runtime";
@@ -22,17 +24,28 @@ import {
   BTTabsN,
   BTText,
   BTWindowShell,
-  Text,
 } from "../design-system";
 import type { CraftWindowExtraData } from ".";
+import type { TemplateBuilderViewRequest } from "../templatebuilder";
+import {
+  readWindowExtraData as readSharedWindowExtraData,
+  WINDOW_EXTRA_DATA_KEY,
+} from "../windowExtraData";
 import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
 
-type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance";
+type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance" | "Template";
+
+// Which pane a tab renders. Recipes and Orders are two modes of one component.
+type CraftPane = "Craft" | "Enhance" | "Template";
+
+const paneForTab = (tab: CraftTab): CraftPane =>
+  tab === "Enhance" ? "Enhance" : tab === "Template" ? "Template" : "Craft";
 
 const Craft = lazy(() => import("."));
 const Enhance = lazy(() => import("../enhance"));
+const TemplateBuilder = lazy(() => import("../templatebuilder"));
 
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
@@ -45,7 +58,8 @@ const readSelectedTab = (): CraftTab => {
     if (
       parsed?.tab === "CraftRecipes" ||
       parsed?.tab === "CraftOrders" ||
-      parsed?.tab === "Enhance"
+      parsed?.tab === "Enhance" ||
+      parsed?.tab === "Template"
     ) {
       return parsed.tab;
     }
@@ -59,35 +73,44 @@ const readSelectedTab = (): CraftTab => {
   return "CraftRecipes";
 };
 
-const readWindowExtraData = (): CraftWindowExtraData | null => {
-  const raw = localStorage.getItem("WindowExtraData");
-  if (!raw) {
-    return null;
-  }
+// localStorage is shared by every same-origin BTUI webview, so opening any other
+// window fires a storage event here too. Without this guard the craft window
+// re-reads — and resets — its tab whenever an unrelated key changes.
+const isUnrelatedStorageEvent = (
+  event: Event | undefined,
+  key: string,
+): boolean =>
+  event instanceof StorageEvent && event.key !== null && event.key !== key;
 
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch (error) {
-    console.warn("[Craft Cont] Failed to parse WindowExtraData", error);
-    return null;
-  }
+const readWindowExtraData = (): CraftWindowExtraData | null => {
+  const parsed = readSharedWindowExtraData<CraftWindowExtraData>();
+  return parsed && typeof parsed === "object" ? parsed : null;
 };
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
   const [windowExtraData, setWindowExtraData] =
     useState<CraftWindowExtraData | null>(readWindowExtraData);
-  const [loadedTabs, setLoadedTabs] = useState<
-    Record<"Craft" | "Enhance", boolean>
-  >(() => ({
-    Craft: true,
-    Enhance: readSelectedTab() === "Enhance",
-  }));
-  const SIZE = {
-    Width: 760,
-    Height: 572,
-  };
+  const [loadedTabs, setLoadedTabs] = useState<Record<CraftPane, boolean>>(
+    () => ({
+      Craft: true,
+      Enhance: readSelectedTab() === "Enhance",
+      Template: readSelectedTab() === "Template",
+    }),
+  );
+  const [templateViewRequest, setTemplateViewRequest] =
+    useState<TemplateBuilderViewRequest | null>(null);
+  // The builder needs a taller, wider frame than the crafting panes, so the
+  // window resizes with the tab: BTUIWindow re-runs its setSize effect whenever
+  // these change.
+  const SIZE =
+    selectedTab === "Template"
+      ? { Width: 1000, Height: 640 }
+      : { Width: 800, Height: 572 };
+
+  // The panes that own these lists are lazy and may never have mounted, so the
+  // dots on their tabs come from the same poll the BTUI menu badges use.
+  const { hasBidsToReview, hasOrdersToCraft } = useCraftOrderBadges(true);
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
@@ -112,7 +135,8 @@ function CraftContainer() {
   }, []);
 
   useEffect(() => {
-    const syncWindowContext = () => {
+    const syncWindowContext = (event?: Event) => {
+      if (isUnrelatedStorageEvent(event, "Tab")) return;
       setSelectedTab(readSelectedTab());
     };
 
@@ -128,6 +152,7 @@ function CraftContainer() {
 
   useEffect(() => {
     const syncWindowExtraData = (event?: Event) => {
+      if (isUnrelatedStorageEvent(event, WINDOW_EXTRA_DATA_KEY)) return;
       const detail = (event as CustomEvent<CraftWindowExtraData | undefined>)
         ?.detail;
       setWindowExtraData(detail ?? readWindowExtraData());
@@ -143,14 +168,22 @@ function CraftContainer() {
     };
   }, []);
 
+  // An in-game open can ask for a specific builder view (e.g. "my_orders").
   useEffect(() => {
-    const mountedTab = selectedTab === "Enhance" ? "Enhance" : "Craft";
+    const templateView = windowExtraData?.templateView;
+    if (!templateView) return;
+    setTemplateViewRequest({ view: templateView, token: Date.now() });
+    setSelectedTab("Template");
+  }, [windowExtraData]);
+
+  useEffect(() => {
+    const mountedPane = paneForTab(selectedTab);
     setLoadedTabs((current) =>
-      current[mountedTab]
+      current[mountedPane]
         ? current
         : {
             ...current,
-            [mountedTab]: true,
+            [mountedPane]: true,
           },
     );
   }, [selectedTab]);
@@ -187,28 +220,53 @@ function CraftContainer() {
         message.Data,
       );
       setPlayerInfo(message.Data);
+    } else if (message.Type == MessageType.PlayerMoneyWeight) {
+      // Money/weight arrive on a separate message; merge them into the existing
+      // player info so the affordability check for buying ingredients stays live.
+      const data = message.Data;
+      const [money, weight, maxCarryingCapacity] = Array.isArray(data)
+        ? data
+        : [data.money, data.inventoryWeight, data.maxCarryingCapacity];
+      setPlayerInfo((previous) =>
+        previous
+          ? {
+              ...previous,
+              playerMoney: money,
+              inventoryWeight: weight,
+              inventoryWeightMax: maxCarryingCapacity,
+            }
+          : previous,
+      );
     }
   };
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
   const onWebsocketMessage = (_message: any) => {};
 
   const { showPicker, setIconVersion } = useIconVersion();
+  const activePane = paneForTab(selectedTab);
   const showOrdersPanel = selectedTab === "CraftOrders";
   const setShowOrdersPanel = (show: boolean) => {
     setSelectedTab(show ? "CraftOrders" : "CraftRecipes");
+  };
+  // The order board hands off to the builder; it is a tab now rather than a
+  // second window, and the tab stays mounted, so the view request is tokenised.
+  const openTemplateBuilder = (view?: string) => {
+    setTemplateViewRequest(view ? { view, token: Date.now() } : null);
+    setSelectedTab("Template");
   };
   const selectedCraftSkillValue = playerInfo
     ? getCraftSkill(playerInfo, chosenCraftSkill)
     : 0;
 
   const renderLoadingState = () => (
-    <Text
+    <BTText
       as="div"
-      variant="titleLarge"
+      bold
+      size="text-lg"
       className="flex h-full items-center justify-center text-[#f4e5b1]"
     >
       Loading {selectedTab.toLowerCase()}...
-    </Text>
+    </BTText>
   );
 
   return (
@@ -223,7 +281,7 @@ function CraftContainer() {
     >
       <div
         className="ysabeau nine-slice-frame h-full w-full text-white"
-        style={{ "--nine-slice-border": "12px" } as CSSProperties}
+        style={{ "--nine-slice-border": "8px" } as CSSProperties}
       >
         <div className="relative h-[calc(100%+16px)] w-full -translate-y-[16px] overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
@@ -249,8 +307,23 @@ function CraftContainer() {
                 onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
                 tabs={[
                   { value: "CraftRecipes", label: "Craft Recipes" },
-                  { value: "CraftOrders", label: "Craft Orders" },
+                  {
+                    value: "CraftOrders",
+                    label: "Craft Orders",
+                    badgeActive: hasOrdersToCraft,
+                    title: hasOrdersToCraft
+                      ? "Craft Orders — orders waiting to be crafted"
+                      : undefined,
+                  },
                   { value: "Enhance", label: "Enhance" },
+                  {
+                    value: "Template",
+                    label: "Templates",
+                    badgeReview: hasBidsToReview,
+                    title: hasBidsToReview
+                      ? "Templates — bids waiting for review"
+                      : undefined,
+                  },
                 ]}
               />
               <div className="flex min-w-0 justify-center items-center mr-[20px] mt-[5px]  ">
@@ -258,9 +331,9 @@ function CraftContainer() {
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[124px] justify-between border border-[#64543d]/80 bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-[#8a734f] hover:bg-black/60"
+                    className="h-[38px] min-w-[124px] justify-between bt-border bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
-                    <BTText tone="gold" className="ysabeauBold ">
+                    <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}
                     </BTText>
                     <svg
@@ -299,9 +372,9 @@ function CraftContainer() {
                 <BTProgressBar
                   percent={(selectedCraftSkillValue / 1100) * 100}
                   surface="embedded"
-                  className="h-[28px] w-[120px] rounded-md goldBorder text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  className="h-[28px] w-[120px] bt-border text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
                   label={
-                    <BTText className=" ">
+                    <BTText size="text-base">
                       {selectedCraftSkillValue} / 1100
                     </BTText>
                   }
@@ -315,7 +388,7 @@ function CraftContainer() {
             <Suspense fallback={renderLoadingState()}>
               {loadedTabs.Craft ? (
                 <div
-                  className={`h-full w-full ${selectedTab !== "Enhance" ? "" : "hidden"}`}
+                  className={`h-full w-full ${activePane === "Craft" ? "" : "hidden"}`}
                 >
                   <Craft
                     playerInfo={playerInfo}
@@ -326,13 +399,14 @@ function CraftContainer() {
                     refetchInventory={refetchInventory}
                     showOrdersPanel={showOrdersPanel}
                     setShowOrdersPanel={setShowOrdersPanel}
+                    openTemplateBuilder={openTemplateBuilder}
                     windowExtraData={windowExtraData}
                   />
                 </div>
               ) : null}
               {loadedTabs.Enhance ? (
                 <div
-                  className={`h-full w-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
+                  className={`h-full w-full ${activePane === "Enhance" ? "" : "hidden"}`}
                 >
                   <Enhance
                     playerInfo={playerInfo}
@@ -344,10 +418,18 @@ function CraftContainer() {
                   />
                 </div>
               ) : null}
+              {loadedTabs.Template ? (
+                <div
+                  className={`h-full w-full ${activePane === "Template" ? "" : "hidden"}`}
+                >
+                  <TemplateBuilder viewRequest={templateViewRequest} />
+                </div>
+              ) : null}
             </Suspense>
           </div>
         </div>
       </div>
+      <ToastContainer position="top-right" autoClose={3000} />
     </BTWindowShell>
   );
 }

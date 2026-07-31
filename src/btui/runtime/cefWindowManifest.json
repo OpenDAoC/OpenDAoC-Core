@@ -27,7 +27,8 @@
       "y": 250,
       "aliases": [
         { "windowName": "Craft", "tab": "Craft", "toggle": true },
-        { "windowName": "Enhance", "tab": "Enhance" }
+        { "windowName": "Enhance", "tab": "Enhance" },
+        { "windowName": "Template", "tab": "Template", "toggle": true }
       ]
     },
     {
@@ -69,15 +70,6 @@
       "x": 650,
       "y": 120,
       "aliases": [{ "windowName": "Group", "toggle": true }]
-    },
-    {
-      "key": "template",
-      "path": "/btui/template",
-      "width": 1200,
-      "height": 760,
-      "x": 300,
-      "y": 60,
-      "aliases": [{ "windowName": "Template", "toggle": true }]
     },
     {
       "key": "minimenu",

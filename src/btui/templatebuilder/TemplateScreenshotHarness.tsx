@@ -18,7 +18,7 @@ export default function TemplateScreenshotHarness() {
       >
         <div
           data-tauri-drag-region
-          className="h-[35px] leading-[35px] absolute top-0 left-0 w-full text-center text-sm font-bold ysabeau"
+          className="h-[35px] leading-[35px] absolute top-0 left-0 w-full text-center text-lg ysabeauBold text-white outlineText"
         >
           Template Builder
         </div>

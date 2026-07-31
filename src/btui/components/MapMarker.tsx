@@ -15,6 +15,9 @@ interface Props {
   width?: number; // Optional width parameter for the marker
   isFocused?: boolean;
   sizeScale?: number;
+  showLabel?: boolean;
+  /** Map bottom edge in draw space. Omit where the view scrolls (no fixed edge). */
+  labelBottomBound?: number;
 }
 export enum MapMarkerType {
   QuestAccept = "QuestAccept",
@@ -121,6 +124,22 @@ export const serviceMarkerTypes = new Set<MapMarkerType>(
 export const getServiceMarkerIcon = (type: MapMarkerType) =>
   serviceMarkerConfig[type]?.src;
 
+/**
+ * Labels hang under their icon by default. Near the bottom of a fixed-extent
+ * map that clips, so flip them above. The caller passes an upper bound for the
+ * icon's half-height — erring high only flips a few pixels early, which is
+ * harmless — and the map's bottom edge, or nothing where the view scrolls over
+ * content larger than itself and no fixed edge exists.
+ */
+const labelOverflowsBottom = (
+  centerY: number,
+  iconHalfHeight: number,
+  fontSize: number,
+  bottomBound?: number,
+) =>
+  bottomBound != null &&
+  centerY + iconHalfHeight + fontSize * 1.1 + 4 > bottomBound;
+
 const getPlayerMarkerRotation = (heading?: number) => {
   if (!Number.isFinite(heading)) {
     return 0;
@@ -136,6 +155,8 @@ export default function UIMapMarker({
   width = 40,
   isFocused = false,
   sizeScale = 1,
+  showLabel = false,
+  labelBottomBound,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const markerWidth = width * sizeScale;
@@ -491,8 +512,18 @@ export default function UIMapMarker({
             />
           </div>
         );
-      case MapMarkerType.Town:
+      case MapMarkerType.Town: {
         if (!marker.imagePath) return null;
+        const labelFontSize = Math.max(scaledSize(13), 9);
+        // Town art is never taller than it is wide (measured max h/w 1.02), so
+        // markerWidth stands in for the container height without a layout read.
+        const labelAbove = labelOverflowsBottom(
+          drawCoords.y,
+          markerWidth / 2,
+          labelFontSize,
+          labelBottomBound,
+        );
+
         return (
           <div
             key={marker.id}
@@ -505,26 +536,51 @@ export default function UIMapMarker({
               transform: "translateX(-50%) translateY(-50%)",
               width: `${markerWidth}px`, // Town markers are larger than regular markers
               height: "auto",
-              filter:
-                "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
-              borderRadius: "10px",
-              overflow: "hidden",
               transition: "all 0.3s ease",
               zIndex: 1,
             }}
           >
-            <img
-              src={`/client/maps/objects/${marker.imagePath}`}
-              alt="Town"
+            <div
               style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
+                filter:
+                  "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
+                borderRadius: "10px",
+                overflow: "hidden",
               }}
-            />
+            >
+              <img
+                src={`/client/maps/objects/${marker.imagePath}`}
+                alt="Town"
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                }}
+              />
+            </div>
+            {showLabel && marker.name && (
+              <span
+                className={`btmap-marker-label ysabeauBold${
+                  labelAbove ? " btmap-marker-label-above" : ""
+                }`}
+                style={{ fontSize: `${labelFontSize}px` }}
+              >
+                {marker.name}
+              </span>
+            )}
           </div>
         );
-      case MapMarkerType.Dungeon:
+      }
+      case MapMarkerType.Dungeon: {
+        const dungeonLabelFontSize = Math.max(scaledSize(12), 9);
+        // dungeon_icon.png is a fixed 1024x610, so its height is exactly 0.6w.
+        const dungeonLabelAbove = labelOverflowsBottom(
+          drawCoords.y,
+          (markerWidth * 0.6) / 2,
+          dungeonLabelFontSize,
+          labelBottomBound,
+        );
+
         return (
           <div
             key={marker.id}
@@ -535,8 +591,6 @@ export default function UIMapMarker({
               top: `${drawCoords.y}px`,
               width: `${markerWidth}px`,
               transform: "translateX(-50%) translateY(-50%)",
-              filter:
-                "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 4px rgba(148,163,184,0.75)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
             }}
             title={marker.name}
           >
@@ -545,9 +599,24 @@ export default function UIMapMarker({
               alt="Dungeon"
               className="h-auto w-full object-contain"
               draggable={false}
+              style={{
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 4px rgba(148,163,184,0.75)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+              }}
             />
+            {showLabel && marker.name && (
+              <span
+                className={`btmap-marker-label ysabeauBold${
+                  dungeonLabelAbove ? " btmap-marker-label-above" : ""
+                }`}
+                style={{ fontSize: `${dungeonLabelFontSize}px` }}
+              >
+                {marker.name}
+              </span>
+            )}
           </div>
         );
+      }
       case MapMarkerType.PortCamp:
         if (!marker.imagePath) return null;
         return (
@@ -631,6 +700,14 @@ export default function UIMapMarker({
         const keepBackdropHeight = markerWidth * 1.3 * keepScale;
         const combatFlameWidth = markerWidth * 2 * keepScale;
         const combatFlameOffset = markerWidth * 0.6 * keepScale;
+        const keepLabelFontSize = Math.max(scaledSize(12), 9);
+        // Keep art is never taller than it is wide (measured max h/w 1.00).
+        const keepLabelAbove = labelOverflowsBottom(
+          drawCoords.y,
+          keepImageWidth / 2,
+          keepLabelFontSize,
+          labelBottomBound,
+        );
 
         return (
           <div
@@ -703,21 +780,37 @@ export default function UIMapMarker({
                 }}
               />
             )}
-            <img
-              src={getKeepPathSrc(marker)}
-              alt={`Keep ${marker.name} ${marker.metadata?.realm}`}
+            <div
               style={{
                 position: "absolute",
                 left: `${drawCoords.x - 0}px`,
                 top: `${drawCoords.y - 0}px`,
                 transform: "translateX(-50%) translateY(-50%)",
                 width: `${keepImageWidth}px`,
-                height: "auto",
-                display: "block",
-                filter: getKeepDropShadow(),
                 zIndex: 3,
               }}
-            />
+            >
+              <img
+                src={getKeepPathSrc(marker)}
+                alt={`Keep ${marker.name} ${marker.metadata?.realm}`}
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                  filter: getKeepDropShadow(),
+                }}
+              />
+              {showLabel && marker.name && (
+                <span
+                  className={`btmap-marker-label ysabeauBold${
+                    keepLabelAbove ? " btmap-marker-label-above" : ""
+                  }`}
+                  style={{ fontSize: `${keepLabelFontSize}px` }}
+                >
+                  {marker.name}
+                </span>
+              )}
+            </div>
           </div>
         );
       }

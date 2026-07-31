@@ -33,11 +33,15 @@ export const INVENTORY_LAYOUTS: Record<
   },
   twoColumn: {
     label: "Two Column",
-    windowWidth: 555,
+    // Sized so each column is as wide as the single-column layouts' list: two
+    // 282px columns + the 8px inter-column gap + the list's 8px padding and
+    // 2px border, then the frame border and the same right-edge slack the
+    // other layouts leave for the bag icons.
+    windowWidth: 600,
     windowHeight: 690,
     columns: 2,
     scrolls: false,
-    listWidth: 490,
+    listWidth: 535,
   },
   singleColumn: {
     label: "Single Column",
