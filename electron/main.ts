@@ -663,8 +663,10 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
+    let cefRuntime: string | undefined;
     if (cefEnabled) {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+      cefRuntime = cefStatus.runtime;
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
     }
     if (
@@ -744,6 +746,9 @@ async function registerServiceCommands(): Promise<void> {
       customCommand: config.uiOptions.linuxGameCustomCommand,
       wineExecutable: config.uiOptions.linuxWineExecutable,
       winePrefix: config.uiOptions.linuxWinePrefix,
+      linuxLauncherHelper: cefRuntime
+        ? path.join(cefRuntime, "btui_game_launcher.exe")
+        : undefined,
     });
     senderWindowByWebContents(sender.senderId)?.minimize();
     void result.game.then(

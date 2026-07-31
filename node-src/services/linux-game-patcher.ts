@@ -194,21 +194,27 @@ export class LinuxGamePatcher {
 
   async patchGame(
     pid: number,
-    patches: { charPatch?: readonly string[]; buttonPatch?: readonly string[] },
+    patches: {
+      charPatch?: readonly string[];
+      buttonPatch?: readonly string[];
+      startupPatchApplied?: boolean;
+    },
   ): Promise<void> {
     validatePid(pid);
-    let stopped = false;
-    try {
-      await this.memory.signal(pid, "SIGSTOP");
-      stopped = true;
+    if (!patches.startupPatchApplied) {
+      let stopped = false;
       try {
-        await this.applyDisableEncryption(pid);
-      } catch (error) {
-        // Legacy behavior treats this compatibility patch as best-effort.
-        this.logger.error("DisableEncryption patch failed", error);
+        await this.memory.signal(pid, "SIGSTOP");
+        stopped = true;
+        try {
+          await this.applyDisableEncryption(pid);
+        } catch (error) {
+          // Legacy behavior treats this compatibility patch as best-effort.
+          this.logger.error("DisableEncryption patch failed", error);
+        }
+      } finally {
+        if (stopped) await this.memory.signal(pid, "SIGCONT");
       }
-    } finally {
-      if (stopped) await this.memory.signal(pid, "SIGCONT");
     }
 
     try {

@@ -7,6 +7,7 @@ export const REQUIRED_CEF_RUNTIME_FILES = [
   "btui_cef_host.exe",
   "btui_game_bridge.dll",
   "btui_bridge_injector.exe",
+  "btui_game_launcher.exe",
   "btui_window_control.exe",
   "libcef.dll",
   "resources.pak",

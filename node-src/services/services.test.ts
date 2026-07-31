@@ -343,6 +343,7 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     port: 10300,
     account: "account",
     password: "secret",
+    linuxLauncherHelper: "/runtime/btui_game_launcher.exe",
   });
   await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
 });

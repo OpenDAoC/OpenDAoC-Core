@@ -23,6 +23,7 @@ export interface DaocLaunchRequest {
   customCommand?: string | null;
   wineExecutable?: string | null;
   winePrefix?: string | null;
+  linuxLauncherHelper?: string | null;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
 }
@@ -115,10 +116,22 @@ export class GameLauncher {
         },
       };
     } else if (platform === "linux") {
+      if (!request.linuxLauncherHelper?.trim()) {
+        throw new Error(
+          "The Linux suspended-process game launcher is unavailable. Reinstall the Blackthorn CEF runtime.",
+        );
+      }
       command =
         request.wineExecutable?.trim() ||
         (await resolveLinuxGameRunner(this.processes, environment));
-      commandArgs = args;
+      commandArgs = [
+        request.linuxLauncherHelper.trim(),
+        ...args.map((value, index) =>
+          index === 0 && value.startsWith("/")
+            ? `Z:${value.replaceAll("/", "\\")}`
+            : value,
+        ),
+      ];
       spawnOptions = {
         cwd,
         env: {
@@ -207,6 +220,10 @@ export class GameLauncher {
             await patcher.patchGame(record.pid, {
               charPatch: request.charPatch,
               buttonPatch: request.buttonPatch,
+              ...(request.linuxLauncherHelper?.trim() &&
+              !request.customCommand?.trim()
+                ? { startupPatchApplied: true }
+                : {}),
             });
             return record;
           })

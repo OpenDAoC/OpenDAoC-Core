@@ -82,7 +82,12 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     )
     target_link_libraries(btui_bridge_injector PRIVATE user32)
 
-    set_target_properties(btui_game_bridge btui_bridge_injector PROPERTIES
+    add_executable(btui_game_launcher src/game_launcher_win.cpp)
+    target_compile_definitions(btui_game_launcher PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+
+    set_target_properties(btui_game_bridge btui_bridge_injector btui_game_launcher PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
 endif()
