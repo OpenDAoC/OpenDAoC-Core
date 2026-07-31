@@ -15,13 +15,12 @@ namespace DOL.GS
     public abstract class GameServiceBase : IGameService
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        [ThreadStatic] private static Stack<List<PostedAction>> _spareLists;
+
+        private List<PostedAction> _actions = new();
+        private readonly Lock _lock = new();
 
         public int EntityCount; // Used for diagnostics.
-        private readonly ConcurrentBag<PostedAction> _actionPool = new();
-        private readonly ConcurrentQueue<PostedAction> _actions = new();
-        private readonly List<PostedAction> _work = new();
-        private bool _hasActions;
-
         public string ServiceName { get; }
 
         protected GameServiceBase()
@@ -41,7 +40,7 @@ namespace DOL.GS
             // service waits for it to complete. Since the target service cannot process posted
             // actions until it ticks, neither side can make progress.
 
-            if (!_actionPool.TryTake(out PostedAction pooledAction))
+            if (!ActionPool<TState>.Pool.TryTake(out var pooledAction))
                 pooledAction = new();
 
             bool collectDiagnostics = Diagnostics.IsPerfCountersEnabled;
@@ -50,37 +49,74 @@ namespace DOL.GS
                 this,
                 action,
                 state,
-                Invoker<TState>.Invoke,
                 collectDiagnostics ? CreateDiagnosticName(action, diagnosticName, callerFilePath, callerLineNumber) : null,
                 collectDiagnostics && IsAsyncDelegate(action),
                 collectDiagnostics || apiAttribution != null ? Stopwatch.GetTimestamp() : 0,
                 apiAttribution);
-            _actions.Enqueue(pooledAction);
-            Volatile.Write(ref _hasActions, true);
+            lock (_lock)
+            {
+                _actions.Add(pooledAction);
+            }
         }
 
         public void ProcessPostedActions()
         {
-            if (!Interlocked.Exchange(ref _hasActions, false))
+            List<PostedAction> batch = TakeBatch();
+
+            if (batch == null)
                 return;
 
-            while (_actions.TryDequeue(out PostedAction action))
-                ProcessPostedActionInternal(action);
+            try
+            {
+                foreach (PostedAction action in batch)
+                    ProcessPostedActionInternal(action);
+            }
+            finally
+            {
+                ReturnList(batch);
+            }
         }
 
         protected void ProcessPostedActionsParallel()
         {
-            if (!Interlocked.Exchange(ref _hasActions, false))
+            List<PostedAction> batch = TakeBatch();
+
+            if (batch == null)
                 return;
 
-            while (_actions.TryDequeue(out PostedAction action))
-                _work.Add(action);
+            try
+            {
+                GameLoop.ExecuteForEach(batch, batch.Count, ProcessPostedActionInternal);
+            }
+            finally
+            {
+                ReturnList(batch);
+            }
+        }
 
-            if (_work.Count <= 0)
-                return;
+        private List<PostedAction> TakeBatch()
+        {
+            lock (_lock)
+            {
+                if (_actions.Count == 0)
+                    return null;
 
-            GameLoop.ExecuteForEach(_work, _work.Count, ProcessPostedActionInternal);
-            _work.Clear();
+                List<PostedAction> batch = _actions;
+                _actions = RentList();
+                return batch;
+            }
+        }
+
+        private static List<PostedAction> RentList()
+        {
+            var stack = _spareLists ??= new();
+            return stack.Count > 0 ? stack.Pop() : new();
+        }
+
+        private static void ReturnList(List<PostedAction> list)
+        {
+            list.Clear();
+            (_spareLists ??= new()).Push(list);
         }
 
         private static void ProcessPostedActionInternal(PostedAction action)
@@ -102,30 +138,33 @@ namespace DOL.GS
             }
             finally
             {
-                if (collectDiagnostics)
+                try
                 {
-                    stopwatch.Stop();
-                    Diagnostics.RecordPostedAction(
-                        action.Service.ServiceName,
-                        action.DiagnosticName,
-                        stopwatch.Elapsed.TotalMilliseconds,
-                        queueElapsedMs,
-                        action.IsAsyncDelegate);
-                }
+                    if (collectDiagnostics)
+                    {
+                        stopwatch.Stop();
+                        Diagnostics.RecordPostedAction(
+                            action.Service.ServiceName,
+                            action.DiagnosticName,
+                            stopwatch.Elapsed.TotalMilliseconds,
+                            queueElapsedMs,
+                            action.IsAsyncDelegate);
+                    }
 
-                if (collectApiCost)
+                    if (collectApiCost)
+                    {
+                        stopwatch.Stop();
+                        ApiEndpointProfiler.RecordGameServiceWork(
+                            action.ApiAttribution,
+                            action.Service.ServiceName,
+                            stopwatch.Elapsed.TotalMilliseconds,
+                            queueElapsedMs);
+                    }
+                }
+                finally
                 {
-                    stopwatch.Stop();
-                    ApiEndpointProfiler.RecordGameServiceWork(
-                        action.ApiAttribution,
-                        action.Service.ServiceName,
-                        stopwatch.Elapsed.TotalMilliseconds,
-                        queueElapsedMs);
+                    action.ReturnToPool();
                 }
-
-                GameServiceBase service = action.Service;
-                action.Reset();
-                service._actionPool.Add(action);
             }
         }
 
@@ -133,9 +172,9 @@ namespace DOL.GS
         public virtual void Tick() { }
         public virtual void EndTick() { }
 
-        private static class Invoker<T>
+        private static class ActionPool<TState>
         {
-            public static readonly Action<object, object> Invoke = static (action, state) => ((Action<T>) action)((T) state);
+            public static ConcurrentBag<PostedAction<TState>> Pool { get; } = new();
         }
 
         private static string CreateDiagnosticName(Delegate action, string diagnosticName, string callerFilePath, int callerLineNumber)
@@ -156,23 +195,33 @@ namespace DOL.GS
             return action.Method.GetCustomAttribute<AsyncStateMachineAttribute>() != null;
         }
 
-        private sealed class PostedAction
+        private abstract class PostedAction
         {
-            private object _action;
-            private object _state;
-            private Action<object, object> _invoker;
-            private long _postedTimestamp;
+            public GameServiceBase Service { get; protected set; }
+            public abstract void Invoke();
+            public abstract void ReturnToPool();
 
-            public GameServiceBase Service { get; private set; }
-            public string DiagnosticName { get; private set; }
-            public bool IsAsyncDelegate { get; private set; }
-            public ApiEndpointProfiler.ApiEndpointAttribution ApiAttribution { get; private set; }
+            protected long _postedTimestamp;
+            public bool HasDiagnostics => _postedTimestamp != 0;
+            public string DiagnosticName { get; protected set; }
+            public bool IsAsyncDelegate { get; protected set; }
+            public ApiEndpointProfiler.ApiEndpointAttribution ApiAttribution { get; protected set; }
 
-            public void Init<TState>(
+            public double GetQueueElapsedMilliseconds()
+            {
+                return (Stopwatch.GetTimestamp() - _postedTimestamp) * 1000.0 / Stopwatch.Frequency;
+            }
+        }
+
+        private sealed class PostedAction<TState> : PostedAction
+        {
+            private Action<TState> _action;
+            private TState _state;
+
+            public void Init(
                 GameServiceBase service,
-                object action,
+                Action<TState> action,
                 TState state,
-                Action<object, object> invoker,
                 string diagnosticName,
                 bool isAsyncDelegate,
                 long postedTimestamp,
@@ -181,31 +230,22 @@ namespace DOL.GS
                 Service = service;
                 _action = action;
                 _state = state;
-                _invoker = invoker;
                 DiagnosticName = diagnosticName;
                 IsAsyncDelegate = isAsyncDelegate;
                 _postedTimestamp = postedTimestamp;
-                ApiAttribution = apiAttribution;
             }
 
-            public void Invoke()
+            public override void Invoke()
             {
-                _invoker(_action, _state);
+                _action(_state);
             }
 
-            public double GetQueueElapsedMilliseconds()
-            {
-                return (Stopwatch.GetTimestamp() - _postedTimestamp) * 1000.0 / Stopwatch.Frequency;
-            }
-
-            public bool HasDiagnostics => _postedTimestamp != 0;
-
-            public void Reset()
+            public override void ReturnToPool()
             {
                 Service = null;
                 _action = null;
-                _state = null;
-                _invoker = null;
+                _state = default;
+                ActionPool<TState>.Pool.Add(this);
                 DiagnosticName = null;
                 IsAsyncDelegate = false;
                 _postedTimestamp = 0;

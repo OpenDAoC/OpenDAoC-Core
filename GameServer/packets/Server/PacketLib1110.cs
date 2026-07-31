@@ -191,7 +191,7 @@ namespace DOL.GS.PacketHandler
 					if (spell is Song || spell.NeedInstrument)
 					{
 						if (m_gameClient.CanSendTooltip(26, spell.InternalID))
-							SendDelveInfo(DetailDisplayHandler.DelveSong(m_gameClient, spell.InternalID), "forcetooltip_spellsong");
+							SendDelveInfo(DetailDisplayHandler.DelveSong(m_gameClient, spell), "forcetooltip_spellsong");
 					}
 
 					if (m_gameClient.CanSendTooltip(24, spell.InternalID))
