@@ -2370,7 +2370,7 @@ namespace DOL.GS
 			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower()) 
 			{
 				var near = this.GetNPCsInRadius(10000);
-                this.IsNamed = Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
+                this.IsNamed = this is NPCArea == false && Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
 
 				if (this.IsNamed && this.Level < 56)
 				{

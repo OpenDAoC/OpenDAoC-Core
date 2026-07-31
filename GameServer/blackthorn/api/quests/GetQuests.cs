@@ -112,18 +112,19 @@ namespace DOL.GS
                 btQuests.Add(btQuest);
 
             }
-            if (true) {
-                BTUIQuest mobTypeContainerQuest = new BTUIQuest()
-                {
-                    ID = 9999990,
-                    Name = $"Mob Slaying Tasks",
-                    CustomDesign = $"mobslaying",
-                    Steps = new List<BTUIQuestStep>(),
-                    Markers = new List<BTUIMapMarker>()
-                };
-                btQuests.Add(mobTypeContainerQuest);
-
-            }
+            // Removed fake quest as this is less applicable now since there are lots of sources that tell players about BT Tasks
+            // if (true) 
+            // {
+            //     BTUIQuest mobTypeContainerQuest = new BTUIQuest()
+            //     {
+            //         ID = 9999990,
+            //         Name = $"Mob Slaying Tasks",
+            //         CustomDesign = $"mobslaying",
+            //         Steps = new List<BTUIQuestStep>(),
+            //         Markers = new List<BTUIMapMarker>()
+            //     };
+            //     btQuests.Add(mobTypeContainerQuest);
+            // }
 
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
