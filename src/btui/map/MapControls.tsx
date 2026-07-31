@@ -24,14 +24,14 @@ interface MapControlsProps {
   setShowQuestsPanel: (value: boolean) => void;
   onlyShowMyQuests: boolean;
   setOnlyShowMyQuests: (value: boolean) => void;
+  showAllQuests: boolean;
+  setShowAllQuests: (value: boolean) => void;
   showMonsterThreat: boolean;
   setShowMonsterThreat: (value: boolean) => void;
   showAreaRegions: boolean;
   setShowAreaRegions: (value: boolean) => void;
   showAreaLabels: boolean;
   setShowAreaLabels: (value: boolean) => void;
-  groupTownMarkers: boolean;
-  setGroupTownMarkers: (value: boolean) => void;
   showTownNames: boolean;
   setShowTownNames: (value: boolean) => void;
   showKeepNames: boolean;
@@ -79,14 +79,14 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowQuestsPanel,
   onlyShowMyQuests,
   setOnlyShowMyQuests,
+  showAllQuests,
+  setShowAllQuests,
   showMonsterThreat,
   setShowMonsterThreat,
   showAreaRegions,
   setShowAreaRegions,
   showAreaLabels,
   setShowAreaLabels,
-  groupTownMarkers,
-  setGroupTownMarkers,
   showTownNames,
   setShowTownNames,
   showKeepNames,
@@ -422,6 +422,14 @@ const MapControls: React.FC<MapControlsProps> = ({
               <span className="ysabeauBold">Only Show My Quests</span>
             </DAoCCheckbox>
             <DAoCCheckbox
+              key={`all-quests-${showAllQuests}`}
+              defaultValue={showAllQuests}
+              onToggled={setShowAllQuests}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show All Quests (Grey)</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
               key={`monster-threat-${showMonsterThreat}`}
               defaultValue={showMonsterThreat}
               onToggled={setShowMonsterThreat}
@@ -456,17 +464,6 @@ const MapControls: React.FC<MapControlsProps> = ({
             <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
               On overview maps, names appear once zoomed past{" "}
               {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
-            </div>
-            <DAoCCheckbox
-              key={`group-town-markers-${groupTownMarkers}`}
-              defaultValue={groupTownMarkers}
-              onToggled={setGroupTownMarkers}
-              containerClassName="mt-2 text-sm"
-            >
-              <span className="ysabeauBold">Group Town Markers</span>
-            </DAoCCheckbox>
-            <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
-              Hides markers inside a town; hover the town to fan them out.
             </div>
           </div>
           <div className="pt-2">

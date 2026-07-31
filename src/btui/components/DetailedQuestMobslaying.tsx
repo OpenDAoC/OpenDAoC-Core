@@ -102,6 +102,7 @@ export default function DetailedQuestMobslaying({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
@@ -178,7 +179,7 @@ export default function DetailedQuestMobslaying({
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
             Abandon
@@ -325,7 +326,7 @@ export default function DetailedQuestMobslaying({
                     {quest.numOptionalRewardsChoice || 0} of{" "}
                     {quest.optionalRewards.length}):
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="custom-scrollbar grid max-h-[152px] grid-cols-4 gap-2 overflow-y-auto pb-1">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
                         reward.id_nb,
@@ -349,7 +350,7 @@ export default function DetailedQuestMobslaying({
                           }
                         >
                           <div
-                            className={`flex flex-col items-center cursor-pointer ${
+                            className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
@@ -368,13 +369,13 @@ export default function DetailedQuestMobslaying({
                                   iconVersion,
                                 ),
                               }}
-                              className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
+                              className={`relative rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected
                                   ? "border-purple-500"
                                   : "border-neutral-600"
                               }`}
                             />
-                            <div className="text-xs text-center mt-1 max-w-[48px] truncate">
+                            <div className="text-xs text-center mt-1 w-full truncate">
                               {reward.name}
                             </div>
                           </div>

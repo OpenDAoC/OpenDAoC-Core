@@ -5547,26 +5547,6 @@ button.guild-stat.is-active {
   animation-iteration-count: infinite;
 }
 
-@keyframes btmapMarkerLift {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(-50%) scale(1);
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85))
-      drop-shadow(0 0 1px rgba(255, 232, 155, 0.45));
-  }
-  45% {
-    transform: translateX(-50%) translateY(-57%) scale(1.04);
-    filter: drop-shadow(0 8px 5px rgba(0, 0, 0, 0.52))
-      drop-shadow(0 0 5px rgba(255, 232, 155, 0.55));
-  }
-}
-
-.btmap-pop-marker {
-  animation: btmapMarkerLift 1.65s ease-in-out infinite;
-  transform-origin: 50% 70%;
-  will-change: transform, filter;
-}
-
 .blackshadow {
   text-shadow: -1px -1px 1px black;
 }
@@ -6142,26 +6122,14 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   top: auto;
 }
 
-.btmap-town-cluster {
-  border-radius: 999px;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 4600;
+/* Towns collect quest icons on top of them, so their name hangs further off. */
+.btmap-marker-label-town {
+  top: calc(100% + 10px);
 }
 
-.btmap-town-cluster-halo {
-  animation: btmapTownClusterOpen 0.16s ease-out;
-  background: radial-gradient(
-    circle,
-    rgba(2, 6, 23, 0.42) 0%,
-    rgba(2, 6, 23, 0.26) 54%,
-    rgba(2, 6, 23, 0) 78%
-  );
-  border: 1px solid rgba(208, 188, 128, 0.24);
-  border-radius: 999px;
-  pointer-events: none;
-  position: absolute;
-  transform: translate(-50%, -50%);
+.btmap-marker-label-town.btmap-marker-label-above {
+  bottom: calc(100% + 10px);
+  top: auto;
 }
 
 .btmap-town-cluster-count {
@@ -6181,22 +6149,6 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   pointer-events: none;
   position: absolute;
   transform: translate(-50%, -50%);
-}
-
-.btmap-town-cluster-slot {
-  animation: btmapTownClusterOpen 0.16s ease-out;
-  height: 0;
-  position: absolute;
-  width: 0;
-}
-
-@keyframes btmapTownClusterOpen {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .goldBorder {

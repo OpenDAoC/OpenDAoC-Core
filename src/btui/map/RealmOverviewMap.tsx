@@ -50,6 +50,7 @@ interface RealmOverviewMapProps {
     menuX?: number;
     menuY?: number;
   }) => void;
+  onClearSelection?: () => void;
 }
 
 const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
@@ -78,6 +79,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
   animateMapTo,
   innerTransformRef,
   onPingToGroup,
+  onClearSelection,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
@@ -337,6 +339,11 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
         handleMouseLeave();
         setCursorLoc(null);
       }}
+      onClick={(event) => {
+        // Zones and markers stop their own clicks, so this is empty space.
+        if (event.button !== 0 || dragDistance >= 5) return;
+        onClearSelection?.();
+      }}
       onWheel={handleWheel}
       onContextMenu={handleMapContextMenu}
       onContextMenuCapture={handleMapContextMenu}
@@ -354,7 +361,6 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             ? undefined
             : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
-          willChange: "transform",
           cursor: isDragging ? "grabbing" : "grab",
           pointerEvents: isDragging ? "none" : undefined,
         }}

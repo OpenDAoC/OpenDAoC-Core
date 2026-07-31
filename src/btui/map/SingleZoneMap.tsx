@@ -20,8 +20,8 @@ import {
 } from "./MapCursorLoc";
 import { MAP_RENDER_SIZE } from "./mapCoordinates";
 import { isMarkerNameVisible } from "./markerSettings";
-import { buildTownClusters } from "./townClustering";
-import TownClusterOverlay from "./TownClusterOverlay";
+import { TownCluster } from "./townClustering";
+import TownClusterBadge from "./TownClusterBadge";
 
 const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
 const formatZoneMapFileName = (zoneId: number) =>
@@ -35,15 +35,13 @@ interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
-  groupTownMarkers: boolean;
+  townClusters: TownCluster[];
   showTownNames: boolean;
   showKeepNames: boolean;
   showDungeonNames: boolean;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
-  quests: any;
-  selectedQuest: any;
-  questMapMarkers: MapMarker[];
+  heatmapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -68,6 +66,8 @@ interface SingleZoneMapProps {
   highlightedNamedPolygonIds?: string[];
   mapTransform: { x: number; y: number; scale: number };
   isDragging: boolean;
+  dragDistance: number;
+  onClearSelection?: () => void;
   handleMouseDown: (e: React.MouseEvent) => void;
   handleMouseMove: (e: React.MouseEvent) => void;
   handleMouseUp: () => void;
@@ -81,15 +81,13 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   currentMap,
   showAreaRegions,
   showAreaLabels,
-  groupTownMarkers,
+  townClusters,
   showTownNames,
   showKeepNames,
   showDungeonNames,
   mapMarkersToDraw,
   onSelectMarker,
-  quests,
-  selectedQuest,
-  questMapMarkers,
+  heatmapMarkers,
   focusedMarkerId,
   connectedZones,
   onSelectMap,
@@ -99,6 +97,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   highlightedNamedPolygonIds,
   mapTransform,
   isDragging,
+  dragDistance,
+  onClearSelection,
   handleMouseDown,
   handleMouseMove,
   handleMouseUp,
@@ -108,9 +108,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
-  const [openTownClusterId, setOpenTownClusterId] = useState<string | null>(
-    null,
-  );
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
@@ -118,33 +115,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   const zoomPercent = Math.round(mapTransform.scale * 100);
   const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
-
-  const { visibleMarkers, clusters } = useMemo(
-    () =>
-      groupTownMarkers
-        ? buildTownClusters(mapMarkersToDraw, currentMap, {
-            focusedMarkerId,
-            selectedQuestId: selectedQuest?.id,
-          })
-        : { visibleMarkers: mapMarkersToDraw, clusters: [] },
-    [
-      groupTownMarkers,
-      mapMarkersToDraw,
-      currentMap,
-      focusedMarkerId,
-      selectedQuest?.id,
-    ],
-  );
-
-  // Panning shouldn't drag an open ring around with the cursor, and a zone
-  // change or a toggle invalidates whichever town was open.
-  useEffect(() => {
-    if (isDragging) setOpenTownClusterId(null);
-  }, [isDragging]);
-
-  useEffect(() => {
-    setOpenTownClusterId(null);
-  }, [currentMap?.ZoneID, groupTownMarkers]);
 
   useEffect(() => {
     if (
@@ -222,6 +192,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       ) {
         return 58 * 0.7;
       }
+      if (marker.type === MapMarkerType.ClassTrainer) {
+        return 50;
+      }
       return 34;
     }
     return 50;
@@ -281,6 +254,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         handleMouseLeave();
         setCursorLoc(null);
       }}
+      onClick={(event) => {
+        // Markers stop their own clicks, so anything reaching here is empty map.
+        if (event.button !== 0 || dragDistance >= 5) return;
+        onClearSelection?.();
+      }}
       onWheel={handleWheel}
       onMouseDownCapture={(event) => {
         if (event.button !== 2) return;
@@ -301,7 +279,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             ? undefined
             : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
-          willChange: "transform",
         }}
         onMouseDown={(event) => {
           if (event.button === 2) return;
@@ -325,7 +302,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           />
         )}
 
-        {visibleMarkers.map((marker) => (
+        {mapMarkersToDraw.map((marker) => (
           <UIMapMarker
             key={marker.id}
             currentMap={currentMap}
@@ -342,28 +319,18 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             labelBottomBound={MAP_RENDER_SIZE}
           />
         ))}
-        {clusters.map((cluster) => (
-          <TownClusterOverlay
+        {townClusters.map((cluster) => (
+          <TownClusterBadge
             key={`town-cluster-${cluster.town.id}`}
             cluster={cluster}
-            isOpen={openTownClusterId === cluster.town.id}
-            currentMap={currentMap}
             sizeScale={markerSizeScale}
             townWidth={getMarkerWidth(cluster.town) * markerSizeScale}
-            onOpen={() => {
-              if (!isDragging) setOpenTownClusterId(cluster.town.id);
-            }}
-            onClose={() => setOpenTownClusterId(null)}
-            onSelectMarker={onSelectMarker}
-            onSelectTown={onSelectMarker}
           />
         ))}
         <MapHeatmap
           key="map-heatmap"
-          quests={quests}
           currentMap={currentMap}
-          selectedQuest={selectedQuest}
-          questMapMarkers={questMapMarkers}
+          markers={heatmapMarkers}
         />
         <FogOfWarOverlay
           key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}
