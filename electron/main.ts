@@ -609,6 +609,7 @@ async function registerServiceCommands(): Promise<void> {
     const gameAlreadyRunning = await handlers.isCamelotExeRunning();
     console.info("[Game launch] starting", {
       gamePath: values[0],
+      ip_port: `${values[1]}:10300`,
       cefEnabled,
       hasCharacter: Boolean(values[4]),
       realm: values[5],

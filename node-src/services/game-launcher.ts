@@ -42,16 +42,18 @@ export function buildDaocArguments(request: DaocLaunchRequest): string[] {
   )
     throw new Error("DAoC server port is invalid.");
   if (!request.gamePath.trim()) throw new Error("DAoC game path is required.");
-  return [
+  const args = [
     request.gamePath,
     request.ip,
     String(request.port),
     "42",
     request.account,
     request.password,
-    request.character ?? "",
-    request.realm ?? "",
   ];
+  if (request.character?.trim() && request.realm?.trim()) {
+    args.push(request.character, request.realm);
+  }
+  return args;
 }
 
 export function redactDaocArguments(args: readonly string[]): string[] {

@@ -176,6 +176,19 @@ test("DAoC argument creation validates port and redacts only the secret", () => 
     "user",
     "secret",
   ]);
+  assert.equal(args.length, 6);
+  assert.deepEqual(
+    buildDaocArguments({
+      gamePath: "/game/game1127.dll",
+      ip: "127.0.0.1",
+      port: 10300,
+      account: "user",
+      password: "secret",
+      character: "Hero",
+      realm: "Albion",
+    }).slice(-2),
+    ["Hero", "Albion"],
+  );
   assert.equal(redactDaocArguments(args)[5], "<redacted:6 chars>");
   assert.throws(
     () =>

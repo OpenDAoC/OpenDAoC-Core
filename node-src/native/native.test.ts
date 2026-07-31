@@ -9,6 +9,7 @@ import {
   NAMEPLATE_TABLE_BYTES,
 } from "./nameplate-table-patch.ts";
 import { WindowsProcessMemory } from "./process-memory.ts";
+import { buildWindowsDaocCommandLine } from "./windows-game-launch.ts";
 import type {
   NativeHandle,
   ProcessModule,
@@ -22,6 +23,29 @@ import {
   WS_EX_TRANSPARENT,
 } from "./window-control.ts";
 import { PowerShellWmiQuery, type CommandExecutor } from "./wmi.ts";
+
+test("Windows DAoC command line omits an unset quick-select pair", () => {
+  const base = {
+    gamePath: "C:\\Dark Age of Camelot\\game1127.dll",
+    ip: "1.2.3.4",
+    port: 10300,
+    account: "user",
+    password: "secret",
+    iconPath: "C:\\icon.ico",
+  };
+  assert.equal(
+    buildWindowsDaocCommandLine(base),
+    '"C:\\Dark Age of Camelot\\game1127.dll" 1.2.3.4 10300 42 user secret',
+  );
+  assert.equal(
+    buildWindowsDaocCommandLine({
+      ...base,
+      character: "Hero",
+      realm: "Albion",
+    }).endsWith(" Hero Albion"),
+    true,
+  );
+});
 
 class FakeWin32 implements Win32Api {
   readonly handle = {};

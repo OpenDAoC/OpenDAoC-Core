@@ -33,20 +33,22 @@ export function quoteWindowsArgument(value: string): string {
   return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/g, "$1$1")}"`;
 }
 
-function commandLine(request: NativeGameLaunchRequest): string {
+export function buildWindowsDaocCommandLine(
+  request: NativeGameLaunchRequest,
+): string {
   const host = request.ip.includes("localhost") ? "127.0.0.1" : request.ip;
-  return [
+  const args = [
     request.gamePath,
     host,
     String(request.port),
     "42",
     request.account,
     request.password,
-    request.character ?? "",
-    request.realm ?? "",
-  ]
-    .map(quoteWindowsArgument)
-    .join(" ");
+  ];
+  if (request.character?.trim() && request.realm?.trim()) {
+    args.push(request.character, request.realm);
+  }
+  return args.map(quoteWindowsArgument).join(" ");
 }
 
 function applyEncryptionPatch(api: Win32Api, pid: number): void {
@@ -112,7 +114,7 @@ export async function launchWindowsGameSuspended(
 ): Promise<{ processId: number; exit: Promise<number> }> {
   const process = api.createSuspendedProcess(
     request.gamePath,
-    commandLine(request),
+    buildWindowsDaocCommandLine(request),
     path.dirname(request.gamePath),
   );
   let resumed = false;
