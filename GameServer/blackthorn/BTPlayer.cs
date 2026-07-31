@@ -655,37 +655,7 @@ namespace DOL.GS
                 // Fire the OnDoAction event for any listening quest steps
                 this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
 
-                if (Settings != null)
-                {
-                    DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
-                    //Out.SendMessage($"Zone change! Settings.LastFSMReset: {Settings.LastFSMReset} vs {currentDay}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
-                    {
-                        Settings.LastFSMReset = currentDay;
-
-                        // Reset mob type tasks (standalone, no quest system)
-                        bool resetAny = false;
-                        lock (MobTypeTaskProgressLock)
-                        {
-                            foreach (var item in MobTypeTaskProgressItems)
-                            {
-                                if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
-                                {
-                                    resetAny = true;
-                                }
-                                item.Tier = 1;
-                                item.Current = 0;
-                                item.Max = 10; // Tier 1 default
-                            }
-                        }
-                        
-                        if (resetAny)
-                        {
-                            MarkMobTypeTaskProgressDirty();
-                            Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        }
-                    }
-                }
+                ResetDailyMobTypeTasksIfNeeded();
             }
 
             _lastZone = currentZone;
@@ -762,6 +732,40 @@ namespace DOL.GS
 
             if (shouldHaveBolsterInNewZone && !currentlyBolstered)
                 StartOFBolsterEffect();
+        }
+
+        private void ResetDailyMobTypeTasksIfNeeded()
+        {
+            if (Settings == null)
+                return;
+
+            DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
+            if (currentDay <= Settings.LastFSMReset && Settings.LastFSMReset.Year != 2000)
+                return;
+
+            Settings.LastFSMReset = currentDay;
+
+            // Reset mob type tasks (standalone, no quest system)
+            bool resetAny = false;
+            lock (MobTypeTaskProgressLock)
+            {
+                foreach (var item in MobTypeTaskProgressItems)
+                {
+                    if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
+                    {
+                        resetAny = true;
+                    }
+                    item.Tier = 1;
+                    item.Current = 0;
+                    item.Max = 10; // Tier 1 default
+                }
+            }
+
+            if (resetAny)
+            {
+                MarkMobTypeTaskProgressDirty();
+                Out.SendMessage("Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            }
         }
 
         public void StartOFBolsterEffect()
@@ -2005,6 +2009,7 @@ namespace DOL.GS
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+                ResetDailyMobTypeTasksIfNeeded();
 
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
