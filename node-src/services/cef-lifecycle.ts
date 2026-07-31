@@ -36,6 +36,22 @@ export async function isValidCefRuntime(runtime: string): Promise<boolean> {
   );
 }
 
+export type CefRuntimeInstallPhase =
+  | "checking"
+  | "downloading"
+  | "extracting"
+  | "ready";
+
+export interface CefRuntimeInstallProgress {
+  phase: CefRuntimeInstallPhase;
+  percent: number;
+  version?: string;
+  receivedBytes?: number;
+  totalBytes?: number;
+  completedEntries?: number;
+  totalEntries?: number;
+}
+
 export interface CefRuntimeInstallerDependencies {
   fetchManifest(url: string, signal?: AbortSignal): Promise<unknown>;
   downloadArchive(
@@ -54,15 +70,23 @@ export class CefRuntimeInstaller {
   private readonly cacheRoot: string;
   private readonly manifestUrl: string;
   private readonly dependencies: CefRuntimeInstallerDependencies;
+  private readonly logger?: Logger;
+  private readonly onProgress?: (progress: CefRuntimeInstallProgress) => void;
 
   constructor(
     cacheRoot: string,
     manifestUrl: string,
     dependencies: CefRuntimeInstallerDependencies,
+    options: {
+      logger?: Logger;
+      onProgress?: (progress: CefRuntimeInstallProgress) => void;
+    } = {},
   ) {
     this.cacheRoot = cacheRoot;
     this.manifestUrl = manifestUrl;
     this.dependencies = dependencies;
+    this.logger = options.logger;
+    this.onProgress = options.onProgress;
   }
 
   static withSystemAdapters(options: {
@@ -71,65 +95,126 @@ export class CefRuntimeInstaller {
     processes: Pick<ProcessAdapter, "run">;
     fetch?: typeof globalThis.fetch;
     logger?: Logger;
+    onProgress?: (progress: CefRuntimeInstallProgress) => void;
   }): CefRuntimeInstaller {
     const fetcher = options.fetch ?? globalThis.fetch;
-    return new CefRuntimeInstaller(options.cacheRoot, options.manifestUrl, {
-      async fetchManifest(url, signal) {
-        options.logger?.info("[CEF installer] fetching manifest", { url });
-        if (new URL(url).protocol !== "https:")
-          throw new Error("CEF runtime manifest URL must use HTTPS.");
-        const response = await fetcher(url, { signal });
-        if (!response.ok)
-          throw new Error(
-            `Failed to download CEF runtime manifest: HTTP ${response.status}.`,
+    return new CefRuntimeInstaller(
+      options.cacheRoot,
+      options.manifestUrl,
+      {
+        async fetchManifest(url, signal) {
+          options.logger?.info("[CEF installer] fetching manifest", { url });
+          if (new URL(url).protocol !== "https:")
+            throw new Error("CEF runtime manifest URL must use HTTPS.");
+          const response = await fetcher(url, { signal });
+          if (!response.ok)
+            throw new Error(
+              `Failed to download CEF runtime manifest: HTTP ${response.status}.`,
+            );
+          return response.json();
+        },
+        downloadArchive: (manifest, destination, signal) => (
+          options.logger?.info("[CEF installer] downloading runtime", {
+            version: manifest.version,
+            url: manifest.archiveUrl,
+            destination,
+          }),
+          downloadFile({
+            url: manifest.archiveUrl,
+            destination,
+            expectedSha256: manifest.sha256,
+            fetch: fetcher,
+            signal,
+            onProgress: (receivedBytes, totalBytes) =>
+              options.onProgress?.({
+                phase: "downloading",
+                percent: totalBytes
+                  ? Math.min(80, Math.round((receivedBytes / totalBytes) * 80))
+                  : 0,
+                version: manifest.version,
+                receivedBytes,
+                totalBytes,
+              }),
+          })
+        ),
+        extractArchive: (archive, destination, signal) => {
+          options.logger?.info("[CEF installer] extracting runtime", {
+            archive,
+            destination,
+          });
+          signal?.throwIfAborted();
+          return extractZipSecurely(
+            archive,
+            destination,
+            undefined,
+            undefined,
+            (completedEntries, totalEntries) =>
+              options.onProgress?.({
+                phase: "extracting",
+                percent: totalEntries
+                  ? 80 + Math.round((completedEntries / totalEntries) * 20)
+                  : 80,
+                completedEntries,
+                totalEntries,
+              }),
           );
-        return response.json();
+        },
       },
-      downloadArchive: (manifest, destination, signal) => (
-        options.logger?.info("[CEF installer] downloading runtime", {
-          version: manifest.version,
-          url: manifest.archiveUrl,
-          destination,
-        }),
-        downloadFile({
-          url: manifest.archiveUrl,
-          destination,
-          expectedSha256: manifest.sha256,
-          fetch: fetcher,
-          signal,
-        })
-      ),
-      extractArchive: (archive, destination, signal) => {
-        options.logger?.info("[CEF installer] extracting runtime", {
-          archive,
-          destination,
-        });
-        signal?.throwIfAborted();
-        return extractZipSecurely(archive, destination);
-      },
-    });
+      { logger: options.logger, onProgress: options.onProgress },
+    );
   }
 
   async activeRuntime(): Promise<string | undefined> {
-    const version = await readFile(
-      path.join(this.cacheRoot, "active-version.txt"),
-      "utf8",
-    ).then(
+    const activeVersionPath = path.join(this.cacheRoot, "active-version.txt");
+    const version = await readFile(activeVersionPath, "utf8").then(
       (value) => value.trim(),
       () => "",
     );
-    if (!/^[\w.-]{1,80}$/.test(version)) return undefined;
+    if (!/^[\w.-]{1,80}$/.test(version)) {
+      this.logger?.info("[CEF installer] no valid active runtime marker", {
+        cacheRoot: this.cacheRoot,
+        activeVersionPath,
+        marker: version || "missing",
+      });
+      return undefined;
+    }
     const runtime = path.join(this.cacheRoot, version);
-    return (await isValidCefRuntime(runtime)) ? runtime : undefined;
+    const missing = await this.missingRuntimeRequirements(runtime);
+    if (missing.length > 0) {
+      this.logger?.warn("[CEF installer] active runtime rejected", {
+        version,
+        runtime,
+        missing,
+      });
+      return undefined;
+    }
+    this.logger?.info("[CEF installer] active runtime is valid", {
+      version,
+      runtime,
+    });
+    return runtime;
   }
 
   async ensure(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted();
+    this.onProgress?.({ phase: "checking", percent: 0 });
     const manifest = validateCefRuntimeManifest(
       await this.dependencies.fetchManifest(this.manifestUrl, signal),
     );
     const active = await this.activeRuntime();
-    if (active && path.basename(active) === manifest.version) return active;
+    this.logger?.info("[CEF installer] resolved manifest and cache", {
+      manifestVersion: manifest.version,
+      activeRuntime: active ?? "none",
+      cacheRoot: this.cacheRoot,
+    });
+    if (active && path.basename(active) === manifest.version) {
+      this.onProgress?.({
+        phase: "ready",
+        percent: 100,
+        version: manifest.version,
+      });
+      return active;
+    }
     return this.install(manifest, signal);
   }
 
@@ -141,9 +226,29 @@ export class CefRuntimeInstaller {
     await mkdir(this.cacheRoot, { recursive: true });
     const runtime = path.join(this.cacheRoot, manifest.version);
     if (await isValidCefRuntime(runtime)) {
+      this.logger?.info(
+        "[CEF installer] activating valid cached manifest version",
+        {
+          version: manifest.version,
+          runtime,
+        },
+      );
       await this.activate(manifest.version);
+      this.onProgress?.({
+        phase: "ready",
+        percent: 100,
+        version: manifest.version,
+      });
       return runtime;
     }
+    this.logger?.warn(
+      "[CEF installer] manifest runtime requires installation",
+      {
+        version: manifest.version,
+        runtime,
+        missing: await this.missingRuntimeRequirements(runtime),
+      },
+    );
     const archive = path.join(this.cacheRoot, `${manifest.version}.zip.part`);
     const staging = path.join(
       this.cacheRoot,
@@ -164,11 +269,31 @@ export class CefRuntimeInstaller {
       await rm(runtime, { recursive: true, force: true });
       await rename(staging, runtime);
       await this.activate(manifest.version);
+      this.onProgress?.({
+        phase: "ready",
+        percent: 100,
+        version: manifest.version,
+      });
       return runtime;
     } finally {
       await rm(archive, { force: true });
       await rm(staging, { recursive: true, force: true });
     }
+  }
+
+  private async missingRuntimeRequirements(runtime: string): Promise<string[]> {
+    const checks = await Promise.all(
+      REQUIRED_CEF_RUNTIME_FILES.map(async (file) => ({
+        file,
+        present: await exists(path.join(runtime, file)),
+      })),
+    );
+    const missing: string[] = checks
+      .filter(({ present }) => !present)
+      .map(({ file }) => file);
+    if (!(await exists(path.join(runtime, "locales"), true)))
+      missing.push("locales/");
+    return missing;
   }
 
   private async activate(version: string): Promise<void> {

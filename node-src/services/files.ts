@@ -96,6 +96,7 @@ export async function extractZipSecurely(
   // extraction is now in-process so Linux installs do not require `unzip`.
   _processes?: unknown,
   _platform?: NodeJS.Platform,
+  onProgress?: (completedEntries: number, totalEntries: number) => void,
 ): Promise<void> {
   let directory;
   try {
@@ -116,14 +117,18 @@ export async function extractZipSecurely(
   }
   await mkdir(destination, { recursive: true });
   try {
+    let completedEntries = 0;
+    onProgress?.(completedEntries, normalizedEntries.length);
     for (const { entry, path: normalized } of normalizedEntries) {
       const target = path.join(destination, ...normalized.split("/"));
       if (entry.type === "Directory" || normalized.endsWith("/")) {
         await mkdir(target, { recursive: true });
+        onProgress?.(++completedEntries, normalizedEntries.length);
         continue;
       }
       await mkdir(path.dirname(target), { recursive: true });
       await pipeline(entry.stream(), createWriteStream(target));
+      onProgress?.(++completedEntries, normalizedEntries.length);
     }
   } catch (error) {
     throw new Error("Failed to extract ZIP archive.", { cause: error });

@@ -57,6 +57,10 @@ function Login() {
   const [state, setState] = useState<LoginState>("ready to login");
   const [dllGood, setDllGood] = useState(false);
   const [installStatus, setInstallStatus] = useState<string | null>(null);
+  const [cefRuntimeProgress, setCefRuntimeProgress] = useState<{
+    phase: "checking" | "downloading" | "extracting" | "ready";
+    percent: number;
+  } | null>(null);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
   const [linuxLaunchFailure, setLinuxLaunchFailure] = useState<{
@@ -207,6 +211,10 @@ function Login() {
   // Listen for client state updates from websocket
   useListen("install-game-status", (e: any) => {
     setInstallStatus(e.payload as string);
+  });
+
+  useListen("cef-runtime-install-progress", (event: any) => {
+    setCefRuntimeProgress(event.payload);
   });
 
   useListen(
@@ -531,6 +539,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            cefRuntimeProgress={cefRuntimeProgress}
             queueState={queueState}
             launcherError={error}
             onPlayNow={verifyAndPlay}
@@ -572,6 +581,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
               onPlayNow={verifyAndPlay}
@@ -630,6 +640,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
               onPlayNow={verifyAndPlay}

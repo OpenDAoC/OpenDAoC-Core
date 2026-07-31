@@ -581,6 +581,10 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  cefRuntimeProgress?: {
+    phase: "checking" | "downloading" | "extracting" | "ready";
+    percent: number;
+  } | null;
   queueState: LauncherQueueState;
   launcherError?: string;
   onPlayNow: () => void;
@@ -1078,6 +1082,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  cefRuntimeProgress,
   queueState,
   launcherError,
   onPlayNow,
@@ -1474,11 +1479,7 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
-                        Verifying files
-                        {activeUpdateState.total > 0
-                          ? ` ${activeUpdateState.fileNumber}/${activeUpdateState.total}`
-                          : ""}
-                        ...
+                        Verifying files {activeUpdateState.percent}%...
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">
@@ -1499,6 +1500,33 @@ export function LoggedInView({
                         </div>
                         <div className="li-patch-file-name">
                           {activeUpdateState.currentFile || "Preparing…"}
+                        </div>
+                      </div>
+                    ) : cefRuntimeProgress &&
+                      cefRuntimeProgress.phase !== "ready" ? (
+                      <div className="li-patch-bar-wrap">
+                        <div className="li-patch-bar-track">
+                          <div
+                            className="li-patch-bar-fill"
+                            style={{
+                              width: `${Math.max(0, Math.min(100, cefRuntimeProgress.percent))}%`,
+                            }}
+                          />
+                          <div className="li-patch-bar-label">
+                            {cefRuntimeProgress.phase === "extracting"
+                              ? "Installing in-game UI"
+                              : cefRuntimeProgress.phase === "downloading"
+                                ? "Downloading in-game UI"
+                                : "Checking in-game UI"}{" "}
+                            {cefRuntimeProgress.percent}%
+                          </div>
+                        </div>
+                        <div className="li-patch-file-name">
+                          {cefRuntimeProgress.phase === "extracting"
+                            ? "Unpacking CEF runtime..."
+                            : cefRuntimeProgress.phase === "downloading"
+                              ? "Downloading CEF runtime..."
+                              : "Checking installed CEF runtime..."}
                         </div>
                       </div>
                     ) : queueState.flowState === "queued" ? (

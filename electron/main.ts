@@ -317,6 +317,10 @@ async function registerServiceCommands(): Promise<void> {
       processes: context.processes,
       fetch: electronFetch,
       logger: console,
+      onProgress: (progress) => {
+        console.info("[CEF installer] progress", progress);
+        sendRuntimeEvent("cef-runtime-install-progress", progress, "launcher");
+      },
     });
     cefRealtimeRelay = new CefRealtimeRelay((command) => {
       getWindow("launcher")?.webContents.send(
