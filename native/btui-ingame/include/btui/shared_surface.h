@@ -30,6 +30,7 @@ struct SurfaceState
     std::uint32_t requested_view_width{};
     std::uint32_t requested_view_height{};
     std::uint32_t requested_view_sequence{};
+    std::uint32_t window_drag_request_sequence{};
 };
 
 struct FrameSnapshot
@@ -79,6 +80,7 @@ public:
     void SetVisible(bool visible);
     void SetKeyboardCapture(bool capture);
     bool RequestViewSize(std::uint32_t width, std::uint32_t height);
+    bool RequestWindowDrag();
     void TickHeartbeat();
     [[nodiscard]] SurfaceState GetState() const;
 

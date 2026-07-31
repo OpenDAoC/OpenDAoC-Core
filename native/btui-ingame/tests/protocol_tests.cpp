@@ -81,6 +81,9 @@ int main()
             "view resize request round-trips");
         passed &= Check(!reader.RequestViewSize(9, 3),
             "view resize request cannot exceed surface capacity");
+        passed &= Check(reader.RequestWindowDrag(), "window drag request publishes");
+        passed &= Check(writer.GetState().window_drag_request_sequence == 1,
+            "window drag request round-trips");
 
         btui::protocol::InputEvent outgoing{};
         outgoing.type = btui::protocol::InputEventType::Character;

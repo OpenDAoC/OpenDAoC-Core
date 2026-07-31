@@ -504,9 +504,7 @@ public:
         }
         if (message->GetName() == kStartDraggingMessage)
         {
-            drag_active_ = true;
-            drag_anchor_x_ = last_pointer_x_;
-            drag_anchor_y_ = last_pointer_y_;
+            surface_.RequestWindowDrag();
             return true;
         }
         if (message->GetName() == kWindowVisibilityMessage)
@@ -616,35 +614,6 @@ private:
     void ApplyInput(const btui::protocol::InputEvent& event)
     {
         CefRefPtr<CefBrowserHost> host = browser_->GetHost();
-        if (event.type == btui::protocol::InputEventType::MouseMove ||
-            event.type == btui::protocol::InputEventType::MouseDown ||
-            event.type == btui::protocol::InputEventType::MouseUp)
-        {
-            last_pointer_x_ = event.x;
-            last_pointer_y_ = event.y;
-        }
-        if (drag_active_ && event.type == btui::protocol::InputEventType::MouseMove &&
-            (event.modifiers & btui::protocol::ModifierLeftButton) == 0U)
-        {
-            drag_active_ = false;
-        }
-        if (drag_active_ &&
-            (event.type == btui::protocol::InputEventType::MouseMove ||
-                event.type == btui::protocol::InputEventType::MouseUp))
-        {
-            const btui::SurfaceState state = surface_.GetState();
-            surface_.SetPosition(
-                state.x + event.x - drag_anchor_x_,
-                state.y + event.y - drag_anchor_y_);
-            if (event.type == btui::protocol::InputEventType::MouseUp)
-            {
-                drag_active_ = false;
-            }
-        }
-        if (event.type == btui::protocol::InputEventType::MouseLeave)
-        {
-            drag_active_ = false;
-        }
         CefMouseEvent mouse{};
         // Input arrives from the game in physical pixels, while CEF mouse
         // events use the logical coordinates returned by GetViewRect.
@@ -700,7 +669,6 @@ private:
             host->SetFocus(input_focused_);
             if (!input_focused_)
             {
-                drag_active_ = false;
                 surface_.SetKeyboardCapture(false);
             }
             else
@@ -725,7 +693,6 @@ private:
     std::uint32_t window_id_{};
     bool closing_{};
     bool input_focused_{};
-    bool drag_active_{};
     bool closed_notified_{};
     bool load_complete_{};
     bool visibility_initialized_{};
@@ -735,10 +702,6 @@ private:
     std::uint32_t physical_width_{};
     std::uint32_t physical_height_{};
     float device_scale_factor_{1.0F};
-    std::int32_t drag_anchor_x_{};
-    std::int32_t drag_anchor_y_{};
-    std::int32_t last_pointer_x_{};
-    std::int32_t last_pointer_y_{};
     std::chrono::steady_clock::time_point next_host_state_poll_{};
 
     IMPLEMENT_REFCOUNTING(HostClient);

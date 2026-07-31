@@ -428,6 +428,16 @@ bool SharedSurface::RequestViewSize(std::uint32_t width, std::uint32_t height)
     return true;
 }
 
+bool SharedSurface::RequestWindowDrag()
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    StoreRelease(
+        header.window_drag_request_sequence,
+        LoadAcquire(header.window_drag_request_sequence) + 1U);
+    return true;
+}
+
 void SharedSurface::TickHeartbeat()
 {
     if (!IsOpen()) return;
@@ -458,6 +468,8 @@ SurfaceState SharedSurface::GetState() const
     state.requested_view_width = header.requested_view_width;
     state.requested_view_height = header.requested_view_height;
     state.requested_view_sequence = LoadAcquire(header.requested_view_sequence);
+    state.window_drag_request_sequence = LoadAcquire(
+        header.window_drag_request_sequence);
     return state;
 }
 

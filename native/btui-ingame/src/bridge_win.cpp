@@ -92,6 +92,15 @@ struct WindowDragState
 
 std::optional<WindowDragState> g_window_drag;
 
+struct PointerPressState
+{
+    std::uint32_t window_id{};
+    POINT pointer_origin{};
+    std::uint32_t drag_request_sequence{};
+};
+
+std::optional<PointerPressState> g_pointer_press;
+
 struct WindowResizeState
 {
     std::uint32_t window_id{};
@@ -460,6 +469,23 @@ bool IsResizeGrip(const HitResult& hit)
         hit.display_relative.y < hit.content_size.cy;
 }
 
+std::uint32_t WindowDragRequestSequence(std::uint32_t window_id)
+{
+    std::scoped_lock lock(g_windows_mutex);
+    const auto found = g_windows.find(window_id);
+    if (found == g_windows.end() || !found->second->registered) return 0U;
+    return found->second->surface.GetState().window_drag_request_sequence;
+}
+
+bool BeginRequestedWindowDrag(std::uint32_t window_id)
+{
+    if (!g_pointer_press || g_pointer_press->window_id != window_id) return false;
+    const std::uint32_t sequence = WindowDragRequestSequence(window_id);
+    if (sequence == g_pointer_press->drag_request_sequence) return false;
+    g_pointer_press->drag_request_sequence = sequence;
+    return BeginWindowDrag(window_id, g_pointer_press->pointer_origin);
+}
+
 bool IsCloseButton(const HitResult& hit)
 {
     return hit.display_relative.x >= hit.content_size.cx - kCloseButtonPixels &&
@@ -545,6 +571,7 @@ void CancelWindowGesture(HWND window)
 {
     EndWindowDrag();
     EndWindowResize();
+    g_pointer_press.reset();
     g_pointer_window.store(0U, std::memory_order_release);
     if (GetCapture() == window) ReleaseCapture();
 }
@@ -700,10 +727,23 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         {
             CancelWindowGesture(window);
         }
+        const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
+        if (!WindowGestureActive() && captured != 0U &&
+            (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 &&
+            BeginRequestedWindowDrag(captured))
+        {
+            const std::uint32_t previous_hover =
+                g_hover_window.exchange(0U, std::memory_order_acq_rel);
+            if (previous_hover != 0U)
+            {
+                btui::protocol::InputEvent leave{};
+                leave.type = btui::protocol::InputEventType::MouseLeave;
+                PushInput(previous_hover, leave);
+            }
+        }
         if (UpdateWindowDrag(client)) return 0;
         if (UpdateWindowResize(client)) return 0;
 
-        const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
             : HitTest(client);
@@ -766,6 +806,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         {
             UpdateWindowDrag(client);
             EndWindowDrag();
+            g_pointer_press.reset();
             g_pointer_window.store(0U, std::memory_order_release);
             ReleaseCapture();
             return 0;
@@ -774,6 +815,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         {
             UpdateWindowResize(client);
             EndWindowResize();
+            g_pointer_press.reset();
             g_pointer_window.store(0U, std::memory_order_release);
             ReleaseCapture();
             return 0;
@@ -810,6 +852,14 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
                 SetFocusedWindow(hit->window_id);
                 g_pointer_window.store(hit->window_id, std::memory_order_release);
                 SetCapture(window);
+                if (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK)
+                {
+                    g_pointer_press = PointerPressState{
+                        hit->window_id,
+                        client,
+                        WindowDragRequestSequence(hit->window_id),
+                    };
+                }
             }
             btui::protocol::InputEvent event{};
             event.type = mouse_down
@@ -824,6 +874,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             PushInput(hit->window_id, event);
             if (!mouse_down)
             {
+                if (message == WM_LBUTTONUP) g_pointer_press.reset();
                 g_pointer_window.store(0U, std::memory_order_release);
                 ReleaseCapture();
             }
@@ -835,6 +886,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         }
         else if (captured != 0U)
         {
+            if (message == WM_LBUTTONUP) g_pointer_press.reset();
             g_pointer_window.store(0U, std::memory_order_release);
             ReleaseCapture();
         }

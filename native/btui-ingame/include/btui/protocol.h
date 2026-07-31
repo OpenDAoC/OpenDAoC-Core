@@ -8,7 +8,7 @@
 namespace btui::protocol
 {
 constexpr std::uint32_t kMagic = 0x49555442; // "BTUI" in little-endian memory.
-constexpr std::uint32_t kVersion = 2;
+constexpr std::uint32_t kVersion = 3;
 constexpr std::uint32_t kFrameSlotCount = 2;
 constexpr std::uint32_t kInputQueueCapacity = 256;
 constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian memory.
@@ -109,6 +109,7 @@ struct SurfaceHeader
     std::uint32_t requested_view_width{};
     std::uint32_t requested_view_height{};
     std::uint32_t requested_view_sequence{};
+    std::uint32_t window_drag_request_sequence{};
 
     InputEvent input_events[kInputQueueCapacity]{};
 };
@@ -147,7 +148,7 @@ static_assert(std::is_standard_layout_v<InputEvent>);
 static_assert(std::is_trivially_copyable_v<InputEvent>);
 static_assert(std::is_standard_layout_v<SurfaceHeader>);
 static_assert(sizeof(InputEvent) == 48, "Changing InputEvent breaks the shared ABI");
-static_assert(sizeof(SurfaceHeader) == 12392, "Changing SurfaceHeader breaks the shared ABI");
+static_assert(sizeof(SurfaceHeader) == 12396, "Changing SurfaceHeader breaks the shared ABI");
 static_assert(std::is_standard_layout_v<WindowRegistryEntry>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
 static_assert(sizeof(WindowRegistryEntry) == 592, "Changing WindowRegistryEntry breaks the shared ABI");
