@@ -1329,7 +1329,7 @@ export default function BTUIWindow({
         width: scaledWidth ? `${scaledWidth}px` : undefined,
         height: scaledHeight ? `${scaledHeight}px` : undefined,
         position: "relative",
-        overflow: isCefInGame ? "visible" : "hidden", // CEF frame artwork must not be clipped by the shell
+        overflow: "hidden", // Prevent scrollbars from appearing due to transform
       }}
       onClick={() => contextMenu && setContextMenu(null)}
     >
@@ -1351,7 +1351,7 @@ export default function BTUIWindow({
           transform: isUniformDeltaResize ? undefined : `scale(${windowScale})`,
           transformOrigin: isUniformDeltaResize ? undefined : "top left",
           opacity: effectiveOpacity,
-          overflow: isCefInGame ? "visible" : "hidden",
+          overflow: "hidden",
         }}
         onFocus={(_e) => {
           /*e.target.blur()*/

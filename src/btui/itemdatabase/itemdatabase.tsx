@@ -1087,10 +1087,10 @@ function ItemDatabase({
       )}
 
       {toggledTab === "browse" && (
-        <div className="h-[620px]">
+        <div className="h-[620px] rounded-md rounded-bl-none">
           <div
             data-tauri-drag-region
-            className="ysabeauBold py-1 text-center text-lg outlineText"
+            className="ysabeauBold rounded-lg py-1 text-center text-lg outlineText"
           >
             Item Database
           </div>

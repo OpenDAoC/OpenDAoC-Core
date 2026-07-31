@@ -12,6 +12,9 @@ constexpr std::uint32_t kVersion = 3;
 constexpr std::uint32_t kFrameSlotCount = 2;
 constexpr std::uint32_t kInputQueueCapacity = 256;
 constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian memory.
+// Dynamic window creation uses the command slots already present in the v4
+// registry layout. Keep the version stable unless the shared-memory ABI
+// itself changes, otherwise an already-injected bridge rejects the registry.
 constexpr std::uint32_t kRegistryVersion = 4;
 constexpr std::uint32_t kMaxWindows = 64;
 constexpr std::uint32_t kCommandSlotCount = 16;
@@ -128,10 +131,7 @@ struct WindowRegistryEntry
     char surface_path[kSurfacePathBytes]{};
 };
 
-enum class WindowCommandType : std::uint32_t
-{
-    Create = 1,
-};
+enum class WindowCommandType : std::uint32_t { Create = 1 };
 
 struct WindowCommand
 {

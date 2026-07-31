@@ -331,7 +331,8 @@ class HostClient final :
     public CefClient,
     public CefRenderHandler,
     public CefLifeSpanHandler,
-    public CefLoadHandler
+    public CefLoadHandler,
+    public CefDisplayHandler
 {
 public:
     HostClient(
@@ -403,6 +404,7 @@ public:
     CefRefPtr<CefRenderHandler> GetRenderHandler() override { return this; }
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
     CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
+    CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
 
     void GetViewRect(CefRefPtr<CefBrowser>, CefRect& rect) override
     {
@@ -436,6 +438,12 @@ public:
         if (type != PET_VIEW || buffer == nullptr || width <= 0 || height <= 0) return;
         const auto* bytes = static_cast<const std::uint8_t*>(buffer);
         const std::size_t byte_count = static_cast<std::size_t>(width) * height * 4U;
+        if (!first_paint_logged_)
+        {
+            first_paint_logged_ = true;
+            std::clog << "CEF first paint key='" << options_.key << "' size="
+                      << width << "x" << height << ".\n";
+        }
         surface_.Publish(
             std::span<const std::uint8_t>(bytes, byte_count),
             static_cast<std::uint32_t>(width),
@@ -484,6 +492,8 @@ public:
     {
         CEF_REQUIRE_UI_THREAD();
         if (!frame->IsMain()) return;
+        std::clog << "CEF load complete key='" << options_.key << "' route='"
+                  << UrlPath(frame->GetURL().ToString()) << "'.\n";
         frame->ExecuteJavaScript(R"JS(
 (() => {
   if (window.__btuiInputBridgeInstalled) return;
@@ -505,6 +515,47 @@ public:
 )JS", frame->GetURL(), 0);
         load_complete_ = true;
         PollHostState(true);
+    }
+
+    void OnLoadStart(
+        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefFrame> frame,
+        TransitionType) override
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (frame->IsMain())
+        {
+            std::clog << "CEF load start key='" << options_.key << "' route='"
+                      << UrlPath(frame->GetURL().ToString()) << "'.\n";
+        }
+    }
+
+    void OnLoadError(
+        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefFrame> frame,
+        ErrorCode error_code,
+        const CefString& error_text,
+        const CefString& failed_url) override
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (!frame->IsMain()) return;
+        std::cerr << "CEF load error key='" << options_.key << "' route='"
+                  << UrlPath(failed_url.ToString()) << "' code="
+                  << static_cast<int>(error_code) << " text='"
+                  << error_text.ToString() << "'.\n";
+    }
+
+    bool OnConsoleMessage(
+        CefRefPtr<CefBrowser>,
+        cef_log_severity_t,
+        const CefString& message,
+        const CefString& source,
+        int line) override
+    {
+        std::cerr << "CEF console key='" << options_.key << "' source='"
+                  << source.ToString() << ":" << line << "' message='"
+                  << message.ToString() << "'.\n";
+        return false;
     }
 
     bool OnProcessMessageReceived(
@@ -544,8 +595,8 @@ public:
                     .key = arguments->GetString(3).ToString(),
                     .url = WithCefCapability(arguments->GetString(0).ToString()),
                     .surface_path = {},
-                    .width = arguments->GetInt(4),
-                    .height = arguments->GetInt(5),
+                    .width = static_cast<std::uint32_t>(arguments->GetInt(4)),
+                    .height = static_cast<std::uint32_t>(arguments->GetInt(5)),
                     .x = arguments->GetInt(6),
                     .y = arguments->GetInt(7),
                     .visible_at_start = false,
@@ -734,6 +785,7 @@ private:
     bool input_focused_{};
     bool closed_notified_{};
     bool load_complete_{};
+    bool first_paint_logged_{};
     bool visibility_initialized_{};
     bool observed_visible_{};
     std::uint32_t auth_generation_{};

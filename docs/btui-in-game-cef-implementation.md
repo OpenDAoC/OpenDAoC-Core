@@ -10,7 +10,7 @@ transparent desktop windows. DAoC remains the foreground OS window.
 
 The working vertical slice supports:
 
-- up to 64 independent BTUI windows;
+- dynamically created independent BTUI windows, bounded by the shared registry;
 - one off-screen CEF browser per React route;
 - independently sized, positioned, visible, and ordered surfaces;
 - premultiplied-alpha composition into DAoC's final backbuffer;
@@ -161,8 +161,9 @@ DirectInput filtering must still be measured before production rollout.
 
 ## Command-driven visibility
 
-Startup-defined CEF browsers are preloaded so their React/SignalR code can
-receive game commands, but their shared surfaces are hidden by default. The
+CEF browsers can be created on demand so adding a React route does not require
+another startup argument or native route definition. Their shared surfaces are
+hidden by default. The
 React `OpenWindowHandler` detects `btuiHost=cef` and sends the resolved route to
 the native CEF host instead of navigating the current browser.
 

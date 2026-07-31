@@ -534,26 +534,6 @@ export class CefLifecycle {
       "Could not refresh the CEF host access token.",
       signal,
     );
-    for (const window of this.options.windows.windows) {
-      signal.throwIfAborted();
-      const result = await this.run(
-        buildCefControlCommand({
-          runtime,
-          key: window.key,
-          action: "hide",
-        }),
-      );
-      if (result.exitCode !== 0) {
-        this.options.logger?.warn(
-          "[CEF lifecycle] could not reset surface to hidden; continuing game launch",
-          {
-            key: window.key,
-            exitCode: result.exitCode,
-            stderr: result.stderr.trim(),
-          },
-        );
-      }
-    }
   }
 
   private async injectWhenDaocStarts(signal: AbortSignal): Promise<void> {

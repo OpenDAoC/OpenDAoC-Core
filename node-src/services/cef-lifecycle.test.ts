@@ -22,14 +22,6 @@ const windows = {
   version: 1,
   windows: [
     { key: "map", path: "/btui/map", width: 100, height: 100, x: 1, y: 2 },
-    {
-      key: "minimenu",
-      path: "/btui/minimenu",
-      width: 100,
-      height: 100,
-      x: 3,
-      y: 4,
-    },
   ],
 };
 
@@ -107,7 +99,6 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
     { pid: 77, name: "game1127.dll" },
   ];
   const calls: string[][] = [];
-  const warnings: { message: string; details?: unknown }[] = [];
   let firstProbe = true;
   const child = Object.assign(new EventEmitter(), {
     pid: 100,
@@ -133,9 +124,6 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
         firstProbe = false;
         return { stdout: "", stderr: "old", exitCode: 1 };
       }
-      if (args.includes("minimenu") && args.includes("hide")) {
-        return { stdout: "", stderr: "window missing", exitCode: 2 };
-      }
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn(command, args) {
@@ -158,14 +146,6 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
       records = records.filter((item) => item.pid !== pid);
     },
     healthPollMs: 1000,
-    logger: {
-      debug() {},
-      info() {},
-      warn(message, details) {
-        warnings.push({ message, details });
-      },
-      error() {},
-    },
     commandWrapper: (spec) => ({
       ...spec,
       command: "wine",
@@ -184,13 +164,6 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
     ),
   );
   assert.ok(calls.some((call) => call.includes("hide")));
-  assert.ok(
-    warnings.some(
-      ({ message, details }) =>
-        message.includes("continuing game launch") &&
-        (details as { key?: string }).key === "minimenu",
-    ),
-  );
   assert.equal((await lifecycle.status()).injecting, false);
   await lifecycle.control("/btui/map", true);
   assert.ok(calls.some((call) => call.includes("show")));

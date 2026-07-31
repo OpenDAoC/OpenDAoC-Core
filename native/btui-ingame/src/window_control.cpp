@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 #include <string>
 
 int main(int argc, char* argv[])
@@ -12,8 +14,8 @@ int main(int argc, char* argv[])
     if (argc != 4 && argc != 10)
     {
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
-                  << "       btui_window_control <registry> @auth refresh\n"
-                  << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface>\n";
+                  << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface>\n"
+                  << "       btui_window_control <registry> @auth refresh\n";
         return 2;
     }
 
@@ -30,16 +32,71 @@ int main(int argc, char* argv[])
     const std::string action = argv[3];
     if (key == "@create")
     {
-        if (argc != 10 || !registry.PublishCreateWindow(
-                argv[3], argv[4], static_cast<std::uint32_t>(std::stoul(argv[5])),
-                static_cast<std::uint32_t>(std::stoul(argv[6])),
-                static_cast<std::int32_t>(std::stol(argv[7])),
-                static_cast<std::int32_t>(std::stol(argv[8])), argv[9]))
+        if (argc != 10)
         {
-            std::cerr << "Could not publish BTUI create command.\n";
-            return 9;
+            std::cerr << "Create requires key, url, width, height, x, y, and surface.\n";
+            return 6;
         }
-        return 0;
+        char* end = nullptr;
+        const auto parse_unsigned = [&](const char* value, const char* name) -> std::uint32_t {
+            end = nullptr;
+            const unsigned long parsed = std::strtoul(value, &end, 10);
+            if (end == value || *end != '\0' || parsed == 0 || parsed > 8192)
+            {
+                throw std::runtime_error(std::string("Invalid ") + name + ".");
+            }
+            return static_cast<std::uint32_t>(parsed);
+        };
+        char* signed_end = nullptr;
+        const auto parse_signed = [&](const char* value, const char* name) -> std::int32_t {
+            signed_end = nullptr;
+            const long parsed = std::strtol(value, &signed_end, 10);
+            if (signed_end == value || *signed_end != '\0' ||
+                parsed < static_cast<long>(std::numeric_limits<std::int32_t>::min()) ||
+                parsed > static_cast<long>(std::numeric_limits<std::int32_t>::max()))
+            {
+                throw std::runtime_error(std::string("Invalid ") + name + ".");
+            }
+            return static_cast<std::int32_t>(parsed);
+        };
+        try
+        {
+            const auto windows = registry.ListWindows();
+            const auto existing = std::find_if(
+                windows.begin(), windows.end(),
+                [&](const auto& window) { return window.key == argv[3]; });
+            if (existing != windows.end())
+            {
+                btui::SharedSurface surface =
+                    btui::SharedSurface::Open(existing->surface_path, &error);
+                if (!surface.IsOpen())
+                {
+                    std::cerr << "Could not open existing surface for '" << argv[3]
+                              << "': " << error << '\n';
+                    return 5;
+                }
+                surface.SetVisible(true);
+                registry.RaiseWindow(existing->window_id);
+                std::clog << "Raised existing window '" << argv[3] << "'.\n";
+                return 0;
+            }
+            const bool published = registry.PublishCreateWindow(
+                argv[3], argv[4], parse_unsigned(argv[5], "width"),
+                parse_unsigned(argv[6], "height"), parse_signed(argv[7], "x"),
+                parse_signed(argv[8], "y"), std::filesystem::path(argv[9]));
+            if (!published)
+            {
+                std::cerr << "Could not publish create command for '" << argv[3] << "'.\n";
+                return 9;
+            }
+            std::clog << "Published create command for '" << argv[3] << "'.\n";
+            return 0;
+        }
+        catch (const std::exception& exception)
+        {
+            std::cerr << exception.what() << '\n';
+            return 6;
+        }
     }
     if (key == "@auth")
     {

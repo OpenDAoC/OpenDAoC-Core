@@ -94,12 +94,10 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
 };
 
-function getCefWindowRoute(windowName: string):
-  | {
-      route: WindowRoute;
-      toggle: boolean;
-      definition: CefWindowDefinition;
-    }
+function getCefWindowRoute(
+  windowName: string,
+):
+  | { route: WindowRoute; toggle: boolean; definition: CefWindowDefinition }
   | undefined {
   const definitions = cefWindowManifest.windows as CefWindowDefinition[];
   for (const definition of definitions) {
@@ -181,8 +179,20 @@ function requestCefWindow(
   }
 
   const isPlainToggle = extraData == null && toggle;
-  const resolvedRoute = new URL(route.path, window.location.origin);
-  const routePath = resolvedRoute.toString();
+  const routeUrl = new URL(route.path, window.location.origin);
+  const currentUrl = new URL(window.location.href);
+  for (const parameter of [
+    "btuiHost",
+    "btuiController",
+    "btuiRelayUrl",
+    "btuiRelayToken",
+  ]) {
+    const value = currentUrl.searchParams.get(parameter);
+    if (value != null) routeUrl.searchParams.set(parameter, value);
+  }
+  if (definition?.key)
+    routeUrl.searchParams.set("btuiSurfaceKey", definition.key);
+  const routePath = routeUrl.toString();
   const signature = JSON.stringify([
     windowName,
     isPlainToggle ? "toggle" : "show",
@@ -257,13 +267,7 @@ export const openWindow = async (
     }
     const isPlainToggle = extraData == null && cefWindow.toggle;
     await invoke("request_cef_window", {
-      routePath: (() => {
-        const resolvedRoute = new URL(
-          cefWindow.route.path,
-          window.location.origin,
-        );
-        return `${resolvedRoute.pathname}${resolvedRoute.search}`;
-      })(),
+      routePath: new URL(cefWindow.route.path, window.location.origin).pathname,
       forceShow: !isPlainToggle,
     });
     return;

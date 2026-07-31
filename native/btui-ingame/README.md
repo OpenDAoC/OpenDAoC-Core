@@ -22,11 +22,11 @@ shared frame and input path can be developed and verified inside DAoC.
 - A 32-bit D3D9 bridge DLL and minimal injector.
 - Focused shared protocol tests.
 
-The MVP supports up to 16 independently sized BTUI windows. Each has its own
+The MVP supports up to 64 independently sized BTUI windows. Each has its own
 CEF browser, mapped pixel surface, input queue, D3D9 texture, position, and
-z-order. Launcher-managed create/close IPC still comes after the native
-vertical path is validated; the current host receives its startup window set
-on the command line.
+z-order. Launcher-managed browser creation is delivered through the shared
+registry command queue, while startup window arguments remain available for
+development diagnostics.
 
 ## Portable protocol build
 
@@ -102,7 +102,8 @@ btui_cef_host.exe `
 The host automatically appends `btuiHost=cef`. React uses that capability to
 render BTUI routes which are also available in Electron launcher windows.
 
-Configured windows are preloaded but hidden by default. Server window commands
+Configured windows may be preloaded for development, but production browsers
+are created on demand. Server window commands
 such as `/craft`, `/map`, and `/items` show the matching route, and issuing a
 plain toggle command again hides it. Add `--show-at-start` when doing standalone
 render/input diagnostics that need every configured surface visible immediately.
@@ -236,9 +237,8 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 
 ## MVP limitations
 
-- A maximum of 64 startup-defined windows; command-driven visibility works for
-  those configured routes, but dynamic browser creation is not wired into the
-  launcher lifecycle yet.
+- A maximum of 64 registered windows; dynamic browser creation is supported by
+  the shared registry command queue.
 - Win32 window-message input only; DAoC DirectInput filtering still needs to
   be measured.
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
