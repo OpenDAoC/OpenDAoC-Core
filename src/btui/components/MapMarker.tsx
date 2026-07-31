@@ -152,8 +152,7 @@ const MarkerIconDisc = ({
   x,
   y,
   zIndex,
-  className = "",
-  children,
+  hoverLabel,
   onClick,
 }: {
   src: string;
@@ -163,16 +162,16 @@ const MarkerIconDisc = ({
   x: number;
   y: number;
   zIndex: number;
-  className?: string;
-  children?: React.ReactNode;
+  /** Name shown on hover, in a tooltip portalled clear of the map's layers. */
+  hoverLabel?: string;
   onClick: () => void;
 }) => {
   const discSize = iconWidth * MARKER_DISC_RATIO;
 
-  return (
+  const disc = (
     <div
       onClick={onClick}
-      className={`absolute flex cursor-pointer items-center justify-center ${className}`}
+      className="absolute flex cursor-pointer items-center justify-center"
       style={{
         ...markerDiscStyle,
         left: `${x}px`,
@@ -194,8 +193,31 @@ const MarkerIconDisc = ({
           display: "block",
         }}
       />
-      {children}
     </div>
+  );
+
+  if (!hoverLabel) {
+    return disc;
+  }
+
+  // The map stacks fog and marker layers above these icons, so an in-place
+  // label has to fight the stacking order. A tooltip rendered into the body
+  // sidesteps that entirely.
+  return (
+    <Tooltip
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement="top"
+      trigger={["hover"]}
+      getTooltipContainer={() => document.body}
+      overlay={
+        <div className="ysabeauBold border border-[#796b4a] bg-black px-2 py-1 text-[13px] text-[#f6eed2]">
+          {hoverLabel}
+        </div>
+      }
+    >
+      {disc}
+    </Tooltip>
   );
 };
 
@@ -913,32 +935,9 @@ export default function UIMapMarker({
             x={drawCoords.x}
             y={drawCoords.y}
             zIndex={4}
-            className="group btmap-marker-hover-top"
+            hoverLabel={marker.name}
             onClick={() => setSelectedMarker(marker)}
-          >
-            <span
-              className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap group-hover:block"
-              style={{
-                maxWidth: "160px",
-                padding: "3px 9px 4px",
-                borderRadius: "6px",
-                border: "1px solid rgba(121, 107, 74, 0.96)",
-                background:
-                  "linear-gradient(180deg, rgba(35, 33, 26, 0.94) 0%, rgba(17, 16, 13, 0.96) 100%)",
-                color: "rgba(246, 238, 210, 0.98)",
-                fontFamily: "Georgia, 'Times New Roman', serif",
-                fontSize: "13px",
-                lineHeight: "15px",
-                textAlign: "center",
-                textShadow:
-                  "0 1px 1px rgba(0,0,0,0.95), 0 0 4px rgba(255, 239, 189, 0.22)",
-                boxShadow:
-                  "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.88), 0 0 5px rgba(238, 210, 139, 0.18)",
-              }}
-            >
-              {marker.name}
-            </span>
-          </MarkerIconDisc>
+          />
         );
       case MapMarkerType.EchoCamp:
         return (

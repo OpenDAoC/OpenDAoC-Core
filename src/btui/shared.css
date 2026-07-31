@@ -5547,14 +5547,6 @@ button.guild-stat.is-active {
   animation-iteration-count: infinite;
 }
 
-/* A marker's hover label is trapped in that marker's stacking context, so it
-   renders under any neighbouring marker with a higher z-index. Lifting the
-   whole marker while hovered floats its label over the rest. !important is
-   needed to beat the inline z-index each marker positions itself with. */
-.btmap-marker-hover-top:hover {
-  z-index: 9000 !important;
-}
-
 .blackshadow {
   text-shadow: -1px -1px 1px black;
 }

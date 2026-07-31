@@ -24,6 +24,8 @@ interface MapControlsProps {
   setShowQuestsPanel: (value: boolean) => void;
   onlyShowMyQuests: boolean;
   setOnlyShowMyQuests: (value: boolean) => void;
+  showAllQuests: boolean;
+  setShowAllQuests: (value: boolean) => void;
   showMonsterThreat: boolean;
   setShowMonsterThreat: (value: boolean) => void;
   showAreaRegions: boolean;
@@ -77,6 +79,8 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowQuestsPanel,
   onlyShowMyQuests,
   setOnlyShowMyQuests,
+  showAllQuests,
+  setShowAllQuests,
   showMonsterThreat,
   setShowMonsterThreat,
   showAreaRegions,
@@ -416,6 +420,14 @@ const MapControls: React.FC<MapControlsProps> = ({
               containerClassName="mt-2 text-sm"
             >
               <span className="ysabeauBold">Only Show My Quests</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`all-quests-${showAllQuests}`}
+              defaultValue={showAllQuests}
+              onToggled={setShowAllQuests}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show All Quests (Grey)</span>
             </DAoCCheckbox>
             <DAoCCheckbox
               key={`monster-threat-${showMonsterThreat}`}

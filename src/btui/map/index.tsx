@@ -490,6 +490,13 @@ function Map() {
     }
   };
 
+  // The exploration tab stays open across zone changes, so its list has to
+  // follow the zone the map is showing.
+  useEffect(() => {
+    if (!showMissingExploration || !currentMap) return;
+    void handleShowMissingExploration();
+  }, [currentMap?.ZoneID]);
+
   const loadNamedTomeProgress = async (
     zoneId: number,
     options?: { highlight?: boolean },
@@ -1227,6 +1234,8 @@ function Map() {
                   setShowQuestsPanel={setShowQuestsPanel}
                   onlyShowMyQuests={onlyShowMyQuests}
                   setOnlyShowMyQuests={setOnlyShowMyQuests}
+                  showAllQuests={showAllQuests}
+                  setShowAllQuests={setShowAllQuests}
                   showMonsterThreat={showMonsterThreat as boolean}
                   setShowMonsterThreat={setShowMonsterThreat}
                   showAreaRegions={showAreaRegions}
@@ -1372,8 +1381,7 @@ function Map() {
                 {showNpcQuestList &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
-                  !selectedMarker &&
-                  !showMissingExploration && (
+                  !selectedMarker && (
                     <Suspense fallback={null}>
                       <NpcQuestList
                         npcName={npcQuestMarker?.name || "Quests"}
@@ -1386,11 +1394,20 @@ function Map() {
                 {!showNpcQuestList &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
-                  !selectedMarker &&
-                  !showMissingExploration && (
+                  !selectedMarker && (
                     <div className="flex flex-col">
                       <Suspense fallback={null}>
                         <QuestPanel
+                          activeTab={
+                            showMissingExploration ? "exploration" : "quests"
+                          }
+                          onSelectTab={(tab) => {
+                            if (tab === "exploration") {
+                              void handleShowMissingExploration();
+                            } else {
+                              setShowMissingExploration(false);
+                            }
+                          }}
                           questCategories={questCategories}
                           selectedQuestId={selectedQuestId}
                           onSelectQuest={onSelectQuestFromPanel}
@@ -1402,9 +1419,12 @@ function Map() {
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
                           zoneExploreProgress={zoneExploreProgress}
-                          onShowMissingExploration={
-                            handleShowMissingExploration
-                          }
+                          missingExploration={{
+                            items: missingExplorationItems,
+                            loading: missingExplorationLoading,
+                            zoneName:
+                              currentMap?.ZoneName ?? playerInfo?.zoneName,
+                          }}
                           namedTomeProgress={{
                             current: namedTomeProgress.current,
                             max: namedTomeProgress.max,
@@ -1415,75 +1435,14 @@ function Map() {
                             redeemer: namedTomeProgress.redeemer,
                           }}
                           onToggleNamedTomeHighlight={handleNamedTomeClick}
-                          showAllQuests={showAllQuests}
-                          setShowAllQuests={setShowAllQuests}
                         />
                       </Suspense>
-                    </div>
-                  )}
-                {showMissingExploration &&
-                  !customRightSide &&
-                  !selectedMarker && (
-                    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-                      <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
-                        <span className="ysabeauBold text-base text-btgold">
-                          Exploration
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowMissingExploration(false)}
-                          className="mr-[17px] border border-neutral-700 px-2 py-1 text-[13px] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
-                        >
-                          Back
-                        </button>
-                      </div>
-                      <div className="border-b border-neutral-800 bg-black px-3 py-2">
-                        <div className="flex items-center justify-between text-[13px]">
-                          <span className="text-neutral-400">
-                            {currentMap?.ZoneName ?? playerInfo?.zoneName}
-                          </span>
-                          <span className="text-neutral-500">
-                            Exploration Areas Discovered
-                          </span>
-                        </div>
-                      </div>
-                      <div className="custom-scrollbar h-[586px] overflow-y-auto bg-neutral-950/90">
-                        {missingExplorationLoading ? (
-                          <div className="px-3 py-4 text-sm text-neutral-400">
-                            Loading...
-                          </div>
-                        ) : missingExplorationItems.length === 0 ? (
-                          <div className="px-3 py-4 text-sm text-neutral-300">
-                            Everything in this zone has been explored.
-                          </div>
-                        ) : (
-                          missingExplorationItems.map((item, index) => (
-                            <div
-                              key={`${item.type}-${item.name}-${item.area}-${index}`}
-                              className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="min-w-0 truncate text-sm text-neutral-200">
-                                  {item.name}
-                                </span>
-                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">
-                                  {item.type}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 truncate text-[13px] text-neutral-500">
-                                {item.area}
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
                     </div>
                   )}
                 {selectedQuestId >= 0 &&
                   selectedQuest &&
                   !selectedMarker &&
-                  !customRightSide &&
-                  !showMissingExploration && (
+                  !customRightSide && (
                     <Suspense fallback={null}>
                       <QuestDetailView
                         selectedQuest={selectedQuest}
