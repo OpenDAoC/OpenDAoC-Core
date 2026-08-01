@@ -48,6 +48,8 @@ namespace Blackthorn.GS
         // attempt is a fresh API call; exhausting it falls through to deterministic titles.
         private const int MaxUniqueNameAttempts = 3;
         private const long FailedZoneRetryDelayMs = 30 * 60 * 1000;
+        private const string ObjectiveHintCooldownPropertyPrefix = "ZoneTaskGen.ObjectiveHintCooldownUntil_";
+        private const long ObjectiveHintCooldownMs = 30 * 1000;
 
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
@@ -1839,12 +1841,25 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (TrySayDirectQuestObjectiveHint(player, npc))
+            string npcCooldownId = string.IsNullOrEmpty(npc.InternalID)
+                ? $"runtime_{npc.ObjectID}"
+                : npc.InternalID;
+            string cooldownProperty = ObjectiveHintCooldownPropertyPrefix + npcCooldownId;
+            if (player.TempProperties.GetProperty<long>(cooldownProperty, 0) > GameLoop.GameLoopTime)
             {
-                return true;
+                return false;
             }
 
-            return TrySayGeneratedObjectiveRumor(player, npc);
+            bool hintSent = TrySayDirectQuestObjectiveHint(player, npc)
+                || TrySayGeneratedObjectiveRumor(player, npc);
+            if (hintSent)
+            {
+                player.TempProperties.SetProperty(
+                    cooldownProperty,
+                    GameLoop.GameLoopTime + ObjectiveHintCooldownMs);
+            }
+
+            return hintSent;
         }
 
         private static bool CanScanObjectiveAlerts(BTPlayer player)
