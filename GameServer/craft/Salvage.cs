@@ -1,14 +1,12 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
-using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.Language;
-using NLog.Targets;
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 
 namespace DOL.GS
 {
@@ -35,6 +33,8 @@ namespace DOL.GS
 		protected const string SALVAGED_ITEM = "SALVAGED_ITEM";
 		
 		protected const string SALVAGE_QUEUE = "SALVAGE_QUEUE";
+		protected const string SALVAGED_SIEGE_WEAPON = "SALVAGED_SIEGE_WEAPON";
+		protected const string SIEGE_SALVAGE_MATERIALS = "SIEGE_SALVAGE_MATERIALS";
 
 		#endregion
 
@@ -91,7 +91,7 @@ namespace DOL.GS
             salvageYield.Count = returnSalvage.Count;
             salvageYield.MaterialId_nb = returnSalvage.ID;
 
-            if (salvageYield.MaterialId_nb == string.Empty)
+            if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
 			{
 				player.Out.SendMessage($"No material set for this item {item.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return 0;
@@ -107,10 +107,7 @@ namespace DOL.GS
 			int seconds = (int)Math.Floor(ms / 1000);
 
 			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.Salvaging", item.Name), seconds);
-            player.CraftTimer = new ECSGameTimer(player)
-            {
-                Callback = new ECSGameTimer.ECSTimerCallback(Proceed)
-            };
+            player.CraftTimer = new(player, Proceed);
             player.CraftTimer.Properties.SetProperty(AbstractCraftingSkill.PLAYER_CRAFTER, player);
 			player.CraftTimer.Properties.SetProperty(SALVAGED_ITEM, item);
 			player.CraftTimer.Properties.SetProperty(SALVAGE_YIELD, salvageYield);
@@ -143,65 +140,96 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="player"></param>
 		/// <param name="siegeWeapon"></param>
-		/// <returns></returns>
-		public static int BeginWork(GamePlayer player, GameSiegeWeapon siegeWeapon)
+		public static void BeginWork(GamePlayer player, GameSiegeWeapon siegeWeapon)
 		{
 			if (siegeWeapon == null)
-				return 0;
-			// Galenas
-			siegeWeapon.ReleaseControl();
-			siegeWeapon.RemoveFromWorld();
-			bool error = false;
-			var recipe = DOLDB<DbCraftedItem>.SelectObject(DB.Column("Id_nb").IsEqualTo(siegeWeapon.ItemId));
+				return;
 
-			if (recipe == null)
-            {
-				player.Out.SendMessage("Error retrieving salvage data!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				log.Error("Salvage Siege Error: DBCraftedItem is null for" + siegeWeapon.ItemId);
-				return 1;
-            }
+			GameSiegeWeapon currentSalvage = player.CraftTimer?.Properties.GetProperty<GameSiegeWeapon>(SALVAGED_SIEGE_WEAPON);
 
-			var rawMaterials = DOLDB<DbCraftedXItem>.SelectObjects(DB.Column("CraftedItemId_nb").IsEqualTo(recipe.Id_nb));
-
-			if (rawMaterials == null || rawMaterials.Count == 0)
-            {
-				player.Out.SendMessage("No raw materials provided for this siege weapon!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				log.Error("Salvage Siege Error: No Raw Materials found for " + siegeWeapon.ItemId);
-				return 1;
-            }
-
-            if (player.IsCrafting || player.IsSalvagingOrRepairing)
-            {
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.EndCurrentAction"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return 0;
-            }
-			DbInventoryItem item;
-			DbItemTemplate template;
-			foreach (DbCraftedXItem material in rawMaterials)
+			if (currentSalvage != null)
 			{
-				template = GameServer.Database.FindObjectByKey<DbItemTemplate>(material.IngredientId_nb);
-
-				if (template == null)
-				{
-					player.Out.SendMessage("Missing raw material " + material.IngredientId_nb + "!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					log.Error("Salvage Siege Error: Raw Material not found " + material.IngredientId_nb);
-					return 1;
-				}
-
-				item = GameInventoryItem.Create(template);
-				item.Count = material.Count;
-				if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
-				{
-					error = true;
-					break;
-				}
-				InventoryLogging.LogInventoryAction("(salvage)", player, eInventoryActionType.Craft, item.Template, item.Count);
+				StopSiegeSalvage(player, true);
+				return;
 			}
 
-			if (error)
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoRoom"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			if (player.GetCraftingSkillValue(eCraftingSkill.SiegeCrafting) == -1)
+			{
+				player.Out.SendMessage("You must be a siege weapon crafter to salvage one.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
-			return 1;
+			if (player.Realm != siegeWeapon.Realm)
+			{
+				player.Out.SendMessage("You cannot salvage another realm's siege weapon!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (player.IsCrafting || player.IsSalvagingOrRepairing)
+			{
+				string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.EndCurrentAction");
+				player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (string.IsNullOrEmpty(siegeWeapon.ItemId))
+			{
+				SendNotWorthMessage(player);
+				return;
+			}
+
+			var recipe = DOLDB<DbCraftedItem>.SelectObject(DB.Column("Id_nb").IsEqualTo(siegeWeapon.ItemId));
+			List<DbCraftedXItem> rawMaterials = null;
+
+			if (recipe == null)
+			{
+				if (log.IsDebugEnabled)
+					log.Debug($"{nameof(DbCraftedItem)} is null for '{siegeWeapon.ItemId}'");
+
+				SendNotWorthMessage(player);
+				return;
+			}
+
+			rawMaterials = DOLDB<DbCraftedXItem>.SelectObjects(DB.Column("CraftedItemId_nb").IsEqualTo(recipe.Id_nb));
+
+			if (rawMaterials == null || rawMaterials.Count == 0)
+			{
+				if (log.IsDebugEnabled)
+					log.Debug($"No raw materials found for '{siegeWeapon.ItemId}'");
+
+				SendNotWorthMessage(player);
+				return;
+			}
+
+			// Fixed 10 seconds duration for now.
+			const int DURATION = 10;
+
+			player.Out.SendMessage("You begin to salvage the siege weapon.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendTimerWindow("Salvaging Siege Weapon", DURATION);
+
+			player.CraftTimer = new(player, ProceedSiege);
+			player.CraftTimer.Properties.SetProperty(AbstractCraftingSkill.PLAYER_CRAFTER, player);
+			player.CraftTimer.Properties.SetProperty(SALVAGED_SIEGE_WEAPON, siegeWeapon);
+			player.CraftTimer.Properties.SetProperty(SIEGE_SALVAGE_MATERIALS, rawMaterials);
+			player.CraftTimer.Start(DURATION * 1000);
+
+			static void SendNotWorthMessage(GamePlayer player)
+			{
+				player.Out.SendMessage("This salvage would not yield any material.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private static void StopSiegeSalvage(GamePlayer player, bool sendMessage)
+		{
+			if (player == null)
+				return;
+
+			player.CraftTimer?.Stop();
+			player.CraftTimer = null;
+			player.Out.SendCloseTimerWindow();
+
+			if (sendMessage)
+				player.Out.SendMessage("You stop salvaging the siege weapon.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		/// <summary>
@@ -214,15 +242,16 @@ namespace DOL.GS
 			BTPlayer player = timer.Properties.GetProperty<BTPlayer>(AbstractCraftingSkill.PLAYER_CRAFTER);
 			DbInventoryItem itemToSalvage = timer.Properties.GetProperty<DbInventoryItem>(SALVAGED_ITEM);
 			DbSalvageYield yield = timer.Properties.GetProperty<DbSalvageYield>(SALVAGE_YIELD);
-			List<DbInventoryItem> itemList = player.TempProperties.GetProperty<List<DbInventoryItem>>(SALVAGE_QUEUE);
+
+			if (player == null || itemToSalvage == null || yield == null)
+				return 0;
+
 			int materialCount = yield.Count;
 
-			if (player == null || itemToSalvage == null || yield == null || materialCount == 0)
-			{
-				player.Out.SendMessage("Error retrieving salvage data for this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				log.Error("Salvage: There was a problem getting back salvage info from the craft timer.");
+			if (materialCount == 0)
 				return 0;
-			}
+
+			List<DbInventoryItem> itemList = player.TempProperties.GetProperty<List<DbInventoryItem>>(SALVAGE_QUEUE);
 
 			DbItemTemplate rawMaterial = null;
 
@@ -233,8 +262,9 @@ namespace DOL.GS
 
 			if (rawMaterial == null)
 			{
-				player.Out.SendMessage("Error finding the raw material needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				log.Error("Salvage: Error finding raw material " + yield.MaterialId_nb);
+				if (log.IsErrorEnabled)
+					log.Error($"Raw material not found: '{yield.MaterialId_nb}'");
+
 				return 0;
 			}
 
@@ -242,13 +272,6 @@ namespace DOL.GS
 			player.Out.SendCloseTimerWindow();
 			bool auditHighUtilitySalvage = AuditLogService.IsHighUtility(itemToSalvage);
 			object salvagedItemAuditSnapshot = auditHighUtilitySalvage ? AuditLogService.SnapshotItem(itemToSalvage) : null;
-
-			/*
-			if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
-			{
-				player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				return 0;
-            }*/
 
 			if (itemToSalvage.Count <= 1)
             {
@@ -278,60 +301,9 @@ namespace DOL.GS
             }
             InventoryLogging.LogInventoryAction(player, "(salvage)", eInventoryActionType.Craft, itemToSalvage.Template, itemToSalvage.Count);
 
-			Dictionary<int, int> changedSlots = new Dictionary<int, int>(5); // value: < 0 = new item count; > 0 = add to old
-			lock (player.Inventory.Lock)
-			{
-				int count = materialCount;
-				foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					if (item == null) continue;
-					if (item.Id_nb != rawMaterial.Id_nb) continue;
-					if (item.Count >= item.MaxCount) continue;
-
-					int countFree = item.MaxCount - item.Count;
-					if (count > countFree)
-					{
-						changedSlots.Add(item.SlotPosition, countFree); // existing item should be changed
-						count -= countFree;
-					}
-					else
-					{
-						changedSlots.Add(item.SlotPosition, count); // existing item should be changed
-						count = 0;
-						break;
-					}
-				}
-
-				if(count > 0) // Add new object
-				{
-					eInventorySlot firstEmptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-					changedSlots.Add((int)firstEmptySlot, -count); // Create the item in the free slot (always at least one)
-				}
-				
-			}
-
-			DbInventoryItem newItem;
-
 			player.Inventory.BeginChanges();
-			Dictionary<int, int>.Enumerator enumerator = changedSlots.GetEnumerator();
-			while (enumerator.MoveNext())
-			{
-				KeyValuePair<int, int> de = enumerator.Current;
-				int countToAdd = de.Value;
-				if(countToAdd > 0)	// Add to exiting item
-				{
-					newItem = player.Inventory.GetItem((eInventorySlot)de.Key);
-					player.Inventory.AddCountToStack(newItem, countToAdd);
-					InventoryLogging.LogInventoryAction("(salvage)", player, eInventoryActionType.Craft, newItem.Template, countToAdd);
-				}
-				else
-				{
-					newItem = GameInventoryItem.Create(rawMaterial);
-					newItem.Count = -countToAdd;
-					player.Inventory.AddItem((eInventorySlot)de.Key, newItem);
-					InventoryLogging.LogInventoryAction("(salvage)", player, eInventoryActionType.Craft, newItem.Template, newItem.Count);
-				}
-			}
+			int granted = GrantSalvageMaterial(player, rawMaterial, materialCount);
+			player.Inventory.CommitChanges();
 
             DbInventoryItem salvageBasis = itemToSalvage;
             eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis);
@@ -358,8 +330,9 @@ namespace DOL.GS
             }
             player.Out.SendUpdateCraftingSkills();
 
-            player.Inventory.CommitChanges();
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			if (granted > 0)
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", granted, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
 			if (auditHighUtilitySalvage)
 			{
 				AuditLogService.Record(player, AuditLogService.HighUtilityItemSalvaged, new
@@ -390,6 +363,112 @@ namespace DOL.GS
 			}
 
 			return 1;
+		}
+
+		protected static int ProceedSiege(ECSGameTimer timer)
+		{
+			GamePlayer player = timer.Properties.GetProperty<GamePlayer>(AbstractCraftingSkill.PLAYER_CRAFTER);
+			GameSiegeWeapon siegeWeapon = timer.Properties.GetProperty<GameSiegeWeapon>(SALVAGED_SIEGE_WEAPON);
+			List<DbCraftedXItem> rawMaterials = timer.Properties.GetProperty<List<DbCraftedXItem>>(SIEGE_SALVAGE_MATERIALS);
+
+			StopSiegeSalvage(player, false);
+
+			if (player == null || siegeWeapon == null)
+				return 0;
+
+			// Guard against the weapon having been destroyed/removed by other means while the salvage timer was running.
+			if (siegeWeapon.ObjectState is not GameObject.eObjectState.Active)
+			{
+				player.Out.SendMessage("The siege weapon is no longer available to salvage.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return 0;
+			}
+
+			siegeWeapon.ReleaseControl();
+			siegeWeapon.RemoveFromWorld();
+
+			if (rawMaterials != null)
+			{
+				foreach (DbCraftedXItem craftedMaterial in rawMaterials)
+				{
+					if (craftedMaterial == null || craftedMaterial.Count < 1)
+						continue;
+
+					DbItemTemplate rawMaterial = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftedMaterial.IngredientId_nb);
+
+					if (rawMaterial == null)
+					{
+						if (log.IsErrorEnabled)
+							log.Error($"Raw material '{craftedMaterial.IngredientId_nb}' not found for '{craftedMaterial.CraftedItemId_nb}'");
+
+						continue;
+					}
+
+					int granted = GrantSalvageMaterial(player, rawMaterial, craftedMaterial.Count);
+
+					if (granted > 0)
+					{
+						string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", granted, rawMaterial.Name, siegeWeapon.Name);
+						player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					}
+
+					int remaining = craftedMaterial.Count - granted;
+
+					if (remaining > 0)
+					{
+						GameInventoryItem item = GameInventoryItem.Create(rawMaterial);
+						item.Count = remaining;
+						_ = player.CreateItemOnTheGround(item);
+						InventoryLogging.LogInventoryAction(siegeWeapon, "(ground)", eInventoryActionType.Other, rawMaterial, item.Count);
+					}
+				}
+			}
+
+			return 0;
+		}
+
+		protected static int GrantSalvageMaterial(GamePlayer player, DbItemTemplate rawMaterial, int materialCount)
+		{
+			if (player == null || rawMaterial == null || materialCount < 1)
+				return 0;
+
+			int count = materialCount;
+			int granted = materialCount;
+
+			lock (player.Inventory.Lock)
+			{
+				// Try to fill existing partial stacks.
+				foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+				{
+					if (item == null || item.Id_nb != rawMaterial.Id_nb || item.Count >= item.MaxCount)
+						continue;
+
+					int countFree = item.MaxCount - item.Count;
+					int amountToAdd = Math.Min(count, countFree);
+
+					if (player.Inventory.AddCountToStack(item, amountToAdd))
+					{
+						InventoryLogging.LogInventoryAction("(salvage)", player, eInventoryActionType.Craft, item.Template, amountToAdd);
+						count -= amountToAdd;
+
+						if (count <= 0)
+							return granted;
+					}
+				}
+
+				// If we still have materials left, place them in an empty slot.
+				if (count > 0)
+				{
+					GameInventoryItem newItem = GameInventoryItem.Create(rawMaterial);
+					newItem.Count = count;
+				
+					if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+						InventoryLogging.LogInventoryAction("(salvage)", player, eInventoryActionType.Craft, newItem.Template, count);
+					else
+						return materialCount - count;
+				}
+			}
+
+			return granted;
 		}
 		
 		#endregion
@@ -437,7 +516,7 @@ namespace DOL.GS
             if (item.IsNotLosingDur || item.IsIndestructible)
 			{
 				if (!mute)
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  This item is indestructible"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ". This item is indestructible."), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 
@@ -466,7 +545,7 @@ namespace DOL.GS
 			if (skill == eCraftingSkill.NoCrafting && item.PackageID != "trashloot")
 			{
 				if (!mute)
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  You do not have the required secondary skill"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ". You do not have the required secondary skill."), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 
@@ -492,7 +571,7 @@ namespace DOL.GS
             salvageYield.Count = returnSalvage.Count;
             salvageYield.MaterialId_nb = returnSalvage.ID;
 
-            if (salvageYield.MaterialId_nb == string.Empty)
+            if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
             {
                 player.Out.SendMessage($"No material set for this item {item.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
