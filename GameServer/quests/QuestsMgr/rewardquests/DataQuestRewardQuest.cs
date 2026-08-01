@@ -891,8 +891,10 @@ namespace DOL.GS.Quests
                         if (cachedMarkers == null)
                         {
                             //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
-                            var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
-                            if (npcs.Count == 0)
+
+                            //var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
+                            var npcs = NpcMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                            if (npcs.Length == 0)
                             {
                                 log.Error($"Failed to find NPCs for mapmarker {trigger.DBTrigger.Target}, skipping cache");
                                 cachedMarkers = new List<BTUIMapMarker>();
@@ -901,6 +903,10 @@ namespace DOL.GS.Quests
                             {
                                 foreach (GameNPC npc in npcs)
                                 {
+                                    if (goal.TargetRegionID > 0 && goal.TargetRegionID != npc.CurrentRegionID)
+                                    {
+                                        continue;
+                                    }
                                     npc.AddQuestPartOf(this);
                                     this.NPCsPartOf.Add(npc);
                                 }

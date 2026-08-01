@@ -65,6 +65,7 @@ namespace DOL.GS.Quests
         private string m_advanceText;
         private string m_collectionItemTemplate;
         private string m_targetText;
+        private ushort m_targetRegionId;
         private int m_zoneID;
         private int m_xOffset;
         private int m_yOffset;
@@ -80,6 +81,11 @@ namespace DOL.GS.Quests
             set;
         }
         public string TriggersJson
+        {
+            get;
+            set;
+        }
+        public ushort TargetRegionID
         {
             get;
             set;
@@ -156,6 +162,7 @@ namespace DOL.GS.Quests
                 m_advanceText = step.AdvanceText;
                 m_collectionItemTemplate = step.CollectItemTemplate;
                 m_targetText = step.TargetText;
+                m_targetRegionId = step.TargetRegionID;
                 m_xOffset = step.XOffset;
                 m_yOffset = step.YOffset;
                 m_zoneID = step.ZoneID;
@@ -189,6 +196,7 @@ namespace DOL.GS.Quests
             m_player = sourceGoal.m_player;
             m_description = sourceGoal.m_description;
             m_target = sourceGoal.m_target;
+            m_targetRegionId = sourceGoal.TargetRegionID;
             goalItem = sourceGoal.goalItem;
             m_Requirements = sourceGoal.m_Requirements;
             m_PlayerRequirement = sourceGoal.m_PlayerRequirement;
