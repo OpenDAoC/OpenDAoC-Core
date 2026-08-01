@@ -982,8 +982,12 @@ namespace Blackthorn.GS
                 return null;
             }
 
+            // A generated task must be discoverable by name in the world. If the same name is
+            // used by another NPC, binding the task to one internal ID makes the quest appear
+            // randomly missing depending on which duplicate the player interacts with.
             List<GameNPC> candidates = NpcMgr.GetNPCOfZoneID(zone.ID)
                 .Where(IsTownQuestStarterCandidate)
+                .Where(npc => !string.IsNullOrWhiteSpace(npc.Name) && NpcMgr.HasUniqueName(npc.Name))
                 .Where(npc => requiredRealm == eRealm.None || npc.Realm == requiredRealm)
                 .Where(EnsureNpcHasInternalId)
                 .ToList();

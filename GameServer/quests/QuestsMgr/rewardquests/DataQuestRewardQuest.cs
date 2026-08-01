@@ -1875,8 +1875,9 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return GamePlayer.GetExperienceAmountForLevel(playerLevel + 1) -
-                GamePlayer.GetExperienceAmountForLevel(playerLevel);
+            // XPForLevel is zero-based: index N is the threshold for level N + 1.
+            return GamePlayer.GetExperienceAmountForLevel(playerLevel) -
+                GamePlayer.GetExperienceAmountForLevel(playerLevel - 1);
         }
 
         private static int GetExperienceDisplayLevel(int playerLevel)

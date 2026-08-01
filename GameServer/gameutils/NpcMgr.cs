@@ -150,6 +150,13 @@ namespace DOL.GS
             return m_nameXNpcs.TryGetValue(name, out ConcurrentDictionary<GameNPC, byte> npcs) ? npcs.Keys.ToArray() : System.Array.Empty<GameNPC>();
         }
 
+        public static bool HasUniqueName(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name)
+                && m_nameXNpcs.TryGetValue(name, out ConcurrentDictionary<GameNPC, byte> npcs)
+                && npcs.Count == 1;
+        }
+
         public static GameNPC[] GetNPCsByName(string name, eRealm realm)
         {
             return GetNPCsByName(name).Where(npc => npc.Realm == realm).ToArray();
