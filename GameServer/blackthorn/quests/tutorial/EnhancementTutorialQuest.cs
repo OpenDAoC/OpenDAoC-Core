@@ -193,7 +193,7 @@ namespace Blackthorn.GS
 								  player.CraftingPrimarySkill == eCraftingSkill.SpellCrafting ||
 								  player.CraftingPrimarySkill == eCraftingSkill.Alchemy;
 
-            player.Out.SendMessage($"{skillName} enhancement costs salvage materials up front, and it uses the same material family the item salvages into.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{skillName} enhancement is free as long as it is your primary trade skill. Otherwise it requires salvage materials based on the trade.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("After the enhancement is applied, the item must finish Quality Assessment in combat before its full rewards settle in.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             if (primaryEnhancement)
@@ -212,7 +212,7 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("Roughly each third of the progress bar grants crafting skill points, improves item quality, and strengthens the secondary enhancement's special bonus.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
-            player.Out.SendMessage("At full completion, the owner, crafter, and enhancer can each receive yellow-mob experience; the item is repaired to full; and uncolored weapons gain a gray finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("At full completion, the owner, crafter, and enhancer can each receive experience; the item is repaired to full; and uncolored weapons gain a gray finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("Some enhancement lines also add focus, procs, or a missing stat when Quality Assessment completes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
