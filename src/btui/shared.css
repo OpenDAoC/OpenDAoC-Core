@@ -33,7 +33,7 @@
     border-bottom: 1px solid var(--bt-border-color-subtle);
   }
 
-  /* Shared BTUI text box: the keep reforge stat pattern look (Value / Util).
+  /* Shared BTUI text box: the keep reforge stat Assignments look (Value / Util).
      One height and one edge for every <input>, <select>, and read-only value
      box, so a row of them lines up. Width stays with the call site — a numeric
      box matching keep reforge's Value column takes w-[52px].
