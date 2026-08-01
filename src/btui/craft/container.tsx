@@ -121,7 +121,7 @@ function CraftContainer() {
   const SIZE =
     selectedTab === "Template"
       ? { Width: 1000, Height: 640 }
-      : { Width: 800, Height: 572 };
+      : { Width: 820, Height: 572 };
 
   // The panes that own these lists are lazy and may never have mounted, so the
   // dots on their tabs come from the same poll the BTUI menu badges use.
@@ -339,7 +339,11 @@ function CraftContainer() {
                       ? "Craft Orders — orders waiting to be crafted"
                       : undefined,
                   },
-                  { value: "Enhance", label: "Enhance" },
+                  {
+                    value: "Enhance",
+                    label: "Enhance",
+                    className: "craft-top-tab-narrow",
+                  },
                   {
                     value: "Template",
                     label: "Templates",
@@ -348,7 +352,11 @@ function CraftContainer() {
                       ? "Templates — bids waiting for review"
                       : undefined,
                   },
-                  { value: "KeepReforge", label: "Keep Reforge" },
+                  {
+                    value: "KeepReforge",
+                    label: "Reforge",
+                    className: "craft-top-tab-narrow",
+                  },
                 ]}
               />
               <div className="flex min-w-0 justify-center items-center mr-[20px] mt-[5px]  ">
@@ -356,7 +364,7 @@ function CraftContainer() {
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[124px] justify-between bt-border bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
+                    className="h-[38px] min-w-[114px] justify-between bt-border bg-black/45 px-[9px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
                     <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}

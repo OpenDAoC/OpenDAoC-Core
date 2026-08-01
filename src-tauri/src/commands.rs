@@ -999,6 +999,10 @@ pub fn open_window(win: WebviewWindow, open: String) {
             log::debug!("[Commands] Showing template builder (crafting window tab)");
             hide_show(CRAFTING_WINDOW_NAME, &app);
         }
+        "KeepReforge" | "Reforge" => {
+            log::debug!("[Commands] Showing keep forge (crafting window tab)");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
         "CharacterCustomiser" => {
             log::debug!("[Commands] Showing character customiser window");
             hide_show(CHARACTER_CUSTOMISER_WINDOW_NAME, &app);
@@ -1367,15 +1371,17 @@ pub async fn open_webview_window(
             height = 144.0;
             window_name_label = "LootRoll".to_string();
         }
-        // The template builder is a tab of the crafting window, not a window of
-        // its own; older servers still ask for it by name.
-        "Craft" | "Enhance" | "Template" => {
+        // The template builder and the keep forge are tabs of the crafting
+        // window, not windows of their own; older servers still ask for them by
+        // name.
+        "Craft" | "Enhance" | "Template" | "KeepReforge" | "Reforge" => {
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
             tab_name = Some(match dto.window_name.as_str() {
                 "Enhance" => "Enhance",
                 "Template" => "Template",
+                "KeepReforge" | "Reforge" => "KeepReforge",
                 _ => "Craft",
             });
             window_name_label = "Craft".to_string();
@@ -1453,13 +1459,6 @@ pub async fn open_webview_window(
             height = 620.0;
             type_str = "InGameSettings";
             window_name_label = "InGameSettings".to_string();
-        }
-        "KeepReforge" | "Reforge" => {
-            url = "/btui/keepreforge".to_string();
-            width = 890.0;
-            height = 620.0;
-            type_str = "KeepReforge";
-            window_name_label = "KeepReforge".to_string();
         }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();

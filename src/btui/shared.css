@@ -1767,6 +1767,13 @@ input[type="number"] {
   padding: 0 8px;
 }
 
+/* Short-labelled tabs give width back to the header row, which also has to fit
+   the tradeskill selector and its skill bar. */
+.craft-top-tabs .craft-top-tab-narrow {
+  min-width: 78px;
+  padding: 0 4px;
+}
+
 .craft-top-tabs .btui-tabs-n-tab-active {
   color: #fff0dc;
 }

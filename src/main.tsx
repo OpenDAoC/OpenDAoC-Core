@@ -41,7 +41,6 @@ const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
-const KeepReforgeWindow = lazy(() => import("./btui/keepreforge"));
 const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
@@ -291,16 +290,6 @@ const router = createBrowserRouter([
   {
     path: "/btui/keybindings",
     element: isTauri ? <KeyBindingsWindow /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/keepreforge",
-    element:
-      isTauri || window.location.search.includes("mock=1") ? (
-        <KeepReforgeWindow />
-      ) : (
-        <Login />
-      ),
     errorElement: <RouterErrorBoundary />,
   },
   {
