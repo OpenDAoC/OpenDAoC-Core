@@ -27,7 +27,6 @@ import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
 
 const WINDOWS_DEFAULT_GAME_PATH = "C:\\Blackthorn";
-const LEAKED_DEVELOPMENT_GAME_PATH = "c:/games/btnew";
 
 function defaultGamePath(): string {
   return isLinuxLauncher() ? "" : WINDOWS_DEFAULT_GAME_PATH;
@@ -63,8 +62,7 @@ function isUnsetGamePath(value: string | null | undefined): boolean {
 }
 
 function shouldUseDefaultGamePath(value: string | null | undefined): boolean {
-  const normalized = (value ?? "").trim().replace(/\\/g, "/").toLowerCase();
-  return isUnsetGamePath(value) || normalized === LEAKED_DEVELOPMENT_GAME_PATH;
+  return isUnsetGamePath(value);
 }
 
 export interface InitResult {
