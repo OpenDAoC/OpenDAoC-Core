@@ -25,7 +25,7 @@ use std::{
     ptr::null,
     str::FromStr,
     sync::{
-        atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64},
+        atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering},
         Mutex, OnceLock,
     },
     thread,
@@ -39,6 +39,8 @@ use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 
 use error_chain::error_chain;
 
+#[cfg(windows)]
+use inputbot::BlockInput;
 use inputbot::KeybdKey;
 use inputbot::KeybdKey::*;
 
@@ -528,6 +530,209 @@ fn bind_chatbox_tracking(app: AppHandle) {
     });
 }
 
+#[cfg(windows)]
+fn daoc_chat_input_is_active(app: &AppHandle) -> bool {
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    if pid == 0 || !crate::win_help::window_listener::is_process_foreground(pid) {
+        return false;
+    }
+
+    // The client flag is the authoritative signal.  The launcher-side guard
+    // remains a fallback for client states where the flag cannot be read.
+    let chatbox_fallback = get_chatbox_used(app.state::<ChatBoxUsed>());
+    match crate::win_help::game_state::read_chat_open(pid) {
+        Ok(open) => open,
+        Err(error) => {
+            log::debug!(
+                "[ClipboardPaste] Could not read DAoC chat-open flag; using launcher fallback: {}",
+                error
+            );
+            chatbox_fallback
+        }
+    }
+}
+
+#[cfg(windows)]
+fn read_clipboard_text() -> Result<String, String> {
+    use windows::Win32::Foundation::{HANDLE, HGLOBAL};
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, OpenClipboard,
+    };
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+
+    const CF_TEXT: u32 = 1;
+    const CF_UNICODETEXT: u32 = 13;
+    const MAX_CLIPBOARD_BYTES: usize = 64 * 1024;
+
+    unsafe fn read_unicode_handle(handle: HANDLE) -> Result<String, String> {
+        let memory = HGLOBAL(handle.0);
+        let byte_count = GlobalSize(memory).min(MAX_CLIPBOARD_BYTES);
+        if byte_count < std::mem::size_of::<u16>() {
+            return Ok(String::new());
+        }
+
+        let pointer = GlobalLock(memory);
+        if pointer.is_null() {
+            return Err("GlobalLock failed for CF_UNICODETEXT".to_string());
+        }
+
+        let units = byte_count / std::mem::size_of::<u16>();
+        let text_units = std::slice::from_raw_parts(pointer as *const u16, units);
+        let length = text_units
+            .iter()
+            .position(|unit| *unit == 0)
+            .unwrap_or(units);
+        let text = String::from_utf16_lossy(&text_units[..length]);
+        let _ = GlobalUnlock(memory);
+        Ok(text)
+    }
+
+    unsafe fn read_ansi_handle(handle: HANDLE) -> Result<String, String> {
+        let memory = HGLOBAL(handle.0);
+        let byte_count = GlobalSize(memory).min(MAX_CLIPBOARD_BYTES);
+        if byte_count == 0 {
+            return Ok(String::new());
+        }
+
+        let pointer = GlobalLock(memory);
+        if pointer.is_null() {
+            return Err("GlobalLock failed for CF_TEXT".to_string());
+        }
+
+        let bytes = std::slice::from_raw_parts(pointer as *const u8, byte_count);
+        let length = bytes
+            .iter()
+            .position(|byte| *byte == 0)
+            .unwrap_or(byte_count);
+        let text = String::from_utf8_lossy(&bytes[..length]).into_owned();
+        let _ = GlobalUnlock(memory);
+        Ok(text)
+    }
+
+    unsafe {
+        OpenClipboard(None).map_err(|error| format!("OpenClipboard failed: {}", error))?;
+
+        let result = match GetClipboardData(CF_UNICODETEXT) {
+            Ok(handle) => read_unicode_handle(handle),
+            Err(unicode_error) => match GetClipboardData(CF_TEXT) {
+                Ok(handle) => read_ansi_handle(handle),
+                Err(ansi_error) => Err(format!(
+                    "Clipboard has no text format (Unicode: {}; ANSI: {})",
+                    unicode_error, ansi_error
+                )),
+            },
+        };
+
+        let close_result = CloseClipboard();
+        if let Err(error) = close_result {
+            return Err(format!("CloseClipboard failed: {}", error));
+        }
+        result
+    }
+}
+
+#[cfg(windows)]
+fn send_clipboard_text_to_game(text: &str) -> Result<(), String> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
+        KEYEVENTF_UNICODE, VIRTUAL_KEY,
+    };
+
+    // DAoC's chat input is single-line. Do not let pasted line breaks submit
+    // the current message or create multiple chat commands.
+    let text = text
+        .replace("\r\n", " ")
+        .replace('\r', " ")
+        .replace('\n', " ");
+    if text.is_empty() {
+        return Ok(());
+    }
+
+    let mut inputs = Vec::with_capacity(text.encode_utf16().count() * 2);
+    for unit in text.encode_utf16() {
+        inputs.push(INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VIRTUAL_KEY(0),
+                    wScan: unit,
+                    dwFlags: KEYEVENTF_UNICODE,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        });
+        inputs.push(INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VIRTUAL_KEY(0),
+                    wScan: unit,
+                    dwFlags: KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        });
+    }
+
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(format!(
+            "SendInput sent {} of {} clipboard inputs",
+            sent,
+            inputs.len()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn bind_clipboard_paste(app: AppHandle) {
+    let paste_key_down = std::sync::Arc::new(AtomicBool::new(false));
+    let paste_key_down_for_press = paste_key_down.clone();
+    let paste_key_down_for_release = paste_key_down.clone();
+
+    VKey.blockable_bind(move || {
+        // Leave ordinary V input completely untouched. Only intercept Ctrl+V
+        // while the game owns focus and its chat input is open.
+        if paste_key_down_for_press.load(Ordering::Acquire) {
+            return BlockInput::Block;
+        }
+        if !(LControlKey.is_pressed() || RControlKey.is_pressed())
+            || !daoc_chat_input_is_active(&app)
+        {
+            return BlockInput::DontBlock;
+        }
+
+        paste_key_down_for_press.store(true, Ordering::Release);
+        let paste_app = app.clone();
+        let paste_key_down = paste_key_down_for_press.clone();
+        thread::spawn(move || {
+            if daoc_chat_input_is_active(&paste_app) {
+                match read_clipboard_text().and_then(|text| {
+                    let length = text.chars().count();
+                    send_clipboard_text_to_game(&text).map(|()| length)
+                }) {
+                    Ok(length) => log::info!(
+                        "[ClipboardPaste] Pasted {} clipboard characters into DAoC chat",
+                        length
+                    ),
+                    Err(error) => log::warn!("[ClipboardPaste] Paste failed: {}", error),
+                }
+            }
+
+            paste_key_down.store(false, Ordering::Release);
+        });
+
+        BlockInput::Block
+    });
+
+    VKey.bind_release(move || {
+        paste_key_down_for_release.store(false, Ordering::Release);
+    });
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "Blackthorn Launcher",
@@ -897,6 +1102,7 @@ pub fn run() {
                 bind_runtime_hotkey(app_clone1.clone(), "9", Numrow9Key);
                 bind_runtime_hotkey(app_clone1.clone(), "0", Numrow0Key);
                 bind_chatbox_tracking(app_clone1.clone());
+                bind_clipboard_paste(app_clone1.clone());
 
                 thread::spawn(move || {
                     log::info!("[Setup] Started inputbot handler");
