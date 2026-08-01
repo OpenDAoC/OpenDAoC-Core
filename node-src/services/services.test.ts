@@ -6,6 +6,7 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import { GROUP_WINDOW_SIZE } from "../../src/btui/group/windowSize.ts";
+import { SEQUENCES_WINDOW_SIZE } from "../../src/btui/macros/windowSize.ts";
 import {
   createLauncherServiceContext,
   createLauncherServiceHandlers,
@@ -542,7 +543,7 @@ test("integration context exposes shell-neutral handlers", async () => {
   await assert.rejects(() => handlers.getHwid("x"), /not configured/);
 });
 
-test("CEF group surface matches the Group page's fixed dimensions", async () => {
+test("CEF fixed surfaces match their pages' dimensions", async () => {
   const manifest = JSON.parse(
     await readFile(
       path.join(
@@ -558,9 +559,16 @@ test("CEF group surface matches the Group page's fixed dimensions", async () => 
     windows: Array<{ key: string; width: number; height: number }>;
   };
   const group = manifest.windows.find((window) => window.key === "group");
+  const sequences = manifest.windows.find(
+    (window) => window.key === "sequences",
+  );
 
   assert.deepEqual(
     group && { width: group.width, height: group.height },
     GROUP_WINDOW_SIZE,
+  );
+  assert.deepEqual(
+    sequences && { width: sequences.width, height: sequences.height },
+    SEQUENCES_WINDOW_SIZE,
   );
 });

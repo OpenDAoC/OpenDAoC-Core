@@ -304,9 +304,9 @@
     {
       "key": "sequences",
       "path": "/btui/sequences",
-      "width": 470,
-      "height": 785,
-      "x": 600,
+      "width": 1092,
+      "height": 756,
+      "x": 80,
       "y": 120,
       "aliases": [{ "windowName": "Sequences", "toggle": true }]
     },

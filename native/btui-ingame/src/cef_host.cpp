@@ -355,16 +355,52 @@ public:
     {
         std::string error;
         options_.surface_path = std::filesystem::absolute(options_.surface_path);
-        // Inventory can switch between compact, tall, and double-width vault
-        // layouts at runtime. Group also has to support launchers whose older
-        // manifest declared its 825px layout as only 520px wide.
+        // A shared surface cannot grow after creation. Reserve enough backing
+        // storage for each window's largest React layout and the native 150%
+        // scale control. The minimums also keep newer pages working with an
+        // older cached launcher manifest.
         const double capacity_scale =
             options_.key == "inventory" || options_.key == "group"
                 ? 2.0 : kMaximumWindowScale;
-        const std::uint32_t capacity_width = static_cast<std::uint32_t>(
+        std::uint32_t capacity_width = static_cast<std::uint32_t>(
             std::ceil(options_.width * capacity_scale));
-        const std::uint32_t capacity_height = static_cast<std::uint32_t>(
+        std::uint32_t capacity_height = static_cast<std::uint32_t>(
             std::ceil(options_.height * capacity_scale));
+        if (options_.key == "map")
+        {
+            capacity_width = std::max(capacity_width, 2214u);
+            capacity_height = std::max(capacity_height, 1712u);
+        }
+        else if (options_.key == "craft")
+        {
+            capacity_width = std::max(capacity_width, 1500u);
+            capacity_height = std::max(capacity_height, 960u);
+        }
+        else if (options_.key == "inventory")
+        {
+            capacity_width = std::max(capacity_width, 900u);
+            capacity_height = std::max(capacity_height, 1809u);
+        }
+        else if (options_.key == "group")
+        {
+            capacity_width = std::max(capacity_width, 1238u);
+            capacity_height = std::max(capacity_height, 803u);
+        }
+        else if (options_.key == "lootroll")
+        {
+            capacity_width = std::max(capacity_width, 648u);
+            capacity_height = std::max(capacity_height, 516u);
+        }
+        else if (options_.key == "menu" || options_.key == "btmenu")
+        {
+            capacity_width = std::max(capacity_width, 1536u);
+            capacity_height = std::max(capacity_height, 1536u);
+        }
+        else if (options_.key == "sequences")
+        {
+            capacity_width = std::max(capacity_width, 1638u);
+            capacity_height = std::max(capacity_height, 1134u);
+        }
         physical_width_ = options_.width;
         physical_height_ = options_.height;
         surface_ = btui::SharedSurface::Create(

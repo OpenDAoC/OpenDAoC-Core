@@ -40,6 +40,7 @@ import {
 } from "../api/macroEditor";
 import { createSequence, deleteSequence } from "../api/macros";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { SEQUENCES_WINDOW_SIZE } from "./windowSize";
 
 export class Sequence {
   objectId?: string;
@@ -878,8 +879,8 @@ function Sequences() {
     <BTUIWindow
       containerClassName="bg_152p w-[1092px] h-[756px]"
       type={WindowType.Sequences}
-      width={1092}
-      height={756}
+      width={SEQUENCES_WINDOW_SIZE.width}
+      height={SEQUENCES_WINDOW_SIZE.height}
       authStatus={authStatus}
     >
       <div id="mainBTUI">
