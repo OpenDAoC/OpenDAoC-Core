@@ -198,6 +198,18 @@ function requestCefWindow(
     isPlainToggle ? "toggle" : "show",
     extraData ?? null,
   ]);
+  const payload =
+    extraData == null
+      ? null
+      : "payload" in (extraData as Record<string, unknown>)
+        ? (extraData as { payload: unknown }).payload
+        : "scale" in (extraData as Record<string, unknown>)
+          ? Object.fromEntries(
+              Object.entries(extraData as Record<string, unknown>).filter(
+                ([key]) => key !== "scale",
+              ),
+            )
+          : extraData;
 
   host.requestWindow(
     routePath,
@@ -208,6 +220,7 @@ function requestCefWindow(
     definition?.height,
     definition?.x,
     definition?.y,
+    JSON.stringify(payload),
   );
 }
 
@@ -267,8 +280,8 @@ export const openWindow = async (
     }
     const isPlainToggle = extraData == null && cefWindow.toggle;
     await invoke("request_cef_window", {
-      routePath: new URL(cefWindow.route.path, window.location.origin).pathname,
-      forceShow: !isPlainToggle,
+      windowKey: cefWindow.definition.key,
+      action: isPlainToggle ? "toggle" : "show",
     });
     return;
   }
@@ -334,6 +347,19 @@ export const openWindow = async (
       e instanceof Error ? (e.stack ?? e.message) : String(e),
     );
   }
+};
+
+export const setCefWindowVisibility = async (
+  windowName: string,
+  visible: boolean,
+) => {
+  if (!isLauncherCefMode) return;
+  const cefWindow = getCefWindowRoute(windowName);
+  if (!cefWindow) return;
+  await invoke("request_cef_window", {
+    windowKey: cefWindow.definition.key,
+    action: visible ? "show" : "hide",
+  });
 };
 
 class Dto {

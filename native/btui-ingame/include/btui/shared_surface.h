@@ -77,6 +77,11 @@ public:
     bool ReadLatest(FrameSnapshot& snapshot, std::uint32_t after_sequence = 0) const;
 
     void SetPosition(std::int32_t x, std::int32_t y);
+    bool SetBaseSize(
+        std::uint32_t width,
+        std::uint32_t height,
+        std::uint32_t view_width,
+        std::uint32_t view_height);
     void SetVisible(bool visible);
     void SetKeyboardCapture(bool capture);
     bool RequestViewSize(std::uint32_t width, std::uint32_t height);

@@ -389,18 +389,32 @@ export class CefLifecycle {
     return this.status();
   }
 
-  async control(routePath: string, forceShow: boolean): Promise<void> {
+  async control(
+    windowKey: string,
+    action: "show" | "hide" | "toggle",
+  ): Promise<void> {
     if (!this.runtime) throw new Error("CEF lifecycle has not been started.");
     const window = this.options.windows.windows.find(
-      (candidate) => candidate.path === routePath,
+      (candidate) => candidate.key === windowKey,
     );
     if (!window)
-      throw new Error(`No configured CEF surface for route ${routePath}.`);
+      throw new Error(`No configured CEF surface with key ${windowKey}.`);
     this.options.logger?.info("[CEF lifecycle] controlling window", {
-      routePath,
+      routePath: window.path,
       key: window.key,
-      action: forceShow ? "show" : "toggle",
+      action,
     });
+    const controlled = await this.run(
+      buildCefControlCommand({
+        runtime: this.runtime,
+        key: window.key,
+        action,
+      }),
+    );
+    if (controlled.exitCode === 0 || action === "hide") return;
+
+    // Surfaces are created lazily. A first show/toggle creates the requested
+    // surface; later requests use the control command above without reloading.
     await this.runChecked(
       buildCefCreateCommand({
         runtime: this.runtime,

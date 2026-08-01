@@ -1,7 +1,7 @@
 import { openExternal as openShell } from "../runtime";
 
 import type { HotkeyActionId } from "../hotkeys/hotkeyActions";
-import { isTauri } from "../http/http";
+import { isCefInGame, isTauri } from "../http/http";
 import { LINK_URLS } from "../websockets/handlers/OpenLinkHandler";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
@@ -92,7 +92,9 @@ export async function activateMenuItem(item: MenuItem): Promise<void> {
   if (item.link) {
     // The overlay has no browser of its own, so links go to the player's.
     if (isTauri) await openShell(item.link);
-    else window.open(item.link, "_blank");
+    else if (isCefInGame && window.btuiHost?.openExternal) {
+      window.btuiHost.openExternal(item.link);
+    } else window.open(item.link, "_blank");
     return;
   }
 

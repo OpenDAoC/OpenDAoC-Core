@@ -5,6 +5,8 @@
 #include <windowsx.h>
 
 #include <d3d9.h>
+#define DIRECTINPUT_VERSION 0x0700
+#include <dinput.h>
 #include <MinHook.h>
 
 #include <algorithm>
@@ -29,14 +31,20 @@ constexpr wchar_t kGameModuleName[] = L"game1127.dll";
 constexpr wchar_t kDummyWindowClass[] = L"BlackthornBtuiD3d9DummyWindow";
 constexpr std::size_t kResetVtableIndex = 16;
 constexpr std::size_t kEndSceneVtableIndex = 42;
+constexpr std::size_t kGetDeviceStateVtableIndex = 9;
 constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 constexpr LONG kCloseButtonPixels = 30;
+constexpr LONG kMoveButtonPixels = 30;
 constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 
 using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
+using GetDeviceStateFn = HRESULT(STDMETHODCALLTYPE*)(
+    IDirectInputDevice7A*, DWORD, LPVOID);
+using DirectInputCreateExFn = HRESULT(WINAPI*)(
+    HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
 
 struct OverlayVertex
 {
@@ -54,6 +62,8 @@ ResetFn g_reset_original{};
 EndSceneFn g_end_scene_original{};
 void* g_reset_target{};
 void* g_end_scene_target{};
+void* g_get_device_state_target{};
+GetDeviceStateFn g_get_device_state_original{};
 struct WindowRenderState
 {
     btui::WindowDescriptor descriptor;
@@ -81,6 +91,7 @@ std::atomic_bool g_local_game_input{true};
 std::atomic_uint32_t g_hover_window{};
 std::atomic_uint32_t g_pointer_window{};
 std::atomic_bool g_registry_failure_logged{};
+std::atomic_bool g_bridge_started{};
 // BTUI positions are expressed in the same pixel coordinate space as the D3D
 // overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
 // back buffer, which used to clamp windows before the visual bottom/right edge.
@@ -202,6 +213,31 @@ void SaveWindowScale(const WindowRenderState& window)
     }
 }
 
+std::filesystem::path WindowPositionPath(std::string_view key)
+{
+    std::filesystem::path path = WindowScalePath(key);
+    path.replace_extension(L".position");
+    return path;
+}
+
+std::optional<POINT> LoadWindowPosition(std::string_view key)
+{
+    std::ifstream input(WindowPositionPath(key));
+    POINT position{};
+    if (!(input >> position.x >> position.y)) return std::nullopt;
+    return position;
+}
+
+void SaveWindowPosition(const WindowRenderState& window)
+{
+    const std::filesystem::path path = WindowPositionPath(window.descriptor.key);
+    std::error_code error;
+    std::filesystem::create_directories(path.parent_path(), error);
+    if (error) return;
+    std::ofstream output(path, std::ios::trunc);
+    if (output) output << window.state.x << ' ' << window.state.y;
+}
+
 bool EnsureRegistry()
 {
     std::scoped_lock lock(g_windows_mutex);
@@ -267,6 +303,12 @@ void RefreshWindows()
             std::max(1.0f, std::round(window->base_width * scale)));
         window->display_height = static_cast<std::uint32_t>(
             std::max(1.0f, std::round(window->base_height * scale)));
+        if (const auto position = LoadWindowPosition(window->descriptor.key))
+        {
+            window->surface.SetPosition(position->x, position->y);
+            window->state.x = position->x;
+            window->state.y = position->y;
+        }
         window->surface.RequestViewSize(window->display_width, window->display_height);
         std::scoped_lock lock(g_windows_mutex);
         g_windows.emplace(descriptor.window_id, std::move(window));
@@ -302,6 +344,18 @@ bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
         found->second->surface.PushInput(event);
 }
 
+bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr)
+{
+    if (g_local_game_input.load(std::memory_order_acquire)) return false;
+    std::scoped_lock lock(g_windows_mutex);
+    if (!g_registry || !g_registry->IsOpen()) return false;
+    const std::uint32_t focused = g_registry->FocusedWindowId();
+    if (focused_window != nullptr) *focused_window = focused;
+    const auto target = g_windows.find(focused);
+    return focused != 0U && target != g_windows.end() && target->second->registered &&
+        target->second->surface.GetState().keyboard_capture;
+}
+
 struct HitResult
 {
     std::uint32_t window_id{};
@@ -312,6 +366,7 @@ struct HitResult
 };
 
 bool IsCloseButton(const HitResult& hit);
+bool IsMoveButton(const HitResult& hit);
 bool IsResizeGrip(const HitResult& hit);
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
@@ -441,14 +496,13 @@ std::optional<HitResult> HitTest(POINT client)
         }
 
         const HitResult hit = MakeHitResult(*window, {x, y});
-        const bool close_button = IsCloseButton(hit);
-        const bool resize_grip = IsResizeGrip(hit);
-
         // Once a frame exists, transparent pixels pass through to the next
         // BTUI window (or DAoC). Before the first upload, use the rectangle so
-        // a freshly opened window does not leak its first click. The resize
-        // grip remains interactive even when its visual corner is transparent.
-        if (!close_button && !resize_grip && window->snapshot.sequence != 0U &&
+        // a freshly opened window does not leak its first click. Do not reserve
+        // invisible close/resize corners: some surfaces intentionally omit
+        // those controls, and their transparent corners must not block game
+        // dialogs beneath them.
+        if (window->snapshot.sequence != 0U &&
             hit.relative.x >= 0 && hit.relative.y >= 0 &&
             static_cast<std::uint32_t>(hit.relative.x) < window->snapshot.width &&
             static_cast<std::uint32_t>(hit.relative.y) < window->snapshot.height)
@@ -509,6 +563,16 @@ bool UpdateWindowDrag(POINT client)
 
 void EndWindowDrag()
 {
+    if (g_window_drag)
+    {
+        std::scoped_lock lock(g_windows_mutex);
+        const auto found = g_windows.find(g_window_drag->window_id);
+        if (found != g_windows.end() && found->second->registered)
+        {
+            found->second->state = found->second->surface.GetState();
+            SaveWindowPosition(*found->second);
+        }
+    }
     g_window_drag.reset();
 }
 
@@ -542,6 +606,12 @@ bool IsCloseButton(const HitResult& hit)
     return hit.display_relative.x >= hit.content_size.cx - kCloseButtonPixels &&
         hit.display_relative.x < hit.content_size.cx &&
         hit.display_relative.y >= 0 && hit.display_relative.y < kCloseButtonPixels;
+}
+
+bool IsMoveButton(const HitResult& hit)
+{
+    return hit.display_relative.x >= 0 && hit.display_relative.x < kMoveButtonPixels &&
+        hit.display_relative.y >= 0 && hit.display_relative.y < kMoveButtonPixels;
 }
 
 bool BeginWindowResize(std::uint32_t window_id, POINT client)
@@ -813,7 +883,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             {
                 SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
             }
-            else if (IsCloseButton(*hit))
+            else if (IsCloseButton(*hit) || IsMoveButton(*hit))
             {
                 SetCursor(LoadCursorW(nullptr, IDC_HAND));
             }
@@ -971,27 +1041,13 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         message == WM_KEYUP || message == WM_SYSKEYUP || message == WM_CHAR)
     {
         std::uint32_t focused = 0;
-        bool host_capture = false;
-        {
-            std::scoped_lock lock(g_windows_mutex);
-            if (g_registry && g_registry->IsOpen())
-            {
-                focused = g_registry->FocusedWindowId();
-                const auto target = g_windows.find(focused);
-                if (target != g_windows.end())
-                {
-                    host_capture = target->second->surface.GetState().keyboard_capture;
-                }
-            }
-        }
+        const bool capture = KeyboardCaptureActive(&focused);
         if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
             w_param == VK_ESCAPE && focused != 0U)
         {
             SetFocusedWindow(0);
             return 0;
         }
-        const bool capture = host_capture &&
-            !g_local_game_input.load(std::memory_order_acquire);
         if (capture)
         {
             btui::protocol::InputEvent event{};
@@ -1235,6 +1291,15 @@ void DrawSurfaces(IDirect3DDevice9* device)
         else
         {
             window.state = window.surface.GetState();
+            if (window.state.base_width != 0U && window.state.base_height != 0U &&
+                (window.base_width != window.state.base_width ||
+                    window.base_height != window.state.base_height))
+            {
+                window.base_width = window.state.base_width;
+                window.base_height = window.state.base_height;
+                window.display_width = window.state.requested_view_width;
+                window.display_height = window.state.requested_view_height;
+            }
             ++iterator;
         }
     }
@@ -1359,6 +1424,57 @@ HRESULT WINAPI ResetHook(IDirect3DDevice9* device, D3DPRESENT_PARAMETERS* parame
     return g_reset_original(device, parameters);
 }
 
+HRESULT STDMETHODCALLTYPE GetDeviceStateHook(
+    IDirectInputDevice7A* device,
+    DWORD bytes,
+    LPVOID data)
+{
+    const HRESULT result = g_get_device_state_original(device, bytes, data);
+    // DAoC polls the system keyboard through DirectInput independently of its
+    // window procedure. Swallowing WM_KEYDOWN therefore is not enough: blank
+    // the standard 256-byte keyboard state while a CEF text field owns input.
+    if (SUCCEEDED(result) && data != nullptr && bytes == 256U &&
+        KeyboardCaptureActive())
+    {
+        std::memset(data, 0, bytes);
+    }
+    return result;
+}
+
+bool FindDirectInputHookTarget(void** get_device_state_target)
+{
+    const HMODULE dinput_module = GetModuleHandleW(L"dinput.dll");
+    if (dinput_module == nullptr) return false;
+    const auto create_direct_input = reinterpret_cast<DirectInputCreateExFn>(
+        GetProcAddress(dinput_module, "DirectInputCreateEx"));
+    if (create_direct_input == nullptr) return false;
+    IDirectInput7A* direct_input{};
+    const HRESULT create_result = create_direct_input(
+        GetModuleHandleW(nullptr),
+        DIRECTINPUT_VERSION,
+        IID_IDirectInput7A,
+        reinterpret_cast<void**>(&direct_input),
+        nullptr);
+    if (FAILED(create_result) || direct_input == nullptr) return false;
+
+    IDirectInputDevice7A* keyboard{};
+    const HRESULT device_result = direct_input->CreateDeviceEx(
+        GUID_SysKeyboard,
+        IID_IDirectInputDevice7A,
+        reinterpret_cast<void**>(&keyboard),
+        nullptr);
+    bool success = false;
+    if (SUCCEEDED(device_result) && keyboard != nullptr)
+    {
+        void** vtable = *reinterpret_cast<void***>(keyboard);
+        *get_device_state_target = vtable[kGetDeviceStateVtableIndex];
+        success = *get_device_state_target != nullptr;
+        keyboard->Release();
+    }
+    direct_input->Release();
+    return success;
+}
+
 bool FindHookTargets(void** reset_target, void** end_scene_target)
 {
     const HMODULE d3d9_module = GetModuleHandleW(L"d3d9.dll");
@@ -1456,6 +1572,26 @@ bool InstallHooks()
         DebugMessage(L"Could not create D3D9 hooks.");
         return false;
     }
+    if (FindDirectInputHookTarget(&g_get_device_state_target))
+    {
+        if (MH_CreateHook(
+                g_get_device_state_target,
+                reinterpret_cast<void*>(&GetDeviceStateHook),
+                reinterpret_cast<void**>(&g_get_device_state_original)) != MH_OK ||
+            MH_EnableHook(g_get_device_state_target) != MH_OK)
+        {
+            DebugMessage(L"Could not install DirectInput keyboard hook.");
+            g_get_device_state_target = nullptr;
+        }
+        else
+        {
+            DebugMessage(L"DirectInput keyboard filtering installed.");
+        }
+    }
+    else
+    {
+        DebugMessage(L"Could not resolve DirectInput keyboard hook target.");
+    }
     if (MH_EnableHook(g_reset_target) != MH_OK ||
         MH_EnableHook(g_end_scene_target) != MH_OK)
     {
@@ -1495,7 +1631,34 @@ DWORD WINAPI InitializeBridge(void*)
     DebugMessage(L"Timed out waiting for game1127.dll and d3d9.dll.");
     return 2U;
 }
+
+void StartBridgeOnce()
+{
+    if (g_bridge_started.exchange(true, std::memory_order_acq_rel)) return;
+    const HANDLE thread = CreateThread(nullptr, 0, InitializeBridge, nullptr, 0, nullptr);
+    if (thread != nullptr)
+    {
+        CloseHandle(thread);
+        return;
+    }
+    g_bridge_started.store(false, std::memory_order_release);
+}
 } // namespace
+
+extern "C" __declspec(dllexport) LRESULT CALLBACK BtuiWineHookProc(
+    int code, WPARAM w_param, LPARAM l_param)
+{
+    // A cross-process Windows hook is Wine's safe DLL-loading mechanism. Pin
+    // the bridge before the injector removes its temporary hook, then start
+    // normal bridge initialization exactly once inside the game process.
+    HMODULE pinned{};
+    GetModuleHandleExW(
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+        reinterpret_cast<LPCWSTR>(&BtuiWineHookProc),
+        &pinned);
+    StartBridgeOnce();
+    return CallNextHookEx(nullptr, code, w_param, l_param);
+}
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
 {
@@ -1503,8 +1666,12 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
     {
         g_module = module;
         DisableThreadLibraryCalls(module);
-        const HANDLE thread = CreateThread(nullptr, 0, InitializeBridge, nullptr, 0, nullptr);
-        if (thread != nullptr) CloseHandle(thread);
+        // Under Wine the exported hook procedure starts us after pinning the
+        // DLL. Native Windows still uses the remote LoadLibrary path.
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        const bool running_under_wine = ntdll != nullptr &&
+            GetProcAddress(ntdll, "wine_get_version") != nullptr;
+        if (!running_under_wine) StartBridgeOnce();
     }
     return TRUE;
 }

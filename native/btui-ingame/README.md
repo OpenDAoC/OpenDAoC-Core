@@ -69,6 +69,10 @@ the mapped-file ABI is fixed-width and verified at compile time. The first
 Windows smoke test used a Windows x86 CEF distribution; the intended native
 Linux host uses a Linux x64 distribution with the same ABI.
 
+The injector uses a remote `LoadLibraryW` thread on native Windows. Under Wine
+it uses a temporary per-thread Windows message hook instead; calling Wine's
+builtin loader entry point as a remote thread can crash the target process.
+
 `build-cef-win32` is a generated CMake directory and is intentionally not
 committed. On a fresh clone, run the configure command before invoking
 `cmake --build`; otherwise CMake will report that the directory does not
@@ -239,8 +243,8 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 
 - A maximum of 64 registered windows; dynamic browser creation is supported by
   the shared registry command queue.
-- Win32 window-message input only; DAoC DirectInput filtering still needs to
-  be measured.
+- Keyboard capture filters both Win32 messages and DAoC's 256-byte DirectInput
+  keyboard state while a CEF text field is focused.
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
 - No IME, clipboard, cursor-shape, drag/drop, or accessibility completion yet.
 - The Linux native-host/Wine mapping path still requires on-machine testing.

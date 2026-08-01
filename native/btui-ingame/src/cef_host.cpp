@@ -28,6 +28,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace
@@ -35,7 +36,9 @@ namespace
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
 constexpr char kStartDraggingMessage[] = "btui.startDragging";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
+constexpr char kWindowResizeMessage[] = "btui.windowResize";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
+constexpr char kOpenExternalMessage[] = "btui.openExternal";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
 constexpr double kMaximumWindowScale = 1.5;
 
@@ -292,6 +295,7 @@ public:
         std::string target,
         bool force_show,
         std::string signature,
+        std::string extra_data_json,
         std::optional<WindowOptions> dynamic_window = std::nullopt);
 
 private:
@@ -351,10 +355,14 @@ public:
     {
         std::string error;
         options_.surface_path = std::filesystem::absolute(options_.surface_path);
+        // Inventory can switch between compact, tall, and double-width vault
+        // layouts at runtime. Reserve enough backing storage for those modes.
+        const double capacity_scale = options_.key == "inventory"
+            ? 2.0 : kMaximumWindowScale;
         const std::uint32_t capacity_width = static_cast<std::uint32_t>(
-            std::ceil(options_.width * kMaximumWindowScale));
+            std::ceil(options_.width * capacity_scale));
         const std::uint32_t capacity_height = static_cast<std::uint32_t>(
-            std::ceil(options_.height * kMaximumWindowScale));
+            std::ceil(options_.height * capacity_scale));
         physical_width_ = options_.width;
         physical_height_ = options_.height;
         surface_ = btui::SharedSurface::Create(
@@ -511,9 +519,44 @@ public:
   document.addEventListener('focusout', () => setTimeout(sync, 0), true);
   window.addEventListener('blur', () => window.btuiHost?.setKeyboardCapture(false));
   sync();
+
+  // Windowless CEF has no native browser tooltip widget, so render ordinary
+  // HTML title attributes inside the surface.
+  const tip = document.createElement('div');
+  Object.assign(tip.style, {
+    position: 'fixed', display: 'none', pointerEvents: 'none', zIndex: '2147483647',
+    maxWidth: '260px', padding: '4px 7px', border: '1px solid #7b6746',
+    background: 'rgba(8,8,8,.96)', color: '#eee0bc', font: '13px sans-serif',
+    boxShadow: '0 2px 7px rgba(0,0,0,.8)', whiteSpace: 'normal'
+  });
+  document.body.appendChild(tip);
+  let owner = null;
+  const moveTip = (event) => {
+    if (!owner) return;
+    const left = Math.min(event.clientX + 12, innerWidth - tip.offsetWidth - 4);
+    const top = Math.min(event.clientY + 16, innerHeight - tip.offsetHeight - 4);
+    tip.style.left = Math.max(4, left) + 'px';
+    tip.style.top = Math.max(4, top) + 'px';
+  };
+  document.addEventListener('mouseover', (event) => {
+    const next = event.target instanceof Element ? event.target.closest('[title]') : null;
+    const text = next?.getAttribute('title')?.trim();
+    if (!text) return;
+    owner = next;
+    tip.textContent = text;
+    tip.style.display = 'block';
+    moveTip(event);
+  }, true);
+  document.addEventListener('mousemove', moveTip, true);
+  document.addEventListener('mouseout', (event) => {
+    if (!owner || (event.relatedTarget instanceof Node && owner.contains(event.relatedTarget))) return;
+    owner = null;
+    tip.style.display = 'none';
+  }, true);
 })();
 )JS", frame->GetURL(), 0);
         load_complete_ = true;
+        if (!pending_extra_data_json_.empty()) ApplyExtraData();
         PollHostState(true);
     }
 
@@ -572,7 +615,10 @@ public:
         if (message->GetName() == kKeyboardCaptureMessage)
         {
             const bool capture = message->GetArgumentList()->GetBool(0);
-            surface_.SetKeyboardCapture(input_focused_ && capture);
+            // The DOM focus notification can beat the queued native Focus
+            // event. Preserve the renderer's request; the bridge only honors
+            // capture for the registry's currently focused surface.
+            surface_.SetKeyboardCapture(capture);
             return true;
         }
         if (message->GetName() == kStartDraggingMessage)
@@ -606,7 +652,28 @@ public:
             }
             coordinator_->Request(
                 arguments->GetString(0), arguments->GetBool(1), arguments->GetString(2),
+                arguments->GetSize() >= 9
+                    ? arguments->GetString(8).ToString() : "null",
                 std::move(dynamic_window));
+            return true;
+        }
+        if (message->GetName() == kWindowResizeMessage)
+        {
+            const int width = message->GetArgumentList()->GetInt(0);
+            const int height = message->GetArgumentList()->GetInt(1);
+            ResizeLogical(width, height);
+            return true;
+        }
+        if (message->GetName() == kOpenExternalMessage)
+        {
+            const std::string url = message->GetArgumentList()->GetString(0).ToString();
+            if (url.rfind("https://", 0) == 0 || url.rfind("http://", 0) == 0)
+            {
+#ifdef _WIN32
+                const std::wstring wide_url = CefString(url).ToWString();
+                ShellExecuteW(nullptr, L"open", wide_url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
+            }
             return true;
         }
         return false;
@@ -653,7 +720,44 @@ public:
         if (registry_->FocusedWindowId() == window_id_) registry_->SetFocusedWindow(0U);
     }
 
+    void ResizeLogical(int width, int height)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        if (width <= 0 || height <= 0 || width > 8192 || height > 8192) return;
+        const auto logical_width = static_cast<std::uint32_t>(width);
+        const auto logical_height = static_cast<std::uint32_t>(height);
+        const auto view_width = static_cast<std::uint32_t>(
+            std::max(1.0F, std::round(logical_width * device_scale_factor_)));
+        const auto view_height = static_cast<std::uint32_t>(
+            std::max(1.0F, std::round(logical_height * device_scale_factor_)));
+        if (!surface_.SetBaseSize(
+                logical_width, logical_height, view_width, view_height)) return;
+        options_.width = logical_width;
+        options_.height = logical_height;
+        physical_width_ = view_width;
+        physical_height_ = view_height;
+    }
+
+    void SetExtraData(std::string extra_data_json)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        pending_extra_data_json_ = extra_data_json.empty() ? "null" : std::move(extra_data_json);
+        if (load_complete_) ApplyExtraData();
+    }
+
 private:
+    void ApplyExtraData()
+    {
+        if (browser_ == nullptr || pending_extra_data_json_.empty()) return;
+        const std::string encoded = CefURIEncode(pending_extra_data_json_, false).ToString();
+        const std::string script =
+            "(()=>{const payload=JSON.parse(decodeURIComponent('" + encoded +
+            "'));window.__btuiWindowExtraData=payload;if(payload==null){localStorage.removeItem('WindowExtraData')}else{localStorage.setItem('WindowExtraData',JSON.stringify(payload))}window.dispatchEvent(new CustomEvent('btui-window-extra-data',{detail:payload}))})()";
+        browser_->GetMainFrame()->ExecuteJavaScript(
+            script, browser_->GetMainFrame()->GetURL(), 0);
+        pending_extra_data_json_.clear();
+    }
+
     void PollHostState(bool force)
     {
         CEF_REQUIRE_UI_THREAD();
@@ -793,6 +897,7 @@ private:
     std::uint32_t physical_width_{};
     std::uint32_t physical_height_{};
     float device_scale_factor_{1.0F};
+    std::string pending_extra_data_json_;
     std::chrono::steady_clock::time_point next_host_state_poll_{};
 
     IMPLEMENT_REFCOUNTING(HostClient);
@@ -820,6 +925,7 @@ void HostWindowCoordinator::Request(
     std::string target,
     bool force_show,
     std::string signature,
+    std::string extra_data_json,
     std::optional<WindowOptions> dynamic_window)
 {
     CEF_REQUIRE_UI_THREAD();
@@ -850,9 +956,11 @@ void HostWindowCoordinator::Request(
     }
     recent_requests_.emplace(std::move(signature), now);
 
+    const std::string target_key = dynamic_window ? dynamic_window->key : "";
     const auto match = std::find_if(clients_.begin(), clients_.end(), [&](HostClient* client)
     {
-        return client->Key() == target || client->RoutePath() == target_path;
+        return (!target_key.empty() && client->Key() == target_key) ||
+            client->Key() == target || client->RoutePath() == target_path;
     });
     if (match == clients_.end())
     {
@@ -862,7 +970,11 @@ void HostWindowCoordinator::Request(
             create_handler_(std::move(*dynamic_window));
             const auto created = std::find_if(clients_.begin(), clients_.end(),
                 [&](HostClient* client) { return client->Key() == dynamic_key; });
-            if (created != clients_.end()) (*created)->SetVisible(force_show);
+            if (created != clients_.end())
+            {
+                (*created)->SetExtraData(std::move(extra_data_json));
+                (*created)->SetVisible(force_show);
+            }
             return;
         }
         std::cerr << "No BTUI CEF window matches '" << target << "'.\n";
@@ -870,6 +982,7 @@ void HostWindowCoordinator::Request(
     }
 
     HostClient* client = *match;
+    client->SetExtraData(std::move(extra_data_json));
     client->SetVisible(force_show || !client->IsVisible());
 }
 
@@ -958,13 +1071,13 @@ public:
         CefString& exception) override
     {
         CEF_REQUIRE_RENDERER_THREAD();
-        if (name != "requestWindow" || (arguments.size() != 3 && arguments.size() != 8) ||
+        if (name != "requestWindow" || (arguments.size() != 3 && arguments.size() != 9) ||
             !arguments[0]->IsString() || !arguments[1]->IsBool() ||
             !arguments[2]->IsString() ||
-            (arguments.size() == 8 &&
+            (arguments.size() == 9 &&
                 (!arguments[3]->IsString() || !arguments[4]->IsInt() ||
                  !arguments[5]->IsInt() || !arguments[6]->IsInt() ||
-                 !arguments[7]->IsInt())))
+                 !arguments[7]->IsInt() || !arguments[8]->IsString())))
         {
             exception = "requestWindow expects a route, force-show boolean, and signature";
             return true;
@@ -980,13 +1093,14 @@ public:
         message_arguments->SetString(0, arguments[0]->GetStringValue());
         message_arguments->SetBool(1, arguments[1]->GetBoolValue());
         message_arguments->SetString(2, arguments[2]->GetStringValue());
-        if (arguments.size() == 8)
+        if (arguments.size() == 9)
         {
             message_arguments->SetString(3, arguments[3]->GetStringValue());
             message_arguments->SetInt(4, arguments[4]->GetIntValue());
             message_arguments->SetInt(5, arguments[5]->GetIntValue());
             message_arguments->SetInt(6, arguments[6]->GetIntValue());
             message_arguments->SetInt(7, arguments[7]->GetIntValue());
+            message_arguments->SetString(8, arguments[8]->GetStringValue());
         }
         context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
         retval = CefV8Value::CreateBool(true);
@@ -995,6 +1109,39 @@ public:
 
 private:
     IMPLEMENT_REFCOUNTING(WindowRequestV8Handler);
+};
+
+class OpenExternalV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "openExternal" || arguments.size() != 1 || !arguments[0]->IsString())
+        {
+            exception = "openExternal expects one URL string";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kOpenExternalMessage);
+        message->GetArgumentList()->SetString(0, arguments[0]->GetStringValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(OpenExternalV8Handler);
 };
 
 class WindowVisibilityV8Handler final : public CefV8Handler
@@ -1029,6 +1176,41 @@ public:
 
 private:
     IMPLEMENT_REFCOUNTING(WindowVisibilityV8Handler);
+};
+
+class WindowResizeV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "setWindowSize" || arguments.size() != 2 ||
+            !arguments[0]->IsInt() || !arguments[1]->IsInt())
+        {
+            exception = "setWindowSize expects integer width and height";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kWindowResizeMessage);
+        message->GetArgumentList()->SetInt(0, arguments[0]->GetIntValue());
+        message->GetArgumentList()->SetInt(1, arguments[1]->GetIntValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowResizeV8Handler);
 };
 
 class HostApp final :
@@ -1103,6 +1285,14 @@ public:
         host->SetValue(
             "setVisible",
             CefV8Value::CreateFunction("setVisible", new WindowVisibilityV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "setWindowSize",
+            CefV8Value::CreateFunction("setWindowSize", new WindowResizeV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "openExternal",
+            CefV8Value::CreateFunction("openExternal", new OpenExternalV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
             "requestWindow",

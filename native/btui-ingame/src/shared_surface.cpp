@@ -397,6 +397,29 @@ void SharedSurface::SetPosition(std::int32_t x, std::int32_t y)
     header.surface_y = y;
 }
 
+bool SharedSurface::SetBaseSize(
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint32_t view_width,
+    std::uint32_t view_height)
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    if (width == 0U || height == 0U || view_width == 0U || view_height == 0U ||
+        view_width > header.capacity_width || view_height > header.capacity_height)
+    {
+        return false;
+    }
+    header.base_width = width;
+    header.base_height = height;
+    header.requested_view_width = view_width;
+    header.requested_view_height = view_height;
+    StoreRelease(
+        header.requested_view_sequence,
+        LoadAcquire(header.requested_view_sequence) + 1U);
+    return true;
+}
+
 void SharedSurface::SetVisible(bool visible)
 {
     if (!IsOpen()) return;

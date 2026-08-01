@@ -56,7 +56,7 @@
     {
       "key": "inventory",
       "path": "/btui/inventory",
-      "width": 462,
+      "width": 600,
       "height": 790,
       "x": 80,
       "y": 80,
@@ -104,8 +104,8 @@
     {
       "key": "patchnotes",
       "path": "/btui/patchnotes",
-      "width": 780,
-      "height": 560,
+      "width": 600,
+      "height": 700,
       "x": 200,
       "y": 200,
       "aliases": [{ "windowName": "PatchNotes", "toggle": true }]
@@ -223,8 +223,8 @@
     {
       "key": "keepreforge",
       "path": "/btui/keepreforge",
-      "width": 890,
-      "height": 620,
+      "width": 1328,
+      "height": 652,
       "x": 280,
       "y": 160,
       "aliases": [

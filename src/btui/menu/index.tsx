@@ -341,7 +341,8 @@ function BTUIMenu() {
                       : "border-neutral-700/80 bg-black/55 text-neutral-500"
                   }`}
                 >
-                  {binding || "—"}
+                  {binding ||
+                    (item.id === "keepReforge" ? "Reforge" : item.label)}
                 </span>
               </button>
             );

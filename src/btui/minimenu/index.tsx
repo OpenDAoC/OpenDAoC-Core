@@ -135,6 +135,7 @@ function MiniMenu() {
               selected={showSettings}
               onClick={() => setShowSettings((current) => !current)}
               aria-label="Settings"
+              title="Mini menu settings"
               aria-expanded={showSettings}
               className="h-[27px] w-[28px] bg-transparent"
             >
@@ -169,6 +170,7 @@ function MiniMenu() {
                       onClick={() =>
                         openMenuItem(item, settings.hideWhenOpeningAnother)
                       }
+                      title={item.label}
                     >
                       <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
                         {item.label}

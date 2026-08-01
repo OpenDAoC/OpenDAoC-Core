@@ -69,6 +69,106 @@ std::optional<std::uintptr_t> FindModule(DWORD process_id, const wchar_t* module
     return std::nullopt;
 }
 
+bool RunningUnderWine()
+{
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    return ntdll != nullptr && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+}
+
+struct WindowSearch
+{
+    DWORD process_id{};
+    HWND window{};
+    DWORD thread_id{};
+};
+
+BOOL CALLBACK FindWindowCallback(HWND window, LPARAM parameter)
+{
+    auto& search = *reinterpret_cast<WindowSearch*>(parameter);
+    DWORD process_id = 0;
+    const DWORD thread_id = GetWindowThreadProcessId(window, &process_id);
+    if (process_id != search.process_id || thread_id == 0U) return TRUE;
+    search.window = window;
+    search.thread_id = thread_id;
+    return FALSE;
+}
+
+std::optional<WindowSearch> FindGameWindow(DWORD process_id)
+{
+    WindowSearch search{.process_id = process_id};
+    EnumWindows(FindWindowCallback, reinterpret_cast<LPARAM>(&search));
+    if (search.window == nullptr) return std::nullopt;
+    return search;
+}
+
+bool InjectWithWindowsHook(DWORD process_id, const std::filesystem::path& dll_path)
+{
+    std::optional<WindowSearch> target;
+    const ULONGLONG deadline = GetTickCount64() + 15000U;
+    while (!target && GetTickCount64() < deadline)
+    {
+        target = FindGameWindow(process_id);
+        if (!target) Sleep(100);
+    }
+    if (!target)
+    {
+        std::wcerr << L"Could not find the DAoC window for Wine hook injection.\n";
+        return false;
+    }
+
+    HMODULE bridge = LoadLibraryW(dll_path.c_str());
+    if (bridge == nullptr)
+    {
+        std::wcerr << L"Could not load the BTUI bridge in the injector: "
+                   << GetLastError() << L".\n";
+        return false;
+    }
+    auto hook_proc = reinterpret_cast<HOOKPROC>(
+        GetProcAddress(bridge, "BtuiWineHookProc"));
+    if (hook_proc == nullptr)
+    {
+        hook_proc = reinterpret_cast<HOOKPROC>(
+            GetProcAddress(bridge, "_BtuiWineHookProc@12"));
+    }
+    if (hook_proc == nullptr)
+    {
+        std::wcerr << L"The BTUI bridge does not export its Wine hook procedure.\n";
+        FreeLibrary(bridge);
+        return false;
+    }
+
+    const HHOOK hook = SetWindowsHookExW(
+        WH_GETMESSAGE, hook_proc, bridge, target->thread_id);
+    if (hook == nullptr)
+    {
+        std::wcerr << L"SetWindowsHookExW failed with error " << GetLastError() << L".\n";
+        FreeLibrary(bridge);
+        return false;
+    }
+
+    bool loaded = false;
+    const ULONGLONG load_deadline = GetTickCount64() + 5000U;
+    while (GetTickCount64() < load_deadline)
+    {
+        PostMessageW(target->window, WM_NULL, 0, 0);
+        if (FindModule(process_id, kBridgeDllName).has_value())
+        {
+            // Allow the hook callback to pin the module before unhooking it.
+            Sleep(100);
+            loaded = true;
+            break;
+        }
+        Sleep(50);
+    }
+    UnhookWindowsHookEx(hook);
+    FreeLibrary(bridge);
+    if (!loaded)
+    {
+        std::wcerr << L"Wine did not load the BTUI bridge through the game window hook.\n";
+    }
+    return loaded;
+}
+
 struct ExportLocation
 {
     std::wstring module_name;
@@ -135,6 +235,12 @@ bool Inject(DWORD process_id, const std::filesystem::path& dll_path)
     {
         std::wcout << L"BTUI game bridge is already loaded in PID " << process_id << L".\n";
         return true;
+    }
+
+    if (RunningUnderWine())
+    {
+        std::wcout << L"Using Wine-safe window-hook injection.\n";
+        return InjectWithWindowsHook(process_id, dll_path);
     }
 
     const auto load_library = ResolveExportLocation(L"kernel32.dll", "LoadLibraryW");

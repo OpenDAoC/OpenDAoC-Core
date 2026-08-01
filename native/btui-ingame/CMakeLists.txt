@@ -73,7 +73,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
     target_link_libraries(btui_game_bridge PRIVATE
-        btui_shared_surface minhook d3d9 user32
+        btui_shared_surface minhook d3d9 dxguid user32
     )
 
     add_executable(btui_bridge_injector src/injector_win.cpp)
@@ -106,7 +106,7 @@ if(BTUI_BUILD_CEF_HOST)
     add_executable(btui_cef_host src/cef_host.cpp)
     target_include_directories(btui_cef_host PRIVATE "${CEF_ROOT}")
     target_link_libraries(btui_cef_host PRIVATE
-        btui_shared_surface libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS}
+        btui_shared_surface libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS} shell32
     )
     SET_EXECUTABLE_TARGET_PROPERTIES(btui_cef_host)
     set_target_properties(btui_cef_host PROPERTIES

@@ -81,6 +81,17 @@ int main()
             "view resize request round-trips");
         passed &= Check(!reader.RequestViewSize(9, 3),
             "view resize request cannot exceed surface capacity");
+        passed &= Check(writer.SetBaseSize(4, 2, 8, 4),
+            "logical surface resize publishes");
+        const btui::SurfaceState logical_resized_state = reader.GetState();
+        passed &= Check(logical_resized_state.base_width == 4 &&
+            logical_resized_state.base_height == 2 &&
+            logical_resized_state.requested_view_width == 8 &&
+            logical_resized_state.requested_view_height == 4 &&
+            logical_resized_state.requested_view_sequence == 2,
+            "logical surface resize round-trips");
+        passed &= Check(!writer.SetBaseSize(9, 2, 9, 2),
+            "logical surface resize cannot exceed surface capacity");
         passed &= Check(reader.RequestWindowDrag(), "window drag request publishes");
         passed &= Check(writer.GetState().window_drag_request_sequence == 1,
             "window drag request round-trips");

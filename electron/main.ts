@@ -238,6 +238,11 @@ function installIpc(): void {
   });
   ipcMain.handle(IPC.updaterAction, async (event, action: UpdaterAction) => {
     trustedSender(event);
+    console.info("[Updater] renderer action received", {
+      action,
+      webContentsId: event.sender.id,
+      currentPhase: getUpdaterState().phase,
+    });
     subscribeToUpdater(event.sender);
     if (action === "check") return checkForUpdates();
     if (action === "download") return downloadUpdate();
@@ -784,16 +789,17 @@ async function registerServiceCommands(): Promise<void> {
     return "Game started";
   });
   registerCommand("request_cef_window", async (args) => {
-    const routePath = typeof args.routePath === "string" ? args.routePath : "";
-    const forceShow = args.forceShow === true;
+    const windowKey = typeof args.windowKey === "string" ? args.windowKey : "";
+    const action =
+      args.action === "hide" || args.action === "toggle" ? args.action : "show";
     console.info("[CEF] window requested", {
-      routePath,
-      forceShow,
+      windowKey,
+      action,
       cefEnabled,
     });
     if (!cefEnabled) throw new Error("CEF mode is not enabled.");
-    await handlers.controlCefWindow(routePath, forceShow);
-    console.info("[CEF] window command completed", { routePath, forceShow });
+    await handlers.controlCefWindow(windowKey, action);
+    console.info("[CEF] window command completed", { windowKey, action });
   });
 }
 

@@ -255,10 +255,13 @@ export function createLauncherServiceHandlers(
         throw new Error("CEF lifecycle is not configured.");
       return options.cefLifecycle.status();
     },
-    controlCefWindow: (routePath: string, forceShow: boolean) => {
+    controlCefWindow: (
+      windowKey: string,
+      action: "show" | "hide" | "toggle",
+    ) => {
       if (!options.cefLifecycle)
         throw new Error("CEF lifecycle is not configured.");
-      return options.cefLifecycle.control(routePath, forceShow);
+      return options.cefLifecycle.control(windowKey, action);
     },
     shutdownCefLifecycle: () => options.cefLifecycle?.shutdown(),
     loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),

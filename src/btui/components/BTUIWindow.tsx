@@ -448,6 +448,14 @@ export default function BTUIWindow({
     CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
 
   useEffect(() => {
+    if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
+    window.btuiHost?.setWindowSize(
+      Math.max(1, Math.floor(logicalWidth)),
+      Math.max(1, Math.floor(logicalHeight)),
+    );
+  }, [logicalHeight, logicalWidth]);
+
+  useEffect(() => {
     if (isUniformDeltaResize) {
       return;
     }

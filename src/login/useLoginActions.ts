@@ -875,25 +875,26 @@ export function useLoginActions({
           } else {
             setError("");
           }
-          window.setTimeout(() => {
-            // The old launcher button may still exist from a prior session.
-            // Always clear it before presenting the replacement BT menu.
-            if (isTauri) {
-              void invoke("hide_btui_window", {
-                label: "minimenutoggle",
-              }).catch(() => {});
-            }
-            // This timer can beat PlayerInfo to the punch, so wait for the
-            // character's "Show BTUI Menu on login" preference rather than
-            // opening a menu the user turned off.
-            void waitForBtuiMenuOnLoginEnabled().then((menuEnabled) => {
-              if (!menuEnabled) return;
+          if (!isLauncherCefMode)
+            window.setTimeout(() => {
+              // The old launcher button may still exist from a prior session.
+              // Always clear it before presenting the replacement BT menu.
+              if (isTauri) {
+                void invoke("hide_btui_window", {
+                  label: "minimenutoggle",
+                }).catch(() => {});
+              }
+              // This timer can beat PlayerInfo to the punch, so wait for the
+              // character's "Show BTUI Menu on login" preference rather than
+              // opening a menu the user turned off.
+              void waitForBtuiMenuOnLoginEnabled().then((menuEnabled) => {
+                if (!menuEnabled) return;
 
-              return openWindow({ WindowName: "BTMenu" }, undefined, {
-                forceShow: true,
+                return openWindow({ WindowName: "BTMenu" }, undefined, {
+                  forceShow: true,
+                });
               });
-            });
-          }, 1200);
+            }, 1200);
           clearQueueState();
           setState("logged in");
         } catch (launchError: any) {

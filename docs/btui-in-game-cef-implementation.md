@@ -345,7 +345,8 @@ link/copy of the registry at the bridge's expected path.
 - Runtime create, close, move, resize, hide, and persist-window commands.
 - Authentication/session handoff without development query flags.
 - Dirty-rectangle texture uploads and render-hook performance telemetry.
-- DirectInput verification and filtering if required.
+- Broader DirectInput verification, including buffered/custom data formats;
+  standard keyboard-state filtering is implemented.
 - Clipboard, IME, cursor shape, drag/drop, and accessibility completion.
 - CEF sandboxing, navigation restrictions, signed runtime packaging, and
   pinned dependency hashes.

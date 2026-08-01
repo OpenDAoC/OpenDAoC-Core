@@ -67,7 +67,7 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   );
 });
 
-test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows and injects after DAoC appears", async () => {
+test("CEF lifecycle replaces incompatible host, refreshes auth and injects after DAoC appears", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(
     cache,
@@ -163,9 +163,9 @@ test("CEF lifecycle replaces incompatible host, refreshes auth, hides windows an
       call.some((arg) => arg.endsWith("btui_bridge_injector.exe")),
     ),
   );
-  assert.ok(calls.some((call) => call.includes("hide")));
+  assert.ok(calls.some((call) => call.includes("refresh")));
   assert.equal((await lifecycle.status()).injecting, false);
-  await lifecycle.control("/btui/map", true);
+  await lifecycle.control("map", "show");
   assert.ok(calls.some((call) => call.includes("show")));
   await lifecycle.shutdown();
 });

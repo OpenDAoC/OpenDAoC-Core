@@ -7,13 +7,16 @@ import {
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
 import { invoke } from "../runtime";
 import { CONFIG, getLauncherHubUrl } from "../config";
-import { isTauri } from "../http/http";
+import { isLauncherCefMode, isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
 import { MessageType } from "../websockets/MessageType";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  openWindow,
+  setCefWindowVisibility,
+} from "../websockets/handlers/OpenWindowHandler";
 import {
   isFloatingUiEventEnabled,
   readFloatingUiAppearanceSettings,
@@ -452,6 +455,13 @@ export class SignalRService {
       } else {
         this.btMenuAutoOpenedForSession = false;
         this.windowsAutoOpenedForSession = false;
+        if (isLauncherCefMode) {
+          for (const windowName of ["BTMenu", "Menu", "MiniMenu"]) {
+            void setCefWindowVisibility(windowName, false).catch((error) => {
+              console.warn(`[SignalR] failed to hide ${windowName}`, error);
+            });
+          }
+        }
         if (isTauri) {
           void invoke("hide_btui_window", { label: "btmenu" }).catch(
             (error) => {
