@@ -67,6 +67,43 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   );
 });
 
+test("CEF runtime manifest requests bypass Electron's HTTP cache", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cache-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  let requestUrl: URL | undefined;
+  let requestInit: RequestInit | undefined;
+  const installer = CefRuntimeInstaller.withSystemAdapters({
+    cacheRoot: cache,
+    manifestUrl: "https://example.test/manifest.json?channel=stable",
+    processes: {
+      async run() {
+        throw new Error("The cached runtime should not invoke a process.");
+      },
+    },
+    fetch: (async (input, init) => {
+      requestUrl = new URL(String(input));
+      requestInit = init;
+      return new Response(JSON.stringify(runtimeManifest), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof globalThis.fetch,
+  });
+
+  assert.equal(await installer.ensure(), runtime);
+  assert.equal(requestUrl?.searchParams.get("channel"), "stable");
+  assert.ok(requestUrl?.searchParams.get("btuiNoCache"));
+  assert.equal(requestInit?.cache, "no-store");
+  assert.equal(
+    new Headers(requestInit?.headers).get("cache-control"),
+    "no-cache",
+  );
+});
+
 test("CEF lifecycle replaces incompatible host, refreshes auth and injects after DAoC appears", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(

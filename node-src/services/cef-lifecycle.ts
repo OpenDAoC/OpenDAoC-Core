@@ -1,4 +1,5 @@
 import type { ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -104,10 +105,14 @@ export class CefRuntimeInstaller {
       options.manifestUrl,
       {
         async fetchManifest(url, signal) {
-          options.logger?.info("[CEF installer] fetching manifest", { url });
-          if (new URL(url).protocol !== "https:")
+          const requestUrl = new URL(url);
+          if (requestUrl.protocol !== "https:")
             throw new Error("CEF runtime manifest URL must use HTTPS.");
-          const response = await fetcher(url, {
+          requestUrl.searchParams.set("btuiNoCache", randomUUID());
+          options.logger?.info("[CEF installer] fetching manifest", {
+            url: requestUrl.toString(),
+          });
+          const response = await fetcher(requestUrl.toString(), {
             signal,
             cache: "no-store",
             headers: {
