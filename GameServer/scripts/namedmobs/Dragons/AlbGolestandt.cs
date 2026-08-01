@@ -645,8 +645,8 @@ namespace DOL.AI.Brain
 		{
 			if (!IsRestless && HasAggro && Body.IsAlive && RandomTarget != null && RandomTarget.IsAlive && RandomTarget.IsWithinRadius(Body, Dragon_DD.Range) && !Body.IsCasting)
 			{
-				Body.TargetObject = RandomTarget;
-				Body.TurnTo(RandomTarget);
+				Body.TargetObject = RandomTarget.CharacterClass.ID == (int)eCharacterClass.Necromancer ? RandomTarget.ControlledBrain?.Body as GameLiving ?? RandomTarget : RandomTarget;
+				Body.TurnTo(Body.TargetObject);
 				Body.CastSpell(Dragon_DD, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
 				string glaretext = glare_text[Util.Random(0, glare_text.Count - 1)];
 				RandomTarget.Out.SendMessage(String.Format(glaretext, Body.Name, RandomTarget.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
@@ -719,8 +719,8 @@ namespace DOL.AI.Brain
 		{
 			if (IsRestless && Body.IsAlive && RandomTarget2 != null && RandomTarget2.IsAlive && RandomTarget2.IsWithinRadius(Body, Dragon_DD2.Range) && !Body.IsCasting)
 			{
-				Body.TargetObject = RandomTarget2;
-				Body.TurnTo(RandomTarget2);
+				Body.TargetObject = RandomTarget2.CharacterClass.ID == (int)eCharacterClass.Necromancer ? RandomTarget2.ControlledBrain?.Body as GameLiving ?? RandomTarget2 : RandomTarget2;
+				Body.TurnTo(Body.TargetObject);
 				Body.CastSpell(Dragon_DD2, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);//special roaming glare
 				string glaretextroam = glareroam_text[Util.Random(0, glareroam_text.Count - 1)];
 				RandomTarget2.Out.SendMessage(String.Format(glaretextroam,Body.Name,RandomTarget2.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
