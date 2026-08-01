@@ -154,7 +154,42 @@ const MapControls: React.FC<MapControlsProps> = ({
             </>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 pr-[15px]">
+          <Tooltip
+            overlayClassName="pop-in pointer-events-none"
+            destroyTooltipOnHide={true}
+            placement="top"
+            trigger={["hover"]}
+            overlay={
+              <div className="px-2 py-1 bg-black text-white">
+                {showQuestsPanel ? "Hide Quest Panel" : "Show Quest Panel"}
+              </div>
+            }
+          >
+            <button
+              onClick={() => setShowQuestsPanel(!showQuestsPanel)}
+              className="flex items-center px-2 py-1 text-xs border border-neutral-800 rounded-md bg-black text-gray-300 hover:bg-neutral-900 transition-colors"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-4 h-4"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d={
+                    showQuestsPanel
+                      ? "m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
+                      : "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
+                  }
+                />
+              </svg>
+            </button>
+          </Tooltip>
           {isAreaRegionsEnabled && !showRealmOverview && !showingFrontiers && (
             <>
               <Tooltip

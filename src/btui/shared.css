@@ -33,7 +33,7 @@
     border-bottom: 1px solid var(--bt-border-color-subtle);
   }
 
-  /* Shared BTUI text box: the keep reforge stat pattern look (Value / Util).
+  /* Shared BTUI text box: the keep reforge stat Assignments look (Value / Util).
      One height and one edge for every <input>, <select>, and read-only value
      box, so a row of them lines up. Width stays with the call site — a numeric
      box matching keep reforge's Value column takes w-[52px].
@@ -1765,6 +1765,13 @@ input[type="number"] {
 .craft-top-tabs .btui-tabs-n-tab {
   min-width: 100px;
   padding: 0 8px;
+}
+
+/* Short-labelled tabs give width back to the header row, which also has to fit
+   the tradeskill selector and its skill bar. */
+.craft-top-tabs .craft-top-tab-narrow {
+  min-width: 78px;
+  padding: 0 4px;
 }
 
 .craft-top-tabs .btui-tabs-n-tab-active {
