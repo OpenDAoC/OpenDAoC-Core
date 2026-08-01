@@ -27,7 +27,6 @@ namespace DOL.GS
         private const long AvailableQuestCacheSeconds = 3600;
         private const string PlayerQuestSnapshotCacheKey = "GET_QUESTS_PLAYER_SNAPSHOT";
         private const string PlayerAvailableQuestSnapshotCacheKey = "GET_QUESTS_AVAILABLE_SNAPSHOT";
-        private const int QuestGiverRevealRange = 6000;
         private static long _availableQuestCatalogVersion = 1;
         internal static readonly ConcurrentDictionary<QuestRewardListCacheKey, AppQuestRewardItemDto[]> QuestRewardDtoCache = new();
 
@@ -363,7 +362,6 @@ namespace DOL.GS
                         }
 
                         markers.Add(new AvailableQuestMarker(
-                            giver,
                             giver.CurrentZone.ID,
                             markerX,
                             markerY,
@@ -534,9 +532,8 @@ namespace DOL.GS
             for (int i = 0; i < entry.Markers.Length; i++)
             {
                 AvailableQuestMarker marker = entry.Markers[i];
-                bool visible = entry.IsAreaQuest
-                    ? IsAreaQuestMarkerVisible(player, marker.ZoneId, marker.X, marker.Y, areaQuestVisibilityCache ??= new Dictionary<AreaQuestPolygonKey, bool>())
-                    : IsQuestGiverMarkerVisible(player, marker.Giver);
+                bool visible = !entry.IsAreaQuest ||
+                    IsAreaQuestMarkerVisible(player, marker.ZoneId, marker.X, marker.Y, areaQuestVisibilityCache ??= new Dictionary<AreaQuestPolygonKey, bool>());
 
                 if (visible)
                 {
@@ -663,31 +660,6 @@ namespace DOL.GS
                 GetExplorationPolygons.GetHostileMobExaminedKeysForPolygon(zoneId, polygonIndex));
             visibilityCache?.Add(cacheKey, visible);
             return visible;
-        }
-
-        private static bool IsQuestGiverMarkerVisible(BTPlayer player, GameObject giver)
-        {
-            if (player == null)
-            {
-                return true;
-            }
-
-            if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver)))
-            {
-                return true;
-            }
-
-            return IsQuestGiverClose(player, giver);
-        }
-
-        private static bool IsQuestGiverClose(BTPlayer player, GameObject giver)
-        {
-            if (player == null || giver == null || giver.CurrentRegionID != player.CurrentRegionID)
-            {
-                return false;
-            }
-
-            return player.IsWithinRadius(giver, QuestGiverRevealRange) || giver.GetDistanceTo(player) <= QuestGiverRevealRange;
         }
 
         private static HashSet<ushort> GetValidRegionIds(eRealm realm)
@@ -893,16 +865,14 @@ namespace DOL.GS
 
         private sealed class AvailableQuestMarker
         {
-            public AvailableQuestMarker(GameObject giver, ushort zoneId, int x, int y, BTUIMapMarker marker)
+            public AvailableQuestMarker(ushort zoneId, int x, int y, BTUIMapMarker marker)
             {
-                Giver = giver;
                 ZoneId = zoneId;
                 X = x;
                 Y = y;
                 Marker = marker;
             }
 
-            public GameObject Giver { get; }
             public ushort ZoneId { get; }
             public int X { get; }
             public int Y { get; }
