@@ -6,7 +6,7 @@ declare global {
       startDragging(): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
-      setWindowSize?(width: number, height: number): boolean;
+      setWindowSize(width: number, height: number): boolean;
       openExternal(url: string): boolean;
       requestWindow(
         routePath: string,

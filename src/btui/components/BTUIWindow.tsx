@@ -449,10 +449,7 @@ export default function BTUIWindow({
 
   useEffect(() => {
     if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
-    // The page can briefly be served to an older cached CEF runtime while a
-    // launcher/runtime update is rolling out. Treat newer host capabilities as
-    // optional so one missing bridge method cannot crash the entire window.
-    window.btuiHost?.setWindowSize?.(
+    window.btuiHost?.setWindowSize(
       Math.max(1, Math.floor(logicalWidth)),
       Math.max(1, Math.floor(logicalHeight)),
     );
