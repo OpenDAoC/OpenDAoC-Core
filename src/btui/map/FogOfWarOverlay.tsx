@@ -501,6 +501,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       hideTooltip();
       setPolygons([]);
       setPolygonsLoadedForZone(undefined);
+
+      // A character switch fires this event without necessarily changing
+      // currentMap.ZoneID (the new character can be in the same zone), so the
+      // zone-keyed effect below won't re-run on its own to refetch. Without
+      // this, the cleared state above leaves the map fully fogged until the
+      // player navigates to another zone and back.
+      if (currentMap && currentMap.ZoneType !== "dungeon") {
+        currentZoneRef.current = currentMap.ZoneID;
+        fetchPolygons(currentMap.ZoneID, { force: true });
+      }
     };
 
     window.addEventListener(
@@ -513,7 +523,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         handleCacheCleared,
       );
     };
-  }, []);
+  }, [currentMap]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {

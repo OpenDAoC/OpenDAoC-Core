@@ -35,17 +35,29 @@ import { getCraftSkill } from "../utils/craftUtils";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { getCraftSkillName } from "../../util";
 
-type CraftTab = "CraftRecipes" | "CraftOrders" | "Enhance" | "Template";
+type CraftTab =
+  | "CraftRecipes"
+  | "CraftOrders"
+  | "Enhance"
+  | "Template"
+  | "KeepReforge";
 
 // Which pane a tab renders. Recipes and Orders are two modes of one component.
-type CraftPane = "Craft" | "Enhance" | "Template";
+type CraftPane = "Craft" | "Enhance" | "Template" | "KeepReforge";
 
 const paneForTab = (tab: CraftTab): CraftPane =>
-  tab === "Enhance" ? "Enhance" : tab === "Template" ? "Template" : "Craft";
+  tab === "Enhance"
+    ? "Enhance"
+    : tab === "Template"
+      ? "Template"
+      : tab === "KeepReforge"
+        ? "KeepReforge"
+        : "Craft";
 
 const Craft = lazy(() => import("."));
 const Enhance = lazy(() => import("../enhance"));
 const TemplateBuilder = lazy(() => import("../templatebuilder"));
+const KeepReforge = lazy(() => import("../keepreforge/KeepReforgePanel"));
 
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
@@ -59,7 +71,8 @@ const readSelectedTab = (): CraftTab => {
       parsed?.tab === "CraftRecipes" ||
       parsed?.tab === "CraftOrders" ||
       parsed?.tab === "Enhance" ||
-      parsed?.tab === "Template"
+      parsed?.tab === "Template" ||
+      parsed?.tab === "KeepReforge"
     ) {
       return parsed.tab;
     }
@@ -96,6 +109,7 @@ function CraftContainer() {
       Craft: true,
       Enhance: readSelectedTab() === "Enhance",
       Template: readSelectedTab() === "Template",
+      KeepReforge: readSelectedTab() === "KeepReforge",
     }),
   );
   const [templateViewRequest, setTemplateViewRequest] =
@@ -315,7 +329,11 @@ function CraftContainer() {
                       ? "Craft Orders — orders waiting to be crafted"
                       : undefined,
                   },
-                  { value: "Enhance", label: "Enhance" },
+                  {
+                    value: "Enhance",
+                    label: "Enhance",
+                    className: "craft-top-tab-narrow",
+                  },
                   {
                     value: "Template",
                     label: "Templates",
@@ -324,6 +342,11 @@ function CraftContainer() {
                       ? "Templates — bids waiting for review"
                       : undefined,
                   },
+                  {
+                    value: "KeepReforge",
+                    label: "Reforge",
+                    className: "craft-top-tab-narrow",
+                  },
                 ]}
               />
               <div className="flex min-w-0 justify-center items-center mr-[20px] mt-[5px]  ">
@@ -331,7 +354,7 @@ function CraftContainer() {
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[124px] justify-between bt-border bg-black/45 px-[14px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
+                    className="h-[38px] min-w-[114px] justify-between bt-border bg-black/45 px-[9px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
                     <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}
@@ -423,6 +446,13 @@ function CraftContainer() {
                   className={`h-full w-full ${activePane === "Template" ? "" : "hidden"}`}
                 >
                   <TemplateBuilder viewRequest={templateViewRequest} />
+                </div>
+              ) : null}
+              {loadedTabs.KeepReforge ? (
+                <div
+                  className={`h-full w-full ${activePane === "KeepReforge" ? "" : "hidden"}`}
+                >
+                  <KeepReforge />
                 </div>
               ) : null}
             </Suspense>

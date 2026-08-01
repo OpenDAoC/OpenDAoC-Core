@@ -70,14 +70,6 @@ export const MENU_ITEMS: MenuItem[] = [
     defaultEnabled: true,
   },
   {
-    id: "keepReforge",
-    label: "Keep Reforge",
-    icon: "/btui-menu/bt/forge.webp",
-    btIcon: "/btui-menu/bt/forge.webp",
-    windowName: "KeepReforge",
-    defaultEnabled: false,
-  },
-  {
     id: "wiki",
     label: "Wiki",
     icon: "/btui-menu/wiki.png",

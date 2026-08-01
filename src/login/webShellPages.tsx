@@ -29,7 +29,6 @@ const LoyaltyWindow = lazy(() => import("../btui/loyalty"));
 const PatternsWindow = lazy(() => import("../btui/patterns"));
 const CommandCenter = lazy(() => import("../btui/commandcenter"));
 const KeyBindingsWindow = lazy(() => import("../btui/keybindings"));
-const KeepReforgeWindow = lazy(() => import("../btui/keepreforge"));
 
 export interface WebShellPageDefinition {
   label: string;
@@ -135,11 +134,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     path: "/btui/keybindings",
     Component: KeyBindingsWindow,
     hidden: true, // !(import.meta.env.DEV && true)
-  },
-  {
-    label: "Keep Reforge",
-    path: "/btui/keepreforge",
-    Component: KeepReforgeWindow,
   },
   {
     label: "Form",

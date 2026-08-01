@@ -24,14 +24,14 @@ interface MapControlsProps {
   setShowQuestsPanel: (value: boolean) => void;
   onlyShowMyQuests: boolean;
   setOnlyShowMyQuests: (value: boolean) => void;
+  showAllQuests: boolean;
+  setShowAllQuests: (value: boolean) => void;
   showMonsterThreat: boolean;
   setShowMonsterThreat: (value: boolean) => void;
   showAreaRegions: boolean;
   setShowAreaRegions: (value: boolean) => void;
   showAreaLabels: boolean;
   setShowAreaLabels: (value: boolean) => void;
-  groupTownMarkers: boolean;
-  setGroupTownMarkers: (value: boolean) => void;
   showTownNames: boolean;
   setShowTownNames: (value: boolean) => void;
   showKeepNames: boolean;
@@ -79,14 +79,14 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowQuestsPanel,
   onlyShowMyQuests,
   setOnlyShowMyQuests,
+  showAllQuests,
+  setShowAllQuests,
   showMonsterThreat,
   setShowMonsterThreat,
   showAreaRegions,
   setShowAreaRegions,
   showAreaLabels,
   setShowAreaLabels,
-  groupTownMarkers,
-  setGroupTownMarkers,
   showTownNames,
   setShowTownNames,
   showKeepNames,
@@ -154,7 +154,42 @@ const MapControls: React.FC<MapControlsProps> = ({
             </>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 pr-[15px]">
+          <Tooltip
+            overlayClassName="pop-in pointer-events-none"
+            destroyTooltipOnHide={true}
+            placement="top"
+            trigger={["hover"]}
+            overlay={
+              <div className="px-2 py-1 bg-black text-white">
+                {showQuestsPanel ? "Hide Quest Panel" : "Show Quest Panel"}
+              </div>
+            }
+          >
+            <button
+              onClick={() => setShowQuestsPanel(!showQuestsPanel)}
+              className="flex items-center px-2 py-1 text-xs border border-neutral-800 rounded-md bg-black text-gray-300 hover:bg-neutral-900 transition-colors"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-4 h-4"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d={
+                    showQuestsPanel
+                      ? "m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
+                      : "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
+                  }
+                />
+              </svg>
+            </button>
+          </Tooltip>
           {isAreaRegionsEnabled && !showRealmOverview && !showingFrontiers && (
             <>
               <Tooltip
@@ -422,6 +457,14 @@ const MapControls: React.FC<MapControlsProps> = ({
               <span className="ysabeauBold">Only Show My Quests</span>
             </DAoCCheckbox>
             <DAoCCheckbox
+              key={`all-quests-${showAllQuests}`}
+              defaultValue={showAllQuests}
+              onToggled={setShowAllQuests}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show All Quests (Grey)</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
               key={`monster-threat-${showMonsterThreat}`}
               defaultValue={showMonsterThreat}
               onToggled={setShowMonsterThreat}
@@ -456,17 +499,6 @@ const MapControls: React.FC<MapControlsProps> = ({
             <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
               On overview maps, names appear once zoomed past{" "}
               {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
-            </div>
-            <DAoCCheckbox
-              key={`group-town-markers-${groupTownMarkers}`}
-              defaultValue={groupTownMarkers}
-              onToggled={setGroupTownMarkers}
-              containerClassName="mt-2 text-sm"
-            >
-              <span className="ysabeauBold">Group Town Markers</span>
-            </DAoCCheckbox>
-            <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
-              Hides markers inside a town; hover the town to fan them out.
             </div>
           </div>
           <div className="pt-2">

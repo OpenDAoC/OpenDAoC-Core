@@ -47,7 +47,7 @@ import {
 } from "./MapConstants";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
-import { useMapMarkers } from "./useMapMarkers";
+import { getNpcLocationKey, useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
 import { signalRService } from "../../services/signalRService";
@@ -58,12 +58,14 @@ import {
   configurableMarkerTypes,
 } from "./markerSettings";
 import { getCachedExplorationPolygons } from "./exploration";
+import { buildTownClusters, TownCluster } from "./townClustering";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
 const MapControls = lazy(() => import("./MapControls"));
 const QuestDetailView = lazy(() => import("./QuestDetailView"));
 const RightSidePanel = lazy(() => import("./RightSidePanel"));
+const NpcQuestList = lazy(() => import("./NpcQuestList"));
 
 interface SharedLocationPayload {
   id?: string;
@@ -78,6 +80,7 @@ interface PersistedMapView {
   showRealmOverview?: boolean;
   showQuestsPanel?: boolean;
   overrideZoneId?: number;
+  characterName?: string;
   selectedMarkerId?: string;
   focusedMarkerId?: string;
   mapTransform?: { x: number; y: number; scale: number };
@@ -202,6 +205,30 @@ const normalizeSharedLocationPayload = (
   };
 };
 
+const getQuestSortLevel = (quest: Quest) =>
+  quest.recommendedLevel ?? quest.minLevel ?? 0;
+
+/**
+ * Every quest handed out by the NPC a quest marker sits on, hardest first. The
+ * clicked quest is always included even when its own marker came from a source
+ * that doesn't line up with the NPC's other quest markers.
+ */
+const getQuestsOfferedAtMarker = (marker: MapMarker, questList: Quest[]) => {
+  const locationKey = getNpcLocationKey(marker);
+
+  return questList
+    .filter(
+      (quest) =>
+        quest.id === marker.questId ||
+        quest.markers?.some(
+          (questMarker) =>
+            questMarker.type === MapMarkerType.QuestAccept &&
+            getNpcLocationKey(questMarker) === locationKey,
+        ),
+    )
+    .sort((a, b) => getQuestSortLevel(b) - getQuestSortLevel(a));
+};
+
 const getTransformForSelectedMap = (map: MapZone) =>
   map.ZoneName === "Overview" && map.ZoneType === "frontiers"
     ? FRONTIERS_OVERVIEW_TRANSFORM
@@ -322,10 +349,6 @@ function Map() {
     "btui-map-show-monster-threat",
     true,
   );
-  const [groupTownMarkers, setGroupTownMarkers] = useLocalStorage(
-    "btui-map-group-town-markers",
-    true,
-  );
   const [showTownNames, setShowTownNames] = useLocalStorage(
     "btui-map-show-town-names",
     true,
@@ -369,15 +392,40 @@ function Map() {
   );
   const [mapPingContextMenu, setMapPingContextMenu] =
     useState<MapPingContextMenu | null>(null);
+  // The quest marker whose NPC offers several quests, so the panel can list
+  // them instead of jumping straight into one of them.
+  const [npcQuestMarker, setNpcQuestMarker] = useState<MapMarker | null>(null);
 
   // When the player changes zone, clear manual overrides unless this map was
-  // opened from a shared chat location.
+  // opened from a shared chat location. The first time we learn who's
+  // actually logged in, only keep a persisted override if it was left by
+  // this same character - otherwise it's a stale zone from a previous
+  // login/character and should be discarded so the map syncs to the
+  // player's real zone.
+  const hasSyncedZoneOnLoginRef = useRef(false);
   useEffect(() => {
     if (sharedLocationMarker) return;
-    if (persistedMapView.overrideZoneId != null) return;
+    if (!playerInfo?.isValid) return;
+
+    if (!hasSyncedZoneOnLoginRef.current) {
+      hasSyncedZoneOnLoginRef.current = true;
+      const persistedCharacterName = persistedMapView.characterName
+        ?.trim()
+        .toLowerCase();
+      const currentCharacterName = playerInfo.name?.trim().toLowerCase();
+      if (
+        persistedMapView.overrideZoneId != null &&
+        persistedCharacterName != null &&
+        persistedCharacterName === currentCharacterName
+      ) {
+        return;
+      }
+    }
+
     setOverrideMapZone(undefined);
   }, [
-    persistedMapView.overrideZoneId,
+    playerInfo?.isValid,
+    playerInfo?.name,
     playerInfo?.zoneId,
     sharedLocationMarker,
   ]);
@@ -442,6 +490,13 @@ function Map() {
       setMissingExplorationLoading(false);
     }
   };
+
+  // The exploration tab stays open across zone changes, so its list has to
+  // follow the zone the map is showing.
+  useEffect(() => {
+    if (!showMissingExploration || !currentMap) return;
+    void handleShowMissingExploration();
+  }, [currentMap?.ZoneID]);
 
   const loadNamedTomeProgress = async (
     zoneId: number,
@@ -525,6 +580,10 @@ function Map() {
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    heatmapMarkers,
+    heatmapQuestIds,
+    toggleQuestHeatmap,
+    clearQuestHeatmaps,
     selectedMarker,
     setSelectedMarker,
     visibleQuests,
@@ -795,6 +854,41 @@ function Map() {
     );
   }, [visibleMapMarkers, markerSearch, customRightSide]);
 
+  // Clustering lives here rather than in the map view because the town detail
+  // panel lists the same members the map stops drawing. Overview maps show only
+  // strategic markers, so there is nothing to gather into a town there.
+  const { visibleMarkers: drawableMapMarkers, townClusters } = useMemo(() => {
+    if (showRealmOverview || showingFrontiers) {
+      return {
+        visibleMarkers: searchFilteredMapMarkers,
+        townClusters: [] as TownCluster[],
+      };
+    }
+
+    const { visibleMarkers, clusters } = buildTownClusters(
+      searchFilteredMapMarkers,
+      currentMap,
+      { focusedMarkerId },
+    );
+    return { visibleMarkers, townClusters: clusters };
+  }, [
+    searchFilteredMapMarkers,
+    currentMap,
+    focusedMarkerId,
+    showRealmOverview,
+    showingFrontiers,
+  ]);
+
+  // Everything that belongs to the town currently open in the detail panel.
+  const selectedTownMarkers = useMemo(() => {
+    if (selectedMarker?.type !== MapMarkerType.Town) return [];
+    return (
+      townClusters
+        .find((cluster) => cluster.town.id === selectedMarker.id)
+        ?.members.map((member) => member.marker) ?? []
+    );
+  }, [selectedMarker, townClusters]);
+
   useEffect(() => {
     if (hasRestoredPersistedMarker) {
       return;
@@ -846,6 +940,7 @@ function Map() {
       showRealmOverview,
       showQuestsPanel,
       overrideZoneId: overrideMapZone?.ZoneID,
+      characterName: playerInfo?.isValid ? playerInfo.name : undefined,
       selectedMarkerId: selectedMarker?.id,
       focusedMarkerId: focusedMarkerId ?? undefined,
       mapTransform,
@@ -855,6 +950,8 @@ function Map() {
     hasRestoredPersistedMarker,
     mapTransform,
     overrideMapZone?.ZoneID,
+    playerInfo?.isValid,
+    playerInfo?.name,
     selectedMarker?.id,
     showRealmOverview,
     showQuestsPanel,
@@ -864,14 +961,15 @@ function Map() {
     setSharedLocationMarker(null);
     setFocusedMarkerId(null);
     setSelectedMarker(undefined);
+    setNpcQuestMarker(null);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
     setMapTransform(getTransformForSelectedMap(map));
   };
 
-  // QuestAccept markers don't get their own detail view. Selecting one should
-  // open the associated quest in the quest panel instead, which already renders
-  // everything we want to show for a quest start.
+  // QuestAccept markers don't get their own detail view. An NPC handing out
+  // several quests shows them as a list first - one marker now stands in for
+  // all of them - and a lone quest opens its detail straight away.
   const selectQuestFromMarker = (marker: MapMarker): boolean => {
     if (marker.type !== MapMarkerType.QuestAccept) {
       return false;
@@ -884,6 +982,15 @@ function Map() {
 
     setCustomRightSide("");
     setFocusedMarkerId(marker.id);
+
+    if (getQuestsOfferedAtMarker(marker, visibleQuests).length > 1) {
+      setNpcQuestMarker(marker);
+      setSelectedMarker(undefined);
+      setSelectedQuestId(-1);
+      return true;
+    }
+
+    setNpcQuestMarker(null);
     onSelectQuest(quest);
     return true;
   };
@@ -894,6 +1001,7 @@ function Map() {
     }
     setFocusedMarkerId(marker.id);
     setCustomRightSide("");
+    setNpcQuestMarker(null);
     // Align the selected quest with this marker so dismissing the marker
     // doesn't fall back to a previously selected quest's detail view.
     setSelectedQuestId(marker.questId ?? -1);
@@ -915,8 +1023,43 @@ function Map() {
     }
 
     setCustomRightSide("");
+    setNpcQuestMarker(null);
     setSelectedQuestId(marker.questId ?? -1);
     setSelectedMarker(marker);
+  };
+
+  // Clicking empty map drops the current selection, so the right-side panel
+  // returns to the quest list without hunting for a close button. Selecting a
+  // marker also aligns selectedQuestId with it, which has to be reset here or
+  // the quest detail view takes over the panel instead of the list. The zone
+  // stays put - a click on the map shouldn't move the view somewhere else.
+  const clearMarkerSelection = () => {
+    if (!selectedMarker && !focusedMarkerId) return;
+    setSelectedMarker(undefined);
+    setFocusedMarkerId(null);
+    setNpcQuestMarker(null);
+    setSelectedQuestId(-1);
+  };
+
+  const npcOfferedQuests = useMemo(
+    () =>
+      npcQuestMarker
+        ? getQuestsOfferedAtMarker(npcQuestMarker, visibleQuests)
+        : [],
+    [npcQuestMarker, visibleQuests],
+  );
+  const showNpcQuestList = !!npcQuestMarker && npcOfferedQuests.length > 1;
+
+  // Picking a quest from the main list leaves the NPC context behind; picking
+  // one from the NPC's own list keeps it so Back returns to that list.
+  const onSelectQuestFromPanel = (quest: Quest) => {
+    setNpcQuestMarker(null);
+    onSelectQuest(quest);
+  };
+
+  const closeNpcQuestList = () => {
+    setNpcQuestMarker(null);
+    setFocusedMarkerId(null);
   };
 
   const setSelectedMarkerAndFocus = (marker: MapMarker | undefined) => {
@@ -927,8 +1070,13 @@ function Map() {
   };
 
   // Leaving the quest detail view should also drop any marker highlight that
-  // redirected us here (e.g. clicking a QuestAccept marker).
+  // redirected us here (e.g. clicking a QuestAccept marker). When the quest was
+  // opened from an NPC's quest list, Back only goes up one level to that list.
   const handleQuestBackAndClearMarker = () => {
+    if (showNpcQuestList) {
+      setSelectedQuestId(-1);
+      return;
+    }
     setFocusedMarkerId(null);
     handleQuestBack();
   };
@@ -1087,14 +1235,14 @@ function Map() {
                   setShowQuestsPanel={setShowQuestsPanel}
                   onlyShowMyQuests={onlyShowMyQuests}
                   setOnlyShowMyQuests={setOnlyShowMyQuests}
+                  showAllQuests={showAllQuests}
+                  setShowAllQuests={setShowAllQuests}
                   showMonsterThreat={showMonsterThreat as boolean}
                   setShowMonsterThreat={setShowMonsterThreat}
                   showAreaRegions={showAreaRegions}
                   setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
                   setShowAreaLabels={setShowAreaLabels}
-                  groupTownMarkers={groupTownMarkers as boolean}
-                  setGroupTownMarkers={setGroupTownMarkers}
                   showTownNames={showTownNames as boolean}
                   setShowTownNames={setShowTownNames}
                   showKeepNames={showKeepNames as boolean}
@@ -1167,7 +1315,8 @@ function Map() {
                           overviewFrontiersOnly={overviewFrontiersOnly}
                           currentMap={currentMap}
                           allZones={allZones}
-                          mapMarkersToDraw={searchFilteredMapMarkers}
+                          mapMarkersToDraw={drawableMapMarkers}
+                          townClusters={townClusters}
                           mapTransform={mapTransform}
                           isDragging={isDragging}
                           onSelectMap={onSelectMap}
@@ -1183,19 +1332,17 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
-                          groupTownMarkers={groupTownMarkers as boolean}
                           showTownNames={showTownNames as boolean}
                           showKeepNames={showKeepNames as boolean}
                           showDungeonNames={showDungeonNames as boolean}
-                          quests={quests}
-                          selectedQuest={selectedQuest}
-                          questMapMarkers={questMapMarkers}
+                          heatmapMarkers={heatmapMarkers}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
                           highlightedNamedPolygonIds={
                             highlightedNamedPolygonIds
                           }
                           onPingToGroup={handleMapPingContextMenu}
+                          onClearSelection={clearMarkerSelection}
                         />
                       </Suspense>
                     </div>
@@ -1232,24 +1379,53 @@ function Map() {
             </div>
             {showQuestsPanel && (
               <div className="relative w-[372px]">
-                {(!selectedQuestId || selectedQuestId <= 0) &&
+                {showNpcQuestList &&
+                  (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
-                  !selectedMarker &&
-                  !showMissingExploration && (
+                  !selectedMarker && (
+                    <Suspense fallback={null}>
+                      <NpcQuestList
+                        npcName={npcQuestMarker?.name || "Quests"}
+                        quests={npcOfferedQuests}
+                        onSelectQuest={onSelectQuest}
+                        onClickBack={closeNpcQuestList}
+                      />
+                    </Suspense>
+                  )}
+                {!showNpcQuestList &&
+                  (!selectedQuestId || selectedQuestId <= 0) &&
+                  !customRightSide &&
+                  !selectedMarker && (
                     <div className="flex flex-col">
                       <Suspense fallback={null}>
                         <QuestPanel
+                          activeTab={
+                            showMissingExploration ? "exploration" : "quests"
+                          }
+                          onSelectTab={(tab) => {
+                            if (tab === "exploration") {
+                              void handleShowMissingExploration();
+                            } else {
+                              setShowMissingExploration(false);
+                            }
+                          }}
                           questCategories={questCategories}
                           selectedQuestId={selectedQuestId}
-                          onSelectQuest={onSelectQuest}
+                          onSelectQuest={onSelectQuestFromPanel}
+                          heatmapQuestIds={heatmapQuestIds}
+                          onToggleQuestHeatmap={toggleQuestHeatmap}
+                          onClearQuestHeatmaps={clearQuestHeatmaps}
                           isFetching={isFetching}
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
                           zoneExploreProgress={zoneExploreProgress}
-                          onShowMissingExploration={
-                            handleShowMissingExploration
-                          }
+                          missingExploration={{
+                            items: missingExplorationItems,
+                            loading: missingExplorationLoading,
+                            zoneName:
+                              currentMap?.ZoneName ?? playerInfo?.zoneName,
+                          }}
                           namedTomeProgress={{
                             current: namedTomeProgress.current,
                             max: namedTomeProgress.max,
@@ -1260,75 +1436,14 @@ function Map() {
                             redeemer: namedTomeProgress.redeemer,
                           }}
                           onToggleNamedTomeHighlight={handleNamedTomeClick}
-                          showAllQuests={showAllQuests}
-                          setShowAllQuests={setShowAllQuests}
                         />
                       </Suspense>
-                    </div>
-                  )}
-                {showMissingExploration &&
-                  !customRightSide &&
-                  !selectedMarker && (
-                    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-                      <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
-                        <span className="ysabeauBold text-base text-btgold">
-                          Exploration
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowMissingExploration(false)}
-                          className="mr-[17px] border border-neutral-700 px-2 py-1 text-[13px] text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
-                        >
-                          Back
-                        </button>
-                      </div>
-                      <div className="border-b border-neutral-800 bg-black px-3 py-2">
-                        <div className="flex items-center justify-between text-[13px]">
-                          <span className="text-neutral-400">
-                            {currentMap?.ZoneName ?? playerInfo?.zoneName}
-                          </span>
-                          <span className="text-neutral-500">
-                            Exploration Areas Discovered
-                          </span>
-                        </div>
-                      </div>
-                      <div className="custom-scrollbar h-[586px] overflow-y-auto bg-neutral-950/90">
-                        {missingExplorationLoading ? (
-                          <div className="px-3 py-4 text-sm text-neutral-400">
-                            Loading...
-                          </div>
-                        ) : missingExplorationItems.length === 0 ? (
-                          <div className="px-3 py-4 text-sm text-neutral-300">
-                            Everything in this zone has been explored.
-                          </div>
-                        ) : (
-                          missingExplorationItems.map((item, index) => (
-                            <div
-                              key={`${item.type}-${item.name}-${item.area}-${index}`}
-                              className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="min-w-0 truncate text-sm text-neutral-200">
-                                  {item.name}
-                                </span>
-                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[13px] uppercase leading-none text-neutral-400">
-                                  {item.type}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 truncate text-[13px] text-neutral-500">
-                                {item.area}
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
                     </div>
                   )}
                 {selectedQuestId >= 0 &&
                   selectedQuest &&
                   !selectedMarker &&
-                  !customRightSide &&
-                  !showMissingExploration && (
+                  !customRightSide && (
                     <Suspense fallback={null}>
                       <QuestDetailView
                         selectedQuest={selectedQuest}
@@ -1336,7 +1451,7 @@ function Map() {
                         onClickBack={handleQuestBackAndClearMarker}
                         inventoryItems={inventoryItems}
                         questMapMarkers={questMapMarkers}
-                        onSelectQuest={onSelectQuest}
+                        onSelectQuest={onSelectQuestFromPanel}
                         playerInfo={playerInfo}
                         allZones={allZones}
                         allQuests={quests || []}
@@ -1359,6 +1474,7 @@ function Map() {
                         ) as MapMarker[]),
                       ]}
                       allZones={allZones}
+                      townMarkers={selectedTownMarkers}
                       getInfluence={getInfluence}
                       onFocusMarker={onFocusMarker}
                       setCustomRightSide={setCustomRightSide}

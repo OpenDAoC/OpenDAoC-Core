@@ -319,7 +319,7 @@ converted, and the remaining windows should follow.
 
 ## Text boxes
 
-`bt-field` is the shared text box — the keep reforge stat pattern look (Value /
+`bt-field` is the shared text box — the keep reforge stat assignments look (Value /
 Util). Use it for every `<input>`, `<select>`, and read-only value box so a row
 of them lines up: it carries the 38px height, the square grey edge, the dark
 fill, and the 15px text. Only width belongs at the call site, and a numeric box
