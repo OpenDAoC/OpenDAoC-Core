@@ -1,25 +1,22 @@
-import { useEffect, useRef, useState } from "react";
-import { MapMarker, Quest } from "../../models/Quest";
-import { MapMarkerType } from "../components/MapMarker";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapMarker } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
 import { getMapMarkerDrawCoords } from "./mapCoordinates";
 
 interface MapHeatmapProps {
-  quests: Quest[] | undefined;
   currentMap: MapZone | undefined;
-  selectedQuest: Quest | undefined;
-  questMapMarkers: MapMarker[];
+  markers: MapMarker[];
 }
 
-const MapHeatmap: React.FC<MapHeatmapProps> = ({
-  quests,
-  currentMap,
-  selectedQuest,
-  questMapMarkers,
-}) => {
+const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
   const heatmapWidth = 588;
   const heatmapHeight = 588;
+
+  const zoneMarkers = useMemo(
+    () => markers.filter((marker) => marker.zoneId === currentMap?.ZoneID),
+    [markers, currentMap?.ZoneID],
+  );
 
   const [heatmapTooltip, setHeatmapTooltip] = useState<{
     x: number;
@@ -46,20 +43,10 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     const alpha = pixelData[3];
 
     if (alpha > 10) {
-      const markers: MapMarker[] =
-        questMapMarkers && questMapMarkers.length > 0
-          ? questMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID)
-          : (quests?.flatMap((a) => a.markers) || []).filter(
-              (a) =>
-                a.zoneId === currentMap?.ZoneID &&
-                a.type === MapMarkerType.QuestStepGoal &&
-                a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
-            );
-
       let closestMarker: MapMarker | undefined = undefined;
       let minDistance = Infinity;
 
-      markers.forEach((marker) => {
+      zoneMarkers.forEach((marker) => {
         const { x: markerX, y: markerY } = getMarkerPoint(marker);
         if (!Number.isFinite(markerX) || !Number.isFinite(markerY)) return;
         const distance = Math.sqrt(
@@ -82,7 +69,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
         y: e.clientY,
         text: markerName,
         conColor:
-          (closestMarker as any).metadata?.color.toLowerCase() || "daoc-gray",
+          (closestMarker as any)?.metadata?.color?.toLowerCase() || "gray",
       });
     } else {
       setHeatmapTooltip(null);
@@ -171,20 +158,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    let markers: MapMarker[] = [];
-    if (questMapMarkers && questMapMarkers.length > 0) {
-      markers = questMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID);
-    } else {
-      markers = quests?.flatMap((a) => a.markers) || [];
-      markers = markers.filter(
-        (a) =>
-          a.zoneId === currentMap?.ZoneID &&
-          a.type === MapMarkerType.QuestStepGoal &&
-          a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
-      );
-    }
-
-    const points = markers
+    const points = zoneMarkers
       .map((marker) => {
         const { x, y } = getMarkerPoint(marker);
         return {
@@ -261,7 +235,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
   useEffect(() => {
     drawHeatmap();
-  }, [quests, currentMap, selectedQuest, questMapMarkers]);
+  }, [currentMap, zoneMarkers]);
 
   return (
     <>

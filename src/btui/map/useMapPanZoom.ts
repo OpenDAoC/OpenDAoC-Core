@@ -8,6 +8,8 @@ const MAX_MAP_SCALE = 5;
 const VIEW = 588;
 // Minimum pixels of content that must remain visible at each viewport edge.
 const PAN_MIN_VISIBLE = 150;
+// Idle time after the last transform write before the compositor hint is dropped.
+const WILL_CHANGE_IDLE_MS = 200;
 
 interface UseMapPanZoomProps {
   showRealmOverview: boolean;
@@ -163,6 +165,7 @@ export const useMapPanZoom = ({
   // Pending drag delta — accumulated from raw mousemove, flushed once per RAF frame.
   const pendingDragRef = useRef({ dx: 0, dy: 0, dist: 0 });
   const dragRafRef = useRef<number | null>(null);
+  const willChangeTimeoutRef = useRef<number | null>(null);
 
   // Cancel all running animations on unmount.
   useEffect(() => {
@@ -171,6 +174,8 @@ export const useMapPanZoom = ({
       if (momentumRafRef.current !== null)
         cancelAnimationFrame(momentumRafRef.current);
       if (dragRafRef.current !== null) cancelAnimationFrame(dragRafRef.current);
+      if (willChangeTimeoutRef.current !== null)
+        window.clearTimeout(willChangeTimeoutRef.current);
     };
   }, []);
 
@@ -189,9 +194,34 @@ export const useMapPanZoom = ({
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  /**
+   * `will-change: transform` stops the compositor re-rasterising mid-gesture,
+   * but a layer left carrying it keeps painting its cached texture scaled up,
+   * so everything inside goes blurry once zoomed. Only the zone holding the
+   * player escaped that, because the player marker's constant repaints forced
+   * a fresh raster. So the hint goes on for the gesture and comes off shortly
+   * after the map settles, which re-rasters at the scale actually on screen.
+   */
+  const markTransformActive = () => {
+    const element = dragElementRef?.current;
+    if (!element) return;
+
+    element.style.willChange = "transform";
+    if (willChangeTimeoutRef.current !== null) {
+      window.clearTimeout(willChangeTimeoutRef.current);
+    }
+    willChangeTimeoutRef.current = window.setTimeout(() => {
+      willChangeTimeoutRef.current = null;
+      if (dragElementRef?.current) {
+        dragElementRef.current.style.willChange = "auto";
+      }
+    }, WILL_CHANGE_IDLE_MS);
+  };
+
   /** Write transform directly to the DOM element, bypassing React entirely. */
   const applyTransformToDom = (t: { x: number; y: number; scale: number }) => {
     if (dragElementRef?.current) {
+      markTransformActive();
       dragElementRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
     }
   };
@@ -297,6 +327,7 @@ export const useMapPanZoom = ({
       zoomRafRef.current = null;
     }
     isDraggingRef.current = true;
+    markTransformActive();
     // Do NOT call setIsDragging(true) here — that triggers a React re-render
     // which would write the stale mapTransform to el.style.transform, snapping
     // the map back to the pre-drag position and overriding our direct DOM writes.
@@ -338,6 +369,7 @@ export const useMapPanZoom = ({
       dragTransformRef.current.y = clamped.y;
       dragDistanceAccRef.current += Math.sqrt(dx * dx + dy * dy);
       const t = dragTransformRef.current;
+      markTransformActive();
       dragElementRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
       // Keep zoomTargetRef in sync so wheel zoom after drag is correct.
       zoomTargetRef.current = { ...t };
@@ -398,6 +430,7 @@ export const useMapPanZoom = ({
     e.preventDefault();
     e.stopPropagation();
     stopMomentum();
+    markTransformActive();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (!rect) return;
     const cssScale =

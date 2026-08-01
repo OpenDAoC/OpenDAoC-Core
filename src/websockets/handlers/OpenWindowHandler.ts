@@ -25,9 +25,11 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   LootRoll: { path: "/btui/lootroll" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
-  // The template builder is a craft window tab; older servers still send
-  // "Template" as its own window.
+  // The template builder and keep forge are craft window tabs; older servers
+  // still send them as windows of their own.
   Template: { path: "/btui/craft", tab: "Template" },
+  KeepReforge: { path: "/btui/craft", tab: "KeepReforge" },
+  Reforge: { path: "/btui/craft", tab: "KeepReforge" },
   LFG: { path: "/btui/lfg" },
   Group: { path: "/btui/group" },
   GuildFinder: { path: "/btui/guildfinder" },
@@ -45,8 +47,6 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Keys: { path: "/btui/keybindings" },
   InGameSettings: { path: "/btui/ingamesettings" },
   Settings: { path: "/btui/ingamesettings" },
-  KeepReforge: { path: "/btui/keepreforge" },
-  Reforge: { path: "/btui/keepreforge" },
   Customise: { path: "/btui/charactercustomiser" },
   CharacterCustomiser: { path: "/btui/charactercustomiser" },
   CharacterPage: { path: "/btui/character" },

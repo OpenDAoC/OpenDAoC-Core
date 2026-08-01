@@ -35,6 +35,36 @@ export const isAreaTaskQuest = (quest: Quest | undefined) => {
   );
 };
 
+/**
+ * Which step of a multi-step quest the player is on, for a "2/3" hint in the
+ * quest lists. Single-step quests return null - the hint would say nothing.
+ * The active step is authoritative; a quest that is finished or has none marked
+ * active falls back to how many of its steps are done, so an untouched quest
+ * reads as step 1 and a completed one as its last step.
+ */
+export const getQuestStepProgress = (quest: Quest | undefined) => {
+  const steps = quest?.steps ?? [];
+  if (steps.length < 2) {
+    return null;
+  }
+
+  const activeIndex = steps.findIndex(
+    (step) => step.isActive || step.id === quest?.currentStepId,
+  );
+  if (activeIndex !== -1) {
+    return { current: activeIndex + 1, total: steps.length };
+  }
+
+  const completedCount = steps.filter(
+    (step) => step.isComplete || step.current >= step.max,
+  ).length;
+
+  return {
+    current: Math.min(completedCount + 1, steps.length),
+    total: steps.length,
+  };
+};
+
 export const isQuestReadyToFinish = (quest: Quest | undefined) => {
   if (!quest || !quest.playerHas || quest.isFinished) {
     return false;

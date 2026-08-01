@@ -12,6 +12,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
@@ -144,6 +145,7 @@ export default function DetailedQuest({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
@@ -220,7 +222,7 @@ export default function DetailedQuest({
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
             Abandon
@@ -257,6 +259,7 @@ export default function DetailedQuest({
           <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
             <div className=" mb-1 font-bold ysabeauBold">
               Current Objective:
+              <QuestStepCount quest={quest} />
             </div>
             {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                         <div className='flex justify-start items-center gap-2' >
@@ -385,7 +388,7 @@ export default function DetailedQuest({
                     {quest.numOptionalRewardsChoice || 0} of{" "}
                     {quest.optionalRewards.length}):
                   </div>
-                  <div className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden pb-1">
+                  <div className="custom-scrollbar grid max-h-[152px] grid-cols-4 gap-2 overflow-y-auto pb-1">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
                         reward.id_nb,
@@ -409,7 +412,7 @@ export default function DetailedQuest({
                           }
                         >
                           <div
-                            className={`flex shrink-0 flex-col items-center cursor-pointer ${
+                            className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
@@ -428,13 +431,13 @@ export default function DetailedQuest({
                                   iconVersion,
                                 ),
                               }}
-                              className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
+                              className={`relative rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected
                                   ? "border-purple-500"
                                   : "border-neutral-600"
                               }`}
                             />
-                            <div className="text-xs text-center mt-1 max-w-[48px] truncate">
+                            <div className="text-xs text-center mt-1 w-full truncate">
                               {reward.name}
                             </div>
                           </div>

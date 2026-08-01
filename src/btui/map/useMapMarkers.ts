@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import dungeonData from "../../data/zone_dungeons.json";
 import { MapMarker, Quest } from "../../models/Quest";
-import { MapMarkerType } from "../components/MapMarker";
+import { MapMarkerType, npcMarkerTypes } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
 import { getAllBundledZoneBounds } from "./mapCoordinates";
 import type { ZoneBounds } from "./mapCoordinates";
@@ -45,6 +45,56 @@ const getUniqueDrawableMarkers = (markers: MapMarker[]) => {
     seen.add(key);
     return true;
   });
+};
+
+// Markers that share an NPC compete for a single icon; the highest rank wins.
+// Rank 0 opts out entirely - players, towns, keeps, pings and the like always
+// keep their own marker even when an NPC stands on the same spot.
+const getNpcCollapseRank = (marker: MapMarker) => {
+  if (marker.type === MapMarkerType.QuestFinish) return 3;
+  if (marker.type === MapMarkerType.QuestAccept) return 2;
+  if (npcMarkerTypes.has(marker.type)) return 1;
+  return 0;
+};
+
+/** Identifies the NPC a marker sits on, so markers sharing one can be grouped. */
+export const getNpcLocationKey = (marker: MapMarker) =>
+  `${marker.zoneId ?? ""}:${Math.round(marker.x)}:${Math.round(marker.y)}`;
+
+/**
+ * Collapse every quest/NPC marker standing on the same spot down to one icon:
+ * several quests on a single NPC show one quest marker, and a quest marker
+ * hides that NPC's service icon. A focused marker always survives so selecting
+ * one from the marker list can't make it disappear.
+ */
+const collapseMarkersPerNpc = (
+  markers: MapMarker[],
+  focusedMarkerId?: string | null,
+) => {
+  const winnerByLocation = new Map<string, MapMarker>();
+
+  for (const marker of markers) {
+    if (getNpcCollapseRank(marker) === 0) continue;
+    const key = getNpcLocationKey(marker);
+    const current = winnerByLocation.get(key);
+    if (!current) {
+      winnerByLocation.set(key, marker);
+      continue;
+    }
+    if (current.id === focusedMarkerId) continue;
+    if (
+      marker.id === focusedMarkerId ||
+      getNpcCollapseRank(marker) > getNpcCollapseRank(current)
+    ) {
+      winnerByLocation.set(key, marker);
+    }
+  }
+
+  return markers.filter(
+    (marker) =>
+      getNpcCollapseRank(marker) === 0 ||
+      winnerByLocation.get(getNpcLocationKey(marker)) === marker,
+  );
 };
 
 const isVisibleMarkerType = (
@@ -425,10 +475,17 @@ export const useMapMarkers = ({
 
   const mapMarkersToDraw = useMemo(
     () =>
-      markerBrowserMarkers.filter(
-        (marker) =>
-          isVisibleMarkerType(marker, markerVisibility) ||
-          marker.id === focusedMarkerId,
+      collapseMarkersPerNpc(
+        markerBrowserMarkers.filter(
+          (marker) =>
+            // A quest handed in with /finish has no location of its own, so its
+            // marker is stamped at the player and would just sit under the
+            // player arrow. The marker list still carries it.
+            !marker.metadata?.isFinishCommand &&
+            (isVisibleMarkerType(marker, markerVisibility) ||
+              marker.id === focusedMarkerId),
+        ),
+        focusedMarkerId,
       ),
     [markerBrowserMarkers, focusedMarkerId, markerVisibility],
   );

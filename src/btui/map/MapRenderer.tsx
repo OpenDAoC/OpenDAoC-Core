@@ -2,6 +2,7 @@ import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
 import RealmOverviewMap from "./RealmOverviewMap";
 import SingleZoneMap from "./SingleZoneMap";
+import { TownCluster } from "./townClustering";
 
 interface MapRendererProps {
   showRealmOverview: boolean;
@@ -29,13 +30,11 @@ interface MapRendererProps {
   innerTransformRef?: React.RefObject<HTMLDivElement | null>;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
-  groupTownMarkers: boolean;
+  townClusters: TownCluster[];
   showTownNames: boolean;
   showKeepNames: boolean;
   showDungeonNames: boolean;
-  quests: any;
-  selectedQuest: any;
-  questMapMarkers: MapMarker[];
+  heatmapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -54,6 +53,7 @@ interface MapRendererProps {
     menuY?: number;
   }) => void;
   highlightedNamedPolygonIds?: string[];
+  onClearSelection?: () => void;
 }
 
 const MapRenderer: React.FC<MapRendererProps> = ({
@@ -80,17 +80,16 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   innerTransformRef,
   showAreaRegions,
   showAreaLabels,
-  groupTownMarkers,
+  townClusters,
   showTownNames,
   showKeepNames,
   showDungeonNames,
-  quests,
-  selectedQuest,
-  questMapMarkers,
+  heatmapMarkers,
   focusedMarkerId,
   connectedZones,
   onPingToGroup,
   highlightedNamedPolygonIds,
+  onClearSelection,
 }) => {
   if (showRealmOverview || showingFrontiers) {
     return (
@@ -120,6 +119,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
         innerTransformRef={innerTransformRef}
         focusedMarkerId={focusedMarkerId}
         onPingToGroup={onPingToGroup}
+        onClearSelection={onClearSelection}
       />
     );
   }
@@ -129,15 +129,13 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       currentMap={currentMap}
       showAreaRegions={showAreaRegions}
       showAreaLabels={showAreaLabels}
-      groupTownMarkers={groupTownMarkers}
+      townClusters={townClusters}
       showTownNames={showTownNames}
       showKeepNames={showKeepNames}
       showDungeonNames={showDungeonNames}
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
-      quests={quests}
-      selectedQuest={selectedQuest}
-      questMapMarkers={questMapMarkers}
+      heatmapMarkers={heatmapMarkers}
       focusedMarkerId={focusedMarkerId}
       connectedZones={connectedZones}
       onSelectMap={onSelectMap}
@@ -148,6 +146,8 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       highlightedNamedPolygonIds={highlightedNamedPolygonIds}
       mapTransform={mapTransform}
       isDragging={isDragging}
+      dragDistance={dragDistance}
+      onClearSelection={onClearSelection}
       handleMouseDown={handleMouseDown}
       handleMouseMove={handleMouseMove}
       handleMouseUp={handleMouseUp}

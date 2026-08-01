@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Quest, MapMarker } from "../../models/Quest";
 import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
@@ -26,7 +26,10 @@ export const useQuestLogic = ({
   const [selectedQuestSnapshot, setSelectedQuestSnapshot] = useState<
     Quest | undefined
   >(undefined);
-  const [questMapMarkers, setQuestMapMarkers] = useState<MapMarker[]>([]);
+  const [questMarkersByQuestId, setQuestMarkersByQuestId] = useState<
+    Record<number, MapMarker[]>
+  >({});
+  const [heatmapQuestIds, setHeatmapQuestIds] = useState<number[]>([]);
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
   );
@@ -47,10 +50,12 @@ export const useQuestLogic = ({
     );
   };
 
+  const getQuestZoneId = (quest: Quest) =>
+    quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
+    quest.zoneId;
+
   const getQuestZoneName = (quest: Quest) => {
-    const resolvedZoneId =
-      quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
-      quest.zoneId;
+    const resolvedZoneId = getQuestZoneId(quest);
 
     if (resolvedZoneId != null) {
       return (
@@ -157,9 +162,31 @@ export const useQuestLogic = ({
     const newCategories: QuestCategory[] = [];
 
     if (activeQuests.length > 0) {
+      // Current quests span the whole realm, so they are grouped by zone with
+      // the zone the player is standing in first. The resolved name is written
+      // back so the panel can label each group without re-resolving it.
+      const playerZoneId = playerInfo?.zoneId;
+      const zoneRankByQuestId = new Map<number, number>();
+      const zonedActiveQuests = activeQuests.map((quest) => {
+        const zone = getQuestZoneName(quest) ?? quest.zone;
+        // An unresolved zone can't be grouped with anything, so it goes last.
+        zoneRankByQuestId.set(
+          quest.id,
+          !zone ? 2 : getQuestZoneId(quest) === playerZoneId ? 0 : 1,
+        );
+
+        return { ...quest, zone };
+      });
+      zonedActiveQuests.sort(
+        (a, b) =>
+          (zoneRankByQuestId.get(a.id) ?? 1) -
+            (zoneRankByQuestId.get(b.id) ?? 1) ||
+          (a.zone ?? "").localeCompare(b.zone ?? ""),
+      );
+
       newCategories.push({
         name: "Current Quests",
-        quests: activeQuests,
+        quests: zonedActiveQuests,
       });
     }
 
@@ -221,34 +248,123 @@ export const useQuestLogic = ({
     }
   }, [quests, selectedQuestId]);
 
-  useEffect(() => {
+  // Markers are needed for the quest being read in the detail view and for
+  // every quest whose heatmap is toggled on, so they're cached per quest id.
+  const questIdsNeedingMarkers = useMemo(() => {
+    const ids = new Set<number>();
     if (selectedQuestId > 0) {
-      getQuestMapMarkers(selectedQuestId)
-        .then((data) => {
-          console.log("[Map] quest map markers", data);
-          if (data && data.markers) {
-            setQuestMapMarkers(data.markers);
+      ids.add(selectedQuestId);
+    }
+    for (const questId of heatmapQuestIds) {
+      if (questId > 0) {
+        ids.add(questId);
+      }
+    }
+    return [...ids];
+  }, [heatmapQuestIds, selectedQuestId]);
 
-            const marker = data.markers[0];
-            if (!marker) {
-              return;
-            }
-            const zone = realmXZones.find((a) => a.ZoneID === marker.zoneId);
-            setOverrideMapZone(zone);
-            console.log("Set marker!", { marker, zone, realmXZones });
-          }
+  // Markers describe the objectives of the step a quest is on, so a cached set
+  // is only good until the player advances that quest.
+  const fetchedStepIdByQuestIdRef = useRef<Record<number, number | undefined>>(
+    {},
+  );
+  useEffect(() => {
+    for (const questId of questIdsNeedingMarkers) {
+      const currentStepId = quests?.find(
+        (quest) => quest.id === questId,
+      )?.currentStepId;
+      if (
+        questId in fetchedStepIdByQuestIdRef.current &&
+        fetchedStepIdByQuestIdRef.current[questId] === currentStepId
+      ) {
+        continue;
+      }
+
+      fetchedStepIdByQuestIdRef.current[questId] = currentStepId;
+      getQuestMapMarkers(questId)
+        .then((data) => {
+          setQuestMarkersByQuestId((prev) => ({
+            ...prev,
+            [questId]: data?.markers ?? [],
+          }));
         })
         .catch((error) => {
           console.error("[Map] Error fetching quest markers", error);
-          setQuestMapMarkers([]);
+          delete fetchedStepIdByQuestIdRef.current[questId];
+          setQuestMarkersByQuestId((prev) => ({ ...prev, [questId]: [] }));
         });
-    } else {
-      setQuestMapMarkers([]);
     }
-  }, [realmXZones, selectedQuestId, setOverrideMapZone]);
+  }, [questIdsNeedingMarkers, quests]);
+
+  const questMapMarkers = useMemo(
+    () =>
+      selectedQuestId > 0 ? (questMarkersByQuestId[selectedQuestId] ?? []) : [],
+    [questMarkersByQuestId, selectedQuestId],
+  );
+
+  // Only follow a quest's markers to their zone once per selection, otherwise a
+  // heatmap toggle finishing its fetch would yank the map back.
+  const navigatedQuestIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (selectedQuestId <= 0) {
+      return;
+    }
+    if (navigatedQuestIdRef.current === selectedQuestId) {
+      return;
+    }
+
+    const marker = questMapMarkers[0];
+    if (!marker) {
+      return;
+    }
+
+    navigatedQuestIdRef.current = selectedQuestId;
+    setOverrideMapZone(realmXZones.find((a) => a.ZoneID === marker.zoneId));
+  }, [questMapMarkers, realmXZones, selectedQuestId, setOverrideMapZone]);
+
+  const heatmapMarkers = useMemo(() => {
+    const markers: MapMarker[] = [];
+
+    for (const questId of heatmapQuestIds) {
+      const fetchedMarkers = questMarkersByQuestId[questId];
+      if (fetchedMarkers && fetchedMarkers.length > 0) {
+        markers.push(...fetchedMarkers);
+        continue;
+      }
+
+      // No server-provided markers for this quest, so fall back to the goal
+      // markers of the step the player is currently on.
+      const quest = quests?.find((a) => a.id === questId);
+      if (!quest) {
+        continue;
+      }
+      markers.push(
+        ...(quest.markers ?? []).filter(
+          (marker) =>
+            marker.type === MapMarkerType.QuestStepGoal &&
+            marker.id === `quest_step_goal_${quest.currentStepId}`,
+        ),
+      );
+    }
+
+    return markers;
+  }, [heatmapQuestIds, questMarkersByQuestId, quests]);
+
+  const toggleQuestHeatmap = (quest: Quest) => {
+    setHeatmapQuestIds((prev) =>
+      prev.includes(quest.id)
+        ? prev.filter((questId) => questId !== quest.id)
+        : [...prev, quest.id],
+    );
+  };
+
+  const clearQuestHeatmaps = () => {
+    setHeatmapQuestIds([]);
+  };
 
   const onSelectQuest = (quest: Quest) => {
     setSelectedMarker(undefined);
+    navigatedQuestIdRef.current = null;
     setSelectedQuestId(quest.id);
     setSelectedQuestSnapshot(quest);
     if (quest.markers?.length > 0) {
@@ -272,6 +388,7 @@ export const useQuestLogic = ({
     setSelectedQuestId(-1);
     setSelectedQuestSnapshot(undefined);
     setSelectedMarker(undefined);
+    navigatedQuestIdRef.current = null;
     setOverrideMapZone(undefined);
   };
 
@@ -279,6 +396,10 @@ export const useQuestLogic = ({
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    heatmapMarkers,
+    heatmapQuestIds,
+    toggleQuestHeatmap,
+    clearQuestHeatmaps,
     selectedMarker,
     setSelectedMarker,
     visibleQuests,
