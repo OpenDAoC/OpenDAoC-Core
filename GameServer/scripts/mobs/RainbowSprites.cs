@@ -264,22 +264,24 @@ namespace DOL.AI.Brain
 			{
 				if (m_GreenSpriteHeal == null)
 				{
-					DbSpell spell = new DbSpell();
-					spell.AllowAdd = false;
-					spell.CastTime = 3;
-					spell.RecastDelay = 8;
-					spell.ClientEffect = 1340;
-					spell.Icon = 1340;
-					spell.TooltipId = 1340;
-					spell.Value = 180;
-					spell.Name = "GreenSprite's Heal";
-					spell.Range = 1500;
-					spell.SpellID = 11988;
-					spell.Target = eSpellTarget.SELF.ToString();
-					spell.Type = eSpellType.Heal.ToString();
-					spell.Uninterruptible = true;
-					spell.MoveCast = true;
-					m_GreenSpriteHeal = new Spell(spell, 30);
+                    DbSpell spell = new DbSpell
+                    {
+                        AllowAdd = false,
+                        CastTime = 3,
+                        RecastDelay = 8,
+                        ClientEffect = 1340,
+                        Icon = 1340,
+                        TooltipId = 1340,
+                        Value = 180,
+                        Name = "GreenSprite's Heal",
+                        Range = 1500,
+                        SpellID = 11988,
+                        Target = eSpellTarget.SELF.ToString(),
+                        Type = eSpellType.Heal.ToString(),
+                        Uninterruptible = false,
+                        MoveCast = false
+                    };
+                    m_GreenSpriteHeal = new Spell(spell, 30);
 				}
 				return m_GreenSpriteHeal;
 			}
