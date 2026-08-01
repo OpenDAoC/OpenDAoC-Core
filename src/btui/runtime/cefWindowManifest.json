@@ -65,9 +65,9 @@
     {
       "key": "group",
       "path": "/btui/group",
-      "width": 520,
-      "height": 650,
-      "x": 650,
+      "width": 825,
+      "height": 535,
+      "x": 80,
       "y": 120,
       "aliases": [{ "windowName": "Group", "toggle": true }]
     },

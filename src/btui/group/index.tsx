@@ -52,13 +52,14 @@ import {
   BTTextField,
   BTWindowShell,
 } from "../design-system";
+import { GROUP_WINDOW_SIZE } from "./windowSize";
 
 const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
 
 const SIZE = {
-  Width: 825,
-  Height: 535,
+  Width: GROUP_WINDOW_SIZE.width,
+  Height: GROUP_WINDOW_SIZE.height,
 };
 
 const GROUP_CAPACITY = 8;

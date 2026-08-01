@@ -356,9 +356,11 @@ public:
         std::string error;
         options_.surface_path = std::filesystem::absolute(options_.surface_path);
         // Inventory can switch between compact, tall, and double-width vault
-        // layouts at runtime. Reserve enough backing storage for those modes.
-        const double capacity_scale = options_.key == "inventory"
-            ? 2.0 : kMaximumWindowScale;
+        // layouts at runtime. Group also has to support launchers whose older
+        // manifest declared its 825px layout as only 520px wide.
+        const double capacity_scale =
+            options_.key == "inventory" || options_.key == "group"
+                ? 2.0 : kMaximumWindowScale;
         const std::uint32_t capacity_width = static_cast<std::uint32_t>(
             std::ceil(options_.width * capacity_scale));
         const std::uint32_t capacity_height = static_cast<std::uint32_t>(

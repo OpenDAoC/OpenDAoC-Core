@@ -1300,6 +1300,16 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.display_width = window.state.requested_view_width;
                 window.display_height = window.state.requested_view_height;
             }
+            const POINT clamped = ClampWindowPosition(
+                {window.state.x, window.state.y},
+                DisplayWidth(window),
+                DisplayHeight(window));
+            if (clamped.x != window.state.x || clamped.y != window.state.y)
+            {
+                window.surface.SetPosition(clamped.x, clamped.y);
+                window.state.x = clamped.x;
+                window.state.y = clamped.y;
+            }
             ++iterator;
         }
     }

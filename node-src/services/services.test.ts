@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
+import { GROUP_WINDOW_SIZE } from "../../src/btui/group/windowSize.ts";
 import {
   createLauncherServiceContext,
   createLauncherServiceHandlers,
@@ -539,4 +540,27 @@ test("integration context exposes shell-neutral handlers", async () => {
   );
   assert.equal(handlers.getZoneBounds(7)?.width, 3);
   await assert.rejects(() => handlers.getHwid("x"), /not configured/);
+});
+
+test("CEF group surface matches the Group page's fixed dimensions", async () => {
+  const manifest = JSON.parse(
+    await readFile(
+      path.join(
+        process.cwd(),
+        "src",
+        "btui",
+        "runtime",
+        "cefWindowManifest.json",
+      ),
+      "utf8",
+    ),
+  ) as {
+    windows: Array<{ key: string; width: number; height: number }>;
+  };
+  const group = manifest.windows.find((window) => window.key === "group");
+
+  assert.deepEqual(
+    group && { width: group.width, height: group.height },
+    GROUP_WINDOW_SIZE,
+  );
 });
