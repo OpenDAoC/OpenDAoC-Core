@@ -107,7 +107,14 @@ export class CefRuntimeInstaller {
           options.logger?.info("[CEF installer] fetching manifest", { url });
           if (new URL(url).protocol !== "https:")
             throw new Error("CEF runtime manifest URL must use HTTPS.");
-          const response = await fetcher(url, { signal });
+          const response = await fetcher(url, {
+            signal,
+            cache: "no-store",
+            headers: {
+              "cache-control": "no-cache",
+              pragma: "no-cache",
+            },
+          });
           if (!response.ok)
             throw new Error(
               `Failed to download CEF runtime manifest: HTTP ${response.status}.`,
