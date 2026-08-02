@@ -1869,6 +1869,29 @@ namespace DOL.GS
 			return GetAvailableQuestIndicator(player) != eQuestIndicator.None;
 		}
 
+		public bool HasQuestsToOffer()
+		{
+			lock (_questListToGiveLock)
+			{
+				if (m_questListToGive.Count > 0)
+					return true;
+			}
+
+			lock (_dataQuestsLock)
+			{
+				foreach (DQRewardQ quest in RewardQuestList)
+				{
+					if (quest == null) return false;
+					if (quest is AreaQuest) return false;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+
+					return true;
+				}
+			}
+
+			return false;
+		}
+
 		private static bool UsesLoreQuestIndicator(DQRewardQ quest)
 		{
 			return string.Equals(quest?.Category, "Introduction", StringComparison.OrdinalIgnoreCase);
@@ -2370,7 +2393,7 @@ namespace DOL.GS
 			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower()) 
 			{
 				var near = this.GetNPCsInRadius(10000);
-                this.IsNamed = Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
+                this.IsNamed = this is NPCArea == false && Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
 
 				if (this.IsNamed && this.Level < 56)
 				{
@@ -3447,9 +3470,6 @@ namespace DOL.GS
 				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
 
-			if (HandleTownNpcCraftedSupplyTurnIn(source, item))
-				return true;
-			
 			return base.ReceiveItem(source, item);
 		}
 
@@ -3764,7 +3784,7 @@ namespace DOL.GS
 			return $"{GetPronoun(0, true)} looks like {GetPronoun(0, false).ToLower()} could use crafted replacements: {needText}.";
 		}
 
-		private bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
+		public bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
 		{
 			if (source is not GamePlayer player || !GuardSupplyService.IsPlayerCraftedItem(item))
 				return false;
@@ -4332,6 +4352,29 @@ namespace DOL.GS
 		/// </summary>
 		public override int Concentration => 500;
 
+		public static bool IsProtectiveGuardian(GameLiving living)
+		{
+			return living is GameGuard or GameKeepGuard or BattleGuardianNPC
+				|| (living is GameNPC npc && npc.Brain is GuardBrain or KeepGuardBrain);
+		}
+
+		public bool WasDamagedByGuardian
+		{
+			get
+			{
+				lock (XpGainersLock)
+				{
+					foreach (var pair in XPGainers)
+					{
+						if (IsProtectiveGuardian(pair.Key))
+							return true;
+					}
+				}
+
+				return false;
+			}
+		}
+
 		/// <summary>
 		/// Tests if this MOB should give XP and loot based on the XPGainers
 		/// </summary>
@@ -4347,6 +4390,9 @@ namespace DOL.GS
 				if (charmedTick != 0 && CurrentRegion.Time < charmedTick + CHARMED_NOEXP_TIMEOUT)
 					return RewardEligibility.DeniedRecentlyCharmed;
 
+				if (WasDamagedByGuardian)
+					return RewardEligibility.DeniedGuardDamaged;
+
 				return RewardEligibility.Eligible;
 			}
 		}
@@ -4355,7 +4401,8 @@ namespace DOL.GS
 		{
 			Eligible,
 			DeniedInvalid,
-			DeniedRecentlyCharmed
+			DeniedRecentlyCharmed,
+			DeniedGuardDamaged
 		}
 
 		protected void ControlledNPC_Release()
@@ -4427,7 +4474,9 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
-				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+				if (!WasDamagedByGuardian)
+					ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+
 				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)

@@ -56,7 +56,12 @@ namespace DOL.GS
                 ownedQuestIds,
                 finishedQuestIds);
 
-            await c.Response.WriteAsJsonAsync(new { success = true, quests });
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                playerLevel = player.Level,
+                quests
+            });
         }
     }
 }

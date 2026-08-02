@@ -41,11 +41,20 @@ namespace DOL.GS
 
 		public override void Die(GameObject killer)
         {
+			bool furyRemoved = false;
 			foreach(GameNPC npc in GetNPCsInRadius(5000))
             {
 				if (npc.IsAlive && npc != null && npc.Brain is PilusFuryBrain)
+				{
 					npc.RemoveFromWorld();
+					furyRemoved = true;
+				}
             }
+			if (furyRemoved)
+			{
+				foreach (GamePlayer player in GetPlayersInRadius(8000))
+					player.Out.SendMessage("With Amminus Pilus dead, the fires beneath the hall subside.", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+			}
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
 				if (npc.IsAlive && npc != null && npc.Brain is PilusAddBrain)

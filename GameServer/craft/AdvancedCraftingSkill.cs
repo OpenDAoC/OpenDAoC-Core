@@ -99,6 +99,13 @@ namespace DOL.GS
 				return false;	
 			}
 
+			// Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item procs/charges.
+			if (item.IsStackable)
+			{
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
             DbInventoryItem itemToCombine = player.TradeWindow.TradeItems[0];
 
 			// BT Design:

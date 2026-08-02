@@ -153,7 +153,19 @@ namespace DOL.GS
             var key = (helperAccountId, realm);
             if (!_assistanceRegistry.TryGetValue(key, out var assistedAccounts))
             {
+                var existing = GameServer.Database.SelectObjects<DbAccountAssistanceCrafting>(
+                    DB.Column("HelperAccountId").IsEqualTo(helperAccountId)
+                    .And(DB.Column("Realm").IsEqualTo(realm)));
+
                 assistedAccounts = new HashSet<string>();
+                if (existing != null)
+                {
+                    foreach (var assistance in existing)
+                    {
+                        assistedAccounts.Add(assistance.HelpedAccountId);
+                    }
+                }
+
                 _assistanceRegistry[key] = assistedAccounts;
             }
 

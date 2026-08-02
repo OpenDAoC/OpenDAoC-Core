@@ -29,7 +29,7 @@ namespace DOL.GS
 
         // [BT]
         private AbstractMission _mission;
-        private DownlevelMobKillTracker _downlevelMobKillTracker;
+        private GroupLevelSync _levelSync;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
@@ -76,7 +76,8 @@ namespace DOL.GS
         public bool LootRollPaused { get; set; }
         public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
-        public DownlevelMobKillTracker DownlevelMobKillTracker => LazyInitializer.EnsureInitialized(ref _downlevelMobKillTracker);
+        public GroupLevelSync LevelSync => LazyInitializer.EnsureInitialized(ref _levelSync, () => new GroupLevelSync(this));
+        public bool LevelSyncEnabled => _levelSync?.Enabled == true;
 
         public AbstractMission Mission
         {
@@ -144,7 +145,7 @@ namespace DOL.GS
             {
                 foreach (GameLiving groupMember in _groupMembers)
                 {
-                    if (groupMember is GamePlayer player && DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
+                    if (groupMember is GamePlayer player && player.IsActivelyDownleveled)
                         return true;
                 }
             }
@@ -224,11 +225,12 @@ namespace DOL.GS
             // If the joining player carries a higher cached size from a previous group, all current
             // members are raised to that size. The timer from the original group is preserved.
             UpdateScoutingGroupSizeCache();
-            int listedSize = living is BTPlayer btJoiner ? btJoiner.HighestRecentGroupSize : memberCount;
+            BTPlayer btJoiner = living as BTPlayer;
+            int listedSize = btJoiner?.HighestRecentGroupSize ?? memberCount;
 
             SendMessageToGroupMembers($"{living.Name} has joined the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (listedSize > memberCount && memberCount > 1)
-                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize} ({GroupSizeCache.GetRemainingSeconds(btJoiner)} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else
                 SendMessageToGroupMembers($"Your group size is currently {memberCount}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -298,11 +300,8 @@ namespace DOL.GS
             {
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
-                    if (!groupMember.GainXP)
-                    {
-                        groupMember.GainXP = true;
-                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
+                    if (!groupMember.GainXPPreference)
+                        groupMember.Out.SendMessage("XP gain is enabled while a group member is using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
 
@@ -310,6 +309,28 @@ namespace DOL.GS
             UpdateMemberIcons(living, true);
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
+
+            // [BT] Cancel any manual downlevel the joining member had active, so a subsequent sync recompute treats them as a fresh activation.
+            if (living is GamePlayer downlevelJoiner)
+            {
+                ECSGameEffect manualDownLevelEffect = EffectListService.GetEffectOnTarget(downlevelJoiner, eEffect.DownLevel);
+
+                if (manualDownLevelEffect != null)
+                {
+                    manualDownLevelEffect.End();
+                    downlevelJoiner.DownLevelTo = 0;
+                    downlevelJoiner.Out.SendMessage("Your manual downlevel has been removed upon joining a group.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            // [BT] Bring the joining member in line with the group's synced level.
+            if (LevelSyncEnabled)
+            {
+                if (living is GamePlayer joiningSyncedPlayer)
+                    joiningSyncedPlayer.Out.SendMessage("Group level sync is active in this group. Your level will be synced to the group's lowest member.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                _levelSync.Recompute();
+            }
 
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
@@ -460,6 +481,16 @@ namespace DOL.GS
                 }
 
                 player.Out.SendMessage("You leave your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (player is BTPlayer btLeaver)
+                {
+                    int effectiveSize = GroupSizeCache.GetEffectiveSize(btLeaver);
+                    int remainingSeconds = GroupSizeCache.GetRemainingSeconds(btLeaver);
+
+                    if (effectiveSize > 1 && remainingSeconds > 0)
+                        player.Out.SendMessage($"Your group size is currently {effectiveSize} ({remainingSeconds} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
                 player.Notify(GamePlayerEvent.LeaveGroup, player);
             }
 
@@ -483,6 +514,10 @@ namespace DOL.GS
             UpdateGroupIndexes();
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberDisbanded, this, new MemberDisbandedEventArgs(living));
+
+            // [BT] The remaining members may now sync to a different level.
+            if (LevelSyncEnabled)
+                _levelSync.Recompute();
 
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
@@ -518,6 +553,8 @@ namespace DOL.GS
                 _memberPositionUpdateTimer.Stop();
                 _memberPositionUpdateTimer = null;
             }
+
+            _levelSync?.Stop();
 
             lock (_groupMembersLock)
             {

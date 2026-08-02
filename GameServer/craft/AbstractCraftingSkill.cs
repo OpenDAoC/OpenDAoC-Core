@@ -1167,39 +1167,41 @@ namespace DOL.GS
 				return true;
 			}
 		}
-		public static List<eCraftingSkill> PrimaryEnhancementSkills
-		{
-			get
-			{
-				return new()
-				{
-					eCraftingSkill.ArmorCrafting,
-					eCraftingSkill.WeaponCrafting,
-					eCraftingSkill.Tailoring,
-					eCraftingSkill.Fletching,
-					eCraftingSkill.Alchemy,
-					eCraftingSkill.SpellCrafting,
-				};
-			}
-		}
-				public static bool IsEnhancementSkill(eCraftingSkill skill)
-				{
-			return PrimaryEnhancementSkills.Contains(skill) || SecondaryEnhancementSkills.Contains(skill);
-				}
 
-				public static bool UsesPrimaryEnhancementBenefits(BTPlayer enhancerPlayer, eCraftingSkill skill)
-				{
-			return enhancerPlayer != null && enhancerPlayer.CraftingPrimarySkill == skill;
-				}
+        public static List<eCraftingSkill> PrimaryEnhancementSkills
+        {
+            get
+            {
+                return new()
+                {
+                    eCraftingSkill.ArmorCrafting,
+                    eCraftingSkill.WeaponCrafting,
+                    eCraftingSkill.Tailoring,
+                    eCraftingSkill.Fletching,
+                    eCraftingSkill.Alchemy,
+                    eCraftingSkill.SpellCrafting,
+                };
+            }
+        }
 
-				public static bool AllowsBlanketEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
-			if (enhancerPlayer == null || targetPlayer == null)
-				return false;
+        public static bool IsEnhancementSkill(eCraftingSkill skill)
+        {
+            return PrimaryEnhancementSkills.Contains(skill) || SecondaryEnhancementSkills.Contains(skill);
+        }
 
-			return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+        public static bool UsesPrimaryEnhancementBenefits(BTPlayer enhancerPlayer, eCraftingSkill skill)
+        {
+            return enhancerPlayer != null && enhancerPlayer.CraftingPrimarySkill == skill;
+        }
+
+        public static bool AllowsBlanketEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
+        {
+            if (enhancerPlayer == null || targetPlayer == null)
+                return false;
+
+            return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
+                   || UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
 
 		public static bool RequiresEnhancementMaterials(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
 		{
@@ -1209,27 +1211,27 @@ namespace DOL.GS
 			return !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
 		}
 
-		public static int GetEnhancementMaterialCost(int salvageMaterialCount)
-		{
-			if (salvageMaterialCount <= 0)
-				return 0;
+        public static int GetEnhancementMaterialCost(int salvageMaterialCount)
+        {
+            if (salvageMaterialCount <= 0)
+                return 0;
 
-			return Math.Max(1, (salvageMaterialCount + 1) / 2);
-		}
+            return Math.Max(1, (salvageMaterialCount + 1) / 2);
+        }
 
-				public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
-				{
-			return UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+        public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
+        {
+            return UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
 
-				public static bool GrantsEnhancementCompletionXp(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
-			if (enhancerPlayer == null || targetPlayer == null)
-				return true;
+        public static bool GrantsEnhancementCompletionXp(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
+        {
+            if (enhancerPlayer == null || targetPlayer == null)
+                return true;
 
-			return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+            return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
+                   || UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
         public static List<eCraftingSkill> SecondaryEnhancementSkills
         {
             get
@@ -1243,6 +1245,13 @@ namespace DOL.GS
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
+
+            // Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item state.
+            if (item.IsStackable)
+            {
+                return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
+            }
+
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
 			if (!IsEnhancementSkill(eSkill))

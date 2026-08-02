@@ -56,6 +56,9 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
 			string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
             {

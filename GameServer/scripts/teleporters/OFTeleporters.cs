@@ -261,7 +261,10 @@ namespace DOL.GS.Scripts
                                     PortLocation = new GameLocation("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
+                                    DbTeleport snowdoniaPort = WorldMgr.GetTeleportLocation(eRealm.Albion, ":Snowdonia Fortress");
+                                    PortLocation = snowdoniaPort != null
+                                        ? new GameLocation("Snowdonia Alb", (ushort) snowdoniaPort.RegionID, snowdoniaPort.X, snowdoniaPort.Y, snowdoniaPort.Z, (ushort) snowdoniaPort.Heading)
+                                        : new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 8320);
                                     break;
                                 case HomeRealmID:
                                     if (player.CurrentRegionID == (int)ERegion.AlbionMainland && (FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive))

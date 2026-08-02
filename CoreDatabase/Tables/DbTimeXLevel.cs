@@ -76,7 +76,7 @@ namespace DOL.Database
 			}
 		}
 
-		[DataElement(AllowDbNull=false,Unique=false)]
+		[DataElement(AllowDbNull=false,Unique=false,IndexColumns=nameof(Character_ID))]
 		public int Character_Level
 		{
 			get {return m_level;}

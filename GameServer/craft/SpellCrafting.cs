@@ -1,3 +1,4 @@
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -284,8 +285,37 @@ namespace DOL.GS
 
 				spell.Duration = ushort.MaxValue * 1000;
                 ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
-		
+
 				spellHandler?.StartSpell(player, item);
+				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
+			}
+		}
+
+		private static IEnumerable<GameLiving> GetPets(GamePlayer player)
+		{
+			GameNPC pet = player?.ControlledBrain?.Body;
+
+			if (pet == null)
+				yield break;
+
+			yield return pet;
+
+			foreach (IControlledBrain subPet in pet.ControlledNpcList ?? [])
+			{
+				if (subPet?.Body != null)
+					yield return subPet.Body;
+			}
+		}
+
+		private static void ApplySpellcraftEnhancementSpellToPets(GamePlayer player, Spell spell, SpellLine spellLine)
+		{
+			if (ScriptMgr.CreateSpellHandler(player, spell, spellLine) is not SpellHandler spellHandler)
+				return;
+
+			foreach (GameLiving pet in GetPets(player))
+			{
+				if (!HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(pet, spell))
+					spellHandler.ApplyEffectOnTarget(pet);
 			}
 		}
 
@@ -325,6 +355,8 @@ namespace DOL.GS
 			foreach (var bestSpell in bestSpellsBySlot.Values)
 			{
 				Spell spell = bestSpell.Spell;
+				spell.Duration = ushort.MaxValue * 1000;
+				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
 
 				ECSGameSpellEffect existingEffect = player.effectListComponent
 					.GetSpellEffects()
@@ -338,7 +370,6 @@ namespace DOL.GS
 					continue;
 				}
 
-				spell.Duration = ushort.MaxValue * 1000;
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
@@ -379,12 +410,12 @@ namespace DOL.GS
 			return false;
 		}
 
-		private static bool HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(GamePlayer player, Spell spell)
+		private static bool HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(GameLiving living, Spell spell)
 		{
-			if (player?.effectListComponent == null || spell == null)
+			if (living?.effectListComponent == null || spell == null)
 				return false;
 
-			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects())
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
 			{
 				if (!effect.IsActive)
 					continue;
@@ -459,15 +490,17 @@ namespace DOL.GS
 			if (item == null || player == null)
 				return;
 
-			List<ECSGameSpellEffect> spellEffects = player.effectListComponent.GetSpellEffects();
 			HashSet<int> spellIds = GetSpellcraftEnhancementSpells(item).Select(spell => spell.ID).ToHashSet();
 
-			foreach (ECSGameSpellEffect effect in spellEffects)
+			foreach (GameLiving living in GetPets(player).Prepend(player))
 			{
-				if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
-					continue;
+				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+				{
+					if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
+						continue;
 
-				effect.End();
+					effect.End();
+				}
 			}
 		}
 
@@ -500,12 +533,15 @@ namespace DOL.GS
 			if (player?.effectListComponent == null)
 				return;
 
-			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects().ToList())
+			foreach (GameLiving living in GetPets(player).Prepend(player))
 			{
-				if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
-					continue;
+				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects().ToList())
+				{
+					if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
+						continue;
 
-				effect.End();
+					effect.End();
+				}
 			}
 		}
 
@@ -881,10 +917,6 @@ namespace DOL.GS
 		/// <param name="item"></param>
 		public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
 		{
-			// if none of the items are spellcraft gems, it's enhancement, return true
-			if (IsEnhancement(player, item))
-                return true;
-
 			// If the item has gained levels from enhancement, no spellcrafting allowed.
             if (item.ItemData?.ItemLevelPreEnhancement > 0 && item.ItemData?.ItemLevelPreEnhancement < item.Level)
             {
@@ -952,8 +984,7 @@ namespace DOL.GS
 						if (currentItem.Object_Type != (int)eObjectType.SpellcraftGem)
 						{
 							player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "SpellCrafting.IsAllowedToCombine.FalseItem"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							continue;
-							//return false;
+							return false;
 						}
 
 						if (bonusToApply.Contains(currentItem.Bonus1Type))
@@ -1057,47 +1088,56 @@ namespace DOL.GS
 
 			player.Inventory.BeginChanges();
 
-			int bonusMod = item.Bonus;
-			lock (player.TradeWindow.Lock)
+			try
 			{
-				foreach (DbInventoryItem gemme in player.TradeWindow.TradeItems)
+				int bonusMod = item.Bonus;
+				lock (player.TradeWindow.Lock)
 				{
-					switch (gemme.Name)
+					foreach (DbInventoryItem gemme in player.TradeWindow.TradeItems.ToList())
 					{
-						case "coppery imbued dust": bonusMod += 2; break;
-						case "coppery enchanted dust": bonusMod += 4; break;
-						case "coppery glowing dust": bonusMod += 6; break;
-						case "coppery ensorcelled dust": bonusMod += 8; break;
+						if (gemme.Model != 525)
+							continue;
 
-						case "silvery imbued dust": bonusMod += 10; break;
-						case "silvery enchanted dust": bonusMod += 12; break;
-						case "silvery glowing dust": bonusMod += 14; break;
-						case "silvery ensorcelled dust": bonusMod += 16; break;
+						switch (gemme.Name)
+						{
+							case "coppery imbued dust": bonusMod += 2; break;
+							case "coppery enchanted dust": bonusMod += 4; break;
+							case "coppery glowing dust": bonusMod += 6; break;
+							case "coppery ensorcelled dust": bonusMod += 8; break;
 
-						case "golden imbued dust": bonusMod += 18; break;
-						case "golden enchanted dust": bonusMod += 20; break;
-						case "golden glowing dust": bonusMod += 22; break;
-						case "golden ensorcelled dust": bonusMod += 24; break;
+							case "silvery imbued dust": bonusMod += 10; break;
+							case "silvery enchanted dust": bonusMod += 12; break;
+							case "silvery glowing dust": bonusMod += 14; break;
+							case "silvery ensorcelled dust": bonusMod += 16; break;
 
-						case "mithril imbued dust": bonusMod += 26; break;
-						case "mithril enchanted dust": bonusMod += 28; break;
-						case "mithril glowing dust": bonusMod += 30; break;
-						case "mithril ensorcelled dust": bonusMod += 32; break;
+							case "golden imbued dust": bonusMod += 18; break;
+							case "golden enchanted dust": bonusMod += 20; break;
+							case "golden glowing dust": bonusMod += 22; break;
+							case "golden ensorcelled dust": bonusMod += 24; break;
 
-						case "platinum imbued dust": bonusMod += 34; break;
-						case "platinum enchanted dust": bonusMod += 36; break;
-						case "platinum glowing dust": bonusMod += 38; break;
-						case "platinum ensorcelled dust": bonusMod += 40; break;
+							case "mithril imbued dust": bonusMod += 26; break;
+							case "mithril enchanted dust": bonusMod += 28; break;
+							case "mithril glowing dust": bonusMod += 30; break;
+							case "mithril ensorcelled dust": bonusMod += 32; break;
 
+							case "platinum imbued dust": bonusMod += 34; break;
+							case "platinum enchanted dust": bonusMod += 36; break;
+							case "platinum glowing dust": bonusMod += 38; break;
+							case "platinum ensorcelled dust": bonusMod += 40; break;
+
+						}
+						player.Inventory.RemoveCountFromStack(gemme, 1);
+						InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gemme.Template);
 					}
-					player.Inventory.RemoveCountFromStack(gemme, 1);
-					InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gemme.Template);
 				}
+
+				if (item.Template is DbItemUnique)
+					item.Bonus = Math.Min(bonusMod, bonusCap);
 			}
-
-			item.Bonus = Math.Min(bonusMod, bonusCap);
-
-			player.Inventory.CommitChanges();
+			finally
+			{
+				player.Inventory.CommitChanges();
+			}
 		}
 
 		/// <summary>
@@ -1125,6 +1165,9 @@ namespace DOL.GS
 					player.Inventory.BeginChanges();
 					foreach (DbInventoryItem gem in player.TradeWindow.TradeItems.ToList())
 					{
+						if (gem.Object_Type != (int)eObjectType.SpellcraftGem)
+							continue;
+
 						if (item.Bonus1Type == 0)
 						{
 							item.Bonus1Type = gem.Bonus1Type;

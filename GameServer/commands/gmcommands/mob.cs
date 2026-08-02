@@ -1675,7 +1675,12 @@ namespace DOL.GS.Commands
                 targetMob.LoadDataQuests(client.Player);
                 foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
-                    player.Out.SendNPCsQuestEffect(targetMob, targetMob.GetQuestIndicator(player));
+                    eQuestIndicator indicator = targetMob.GetQuestIndicator(player);
+
+                    if (indicator == eQuestIndicator.None && !targetMob.HasQuestsToOffer())
+                        continue;
+
+                    player.Out.SendNPCsQuestEffect(targetMob, indicator);
                 }
 
                 client.Out.SendMessage(targetMob.DQRewardQList.Count + " DQRewardsQs loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);

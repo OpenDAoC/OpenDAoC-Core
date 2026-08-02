@@ -251,6 +251,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if (player.Guild.alliance != null && player.GuildRank.AcHear && player.Guild.alliance.DbAlliance.Motd != string.Empty)
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerInitRequestHandler.AllianceMessage", player.Guild.alliance.DbAlliance.Motd), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    if (player.GuildRank != null && (player.GuildRank.RankLevel == 0 || player.GuildRank.Invite))
+                    {
+                        var pending = DOL.GS.Scripts.StartDbCache.GetPendingGuildFinderApplications(player.GuildID);
+
+                        if (pending.Count > 0)
+                            player.Out.SendMessage($"Your guild has {pending.Count} pending application{(pending.Count == 1 ? string.Empty : "s")} in the Guild Finder.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
                 catch (Exception ex)
                 {

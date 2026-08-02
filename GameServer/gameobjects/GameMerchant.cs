@@ -144,8 +144,9 @@ namespace DOL.GS
 		public void SendBuyBackMerchantWindow(GamePlayer player)
 		{
 			eMerchantWindowType windowType = eMerchantWindowType.Normal;
+			bool usesLowEndianMerchantWindow = player?.Client?.Version >= GameClient.eClientVersion.Version1125;
 
-            var buybackList = GetBuybackList(player);
+			var buybackList = GetBuybackList(player);
 			if (buybackList == null || buybackList.Count == 0) return;
 
             for (byte page = 0; page < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS; page++)
@@ -162,14 +163,15 @@ namespace DOL.GS
                     pak.WriteByte((byte)buyBackItemsOnPage.Count); //Item count on this page
                     pak.WriteByte((byte)windowType);
                     pak.WriteByte((byte)page); //Page number
-                                                //pak.WriteByte(0x00); //Unused // testing
+					if (!usesLowEndianMerchantWindow)
+						pak.WriteByte(0x00); // Unused byte in the pre-1.125 format.
 
                     for (ushort i = 0; i < MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS && i < buyBackItemsOnPage.Count; i++)
                     {
 
 						var buyback = buyBackItemsOnPage[(int)i];
-                        if (buyback != null)
-                        {
+						if (buyback != null && buyback.Item != null)
+						{
 							pak.WriteByte((byte)i); //Item index on page
                             pak.WriteByte((byte)buyback.Item.Level);
                             // some objects use this for count
@@ -224,24 +226,41 @@ namespace DOL.GS
 
                             pak.WriteByte((byte)((buyback.Item.Type_Damage << 6) | buyback.Item.Object_Type));
                             //1 if item cannot be used by your class (greyed out)
-                            if (player != null && (player as BTPlayer).HasAbilityToUseItemMerchant(buyback.Item.Template, page, i))
-                            {
-                                pak.WriteByte(0x01); // these maybe switched in 1125 earlier revs
-                            }
-                            else
-                            {
-                                pak.WriteByte(0x00); // these maybe switched in 1125 earlier revs
-                            }
+							bool itemAbilityFlag = false;
+							if (player != null && buyback.Item.Template != null)
+							{
+								BTPlayer btPlayer = player as BTPlayer;
+								itemAbilityFlag = btPlayer != null
+									? btPlayer.HasAbilityToUseItemMerchant(buyback.Item.Template, page, i)
+									: player.HasAbilityToUseItem(buyback.Item.Template);
+							}
 
-                            pak.WriteShortLowEndian((ushort)value2);
-                            pak.WriteIntLowEndian((uint)buyback.SoldPrice);
-                            pak.WriteShortLowEndian((ushort)buyback.Item.Model);
+							// The usability flag changed polarity with the 1.125 merchant
+							// packet, along with the integer/string byte order.
+							if (usesLowEndianMerchantWindow)
+							{
+								pak.WriteByte(itemAbilityFlag ? (byte)0x01 : (byte)0x00);
+								pak.WriteShortLowEndian((ushort)value2);
+								pak.WriteIntLowEndian((uint)buyback.SoldPrice);
+								pak.WriteShortLowEndian((ushort)buyback.Item.Model);
+							}
+							else
+							{
+								pak.WriteByte(itemAbilityFlag ? (byte)0x00 : (byte)0x01);
+								pak.WriteShort((ushort)value2);
+								pak.WriteInt((uint)buyback.SoldPrice);
+								pak.WriteShort((ushort)buyback.Item.Model);
+							}
+
                             string itemName = buyback.Item.Name; 
 							if (buyback.Item.Count > 1)
 							{
 								itemName = buyback.Item.Count + "x " + itemName;
 							}
-                            pak.WritePascalStringIntLE(itemName);
+							if (usesLowEndianMerchantWindow)
+								pak.WritePascalStringIntLE(itemName);
+							else
+								pak.WritePascalString(itemName);
                         }
                         else
                         {
@@ -249,8 +268,8 @@ namespace DOL.GS
                             {
 
                                 log.Error("Merchant item template '" +
-                                            buyBackItemsOnPage[page * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + i].Item.Id_nb +
-                                            "' not found, abort!!!");
+											buyback?.Item?.Id_nb +
+											"' not found, abort!!!");
                             }
 
                             return;
@@ -769,7 +788,10 @@ namespace DOL.GS
 			itemSnapshot.IsPersisted = false;
 			itemSnapshot.AllowAdd = true;
 			itemSnapshot.OwnerID = null;
-			itemSnapshot.ItemData = null;
+			// ItemData contains enhancement/progression state that is not present in
+			// the item template. Copy it to the new inventory row so buyback restores
+			// the item faithfully without reusing the deleted row's relation.
+			BlackthornPatternItemCopyHelper.CopyProgressionData(item, itemSnapshot);
 			var buybackItem = new BuybackItem(itemSnapshot, soldPrice);
 			
 			// Add to the beginning of the list (most recent first)
@@ -790,17 +812,66 @@ namespace DOL.GS
 			return player?.TempProperties.GetProperty<List<BuybackItem>>(BUYBACK_ITEMS_PROPERTY);
 		}
 
-		protected bool IsPlayerInBuybackMode(GamePlayer player)
+		private static GameMerchant GetActiveBuybackMerchant(GamePlayer player)
 		{
-			return player?.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+			if (player == null)
+				return null;
+
+			object buybackMerchant = player.TempProperties.GetProperty<object>(BUYBACK_MODE_PROPERTY);
+			if (buybackMerchant is GameMerchant merchant)
+				return merchant;
+
+			if (buybackMerchant is string merchantId && !string.IsNullOrEmpty(merchantId))
+				return NpcMgr.GetNPCByInternalID(merchantId) as GameMerchant;
+
+			return null;
 		}
 
-		protected bool TryHandleBuybackPurchase(GamePlayer player, int item_slot, int number)
+		protected bool IsPlayerInBuybackMode(GamePlayer player)
+		{
+			if (player == null)
+				return false;
+
+			// Keep the actual merchant in the temporary state. Script-created merchants
+			// may not have an InternalID, and storing null removes the property entirely.
+			object buybackMerchant = player.TempProperties.GetProperty<object>(BUYBACK_MODE_PROPERTY);
+			if (ReferenceEquals(buybackMerchant, this))
+				return true;
+
+			// Accept the old ID-based marker while players transition from the previous
+			// implementation, but never rely on it for new buyback sessions.
+			return buybackMerchant is string merchantId
+				&& !string.IsNullOrEmpty(InternalID)
+				&& string.Equals(merchantId, InternalID, StringComparison.Ordinal);
+		}
+
+		/// <summary>
+		/// Handles a buy request when the player is looking at this merchant's
+		/// buyback window. This is public so the packet entry point can apply the
+		/// buyback gate before dispatching to any merchant-specific OnPlayerBuy
+		/// override.
+		/// </summary>
+		public bool TryHandleBuybackPurchase(GamePlayer player, int item_slot, int number)
 		{
 			if (!IsPlayerInBuybackMode(player))
 				return false;
 
 			OnPlayerBuyback(player, item_slot, number);
+			return true;
+		}
+
+		/// <summary>
+		/// Handles a buy request against the merchant that opened the player's
+		/// buyback window, even if the client target changed before the request
+		/// arrived.
+		/// </summary>
+		public static bool TryHandleActiveBuybackPurchase(GamePlayer player, int item_slot, int number)
+		{
+			GameMerchant merchant = GetActiveBuybackMerchant(player);
+			if (merchant == null)
+				return false;
+
+			merchant.OnPlayerBuyback(player, item_slot, number);
 			return true;
 		}
 		
@@ -809,10 +880,14 @@ namespace DOL.GS
 		/// </summary>
 		protected virtual void ShowBuybackWindow(GamePlayer player, bool sendEmptyListOnZero = true)
 		{
+			if (player == null)
+				return;
+
 			var buybackList = GetBuybackList(player);
 			
 			if (buybackList == null || buybackList.Count == 0)
 			{
+				player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
 				SayTo(player, "You haven't sold me anything that I can sell back to you.");
 				if (sendEmptyListOnZero)
 				{
@@ -822,7 +897,7 @@ namespace DOL.GS
 			}
 			
 			// Set buyback mode
-			player.TempProperties.SetProperty(BUYBACK_MODE_PROPERTY, InternalID);
+			player.TempProperties.SetProperty(BUYBACK_MODE_PROPERTY, this);
 
 			SendBuyBackMerchantWindow(player);
 
@@ -834,10 +909,17 @@ namespace DOL.GS
 		/// </summary>
 		protected virtual void OnPlayerBuyback(GamePlayer player, int item_slot, int number)
 		{
+			if (player == null || number <= 0)
+				return;
 
-            var buybackList = GetBuybackList(player);
-			if (buybackList == null) return; 
-            int buybackIndex = item_slot;
+			var buybackList = GetBuybackList(player);
+			if (buybackList == null || buybackList.Count == 0)
+			{
+				player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
+				ShowBuybackWindow(player, true);
+				return;
+			}
+			int buybackIndex = item_slot;
 
             if (buybackIndex < 0 || buybackIndex >= buybackList.Count)
             {
@@ -846,8 +928,8 @@ namespace DOL.GS
                 return;
             }
 
-            var buybackItem = buybackList[buybackIndex];
-			if (buybackItem == null)
+			var buybackItem = buybackList[buybackIndex];
+			if (buybackItem == null || buybackItem.Item == null || buybackItem.SoldPrice <= 0)
 			{
 				player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                 ShowBuybackWindow(player);

@@ -890,12 +890,8 @@ namespace Blackthorn.GS
             try
             {
                 log.Info($"TownSupplyMerchant Buy");
-                bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
-                if (inBuybackMode)
-                {
-                    OnPlayerBuyback(player, item_slot, number);
-                    return;
-                }
+				if (TryHandleBuybackPurchase(player, item_slot, number))
+					return;
 
                 // Get the item template from temp properties first
                 int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

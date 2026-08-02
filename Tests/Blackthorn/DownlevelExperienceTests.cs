@@ -4,10 +4,7 @@ using DOL.GS.ServerRules;
 using DOL.Logging;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using System.Collections.Concurrent;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -61,70 +58,48 @@ namespace DOL.GS
         }
 
         [Test]
-        public void RepeatKillPenaltyStartsAfterThirtyKillsAndCapsAtEightyPercent()
-        {
-            ClassicAssert.AreEqual(0, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(30));
-            ClassicAssert.AreEqual(1, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(31));
-            ClassicAssert.AreEqual(79, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(109));
-            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(110));
-            ClassicAssert.AreEqual(80, DownlevelMobKillTracker.GetPenaltyPercentForKillCount(500));
-        }
-
-        [Test]
-        public void RepeatKillTrackerCountsEachMonsterTypeSeparately()
-        {
-            var tracker = new DownlevelMobKillTracker();
-
-            for (int i = 0; i < 30; i++)
-                ClassicAssert.AreEqual(0, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
-
-            ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
-            ClassicAssert.AreEqual(0, tracker.RecordKillAndGetPenaltyPercent("werewolf"));
-        }
-
-        [Test]
-        public void RepeatKillTrackerUsesCaseInsensitiveMonsterKeys()
-        {
-            var tracker = new DownlevelMobKillTracker();
-
-            for (int i = 0; i < 30; i++)
-                tracker.RecordKillAndGetPenaltyPercent("Drakulv");
-
-            ClassicAssert.AreEqual(1, tracker.RecordKillAndGetPenaltyPercent("drakulv"));
-        }
-
-        [Test]
-        public void RepeatKillTrackerSerializesConcurrentKills()
-        {
-            var tracker = new DownlevelMobKillTracker();
-            var penalties = new ConcurrentBag<int>();
-
-            Parallel.For(0, 110, _ => penalties.Add(tracker.RecordKillAndGetPenaltyPercent("drakulv")));
-
-            ClassicAssert.AreEqual(30, penalties.Count(penalty => penalty == 0));
-            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 1));
-            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 79));
-            ClassicAssert.AreEqual(1, penalties.Count(penalty => penalty == 80));
-        }
-
-        [Test]
-        public void RepeatKillPenaltyReducesExperienceByPenaltyPercent()
-        {
-            ClassicAssert.AreEqual(990, DownlevelMobKillTracker.ApplyPenalty(1000, 1));
-            ClassicAssert.AreEqual(200, DownlevelMobKillTracker.ApplyPenalty(1000, 80));
-            ClassicAssert.AreEqual(200, DownlevelMobKillTracker.ApplyPenalty(1000, 95));
-        }
-
-        [Test]
         public void ActiveDownlevelRequiresTemporaryLevelBelowRealLevel()
         {
             var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
             var normalPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.None, levelToUse: 40);
             var staleDownlevelPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 40);
 
-            ClassicAssert.IsTrue(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(downleveledPlayer));
-            ClassicAssert.IsFalse(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(normalPlayer));
-            ClassicAssert.IsFalse(DownlevelMobKillTracker.IsPlayerActivelyDownleveled(staleDownlevelPlayer));
+            ClassicAssert.IsTrue(downleveledPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(normalPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(staleDownlevelPlayer.IsActivelyDownleveled);
+        }
+
+        [Test]
+        public void CampPenaltyIsZeroOnAFreshSpawn()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsOnePercentOnARestedCamp()
+        {
+            ClassicAssert.AreEqual(1, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: true, campBonus: 0.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyReachesMaximumOnADepletedCamp()
+        {
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: -0.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyScalesLinearlyWithCampFreshness()
+        {
+            ClassicAssert.AreEqual(25, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.5, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(10, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.8, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsDisabledWhenMaximumIsZero()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 0));
         }
 
         private sealed class ExperienceTestPlayer : GamePlayer

@@ -27,7 +27,6 @@ namespace DOL.GS
         private const long AvailableQuestCacheSeconds = 3600;
         private const string PlayerQuestSnapshotCacheKey = "GET_QUESTS_PLAYER_SNAPSHOT";
         private const string PlayerAvailableQuestSnapshotCacheKey = "GET_QUESTS_AVAILABLE_SNAPSHOT";
-        private const int QuestGiverRevealRange = 6000;
         private static long _availableQuestCatalogVersion = 1;
         internal static readonly ConcurrentDictionary<QuestRewardListCacheKey, AppQuestRewardItemDto[]> QuestRewardDtoCache = new();
 
@@ -112,18 +111,19 @@ namespace DOL.GS
                 btQuests.Add(btQuest);
 
             }
-            if (true) {
-                BTUIQuest mobTypeContainerQuest = new BTUIQuest()
-                {
-                    ID = 9999990,
-                    Name = $"Mob Slaying Tasks",
-                    CustomDesign = $"mobslaying",
-                    Steps = new List<BTUIQuestStep>(),
-                    Markers = new List<BTUIMapMarker>()
-                };
-                btQuests.Add(mobTypeContainerQuest);
-
-            }
+            // Removed fake quest as this is less applicable now since there are lots of sources that tell players about BT Tasks
+            // if (true) 
+            // {
+            //     BTUIQuest mobTypeContainerQuest = new BTUIQuest()
+            //     {
+            //         ID = 9999990,
+            //         Name = $"Mob Slaying Tasks",
+            //         CustomDesign = $"mobslaying",
+            //         Steps = new List<BTUIQuestStep>(),
+            //         Markers = new List<BTUIMapMarker>()
+            //     };
+            //     btQuests.Add(mobTypeContainerQuest);
+            // }
 
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
@@ -362,7 +362,6 @@ namespace DOL.GS
                         }
 
                         markers.Add(new AvailableQuestMarker(
-                            giver,
                             giver.CurrentZone.ID,
                             markerX,
                             markerY,
@@ -428,7 +427,6 @@ namespace DOL.GS
         {
             IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel);
             List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
-            Dictionary<AreaQuestPolygonKey, bool> areaQuestVisibilityCache = null;
 
             foreach (AvailableQuestCatalogEntry entry in catalogEntries)
             {
@@ -447,15 +445,7 @@ namespace DOL.GS
                     continue;
                 }
 
-                List<BTUIMapMarker> visibleMarkers = GetVisibleAvailableQuestMarkers(player, entry, ref areaQuestVisibilityCache);
-                if (ReferenceEquals(visibleMarkers, entry.Quest.Markers))
-                {
-                    availableQuests.Add(entry.Quest);
-                }
-                else
-                {
-                    availableQuests.Add(entry.Quest.CopyWithAvailableMarkers(visibleMarkers));
-                }
+                availableQuests.Add(entry.Quest);
             }
 
             return availableQuests;
@@ -517,43 +507,6 @@ namespace DOL.GS
             }
 
             return snapshot;
-        }
-
-        private static List<BTUIMapMarker> GetVisibleAvailableQuestMarkers(
-            BTPlayer player,
-            AvailableQuestCatalogEntry entry,
-            ref Dictionary<AreaQuestPolygonKey, bool> areaQuestVisibilityCache)
-        {
-            if (player == null || entry.Markers.Length == 0)
-            {
-                return entry.Quest.Markers ?? BTUIQuest.EmptyMarkers;
-            }
-
-            List<BTUIMapMarker> visibleMarkers = null;
-            for (int i = 0; i < entry.Markers.Length; i++)
-            {
-                AvailableQuestMarker marker = entry.Markers[i];
-                bool visible = entry.IsAreaQuest
-                    ? IsAreaQuestMarkerVisible(player, marker.ZoneId, marker.X, marker.Y, areaQuestVisibilityCache ??= new Dictionary<AreaQuestPolygonKey, bool>())
-                    : IsQuestGiverMarkerVisible(player, marker.Giver);
-
-                if (visible)
-                {
-                    visibleMarkers?.Add(marker.Marker);
-                    continue;
-                }
-
-                if (visibleMarkers == null)
-                {
-                    visibleMarkers = new List<BTUIMapMarker>(entry.Markers.Length);
-                    for (int previous = 0; previous < i; previous++)
-                    {
-                        visibleMarkers.Add(entry.Markers[previous].Marker);
-                    }
-                }
-            }
-
-            return visibleMarkers ?? entry.Quest.Markers ?? BTUIQuest.EmptyMarkers;
         }
 
         private static bool IsDynamicTimedQuestExpired(EQuestType questType, DateTime endTime)
@@ -662,31 +615,6 @@ namespace DOL.GS
                 GetExplorationPolygons.GetHostileMobExaminedKeysForPolygon(zoneId, polygonIndex));
             visibilityCache?.Add(cacheKey, visible);
             return visible;
-        }
-
-        private static bool IsQuestGiverMarkerVisible(BTPlayer player, GameObject giver)
-        {
-            if (player == null)
-            {
-                return true;
-            }
-
-            if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver)))
-            {
-                return true;
-            }
-
-            return IsQuestGiverClose(player, giver);
-        }
-
-        private static bool IsQuestGiverClose(BTPlayer player, GameObject giver)
-        {
-            if (player == null || giver == null || giver.CurrentRegionID != player.CurrentRegionID)
-            {
-                return false;
-            }
-
-            return player.IsWithinRadius(giver, QuestGiverRevealRange) || giver.GetDistanceTo(player) <= QuestGiverRevealRange;
         }
 
         private static HashSet<ushort> GetValidRegionIds(eRealm realm)
@@ -892,16 +820,14 @@ namespace DOL.GS
 
         private sealed class AvailableQuestMarker
         {
-            public AvailableQuestMarker(GameObject giver, ushort zoneId, int x, int y, BTUIMapMarker marker)
+            public AvailableQuestMarker(ushort zoneId, int x, int y, BTUIMapMarker marker)
             {
-                Giver = giver;
                 ZoneId = zoneId;
                 X = x;
                 Y = y;
                 Marker = marker;
             }
 
-            public GameObject Giver { get; }
             public ushort ZoneId { get; }
             public int X { get; }
             public int Y { get; }

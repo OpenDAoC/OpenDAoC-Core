@@ -2488,6 +2488,12 @@ namespace DOL.GS.ServerProperties
 		public static double MAX_DUNGEON_CAMP_BONUS;
 
 		/// <summary>
+		/// Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets.
+		/// </summary>
+		[ServerProperty("pve", "camp_rest_minutes", "Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets. Also forgives the downlevel camp XP penalty.", 30)]
+		public static int CAMP_REST_MINUTES;
+
+		/// <summary>
 		/// Minimum privilege level to be able to enter Atlantis through teleporters.
 		/// </summary>
 		[ServerProperty("pve", "atlantis_teleport_plvl", "Set the minimum privilege level required to enter Atlantis zones.", 2)]
@@ -3423,6 +3429,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
         public static double SOLO_XP_BONUS;
+
+        [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
+        public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.

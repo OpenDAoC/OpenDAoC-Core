@@ -5,9 +5,11 @@ using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -120,6 +122,8 @@ namespace Blackthorn.GS
 
     public class NPCAreaBrain :StandardMobBrain
     {
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
         public override int ThinkInterval => 500;
 
         public override int AggroRange 
@@ -142,28 +146,35 @@ namespace Blackthorn.GS
             }
             foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange, true))
             {
-                if (nearbyPlayer is not BTPlayer player || !npcAreaBody.CanEnterArea(player))
+                try
                 {
-                    continue;
-                }
-
-                if (entitiesInArea.Add(player))
-                {
-                    npcAreaBody.OnEnterArea(player);
-                }
-
-                if (this.Body is NPCArea area)
-                {
-                    foreach (var quest in player.CurrentQuests)
+                    if (nearbyPlayer is not BTPlayer player || !npcAreaBody.CanEnterArea(player))
                     {
-                        foreach (var step in quest.Goals)
+                        continue;
+                    }
+
+                    if (entitiesInArea.Add(player))
+                    {
+                        npcAreaBody.OnEnterArea(player);
+                    }
+
+                    if (this.Body is NPCArea area)
+                    {
+                        foreach (var quest in player.CurrentQuests)
                         {
-                            if (step is BlackthornQuestStep bts)
+                            foreach (var step in quest.Goals)
                             {
-                                bts.OnStayInsideArea(area);
+                                if (step is BlackthornQuestStep bts)
+                                {
+                                    bts.OnStayInsideArea(area);
+                                }
                             }
                         }
                     }
+                }
+                catch (Exception e)
+                {
+                    log.Error($"NPCAreaBrain.Think() error in area '{npcAreaBody.Name}' processing player '{nearbyPlayer.Name}'", e);
                 }
             }
 
@@ -171,7 +182,15 @@ namespace Blackthorn.GS
             {
                 if (!npcAreaBody.IsWithinRadius(player, AggroRange))
                 {
-                    npcAreaBody.OnLeaveArea(player);
+                    try
+                    {
+                        npcAreaBody.OnLeaveArea(player);
+                    }
+                    catch (Exception e)
+                    {
+                        log.Error($"NPCAreaBrain.Think() error in area '{npcAreaBody.Name}' processing player leaving '{player.Name}'", e);
+                    }
+
                     return true;
                 }
 

@@ -70,6 +70,8 @@ namespace DOL.GS
         }
 
         public byte DownLevelTo = 0;
+        public bool HasActiveDownLevel => DownLevelTo > 0 && EffectListService.GetEffectOnTarget(this, eEffect.DownLevel) != null;
+        public bool IsActivelyDownleveled => DownLevelTo > 0 && DownLevelTo < Level;
         private readonly Dictionary<string, byte> _staticEncounterLevels = new();
 
         public byte StaticEncounterLevel
@@ -131,8 +133,7 @@ namespace DOL.GS
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
 
-                var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-                if (DownLevelTo > 0 && downLevelEffect != null)
+                if (HasActiveDownLevel)
                 {
                     return DownLevelTo;
                 }
@@ -530,9 +531,11 @@ namespace DOL.GS
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
+        public bool GainXPPreference => DBCharacter == null || DBCharacter.GainXP;
+
         public bool GainXP
         {
-            get { return DBCharacter != null ? DBCharacter.GainXP : true; }
+            get { return GainXPPreference || IsActivelyDownleveled || Group?.HasActiveDownlevelMember() == true; }
             set { if (DBCharacter != null) DBCharacter.GainXP = value; }
         }
 
@@ -4858,6 +4861,9 @@ namespace DOL.GS
 
         public void ForceGainExperience(long expTotal)
         {
+            if (!GainXP && expTotal > 0)
+                return;
+
             if (IsLevelSecondStage)
             {
                 if (Experience + expTotal < ExperienceForCurrentLevelSecondStage)
@@ -5048,7 +5054,7 @@ namespace DOL.GS
                 if (arguments.ExpLfgBufferBonus > 0)
                     expLfgBufferBonusStr = $" + {arguments.LfgBufferBonusPercent:P0} LFG buffer bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
-                    expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel repeat-kill penalty";
+                    expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
@@ -6449,6 +6455,41 @@ namespace DOL.GS
             base.AddXPGainer(xpGainer, damageAmount);
         }
 
+        private BTPlayer GetParticipationKiller(GameObject killer)
+        {
+            if (killer is BTPlayer player)
+                return player;
+
+            if (killer is GameNPC npc && npc.Brain is IControlledBrain brain && brain.GetLivingOwner() is BTPlayer owner)
+                return owner;
+
+            BTPlayer topPlayer = null;
+            double topDamage = 0;
+            double playerDamage = 0;
+            double totalDamage = 0;
+
+            lock (XpGainersLock)
+            {
+                foreach (var pair in XPGainers)
+                {
+                    totalDamage += pair.Value;
+
+                    if (pair.Key is BTPlayer gainer)
+                    {
+                        playerDamage += pair.Value;
+
+                        if (pair.Value > topDamage)
+                        {
+                            topPlayer = gainer;
+                            topDamage = pair.Value;
+                        }
+                    }
+                }
+            }
+
+            return playerDamage > totalDamage * 0.5 ? topPlayer : null;
+        }
+
         /// <summary>
         /// Called when the player dies
         /// </summary>
@@ -6557,12 +6598,18 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                if (ReleaseType != eReleaseType.Duel)
+            }
+
+            if (killer != this && killer is not GameKeepGuard && ReleaseType != eReleaseType.Duel)
+            {
+                BTPlayer participationKiller = GetParticipationKiller(killer);
+
+                if (participationKiller != null)
                 {
-                    if (killer.CurrentZone.ID == 299)
+                    if (CurrentZone is { ID: 299 })
                         ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
-                    else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
-                        FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+                    else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                        FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
                 }
             }
 
@@ -14762,6 +14809,10 @@ namespace DOL.GS
             {
                 CharacterClass.SetControlledBrain(controlledBrain);
                 RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
+
+                if (controlledBrain != null)
+                    SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+
                 return true;
             }
             catch (Exception e)
@@ -15076,15 +15127,7 @@ namespace DOL.GS
             get { return m_siegeWeapon; }
             set { m_siegeWeapon = value; }
         }
-        public void SalvageSiegeWeapon(GameSiegeWeapon siegeWeapon)
-        {
-            if (siegeWeapon.Realm != this.Realm)
-            {
-                this.Out.SendMessage("You cannot salvage another realm's siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            Salvage.BeginWork(this, siegeWeapon);
-        }
+
         #endregion
 
         #region Invulnerability
@@ -16659,7 +16702,7 @@ namespace DOL.GS
                 if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
-                if (DownLevelTo > 0) return EBolsterType.DownLevel;
+                if (HasActiveDownLevel) return EBolsterType.DownLevel;
                 return EBolsterType.None;
             }
         }

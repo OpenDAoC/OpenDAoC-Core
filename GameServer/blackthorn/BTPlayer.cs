@@ -201,7 +201,7 @@ namespace DOL.GS
             get
             {
                 if (CurrentZone == null) return false;
-                if (CurrentRegionID == 299) return false;
+                if (CurrentRegionID == 238) return false;
                 return CurrentZone.IsRvR;
             }
         }
@@ -585,12 +585,15 @@ namespace DOL.GS
             }
         }
 
-        // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
+        // Legacy map clients refresh this lease over HTTP. Current launchers report the
+        // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
         BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()
         {
-            if (GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000 && CurrentZone != null)
+            bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
+            bool signalRMapWindowOpen = LauncherHubConnectionStore.HasOpenMapWindowForAccount(Client?.Account?.Name);
+            if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
                 if (playerMarker == null)
@@ -655,37 +658,7 @@ namespace DOL.GS
                 // Fire the OnDoAction event for any listening quest steps
                 this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
 
-                if (Settings != null)
-                {
-                    DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
-                    //Out.SendMessage($"Zone change! Settings.LastFSMReset: {Settings.LastFSMReset} vs {currentDay}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
-                    {
-                        Settings.LastFSMReset = currentDay;
-
-                        // Reset mob type tasks (standalone, no quest system)
-                        bool resetAny = false;
-                        lock (MobTypeTaskProgressLock)
-                        {
-                            foreach (var item in MobTypeTaskProgressItems)
-                            {
-                                if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
-                                {
-                                    resetAny = true;
-                                }
-                                item.Tier = 1;
-                                item.Current = 0;
-                                item.Max = 10; // Tier 1 default
-                            }
-                        }
-                        
-                        if (resetAny)
-                        {
-                            MarkMobTypeTaskProgressDirty();
-                            Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        }
-                    }
-                }
+                ResetDailyMobTypeTasksIfNeeded();
             }
 
             _lastZone = currentZone;
@@ -762,6 +735,40 @@ namespace DOL.GS
 
             if (shouldHaveBolsterInNewZone && !currentlyBolstered)
                 StartOFBolsterEffect();
+        }
+
+        private void ResetDailyMobTypeTasksIfNeeded()
+        {
+            if (Settings == null)
+                return;
+
+            DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
+            if (currentDay <= Settings.LastFSMReset && Settings.LastFSMReset.Year != 2000)
+                return;
+
+            Settings.LastFSMReset = currentDay;
+
+            // Reset mob type tasks (standalone, no quest system)
+            bool resetAny = false;
+            lock (MobTypeTaskProgressLock)
+            {
+                foreach (var item in MobTypeTaskProgressItems)
+                {
+                    if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
+                    {
+                        resetAny = true;
+                    }
+                    item.Tier = 1;
+                    item.Current = 0;
+                    item.Max = 10; // Tier 1 default
+                }
+            }
+
+            if (resetAny)
+            {
+                MarkMobTypeTaskProgressDirty();
+                Out.SendMessage("Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            }
         }
 
         public void StartOFBolsterEffect()
@@ -1465,18 +1472,15 @@ namespace DOL.GS
 
         public void StartDownLevelEffect()
         {
-            byte prevDownLevelTo = DownLevelTo;
-            
-            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-            if (bolsterEffect != null)
-                bolsterEffect.End();
-             
-
-            DownLevelTo = prevDownLevelTo; 
-            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
-            if (handler != null)
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            if (downLevelEffect is DownLevelECSEffect dlEffect)
             {
-                handler.Execute(null, this);
+                dlEffect.RecalculateBonuses();
+            }
+            else
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
+                handler?.Execute(null, this);
             }
             PlayerObjectCache.Clear();
         }
@@ -2005,6 +2009,7 @@ namespace DOL.GS
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+                ResetDailyMobTypeTasksIfNeeded();
 
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
@@ -2344,7 +2349,7 @@ namespace DOL.GS
                 groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             }
 
-            if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
+            if (IsActivelyDownleveled)
                 settings.DownlevelExperienceThisLevel += expTotal;
 
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
@@ -2544,6 +2549,10 @@ namespace DOL.GS
                 RefreshBolsterEffect();
                 PlayerObjectCache.Clear();
             }
+
+            if (Group?.LevelSyncEnabled == true)
+                Group.LevelSync.Recompute();
+
             DBPlayerSettings settings = this.Settings;
             if (settings != null)
             {
@@ -2564,7 +2573,12 @@ namespace DOL.GS
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+
+                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
             }
 
         }
@@ -2710,8 +2724,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            ServerRules.AbstractServerRules.PersistDownlevelMobKillTracker(this);
-
             // Logout clears group size memory immediately.
             ResetGroupSizeCache();
 

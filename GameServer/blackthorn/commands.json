@@ -1680,6 +1680,26 @@
           ]
         },
         {
+          "name": "color",
+          "example": "/downlevel color con_color",
+          "parameters": [
+            {
+              "name": "con_color",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sync",
+          "example": "/downlevel sync on|off",
+          "parameters": []
+        },
+        {
+          "name": "status",
+          "example": "/downlevel status",
+          "parameters": []
+        },
+        {
           "name": "stop",
           "example": "/downlevel stop",
           "parameters": []
