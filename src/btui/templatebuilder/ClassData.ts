@@ -402,3 +402,27 @@ export const CLASS_SKILLS: Record<number, number[]> = {
   ], // Animist
   56: [eProperty.Skill_Arboreal, eProperty.Skill_Parry, eProperty.Skill_Scythe], // Valewalker
 };
+
+/** Each group bonus paired with the skills it boosts. */
+const SKILL_GROUP_BONUSES: Array<[number, Set<number>]> = [
+  [eProperty.AllMeleeWeaponSkills, MELEE_WEAPON_SKILLS],
+  [eProperty.AllDualWieldingSkills, DUAL_WIELDING_SKILLS],
+  [eProperty.AllArcherySkills, ARCHERY_SKILLS],
+  [eProperty.AllMagicSkills, MAGIC_SKILLS],
+];
+
+/**
+ * The skill bonuses worth offering a class: its own spec skills, plus the group
+ * bonuses that reach at least one of them. Null for an unknown class, meaning
+ * there is no class filter to apply.
+ */
+export function getSelectableSkillProps(classId: number): Set<number> | null {
+  const classSkills = CLASS_SKILLS[classId];
+  if (!classSkills) return null;
+  const props = new Set<number>(classSkills);
+  for (const [bonus, group] of SKILL_GROUP_BONUSES) {
+    if (classSkills.some((skill) => group.has(skill))) props.add(bonus);
+  }
+  props.add(eProperty.AllSkills);
+  return props;
+}

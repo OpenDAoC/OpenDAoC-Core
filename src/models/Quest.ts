@@ -66,10 +66,15 @@ export interface QuestProgressStepUpdate {
 
 export interface QuestProgressUpdate {
   questId: number;
+  // -1 when the quest has no current goal (e.g. between steps).
   currentStepId: number;
   activeStepIds: number[];
   isComplete: boolean;
   steps: QuestProgressStepUpdate[];
+  // Full replacement for this quest's markers, not a delta - an empty array
+  // is meaningful (the quest currently has none) and must not be treated as
+  // "no data, keep the old markers".
+  markers: MapMarker[];
 }
 
 export class MapMarker {
@@ -90,6 +95,10 @@ export class MapMarker {
   mapAreaHeight?: number;
   metadata?: any;
   questId?: number;
+  // Populated on QuestStepGoal/QuestFinish markers. id is a group key shared
+  // by every marker in a step's cloud, not a unique identifier - use
+  // objectId for per-marker identity and questStepId to bucket by step.
+  questStepId?: number;
   imagePath?: string | null;
   remove?: boolean;
 }

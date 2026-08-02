@@ -8,8 +8,7 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { StateFlags } from "@tauri-apps/plugin-window-state";
-import { saveWindowGeometry } from "../windowState";
+import { flushWindowGeometry } from "../windowState";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
@@ -86,11 +85,6 @@ function BTUIMenu() {
   const [settings, setSettings] = useState<MenuSettings>(DEFAULT_MENU_SETTINGS);
   const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
   const windowType = useBTIconVariant ? WindowType.BTMenu : WindowType.Menu;
-  // Armed once the user starts a Shift-drag so that the debounced onMoved
-  // handler only persists user-initiated moves, never the initial placement
-  // the Rust side gives the window on open.
-  const hasUserDraggedRef = useRef(false);
-  const persistPositionTimerRef = useRef<number | null>(null);
   const { keyBindings } = settings;
   const { itemGap, scale } = settings.layout;
   // The query param wins so the layout can be previewed outside the launcher.
@@ -163,10 +157,7 @@ function BTUIMenu() {
     // event.shiftKey is not reliable. The native command checks Windows'
     // physical Shift key state and starts a drag only when it is held.
     try {
-      const started = await invoke<boolean>("start_shift_drag");
-      if (started) {
-        hasUserDraggedRef.current = true;
-      }
+      await invoke("start_shift_drag");
     } catch (error) {
       console.warn("[BTUIMenu] Failed to start Shift-drag", error);
     }
@@ -236,36 +227,15 @@ function BTUIMenu() {
     };
   }, [refreshSettings]);
 
-  useEffect(() => {
-    if (!isTauri) return;
-
-    // The menu is moved with a native Shift-drag, so it never triggers the
-    // resize/scale flow that persists geometry for other windows. Debounce on
-    // onMoved and hand the position to the window-state plugin once a user drag
-    // settles; the plugin restores it (keyed by window label) on the next open.
-    const unlistenPromise = getCurrentWebviewWindow().onMoved(() => {
-      if (!hasUserDraggedRef.current) return;
-
-      if (persistPositionTimerRef.current !== null) {
-        window.clearTimeout(persistPositionTimerRef.current);
-      }
-      persistPositionTimerRef.current = window.setTimeout(() => {
-        persistPositionTimerRef.current = null;
-        // Debouncing on onMoved is not enough on its own: pausing mid-drag for
-        // 250ms with the button still held would fire this into the live modal
-        // move loop. saveWindowGeometry waits that loop out.
-        void saveWindowGeometry(StateFlags.POSITION);
-      }, 250);
-    });
-
-    return () => {
-      if (persistPositionTimerRef.current !== null) {
-        window.clearTimeout(persistPositionTimerRef.current);
-        persistPositionTimerRef.current = null;
-      }
-      void unlistenPromise.then((unlisten) => unlisten());
-    };
-  }, []);
+  // The menu bar is the one BTUI window that is always open, so it owns the
+  // flush that persists every window's geometry. Leaving the world (logout,
+  // character select, quit to desktop) is a moment no drag can be in progress,
+  // which is what makes it safe — see flushWindowGeometry. Shutdown is covered
+  // on the Rust side by the ExitRequested handler.
+  useListen("clientstateupdate", (event: any) => {
+    if (event?.payload?.payload === 4) return;
+    void flushWindowGeometry();
+  });
 
   return (
     <BTUIWindow

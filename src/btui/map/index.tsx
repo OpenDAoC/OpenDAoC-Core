@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
 import { readWindowExtraData } from "../windowExtraData";
@@ -57,7 +58,10 @@ import {
   readMarkerVisibilitySettings,
   configurableMarkerTypes,
 } from "./markerSettings";
-import { getCachedExplorationPolygons } from "./exploration";
+import {
+  getCachedExplorationPolygons,
+  invalidateExplorationPolygonsCache,
+} from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
@@ -475,13 +479,20 @@ function Map() {
       playerInfo,
     });
 
-  const handleShowMissingExploration = async () => {
+  const handleShowMissingExploration = async (options?: {
+    force?: boolean;
+    silent?: boolean;
+  }) => {
     if (!currentMap) return;
 
     setShowMissingExploration(true);
-    setMissingExplorationLoading(true);
+    if (!options?.silent) {
+      setMissingExplorationLoading(true);
+    }
     try {
-      const response = await getCachedExplorationPolygons(currentMap.ZoneID);
+      const response = await getCachedExplorationPolygons(currentMap.ZoneID, {
+        force: options?.force,
+      });
       const items = (response?.polygons ?? []).flatMap((polygon) =>
         (polygon.progress?.missing ?? []).map((missing) => ({
           type: missing.type,
@@ -492,7 +503,9 @@ function Map() {
       setMissingExplorationItems(items);
     } catch (error) {
       console.error("[Map] Failed to load missing exploration", error);
-      setMissingExplorationItems([]);
+      if (!options?.silent) {
+        setMissingExplorationItems([]);
+      }
     } finally {
       setMissingExplorationLoading(false);
     }
@@ -507,9 +520,11 @@ function Map() {
 
   const loadNamedTomeProgress = async (
     zoneId: number,
-    options?: { highlight?: boolean },
+    options?: { highlight?: boolean; silent?: boolean },
   ) => {
-    setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    if (!options?.silent) {
+      setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    }
     try {
       const response = await getCachedExplorationPolygons(zoneId);
       const polygons = response?.polygons ?? [];
@@ -581,6 +596,49 @@ function Map() {
 
     loadNamedTomeProgress(currentMap.ZoneID);
   }, [currentMap?.ZoneID]);
+
+  // The server pushes new explore counts when something gets credited - a named
+  // kill in a dungeon, an area discovered - but not the entries that dropped off
+  // the missing list, so re-pull the polygons whenever the count moves.
+  const lastExploreProgressRef = useRef<{
+    zoneId: number;
+    current: number;
+    max: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!currentMap) return;
+
+    const previous = lastExploreProgressRef.current;
+    lastExploreProgressRef.current = {
+      zoneId: currentMap.ZoneID,
+      current: zoneExploreProgress.current,
+      max: zoneExploreProgress.max,
+    };
+
+    // Zone changes are already covered by the effects keyed on the zone id.
+    if (!previous || previous.zoneId !== currentMap.ZoneID) return;
+    if (
+      previous.current === zoneExploreProgress.current &&
+      previous.max === zoneExploreProgress.max
+    ) {
+      return;
+    }
+
+    invalidateExplorationPolygonsCache(currentMap.ZoneID);
+    if (showMissingExploration) {
+      void handleShowMissingExploration({ force: true, silent: true });
+    }
+    if (currentMap.ZoneName !== "Overview") {
+      void loadNamedTomeProgress(currentMap.ZoneID, {
+        highlight: highlightedNamedPolygonIds.length > 0,
+        silent: true,
+      });
+    }
+  }, [
+    currentMap?.ZoneID,
+    zoneExploreProgress.current,
+    zoneExploreProgress.max,
+  ]);
 
   // Use quest logic hoo k
   const {
@@ -1140,6 +1198,14 @@ function Map() {
     requestDynamicMapUpdate(true);
   }, []);
 
+  // The map window is never remounted on a character switch (BTUIWindow just
+  // toggles visibility), so without this the mount-only effect above never
+  // fires again and previously-discovered markers (e.g. bosses) for the
+  // character we switched back to never get re-synced from the server.
+  useCharacterChange(() => {
+    requestDynamicMapUpdate(true);
+  });
+
   // Use effect to track component mount state
   const [isMapMounted, setIsMapMounted] = useState(true);
 
@@ -1464,6 +1530,8 @@ function Map() {
                         allZones={allZones}
                         allQuests={quests || []}
                         setOverrideMapZone={setOverrideMapZone}
+                        heatmapQuestIds={heatmapQuestIds}
+                        onToggleQuestHeatmap={toggleQuestHeatmap}
                       />
                     </Suspense>
                   )}

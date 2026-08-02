@@ -31,7 +31,7 @@
 //! clears the flag and restores `WS_EX_NOACTIVATE` without needing to go
 //! through the frontend.
 
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
 
 use windows::Win32::{
     Foundation::HWND,
@@ -50,15 +50,21 @@ static INPUT_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// `force_disable_input` to restore the style without needing a parameter.
 static INPUT_HWND: AtomicIsize = AtomicIsize::new(0);
 
-/// `true` while the user is Shift-dragging a BTUI overlay to reposition it.
+/// How many BTUI overlay drags are currently in progress.
 ///
 /// Windows moves a window through a modal drag loop that only runs while that
 /// window keeps the foreground. `window_listener` normally hands the foreground
 /// straight back to the game whenever a BTUI window gains it, which cancels the
 /// drag before it starts — the same reason the Floating UI position editor is
-/// exempted there. This flag marks the drag as legitimate so the listener
+/// exempted there. A non-zero count marks the drag as legitimate so the listener
 /// leaves the foreground alone until the mouse button is released.
-static DRAG_MODE_ACTIVE: AtomicBool = AtomicBool::new(false);
+///
+/// This is a count rather than a flag because a single mouse press can register
+/// more than one drag, and each registration gets its own release watchdog. With
+/// a flag, the first watchdog to see the button come up cleared it for every
+/// other drag still running, which let a queued window-state save walk into a
+/// live modal loop and deadlock the app.
+static DRAG_MODE_DEPTH: AtomicUsize = AtomicUsize::new(0);
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -71,22 +77,26 @@ pub fn is_input_mode_active() -> bool {
     INPUT_MODE_ACTIVE.load(Ordering::Acquire)
 }
 
-/// Returns `true` while a Shift-drag of a BTUI overlay is in progress.
+/// Returns `true` while at least one drag of a BTUI overlay is in progress.
 #[inline]
 pub fn is_drag_mode_active() -> bool {
-    DRAG_MODE_ACTIVE.load(Ordering::Acquire)
+    DRAG_MODE_DEPTH.load(Ordering::Acquire) > 0
 }
 
-/// Mark the start of a Shift-drag. Cleared by `end_drag_mode`.
+/// Register the start of a drag. Every call must be paired with exactly one
+/// `end_drag_mode`.
 #[inline]
 pub fn begin_drag_mode() {
-    DRAG_MODE_ACTIVE.store(true, Ordering::Release);
+    DRAG_MODE_DEPTH.fetch_add(1, Ordering::AcqRel);
 }
 
-/// Mark the end of a Shift-drag.
+/// Register the end of a drag. Saturates at zero so an unpaired call can never
+/// wrap the count into a state that reads as "drag forever in progress".
 #[inline]
 pub fn end_drag_mode() {
-    DRAG_MODE_ACTIVE.store(false, Ordering::Release);
+    let _ = DRAG_MODE_DEPTH.fetch_update(Ordering::AcqRel, Ordering::Acquire, |depth| {
+        Some(depth.saturating_sub(1))
+    });
 }
 
 /// Apply `WS_EX_NOACTIVATE` to a freshly created BTUI overlay window.

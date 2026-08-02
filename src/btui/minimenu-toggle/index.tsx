@@ -3,8 +3,6 @@ import { useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
-import { StateFlags } from "@tauri-apps/plugin-window-state";
-import { saveWindowGeometry } from "../windowState";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
@@ -173,7 +171,6 @@ function MiniMenuToggle() {
           if (wasDragging) {
             suppressNextClickRef.current = true;
             clearClickSuppressionSoon();
-            void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
           }
 
           try {
