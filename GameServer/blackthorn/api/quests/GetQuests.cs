@@ -427,7 +427,6 @@ namespace DOL.GS
         {
             IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel);
             List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
-            Dictionary<AreaQuestPolygonKey, bool> areaQuestVisibilityCache = null;
 
             foreach (AvailableQuestCatalogEntry entry in catalogEntries)
             {
@@ -446,15 +445,7 @@ namespace DOL.GS
                     continue;
                 }
 
-                List<BTUIMapMarker> visibleMarkers = GetVisibleAvailableQuestMarkers(player, entry, ref areaQuestVisibilityCache);
-                if (ReferenceEquals(visibleMarkers, entry.Quest.Markers))
-                {
-                    availableQuests.Add(entry.Quest);
-                }
-                else
-                {
-                    availableQuests.Add(entry.Quest.CopyWithAvailableMarkers(visibleMarkers));
-                }
+                availableQuests.Add(entry.Quest);
             }
 
             return availableQuests;
@@ -516,42 +507,6 @@ namespace DOL.GS
             }
 
             return snapshot;
-        }
-
-        private static List<BTUIMapMarker> GetVisibleAvailableQuestMarkers(
-            BTPlayer player,
-            AvailableQuestCatalogEntry entry,
-            ref Dictionary<AreaQuestPolygonKey, bool> areaQuestVisibilityCache)
-        {
-            if (player == null || entry.Markers.Length == 0)
-            {
-                return entry.Quest.Markers ?? BTUIQuest.EmptyMarkers;
-            }
-
-            List<BTUIMapMarker> visibleMarkers = null;
-            for (int i = 0; i < entry.Markers.Length; i++)
-            {
-                AvailableQuestMarker marker = entry.Markers[i];
-                bool visible = !entry.IsAreaQuest ||
-                    IsAreaQuestMarkerVisible(player, marker.ZoneId, marker.X, marker.Y, areaQuestVisibilityCache ??= new Dictionary<AreaQuestPolygonKey, bool>());
-
-                if (visible)
-                {
-                    visibleMarkers?.Add(marker.Marker);
-                    continue;
-                }
-
-                if (visibleMarkers == null)
-                {
-                    visibleMarkers = new List<BTUIMapMarker>(entry.Markers.Length);
-                    for (int previous = 0; previous < i; previous++)
-                    {
-                        visibleMarkers.Add(entry.Markers[previous].Marker);
-                    }
-                }
-            }
-
-            return visibleMarkers ?? entry.Quest.Markers ?? BTUIQuest.EmptyMarkers;
         }
 
         private static bool IsDynamicTimedQuestExpired(EQuestType questType, DateTime endTime)
