@@ -6,11 +6,16 @@ import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
 import { getConLevel } from "../../util";
 import { isAreaTaskQuest } from "../questState";
+import {
+  discoverQuestStarts,
+  loadQuestStartDiscoveries,
+} from "./questMarkerDiscovery";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
   onlyShowMyQuests: boolean;
   playerInfo: any;
+  playerMarker: MapMarker | undefined;
   realmXZones: MapZone[];
   setOverrideMapZone: (zone: MapZone | undefined) => void;
 }
@@ -19,6 +24,7 @@ export const useQuestLogic = ({
   quests,
   onlyShowMyQuests,
   playerInfo,
+  playerMarker,
   realmXZones,
   setOverrideMapZone,
 }: UseQuestLogicProps) => {
@@ -34,6 +40,32 @@ export const useQuestLogic = ({
     undefined,
   );
   const [showAllQuests, setShowAllQuests] = useState(false);
+
+  // The catalog carries every quest start in the realm, so the map only draws
+  // the ones this character has found. This fires on every position tick, but
+  // the scan itself drops the ticks where the player has barely moved.
+  useEffect(() => {
+    loadQuestStartDiscoveries(playerInfo?.name);
+
+    const playerPosition =
+      playerMarker &&
+      Number.isFinite(playerMarker.x) &&
+      Number.isFinite(playerMarker.y)
+        ? {
+            zoneId: playerMarker.zoneId,
+            x: playerMarker.x,
+            y: playerMarker.y,
+          }
+        : undefined;
+
+    discoverQuestStarts(quests, playerPosition);
+  }, [
+    quests,
+    playerInfo?.name,
+    playerMarker?.zoneId,
+    playerMarker?.x,
+    playerMarker?.y,
+  ]);
 
   const isQuestInZone = (quest: Quest, zoneId?: number) => {
     if (!zoneId) {

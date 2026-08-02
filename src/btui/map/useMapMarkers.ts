@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import dungeonData from "../../data/zone_dungeons.json";
@@ -12,6 +12,13 @@ import {
   MarkerVisibilitySettings,
 } from "./markerSettings";
 import { isAreaTaskQuestStart, isQuestReadyToFinish } from "../questState";
+import {
+  getNpcLocationKey,
+  getQuestStartDiscoveryVersion,
+  getRememberedQuestStarts,
+  isMarkerHiddenUntilFound,
+  subscribeQuestStartDiscoveries,
+} from "./questMarkerDiscovery";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -56,10 +63,6 @@ const getNpcCollapseRank = (marker: MapMarker) => {
   if (npcMarkerTypes.has(marker.type)) return 1;
   return 0;
 };
-
-/** Identifies the NPC a marker sits on, so markers sharing one can be grouped. */
-export const getNpcLocationKey = (marker: MapMarker) =>
-  `${marker.zoneId ?? ""}:${Math.round(marker.x)}:${Math.round(marker.y)}`;
 
 /**
  * Collapse every quest/NPC marker standing on the same spot down to one icon:
@@ -106,6 +109,11 @@ const isVisibleMarkerType = (
 // Underscore prefix keeps `noUnusedParameters` quiet while the body is stubbed;
 // rename back to `marker` if the bindstone filter is restored.
 const isBTMapVisibleMarker = (_marker: MapMarker) => true; //_marker.type !== MapMarkerType.BindStone; //left commented out in case we want to restore this.
+
+// Quest starts the player has never been near are dropped here rather than at
+// each push site, so the marker list and the map agree on what has been found.
+const isBrowsableMarker = (marker: MapMarker) =>
+  isBTMapVisibleMarker(marker) && !isMarkerHiddenUntilFound(marker);
 
 /**
  * Stamp dungeon bounds onto markers that lack their own mapArea fields,
@@ -235,6 +243,13 @@ export const useMapMarkers = ({
   markerVisibility,
   playerLevel,
 }: UseMapMarkersProps) => {
+  // Finding a new quest start has to redraw the map even though no quest,
+  // marker or player prop changed.
+  const questStartDiscoveryVersion = useSyncExternalStore(
+    subscribeQuestStartDiscoveries,
+    getQuestStartDiscoveryVersion,
+  );
+
   // Fetch dungeon bounds for the currently viewed zone so icons render correctly
   // even when the player is in a different (non-dungeon) zone.
   const [viewedZoneBounds, setViewedZoneBounds] = useState<ZoneBounds | null>(
@@ -365,16 +380,17 @@ export const useMapMarkers = ({
     if (showRealmOverview || showingFrontiers) {
       addWorldMarkers();
       return getUniqueDrawableMarkers(
-        applyDungeonBounds(markers, viewedZoneBounds).filter(
-          isBTMapVisibleMarker,
-        ),
+        applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
       );
     }
 
     if (quests && selectedQuestId > 0) {
       const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
-        for (let marker of selectedQuest.markers) {
+        for (let marker of [
+          ...selectedQuest.markers,
+          ...getRememberedQuestStarts(selectedQuest),
+        ]) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
@@ -420,7 +436,10 @@ export const useMapMarkers = ({
     } else if (quests) {
       for (let quest of visibleQuests) {
         let hasVisibleFinishMarker = false;
-        for (let marker of quest.markers) {
+        for (let marker of [
+          ...quest.markers,
+          ...getRememberedQuestStarts(quest),
+        ]) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
@@ -454,11 +473,10 @@ export const useMapMarkers = ({
     addWorldMarkers();
 
     return getUniqueDrawableMarkers(
-      applyDungeonBounds(markers, viewedZoneBounds).filter(
-        isBTMapVisibleMarker,
-      ),
+      applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
     );
   }, [
+    questStartDiscoveryVersion,
     quests,
     visibleQuests,
     questMapMarkers,

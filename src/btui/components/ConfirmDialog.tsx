@@ -1,4 +1,4 @@
-import DAoCButton from "./DAoCButton";
+import { BTPanel, BTText, BTTextButton } from "../design-system";
 
 interface Props {
   title: string;
@@ -14,25 +14,37 @@ export default function ConfirmDialog({
 }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[99999] bg-black/80 flex flex-col justify-center items-center"
+      className="fixed inset-0 z-[99990] flex items-center justify-center bg-black/80"
       onClick={onCancel}
     >
-      <div
-        className="fixed alignMiddle2 rounded-md p-6 bg-neutral-800 z-[100000]"
-        onClick={(e) => e.preventDefault()}
+      <BTPanel
+        variant="framed"
+        className="w-[360px] p-0"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="ysabeauBold text-2xl mb-4">{title}</div>
-        <div className="mb-6">{text}</div>
-
-        <div className="flex gap-3 justify-between">
-          <DAoCButton onClick={onCancel} className="flex-1">
-            Cancel
-          </DAoCButton>
-          <DAoCButton onClick={onConfirm} className="flex-1">
-            Yes
-          </DAoCButton>
+        <div className="border-b border-neutral-800 bg-black px-4 py-3">
+          <BTText as="div" bold size="text-base" tone="gold">
+            {title}
+          </BTText>
         </div>
-      </div>
+        <div className="px-4 py-4">
+          <BTText as="div" size="text-sm">
+            {text}
+          </BTText>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-neutral-800 px-4 py-3">
+          <BTTextButton className="w-[96px]" onClick={onCancel}>
+            Cancel
+          </BTTextButton>
+          <BTTextButton
+            className="w-[96px]"
+            variant="danger"
+            onClick={onConfirm}
+          >
+            Yes
+          </BTTextButton>
+        </div>
+      </BTPanel>
     </div>
   );
 }
