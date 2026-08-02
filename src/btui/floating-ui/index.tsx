@@ -98,6 +98,9 @@ const QUEST_PROGRESS_COLOR = "#00FFFF";
 const AVOIDANCE_COLOR = "#FF0000";
 const FAILURE_COLOR = "#FF0000";
 
+const FLOATING_UI_TEXT_SHADOW =
+  "2px -1px 2px rgba(0, 0, 0, 0.72), 0 0 5px rgba(0, 0, 0, 0.46)";
+
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
@@ -801,7 +804,7 @@ function FloatingUi() {
                     overflowWrap: message.allowWrap ? "normal" : undefined,
                     wordBreak: message.allowWrap ? "normal" : undefined,
                     willChange: "transform, opacity",
-                    textShadow: "0 0 2px rgba(0,0,0,0.8)",
+                    textShadow: FLOATING_UI_TEXT_SHADOW,
                     ["--floating-direction" as any]:
                       message.direction === "down" ? "-1" : "1",
                     ["--floating-start-y" as any]: `${message.startOffsetY}px`,
