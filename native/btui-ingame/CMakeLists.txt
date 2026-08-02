@@ -12,7 +12,7 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
-option(BTUI_BUILD_BRIDGE "Build the x86 D3D9 bridge and injector" ON)
+option(BTUI_BUILD_BRIDGE "Build the x86 D3D9 bridge and Windows support tools" ON)
 option(BTUI_BUILD_CEF_HOST "Build the CEF off-screen host" OFF)
 set(BTUI_CEF_ROOT "" CACHE PATH "Path to a matching CEF binary distribution")
 
@@ -112,8 +112,11 @@ if(BTUI_BUILD_CEF_HOST)
     add_executable(btui_cef_host src/cef_host.cpp)
     target_include_directories(btui_cef_host PRIVATE "${CEF_ROOT}")
     target_link_libraries(btui_cef_host PRIVATE
-        btui_shared_surface libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS} shell32
+        btui_shared_surface libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS}
     )
+    if(WIN32)
+        target_link_libraries(btui_cef_host PRIVATE shell32)
+    endif()
     SET_EXECUTABLE_TARGET_PROPERTIES(btui_cef_host)
     set_target_properties(btui_cef_host PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"

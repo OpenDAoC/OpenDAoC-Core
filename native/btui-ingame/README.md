@@ -69,9 +69,10 @@ the mapped-file ABI is fixed-width and verified at compile time. The first
 Windows smoke test used a Windows x86 CEF distribution; the intended native
 Linux host uses a Linux x64 distribution with the same ABI.
 
-The injector uses a remote `LoadLibraryW` thread on native Windows. Under Wine
-it uses a temporary per-thread Windows message hook instead; calling Wine's
-builtin loader entry point as a remote thread can crash the target process.
+The injector remains a Windows development/legacy diagnostic tool. Production
+clients are distributed with `game1127.dll` pre-patched to load the x86 bridge
+itself. The Linux native-host/session design is documented in
+[`docs/linux-btui-cef-strategy.md`](../../docs/linux-btui-cef-strategy.md).
 
 `build-cef-win32` is a generated CMake directory and is intentionally not
 committed. On a fresh clone, run the configure command before invoking

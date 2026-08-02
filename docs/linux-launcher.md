@@ -39,9 +39,12 @@ this order:
 2. `BT_LAUNCHER_WINE_BINARY`, when set;
 3. `wine` from `PATH`.
 
-The configured executable and `WINEPREFIX` are reused for DAoC, the CEF host,
-window-control helper, and injector. Manual mode leaves DAoC startup to the
-player, monitors for it, and attaches CEF through that same Wine environment.
+The configured executable and `WINEPREFIX` are used for DAoC and its Win32
+helpers. The target BTUI architecture runs CEF OSR natively on Linux; the
+pre-patched game loads the x86 bridge itself, so no injector is part of the
+Linux lifecycle. See
+[`linux-btui-cef-strategy.md`](linux-btui-cef-strategy.md) for the native/Wine
+session path contract.
 umu, Lutris, Bottles, and Proton are optional user-managed wrappers; the
 launcher does not require or automatically prefer them.
 
@@ -81,6 +84,7 @@ Blackthorn data, cache reuse across multiple DAoC directories, and a real game
 automatic launch and manual attach through plain Wine on at least one machine.
 
 Smoke-test login, client update, game launch, tray behavior, external-link
-handling, and a launcher update. The CEF host and injector currently run as
-32-bit Windows binaries inside the configured Wine prefix; the Electron
-launcher remains native Linux. Validate injection with both DXVK and WineD3D.
+handling, and a launcher update. The current implementation still runs the
+Windows CEF toolset under Wine and is transitional. The release target is a
+native Linux x64 CEF host with the preloaded x86 bridge. Validate composition
+with both DXVK and WineD3D.
