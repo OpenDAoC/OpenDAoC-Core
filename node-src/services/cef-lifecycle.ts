@@ -1,6 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
+  appendFile,
   chmod,
   mkdir,
   readFile,
@@ -38,6 +39,7 @@ const PREWARMED_CEF_WINDOW_KEYS = [
 ] as const;
 const CEF_RUNTIME_RECEIPT = ".btui-runtime.json";
 const CEF_CRASH_LOG_TAIL_BYTES = 64 * 1024;
+const CEF_CRASH_REPORT_NAME = "btui-cef-crashes.jsonl";
 
 interface CefRuntimeReceipt {
   version: string;
@@ -753,6 +755,9 @@ export class CefLifecycle {
         !this.reportedCrashSignatures.has(redacted)
       ) {
         this.reportedCrashSignatures.add(redacted);
+        const crashReportPath = this.session
+          ? path.join(this.session.nativeRoot, CEF_CRASH_REPORT_NAME)
+          : undefined;
         this.options.logger?.error("[CEF crash signature detected]", {
           browserPid: this.managedHost?.pid,
           signature: redacted,
@@ -760,11 +765,29 @@ export class CefLifecycle {
           cefNativeLogPath: this.session
             ? path.join(this.session.nativeRoot, "btui-cef-native.log")
             : undefined,
-          linuxCoreCommands:
+          portableCrashReportPath: crashReportPath,
+          optionalSystemdCoreCommands:
             this.target() === "linux-x64"
               ? "coredumpctl list btui_cef_host; coredumpctl info btui_cef_host"
               : undefined,
         });
+        if (crashReportPath) {
+          void appendFile(
+            crashReportPath,
+            `${JSON.stringify({
+              timestamp: new Date().toISOString(),
+              browserPid: this.managedHost?.pid,
+              target: this.target(),
+              runtime: this.runtime,
+              signature: redacted,
+              cefNativeLogPath: path.join(
+                this.session!.nativeRoot,
+                "btui-cef-native.log",
+              ),
+            })}\n`,
+            { encoding: "utf8", mode: 0o600 },
+          ).catch((error) => this.recordError(error));
+        }
       }
     };
     stream.on("data", (chunk) => {

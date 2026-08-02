@@ -355,6 +355,19 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   );
   assert.doesNotMatch(JSON.stringify(logEntries), /secret-value/u);
   assert.match(JSON.stringify(logEntries), /\[redacted\]/u);
+  const crashReport = await readFile(
+    path.join(
+      path.dirname(
+        spawnedArgs
+          .find((arg) => arg.endsWith("btui-cef-native.log"))!
+          .split("=", 2)[1],
+      ),
+      "btui-cef-crashes.jsonl",
+    ),
+    "utf8",
+  );
+  assert.match(crashReport, /stack smashing detected/u);
+  assert.doesNotMatch(crashReport, /secret-value/u);
   assert.ok(
     calls.every((call) => !call.some((arg) => arg.includes("injector"))),
   );
