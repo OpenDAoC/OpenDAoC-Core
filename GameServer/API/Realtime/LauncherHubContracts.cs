@@ -180,6 +180,10 @@ namespace DOL.GS.API.Realtime
         public List<int> ActiveStepIds { get; set; }
         public bool IsComplete { get; set; }
         public List<QuestProgressStepUpdateMessage> Steps { get; set; }
+
+        // Full replacement marker set for this quest, matching what /quests/get would return for it.
+        // Carries the newly active step's markers so the client does not need to refetch on a step advance.
+        public List<MapObjectMessageMarker> Markers { get; set; }
     }
 
     public sealed class PartialInventorySlotUpdateMessage

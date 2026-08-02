@@ -111,7 +111,7 @@ namespace DOL.GS
                             }
                         }
 
-                        bool moved;
+                        bool moved = false;
 
                         if (item != null)
                         {
@@ -132,18 +132,32 @@ namespace DOL.GS
                                 break;
                             }
 
+                            int sourceSlot = item.SlotPosition;
+
+                            // A move that names how many items to take is a deposit rather than a drag onto one
+                            // specific slot, so it should top up the matching stacks already in the vault instead
+                            // of always creating a separate stack next to them.
+                            bool isDeposit = move.count is > 0 && item.IsStackable && GameInventoryObjectExtensions.IsBackpackSlot((eInventorySlot)sourceSlot);
+
                             if (IsAccountVaultSlot(move.slot))
                             {
                                 // Account vaults are owned by "{account}_{realm}" and aren't part of the player's
                                 // inventory, so they can't be moved with player.Inventory.MoveItem. Route the move
                                 // through the vault's own machinery (cache + DB) instead.
-                                int sourceSlot = item.SlotPosition;
-                                moved = MoveIntoAccountVault(player, item, move.slot, (ushort)(move.count ?? 0));
+                                AccountVault accountVault = GetAccountVaultForSlot(player, move.slot);
+                                List<int> changedDbSlots = new(2);
 
-                                // The vault slot is refreshed via AccountVault.OnAddItem; the vault-mediated move
-                                // bypasses the normal changed-slot flush, so refresh the emptied player slot too.
+                                if (!isDeposit || !TryDepositIntoVault(player, accountVault, item, move.slot, move.count.Value, changedDbSlots, out moved))
+                                    moved = MoveThroughVault(player, accountVault, (eInventorySlot)sourceSlot, (eInventorySlot)ToVaultClientSlot(accountVault, move.slot), (ushort)(move.count ?? 0));
+
+                                // The vault slot is refreshed via AccountVault.OnAddItem, which stack merges don't
+                                // go through, hence the explicit slot list. The vault-mediated move also bypasses
+                                // the normal changed-slot flush, so refresh the emptied player slot too.
                                 if (moved)
+                                {
                                     player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)sourceSlot });
+                                    player.WebSocket.SendAccountVaultUpdate(accountVault, changedDbSlots);
+                                }
                             }
                             else if (IsHouseVaultSlot(move.slot))
                             {
@@ -163,19 +177,20 @@ namespace DOL.GS
                                     continue;
                                 }
 
-                                int sourceSlot = item.SlotPosition;
-                                moved = MoveThroughVault(player, houseVault, (eInventorySlot)item.SlotPosition, (eInventorySlot)ToVaultClientSlot(houseVault, move.slot), (ushort)(move.count ?? 0));
+                                // Every vault slot touched here is pushed to all viewers by VaultItemCache.MoveItem,
+                                // so no slot list is collected.
+                                if (!isDeposit || !TryDepositIntoVault(player, houseVault, item, move.slot, move.count.Value, changedDbSlots: null, out moved))
+                                    moved = MoveThroughVault(player, houseVault, (eInventorySlot)sourceSlot, (eInventorySlot)ToVaultClientSlot(houseVault, move.slot), (ushort)(move.count ?? 0));
 
-                                // The vault side is pushed to all viewers by VaultItemCache.MoveItem; the
-                                // vault-mediated move bypasses the normal changed-slot flush, so refresh the
+                                // The vault-mediated move bypasses the normal changed-slot flush, so refresh the
                                 // acting player's emptied inventory slot here.
                                 if (moved)
                                     player.WebSocket.SendUpdateInventorySlots(new[] { (eInventorySlot)sourceSlot });
                             }
                             else
                             {
-                                int moveCount = move.count ?? item.Count;
-                                moved = player.Inventory.MoveItem((eInventorySlot)item.SlotPosition, (eInventorySlot)move.slot, moveCount);
+                                if (!isDeposit || !IsPersonalVaultSlot(move.slot) || !TryDepositIntoPersonalVault(player, item, move.slot, move.count.Value, out moved))
+                                    moved = player.Inventory.MoveItem((eInventorySlot)sourceSlot, (eInventorySlot)move.slot, move.count ?? item.Count);
                             }
                         }
                         else if (TryFindAccountVaultItem(player, move.objectId, out AccountVault vault, out DbInventoryItem vaultItem))
@@ -326,11 +341,192 @@ namespace DOL.GS
             return dbSlot - vault.FirstDbSlot + (int)vault.FirstClientSlot;
         }
 
-        private static bool MoveIntoAccountVault(GamePlayer player, DbInventoryItem item, int targetDbSlot, ushort count)
+        private static int ToVaultDbSlot(GameVault vault, int clientSlot)
+        {
+            return clientSlot - (int)vault.FirstClientSlot + vault.FirstDbSlot;
+        }
+
+        private static AccountVault GetAccountVaultForSlot(GamePlayer player, int targetDbSlot)
         {
             int index = (targetDbSlot - (int)eInventorySlot.AccountVault_First) / HousingConstants.VaultSize;
-            AccountVault vault = GetAccountVault(player, index);
-            return MoveThroughVault(player, vault, (eInventorySlot)item.SlotPosition, (eInventorySlot)ToVaultClientSlot(vault, targetDbSlot), count);
+            return GetAccountVault(player, index);
+        }
+
+        // Mirrors the condition the vault and the player inventory use to decide between stacking and
+        // swapping: only a partially full stack of the same stackable item can absorb more of it.
+        private static bool CanStackTogether(DbInventoryItem target, DbInventoryItem source)
+        {
+            return target != null && target.IsStackable && target.Count < target.MaxCount && target.Name.Equals(source.Name);
+        }
+
+        // Deposits `count` items into a vault, filling the matching stacks that are already there before
+        // leaving the rest in a slot of its own. The items are landed in a free slot first and then merged
+        // into the partially full stacks, which keeps the whole operation on the vault's own move machinery.
+        // Returns false when this isn't a plain deposit, so the caller can fall back to the default move.
+        private static bool TryDepositIntoVault(GamePlayer player, GameVault vault, DbInventoryItem item, int targetDbSlot, int count, ICollection<int> changedDbSlots, out bool moved)
+        {
+            moved = false;
+            Dictionary<int, DbInventoryItem> contents = vault.GetClientInventory(player);
+
+            if (contents == null)
+                return false;
+
+            int targetClientSlot = ToVaultClientSlot(vault, targetDbSlot);
+            contents.TryGetValue(targetClientSlot, out DbInventoryItem targetItem);
+
+            // Anything other than a deposit into a free slot or onto a matching stack (a swap, a split onto
+            // an unrelated item, ...) keeps the vault's default handling.
+            if (targetItem != null && !CanStackTogether(targetItem, item))
+                return false;
+
+            int landingClientSlot = targetItem == null ? targetClientSlot : (int)eInventorySlot.Invalid;
+            bool hasStackToFill = false;
+
+            for (int clientSlot = (int)vault.FirstClientSlot; clientSlot <= (int)vault.LastClientSlot; clientSlot++)
+            {
+                if (!contents.TryGetValue(clientSlot, out DbInventoryItem other))
+                {
+                    if (landingClientSlot == (int)eInventorySlot.Invalid)
+                        landingClientSlot = clientSlot;
+
+                    continue;
+                }
+
+                if (!hasStackToFill && CanStackTogether(other, item))
+                {
+                    hasStackToFill = true;
+
+                    if (landingClientSlot != (int)eInventorySlot.Invalid)
+                        break;
+                }
+            }
+
+            // Nothing to merge with, so the plain move the caller would do is already the right one.
+            if (!hasStackToFill)
+                return false;
+
+            int sourceSlot = item.SlotPosition;
+
+            if (landingClientSlot == (int)eInventorySlot.Invalid)
+            {
+                // The vault is full, so the deposit can only top up the destination stack. Splitting the
+                // source stack isn't possible without a free slot to hold the leftovers.
+                if (targetItem == null || count < item.Count)
+                    return false;
+
+                moved = MoveThroughVault(player, vault, (eInventorySlot)sourceSlot, (eInventorySlot)targetClientSlot, 0);
+                changedDbSlots?.Add(targetDbSlot);
+                return true;
+            }
+
+            if (!MoveThroughVault(player, vault, (eInventorySlot)sourceSlot, (eInventorySlot)landingClientSlot, (ushort)Math.Min(count, item.Count)))
+                return true;
+
+            changedDbSlots?.Add(ToVaultDbSlot(vault, landingClientSlot));
+            MergeIntoVaultStacks(player, vault, landingClientSlot, changedDbSlots);
+            moved = true;
+            return true;
+        }
+
+        private static void MergeIntoVaultStacks(GamePlayer player, GameVault vault, int landingClientSlot, ICollection<int> changedDbSlots)
+        {
+            if (!vault.TryGetItem(player, landingClientSlot, out DbInventoryItem landingItem) || !landingItem.IsStackable)
+                return;
+
+            // A full stack can't be packed any tighter, and the vault would swap the two slots instead of
+            // merging them.
+            if (landingItem.Count >= landingItem.MaxCount)
+                return;
+
+            for (int clientSlot = (int)vault.FirstClientSlot; clientSlot <= (int)vault.LastClientSlot; clientSlot++)
+            {
+                if (clientSlot == landingClientSlot ||
+                    !vault.TryGetItem(player, clientSlot, out DbInventoryItem other) ||
+                    !CanStackTogether(other, landingItem))
+                {
+                    continue;
+                }
+
+                if (!MoveThroughVault(player, vault, (eInventorySlot)landingClientSlot, (eInventorySlot)clientSlot, 0))
+                    return;
+
+                changedDbSlots?.Add(ToVaultDbSlot(vault, clientSlot));
+
+                // The landing stack is gone from its slot once it has been fully absorbed.
+                if (!vault.TryGetItem(player, landingClientSlot, out DbInventoryItem remaining) || remaining != landingItem)
+                    return;
+            }
+        }
+
+        // Same as `TryDepositIntoVault`, for the character's own vault, which is part of the player's
+        // inventory rather than a `GameVault`.
+        private static bool TryDepositIntoPersonalVault(GamePlayer player, DbInventoryItem item, int targetSlot, int count, out bool moved)
+        {
+            moved = false;
+            int sourceSlot = item.SlotPosition;
+
+            lock (player.Inventory.Lock)
+            {
+                DbInventoryItem targetItem = player.Inventory.GetItem((eInventorySlot)targetSlot);
+
+                if (targetItem != null && !CanStackTogether(targetItem, item))
+                    return false;
+
+                if (!HasPersonalVaultStackToFill(player, item))
+                    return false;
+
+                int landingSlot = targetItem == null
+                    ? targetSlot
+                    : (int)player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstVault, eInventorySlot.LastVault);
+
+                if (landingSlot == (int)eInventorySlot.Invalid)
+                {
+                    if (count < item.Count)
+                        return false;
+
+                    moved = player.Inventory.MoveItem((eInventorySlot)sourceSlot, (eInventorySlot)targetSlot, 0);
+                    return true;
+                }
+
+                if (!player.Inventory.MoveItem((eInventorySlot)sourceSlot, (eInventorySlot)landingSlot, Math.Min(count, item.Count)))
+                    return true;
+
+                MergeIntoPersonalVaultStacks(player, landingSlot);
+                moved = true;
+                return true;
+            }
+        }
+
+        private static bool HasPersonalVaultStackToFill(GamePlayer player, DbInventoryItem item)
+        {
+            for (eInventorySlot slot = eInventorySlot.FirstVault; slot <= eInventorySlot.LastVault; slot++)
+            {
+                if (CanStackTogether(player.Inventory.GetItem(slot), item))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static void MergeIntoPersonalVaultStacks(GamePlayer player, int landingSlot)
+        {
+            DbInventoryItem landingItem = player.Inventory.GetItem((eInventorySlot)landingSlot);
+
+            if (landingItem == null || !landingItem.IsStackable || landingItem.Count >= landingItem.MaxCount)
+                return;
+
+            for (eInventorySlot slot = eInventorySlot.FirstVault; slot <= eInventorySlot.LastVault; slot++)
+            {
+                if ((int)slot == landingSlot || !CanStackTogether(player.Inventory.GetItem(slot), landingItem))
+                    continue;
+
+                if (!player.Inventory.MoveItem((eInventorySlot)landingSlot, slot, 0))
+                    return;
+
+                // The landing stack is gone from its slot once it has been fully absorbed.
+                if (player.Inventory.GetItem((eInventorySlot)landingSlot) != landingItem)
+                    return;
+            }
         }
 
         private static bool TryFindAccountVaultItem(GamePlayer player, string objectId, out AccountVault vault, out DbInventoryItem item)
