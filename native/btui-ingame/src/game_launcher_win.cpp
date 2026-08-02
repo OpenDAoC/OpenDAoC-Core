@@ -29,11 +29,15 @@ std::wstring quote(const std::wstring& value) {
     return result;
 }
 
-bool matches(const std::uint8_t* bytes) {
+bool matches(const std::uint8_t* bytes, bool patched) {
     constexpr std::array<int, 27> signature = {
         80, 199, 5, -1, -1, -1, -1, 2, 0, 0, 0, 232, -1, -1,
         -1, -1, 89, 199, 5, -1, -1, -1, -1, 3, 0, 0, 0};
     for (std::size_t i = 0; i < signature.size(); ++i) {
+        if (patched && (i == 7 || i == 23)) {
+            if (bytes[i] != 1) return false;
+            continue;
+        }
         if (signature[i] >= 0 &&
             bytes[i] != static_cast<std::uint8_t>(signature[i])) return false;
     }
@@ -50,7 +54,13 @@ bool patch_startup(HANDLE process) {
 
     std::vector<std::uintptr_t> matches_found;
     for (std::size_t i = 0; i + 27 <= read; ++i) {
-        if (matches(memory.data() + i)) matches_found.push_back(start + i);
+        if (matches(memory.data() + i, false)) matches_found.push_back(start + i);
+    }
+    if (matches_found.empty()) {
+        for (std::size_t i = 0; i + 27 <= read; ++i) {
+            if (matches(memory.data() + i, true)) matches_found.push_back(start + i);
+        }
+        if (matches_found.size() == 1) return true;
     }
     if (matches_found.size() != 1) return false;
 

@@ -173,7 +173,37 @@ std::filesystem::path RegistryPath()
     const DWORD length = GetModuleFileNameW(
         g_module, module_path.data(), static_cast<DWORD>(module_path.size()));
     module_path.resize(length);
-    return std::filesystem::path(module_path).parent_path() / L"btui-mvp.registry";
+    const auto beside_module =
+        std::filesystem::path(module_path).parent_path() / L"btui-mvp.registry";
+    if (std::filesystem::exists(beside_module)) return beside_module;
+
+    // A permanently patched game loads a copy of the bridge from its own
+    // directory. Resolve the launcher's active, versioned CEF runtime so that
+    // the bridge still opens the registry published by the external host.
+    const DWORD local_app_data_required =
+        GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+    if (local_app_data_required > 1)
+    {
+        std::wstring local_app_data(local_app_data_required, L'\0');
+        const DWORD local_app_data_written = GetEnvironmentVariableW(
+            L"LOCALAPPDATA", local_app_data.data(), local_app_data_required);
+        if (local_app_data_written > 0 &&
+            local_app_data_written < local_app_data_required)
+        {
+            local_app_data.resize(local_app_data_written);
+            const auto runtime_root = std::filesystem::path(local_app_data) /
+                L"Blackthorn" / L"btui-cef";
+            std::wifstream active_version(runtime_root / L"active-version.txt");
+            std::wstring version;
+            if (active_version >> version)
+            {
+                const auto active_registry =
+                    runtime_root / version / L"btui-mvp.registry";
+                if (std::filesystem::exists(active_registry)) return active_registry;
+            }
+        }
+    }
+    return beside_module;
 }
 
 std::filesystem::path WindowScalePath(std::string_view key)
@@ -1734,6 +1764,14 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK BtuiWineHookProc(
         &pinned);
     StartBridgeOnce();
     return CallNextHookEx(nullptr, code, w_param, l_param);
+}
+
+// Called by the startup stub in a permanently patched game. Keeping this
+// explicit preserves the Wine hook injector's pin-before-start behavior while
+// allowing a normally loaded bridge to initialize without remote injection.
+extern "C" __declspec(dllexport) void WINAPI BtuiStartBridge()
+{
+    StartBridgeOnce();
 }
 
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)

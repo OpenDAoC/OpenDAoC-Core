@@ -87,7 +87,13 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
 
-    set_target_properties(btui_game_bridge btui_bridge_injector btui_game_launcher PROPERTIES
+    add_executable(btui_game_patcher src/game_patcher_win.cpp)
+    target_compile_definitions(btui_game_patcher PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btui_game_patcher PRIVATE bcrypt)
+
+    set_target_properties(btui_game_bridge btui_bridge_injector btui_game_launcher btui_game_patcher PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
 endif()
