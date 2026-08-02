@@ -585,12 +585,15 @@ namespace DOL.GS
             }
         }
 
-        // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
+        // Legacy map clients refresh this lease over HTTP. Current launchers report the
+        // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
         BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()
         {
-            if (GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000 && CurrentZone != null)
+            bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
+            bool signalRMapWindowOpen = LauncherHubConnectionStore.HasOpenMapWindowForAccount(Client?.Account?.Name);
+            if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
                 if (playerMarker == null)

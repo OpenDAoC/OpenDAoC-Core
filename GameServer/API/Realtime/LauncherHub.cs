@@ -172,7 +172,23 @@ namespace DOL.GS.API.Realtime
 
             log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
             LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
+
+            if (request.IsOpen &&
+                IsMapWindow(request.WindowName) &&
+                BlackthornWebSocket.GetPlayerFromToken(token) is BTPlayer player &&
+                player.WebSocket != null)
+            {
+                player.WebSocket.SendAllMapObjects();
+            }
+
             return Task.CompletedTask;
+        }
+
+        private static bool IsMapWindow(string windowName)
+        {
+            string normalizedWindowName = windowName?.Trim();
+            return string.Equals(normalizedWindowName, "Map", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(normalizedWindowName, "RealmWarMap", StringComparison.OrdinalIgnoreCase);
         }
 
         public Task NotifyMiniMenuToggleHidden()
