@@ -1464,6 +1464,8 @@ function Map() {
                         allZones={allZones}
                         allQuests={quests || []}
                         setOverrideMapZone={setOverrideMapZone}
+                        heatmapQuestIds={heatmapQuestIds}
+                        onToggleQuestHeatmap={toggleQuestHeatmap}
                       />
                     </Suspense>
                   )}
