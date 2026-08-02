@@ -3,6 +3,7 @@ import areDataMid from "../../data/areadata_mid.json";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
+import { isCefInGame } from "../../http/http";
 import UIMapMarker, {
   MapMarkerType,
   serviceMarkerTypes,
@@ -30,6 +31,11 @@ const formatZoneMapFileName = (zoneId: number) =>
 const PRELOADED_ZONE_MAP_URLS = Array.from(
   new Set(zoneData.map((zone) => zone.ZoneID)),
 ).map((zoneId) => `${MAP_BASE_URL}/${formatZoneMapFileName(zoneId)}.webp`);
+
+const isLauncherControlledCef =
+  isCefInGame &&
+  new URLSearchParams(window.location.search).get("btuiController") ===
+    "launcher";
 
 interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
@@ -108,6 +114,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const [mayPreloadZoneMaps, setMayPreloadZoneMaps] = useState(
+    !isLauncherControlledCef,
+  );
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
@@ -143,6 +152,29 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   }, [innerTransformRef, mapTransform]);
 
   useEffect(() => {
+    if (!isLauncherControlledCef) return;
+
+    const handleVisibilityChanged = (event: Event) => {
+      const visible = Boolean(
+        (event as CustomEvent<{ visible?: boolean }>).detail?.visible,
+      );
+      if (visible) setMayPreloadZoneMaps(true);
+    };
+
+    window.addEventListener(
+      "btui-window-visibility-changed",
+      handleVisibilityChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        "btui-window-visibility-changed",
+        handleVisibilityChanged,
+      );
+  }, []);
+
+  useEffect(() => {
+    if (!mayPreloadZoneMaps) return;
+
     PRELOADED_ZONE_MAP_URLS.forEach((href) => {
       const existingLink = document.head.querySelector<HTMLLinkElement>(
         `link[rel="preload"][as="image"][href="${href}"]`,
@@ -159,7 +191,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       preloadLink.href = href;
       document.head.appendChild(preloadLink);
     });
-  }, []);
+  }, [mayPreloadZoneMaps]);
 
   const getCurrentMapFileName = () => {
     if (!currentMap) {

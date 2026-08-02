@@ -122,8 +122,21 @@ export function buildCefHostCommand(options: {
   uiOrigin?: string;
   realtimeRelay?: { url: string; token: string };
   preloadWindows?: boolean;
+  preloadWindowKeys?: readonly string[];
 }): CommandSpec {
   const manifest = validateCefWindowManifest(options.manifest);
+  const preloadWindowKeys =
+    options.preloadWindowKeys == null
+      ? undefined
+      : new Set(options.preloadWindowKeys);
+  const windowsToPreload =
+    options.preloadWindows === false
+      ? []
+      : preloadWindowKeys == null
+        ? manifest.windows
+        : manifest.windows.filter((window) =>
+            preloadWindowKeys.has(window.key),
+          );
   const registry = path.join(options.runtime, "btui-mvp.registry");
   const origin = (options.uiOrigin ?? "http://localhost:1420").replace(
     /\/$/,
@@ -146,12 +159,10 @@ export function buildCefHostCommand(options: {
     env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
       `--registry=${registry}`,
-      ...(options.preloadWindows === false
-        ? []
-        : manifest.windows.map(
-            (window) =>
-              `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
-          )),
+      ...windowsToPreload.map(
+        (window) =>
+          `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
+      ),
     ],
   };
 }

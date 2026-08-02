@@ -22,6 +22,38 @@ const windows = {
   version: 1,
   windows: [
     { key: "map", path: "/btui/map", width: 100, height: 100, x: 1, y: 2 },
+    {
+      key: "craft",
+      path: "/btui/craft",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "minimenu",
+      path: "/btui/minimenu",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "inventory",
+      path: "/btui/inventory",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "group",
+      path: "/btui/group",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
   ],
 };
 
@@ -136,6 +168,7 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
     { pid: 77, name: "game1127.dll" },
   ];
   const calls: string[][] = [];
+  let spawnedArgs: string[] = [];
   let firstProbe = true;
   const child = Object.assign(new EventEmitter(), {
     pid: 100,
@@ -164,6 +197,7 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn(command, args) {
+      spawnedArgs = [...args];
       records.push({
         pid: 100,
         name: "wine-preloader",
@@ -193,6 +227,12 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
   await assert.rejects(() => stat(staleRegistry), { code: "ENOENT" });
   assert.deepEqual(terminated, [99]);
   assert.equal(started.running, true);
+  assert.deepEqual(
+    spawnedArgs
+      .filter((arg) => arg.startsWith("--window="))
+      .map((arg) => arg.slice("--window=".length).split("|", 1)[0]),
+    ["map", "craft", "minimenu", "inventory"],
+  );
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.ok(calls.every((call) => call[0] === "wine"));
   assert.ok(

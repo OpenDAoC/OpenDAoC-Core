@@ -417,6 +417,14 @@ test("CEF manifests and command specs retain the native host protocol", () => {
     version: 1,
     windows: [
       { key: "map", path: "/btui/map", width: 976, height: 641, x: 20, y: 20 },
+      {
+        key: "inventory",
+        path: "/btui/inventory",
+        width: 600,
+        height: 790,
+        x: 40,
+        y: 40,
+      },
     ],
   };
   const host = buildCefHostCommand({
@@ -436,6 +444,14 @@ test("CEF manifests and command specs retain the native host protocol", () => {
   );
   assert.equal(hostUrl.searchParams.get("btuiRelayToken"), "relay-token");
   assert.equal(hostUrl.searchParams.get("btuiSurfaceKey"), "map");
+  const selectedHost = buildCefHostCommand({
+    runtime: "C:/runtime",
+    token: "token",
+    manifest,
+    preloadWindowKeys: ["inventory"],
+  });
+  assert.equal(selectedHost.args.length, 2);
+  assert.match(selectedHost.args[1], /^--window=inventory\|/);
   assert.equal(
     cefWindowCommandForRoute({
       runtime: "C:/runtime",

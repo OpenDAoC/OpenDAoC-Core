@@ -19,6 +19,13 @@ import { findDaocProcess } from "./processes.ts";
 import type { Logger, ProcessAdapter, ProcessRecord } from "./types.ts";
 import { silentLogger } from "./types.ts";
 
+const PREWARMED_CEF_WINDOW_KEYS = [
+  "map",
+  "craft",
+  "minimenu",
+  "inventory",
+] as const;
+
 async function exists(file: string, directory = false): Promise<boolean> {
   return stat(file).then(
     (value) => (directory ? value.isDirectory() : value.isFile()),
@@ -516,7 +523,7 @@ export class CefLifecycle {
         manifest: this.options.windows,
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
-        preloadWindows: false,
+        preloadWindowKeys: PREWARMED_CEF_WINDOW_KEYS,
       }),
     );
     this.managedHost = this.options.processes.spawn(spec.command, spec.args, {
