@@ -23,6 +23,7 @@ use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
     WebviewWindowBuilder, Wry,
 };
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::discord_rpc;
 use crate::updater::{start_client_update, ClientFileDownloadEvent};
@@ -2137,6 +2138,14 @@ pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
             // that dies the moment focus goes back to the game.
             crate::win_help::overlay_focus::begin_drag_mode();
 
+            // Balance the count here rather than from the watchdog: if the drag
+            // never starts there is no watchdog, and a second decrement would
+            // end drag mode for some other drag that is still running.
+            if let Err(error) = window.start_dragging() {
+                crate::win_help::overlay_focus::end_drag_mode();
+                return Err(format!("Failed to start Shift-drag: {error}"));
+            }
+
             // The modal loop gives us no completion callback, so watch the
             // mouse button instead and stand the hook back up on release.
             let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
@@ -2154,10 +2163,6 @@ pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
                 log::info!("[ShiftDrag] drag finished; focus returned to game");
             });
 
-            if let Err(error) = window.start_dragging() {
-                crate::win_help::overlay_focus::end_drag_mode();
-                return Err(format!("Failed to start Shift-drag: {error}"));
-            }
             return Ok(true);
         }
     }
@@ -2182,6 +2187,14 @@ pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
 
         crate::win_help::overlay_focus::begin_drag_mode();
 
+        // Balance the count here rather than from the watchdog: if the drag
+        // never starts there is no watchdog, and a second decrement would end
+        // drag mode for some other drag that is still running.
+        if let Err(error) = window.start_dragging() {
+            crate::win_help::overlay_focus::end_drag_mode();
+            return Err(format!("Failed to start window drag: {error}"));
+        }
+
         let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
         std::thread::spawn(move || {
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
@@ -2197,10 +2210,6 @@ pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
             log::info!("[WindowDrag] drag finished; focus returned to game");
         });
 
-        if let Err(error) = window.start_dragging() {
-            crate::win_help::overlay_focus::end_drag_mode();
-            return Err(format!("Failed to start window drag: {error}"));
-        }
         return Ok(true);
     }
 
@@ -2213,43 +2222,28 @@ pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
     }
 }
 
-// Resolve once no BTUI overlay is inside a native drag.
+// Write every window's position and size to disk.
 //
-// `start_dragging` hands the window to Windows' modal move loop, which runs on
-// the app's main thread and takes the window-state plugin's cache lock on every
-// WM_MOVE. `save_window_state` grabs that same lock and then blocks waiting for
-// the main thread to answer window getters, so a save that overlaps a live drag
-// deadlocks both threads permanently and the app has to be killed. Frontend
-// callers await this before saving so the two can never run at the same time.
+// This MUST stay a non-async command. Tauri runs sync commands inline on the
+// main thread, which is the only place a window-state save is safe:
 //
-// Returns `false` only if the wait gave up, which means the drag watchdog in
-// `start_window_drag` also timed out and drag mode was already stale.
+// `start_dragging` hands the window to Windows' modal move loop, which also runs
+// on the main thread and takes the window-state plugin's cache lock on every
+// WM_MOVE. The plugin's own `save_window_state` command is `async`, so it runs
+// on a worker, grabs that cache lock and then blocks waiting for the main thread
+// to answer window getters — and a save that overlaps a live drag deadlocks both
+// threads for good. Running here instead, the getters resolve inline and the
+// cache lock is only ever held by the main thread, so the two cannot interleave
+// at all. A drag in progress also means this command simply is not dispatched
+// until the modal loop ends, rather than racing it.
+//
+// The plugin already records each window's position into its in-memory cache on
+// every WM_MOVE, so callers do not need to flush near a drag to capture it. Rare
+// flushes (leaving the world, shutting down) persist exactly the same geometry.
 #[tauri::command]
-pub async fn wait_for_window_drag_end() -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        // Outlast the watchdog's own 30s deadline so this only ever gives up
-        // after the watchdog has cleared the flag itself.
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(35);
-        while crate::win_help::overlay_focus::is_drag_mode_active() {
-            if std::time::Instant::now() > deadline {
-                log::warn!("[WindowDrag] timed out waiting for drag mode to clear");
-                return false;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
-        }
-
-        // The watchdog clears the flag as soon as the button comes up, but the
-        // modal loop still needs a moment to unwind and emit its last WM_MOVE.
-        // Let it finish so the geometry we save is the final one.
-        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
-        return true;
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        true
-    }
+pub fn flush_window_state(app: AppHandle) -> Result<(), String> {
+    app.save_window_state(StateFlags::POSITION | StateFlags::SIZE)
+        .map_err(|error| format!("Failed to save window state: {error}"))
 }
 
 #[tauri::command]

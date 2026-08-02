@@ -13,7 +13,6 @@ import { useListen } from "../../hooks/useListen";
 import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
-import { StateFlags } from "@tauri-apps/plugin-window-state";
 import { info, warn } from "@tauri-apps/plugin-log";
 
 import * as fs from "@tauri-apps/plugin-fs";
@@ -28,7 +27,6 @@ import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
-import { saveWindowGeometry } from "../windowState";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -1212,9 +1210,7 @@ export default function BTUIWindow({
   // the modal move loop foregrounds the window, because the focus listener
   // hands focus straight back to the game. start_window_drag marks drag mode so
   // the listener leaves the drag alone until the mouse is released; everywhere
-  // else the direct call is fine. Drag mode is also what tells a queued
-  // saveWindowGeometry to hold off until the modal loop has ended, so every
-  // Windows drag has to go through the command.
+  // else the direct call is fine.
   const beginWindowDrag = async () => {
     if (isTauri && windowsOverlayFocus) {
       try {
@@ -1233,8 +1229,11 @@ export default function BTUIWindow({
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
+      // The corner sits inside the shift-drag region, so without this a
+      // Shift-click here starts the drag twice off one press — two modal loops
+      // and two release watchdogs for a single mouse button.
+      e.stopPropagation();
       await beginWindowDrag();
-      void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
     }
   };
 

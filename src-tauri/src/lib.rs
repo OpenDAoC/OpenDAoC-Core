@@ -1150,7 +1150,7 @@ pub fn run() {
             open_webview_window,
             start_shift_drag,
             start_window_drag,
-            wait_for_window_drag_end,
+            flush_window_state,
             close_splashscreen,
             hide_btui_window,
             set_btui_input_focus,
@@ -1197,6 +1197,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {
+            // Last chance to persist geometry: the drags the user made this
+            // session only live in the window-state plugin's in-memory cache
+            // until something flushes it. This closure runs on the main thread,
+            // the only place a save is safe — see `flush_window_state`.
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                log::info!("[WindowState] Flushing window geometry on exit");
+                let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+            }
+
             if let tauri::RunEvent::WindowEvent {
                 event: tauri::WindowEvent::CloseRequested { api, .. },
                 label,
