@@ -452,13 +452,26 @@ namespace DOL.GS
                         StepDisplayText = a.BTUIStepDescription ?? a.Description ?? a.BaseDescription ?? string.Empty,
                     }).ToList();
 
+                    List<BTUIMapMarker> questMarkers = BTUIQuest.BuildQuestMarkers(quest);
+                    List<MapObjectMessageMarker> markers = new List<MapObjectMessageMarker>(questMarkers.Count);
+                    foreach (BTUIMapMarker questMarker in questMarkers)
+                    {
+                        if (questMarker == null)
+                        {
+                            continue;
+                        }
+
+                        markers.Add(MapObjectMessageMarker.From(questMarker));
+                    }
+
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(
                         token,
                         quest.ID,
-                        quest.CurrentGoal.ID,
+                        quest.CurrentGoal?.ID ?? -1,
                         activeStepIds,
                         quest.CheckGoalsCompleted(),
-                        steps);
+                        steps,
+                        markers);
                 }
                 catch (Exception ex)
                 {

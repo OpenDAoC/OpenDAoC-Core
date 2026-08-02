@@ -59,17 +59,7 @@ namespace DOL.GS
             player.ExploreList.Add(zoneKey);
             player.OnExplorationChanged();
 
-            var namedProgress = ExplorationProgressService.GetNamedProgress(player, zone.ID);
-            int maxProgress = Math.Max(
-                1 + namedProgress.max,
-                player.ExploreZones.TryGetValue(zone.ID, out ExploreZoneProgress progress)
-                    ? progress.max
-                    : 0);
-            player.ExploreZones[zone.ID] = new ExploreZoneProgress
-            {
-                current = 1 + namedProgress.current,
-                max = maxProgress
-            };
+            ExplorationProgressService.RefreshZoneExploreProgress(player, zone);
 
             player.Out.SendMessage(
                 $"You have discovered {zone.Description}.",

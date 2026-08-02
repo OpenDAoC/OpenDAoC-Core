@@ -173,6 +173,38 @@ namespace DOL.GS
             return (killed, max);
         }
 
+        /// <summary>
+        /// Rebuilds the cached zone progress the launcher receives through SendPlayerInfo.
+        /// Mirrors the login-time rebuild in BTPlayer.LoadFromDatabaseAsync.
+        /// </summary>
+        public static ExploreZoneProgress RefreshZoneExploreProgress(BTPlayer player, Zone zone)
+        {
+            if (player == null || zone == null)
+            {
+                return null;
+            }
+
+            ExploreZoneProgress progress;
+            if (zone.IsDungeon)
+            {
+                progress = new ExploreZoneProgress
+                {
+                    current = HasExplored(player, DiscoverArea.GetDungeonZoneExploreKey(zone.ID)) ? 1 : 0,
+                    max = 1
+                };
+            }
+            else
+            {
+                progress = ExplorationAreaControllerNPC.BuildAreaProgressForZone(zone.ID, player.ExploreList);
+            }
+
+            var namedProgress = GetNamedProgress(player, zone.ID);
+            progress.current += namedProgress.current;
+            progress.max += namedProgress.max;
+            player.ExploreZones[zone.ID] = progress;
+            return progress;
+        }
+
         public static Dictionary<ushort, (int current, int max)> GetNamedProgressForZones(BTPlayer player, IEnumerable<ushort> zoneIds)
         {
             Dictionary<ushort, (int current, int max)> progressByZone = new();
@@ -239,9 +271,25 @@ namespace DOL.GS
             }
 
             RegisterNamedRosterMember(killedNamed);
-            if (MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType))
+
+            // A kill counts as having seen the mob, so a group member who was away when it died still gets its map marker.
+            bool markedExamined = MarkExplored(player, GetMobExaminedKey(killedNamed), MobExaminedType);
+            bool markedKill = MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType);
+
+            if (markedExamined)
             {
+                BTUIMapMarkerService.SendNamedNpcMapMarkerUpdate(player, killedNamed);
+            }
+
+            if (markedKill)
+            {
+                RefreshZoneExploreProgress(player, zone);
                 SendNamedZoneTomeProgress(player, zone.ID);
+                player.WebSocket?.SendRefetchExplorationPolygons(zone.ID);
+            }
+
+            if (markedExamined || markedKill)
+            {
                 player.WebSocket?.SendPlayerInfo();
             }
         }
