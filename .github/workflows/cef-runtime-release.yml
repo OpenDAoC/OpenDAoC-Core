@@ -1,6 +1,9 @@
 name: Build signed BTUI CEF runtime
 
 on:
+  push:
+    branches:
+      - agent/build-signed-cef-1.0.5
   workflow_dispatch:
     inputs:
       version:
@@ -64,7 +67,7 @@ jobs:
       - name: Package signed runtime
         shell: pwsh
         run: |
-          $version = '${{ inputs.version }}'
+          $version = '${{ inputs.version || '1.0.5' }}'
           ./scripts/create-cef-runtime-package.ps1 `
             -Version $version `
             -ArchiveUrl "https://client.blackthorn-daoc.com/cef/btui-cef-windows-x86-$version.zip" `
