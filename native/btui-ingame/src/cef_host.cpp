@@ -6,6 +6,7 @@
 #include "include/cef_client.h"
 #include "include/cef_parser.h"
 #include "include/cef_render_handler.h"
+#include "include/cef_request_handler.h"
 #include "include/cef_task.h"
 #include "include/cef_v8.h"
 #include "include/wrapper/cef_helpers.h"
@@ -194,6 +195,22 @@ std::string UrlPath(std::string_view url)
         ? url.size() - start : end - start));
 }
 
+std::string UrlOrigin(const std::string& url)
+{
+    CefURLParts parts{};
+    if (!CefParseURL(url, parts)) return {};
+    std::string scheme = CefString(&parts.scheme).ToString();
+    std::string host = CefString(&parts.host).ToString();
+    std::string port = CefString(&parts.port).ToString();
+    std::transform(scheme.begin(), scheme.end(), scheme.begin(),
+        [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+    std::transform(host.begin(), host.end(), host.begin(),
+        [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+    if ((scheme != "http" && scheme != "https") || host.empty()) return {};
+    if (port.empty()) port = scheme == "https" ? "443" : "80";
+    return scheme + "://" + host + ":" + port;
+}
+
 HostOptions ParseOptions(int argc, char* argv[])
 {
     HostOptions options;
@@ -346,7 +363,8 @@ class HostClient final :
     public CefRenderHandler,
     public CefLifeSpanHandler,
     public CefLoadHandler,
-    public CefDisplayHandler
+    public CefDisplayHandler,
+    public CefRequestHandler
 {
 public:
     HostClient(
@@ -357,7 +375,8 @@ public:
         : options_(std::move(options)),
           registry_(std::move(registry)),
           lifetime_(std::move(lifetime)),
-          coordinator_(std::move(coordinator))
+          coordinator_(std::move(coordinator)),
+          allowed_origin_(UrlOrigin(options_.url))
     {
     }
 
@@ -462,6 +481,35 @@ public:
     CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
     CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
     CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
+    CefRefPtr<CefRequestHandler> GetRequestHandler() override { return this; }
+
+    bool OnBeforeBrowse(
+        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefFrame>,
+        CefRefPtr<CefRequest> request,
+        bool,
+        bool) override
+    {
+        CEF_REQUIRE_UI_THREAD();
+        const std::string target = request->GetURL().ToString();
+        if (!allowed_origin_.empty() && UrlOrigin(target) == allowed_origin_) return false;
+        std::cerr << "Blocked cross-origin CEF navigation key='" << options_.key
+                  << "' route='" << UrlPath(target) << "'.\n";
+        return true;
+    }
+
+    bool OnOpenURLFromTab(
+        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefFrame>,
+        const CefString& target_url,
+        CefRequestHandler::WindowOpenDisposition,
+        bool) override
+    {
+        CEF_REQUIRE_UI_THREAD();
+        std::cerr << "Blocked CEF tab navigation key='" << options_.key
+                  << "' route='" << UrlPath(target_url.ToString()) << "'.\n";
+        return true;
+    }
 
     void GetViewRect(CefRefPtr<CefBrowser>, CefRect& rect) override
     {
@@ -942,6 +990,7 @@ private:
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
     std::shared_ptr<HostLifetime> lifetime_;
     std::shared_ptr<HostWindowCoordinator> coordinator_;
+    std::string allowed_origin_;
     btui::SharedSurface surface_;
     CefRefPtr<CefBrowser> browser_;
     std::uint32_t window_id_{};
