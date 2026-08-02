@@ -6,7 +6,11 @@ import {
   getItemConLevel,
 } from "../../util";
 import { scgems } from "../../data/scgems";
-import { ALL_CLASSES, getRealmForClass } from "../templatebuilder/ClassData";
+import {
+  ALL_CLASSES,
+  getRealmForClass,
+  getSelectableSkillProps,
+} from "../templatebuilder/ClassData";
 import classWeaponSlots from "../../data/class_weapon_slots.json";
 import { getClassManaStat } from "../templatebuilder/shared";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
@@ -82,6 +86,8 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Critical_Strike, label: "Critical Strike" },
         { value: eProperty.Skill_Cross_Bows, label: "Crossbows" },
         { value: eProperty.Skill_Crushing, label: "Crush Skill" },
+        { value: eProperty.Skill_Death_Servant, label: "Death Servant" },
+        { value: eProperty.Skill_DeathSight, label: "Deathsight" },
         { value: eProperty.Skill_Dual_Wield, label: "Dual Wield" },
         { value: eProperty.Skill_Earth, label: "Earth Magic" },
         { value: eProperty.Skill_Enhancement, label: "Enhancement" },
@@ -93,12 +99,14 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Long_bows, label: "Longbows" },
         { value: eProperty.Skill_Matter, label: "Matter Magic" },
         { value: eProperty.Skill_Mind, label: "Mind Magic" },
+        { value: eProperty.Skill_Pain_working, label: "Painworking" },
         { value: eProperty.Skill_Parry, label: "Parry" },
         { value: eProperty.Skill_Polearms, label: "Polearms" },
         { value: eProperty.Skill_Rejuvenation, label: "Rejuvenation" },
         { value: eProperty.Skill_Shields, label: "Shields" },
         { value: eProperty.Skill_Slashing, label: "Slash Skill" },
         { value: eProperty.Skill_Smiting, label: "Smiting" },
+        { value: eProperty.Skill_SoulRending, label: "Soul Rending" },
         { value: eProperty.Skill_Spirit, label: "Spirit Magic" },
         { value: eProperty.Skill_Staff, label: "Staff" },
         { value: eProperty.Skill_Stealth, label: "Stealth" },
@@ -119,6 +127,7 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Light, label: "Light" },
         { value: eProperty.Skill_Void, label: "Void" },
         { value: eProperty.Skill_Mana, label: "Mana" },
+        { value: eProperty.Skill_Composite, label: "Composite Bow" },
         { value: eProperty.Skill_Battlesongs, label: "Battlesongs" },
         { value: eProperty.Skill_Enchantments, label: "Enchantments" },
         { value: eProperty.Skill_Blades, label: "Blades" },
@@ -134,7 +143,16 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Celtic_Spear, label: "Celtic Spear" },
         { value: eProperty.Skill_RecurvedBow, label: "Recurve Bow" },
         { value: eProperty.Skill_Valor, label: "Valor" },
+        { value: eProperty.Skill_Subterranean, label: "Subterranean" },
+        { value: eProperty.Skill_BoneArmy, label: "Bone Army" },
+        { value: eProperty.Skill_Verdant, label: "Verdant Path" },
+        { value: eProperty.Skill_Creeping, label: "Creeping Path" },
+        { value: eProperty.Skill_Arboreal, label: "Arboreal Path" },
         { value: eProperty.Skill_Scythe, label: "Scythe" },
+        { value: eProperty.Skill_Thrown_Weapons, label: "Thrown Weapons" },
+        { value: eProperty.Skill_HandToHand, label: "Hand to Hand" },
+        { value: eProperty.Skill_Pacification, label: "Pacification" },
+        { value: eProperty.Skill_Summoning, label: "Summoning" },
         { value: eProperty.Skill_Archery, label: "Archery" },
         { value: eProperty.AllMagicSkills, label: "All Magic Skills" },
         {
@@ -523,11 +541,12 @@ export const findScGem = (
 };
 
 /**
- * For Skills, only the effects with SC gems in the class's realm are offered.
- * Stats drop the three mana stats the class can't use. Focus is never
- * realm-filtered — all focus schools are always selectable.
+ * Every bonus of this type the class's realm has an SC gem for. Stats drop the
+ * three mana stats the class can't use; Focus is never filtered — all focus
+ * schools stay selectable. A class of 0 means "unknown", which shows
+ * everything.
  */
-export const getEffectsForClassRealm = (
+const getRealmEffects = (
   type: string,
   classId: number,
 ): { value: number; label: string }[] => {
@@ -543,6 +562,40 @@ export const getEffectsForClassRealm = (
   if (realm === 0) return effects;
   const realmTypes = SCGEM_TYPES_BY_REALM[realm] ?? new Set<number>();
   return effects.filter((e) => realmTypes.has(e.value));
+};
+
+/**
+ * The same list narrowed to what the class can actually use: a gem boosting a
+ * skill line it can't train is dead weight on the piece, so those never reach
+ * a spellcraft picker.
+ */
+export const getEffectsForClassRealm = (
+  type: string,
+  classId: number,
+): { value: number; label: string }[] => {
+  const effects = getRealmEffects(type, classId);
+  if (type !== "Skills") return effects;
+  const classProps = getSelectableSkillProps(classId);
+  return classProps ? effects.filter((e) => classProps.has(e.value)) : effects;
+};
+
+/**
+ * The whole realm list, with the class's own skills first. Drop items aren't
+ * built to order — one can carry any skill on it — so nothing is taken away
+ * here; the lines the class cares about just sort to the top of the dropdown.
+ */
+export const getClassFirstEffects = (
+  type: string,
+  classId: number,
+): { value: number; label: string }[] => {
+  const effects = getRealmEffects(type, classId);
+  if (type !== "Skills") return effects;
+  const classProps = getSelectableSkillProps(classId);
+  if (!classProps) return effects;
+  return [
+    ...effects.filter((e) => classProps.has(e.value)),
+    ...effects.filter((e) => !classProps.has(e.value)),
+  ];
 };
 
 /**
