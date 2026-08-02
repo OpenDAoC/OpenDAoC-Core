@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -33,6 +34,10 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
+#else
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 namespace
@@ -209,6 +214,38 @@ std::string UrlOrigin(const std::string& url)
     if ((scheme != "http" && scheme != "https") || host.empty()) return {};
     if (port.empty()) port = scheme == "https" ? "443" : "80";
     return scheme + "://" + host + ":" + port;
+}
+
+void OpenExternalUrl(const std::string& url)
+{
+#ifdef _WIN32
+    const std::wstring wide_url = CefString(url).ToWString();
+    ShellExecuteW(nullptr, L"open", wide_url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+    // Avoid a shell so URL characters are never interpreted as commands. The
+    // short-lived first child is reaped here; the detached grandchild is
+    // adopted by init after exec.
+    const pid_t child = fork();
+    if (child < 0)
+    {
+        std::cerr << "Could not fork xdg-open process.\n";
+        return;
+    }
+    if (child == 0)
+    {
+        const pid_t detached = fork();
+        if (detached < 0) _exit(127);
+        if (detached == 0)
+        {
+            setsid();
+            execlp("xdg-open", "xdg-open", url.c_str(), nullptr);
+            _exit(127);
+        }
+        _exit(0);
+    }
+    int status{};
+    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+#endif
 }
 
 HostOptions ParseOptions(int argc, char* argv[])
@@ -766,10 +803,7 @@ public:
             const std::string url = message->GetArgumentList()->GetString(0).ToString();
             if (url.rfind("https://", 0) == 0 || url.rfind("http://", 0) == 0)
             {
-#ifdef _WIN32
-                const std::wstring wide_url = CefString(url).ToWString();
-                ShellExecuteW(nullptr, L"open", wide_url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#endif
+                OpenExternalUrl(url);
             }
             return true;
         }
