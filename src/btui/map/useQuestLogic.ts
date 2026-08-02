@@ -42,8 +42,8 @@ export const useQuestLogic = ({
   const [showAllQuests, setShowAllQuests] = useState(false);
 
   // The catalog carries every quest start in the realm, so the map only draws
-  // the ones this character has found. Re-running on each position update is
-  // cheap: a start that is already known is skipped without any distance math.
+  // the ones this character has found. This fires on every position tick, but
+  // the scan itself drops the ticks where the player has barely moved.
   useEffect(() => {
     loadQuestStartDiscoveries(playerInfo?.name);
 

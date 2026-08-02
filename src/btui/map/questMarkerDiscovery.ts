@@ -8,7 +8,18 @@ import { MapMarkerType } from "../components/MapMarker";
  * character and never expire, so a start the player has already walked past -
  * or picked a quest up from - stays on the map from then on.
  */
-export const QUEST_START_DISCOVERY_RANGE = 5000;
+export const QUEST_START_DISCOVERY_RANGE = 6000;
+
+/**
+ * Position ticks arrive every couple of seconds whether the player is running
+ * or standing still, and a scan that finds nothing still walks the whole quest
+ * catalog. So a tick is only scanned once the player has covered this much
+ * ground since the last one, measured from where that scan ran rather than from
+ * the previous tick - a slow walk still adds up to a scan. It is small next to
+ * the discovery range, so the worst case is finding a start a few strides after
+ * it came into range rather than missing it.
+ */
+const RESCAN_DISTANCE = 500;
 
 const DISCOVERY_STORAGE_PREFIX = "btui_quest_start_disc_";
 
@@ -26,6 +37,36 @@ let version = 0;
 let discoveredStarts: MapMarker[] = [];
 let discoveredLocationKeys = new Set<string>();
 let discoveredStartsByQuestId = new Map<number, MapMarker[]>();
+
+type PlayerPosition = { zoneId?: number; x: number; y: number };
+
+// What the last scan actually looked at, so a tick that would repeat it can be
+// dropped before any work is done.
+let lastScannedQuests: Quest[] | undefined;
+let lastScannedPosition: PlayerPosition | undefined;
+
+const isScanWorthRunning = (
+  quests: Quest[],
+  playerPosition: PlayerPosition | undefined,
+) => {
+  // New quest data can carry starts the last scan never saw, wherever the
+  // player is standing.
+  if (quests !== lastScannedQuests) {
+    return true;
+  }
+
+  if (!playerPosition || !lastScannedPosition) {
+    return playerPosition !== lastScannedPosition;
+  }
+
+  if (playerPosition.zoneId !== lastScannedPosition.zoneId) {
+    return true;
+  }
+
+  const dx = playerPosition.x - lastScannedPosition.x;
+  const dy = playerPosition.y - lastScannedPosition.y;
+  return dx * dx + dy * dy >= RESCAN_DISTANCE * RESCAN_DISTANCE;
+};
 
 const reindexDiscoveredStarts = () => {
   discoveredLocationKeys = new Set<string>();
@@ -114,6 +155,8 @@ export const loadQuestStartDiscoveries = (playerName?: string) => {
 
   storageKey = nextStorageKey;
   discoveredStarts = readStoredStarts(nextStorageKey);
+  lastScannedQuests = undefined;
+  lastScannedPosition = undefined;
   reindexDiscoveredStarts();
   emitChange();
 };
@@ -158,11 +201,18 @@ export const getRememberedQuestStarts = (quest: Quest): MapMarker[] => {
  */
 export const discoverQuestStarts = (
   quests: Quest[] | undefined,
-  playerPosition: { zoneId?: number; x: number; y: number } | undefined,
+  playerPosition: PlayerPosition | undefined,
 ) => {
   if (!quests?.length || !storageKey) {
     return;
   }
+
+  if (!isScanWorthRunning(quests, playerPosition)) {
+    return;
+  }
+
+  lastScannedQuests = quests;
+  lastScannedPosition = playerPosition;
 
   const rangeSquared =
     QUEST_START_DISCOVERY_RANGE * QUEST_START_DISCOVERY_RANGE;
@@ -176,6 +226,18 @@ export const discoverQuestStarts = (
       if (marker.type !== MapMarkerType.QuestAccept) continue;
       if (!Number.isFinite(marker.x) || !Number.isFinite(marker.y)) continue;
 
+      // Out-of-range starts are the overwhelming majority, and rejecting one
+      // costs two subtractions - cheaper than the keys the dedupe below builds,
+      // so range comes first.
+      if (!isKnownFromQuestLog) {
+        if (!playerPosition || marker.zoneId !== playerPosition.zoneId)
+          continue;
+
+        const dx = marker.x - playerPosition.x;
+        const dy = marker.y - playerPosition.y;
+        if (dx * dx + dy * dy > rangeSquared) continue;
+      }
+
       // Discovery is per NPC, but the marker is remembered per quest so each
       // quest can have its own start restored later.
       const questId = marker.questId ?? quest.id;
@@ -188,15 +250,6 @@ export const discoverQuestStarts = (
           ?.some((known) => getNpcLocationKey(known) === locationKey)
       ) {
         continue;
-      }
-
-      if (!isKnownFromQuestLog) {
-        if (!playerPosition || marker.zoneId !== playerPosition.zoneId)
-          continue;
-
-        const dx = marker.x - playerPosition.x;
-        const dy = marker.y - playerPosition.y;
-        if (dx * dx + dy * dy > rangeSquared) continue;
       }
 
       foundKeys.add(startKey);
