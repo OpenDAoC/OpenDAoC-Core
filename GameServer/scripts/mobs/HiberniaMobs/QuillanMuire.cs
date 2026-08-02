@@ -215,8 +215,8 @@ namespace DOL.AI.Brain
 			spell.SpellID = 11949;
 			spell.Target = eSpellTarget.REALM.ToString();
 			spell.Type = eSpellType.Heal.ToString();
-			spell.Uninterruptible = true;
-			spell.MoveCast = true;
+			spell.Uninterruptible = false;
+			spell.MoveCast = false;
 		});
 		private static Spell MuireHerbalist_Buff_STR => ScriptSpells.GetOrCreate("MuireHerbalistBuffSTR", 15, spell =>
 		{
@@ -232,8 +232,8 @@ namespace DOL.AI.Brain
 			spell.SpellID = 11950;
 			spell.Target = eSpellTarget.REALM.ToString();
 			spell.Type = eSpellType.StrengthBuff.ToString();
-			spell.Uninterruptible = true;
-			spell.MoveCast = true;
+			spell.Uninterruptible = false;
+			spell.MoveCast = false;
 		});
 		#endregion
 	}

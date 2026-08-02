@@ -106,7 +106,7 @@ namespace DOL.AI.Brain
 			db.SpellID = 11989;
 			db.Target = eSpellTarget.ENEMY.ToString();
 			db.Type = eSpellType.SpeedDecrease.ToString();
-			db.Uninterruptible = true;
+			db.Uninterruptible = false;
 			db.DamageType = (int) eDamageType.Matter;
 		});
 		#endregion
@@ -143,7 +143,7 @@ namespace DOL.AI.Brain
 			db.SpellID = 11991;
 			db.Target = eSpellTarget.ENEMY.ToString();
 			db.Type = eSpellType.Mesmerize.ToString();
-			db.Uninterruptible = true;
+			db.Uninterruptible = false;
 			db.DamageType = (int) eDamageType.Spirit;
 		});
 		#endregion
@@ -176,7 +176,7 @@ namespace DOL.AI.Brain
 			db.SpellID = 11990;
 			db.Target = eSpellTarget.ENEMY.ToString();
 			db.Type = eSpellType.DamageSpeedDecrease.ToString();
-			db.Uninterruptible = true;
+			db.Uninterruptible = false;
 			db.DamageType = (int) eDamageType.Cold;
 		});
 		#endregion
@@ -206,8 +206,8 @@ namespace DOL.AI.Brain
 			db.SpellID = 11988;
 			db.Target = eSpellTarget.SELF.ToString();
 			db.Type = eSpellType.Heal.ToString();
-			db.Uninterruptible = true;
-			db.MoveCast = true;
+			db.Uninterruptible = false;
+			db.MoveCast = false;
 		});
 		#endregion
 	}
