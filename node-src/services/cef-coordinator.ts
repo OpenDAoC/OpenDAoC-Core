@@ -1,21 +1,65 @@
 import path from "node:path";
 import type { Environment } from "./types.ts";
 
+export type CefRuntimeTarget = "windows-x86" | "linux-x64";
+
+export const DEFAULT_CEF_MANIFEST_URLS: Record<CefRuntimeTarget, string> = {
+  "windows-x86":
+    "https://client.blackthorn-daoc.com/cef/windows-x86/manifest.json",
+  "linux-x64": "https://client.blackthorn-daoc.com/cef/linux-x64/manifest.json",
+};
 export const DEFAULT_CEF_MANIFEST_URL =
-  "https://client.blackthorn-daoc.com/cef/manifest.json";
-export const REQUIRED_CEF_RUNTIME_FILES = [
+  DEFAULT_CEF_MANIFEST_URLS["windows-x86"];
+export const WINDOWS_CEF_RUNTIME_FILES = [
   "btui_cef_host.exe",
   "btui_game_bridge.dll",
-  "btui_bridge_injector.exe",
   "btui_game_launcher.exe",
   "btui_game_patcher.exe",
   "btui_window_control.exe",
   "libcef.dll",
   "resources.pak",
 ] as const;
+export const LINUX_CEF_RUNTIME_FILES = [
+  "btui_cef_host",
+  "btui_window_control",
+  "btui_game_launcher.exe",
+  "libcef.so",
+  "resources.pak",
+] as const;
+// Compatibility export for existing Windows callers/tests.
+export const REQUIRED_CEF_RUNTIME_FILES = WINDOWS_CEF_RUNTIME_FILES;
+
+export function cefRuntimeTarget(
+  platform: NodeJS.Platform = process.platform,
+  architecture: string = process.arch,
+): CefRuntimeTarget {
+  if (platform === "win32") return "windows-x86";
+  if (platform === "linux" && architecture === "x64") return "linux-x64";
+  throw new Error(`BTUI CEF is unsupported on ${platform}/${architecture}.`);
+}
+
+export function requiredCefRuntimeFiles(
+  target: CefRuntimeTarget,
+): readonly string[] {
+  return target === "linux-x64"
+    ? LINUX_CEF_RUNTIME_FILES
+    : WINDOWS_CEF_RUNTIME_FILES;
+}
+
+export interface CefSessionPaths {
+  nativeRoot: string;
+  nativeRegistry: string;
+  bridgeRoot: string;
+  bridgeRegistry: string;
+  ephemeral: boolean;
+}
 
 export interface CefRuntimeManifest {
   version: string;
+  platform?: "windows" | "linux";
+  architecture?: "x86" | "x64";
+  protocolVersion?: number;
+  registryVersion?: number;
   archiveUrl: string;
   sha256: string;
 }
@@ -39,7 +83,10 @@ export interface CommandSpec {
   env?: NodeJS.ProcessEnv;
 }
 
-export function validateCefRuntimeManifest(value: unknown): CefRuntimeManifest {
+export function validateCefRuntimeManifest(
+  value: unknown,
+  expectedTarget?: CefRuntimeTarget,
+): CefRuntimeManifest {
   const manifest = value as Partial<CefRuntimeManifest>;
   if (
     !manifest ||
@@ -57,7 +104,73 @@ export function validateCefRuntimeManifest(value: unknown): CefRuntimeManifest {
     new URL(manifest.archiveUrl).protocol !== "https:"
   )
     throw new Error("CEF runtime archive URL must use HTTPS.");
+  if (expectedTarget) {
+    const [expectedPlatform, expectedArchitecture] = expectedTarget.split("-");
+    if (
+      manifest.platform !== expectedPlatform ||
+      manifest.architecture !== expectedArchitecture
+    )
+      throw new Error(
+        `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
+      );
+    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 5)
+      throw new Error(
+        "CEF runtime manifest protocol versions are incompatible.",
+      );
+  }
   return manifest as CefRuntimeManifest;
+}
+
+export function createCefSessionPaths(options: {
+  platform: NodeJS.Platform;
+  runtime: string;
+  sessionId: string;
+  environment?: Environment;
+  winePrefix?: string | null;
+}): CefSessionPaths {
+  if (!/^[a-f\d-]{8,80}$/i.test(options.sessionId))
+    throw new Error("CEF session ID is invalid.");
+  if (options.platform === "win32") {
+    return {
+      nativeRoot: options.runtime,
+      nativeRegistry: path.join(options.runtime, "btui-mvp.registry"),
+      bridgeRoot: options.runtime,
+      bridgeRegistry: path.join(options.runtime, "btui-mvp.registry"),
+      ephemeral: false,
+    };
+  }
+  if (options.platform !== "linux")
+    throw new Error(`CEF sessions are unsupported on ${options.platform}.`);
+  const environment = options.environment ?? process.env;
+  const prefix =
+    options.winePrefix?.trim() ||
+    environment.WINEPREFIX?.trim() ||
+    (environment.HOME ? path.join(environment.HOME, ".wine") : "");
+  if (!prefix) throw new Error("HOME and WINEPREFIX are unset.");
+  const relative = path.join(
+    "users",
+    "Public",
+    "Blackthorn",
+    "btui",
+    options.sessionId,
+  );
+  const nativeRoot = path.join(prefix, "drive_c", relative);
+  const bridgeRoot = `C:\\${relative.split(path.sep).join("\\")}`;
+  return {
+    nativeRoot,
+    nativeRegistry: path.join(nativeRoot, "btui-mvp.registry"),
+    bridgeRoot,
+    bridgeRegistry: `${bridgeRoot}\\btui-mvp.registry`,
+    ephemeral: true,
+  };
+}
+
+function runtimeExecutable(
+  runtime: string,
+  target: CefRuntimeTarget,
+  name: string,
+) {
+  return path.join(runtime, `${name}${target === "windows-x86" ? ".exe" : ""}`);
 }
 
 export function validateCefWindowManifest(
@@ -119,6 +232,8 @@ export function cefCacheRoot(
 
 export function buildCefHostCommand(options: {
   runtime: string;
+  target?: CefRuntimeTarget;
+  session?: CefSessionPaths;
   token: string;
   manifest: CefWindowManifest;
   uiOrigin?: string;
@@ -139,7 +254,15 @@ export function buildCefHostCommand(options: {
         : manifest.windows.filter((window) =>
             preloadWindowKeys.has(window.key),
           );
-  const registry = path.join(options.runtime, "btui-mvp.registry");
+  const target = options.target ?? "windows-x86";
+  const session =
+    options.session ??
+    createCefSessionPaths({
+      platform: "win32",
+      runtime: options.runtime,
+      sessionId: "00000000",
+    });
+  const registry = session.nativeRegistry;
   const origin = (options.uiOrigin ?? "http://localhost:1420").replace(
     /\/$/,
     "",
@@ -156,11 +279,13 @@ export function buildCefHostCommand(options: {
     return url.toString();
   };
   return {
-    command: path.join(options.runtime, "btui_cef_host.exe"),
+    command: runtimeExecutable(options.runtime, target, "btui_cef_host"),
     cwd: options.runtime,
     env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
       `--registry=${registry}`,
+      `--cache-path=${path.join(session.nativeRoot, "cef-cache")}`,
+      `--bridge-surface-root=${session.bridgeRoot}`,
       ...windowsToPreload.map(
         (window) =>
           `--window=${window.key}|${windowUrl(window)}|${window.width}|${window.height}|${window.x}|${window.y}`,
@@ -171,6 +296,8 @@ export function buildCefHostCommand(options: {
 
 export function buildCefCreateCommand(options: {
   runtime: string;
+  target?: CefRuntimeTarget;
+  session?: CefSessionPaths;
   window: CefWindowDefinition;
   uiOrigin?: string;
   realtimeRelay?: { url: string; token: string };
@@ -188,13 +315,22 @@ export function buildCefCreateCommand(options: {
     url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
     url.searchParams.set("btuiRelayToken", options.realtimeRelay.token);
   }
-  const registry = path.join(options.runtime, "btui-mvp.registry");
-  const surface = path.join(
-    options.runtime,
+  const target = options.target ?? "windows-x86";
+  const session =
+    options.session ??
+    createCefSessionPaths({
+      platform: "win32",
+      runtime: options.runtime,
+      sessionId: "00000000",
+    });
+  const registry = session.nativeRegistry;
+  const nativeSurface = path.join(
+    session.nativeRoot,
     `${path.basename(registry, path.extname(registry))}.${window.key}.surface`,
   );
+  const bridgeSurface = `${session.bridgeRoot}\\${path.basename(nativeSurface)}`;
   return {
-    command: path.join(options.runtime, "btui_window_control.exe"),
+    command: runtimeExecutable(options.runtime, target, "btui_window_control"),
     cwd: options.runtime,
     args: [
       registry,
@@ -205,13 +341,16 @@ export function buildCefCreateCommand(options: {
       String(window.height),
       String(window.x),
       String(window.y),
-      surface,
+      bridgeSurface,
+      nativeSurface,
     ],
   };
 }
 
 export function buildCefControlCommand(options: {
   runtime: string;
+  target?: CefRuntimeTarget;
+  session?: CefSessionPaths;
   key: string;
   action: "show" | "hide" | "toggle" | "refresh";
   token?: string;
@@ -219,25 +358,38 @@ export function buildCefControlCommand(options: {
   if (options.key !== "@auth" && !/^[\w-]{1,63}$/.test(options.key))
     throw new Error("CEF window key is invalid.");
   return {
-    command: path.join(options.runtime, "btui_window_control.exe"),
+    command: runtimeExecutable(
+      options.runtime,
+      options.target ?? "windows-x86",
+      "btui_window_control",
+    ),
     cwd: options.runtime,
     env:
       options.token === undefined
         ? undefined
         : { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
-      path.join(options.runtime, "btui-mvp.registry"),
+      options.session?.nativeRegistry ??
+        path.join(options.runtime, "btui-mvp.registry"),
       options.key,
       options.action,
     ],
   };
 }
 
-export function buildCefInjectorCommand(runtime: string): CommandSpec {
+export function buildCefBridgeHeartbeatCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+}): CommandSpec {
   return {
-    command: path.join(runtime, "btui_bridge_injector.exe"),
-    args: [],
-    cwd: runtime,
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [options.session.nativeRegistry, "@bridge", "heartbeat"],
+    cwd: options.runtime,
   };
 }
 

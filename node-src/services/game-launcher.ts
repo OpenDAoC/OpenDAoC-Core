@@ -24,6 +24,7 @@ export interface DaocLaunchRequest {
   wineExecutable?: string | null;
   winePrefix?: string | null;
   linuxLauncherHelper?: string | null;
+  btuiRegistryPath?: string | null;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
 }
@@ -115,6 +116,9 @@ export class GameLauncher {
           BT_DAOC_PASSWORD: request.password,
           BT_DAOC_CHARACTER: request.character ?? "",
           BT_DAOC_REALM: request.realm ?? "",
+          ...(request.btuiRegistryPath?.trim()
+            ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath.trim() }
+            : {}),
         },
       };
     } else if (platform === "linux") {
@@ -141,6 +145,9 @@ export class GameLauncher {
           ...environment,
           ...(request.winePrefix?.trim()
             ? { WINEPREFIX: request.winePrefix.trim() }
+            : {}),
+          ...(request.btuiRegistryPath?.trim()
+            ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath.trim() }
             : {}),
         },
       };

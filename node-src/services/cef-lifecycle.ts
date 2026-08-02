@@ -1,16 +1,27 @@
 import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import {
   buildCefControlCommand,
   buildCefCreateCommand,
   buildCefHostCommand,
-  buildCefInjectorCommand,
-  REQUIRED_CEF_RUNTIME_FILES,
+  buildCefBridgeHeartbeatCommand,
+  createCefSessionPaths,
+  requiredCefRuntimeFiles,
   validateCefRuntimeManifest,
   validateCefWindowManifest,
   type CefRuntimeManifest,
+  type CefRuntimeTarget,
+  type CefSessionPaths,
   type CefWindowManifest,
   type CommandSpec,
 } from "./cef-coordinator.ts";
@@ -33,11 +44,14 @@ async function exists(file: string, directory = false): Promise<boolean> {
   );
 }
 
-export async function isValidCefRuntime(runtime: string): Promise<boolean> {
+export async function isValidCefRuntime(
+  runtime: string,
+  target: CefRuntimeTarget = "windows-x86",
+): Promise<boolean> {
   return (
     (
       await Promise.all(
-        REQUIRED_CEF_RUNTIME_FILES.map((file) =>
+        requiredCefRuntimeFiles(target).map((file) =>
           exists(path.join(runtime, file)),
         ),
       )
@@ -78,6 +92,7 @@ export interface CefRuntimeInstallerDependencies {
 export class CefRuntimeInstaller {
   private readonly cacheRoot: string;
   private readonly manifestUrl: string;
+  private readonly target: CefRuntimeTarget;
   private readonly dependencies: CefRuntimeInstallerDependencies;
   private readonly logger?: Logger;
   private readonly onProgress?: (progress: CefRuntimeInstallProgress) => void;
@@ -87,6 +102,7 @@ export class CefRuntimeInstaller {
     manifestUrl: string,
     dependencies: CefRuntimeInstallerDependencies,
     options: {
+      target?: CefRuntimeTarget;
       logger?: Logger;
       onProgress?: (progress: CefRuntimeInstallProgress) => void;
     } = {},
@@ -94,6 +110,7 @@ export class CefRuntimeInstaller {
     this.cacheRoot = cacheRoot;
     this.manifestUrl = manifestUrl;
     this.dependencies = dependencies;
+    this.target = options.target ?? "windows-x86";
     this.logger = options.logger;
     this.onProgress = options.onProgress;
   }
@@ -101,6 +118,7 @@ export class CefRuntimeInstaller {
   static withSystemAdapters(options: {
     cacheRoot: string;
     manifestUrl: string;
+    target?: CefRuntimeTarget;
     processes: Pick<ProcessAdapter, "run">;
     fetch?: typeof globalThis.fetch;
     logger?: Logger;
@@ -180,7 +198,11 @@ export class CefRuntimeInstaller {
           );
         },
       },
-      { logger: options.logger, onProgress: options.onProgress },
+      {
+        target: options.target,
+        logger: options.logger,
+        onProgress: options.onProgress,
+      },
     );
   }
 
@@ -220,6 +242,7 @@ export class CefRuntimeInstaller {
     this.onProgress?.({ phase: "checking", percent: 0 });
     const manifest = validateCefRuntimeManifest(
       await this.dependencies.fetchManifest(this.manifestUrl, signal),
+      this.target,
     );
     const active = await this.activeRuntime();
     this.logger?.info("[CEF installer] resolved manifest and cache", {
@@ -242,10 +265,10 @@ export class CefRuntimeInstaller {
     manifestValue: CefRuntimeManifest,
     signal?: AbortSignal,
   ): Promise<string> {
-    const manifest = validateCefRuntimeManifest(manifestValue);
+    const manifest = validateCefRuntimeManifest(manifestValue, this.target);
     await mkdir(this.cacheRoot, { recursive: true });
     const runtime = path.join(this.cacheRoot, manifest.version);
-    if (await isValidCefRuntime(runtime)) {
+    if (await isValidCefRuntime(runtime, this.target)) {
       this.logger?.info(
         "[CEF installer] activating valid cached manifest version",
         {
@@ -282,12 +305,19 @@ export class CefRuntimeInstaller {
       await mkdir(staging, { recursive: true });
       await this.dependencies.extractArchive(archive, staging, signal);
       signal?.throwIfAborted();
-      if (!(await isValidCefRuntime(staging)))
+      if (!(await isValidCefRuntime(staging, this.target)))
         throw new Error(
           "CEF runtime archive is missing required runtime files.",
         );
       await rm(runtime, { recursive: true, force: true });
       await rename(staging, runtime);
+      if (this.target === "linux-x64") {
+        await Promise.all(
+          ["btui_cef_host", "btui_window_control"].map((file) =>
+            chmod(path.join(runtime, file), 0o755),
+          ),
+        );
+      }
       await this.activate(manifest.version);
       this.onProgress?.({
         phase: "ready",
@@ -303,7 +333,7 @@ export class CefRuntimeInstaller {
 
   private async missingRuntimeRequirements(runtime: string): Promise<string[]> {
     const checks = await Promise.all(
-      REQUIRED_CEF_RUNTIME_FILES.map(async (file) => ({
+      requiredCefRuntimeFiles(this.target).map(async (file) => ({
         file,
         present: await exists(path.join(runtime, file)),
       })),
@@ -331,6 +361,8 @@ export interface CefLifecycleStatus {
   runtime?: string;
   hostPids: number[];
   injecting: boolean;
+  bridgeReady: boolean;
+  bridgeRegistryPath?: string;
   lastError?: string;
 }
 
@@ -340,6 +372,9 @@ export class CefLifecycle {
   private runtime?: string;
   private token = "";
   private injecting = false;
+  private bridgeReady = false;
+  private hostStarted = false;
+  private session?: CefSessionPaths;
   private lastError?: string;
   private readonly options: {
     installer: CefRuntimeInstaller;
@@ -355,6 +390,10 @@ export class CefLifecycle {
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
+    target?: CefRuntimeTarget;
+    platform?: NodeJS.Platform;
+    environment?: NodeJS.ProcessEnv;
+    winePrefix?: string | null;
   };
 
   constructor(options: {
@@ -371,6 +410,10 @@ export class CefLifecycle {
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
+    target?: CefRuntimeTarget;
+    platform?: NodeJS.Platform;
+    environment?: NodeJS.ProcessEnv;
+    winePrefix?: string | null;
   }) {
     this.options = options;
     validateCefWindowManifest(options.windows);
@@ -385,10 +428,21 @@ export class CefLifecycle {
     this.token = token;
     this.controller = new AbortController();
     this.runtime = await this.options.installer.ensure(this.controller.signal);
+    this.hostStarted = false;
+    this.session = createCefSessionPaths({
+      platform: this.options.platform ?? process.platform,
+      runtime: this.runtime,
+      sessionId: randomUUID(),
+      environment: this.options.environment,
+      winePrefix: this.options.winePrefix,
+    });
+    await mkdir(this.session.nativeRoot, { recursive: true, mode: 0o700 });
     this.options.logger?.info("[CEF lifecycle] runtime ready", {
       runtime: this.runtime,
     });
-    await rm(path.join(this.runtime, "btui-game-bridge.log"), { force: true });
+    await rm(path.join(this.session.nativeRoot, "btui-game-bridge.log"), {
+      force: true,
+    });
     void this.streamBridgeDiagnostics(this.controller.signal).catch((error) =>
       this.recordError(error),
     );
@@ -398,8 +452,9 @@ export class CefLifecycle {
     this.options.logger?.info(
       "[CEF lifecycle] authenticated and surfaces hidden",
     );
-    this.injecting = true;
-    void this.injectWhenDaocStarts(this.controller.signal).catch((error) =>
+    this.injecting = false;
+    this.bridgeReady = false;
+    void this.watchForBridge(this.controller.signal).catch((error) =>
       this.recordError(error),
     );
     void this.monitor(this.controller.signal).catch((error) =>
@@ -426,6 +481,8 @@ export class CefLifecycle {
     const controlled = await this.run(
       buildCefControlCommand({
         runtime: this.runtime,
+        target: this.target(),
+        session: this.session,
         key: window.key,
         action,
       }),
@@ -437,6 +494,8 @@ export class CefLifecycle {
     await this.runChecked(
       buildCefCreateCommand({
         runtime: this.runtime,
+        target: this.target(),
+        session: this.session,
         window,
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
@@ -455,6 +514,8 @@ export class CefLifecycle {
       runtime: this.runtime,
       hostPids,
       injecting: this.injecting,
+      bridgeReady: this.bridgeReady,
+      bridgeRegistryPath: this.session?.bridgeRegistry,
       lastError: this.lastError,
     };
   }
@@ -463,6 +524,7 @@ export class CefLifecycle {
     this.controller?.abort();
     this.controller = undefined;
     this.injecting = false;
+    this.bridgeReady = false;
     if (this.managedHost?.pid && this.managedHost.exitCode === null)
       this.managedHost.kill();
     this.managedHost = undefined;
@@ -471,6 +533,8 @@ export class CefLifecycle {
         await this.run(
           buildCefControlCommand({
             runtime: this.runtime,
+            target: this.target(),
+            session: this.session,
             key: window.key,
             action: "hide",
           }),
@@ -480,6 +544,9 @@ export class CefLifecycle {
         await this.options.terminate(host.pid).catch(() => undefined);
       }
     }
+    if (this.session?.ephemeral)
+      await rm(this.session.nativeRoot, { recursive: true, force: true });
+    this.session = undefined;
   }
 
   private async ensureHost(signal: AbortSignal): Promise<void> {
@@ -501,6 +568,8 @@ export class CefLifecycle {
       const compatible = await this.run(
         buildCefControlCommand({
           runtime,
+          target: this.target(),
+          session: this.session,
           key: "@auth",
           action: "refresh",
           token: this.token,
@@ -511,14 +580,16 @@ export class CefLifecycle {
       await this.delay(250, signal);
       hosts = [];
     }
-    const registryPath = path.join(runtime, "btui-mvp.registry");
-    await rm(registryPath, { force: true });
-    this.options.logger?.info("[CEF lifecycle] removed stale registry", {
+    const registryPath = this.session!.nativeRegistry;
+    if (!this.hostStarted) await rm(registryPath, { force: true });
+    this.options.logger?.info("[CEF lifecycle] using session registry", {
       registryPath,
     });
     const spec = this.wrapCommand(
       buildCefHostCommand({
         runtime,
+        target: this.target(),
+        session: this.session,
         token: this.token,
         manifest: this.options.windows,
         uiOrigin: this.options.uiOrigin,
@@ -531,6 +602,7 @@ export class CefLifecycle {
       env: spec.env,
       stdio: ["ignore", "pipe", "pipe"],
     });
+    this.hostStarted = true;
     this.options.logger?.info("[CEF lifecycle] host spawned", {
       command: spec.command,
       pid: this.managedHost.pid,
@@ -558,6 +630,8 @@ export class CefLifecycle {
           await this.run(
             buildCefControlCommand({
               runtime,
+              target: this.target(),
+              session: this.session,
               key: "@auth",
               action: "refresh",
               token: this.token,
@@ -569,26 +643,33 @@ export class CefLifecycle {
     );
   }
 
-  private async injectWhenDaocStarts(signal: AbortSignal): Promise<void> {
-    let processSeen = false;
+  private async watchForBridge(signal: AbortSignal): Promise<void> {
+    let previousHeartbeat = 0;
     while (!signal.aborted) {
       if (findDaocProcess(await this.options.processes.list())) {
-        if (!processSeen) {
-          processSeen = true;
+        const result = await this.run(
+          buildCefBridgeHeartbeatCommand({
+            runtime: this.runtime!,
+            target: this.target(),
+            session: this.session!,
+          }),
+        );
+        const heartbeat = Number.parseInt(result.stdout.trim(), 10);
+        if (
+          result.exitCode === 0 &&
+          heartbeat > 0 &&
+          heartbeat !== previousHeartbeat
+        ) {
+          this.bridgeReady = true;
           this.options.logger?.info(
-            "[CEF lifecycle] DAoC detected; starting injector",
+            "[CEF lifecycle] self-loaded bridge is healthy",
+            {
+              heartbeat,
+            },
           );
-        }
-        const result = await this.run(buildCefInjectorCommand(this.runtime!));
-        if (result.exitCode === 0) {
-          this.options.logger?.info("[CEF lifecycle] injector succeeded");
-          this.injecting = false;
           return;
         }
-        this.options.logger?.warn("[CEF lifecycle] injector attempt failed", {
-          exitCode: result.exitCode,
-          stderr: result.stderr.trim(),
-        });
+        if (heartbeat > 0) previousHeartbeat = heartbeat;
       }
       await this.delay(this.options.injectorPollMs ?? 1000, signal);
     }
@@ -606,7 +687,10 @@ export class CefLifecycle {
   }
 
   private async streamBridgeDiagnostics(signal: AbortSignal): Promise<void> {
-    const diagnosticPath = path.join(this.runtime!, "btui-game-bridge.log");
+    const diagnosticPath = path.join(
+      this.session!.nativeRoot,
+      "btui-game-bridge.log",
+    );
     let emittedLength = 0;
     while (!signal.aborted) {
       const contents = await readFile(diagnosticPath, "utf8").catch(
@@ -626,14 +710,16 @@ export class CefLifecycle {
   }
 
   private async hostProcesses(runtime: string): Promise<ProcessRecord[]> {
-    const executable = path.resolve(runtime, "btui_cef_host.exe").toLowerCase();
+    const hostName =
+      this.target() === "linux-x64" ? "btui_cef_host" : "btui_cef_host.exe";
+    const executable = path.resolve(runtime, hostName).toLowerCase();
     return (await this.options.processes.list()).filter(
       (process) =>
         (process.executable
           ? path.resolve(process.executable).toLowerCase() === executable
           : false) ||
-        process.name.toLowerCase() === "btui_cef_host.exe" ||
-        process.commandLine?.toLowerCase().includes("btui_cef_host.exe"),
+        process.name.toLowerCase() === hostName ||
+        process.commandLine?.toLowerCase().includes(hostName),
     );
   }
 
@@ -646,6 +732,9 @@ export class CefLifecycle {
   }
   private wrapCommand(spec: CommandSpec): CommandSpec {
     return this.options.commandWrapper?.(spec) ?? spec;
+  }
+  private target(): CefRuntimeTarget {
+    return this.options.target ?? "windows-x86";
   }
   private async runChecked(spec: CommandSpec): Promise<void> {
     const result = await this.run(spec);

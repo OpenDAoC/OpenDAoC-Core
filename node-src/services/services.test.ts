@@ -14,7 +14,9 @@ import {
 import {
   buildCefHostCommand,
   cefCacheRoot,
+  cefRuntimeTarget,
   cefWindowCommandForRoute,
+  createCefSessionPaths,
   validateCefRuntimeManifest,
 } from "./cef-coordinator.ts";
 import {
@@ -412,6 +414,44 @@ test("CEF cache paths use native per-user data directories", () => {
   assert.throws(() => cefCacheRoot({}, "linux"), /XDG_DATA_HOME and HOME/);
 });
 
+test("CEF runtime selection and Linux session paths separate native and Wine names", () => {
+  assert.equal(cefRuntimeTarget("win32", "x64"), "windows-x86");
+  assert.equal(cefRuntimeTarget("linux", "x64"), "linux-x64");
+  const session = createCefSessionPaths({
+    platform: "linux",
+    runtime: "/data/runtime",
+    sessionId: "12345678-abcd",
+    environment: { HOME: "/home/test" },
+    winePrefix: "/prefixes/blackthorn",
+  });
+  assert.equal(
+    session.nativeRegistry,
+    path.join(
+      "/prefixes/blackthorn/drive_c/users/Public/Blackthorn/btui",
+      "12345678-abcd/btui-mvp.registry",
+    ),
+  );
+  assert.equal(
+    session.bridgeRegistry,
+    "C:\\users\\Public\\Blackthorn\\btui\\12345678-abcd\\btui-mvp.registry",
+  );
+  const host = buildCefHostCommand({
+    runtime: "/data/runtime",
+    target: "linux-x64",
+    session,
+    token: "token",
+    manifest: {
+      version: 1,
+      windows: [
+        { key: "map", path: "/btui/map", width: 10, height: 10, x: 1, y: 2 },
+      ],
+    },
+  });
+  assert.equal(host.command, "/data/runtime/btui_cef_host");
+  assert.ok(host.args.includes(`--registry=${session.nativeRegistry}`));
+  assert.ok(host.args.includes(`--bridge-surface-root=${session.bridgeRoot}`));
+});
+
 test("CEF manifests and command specs retain the native host protocol", () => {
   const manifest = {
     version: 1,
@@ -434,7 +474,9 @@ test("CEF manifests and command specs retain the native host protocol", () => {
     uiOrigin: "http://localhost:1420/",
     realtimeRelay: { url: "http://127.0.0.1:43123", token: "relay-token" },
   });
-  const hostUrl = new URL(host.args[1].split("|")[1]);
+  const hostUrl = new URL(
+    host.args.find((arg) => arg.startsWith("--window="))!.split("|")[1],
+  );
   assert.equal(hostUrl.pathname, "/btui/map");
   assert.equal(hostUrl.searchParams.get("btuiHost"), "cef");
   assert.equal(hostUrl.searchParams.get("btuiController"), "launcher");
@@ -450,8 +492,14 @@ test("CEF manifests and command specs retain the native host protocol", () => {
     manifest,
     preloadWindowKeys: ["inventory"],
   });
-  assert.equal(selectedHost.args.length, 2);
-  assert.match(selectedHost.args[1], /^--window=inventory\|/);
+  assert.equal(
+    selectedHost.args.filter((arg) => arg.startsWith("--window=")).length,
+    1,
+  );
+  assert.match(
+    selectedHost.args.find((arg) => arg.startsWith("--window="))!,
+    /^--window=inventory\|/,
+  );
   assert.equal(
     cefWindowCommandForRoute({
       runtime: "C:/runtime",

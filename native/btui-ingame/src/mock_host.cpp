@@ -95,7 +95,7 @@ bool InitializeWindow(
     }
     window.surface.SetPosition(window.x, window.y);
     window.pixels.resize(static_cast<std::size_t>(window.width) * window.height * 4U);
-    window.window_id = registry.RegisterWindow(window.key, surface_path);
+    window.window_id = registry.RegisterWindow(window.key, surface_path, surface_path);
     if (window.window_id == 0U)
     {
         std::cerr << "Could not register mock '" << window.key << "' window.\n";

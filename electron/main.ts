@@ -55,7 +55,8 @@ import {
   CefRuntimeInstaller,
   CefUiServer,
   cefCacheRoot,
-  DEFAULT_CEF_MANIFEST_URL,
+  cefRuntimeTarget,
+  DEFAULT_CEF_MANIFEST_URLS,
   validateCefWindowManifest,
   type CefWindowManifest,
 } from "../node-src/services/index.ts";
@@ -349,6 +350,8 @@ async function registerServiceCommands(): Promise<void> {
   let linuxWineCommand = process.env.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
   let linuxWineEnvironment: NodeJS.ProcessEnv = { ...process.env };
   if (cefEnabled) {
+    const cefTarget = cefRuntimeTarget(context.platform, process.arch);
+    const initialConfig = await context.config.load();
     const manifestPath = app.isPackaged
       ? path.join(resourceRoot, "cefWindowManifest.json")
       : path.join(
@@ -363,8 +366,10 @@ async function registerServiceCommands(): Promise<void> {
     );
     const installer = CefRuntimeInstaller.withSystemAdapters({
       cacheRoot: cefCacheRoot(process.env, context.platform),
+      target: cefTarget,
       manifestUrl:
-        process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ?? DEFAULT_CEF_MANIFEST_URL,
+        process.env.BTUI_CEF_RUNTIME_MANIFEST_URL ??
+        DEFAULT_CEF_MANIFEST_URLS[cefTarget],
       processes: context.processes,
       fetch: electronFetch,
       logger: console,
@@ -402,15 +407,10 @@ async function registerServiceCommands(): Promise<void> {
       uiOrigin: cefUiOrigin,
       realtimeRelay,
       logger: console,
-      commandWrapper:
-        context.platform === "linux"
-          ? (spec) => ({
-              ...spec,
-              command: linuxWineCommand,
-              args: [spec.command, ...spec.args],
-              env: { ...spec.env, ...linuxWineEnvironment },
-            })
-          : undefined,
+      target: cefTarget,
+      platform: context.platform,
+      environment: process.env,
+      winePrefix: initialConfig.uiOptions.linuxWinePrefix,
       async terminate(pid) {
         process.kill(pid);
       },
@@ -729,9 +729,11 @@ async function registerServiceCommands(): Promise<void> {
       }
     }
     let cefRuntime: string | undefined;
+    let cefBridgeRegistryPath: string | undefined;
     if (cefEnabled) {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
       cefRuntime = cefStatus.runtime;
+      cefBridgeRegistryPath = cefStatus.bridgeRegistryPath;
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
     }
     if (
@@ -816,6 +818,7 @@ async function registerServiceCommands(): Promise<void> {
       linuxLauncherHelper: cefRuntime
         ? path.join(cefRuntime, "btui_game_launcher.exe")
         : undefined,
+      btuiRegistryPath: cefBridgeRegistryPath,
     });
     senderWindowByWebContents(sender.senderId)?.minimize();
     void result.game.then(

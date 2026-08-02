@@ -87,7 +87,7 @@ function applyEncryptionPatch(api: Win32Api, pid: number): void {
     ] as const;
     let matches = findSignature(bytes, signature);
     if (matches.length === 0) {
-      const alreadyPatched = [...signature];
+      const alreadyPatched: Array<number | null> = [...signature];
       alreadyPatched[7] = 1;
       alreadyPatched[23] = 1;
       matches = findSignature(bytes, alreadyPatched);

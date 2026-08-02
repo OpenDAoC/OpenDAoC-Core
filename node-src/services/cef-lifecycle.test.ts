@@ -15,6 +15,10 @@ import type { ProcessAdapter, ProcessRecord } from "./types.ts";
 
 const runtimeManifest = {
   version: "1.2.3",
+  platform: "windows" as const,
+  architecture: "x86" as const,
+  protocolVersion: 3,
+  registryVersion: 5,
   archiveUrl: "https://example.test/cef.zip",
   sha256: "a".repeat(64),
 };
@@ -136,7 +140,7 @@ test("CEF runtime manifest requests bypass Electron's HTTP cache", async () => {
   );
 });
 
-test("CEF lifecycle replaces incompatible host, refreshes auth and injects after DAoC appears", async () => {
+test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(
     cache,
@@ -161,15 +165,16 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
   let records: ProcessRecord[] = [
     {
       pid: 99,
-      name: "wine-preloader",
-      executable: "/usr/bin/wine",
-      commandLine: `wine ${hostExecutable}`,
+      name: "btui_cef_host.exe",
+      executable: hostExecutable,
+      commandLine: hostExecutable,
     },
     { pid: 77, name: "game1127.dll" },
   ];
   const calls: string[][] = [];
   let spawnedArgs: string[] = [];
   let firstProbe = true;
+  let heartbeat = 0;
   const child = Object.assign(new EventEmitter(), {
     pid: 100,
     exitCode: null as number | null,
@@ -194,14 +199,16 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
         firstProbe = false;
         return { stdout: "", stderr: "old", exitCode: 1 };
       }
+      if (args.includes("@bridge"))
+        return { stdout: String(++heartbeat), stderr: "", exitCode: 0 };
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn(command, args) {
       spawnedArgs = [...args];
       records.push({
         pid: 100,
-        name: "wine-preloader",
-        executable: "/usr/bin/wine",
+        name: "btui_cef_host.exe",
+        executable: command,
         commandLine: [command, ...args].join(" "),
       });
       return child;
@@ -217,11 +224,7 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
       records = records.filter((item) => item.pid !== pid);
     },
     healthPollMs: 1000,
-    commandWrapper: (spec) => ({
-      ...spec,
-      command: "wine",
-      args: [spec.command, ...spec.args],
-    }),
+    injectorPollMs: 1,
   });
   const started = await lifecycle.start("token");
   await assert.rejects(() => stat(staleRegistry), { code: "ENOENT" });
@@ -234,14 +237,11 @@ test("CEF lifecycle replaces incompatible host, refreshes auth and injects after
     ["map", "craft", "minimenu", "inventory"],
   );
   await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.ok(calls.every((call) => call[0] === "wine"));
   assert.ok(
-    calls.some((call) =>
-      call.some((arg) => arg.endsWith("btui_bridge_injector.exe")),
-    ),
+    calls.every((call) => !call.some((arg) => arg.includes("injector"))),
   );
   assert.ok(calls.some((call) => call.includes("refresh")));
-  assert.equal((await lifecycle.status()).injecting, false);
+  assert.equal((await lifecycle.status()).bridgeReady, true);
   await lifecycle.control("map", "show");
   assert.ok(calls.some((call) => call.includes("show")));
   await lifecycle.shutdown();

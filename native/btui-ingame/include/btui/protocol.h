@@ -15,7 +15,7 @@ constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian 
 // Dynamic window creation uses the command slots already present in the v4
 // registry layout. Keep the version stable unless the shared-memory ABI
 // itself changes, otherwise an already-injected bridge rejects the registry.
-constexpr std::uint32_t kRegistryVersion = 4;
+constexpr std::uint32_t kRegistryVersion = 5;
 constexpr std::uint32_t kMaxWindows = 64;
 constexpr std::uint32_t kCommandSlotCount = 16;
 constexpr std::size_t kWindowKeyBytes = 64;
@@ -128,7 +128,10 @@ struct WindowRegistryEntry
     std::uint32_t z_order{};
     std::uint32_t generation{};
     char key[kWindowKeyBytes]{};
+    // Win32/Wine path consumed by the in-game bridge.
     char surface_path[kSurfacePathBytes]{};
+    // Native host/control path. Equal to surface_path on Windows.
+    char native_surface_path[kSurfacePathBytes]{};
 };
 
 enum class WindowCommandType : std::uint32_t { Create = 1 };
@@ -145,6 +148,7 @@ struct WindowCommand
     char key[kWindowKeyBytes]{};
     char url[kWindowUrlBytes]{};
     char surface_path[kSurfacePathBytes]{};
+    char native_surface_path[kSurfacePathBytes]{};
 };
 
 struct WindowRegistryHeader
@@ -157,6 +161,7 @@ struct WindowRegistryHeader
     std::uint32_t next_z_order{};
     std::uint32_t focused_window_id{};
     std::uint32_t published_sequence{};
+    std::uint32_t bridge_heartbeat{};
     // Even values are stable. Writers make this odd while replacing the token
     // and publish the next even value after the bytes have been copied.
     std::uint32_t access_token_sequence{};
@@ -174,9 +179,9 @@ static_assert(sizeof(SurfaceHeader) == 12396, "Changing SurfaceHeader breaks the
 static_assert(std::is_standard_layout_v<WindowRegistryEntry>);
 static_assert(std::is_standard_layout_v<WindowCommand>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
-static_assert(sizeof(WindowRegistryEntry) == 592, "Changing WindowRegistryEntry breaks the shared ABI");
-static_assert(sizeof(WindowCommand) == 2652, "Changing WindowCommand breaks the shared ABI");
-static_assert(sizeof(WindowRegistryHeader) == 84456, "Changing WindowRegistryHeader breaks the shared ABI");
+static_assert(sizeof(WindowRegistryEntry) == 1104, "Changing WindowRegistryEntry breaks the shared ABI");
+static_assert(sizeof(WindowCommand) == 3164, "Changing WindowCommand breaks the shared ABI");
+static_assert(sizeof(WindowRegistryHeader) == 125420, "Changing WindowRegistryHeader breaks the shared ABI");
 static_assert(alignof(SurfaceHeader) >= alignof(std::uint32_t));
 static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);
 

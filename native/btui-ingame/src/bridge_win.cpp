@@ -1727,6 +1727,7 @@ DWORD WINAPI InitializeBridge(void*)
             }
             while (GetModuleHandleW(kGameModuleName) != nullptr)
             {
+                if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshWindows();
                 Sleep(250);
             }
@@ -1780,12 +1781,10 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
     {
         g_module = module;
         DisableThreadLibraryCalls(module);
-        // Under Wine the exported hook procedure starts us after pinning the
-        // DLL. Native Windows still uses the remote LoadLibrary path.
-        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
-        const bool running_under_wine = ntdll != nullptr &&
-            GetProcAddress(ntdll, "wine_get_version") != nullptr;
-        if (!running_under_wine) StartBridgeOnce();
+        // Production game1127.dll loads the bridge directly on both Windows
+        // and Wine. The once guard keeps the legacy hook/export diagnostics
+        // harmless if they invoke startup again.
+        StartBridgeOnce();
     }
     return TRUE;
 }

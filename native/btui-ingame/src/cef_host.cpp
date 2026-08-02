@@ -50,6 +50,8 @@ struct WindowOptions
     std::string key{"main"};
     std::string url{"http://localhost:1420/btui/menu?mock=1"};
     std::filesystem::path surface_path{std::filesystem::current_path() / "btui-mvp.surface"};
+    std::filesystem::path bridge_surface_path{
+        std::filesystem::current_path() / "btui-mvp.surface"};
     std::uint32_t width{600};
     std::uint32_t height{118};
     std::int32_t x{120};
@@ -62,6 +64,8 @@ struct HostOptions
     std::filesystem::path registry_path{
         std::filesystem::current_path() / "btui-mvp.registry"};
     std::vector<WindowOptions> windows;
+    std::filesystem::path cache_path{
+        std::filesystem::temp_directory_path() / "blackthorn-btui-cef-cache"};
     std::string access_token;
 };
 
@@ -200,6 +204,10 @@ HostOptions ParseOptions(int argc, char* argv[])
     const bool show_at_start = HasArgument(argc, argv, "show-at-start");
     const std::string registry = ArgumentValue(argc, argv, "registry");
     if (!registry.empty()) options.registry_path = registry;
+    const std::string cache = ArgumentValue(argc, argv, "cache-path");
+    if (!cache.empty()) options.cache_path = cache;
+    const std::string bridge_surface_root = ArgumentValue(
+        argc, argv, "bridge-surface-root");
 
     for (const std::string& encoded : ArgumentValues(argc, argv, "window"))
     {
@@ -217,6 +225,10 @@ HostOptions ParseOptions(int argc, char* argv[])
         window.x = ParseSigned(fields[4], window.x);
         window.y = ParseSigned(fields[5], window.y);
         window.surface_path = WindowSurfacePath(options.registry_path, window.key);
+        window.bridge_surface_path = bridge_surface_root.empty()
+            ? window.surface_path
+            : std::filesystem::path(bridge_surface_root) /
+                window.surface_path.filename();
         window.visible_at_start = show_at_start;
         options.windows.push_back(std::move(window));
     }
@@ -228,6 +240,7 @@ HostOptions ParseOptions(int argc, char* argv[])
         const std::string surface = ArgumentValue(argc, argv, "surface");
         if (!url.empty()) window.url = url;
         if (!surface.empty()) window.surface_path = surface;
+        window.bridge_surface_path = window.surface_path;
         window.url = WithCefCapability(window.url);
         window.width = ParseUnsigned(ArgumentValue(argc, argv, "width"), window.width);
         window.height = ParseUnsigned(ArgumentValue(argc, argv, "height"), window.height);
@@ -414,7 +427,8 @@ public:
         }
         surface_.SetPosition(options_.x, options_.y);
         surface_.SetVisible(options_.visible_at_start);
-        window_id_ = registry_->RegisterWindow(options_.key, options_.surface_path);
+        window_id_ = registry_->RegisterWindow(
+            options_.key, options_.bridge_surface_path, options_.surface_path);
         if (window_id_ == 0U)
         {
             std::cerr << "Could not register BTUI window '" << options_.key << "'.\n";
@@ -1278,7 +1292,9 @@ public:
         CEF_REQUIRE_UI_THREAD();
         std::string error;
         btui::SharedWindowRegistry opened =
-            btui::SharedWindowRegistry::Create(options_.registry_path, &error);
+            std::filesystem::exists(options_.registry_path)
+                ? btui::SharedWindowRegistry::Open(options_.registry_path, &error)
+                : btui::SharedWindowRegistry::Create(options_.registry_path, &error);
         if (!opened.IsOpen())
         {
             std::cerr << "Could not create BTUI window registry: " << error << '\n';
@@ -1286,6 +1302,7 @@ public:
             return;
         }
         registry_ = std::make_shared<btui::SharedWindowRegistry>(std::move(opened));
+        registry_->ResetHostState();
         if (!registry_->SetAccessToken(options_.access_token))
         {
             std::cerr << "Could not publish the initial BTUI access token.\n";
@@ -1428,6 +1445,9 @@ private:
             window.x = command.x;
             window.y = command.y;
             window.surface_path = command.surface_path;
+            window.bridge_surface_path = command.surface_path;
+            if (command.native_surface_path[0] != '\0')
+                window.surface_path = command.native_surface_path;
             CreateDynamicWindow(std::move(window));
             auto created = std::find_if(clients_.begin(), clients_.end(), [&](const auto& client) {
                 return client->Key() == command.key;
@@ -1471,7 +1491,7 @@ int main(int argc, char* argv[])
     settings.no_sandbox = true; // MVP only; production packaging must enable a supported sandbox.
     settings.windowless_rendering_enabled = true;
     CefString(&settings.cache_path).FromString(
-        (std::filesystem::temp_directory_path() / "blackthorn-btui-cef-cache").string());
+        options.cache_path.string());
     if (!CefInitialize(main_args, settings, app, nullptr))
     {
         std::cerr << "CEF initialization failed.\n";

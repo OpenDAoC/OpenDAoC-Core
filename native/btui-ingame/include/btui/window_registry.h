@@ -17,6 +17,7 @@ struct WindowDescriptor
     std::uint32_t generation{};
     std::string key;
     std::filesystem::path surface_path;
+    std::filesystem::path native_surface_path;
 };
 
 struct AccessTokenState
@@ -48,11 +49,15 @@ public:
     [[nodiscard]] std::vector<WindowDescriptor> ListWindows() const;
     [[nodiscard]] std::uint32_t FocusedWindowId() const;
     [[nodiscard]] AccessTokenState GetAccessToken() const;
+    [[nodiscard]] std::uint32_t BridgeHeartbeat() const;
+    void TickBridgeHeartbeat();
+    void ResetHostState();
 
     // Returns zero when the registry is full or the key/path is invalid.
     std::uint32_t RegisterWindow(
         std::string_view key,
-        const std::filesystem::path& surface_path);
+        const std::filesystem::path& surface_path,
+        const std::filesystem::path& native_surface_path);
     bool UnregisterWindow(std::uint32_t window_id);
     bool RaiseWindow(std::uint32_t window_id);
     void SetFocusedWindow(std::uint32_t window_id);
@@ -64,7 +69,8 @@ public:
         std::uint32_t height,
         std::int32_t x,
         std::int32_t y,
-        const std::filesystem::path& surface_path);
+        const std::filesystem::path& surface_path,
+        const std::filesystem::path& native_surface_path);
     bool ConsumeCommand(protocol::WindowCommand& command);
 
 private:

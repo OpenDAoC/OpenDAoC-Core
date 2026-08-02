@@ -11,10 +11,10 @@
 
 int main(int argc, char* argv[])
 {
-    if (argc != 4 && argc != 10)
+    if (argc != 4 && argc != 11)
     {
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
-                  << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface>\n"
+                  << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface> <native-surface>\n"
                   << "       btui_window_control <registry> @auth refresh\n";
         return 2;
     }
@@ -30,9 +30,15 @@ int main(int argc, char* argv[])
 
     const std::string key = argv[2];
     const std::string action = argv[3];
+    if (key == "@bridge")
+    {
+        if (action != "heartbeat") return 6;
+        std::cout << registry.BridgeHeartbeat() << '\n';
+        return 0;
+    }
     if (key == "@create")
     {
-        if (argc != 10)
+        if (argc != 11)
         {
             std::cerr << "Create requires key, url, width, height, x, y, and surface.\n";
             return 6;
@@ -83,7 +89,8 @@ int main(int argc, char* argv[])
             const bool published = registry.PublishCreateWindow(
                 argv[3], argv[4], parse_unsigned(argv[5], "width"),
                 parse_unsigned(argv[6], "height"), parse_signed(argv[7], "x"),
-                parse_signed(argv[8], "y"), std::filesystem::path(argv[9]));
+                parse_signed(argv[8], "y"), std::filesystem::path(argv[9]),
+                std::filesystem::path(argv[10]));
             if (!published)
             {
                 std::cerr << "Could not publish create command for '" << argv[3] << "'.\n";
@@ -129,7 +136,8 @@ int main(int argc, char* argv[])
         return 4;
     }
 
-    btui::SharedSurface surface = btui::SharedSurface::Open(match->surface_path, &error);
+    btui::SharedSurface surface = btui::SharedSurface::Open(
+        match->native_surface_path, &error);
     if (!surface.IsOpen())
     {
         std::cerr << "Could not open surface: " << error << '\n';

@@ -279,12 +279,16 @@ std::vector<WindowDescriptor> SharedWindowRegistry::ListWindows() const
         descriptor.generation = entry.generation;
         descriptor.key = FixedString(entry.key, protocol::kWindowKeyBytes);
         const std::string path = FixedString(entry.surface_path, protocol::kSurfacePathBytes);
+        const std::string native_path = FixedString(
+            entry.native_surface_path, protocol::kSurfacePathBytes);
         if (LoadAcquire(entry.active) == 1U &&
             entry.window_id == descriptor.window_id &&
             entry.generation == descriptor.generation &&
             descriptor.window_id != 0U && !descriptor.key.empty() && !path.empty())
         {
             descriptor.surface_path = PathFromUtf8(path);
+            descriptor.native_surface_path = PathFromUtf8(
+                native_path.empty() ? path : native_path);
             result.push_back(std::move(descriptor));
         }
     }
@@ -294,6 +298,31 @@ std::vector<WindowDescriptor> SharedWindowRegistry::ListWindows() const
         return left.window_id < right.window_id;
     });
     return result;
+}
+
+std::uint32_t SharedWindowRegistry::BridgeHeartbeat() const
+{
+    if (!IsOpen()) return 0U;
+    return LoadAcquire(
+        static_cast<const WindowRegistryHeader*>(mapping_)->bridge_heartbeat);
+}
+
+void SharedWindowRegistry::TickBridgeHeartbeat()
+{
+    if (!IsOpen()) return;
+    Increment(static_cast<WindowRegistryHeader*>(mapping_)->bridge_heartbeat);
+}
+
+void SharedWindowRegistry::ResetHostState()
+{
+    if (!IsOpen()) return;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    StoreRelease(header.focused_window_id, 0U);
+    for (WindowRegistryEntry& entry : header.windows)
+        StoreRelease(entry.active, 0U);
+    for (protocol::WindowCommand& command : header.commands)
+        StoreRelease(command.active, 0U);
+    Increment(header.published_sequence);
 }
 
 std::uint32_t SharedWindowRegistry::FocusedWindowId() const
@@ -328,11 +357,14 @@ AccessTokenState SharedWindowRegistry::GetAccessToken() const
 
 std::uint32_t SharedWindowRegistry::RegisterWindow(
     std::string_view key,
-    const std::filesystem::path& surface_path)
+    const std::filesystem::path& surface_path,
+    const std::filesystem::path& native_surface_path)
 {
     if (!IsOpen() || key.empty() || key.size() >= protocol::kWindowKeyBytes) return 0;
     const std::string path = PathToUtf8(surface_path);
-    if (path.empty() || path.size() >= protocol::kSurfacePathBytes) return 0;
+    const std::string native_path = PathToUtf8(native_surface_path);
+    if (path.empty() || path.size() >= protocol::kSurfacePathBytes ||
+        native_path.empty() || native_path.size() >= protocol::kSurfacePathBytes) return 0;
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     for (const WindowRegistryEntry& entry : header.windows)
     {
@@ -356,8 +388,10 @@ std::uint32_t SharedWindowRegistry::RegisterWindow(
         entry.generation += 1U;
         std::memset(entry.key, 0, sizeof(entry.key));
         std::memset(entry.surface_path, 0, sizeof(entry.surface_path));
+        std::memset(entry.native_surface_path, 0, sizeof(entry.native_surface_path));
         std::memcpy(entry.key, key.data(), key.size());
         std::memcpy(entry.surface_path, path.data(), path.size());
+        std::memcpy(entry.native_surface_path, native_path.data(), native_path.size());
         StoreRelease(entry.active, 1U);
         Increment(header.published_sequence);
         return entry.window_id;
@@ -428,7 +462,8 @@ bool SharedWindowRegistry::PublishCreateWindow(
     std::uint32_t height,
     std::int32_t x,
     std::int32_t y,
-    const std::filesystem::path& surface_path)
+    const std::filesystem::path& surface_path,
+    const std::filesystem::path& native_surface_path)
 {
     if (!IsOpen() || key.empty() || key.size() >= protocol::kWindowKeyBytes ||
         url.empty() || url.size() >= protocol::kWindowUrlBytes || width == 0 ||
@@ -437,7 +472,9 @@ bool SharedWindowRegistry::PublishCreateWindow(
         return false;
     }
     const std::string path = PathToUtf8(surface_path);
-    if (path.empty() || path.size() >= protocol::kSurfacePathBytes) return false;
+    const std::string native_path = PathToUtf8(native_surface_path);
+    if (path.empty() || path.size() >= protocol::kSurfacePathBytes ||
+        native_path.empty() || native_path.size() >= protocol::kSurfacePathBytes) return false;
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     for (protocol::WindowCommand& command : header.commands)
     {
@@ -456,9 +493,11 @@ bool SharedWindowRegistry::PublishCreateWindow(
         std::memset(command.key, 0, sizeof(command.key));
         std::memset(command.url, 0, sizeof(command.url));
         std::memset(command.surface_path, 0, sizeof(command.surface_path));
+        std::memset(command.native_surface_path, 0, sizeof(command.native_surface_path));
         std::memcpy(command.key, key.data(), key.size());
         std::memcpy(command.url, url.data(), url.size());
         std::memcpy(command.surface_path, path.data(), path.size());
+        std::memcpy(command.native_surface_path, native_path.data(), native_path.size());
         StoreRelease(command.active, 1U);
         return true;
     }

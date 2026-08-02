@@ -133,16 +133,24 @@ int main()
         token = reader.GetAccessToken();
         passed &= Check(token.generation == 2 && token.token == "second-token",
             "updated access token round-trips");
+        passed &= Check(reader.BridgeHeartbeat() == 0U,
+            "bridge heartbeat starts at zero");
+        writer.TickBridgeHeartbeat();
+        passed &= Check(reader.BridgeHeartbeat() == 1U,
+            "bridge heartbeat publishes across mappings");
 
         const std::filesystem::path map_path =
             std::filesystem::temp_directory_path() / "btui-map.surface";
+        const std::filesystem::path map_native_path =
+            std::filesystem::temp_directory_path() / "btui-map-native.surface";
         const std::filesystem::path craft_path =
             std::filesystem::temp_directory_path() / "btui-craft.surface";
         const std::filesystem::path items_path =
             std::filesystem::temp_directory_path() / "btui-items.surface";
-        const std::uint32_t map_id = writer.RegisterWindow("map", map_path);
-        const std::uint32_t craft_id = writer.RegisterWindow("craft", craft_path);
-        const std::uint32_t items_id = writer.RegisterWindow("items", items_path);
+        const std::uint32_t map_id = writer.RegisterWindow(
+            "map", map_path, map_native_path);
+        const std::uint32_t craft_id = writer.RegisterWindow("craft", craft_path, craft_path);
+        const std::uint32_t items_id = writer.RegisterWindow("items", items_path, items_path);
         passed &= Check(map_id != 0 && craft_id != 0 && items_id != 0,
             "three windows register with unique IDs");
         passed &= Check(map_id != craft_id && craft_id != items_id && map_id != items_id,
@@ -155,6 +163,8 @@ int main()
         passed &= Check(windows[0].surface_path == map_path &&
             windows[1].surface_path == craft_path && windows[2].surface_path == items_path,
             "UTF-8 surface paths round-trip through the registry");
+        passed &= Check(windows[0].native_surface_path == map_native_path,
+            "native and bridge paths remain distinct");
 
         passed &= Check(writer.RaiseWindow(map_id), "a window can be raised");
         windows = reader.ListWindows();
