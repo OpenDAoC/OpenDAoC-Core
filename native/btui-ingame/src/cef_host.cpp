@@ -12,7 +12,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -23,6 +25,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <unordered_map>
 #include <vector>
 
@@ -112,28 +115,22 @@ std::vector<std::string> ArgumentValues(int argc, char* argv[], const std::strin
 std::uint32_t ParseUnsigned(const std::string& value, std::uint32_t fallback)
 {
     if (value.empty()) return fallback;
-    try
-    {
-        const unsigned long parsed = std::stoul(value);
-        return parsed > 0 && parsed <= 8192 ? static_cast<std::uint32_t>(parsed) : fallback;
-    }
-    catch (...)
-    {
-        return fallback;
-    }
+    std::uint32_t parsed{};
+    const auto result = std::from_chars(
+        value.data(), value.data() + value.size(), parsed);
+    return result.ec == std::errc{} && result.ptr == value.data() + value.size() &&
+        parsed > 0 && parsed <= 8192 ? parsed : fallback;
 }
 
 std::int32_t ParseSigned(const std::string& value, std::int32_t fallback)
 {
     if (value.empty()) return fallback;
-    try
-    {
-        return static_cast<std::int32_t>(std::stol(value));
-    }
-    catch (...)
-    {
-        return fallback;
-    }
+    std::int32_t parsed{};
+    const auto result = std::from_chars(
+        value.data(), value.data() + value.size(), parsed);
+    return result.ec == std::errc{} && result.ptr == value.data() + value.size()
+        ? parsed
+        : fallback;
 }
 
 std::string WithCefCapability(std::string url)
