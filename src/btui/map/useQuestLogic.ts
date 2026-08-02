@@ -376,12 +376,9 @@ export const useQuestLogic = ({
     const markers: MapMarker[] = [];
 
     for (const questId of heatmapQuestIds) {
-      // quest.markers is scoped server-side to the goals that are currently
-      // active, so it's the authoritative source once a fresh quest fetch has
-      // come in - no need (and no reliable way) to match a marker back to a
-      // specific step: goal markers are built without a questId/questStepId of
-      // their own, so filtering by id against currentStepId was matching the
-      // wrong thing entirely once a quest moved past its first step.
+      // quest.markers is replaced wholesale by every QuestProgressUpdated push
+      // (see applyQuestProgressUpdate), so it always reflects only the goals
+      // that are currently active - no per-step filtering needed here.
       const quest = quests?.find((a) => a.id === questId);
       const questScopedMarkers = (quest?.markers ?? []).filter(
         (marker) => marker.type === MapMarkerType.QuestStepGoal,
@@ -391,9 +388,9 @@ export const useQuestLogic = ({
         continue;
       }
 
-      // Nothing embedded on the quest yet (e.g. before its first fetch since
-      // this step became active) - fall back to the separate per-quest marker
-      // lookup while the refetch above is in flight.
+      // Nothing embedded on the quest yet (e.g. its heatmap was toggled on
+      // before any progress push arrived) - fall back to the separate
+      // per-quest marker lookup.
       const fetchedMarkers = questMarkersByQuestId[questId];
       if (fetchedMarkers && fetchedMarkers.length > 0) {
         markers.push(...fetchedMarkers);

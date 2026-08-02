@@ -7,6 +7,7 @@ import {
 } from "react";
 import { getQuestCatalog, getQuests } from "../btui/api/player";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
+import { useCharacterChange } from "../btui/hooks/useCharacterChange";
 import {
   applyAbandonedQuests,
   getAbandonedQuestsVersion,
@@ -36,6 +37,10 @@ export function applyQuestProgressUpdate(
       ...quest,
       currentStepId: update.currentStepId,
       isComplete: update.isComplete,
+      // Full replacement, not a delta - an empty array is meaningful (this
+      // quest currently has no markers) and must not be merged with the old
+      // set, which would leave the previous step's cloud on the map.
+      markers: update.markers ?? [],
       steps: quest.steps.map((step) => {
         const updatedStep = stepUpdates.get(step.id);
         if (!updatedStep) return step;
@@ -74,10 +79,19 @@ export function useGetQuests() {
       return normaliseQuests(data);
     },
     staleTime: 10000,
-    enabled: !!playerInfo,
+    // playerInfo exists (with isValid: false) the moment the initial
+    // player-info REST call resolves, well before the character has actually
+    // finished logging in server-side - fetching then can return an empty
+    // quest list that then sits fresh (within staleTime) with nothing to
+    // prompt another attempt. Progress ticks used to force a full refetch on
+    // every tick, which papered over this race by refreshing again moments
+    // later; now that ticks apply lightweight deltas instead, the fetch has
+    // to wait for a real login before it's worth making.
+    enabled: !!playerInfo?.isValid,
   });
   const {
     data: catalogQuests,
+    refetch: refetchQuestCatalog,
     isFetching: isFetchingQuestCatalog,
     isFetched: isFetchedQuestCatalog,
   } = useQuery({
@@ -93,8 +107,21 @@ export function useGetQuests() {
     },
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    enabled: !!playerInfo,
+    enabled: !!playerInfo?.isValid,
   });
+
+  // playerInfo.isValid can lag or hold over from the previous character
+  // across a character switch, so it isn't a reliable "safe to fetch" signal
+  // for that transition, and the query keys above can end up unchanged too
+  // (e.g. switching back to a character with the same name/realm/level).
+  // ClientState reaching 4 is reliable - it fires on every login, including
+  // switches - so force both refetches there instead of trusting the query
+  // keys alone to notice the character changed.
+  useCharacterChange(() => {
+    void refetchPlayerQuests();
+    void refetchQuestCatalog();
+  });
+
   const [error, setError] = useState<string>("");
 
   // The server can keep reporting an abandoned quest as held for a while, so
@@ -179,27 +206,12 @@ export function useGetQuests() {
     (update: QuestProgressUpdate) => {
       if (!playerInfo?.name) return;
 
-      const queryKey = ["player_quests", playerInfo.name];
-      const previousQuest = queryClient
-        .getQueryData<Quest[]>(queryKey)
-        ?.find((quest) => quest.id === update.questId);
-
-      queryClient.setQueryData<Quest[]>(queryKey, (quests) =>
-        applyQuestProgressUpdate(quests, update),
+      queryClient.setQueryData<Quest[]>(
+        ["player_quests", playerInfo.name],
+        (quests) => applyQuestProgressUpdate(quests, update),
       );
-
-      // QuestProgressUpdated never carries marker data - the server relies on
-      // the client re-fetching quests/get to pick up the newly active step's
-      // goal markers - so trigger that whenever the active step actually
-      // changes, not on every minor progress tick within the same step.
-      if (
-        previousQuest &&
-        previousQuest.currentStepId !== update.currentStepId
-      ) {
-        void refetchPlayerQuests();
-      }
     },
-    [playerInfo?.name, queryClient, refetchPlayerQuests],
+    [playerInfo?.name, queryClient],
   );
 
   /*

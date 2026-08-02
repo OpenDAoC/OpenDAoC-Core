@@ -13,6 +13,7 @@ import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
 import { MessageType } from "../websockets/MessageType";
+import { MapMarker } from "../models/Quest";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
   isFloatingUiEventEnabled,
@@ -786,6 +787,8 @@ export class SignalRService {
           StepText?: string;
           StepDisplayText?: string;
         }>;
+        Markers?: unknown[];
+        markers?: unknown[];
       }) => {
         handleServerMessage({
           Type: MessageType.UpdateQuestProgress,
@@ -803,6 +806,9 @@ export class SignalRService {
               stepText: step.StepText,
               stepDisplayText: step.StepDisplayText,
             })),
+            // Full replacement for this quest's markers, not a delta - same
+            // marker shape as AllMapObjectsUpdated/MapObjectsUpdated.
+            markers: getMapObjectMarkers(message) as MapMarker[],
           },
         });
       },
