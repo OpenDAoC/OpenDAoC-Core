@@ -298,7 +298,12 @@ void RefreshWindows()
             ? window->state.base_width : window->state.width;
         window->base_height = window->state.base_height != 0U
             ? window->state.base_height : window->state.height;
-        const float scale = LoadWindowScale(window->descriptor.key);
+        // The map owns a logical layout resize in React. Ignore any native
+        // magnification saved by older bridge builds so upgraded clients do
+        // not keep oversized text around a newly resizable map canvas.
+        const float scale = window->descriptor.key == "map"
+            ? 1.0f
+            : LoadWindowScale(window->descriptor.key);
         window->display_width = static_cast<std::uint32_t>(
             std::max(1.0f, std::round(window->base_width * scale)));
         window->display_height = static_cast<std::uint32_t>(
@@ -363,6 +368,7 @@ struct HitResult
     POINT display_relative{};
     SIZE display_size{};
     SIZE content_size{};
+    bool uses_logical_resize{};
 };
 
 bool IsCloseButton(const HitResult& hit);
@@ -449,6 +455,7 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
             ScaleCoordinate(static_cast<LONG>(content_width), display_width, source_width),
             ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
         },
+        window.descriptor.key == "map",
     };
 }
 
@@ -582,6 +589,14 @@ bool IsResizeGrip(const HitResult& hit)
         hit.display_relative.x < hit.content_size.cx &&
         hit.display_relative.y >= hit.content_size.cy - kResizeGripPixels &&
         hit.display_relative.y < hit.content_size.cy;
+}
+
+bool IsNativeResizeGrip(const HitResult& hit)
+{
+    // The map changes its logical layout as the corner moves so the map canvas
+    // gains pixels without inflating the quest text. Let CEF deliver this grip
+    // to BTUIWindow; the bridge keeps scale-resizing every other surface.
+    return !hit.uses_logical_resize && IsResizeGrip(hit);
 }
 
 std::uint32_t WindowDragRequestSequence(std::uint32_t window_id)
@@ -949,7 +964,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             ReleaseCapture();
             return 0;
         }
-        const bool resize_gesture = hit && IsResizeGrip(*hit) &&
+        const bool resize_gesture = hit && IsNativeResizeGrip(*hit) &&
             (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK);
         if (resize_gesture)
         {

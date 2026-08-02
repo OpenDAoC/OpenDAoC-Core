@@ -1571,7 +1571,7 @@ function Map() {
       parentSizes={parentSizes}
       width={windowSize.Width}
       height={windowSize.Height}
-      type={WindowType.Journal}
+      type={WindowType.Map}
       resizeConfig={{
         mode: "uniform-delta",
         defaultDelta: 0,

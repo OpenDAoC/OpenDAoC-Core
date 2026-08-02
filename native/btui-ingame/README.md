@@ -199,6 +199,9 @@ Drag the bottom-right 36-pixel corner to resize a window uniformly from 50% to
 150%; double-click that corner to reset it. Pointer coordinates are mapped back
 to the source CEF frame, so React controls remain accurate at every scale. The
 selected scale is restored from the user's local application-data directory.
+The map is the exception: its corner grows or shrinks the logical map canvas
+while keeping the quest-panel text at its designed size, and double-clicking
+returns it to the default 588-pixel map.
 The standard React close button hides only its own shared surface and `/craft`,
 `/items`, and the other matching commands can show it again.
 When the launcher begins a new injection it first hides every preloaded surface,

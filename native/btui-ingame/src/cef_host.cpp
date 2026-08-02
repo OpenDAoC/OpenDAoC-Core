@@ -774,6 +774,17 @@ public:
         options_.height = logical_height;
         physical_width_ = view_width;
         physical_height_ = view_height;
+        resize_generation_ = surface_.GetState().requested_view_sequence;
+        if (browser_ != nullptr)
+        {
+            // A logical layout change (notably toggling the map quest panel)
+            // must produce a correctly sized frame immediately. Otherwise the
+            // game bridge briefly stretches the previous frame and CEF may not
+            // repaint until the next mouse event.
+            browser_->GetHost()->NotifyScreenInfoChanged();
+            browser_->GetHost()->WasResized();
+            browser_->GetHost()->Invalidate(PET_VIEW);
+        }
     }
 
     void SetExtraData(std::string extra_data_json)

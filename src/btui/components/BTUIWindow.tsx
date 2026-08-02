@@ -236,7 +236,11 @@ const BTUIWindowLayoutContext = createContext<BTUIWindowLayoutContextValue>({
 export const useBTUIWindowLayout = () => useContext(BTUIWindowLayoutContext);
 
 const getMaxUniformResizeDelta = (width?: number, height?: number) => {
-  if (isTauri || !width || !height) {
+  // Tauri and CEF own dedicated native surfaces which grow with the layout.
+  // Their current web viewport is the window itself, not the available game
+  // viewport, so using it as a clamp would immediately force the map down to
+  // its minimum size.
+  if (isTauri || isCefInGame || !width || !height) {
     return Number.POSITIVE_INFINITY;
   }
 
