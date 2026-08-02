@@ -46,7 +46,8 @@ import {
 } from "./MapConstants";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
-import { getNpcLocationKey, useMapMarkers } from "./useMapMarkers";
+import { useMapMarkers } from "./useMapMarkers";
+import { getNpcLocationKey } from "./questMarkerDiscovery";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
 import { signalRService } from "../../services/signalRService";
@@ -459,6 +460,13 @@ function Map() {
     setPlayerInfo,
   );
 
+  // Live position, which stays correct even while the map is showing another
+  // zone - unlike the zone-filtered marker lists further down.
+  const playerMarker = useMemo(
+    () => stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer),
+    [stateMarkers],
+  );
+
   // Use zone data hook
   const { realmXZones, playerZones, connectedZones, zoneExploreProgress } =
     useZoneData({
@@ -596,6 +604,7 @@ function Map() {
     quests,
     onlyShowMyQuests,
     playerInfo,
+    playerMarker,
     realmXZones,
     setOverrideMapZone,
   });
