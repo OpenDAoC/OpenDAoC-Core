@@ -30,7 +30,7 @@ namespace DOL.GS
             }
             var lis = new List<string>()
             {
-                $"Cancel this effect at any time to return to your normal level\n\n",
+                $"Use /downlevel stop to end this effect and return to your normal level\n\n",
                 $"Your level has been temporarily scaled down to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
                 $"Stats Lost:"
             };
@@ -43,9 +43,11 @@ namespace DOL.GS
         }
         
         public override ushort Icon { get { return 2045; } }
-        public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Level Reduced"); } }
+        public override string Name { get { return $"Level adjusted to {OwnerPlayer?.DownLevelTo}"; } }
 
         public override bool HasPositiveEffect { get { return true; } }
+
+        public override bool CanBePlayerCanceled => false;
 
         List<eProperty> statProperties = new List<eProperty>()
         {
@@ -92,7 +94,11 @@ namespace DOL.GS
         }
         public override void OnStartEffect()
         {
-            if (OwnerPlayer.CurrentRegionID == 238) return;
+            if (OwnerPlayer.CurrentRegionID == 238)
+            {
+                OwnerPlayer.DownLevelTo = 0;
+                return;
+            }
             if (OwnerPlayer.DownLevelTo <= 0)
             {
                 OwnerPlayer.Out.SendMessage($"OnStartEffect: Something went wrong", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
@@ -101,7 +107,7 @@ namespace DOL.GS
 
             if (OwnerPlayer != null)
             {
-                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been downgraded to a level lower than your own. You can cancel the effect at any time.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been downgraded to a level lower than your own. Use /downlevel stop when out of combat to end the effect.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 if (OwnerPlayer is BTPlayer btp)
                 {
                     btp.CleanupPreBolsterEffects();
@@ -135,15 +141,18 @@ namespace DOL.GS
         /// since stopping and restarting the effect races with the deferred OnStopEffect/OnStartEffect
         /// callbacks and can leave DownLevelTo zeroed out until the player relogs.
         /// </summary>
-        public void RecalculateBonuses()
+        public void RecalculateBonuses(bool resetSpellHighWaterMarks = false)
         {
             if (OwnerPlayer == null || OwnerPlayer.DownLevelTo <= 0)
                 return;
 
+            if (resetSpellHighWaterMarks)
+                _maxSpellLevelHighWaterMarks.Clear();
+
             RemoveAllGivenBonuses();
             ApplyDownLevelBonuses();
 
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons | EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);

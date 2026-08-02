@@ -1251,6 +1251,11 @@ namespace DOL.GS
                     SetEffect(player, cachedEffectID, effectPrice);
                     break;
                 case "confirm color":
+                    if (player.TempProperties.GetProperty(TempColorId, -1) < 0)
+                    {
+                        SendReply(player, "You need to choose a color first.");
+                        break;
+                    }
                     SetColor(player, cachedColorID, dyePrice);
                     break;
             }
@@ -1291,24 +1296,51 @@ namespace DOL.GS
                 return;
             }
 
+            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
+            {
+                SendReply(player, "I'm sorry, but you need a free backpack slot before I can dye that.");
+                return;
+            }
+
+            if (player.Inventory.GetFirstItemByID(item.Id_nb, eInventorySlot.MinEquipable, eInventorySlot.LastBackpack) == null)
+            {
+                SendReply(player, "I'm sorry, the item you want to dye is no longer in your inventory.");
+                return;
+            }
+
             m_timer.Enqueue(new ECSGameTimer(this, Effect, duration));
             castplayer.Enqueue(player);
 
             player.Inventory.RemoveItem(item);
             DbItemUnique unique = new DbItemUnique(item.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(item, unique);
             unique.Color = color;
-            unique.ObjectId = "Unique" + Guid.NewGuid().ToString();
-            unique.Id_nb = "Unique" + Guid.NewGuid().ToString();
+            unique.Id_nb = IdGenerator.GenerateID();
+            unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
 
-            //player.RealmPoints -= price;
-            //player.RespecRealm();
-            //SetRealmLevel(player, (int)player.RealmPoints);
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create((DbItemTemplate)unique);
+            if (item.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (item.Creator != string.Empty)
+                newInventoryItem.Creator = item.Creator;
+            newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
+
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem))
+            {
+                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+                SendReply(player, "I'm sorry, something went wrong and I could not dye that. Your item has been returned.");
+                return;
+            }
+
             player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
             player.TempProperties.RemoveProperty(TempProperty);
             player.TempProperties.RemoveProperty(DisplayedItem);
             player.TempProperties.RemoveProperty(TempEffectId);
             player.TempProperties.RemoveProperty(TempColorId);
+
+            player.SaveIntoDatabase();
 
             SendReply(player, "Thanks for your donation. The color has come out beautifully, wear it with pride.");
 
@@ -1387,6 +1419,12 @@ namespace DOL.GS
                 }
             }
 
+            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
+            {
+                SendReply(player, "I'm sorry, but you need a free backpack slot before I can work on that.");
+                return;
+            }
+
             m_timer.Enqueue(new ECSGameTimer(this, Effect, duration));
             castplayer.Enqueue(player);
 
@@ -1405,8 +1443,13 @@ namespace DOL.GS
             newInventoryItem.Count = 1;
             BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
             
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem))
+            {
+                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+                SendReply(player, "I'm sorry, something went wrong and I could not work on that. Your item has been returned.");
+                return;
+            }
+
             //player.RealmPoints -= price;
             //player.RespecRealm();
             //SetRealmLevel(player, (int)player.RealmPoints);

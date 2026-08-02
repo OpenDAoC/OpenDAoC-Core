@@ -16,7 +16,7 @@ namespace DOL.GS.ServerRules
 {
     // Processes the XP/RP/BP rewards granted to a player for an NPC kill.
     // Structure follows OpenDAoC's NpcKillRewardProcessor refactor; the reward
-    // logic itself is blackthorn's (bolster scaling, downlevel repeat-kill penalty,
+    // logic itself is blackthorn's (bolster scaling, downlevel camp penalty,
     // frontier-mob BP, LFG buffer bonus, unique-class group bonus, RvR/PvE XP rate,
     // custom XP stats display).
     public ref struct NpcKillRewardProcessor
@@ -29,7 +29,6 @@ namespace DOL.GS.ServerRules
         private readonly double _npcTotalDamage;
         private readonly Dictionary<Group, EntityCountTotalDamagePair> _groupStats;
         private readonly bool _isGrouped;
-        private readonly int _downlevelXpPenaltyPercent;
 
         // Null unless the `log_group_xp_audit` server property is enabled and the player is grouped.
         private readonly GroupXpAuditEntry _audit;
@@ -44,6 +43,10 @@ namespace DOL.GS.ServerRules
         private long _outpostBonus;
         private long _totalReward;
         private bool _modifiedByDamage;
+        private int _downlevelXpPenaltyPercent;
+
+        // Shared with `CalculateCampBonus`: an NPC alive this long without being killed has a fully rested camp.
+        private static long CampRestThreshold => Properties.CAMP_REST_MINUTES * 60000L;
 
         public NpcKillRewardProcessor(
             GamePlayer player,
@@ -52,7 +55,6 @@ namespace DOL.GS.ServerRules
             double npcTotalDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupStats,
             bool isGrouped,
-            int downlevelXpPenaltyPercent,
             GroupXpAuditEntry audit = null)
         {
             _player = player;
@@ -61,7 +63,6 @@ namespace DOL.GS.ServerRules
             _npcTotalDamage = npcTotalDamage;
             _groupStats = groupStats;
             _isGrouped = isGrouped;
-            _downlevelXpPenaltyPercent = downlevelXpPenaltyPercent;
             _audit = audit;
 
             _damagePercent = 0;
@@ -74,6 +75,7 @@ namespace DOL.GS.ServerRules
             _outpostBonus = 0;
             _totalReward = 0;
             _modifiedByDamage = false;
+            _downlevelXpPenaltyPercent = 0;
         }
 
         public void ProcessRewards()
@@ -121,9 +123,11 @@ namespace DOL.GS.ServerRules
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             _baseXpReward = (long) (_baseXpReward * _damagePercent);
 
+            _downlevelXpPenaltyPercent = CalculateDownlevelXpPenaltyPercent();
+
             if (_downlevelXpPenaltyPercent > 0)
             {
-                _baseXpReward = DownlevelMobKillTracker.ApplyPenalty(_baseXpReward, _downlevelXpPenaltyPercent);
+                _baseXpReward = _baseXpReward * (100 - _downlevelXpPenaltyPercent) / 100;
 
                 if (_baseXpReward <= 0)
                 {
@@ -481,7 +485,7 @@ namespace DOL.GS.ServerRules
             // Average outside max camp bonus is somewhere between 50 and 60%.
             double fullCampBonus = _npc.CurrentZone.IsDungeon ? Properties.MAX_DUNGEON_CAMP_BONUS : Properties.MAX_CAMP_BONUS;
 
-            if (GameLoop.GameLoopTime - _npc.SpawnTick > 1800000) // Spawn of this NPC was more than 30 minutes ago -> full camp bonus.
+            if (GameLoop.GameLoopTime - _npc.SpawnTick > CampRestThreshold) // Spawn of this NPC has rested long enough -> full camp bonus.
             {
                 campBonusPerc = fullCampBonus;
                 _npc.CampBonus = 0.98;
@@ -490,6 +494,26 @@ namespace DOL.GS.ServerRules
                 campBonusPerc = fullCampBonus * _npc.CampBonus;
 
             return (long) (_baseXpReward * Math.Max(0, campBonusPerc));
+        }
+
+        public static int GetCampPenaltyPercent(bool campRested, double campBonus, int maxPenaltyPercent)
+        {
+            if (maxPenaltyPercent <= 0)
+                return 0;
+
+            double freshness = campRested ? 0.98 : Math.Clamp(campBonus, 0, 1);
+            return (int) Math.Round(maxPenaltyPercent * (1 - freshness), MidpointRounding.AwayFromZero);
+        }
+
+        private int CalculateDownlevelXpPenaltyPercent()
+        {
+            bool downleveled = _isGrouped ? _player.Group.HasActiveDownlevelMember() : _player.IsActivelyDownleveled;
+
+            if (!downleveled)
+                return 0;
+
+            bool campRested = GameLoop.GameLoopTime - _npc.SpawnTick > CampRestThreshold;
+            return GetCampPenaltyPercent(campRested, _npc.CampBonus, Properties.DOWNLEVEL_CAMP_XP_PENALTY_MAX);
         }
 
         private long CalculateGroupBonus(out double groupBonusPerc)
@@ -568,7 +592,7 @@ namespace DOL.GS.ServerRules
                     _player.Out.SendMessage($"Damage inflicted: {_damagePercent * 100:0.##}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 if (_downlevelXpPenaltyPercent > 0)
-                    _player.Out.SendMessage($"Downlevel repeat-kill penalty: -{_downlevelXpPenaltyPercent}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    _player.Out.SendMessage($"Downlevel camp penalty: -{_downlevelXpPenaltyPercent}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 if (_campBonus > 0)
                     _player.Out.SendMessage($"Camp: {_campBonus.ToString("N0", format)} | {campPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -201,7 +201,7 @@ namespace DOL.GS
             get
             {
                 if (CurrentZone == null) return false;
-                if (CurrentRegionID == 299) return false;
+                if (CurrentRegionID == 238) return false;
                 return CurrentZone.IsRvR;
             }
         }
@@ -1472,18 +1472,15 @@ namespace DOL.GS
 
         public void StartDownLevelEffect()
         {
-            byte prevDownLevelTo = DownLevelTo;
-            
-            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-            if (bolsterEffect != null)
-                bolsterEffect.End();
-             
-
-            DownLevelTo = prevDownLevelTo; 
-            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
-            if (handler != null)
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            if (downLevelEffect is DownLevelECSEffect dlEffect)
             {
-                handler.Execute(null, this);
+                dlEffect.RecalculateBonuses();
+            }
+            else
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
+                handler?.Execute(null, this);
             }
             PlayerObjectCache.Clear();
         }
@@ -2352,7 +2349,7 @@ namespace DOL.GS
                 groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
             }
 
-            if (DownlevelMobKillTracker.IsPlayerActivelyDownleveled(this))
+            if (IsActivelyDownleveled)
                 settings.DownlevelExperienceThisLevel += expTotal;
 
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
@@ -2552,6 +2549,10 @@ namespace DOL.GS
                 RefreshBolsterEffect();
                 PlayerObjectCache.Clear();
             }
+
+            if (Group?.LevelSyncEnabled == true)
+                Group.LevelSync.Recompute();
+
             DBPlayerSettings settings = this.Settings;
             if (settings != null)
             {
@@ -2572,7 +2573,12 @@ namespace DOL.GS
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+
+                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
             }
 
         }
@@ -2718,8 +2724,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            ServerRules.AbstractServerRules.PersistDownlevelMobKillTracker(this);
-
             // Logout clears group size memory immediately.
             ResetGroupSizeCache();
 

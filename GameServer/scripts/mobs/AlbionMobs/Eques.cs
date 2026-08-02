@@ -1,36 +1,120 @@
-﻿using DOL.AI.Brain;
-using DOL.GS;
+using System;
+using System.Threading;
+using DOL.Database;
+using DOL.GS.Movement;
 
 namespace DOL.GS
 {
 	public class Eques : GameNPC
 	{
 		public Eques() : base() { }
-		public override void ReturnToSpawnPoint(short speed)
-		{
-			return;
-		}
+
+		private static int _spawnCount = 0;
+
 		public override bool AddToWorld()
 		{
-			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(12907);
-			LoadTemplate(npcTemplate);
+			PathPoint start = BuildPatrolPath();
+			X = start.X;
+			Y = start.Y;
+			Z = start.Z;
+			SpawnPoint = new Point3D(start.X, start.Y, start.Z);
+
+			if (!base.AddToWorld())
+				return false;
+
 			TetherRange = 0;
-
-			EquesBrain.point1check = false;
-			EquesBrain.point2check = false;
-			EquesBrain.point3check = false;
-			EquesBrain.point4check = false;
-			EquesBrain.point5check = false;
-			EquesBrain.point6check = false;
-			EquesBrain.point7check = false;
-			EquesBrain.point8check = false;
-
-			EquesBrain sbrain = new EquesBrain();
-			SetOwnBrain(sbrain);
-			LoadedFromScript = false;//load from database
-			SaveIntoDatabase();
-			base.AddToWorld();
+			CurrentPathPoint = start;
 			return true;
+		}
+
+		private PathPoint BuildPatrolPath()
+		{
+			int[,] waypoints =
+			{
+				{ 32964, 41982, 15007 },
+				{ 32083, 42010, 14767 },
+				{ 32098, 37126, 14767 },
+				{ 32974, 37123, 15007 },
+				{ 33758, 37121, 15007 },
+				{ 34641, 37118, 14767 },
+				{ 34652, 41983, 14767 },
+				{ 33748, 41983, 15007 }
+			};
+
+			int pointCount = waypoints.GetLength(0);
+			int spawnIndex = Interlocked.Increment(ref _spawnCount);
+			int slot = (spawnIndex - 1) % 3;
+
+			double[] segmentLength = new double[pointCount];
+			double totalLength = 0;
+
+			for (int i = 0; i < pointCount; i++)
+			{
+				int next = (i + 1) % pointCount;
+				double dx = waypoints[next, 0] - waypoints[i, 0];
+				double dy = waypoints[next, 1] - waypoints[i, 1];
+				segmentLength[i] = Math.Sqrt(dx * dx + dy * dy);
+				totalLength += segmentLength[i];
+			}
+
+			double targetDistance = totalLength * slot / 3.0;
+			double cumulative = 0;
+			int segmentIndex = 0;
+			double t = 0;
+
+			for (int i = 0; i < pointCount; i++)
+			{
+				if (targetDistance <= cumulative + segmentLength[i] || i == pointCount - 1)
+				{
+					segmentIndex = i;
+					t = segmentLength[i] > 0 ? (targetDistance - cumulative) / segmentLength[i] : 0;
+					break;
+				}
+
+				cumulative += segmentLength[i];
+			}
+
+			if (t <= 0)
+			{
+				PathPoint plainFirst = null;
+				PathPoint plainPrev = null;
+
+				for (int i = 0; i < pointCount; i++)
+				{
+					int index = (segmentIndex + i) % pointCount;
+					PathPoint point = new(waypoints[index, 0], waypoints[index, 1], waypoints[index, 2], (short) 100, EPathType.Loop, 0, "");
+					plainFirst ??= point;
+					point.Prev = plainPrev;
+
+					if (plainPrev != null)
+						plainPrev.Next = point;
+
+					plainPrev = point;
+				}
+
+				return plainFirst;
+			}
+
+			int startNode = segmentIndex;
+			int endNode = (segmentIndex + 1) % pointCount;
+
+			int startX = (int) Math.Round(waypoints[startNode, 0] + t * (waypoints[endNode, 0] - waypoints[startNode, 0]));
+			int startY = (int) Math.Round(waypoints[startNode, 1] + t * (waypoints[endNode, 1] - waypoints[startNode, 1]));
+			int startZ = (int) Math.Round(waypoints[startNode, 2] + t * (waypoints[endNode, 2] - waypoints[startNode, 2]));
+
+			PathPoint first = new(startX, startY, startZ, (short) 100, EPathType.Loop, 0, "");
+			PathPoint prev = first;
+
+			for (int i = 0; i < pointCount; i++)
+			{
+				int index = (endNode + i) % pointCount;
+				PathPoint point = new(waypoints[index, 0], waypoints[index, 1], waypoints[index, 2], (short) 100, EPathType.Loop, 0, "");
+				prev.Next = point;
+				point.Prev = prev;
+				prev = point;
+			}
+
+			return first;
 		}
 	}
 }
@@ -39,133 +123,5 @@ namespace DOL.AI.Brain
 {
 	public class EquesBrain : StandardMobBrain
 	{
-		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public EquesBrain() : base()
-		{
-			AggroLevel = 100;
-			AggroRange = 400;
-			ThinkInterval = 1500;
-		}
-		public static bool point1check = false;
-		public static bool point2check = false;
-		public static bool point3check = false;
-		public static bool point4check = false;
-		public static bool point5check = false;
-		public static bool point6check = false;
-		public static bool point7check = false;
-		public static bool point8check = false;
-		public override void Think()
-		{
-			Point3D point1 = new Point3D(32964, 41982, 15007);
-			Point3D point2 = new Point3D(32083, 42010, 14767);
-			Point3D point3 = new Point3D(32098, 37126, 14767);
-			Point3D point4 = new Point3D(32974, 37123, 15007);
-			Point3D point5 = new Point3D(33758, 37121, 15007);
-			Point3D point6 = new Point3D(34641, 37118, 14767);
-			Point3D point7 = new Point3D(34652, 41983, 14767);
-			Point3D point8 = new Point3D(33748, 41983, 15007);
-			if (Body.IsMoving)
-			{
-				foreach (GamePlayer player in Body.GetPlayersInRadius((ushort)AggroRange))
-				{
-					if (player != null)
-					{
-						if (player.IsAlive && player.Client.Account.PrivLevel == 1)
-							AddToAggroList(player, 10);//aggro players if roaming
-					}
-					if (player == null || !player.IsAlive || player.Client.Account.PrivLevel != 1)
-					{
-						if (HasAggro)
-							ClearAggroList();//clear list if it contain any aggroed players
-					}
-				}
-			}
-			if (!Body.InCombat && !HasAggro)
-            {
-				#region Walk points
-				if (!Body.IsWithinRadius(point1, 30) && point1check == false)
-				{
-					Body.WalkTo(point1, 100);
-				}
-				else
-				{
-					point1check = true;
-					point8check = false;
-					if (!Body.IsWithinRadius(point2, 30) && point1check == true && point2check == false)
-					{
-						Body.WalkTo(point2, 100);
-					}
-					else
-					{
-						point2check = true;
-						if (!Body.IsWithinRadius(point3, 30) && point1check == true && point2check == true &&
-							point3check == false)
-						{
-							Body.WalkTo(point3, 100);
-						}
-						else
-						{
-							point3check = true;
-							if (!Body.IsWithinRadius(point4, 30) && point1check == true && point2check == true &&
-								point3check == true && point4check == false)
-							{
-								Body.WalkTo(point4, 100);
-							}
-							else
-							{
-								point4check = true;
-								if (!Body.IsWithinRadius(point5, 30) && point1check == true && point2check == true &&
-									point3check == true && point4check == true && point5check == false)
-								{
-									Body.WalkTo(point5, 100);
-								}
-								else
-								{
-									point5check = true;
-									if (!Body.IsWithinRadius(point6, 30) && point1check == true && point2check == true &&
-									point3check == true && point4check == true && point5check == true && point6check == false)
-									{
-										Body.WalkTo(point6, 100);
-									}
-									else
-									{
-										point6check = true;
-										if (!Body.IsWithinRadius(point7, 30) && point1check == true && point2check == true &&
-										point3check == true && point4check == true && point5check == true && point6check == true 
-										&& point7check == false)
-										{
-											Body.WalkTo(point7, 100);
-										}
-										else
-										{
-											point7check = true;
-											if (!Body.IsWithinRadius(point8, 30) && point1check == true && point2check == true &&
-											point3check == true && point4check == true && point5check == true && point6check == true
-											&& point7check == true && point8check == false)
-											{
-												Body.WalkTo(point8, 100);
-											}
-											else
-											{
-												point8check = true;
-												point1check = false;
-												point2check = false;
-												point3check = false;
-												point4check = false;
-												point5check = false;
-												point6check = false;
-												point7check = false;
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-				}
-				#endregion
-			}
-            base.Think();
-		}
 	}
 }
