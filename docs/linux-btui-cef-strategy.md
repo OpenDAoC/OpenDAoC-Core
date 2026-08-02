@@ -122,11 +122,12 @@ pack contains the native host/control tools, `libcef.so`, resources, locales,
 and subprocess support. The small x86 bridge belongs with the patched DAoC
 client, not the native CEF pack.
 
-Install immutable versions atomically below
-`$XDG_DATA_HOME/blackthorn/btui-cef/<version>`, retain the previous known-good
-version, and collect only versions unused by live sessions. AppImage/tarball
-updates must not download unchanged CEF. Build on a pinned Linux toolchain and
-target the oldest supported glibc.
+Install immutable, content-addressed runtimes atomically below
+`$XDG_DATA_HOME/blackthorn/btui-cef/<version>-<sha-prefix>`. Store the complete
+manifest SHA in a runtime receipt, retain the previous known-good runtime, and
+fall back to it when a manifest fetch or update fails. Collect only runtimes
+unused by live sessions. AppImage/tarball updates must not download unchanged
+CEF. Build on a pinned Linux toolchain and target the oldest supported glibc.
 
 ## Phased implementation and tests
 

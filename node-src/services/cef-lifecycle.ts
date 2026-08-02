@@ -36,6 +36,17 @@ const PREWARMED_CEF_WINDOW_KEYS = [
   "minimenu",
   "inventory",
 ] as const;
+const CEF_RUNTIME_RECEIPT = ".btui-runtime.json";
+
+interface CefRuntimeReceipt {
+  version: string;
+  target: CefRuntimeTarget;
+  sha256: string;
+}
+
+function runtimeDirectoryName(manifest: CefRuntimeManifest): string {
+  return `${manifest.version}-${manifest.sha256.slice(0, 12).toLowerCase()}`;
+}
 
 async function exists(file: string, directory = false): Promise<boolean> {
   return stat(file).then(
@@ -240,17 +251,33 @@ export class CefRuntimeInstaller {
   async ensure(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted();
     this.onProgress?.({ phase: "checking", percent: 0 });
-    const manifest = validateCefRuntimeManifest(
-      await this.dependencies.fetchManifest(this.manifestUrl, signal),
-      this.target,
-    );
     const active = await this.activeRuntime();
+    let manifest: CefRuntimeManifest;
+    try {
+      manifest = validateCefRuntimeManifest(
+        await this.dependencies.fetchManifest(this.manifestUrl, signal),
+        this.target,
+      );
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!active) throw error;
+      this.logger?.warn(
+        "[CEF installer] manifest unavailable; using known-good runtime",
+        { activeRuntime: active, error },
+      );
+      this.onProgress?.({
+        phase: "ready",
+        percent: 100,
+        version: path.basename(active),
+      });
+      return active;
+    }
     this.logger?.info("[CEF installer] resolved manifest and cache", {
       manifestVersion: manifest.version,
       activeRuntime: active ?? "none",
       cacheRoot: this.cacheRoot,
     });
-    if (active && path.basename(active) === manifest.version) {
+    if (active && (await this.runtimeMatchesManifest(active, manifest))) {
       this.onProgress?.({
         phase: "ready",
         percent: 100,
@@ -258,7 +285,22 @@ export class CefRuntimeInstaller {
       });
       return active;
     }
-    return this.install(manifest, signal);
+    try {
+      return await this.install(manifest, signal);
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!active) throw error;
+      this.logger?.warn(
+        "[CEF installer] runtime update failed; using known-good runtime",
+        { activeRuntime: active, manifestVersion: manifest.version, error },
+      );
+      this.onProgress?.({
+        phase: "ready",
+        percent: 100,
+        version: path.basename(active),
+      });
+      return active;
+    }
   }
 
   async install(
@@ -267,8 +309,9 @@ export class CefRuntimeInstaller {
   ): Promise<string> {
     const manifest = validateCefRuntimeManifest(manifestValue, this.target);
     await mkdir(this.cacheRoot, { recursive: true });
-    const runtime = path.join(this.cacheRoot, manifest.version);
-    if (await isValidCefRuntime(runtime, this.target)) {
+    const runtimeId = runtimeDirectoryName(manifest);
+    const runtime = path.join(this.cacheRoot, runtimeId);
+    if (await this.runtimeMatchesManifest(runtime, manifest)) {
       this.logger?.info(
         "[CEF installer] activating valid cached manifest version",
         {
@@ -276,7 +319,7 @@ export class CefRuntimeInstaller {
           runtime,
         },
       );
-      await this.activate(manifest.version);
+      await this.activate(runtimeId);
       this.onProgress?.({
         phase: "ready",
         percent: 100,
@@ -309,6 +352,9 @@ export class CefRuntimeInstaller {
         throw new Error(
           "CEF runtime archive is missing required runtime files.",
         );
+      await this.writeRuntimeReceipt(staging, manifest);
+      // The directory name includes the archive hash. Removing an invalid
+      // collision cannot affect a different known-good runtime.
       await rm(runtime, { recursive: true, force: true });
       await rename(staging, runtime);
       if (this.target === "linux-x64") {
@@ -318,7 +364,7 @@ export class CefRuntimeInstaller {
           ),
         );
       }
-      await this.activate(manifest.version);
+      await this.activate(runtimeId);
       this.onProgress?.({
         phase: "ready",
         percent: 100,
@@ -344,6 +390,43 @@ export class CefRuntimeInstaller {
     if (!(await exists(path.join(runtime, "locales"), true)))
       missing.push("locales/");
     return missing;
+  }
+
+  private async runtimeMatchesManifest(
+    runtime: string,
+    manifest: CefRuntimeManifest,
+  ): Promise<boolean> {
+    if (!(await isValidCefRuntime(runtime, this.target))) return false;
+    const receipt = await readFile(
+      path.join(runtime, CEF_RUNTIME_RECEIPT),
+      "utf8",
+    )
+      .then(
+        (value) => JSON.parse(value) as Partial<CefRuntimeReceipt>,
+        () => undefined,
+      )
+      .catch(() => undefined);
+    return (
+      receipt?.version === manifest.version &&
+      receipt.target === this.target &&
+      receipt.sha256?.toLowerCase() === manifest.sha256.toLowerCase()
+    );
+  }
+
+  private async writeRuntimeReceipt(
+    runtime: string,
+    manifest: CefRuntimeManifest,
+  ): Promise<void> {
+    const receipt: CefRuntimeReceipt = {
+      version: manifest.version,
+      target: this.target,
+      sha256: manifest.sha256.toLowerCase(),
+    };
+    await writeFile(
+      path.join(runtime, CEF_RUNTIME_RECEIPT),
+      JSON.stringify(receipt),
+      "utf8",
+    );
   }
 
   private async activate(version: string): Promise<void> {

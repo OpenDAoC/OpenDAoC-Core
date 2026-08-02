@@ -70,6 +70,20 @@ async function writeRuntime(directory: string): Promise<void> {
   );
 }
 
+async function writeRuntimeReceipt(
+  directory: string,
+  manifest = runtimeManifest,
+): Promise<void> {
+  await writeFile(
+    path.join(directory, ".btui-runtime.json"),
+    JSON.stringify({
+      version: manifest.version,
+      target: "windows-x86",
+      sha256: manifest.sha256,
+    }),
+  );
+}
+
 test("CEF runtime installer downloads, validates and atomically activates cache", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-"));
   let downloads = 0;
@@ -93,7 +107,7 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   assert.equal(await isValidCefRuntime(runtime), true);
   assert.equal(
     await readFile(path.join(cache, "active-version.txt"), "utf8"),
-    "1.2.3",
+    `1.2.3-${"a".repeat(12)}`,
   );
   assert.equal(await installer.ensure(), runtime);
   assert.equal(downloads, 1);
@@ -107,6 +121,7 @@ test("CEF runtime manifest requests bypass Electron's HTTP cache", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cache-"));
   const runtime = path.join(cache, runtimeManifest.version);
   await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime);
   await writeFile(
     path.join(cache, "active-version.txt"),
     runtimeManifest.version,
@@ -140,6 +155,80 @@ test("CEF runtime manifest requests bypass Electron's HTTP cache", async () => {
   );
 });
 
+test("CEF runtime installer replaces a same-version cache when SHA changes", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-sha-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime, {
+    ...runtimeManifest,
+    sha256: "b".repeat(64),
+  });
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  let downloads = 0;
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        downloads++;
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  assert.notEqual(installed, runtime);
+  assert.equal(installed, path.join(cache, `1.2.3-${"a".repeat(12)}`));
+  assert.equal(downloads, 1);
+  assert.deepEqual(
+    JSON.parse(
+      await readFile(path.join(installed, ".btui-runtime.json"), "utf8"),
+    ),
+    {
+      version: runtimeManifest.version,
+      target: "windows-x86",
+      sha256: runtimeManifest.sha256,
+    },
+  );
+});
+
+test("CEF runtime installer falls back to a valid active runtime during an outage", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-fallback-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime);
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        throw new Error("temporary outage");
+      },
+      async downloadArchive() {
+        throw new Error("download must not run");
+      },
+      async extractArchive() {
+        throw new Error("extract must not run");
+      },
+    },
+  );
+
+  assert.equal(await installer.ensure(), runtime);
+});
+
 test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(
@@ -157,10 +246,9 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
       },
     },
   );
-  const runtime = path.join(cache, runtimeManifest.version);
+  const runtime = await installer.ensure();
   const hostExecutable = path.join(runtime, "btui_cef_host.exe");
   const staleRegistry = path.join(runtime, "btui-mvp.registry");
-  await installer.ensure();
   await writeFile(staleRegistry, "stale");
   let records: ProcessRecord[] = [
     {
