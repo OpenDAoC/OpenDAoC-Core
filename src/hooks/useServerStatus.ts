@@ -9,29 +9,45 @@ export interface ServerStats {
   Timestamp?: string;
   status?: string;
   accessState?: "online" | "staff_only";
+  loaded?: boolean;
 }
 
-export function useServerStatus() {
-  const [serverStats, setServerStats] = useState<ServerStats>({});
+export const SERVER_STATUS_POLL_MS = 30000;
+
+export function useServerStatus(isPlayerInGame = false) {
+  const [serverStats, setServerStats] = useState<ServerStats>({
+    loaded: false,
+  });
 
   useEffect(() => {
+    if (isPlayerInGame) return;
+
     let isMounted = true;
+    let activeController: AbortController | null = null;
     const checkStatus = async () => {
+      const controller = new AbortController();
+      activeController = controller;
+      const timeout = setTimeout(() => controller.abort(), 4000);
       try {
-        const response = await httpGet("stats");
-        if (isMounted) setServerStats(response);
+        const response = await httpGet("stats", { signal: controller.signal });
+        if (isMounted) setServerStats({ ...response, loaded: true });
       } catch (E) {
+        if (controller.signal.aborted || !isMounted) return;
         console.log("error server status", E);
-        if (isMounted) setServerStats({ status: "Offline" } as any);
+        setServerStats({ status: "Offline", loaded: true });
+      } finally {
+        clearTimeout(timeout);
+        if (activeController === controller) activeController = null;
       }
     };
-    checkStatus();
-    const interval = setInterval(checkStatus, 5000);
+    void checkStatus();
+    const interval = setInterval(checkStatus, SERVER_STATUS_POLL_MS);
     return () => {
       isMounted = false;
+      activeController?.abort();
       clearInterval(interval);
     };
-  }, []);
+  }, [isPlayerInGame]);
 
   return { serverStats };
 }

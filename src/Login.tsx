@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import "./Login.css";
 
 import { getCurrentWindow, invoke } from "./runtime";
-import { isTauri, httpGet } from "./http/http";
+import { isTauri } from "./http/http";
 import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
 
@@ -35,6 +35,7 @@ import {
 import { isLinuxLauncher } from "./platform";
 import { clearBrowserBTToken } from "./auth/browserToken";
 import { open } from "./runtime/dialog";
+import { useServerStatus } from "./hooks/useServerStatus";
 
 const isdev = true;
 
@@ -69,6 +70,7 @@ function Login() {
   } | null>(null);
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
+  const [isPlayerInGame, setIsPlayerInGame] = useState(false);
   const [patchData, setPatchData] = useState<PatchData>({
     currentFile: "",
     total: 0,
@@ -230,46 +232,15 @@ function Login() {
 
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
-    if (wspayload.payload === 5 || wspayload.payload === 6) {
+    const clientState = Number(wspayload.payload?.payload ?? wspayload.payload);
+    setIsPlayerInGame(clientState === 4);
+    if (clientState === 5 || clientState === 6) {
       returnToLogin();
     }
   });
 
   // --- Server stats ---
-  const [serverStats, setServerStats] = useState<{
-    Albion?: number;
-    Midgard?: number;
-    Hibernia?: number;
-    Total?: number;
-    Timestamp?: string;
-    status?: string;
-    accessState?: "online" | "staff_only";
-    loaded?: boolean;
-  }>({ loaded: false });
-
-  useEffect(() => {
-    let isMounted = true;
-    const checkStatus = async () => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4000);
-      try {
-        const data = await httpGet("stats", { signal: controller.signal });
-        clearTimeout(timeout);
-        if (isMounted) setServerStats({ ...data, loaded: true });
-      } catch (E) {
-        clearTimeout(timeout);
-        console.log("error server status", E);
-        if (isMounted)
-          setServerStats({ status: "Offline", loaded: true } as any);
-      }
-    };
-    checkStatus();
-    const interval = setInterval(checkStatus, 5000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
+  const { serverStats } = useServerStatus(isPlayerInGame);
 
   // Auto-retry auto-login when the server transitions from Offline → Online.
   // A user who opened the launcher while the server was down will be logged

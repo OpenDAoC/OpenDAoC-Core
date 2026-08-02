@@ -3,8 +3,6 @@ import { useLocalStorage } from "@uidotdev/usehooks";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
-import { useInterval } from "../../hooks/useInterval";
-import { requestDynamicMapUpdate } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
 import { PlayerInfo } from "../api/player";
 import RealmOverviewMap from "./RealmOverviewMap";
@@ -120,12 +118,16 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
   });
 
   useEffect(() => {
-    requestDynamicMapUpdate(true);
-  }, []);
+    void signalRService.setWindowOpen("RealmWarMap", true).catch((error) => {
+      console.warn("[Map] Failed to announce open map window", error);
+    });
 
-  useInterval(() => {
-    requestDynamicMapUpdate();
-  }, 5000);
+    return () => {
+      void signalRService.setWindowOpen("RealmWarMap", false).catch((error) => {
+        console.warn("[Map] Failed to announce closed map window", error);
+      });
+    };
+  }, []);
 
   const showMapPingContextMenu = (ping: {
     zoneId: number;

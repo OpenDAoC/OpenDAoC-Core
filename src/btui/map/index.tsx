@@ -27,12 +27,10 @@ import IconVersionPicker from "../components/IconVersionPicker";
 import { MapZone } from "../../models/MapZone";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest } from "../../models/Quest";
-import { useInterval } from "../../hooks/useInterval";
 import {
   getEchoesOfZone,
   getLootRecommendations,
   LootRecommendation,
-  requestDynamicMapUpdate,
   ZoneEchoMob,
   getQuestMapMarkers,
   NamedTomeStatus,
@@ -1129,28 +1127,16 @@ function Map() {
 
   useEffect(() => {
     localStorage.removeItem(LEGACY_MAP_OBJECT_STORAGE_KEY);
-    requestDynamicMapUpdate(true);
-  }, []);
+    void signalRService.setWindowOpen("Map", true).catch((error) => {
+      console.warn("[Map] Failed to announce open map window", error);
+    });
 
-  // Use effect to track component mount state
-  const [isMapMounted, setIsMapMounted] = useState(true);
-
-  // Effect to set mounted state to false when component unmounts
-  useEffect(() => {
     return () => {
-      setIsMapMounted(false);
+      void signalRService.setWindowOpen("Map", false).catch((error) => {
+        console.warn("[Map] Failed to announce closed map window", error);
+      });
     };
   }, []);
-
-  // Only run the interval when the map is mounted
-  useInterval(
-    () => {
-      if (isMapMounted) {
-        requestDynamicMapUpdate();
-      }
-    },
-    isMapMounted ? 5000 : null,
-  );
 
   const MapWindowContent = ({
     mapSize,
