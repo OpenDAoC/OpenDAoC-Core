@@ -296,15 +296,33 @@ export const useQuestLogic = ({
   }, [heatmapQuestIds, selectedQuestId]);
 
   // Markers describe the objectives of the step a quest is on, so a cached set
-  // is only good until the player advances that quest.
-  const fetchedStepIdByQuestIdRef = useRef<Record<number, number | undefined>>(
+  // is only good until the player advances that quest. currentStepId alone
+  // isn't a reliable change signal - some quests report progress on steps
+  // other than the one currentStepId points at - so the key covers every
+  // step's own progress fields too.
+  const getQuestProgressSignature = (quest: Quest | undefined) => {
+    if (!quest) {
+      return undefined;
+    }
+
+    const stepsSignature = quest.steps
+      .map(
+        (step) =>
+          `${step.id}:${step.current}/${step.max}:${step.isComplete ? 1 : 0}:${step.isActive ? 1 : 0}`,
+      )
+      .join("|");
+
+    return `${quest.currentStepId}#${stepsSignature}`;
+  };
+
+  const fetchedStepIdByQuestIdRef = useRef<Record<number, string | undefined>>(
     {},
   );
   useEffect(() => {
     for (const questId of questIdsNeedingMarkers) {
-      const currentStepId = quests?.find(
-        (quest) => quest.id === questId,
-      )?.currentStepId;
+      const currentStepId = getQuestProgressSignature(
+        quests?.find((quest) => quest.id === questId),
+      );
       if (
         questId in fetchedStepIdByQuestIdRef.current &&
         fetchedStepIdByQuestIdRef.current[questId] === currentStepId
@@ -358,25 +376,28 @@ export const useQuestLogic = ({
     const markers: MapMarker[] = [];
 
     for (const questId of heatmapQuestIds) {
-      const fetchedMarkers = questMarkersByQuestId[questId];
-      if (fetchedMarkers && fetchedMarkers.length > 0) {
-        markers.push(...fetchedMarkers);
+      // quest.markers is scoped server-side to the goals that are currently
+      // active, so it's the authoritative source once a fresh quest fetch has
+      // come in - no need (and no reliable way) to match a marker back to a
+      // specific step: goal markers are built without a questId/questStepId of
+      // their own, so filtering by id against currentStepId was matching the
+      // wrong thing entirely once a quest moved past its first step.
+      const quest = quests?.find((a) => a.id === questId);
+      const questScopedMarkers = (quest?.markers ?? []).filter(
+        (marker) => marker.type === MapMarkerType.QuestStepGoal,
+      );
+      if (questScopedMarkers.length > 0) {
+        markers.push(...questScopedMarkers);
         continue;
       }
 
-      // No server-provided markers for this quest, so fall back to the goal
-      // markers of the step the player is currently on.
-      const quest = quests?.find((a) => a.id === questId);
-      if (!quest) {
-        continue;
+      // Nothing embedded on the quest yet (e.g. before its first fetch since
+      // this step became active) - fall back to the separate per-quest marker
+      // lookup while the refetch above is in flight.
+      const fetchedMarkers = questMarkersByQuestId[questId];
+      if (fetchedMarkers && fetchedMarkers.length > 0) {
+        markers.push(...fetchedMarkers);
       }
-      markers.push(
-        ...(quest.markers ?? []).filter(
-          (marker) =>
-            marker.type === MapMarkerType.QuestStepGoal &&
-            marker.id === `quest_step_goal_${quest.currentStepId}`,
-        ),
-      );
     }
 
     return markers;

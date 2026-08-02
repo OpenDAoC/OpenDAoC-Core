@@ -478,7 +478,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                                   : "text-neutral-300"
                               } ${
                                 quest.isLocked || !quest.playerHas
-                                  ? "opacity-40"
+                                  ? "opacity-60"
                                   : ""
                               }`}
                             >

@@ -179,12 +179,27 @@ export function useGetQuests() {
     (update: QuestProgressUpdate) => {
       if (!playerInfo?.name) return;
 
-      queryClient.setQueryData<Quest[]>(
-        ["player_quests", playerInfo.name],
-        (quests) => applyQuestProgressUpdate(quests, update),
+      const queryKey = ["player_quests", playerInfo.name];
+      const previousQuest = queryClient
+        .getQueryData<Quest[]>(queryKey)
+        ?.find((quest) => quest.id === update.questId);
+
+      queryClient.setQueryData<Quest[]>(queryKey, (quests) =>
+        applyQuestProgressUpdate(quests, update),
       );
+
+      // QuestProgressUpdated never carries marker data - the server relies on
+      // the client re-fetching quests/get to pick up the newly active step's
+      // goal markers - so trigger that whenever the active step actually
+      // changes, not on every minor progress tick within the same step.
+      if (
+        previousQuest &&
+        previousQuest.currentStepId !== update.currentStepId
+      ) {
+        void refetchPlayerQuests();
+      }
     },
-    [playerInfo?.name, queryClient],
+    [playerInfo?.name, queryClient, refetchPlayerQuests],
   );
 
   /*
