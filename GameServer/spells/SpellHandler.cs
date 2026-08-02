@@ -2202,7 +2202,12 @@ namespace DOL.GS.Spells
 				&& Spell.IsBuff
 				&& Spell.SpellType is not eSpellType.Bladeturn
 				&& Spell.SpellType is not eSpellType.Bomber)
+			{
 				targets = GetGroupAndPets(Spell);
+
+				if (Target != null && !targets.Contains(Target))
+					targets.Add(Target);
+			}
 			else
 				targets = SelectTargets(Target);
 
@@ -2542,7 +2547,7 @@ namespace DOL.GS.Spells
 						spellLevel = playerCaster.LevelToUse; // Fallback to caster's level.
 					}
 					else
-						spellLevel = style.Level;
+						spellLevel = Math.Max(style.Level, playerCaster.GetBaseSpecLevel(style.Spec));
 				}
 				else
 					spellLevel = Spell.Level;

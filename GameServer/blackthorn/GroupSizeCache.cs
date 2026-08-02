@@ -74,10 +74,41 @@ namespace DOL.GS
                 DateTime.Now - player.HighestGroupSizeTime > TimeSpan.FromMinutes(cacheDurationMinutes))
             {
                 player.HighestRecentGroupSize = currentSize;
-                player.HighestGroupSizeTime   = DateTime.Now;
+                player.HighestGroupSizeTime   = DateTime.MinValue;
             }
 
             return player.HighestRecentGroupSize;
+        }
+
+        /// <summary>
+        /// Returns the whole seconds left before the cached size expires, or
+        /// <c>0</c> when no countdown is running (cache cleared, expired, or the
+        /// player's actual group is already at least as large as the cache).
+        /// </summary>
+        public static int GetRemainingSeconds(BTPlayer player)
+        {
+            int effectiveSize = GetEffectiveSize(player);
+
+            if (player.HighestGroupSizeTime == DateTime.MinValue ||
+                effectiveSize <= (player.Group?.MemberCount ?? 1))
+            {
+                return 0;
+            }
+
+            TimeSpan remaining = player.HighestGroupSizeTime + TimeSpan.FromMinutes(Properties.GROUP_SIZE_CACHE_DURATION) - DateTime.Now;
+            return remaining > TimeSpan.Zero ? (int) remaining.TotalSeconds : 0;
+        }
+
+        /// <summary>
+        /// Returns <c>true</c> when the player's effective size is above
+        /// <paramref name="maxGroupSize"/>.
+        ///
+        /// Use this for content gated to a maximum group size, so that
+        /// disbanding cannot be used to slip under the cap.
+        /// </summary>
+        public static bool ExceedsGroupSizeCap(BTPlayer player, int maxGroupSize)
+        {
+            return GetEffectiveSize(player) > maxGroupSize;
         }
 
         /// <summary>
@@ -89,7 +120,7 @@ namespace DOL.GS
         /// </summary>
         public static bool IsRecentGroupMember(BTPlayer player)
         {
-            return GetEffectiveSize(player) > 1;
+            return ExceedsGroupSizeCap(player, 1);
         }
 
         /// <summary>

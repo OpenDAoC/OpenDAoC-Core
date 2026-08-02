@@ -1557,7 +1557,7 @@ namespace DOL.GS.Scripts
         private static readonly int[] HiberniaKeepIds = { 105, 106, 103 };
         private static readonly GameLocation AlbionOdinLocation = new("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
         private static readonly GameLocation AlbionEmainLocation = new("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
-        private static readonly GameLocation AlbionSnowdoniaLocation = new("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
+        private static readonly GameLocation AlbionSnowdoniaLocation = new("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 8320);
         private static readonly GameLocation AlbionHomeRealmFallbackLocation = new("Home Realm Alb", (int)ERegion.AlbionMainland, 604013, 353126, 5080, 2746);
         private static readonly GameLocation AlbionHomeLocation = new("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
         private static readonly GameLocation AlbionCityLocation = new("City Alb", 10, 36226, 29820, 7971);
@@ -2519,7 +2519,10 @@ namespace DOL.GS.Scripts
                                     PortLocation = AlbionEmainLocation;
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = AlbionSnowdoniaLocation;
+                                    DbTeleport snowdoniaPort = WorldMgr.GetTeleportLocation(eRealm.Albion, ":Snowdonia Fortress");
+                                    PortLocation = snowdoniaPort != null
+                                        ? new GameLocation("Snowdonia Alb", (ushort) snowdoniaPort.RegionID, snowdoniaPort.X, snowdoniaPort.Y, snowdoniaPort.Z, (ushort) snowdoniaPort.Heading)
+                                        : AlbionSnowdoniaLocation;
                                     break;
                                 case HomeRealmID:
                                     if (player.CurrentRegionID == (int)ERegion.AlbionMainland && (FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive))

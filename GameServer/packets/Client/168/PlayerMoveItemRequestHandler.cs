@@ -262,6 +262,12 @@ namespace DOL.GS.PacketHandler.Client.v168
                     return;
                 }
 
+                if (obj is GameNPC npc && npc.HandleTownNpcCraftedSupplyTurnIn(client.Player, item))
+                {
+                    client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+                    return;
+                }
+
                 if (obj.ReceiveItem(client.Player, item))
                 {
                     // This object was expecting an item and handled it.
