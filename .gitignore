@@ -12,6 +12,10 @@ dist
 dist-ssr
 dist-electron
 artifacts/electron
+artifacts/coverage
+artifacts/playwright
+storybook-static
+build/native-tests
 *.local
 *CLAUDE.md
 native/btui-ingame/build*/

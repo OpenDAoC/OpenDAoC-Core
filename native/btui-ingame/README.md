@@ -246,8 +246,8 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 
 - A maximum of 64 registered windows; dynamic browser creation is supported by
   the shared registry command queue.
-- Keyboard capture filters both Win32 messages and DAoC's 256-byte DirectInput
-  keyboard state while a CEF text field is focused.
+- Keyboard capture filters Win32 messages plus DAoC's DirectInput keyboard
+  state and buffered event queue while a CEF text field is focused.
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
 - No IME, clipboard, cursor-shape, drag/drop, or accessibility completion yet.
 - The Linux native-host/Wine mapping path still requires on-machine testing.

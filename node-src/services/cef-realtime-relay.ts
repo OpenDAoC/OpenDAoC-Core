@@ -6,6 +6,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { Logger } from "./types.ts";
+import type { CefWindowManifest } from "./cef-coordinator.ts";
 
 export interface CefRealtimeRelayCommand {
   command: string;
@@ -25,13 +26,25 @@ export class CefRealtimeRelay {
   private url?: string;
   private lastNoClientLogAt = 0;
   private lastHighFrequencyLogAt = 0;
+  private readonly surfaceKeysByWindowName = new Map<string, string>();
+  private readonly latestOpenWindowMessages = new Map<string, unknown>();
 
   constructor(
     onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
     logger?: Logger,
+    windows?: CefWindowManifest,
   ) {
     this.onCommand = onCommand;
     this.logger = logger;
+    for (const window of windows?.windows ?? []) {
+      this.surfaceKeysByWindowName.set(window.key.toLowerCase(), window.key);
+      for (const alias of window.aliases ?? []) {
+        this.surfaceKeysByWindowName.set(
+          alias.windowName.toLowerCase(),
+          window.key,
+        );
+      }
+    }
   }
 
   async start(): Promise<{ url: string; token: string }> {
@@ -60,6 +73,15 @@ export class CefRealtimeRelay {
         ? Number((message as { Type?: unknown }).Type)
         : undefined;
     const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
+    if (type === 4) {
+      const windowName = this.openWindowName(message);
+      const surfaceKey = windowName
+        ? this.surfaceKeysByWindowName.get(windowName.toLowerCase())
+        : undefined;
+      if (surfaceKey && this.openWindowExtraData(message) != null) {
+        this.latestOpenWindowMessages.set(surfaceKey, message);
+      }
+    }
     let recipients = 0;
     for (const [client, surface] of this.clients) {
       if (mapOnly && surface !== "map") continue;
@@ -123,6 +145,12 @@ export class CefRealtimeRelay {
       response.write(": connected\n\n");
       const surface = requestUrl.searchParams.get("surface") ?? undefined;
       this.clients.set(response, surface);
+      const pendingOpenWindow = surface
+        ? this.latestOpenWindowMessages.get(surface)
+        : undefined;
+      if (pendingOpenWindow !== undefined) {
+        response.write(`data: ${JSON.stringify(pendingOpenWindow)}\n\n`);
+      }
       this.logger?.info("[CEF relay] surface connected", {
         clients: this.clients.size,
         surface,
@@ -166,5 +194,24 @@ export class CefRealtimeRelay {
     }
 
     response.writeHead(404).end();
+  }
+
+  private openWindowName(message: unknown): string | undefined {
+    if (!message || typeof message !== "object" || !("Data" in message)) {
+      return undefined;
+    }
+    const data = (message as { Data?: unknown }).Data;
+    if (!data || typeof data !== "object" || !("WindowName" in data)) {
+      return undefined;
+    }
+    const windowName = (data as { WindowName?: unknown }).WindowName;
+    return typeof windowName === "string" ? windowName : undefined;
+  }
+
+  private openWindowExtraData(message: unknown): unknown {
+    if (!message || typeof message !== "object" || !("ExtraData" in message)) {
+      return undefined;
+    }
+    return (message as { ExtraData?: unknown }).ExtraData;
   }
 }

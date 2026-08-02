@@ -1022,7 +1022,10 @@ void HostWindowCoordinator::Request(
             if (created != clients_.end())
             {
                 (*created)->SetExtraData(std::move(extra_data_json));
-                (*created)->SetVisible(force_show);
+                // A toggle request for a window that does not exist yet is
+                // necessarily its first "show". Creating it hidden makes the
+                // player click once to create and a second time to reveal it.
+                (*created)->SetVisible(true);
             }
             return;
         }

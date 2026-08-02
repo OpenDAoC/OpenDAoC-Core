@@ -94,7 +94,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
 };
 
-function getCefWindowRoute(
+export function getCefWindowRoute(
   windowName: string,
 ):
   | { route: WindowRoute; toggle: boolean; definition: CefWindowDefinition }

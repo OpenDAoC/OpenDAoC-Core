@@ -1,8 +1,12 @@
 import { emit as runtimeEmit, invoke } from "../runtime";
-import { isTauri } from "../http/http";
+import { isCefInGame, isTauri } from "../http/http";
 import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  getCefWindowRoute,
+  openWindow,
+} from "../websockets/handlers/OpenWindowHandler";
+import { writeWindowExtraData } from "../btui/windowExtraData";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
@@ -129,6 +133,26 @@ interface HandleServerMessageOptions {
   executeGlobalActions?: boolean;
 }
 
+function applyTargetedCefWindowExtraData(message: any): void {
+  if (!isCefInGame || typeof message?.Data?.WindowName !== "string") return;
+
+  const target = getCefWindowRoute(message.Data.WindowName);
+  const surfaceKey = new URLSearchParams(window.location.search).get(
+    "btuiSurfaceKey",
+  );
+  if (!target || target.definition.key !== surfaceKey) return;
+
+  // A payload-less OpenWindow is a visibility/toggle request. Keep the
+  // surface's existing state; clearing it makes persistent windows such as
+  // PatchNotes flash their content and then fall back to an empty state.
+  if (message.ExtraData == null) return;
+  const payload = message.ExtraData;
+  writeWindowExtraData(payload);
+  window.dispatchEvent(
+    new CustomEvent("btui-window-extra-data", { detail: payload }),
+  );
+}
+
 export function handleServerMessage(
   message: any,
   options: HandleServerMessageOptions = {},
@@ -170,7 +194,10 @@ export function handleServerMessage(
 
   switch (message.Type) {
     case MessageType.OpenWindow:
-      if (options.executeGlobalActions === false) break;
+      if (options.executeGlobalActions === false) {
+        applyTargetedCefWindowExtraData(message);
+        break;
+      }
       // Older game-server builds use MiniMenuToggle for /bto.  That used to
       // create the parked blue B button; keep the protocol compatible while
       // rendering the current BT menu instead.

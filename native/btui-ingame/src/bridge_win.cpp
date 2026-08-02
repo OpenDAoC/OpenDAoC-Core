@@ -32,6 +32,7 @@ constexpr wchar_t kDummyWindowClass[] = L"BlackthornBtuiD3d9DummyWindow";
 constexpr std::size_t kResetVtableIndex = 16;
 constexpr std::size_t kEndSceneVtableIndex = 42;
 constexpr std::size_t kGetDeviceStateVtableIndex = 9;
+constexpr std::size_t kGetDeviceDataVtableIndex = 10;
 constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 constexpr LONG kCloseButtonPixels = 30;
 constexpr LONG kMoveButtonPixels = 30;
@@ -43,6 +44,8 @@ using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
 using GetDeviceStateFn = HRESULT(STDMETHODCALLTYPE*)(
     IDirectInputDevice7A*, DWORD, LPVOID);
+using GetDeviceDataFn = HRESULT(STDMETHODCALLTYPE*)(
+    IDirectInputDevice7A*, DWORD, LPDIDEVICEOBJECTDATA, LPDWORD, DWORD);
 using DirectInputCreateExFn = HRESULT(WINAPI*)(
     HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
 
@@ -64,6 +67,8 @@ void* g_reset_target{};
 void* g_end_scene_target{};
 void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
+void* g_get_device_data_target{};
+GetDeviceDataFn g_get_device_data_original{};
 struct WindowRenderState
 {
     btui::WindowDescriptor descriptor;
@@ -1466,7 +1471,43 @@ HRESULT STDMETHODCALLTYPE GetDeviceStateHook(
     return result;
 }
 
-bool FindDirectInputHookTarget(void** get_device_state_target)
+bool IsKeyboardDevice(IDirectInputDevice7A* device)
+{
+    DIDEVICEINSTANCEA info{};
+    info.dwSize = sizeof(info);
+    return device != nullptr && SUCCEEDED(device->GetDeviceInfo(&info)) &&
+        GET_DIDEVICE_TYPE(info.dwDevType) == DIDEVTYPE_KEYBOARD;
+}
+
+HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
+    IDirectInputDevice7A* device,
+    DWORD object_data_size,
+    LPDIDEVICEOBJECTDATA object_data,
+    LPDWORD event_count,
+    DWORD flags)
+{
+    if (!KeyboardCaptureActive() || !IsKeyboardDevice(device))
+    {
+        return g_get_device_data_original(
+            device, object_data_size, object_data, event_count, flags);
+    }
+
+    // DAoC also consumes buffered keyboard events. Drain those events even if
+    // the caller requested a peek, then report an empty queue so keystrokes
+    // typed into CEF cannot be replayed by the game when capture is released.
+    const HRESULT result = g_get_device_data_original(
+        device, object_data_size, object_data, event_count, flags & ~DIGDD_PEEK);
+    if (SUCCEEDED(result) && event_count != nullptr)
+    {
+        *event_count = 0U;
+        return DI_OK;
+    }
+    return result;
+}
+
+bool FindDirectInputHookTargets(
+    void** get_device_state_target,
+    void** get_device_data_target)
 {
     const HMODULE dinput_module = GetModuleHandleW(L"dinput.dll");
     if (dinput_module == nullptr) return false;
@@ -1493,7 +1534,9 @@ bool FindDirectInputHookTarget(void** get_device_state_target)
     {
         void** vtable = *reinterpret_cast<void***>(keyboard);
         *get_device_state_target = vtable[kGetDeviceStateVtableIndex];
-        success = *get_device_state_target != nullptr;
+        *get_device_data_target = vtable[kGetDeviceDataVtableIndex];
+        success = *get_device_state_target != nullptr &&
+            *get_device_data_target != nullptr;
         keyboard->Release();
     }
     direct_input->Release();
@@ -1597,20 +1640,28 @@ bool InstallHooks()
         DebugMessage(L"Could not create D3D9 hooks.");
         return false;
     }
-    if (FindDirectInputHookTarget(&g_get_device_state_target))
+    if (FindDirectInputHookTargets(
+            &g_get_device_state_target,
+            &g_get_device_data_target))
     {
         if (MH_CreateHook(
                 g_get_device_state_target,
                 reinterpret_cast<void*>(&GetDeviceStateHook),
                 reinterpret_cast<void**>(&g_get_device_state_original)) != MH_OK ||
-            MH_EnableHook(g_get_device_state_target) != MH_OK)
+            MH_CreateHook(
+                g_get_device_data_target,
+                reinterpret_cast<void*>(&GetDeviceDataHook),
+                reinterpret_cast<void**>(&g_get_device_data_original)) != MH_OK ||
+            MH_EnableHook(g_get_device_state_target) != MH_OK ||
+            MH_EnableHook(g_get_device_data_target) != MH_OK)
         {
             DebugMessage(L"Could not install DirectInput keyboard hook.");
             g_get_device_state_target = nullptr;
+            g_get_device_data_target = nullptr;
         }
         else
         {
-            DebugMessage(L"DirectInput keyboard filtering installed.");
+            DebugMessage(L"DirectInput keyboard state and event filtering installed.");
         }
     }
     else

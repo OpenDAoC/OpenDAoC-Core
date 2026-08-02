@@ -25,6 +25,7 @@ export interface CefWindowDefinition {
   height: number;
   x: number;
   y: number;
+  aliases?: Array<{ windowName: string }>;
 }
 export interface CefWindowManifest {
   version: number;

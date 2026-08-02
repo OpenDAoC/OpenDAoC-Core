@@ -49,5 +49,22 @@ jobs:
       - name: test Node services
         run: npm run test:node
 
+      - name: test frontend units and components
+        run: npm run test:frontend
+
+      - name: install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: test BTUI routes in Chromium
+        run: npm run test:e2e:mocked
+
+      - name: upload Playwright failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-pr-failures
+          path: artifacts/playwright
+          if-no-files-found: ignore
+
       - name: verify migration is Rust-free
         run: npm run migration:audit

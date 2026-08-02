@@ -327,13 +327,17 @@ async function registerServiceCommands(): Promise<void> {
         sendRuntimeEvent("cef-runtime-install-progress", progress, "launcher");
       },
     });
-    cefRealtimeRelay = new CefRealtimeRelay((command) => {
-      getWindow("launcher")?.webContents.send(
-        IPC.eventDispatch,
-        "cef-realtime-command",
-        command,
-      );
-    }, console);
+    cefRealtimeRelay = new CefRealtimeRelay(
+      (command) => {
+        getWindow("launcher")?.webContents.send(
+          IPC.eventDispatch,
+          "cef-realtime-command",
+          command,
+        );
+      },
+      console,
+      cefWindows,
+    );
     const realtimeRelay = await cefRealtimeRelay.start();
     console.info("[CEF relay] listening", { url: realtimeRelay.url });
     let cefUiOrigin =
@@ -649,6 +653,11 @@ async function registerServiceCommands(): Promise<void> {
         config.uiOptions.linuxGameLaunchMode === "manual"
       )
     ) {
+      if (cefEnabled) {
+        const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+        console.info("[CEF] lifecycle attached to running game", cefStatus);
+        return "Attached BTUI to running game";
+      }
       return "Game already running";
     }
     if (

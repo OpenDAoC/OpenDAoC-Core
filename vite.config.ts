@@ -22,7 +22,12 @@ export default defineConfig(async () => ({
       // Ensure HMR works properly
       overlay: true,
     },
-    watch: { usePolling: true },
+    watch: {
+      usePolling: true,
+      // Playwright writes traces and videos while the dev server is running.
+      // Watching those artifacts causes reload loops during the route sweep.
+      ignored: ["**/artifacts/**"],
+    },
   },
   build: {
     // Electron ships a known modern Chromium, so avoid compatibility transforms

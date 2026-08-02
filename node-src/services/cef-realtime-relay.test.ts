@@ -4,9 +4,26 @@ import { CefRealtimeRelay } from "./cef-realtime-relay.ts";
 
 test("CEF realtime relay authenticates, streams messages and forwards commands", async () => {
   const commands: unknown[] = [];
-  const relay = new CefRealtimeRelay((command) => {
-    commands.push(command);
-  });
+  const relay = new CefRealtimeRelay(
+    (command) => {
+      commands.push(command);
+    },
+    undefined,
+    {
+      version: 1,
+      windows: [
+        {
+          key: "patchnotes",
+          path: "/btui/patchnotes",
+          width: 600,
+          height: 700,
+          x: 20,
+          y: 20,
+          aliases: [{ windowName: "PatchNotes" }],
+        },
+      ],
+    },
+  );
   const endpoint = await relay.start();
 
   try {
@@ -16,6 +33,12 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     });
     assert.equal(unauthorized.status, 401);
 
+    relay.publish({
+      Type: 4,
+      Data: { WindowName: "PatchNotes" },
+      ExtraData: { PatchNotes: ["Latest notes"] },
+    });
+
     const streamResponse = await fetch(
       `${endpoint.url}/events?token=${endpoint.token}&surface=map`,
     );
@@ -23,6 +46,17 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     const reader = streamResponse.body!.getReader();
     const decoder = new TextDecoder();
     assert.match(decoder.decode((await reader.read()).value), /connected/);
+
+    const patchNotesStreamResponse = await fetch(
+      `${endpoint.url}/events?token=${endpoint.token}&surface=patchnotes`,
+    );
+    assert.equal(patchNotesStreamResponse.status, 200);
+    const patchNotesReader = patchNotesStreamResponse.body!.getReader();
+    const replayedPatchNotes = decoder.decode(
+      (await patchNotesReader.read()).value,
+    );
+    assert.match(replayedPatchNotes, /connected/);
+    assert.match(replayedPatchNotes, /Latest notes/);
 
     const craftStreamResponse = await fetch(
       `${endpoint.url}/events?token=${endpoint.token}&surface=craft`,
@@ -40,6 +74,19 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     const craftMessageFrame = decoder.decode((await craftReader.read()).value);
     assert.match(craftMessageFrame, /"Type":4/);
     assert.doesNotMatch(craftMessageFrame, /"Type":12/);
+
+    // A later visibility-only request must not erase the cached payload for a
+    // lazily-created surface that reconnects after the request was published.
+    relay.publish({ Type: 4, Data: { WindowName: "PatchNotes" } });
+    const reconnectedPatchNotesStream = await fetch(
+      `${endpoint.url}/events?token=${endpoint.token}&surface=patchnotes`,
+    );
+    const reconnectedPatchNotesReader =
+      reconnectedPatchNotesStream.body!.getReader();
+    const reconnectedPatchNotes = decoder.decode(
+      (await reconnectedPatchNotesReader.read()).value,
+    );
+    assert.match(reconnectedPatchNotes, /Latest notes/);
 
     const commandResponse = await fetch(
       `${endpoint.url}/commands?token=${endpoint.token}`,
@@ -61,6 +108,8 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     ]);
     await reader.cancel();
     await craftReader.cancel();
+    await patchNotesReader.cancel();
+    await reconnectedPatchNotesReader.cancel();
   } finally {
     await relay.stop();
   }
