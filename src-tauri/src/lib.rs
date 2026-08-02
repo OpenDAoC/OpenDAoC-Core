@@ -553,7 +553,7 @@ fn daoc_chat_input_is_active(app: &AppHandle) -> bool {
 }
 
 #[cfg(windows)]
-fn read_clipboard_text() -> Result<String, String> {
+fn read_clipboard_text() -> std::result::Result<String, String> {
     use windows::Win32::Foundation::{HANDLE, HGLOBAL};
     use windows::Win32::System::DataExchange::{
         CloseClipboard, GetClipboardData, OpenClipboard,
@@ -564,7 +564,7 @@ fn read_clipboard_text() -> Result<String, String> {
     const CF_UNICODETEXT: u32 = 13;
     const MAX_CLIPBOARD_BYTES: usize = 64 * 1024;
 
-    unsafe fn read_unicode_handle(handle: HANDLE) -> Result<String, String> {
+    unsafe fn read_unicode_handle(handle: HANDLE) -> std::result::Result<String, String> {
         let memory = HGLOBAL(handle.0);
         let byte_count = GlobalSize(memory).min(MAX_CLIPBOARD_BYTES);
         if byte_count < std::mem::size_of::<u16>() {
@@ -587,7 +587,7 @@ fn read_clipboard_text() -> Result<String, String> {
         Ok(text)
     }
 
-    unsafe fn read_ansi_handle(handle: HANDLE) -> Result<String, String> {
+    unsafe fn read_ansi_handle(handle: HANDLE) -> std::result::Result<String, String> {
         let memory = HGLOBAL(handle.0);
         let byte_count = GlobalSize(memory).min(MAX_CLIPBOARD_BYTES);
         if byte_count == 0 {
@@ -632,7 +632,7 @@ fn read_clipboard_text() -> Result<String, String> {
 }
 
 #[cfg(windows)]
-fn send_clipboard_text_to_game(text: &str) -> Result<(), String> {
+fn send_clipboard_text_to_game(text: &str) -> std::result::Result<(), String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
         KEYEVENTF_UNICODE, VIRTUAL_KEY,
