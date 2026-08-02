@@ -120,6 +120,20 @@ namespace DOL.GS.API.Realtime
             return TryGetConnectionForTokenWithOpenWindow(token, windowName, out _);
         }
 
+        public static bool HasOpenMapWindowForAccount(string accountName)
+        {
+            string normalizedAccountName = NormalizeAccountName(accountName);
+            if (string.IsNullOrEmpty(normalizedAccountName) ||
+                !ConnectionsByAccount.TryGetValue(normalizedAccountName, out ConcurrentDictionary<string, byte> connections))
+            {
+                return false;
+            }
+
+            return connections.Keys.Any(connectionId =>
+                ConnectionHasOpenWindow(connectionId, "map") ||
+                ConnectionHasOpenWindow(connectionId, "realmwarmap"));
+        }
+
         public static void SetWindowOpen(string connectionId, string windowName, bool isOpen)
         {
             if (string.IsNullOrWhiteSpace(connectionId) || string.IsNullOrWhiteSpace(windowName))
