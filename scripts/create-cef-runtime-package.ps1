@@ -7,7 +7,15 @@ param(
 
     [string]$RuntimeDir = "native\btui-ingame\build-cef-win32\bin\Release",
 
-    [string]$OutputDir = "dist\btui-cef"
+    [string]$OutputDir = "dist\btui-cef",
+
+    [string]$SigningCertificatePath,
+
+    [string]$SigningCertificatePassword,
+
+    [string]$TimestampUrl = "http://timestamp.digicert.com",
+
+    [switch]$AllowUnsignedForDevelopment
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +33,13 @@ $requiredFiles = @(
     "btui_game_launcher.exe",
     "btui_window_control.exe",
     "libcef.dll"
+)
+$blackthornBinaries = @(
+    "btui_cef_host.exe",
+    "btui_game_bridge.dll",
+    "btui_bridge_injector.exe",
+    "btui_game_launcher.exe",
+    "btui_window_control.exe"
 )
 
 foreach ($file in $requiredFiles) {
@@ -56,6 +71,42 @@ Get-ChildItem -LiteralPath $runtimePath -File | Where-Object {
 Copy-Item -LiteralPath (Join-Path $runtimePath "locales") -Destination $stagingPath -Recurse
 if (Test-Path -LiteralPath (Join-Path $runtimePath "Resources") -PathType Container) {
     Copy-Item -LiteralPath (Join-Path $runtimePath "Resources") -Destination $stagingPath -Recurse
+}
+
+# Sign the Blackthorn-owned PE files in staging so every executable Windows
+# evaluates has a trusted publisher. The archive checksum protects transport
+# integrity, but does not establish publisher reputation with antivirus tools.
+if ($SigningCertificatePath) {
+    $certificatePath = (Resolve-Path -LiteralPath $SigningCertificatePath).Path
+    $signTool = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if (-not $signTool) {
+        throw "signtool.exe was not found. Install the Windows SDK or add SignTool to PATH."
+    }
+
+    foreach ($file in $blackthornBinaries) {
+        $arguments = @(
+            "sign", "/fd", "SHA256", "/td", "SHA256", "/tr", $TimestampUrl,
+            "/f", $certificatePath
+        )
+        if ($SigningCertificatePassword) {
+            $arguments += @("/p", $SigningCertificatePassword)
+        }
+        $arguments += (Join-Path $stagingPath $file)
+        & $signTool.Source @arguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "SignTool failed for $file with exit code $LASTEXITCODE."
+        }
+    }
+}
+
+if (-not $AllowUnsignedForDevelopment) {
+    foreach ($file in $blackthornBinaries) {
+        $filePath = Join-Path $stagingPath $file
+        $signature = Get-AuthenticodeSignature -LiteralPath $filePath
+        if ($signature.Status -ne "Valid") {
+            throw "CEF runtime binary '$file' does not have a valid Authenticode signature (status: $($signature.Status)). Pass -SigningCertificatePath, or use -AllowUnsignedForDevelopment only for a local package."
+        }
+    }
 }
 
 # Archive the contents rather than the staging directory. The launcher extracts

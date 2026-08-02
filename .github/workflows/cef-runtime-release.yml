@@ -1,0 +1,85 @@
+name: Build signed BTUI CEF runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Runtime version to package
+        required: true
+        default: 1.0.5
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CEF_VERSION: 150.0.11+gb887805+chromium-150.0.7871.115
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download CEF Windows x86 runtime
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "cef-windows32-minimal.tar.bz2"
+          $url = "https://cef-builds.spotifycdn.com/cef_binary_$($env:CEF_VERSION)_windows32_minimal.tar.bz2"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          tar -xf $archive -C $env:RUNNER_TEMP
+
+      - name: Build native runtime
+        shell: pwsh
+        run: |
+          $cefRoot = Join-Path $env:RUNNER_TEMP "cef_binary_$($env:CEF_VERSION)_windows32_minimal"
+          cmake -S native/btui-ingame -B native/btui-ingame/build-cef-win32 -A Win32 `
+            -DBTUI_BUILD_CEF_HOST=ON -DBTUI_CEF_ROOT="$cefRoot"
+          cmake --build native/btui-ingame/build-cef-win32 --config Release --parallel
+
+      - name: Materialize signing certificate
+        id: certificate
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK)) {
+            throw "WIN_CSC_LINK is not configured."
+          }
+          $certificate = Join-Path $env:RUNNER_TEMP "blackthorn-code-signing.pfx"
+          if ($env:WIN_CSC_LINK -match '^https?://') {
+            Invoke-WebRequest -Uri $env:WIN_CSC_LINK -OutFile $certificate
+          } else {
+            $source = $env:WIN_CSC_LINK -replace '^file://', ''
+            if (Test-Path -LiteralPath $source -PathType Leaf) {
+              Copy-Item -LiteralPath $source -Destination $certificate
+            } else {
+              [System.IO.File]::WriteAllBytes(
+                $certificate,
+                [Convert]::FromBase64String($env:WIN_CSC_LINK)
+              )
+            }
+          }
+          "path=$certificate" >> $env:GITHUB_OUTPUT
+
+      - name: Package signed runtime
+        shell: pwsh
+        run: |
+          $version = '${{ inputs.version }}'
+          ./scripts/create-cef-runtime-package.ps1 `
+            -Version $version `
+            -ArchiveUrl "https://client.blackthorn-daoc.com/cef/btui-cef-windows-x86-$version.zip" `
+            -SigningCertificatePath '${{ steps.certificate.outputs.path }}' `
+            -SigningCertificatePassword $env:WIN_CSC_KEY_PASSWORD
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath '${{ steps.certificate.outputs.path }}' -Force -ErrorAction SilentlyContinue
+
+      - name: Upload signed runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: btui-cef-windows-x86-${{ inputs.version }}
+          path: dist/btui-cef/*
+          if-no-files-found: error
+          retention-days: 14

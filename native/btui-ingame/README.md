@@ -177,8 +177,16 @@ After building the native runtime, create the uploadable archive and manifest:
 ```powershell
 .\scripts\create-cef-runtime-package.ps1 `
   -Version 1.0.0 `
-  -ArchiveUrl https://client.blackthorn-daoc.com/cef/btui-cef-windows-x86-1.0.0.zip
+  -ArchiveUrl https://client.blackthorn-daoc.com/cef/btui-cef-windows-x86-1.0.0.zip `
+  -SigningCertificatePath C:\secure\blackthorn-code-signing.pfx `
+  -SigningCertificatePassword $env:BT_CODE_SIGNING_PASSWORD
 ```
+
+Packaging refuses to emit a player runtime unless every Blackthorn-owned EXE
+and DLL has a valid Authenticode signature. This includes the small
+`btui_window_control.exe` helper, which antivirus heuristics otherwise see as
+an unknown executable manipulating another process's shared runtime state. Use
+`-AllowUnsignedForDevelopment` only for a package that will remain local.
 
 Upload both generated files to the matching CDN paths. Publish the ZIP first,
 then replace `manifest.json`; that ordering prevents a launcher from observing
