@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import test from "node:test";
 import type { ChildProcess } from "node:child_process";
 import {
@@ -263,11 +264,13 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   let spawnedArgs: string[] = [];
   let firstProbe = true;
   let heartbeat = 0;
+  const hostStdout = new PassThrough();
+  const hostStderr = new PassThrough();
   const child = Object.assign(new EventEmitter(), {
     pid: 100,
     exitCode: null as number | null,
-    stdout: null,
-    stderr: null,
+    stdout: hostStdout,
+    stderr: hostStderr,
     kill() {
       this.exitCode = 0;
       records = records.filter((item) => item.pid !== 100);
@@ -303,6 +306,11 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
     },
   };
   const terminated: number[] = [];
+  const logEntries: Array<{
+    level: string;
+    message: string;
+    details: unknown;
+  }> = [];
   const lifecycle = new CefLifecycle({
     installer,
     processes,
@@ -313,6 +321,16 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
     },
     healthPollMs: 1000,
     injectorPollMs: 1,
+    logger: {
+      debug: (message, details) =>
+        logEntries.push({ level: "debug", message, details }),
+      info: (message, details) =>
+        logEntries.push({ level: "info", message, details }),
+      warn: (message, details) =>
+        logEntries.push({ level: "warn", message, details }),
+      error: (message, details) =>
+        logEntries.push({ level: "error", message, details }),
+    },
   });
   const started = await lifecycle.start("token");
   await assert.rejects(() => stat(staleRegistry), { code: "ENOENT" });
@@ -324,7 +342,19 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
       .map((arg) => arg.slice("--window=".length).split("|", 1)[0]),
     ["map", "craft", "minimenu", "inventory"],
   );
+  assert.ok(spawnedArgs.some((arg) => arg.endsWith("btui-cef-native.log")));
+  hostStderr.write("renderer btuiRelayToken=secret-value");
+  hostStderr.write("&next=1\n*** stack smashing detected ***: terminated\n");
+  hostStderr.write("*** stack smashing detected ***: terminated\n");
   await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(
+    logEntries.filter(
+      (entry) => entry.message === "[CEF crash signature detected]",
+    ).length,
+    1,
+  );
+  assert.doesNotMatch(JSON.stringify(logEntries), /secret-value/u);
+  assert.match(JSON.stringify(logEntries), /\[redacted\]/u);
   assert.ok(
     calls.every((call) => !call.some((arg) => arg.includes("injector"))),
   );

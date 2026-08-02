@@ -72,8 +72,19 @@ struct HostOptions
     std::vector<WindowOptions> windows;
     std::filesystem::path cache_path{
         std::filesystem::temp_directory_path() / "blackthorn-btui-cef-cache"};
+    std::filesystem::path log_path{
+        std::filesystem::temp_directory_path() / "blackthorn-btui-cef.log"};
     std::string access_token;
 };
+
+unsigned long CurrentProcessIdValue()
+{
+#ifdef _WIN32
+    return static_cast<unsigned long>(GetCurrentProcessId());
+#else
+    return static_cast<unsigned long>(getpid());
+#endif
+}
 
 std::string ArgumentValue(int argc, char* argv[], const std::string& name)
 {
@@ -260,6 +271,8 @@ HostOptions ParseOptions(int argc, char* argv[])
     if (!registry.empty()) options.registry_path = registry;
     const std::string cache = ArgumentValue(argc, argv, "cache-path");
     if (!cache.empty()) options.cache_path = cache;
+    const std::string log = ArgumentValue(argc, argv, "log-path");
+    if (!log.empty()) options.log_path = log;
     const std::string bridge_surface_root = ArgumentValue(
         argc, argv, "bridge-surface-root");
 
@@ -548,6 +561,23 @@ public:
         return true;
     }
 
+    void OnRenderProcessTerminated(
+        CefRefPtr<CefBrowser> browser,
+        TerminationStatus status,
+        int error_code,
+        const CefString& error_string) override
+    {
+        CEF_REQUIRE_UI_THREAD();
+        std::cerr << "CEF renderer terminated key='" << options_.key
+                  << "' browser_id=" << (browser != nullptr ? browser->GetIdentifier() : -1)
+                  << " status=" << static_cast<int>(status)
+                  << " error_code=" << error_code
+                  << " error='" << error_string.ToString()
+                  << "' route='" << (browser != nullptr && browser->GetMainFrame() != nullptr
+                        ? UrlPath(browser->GetMainFrame()->GetURL().ToString()) : "unknown")
+                  << "' host_pid=" << CurrentProcessIdValue() << ".\n";
+    }
+
     void GetViewRect(CefRefPtr<CefBrowser>, CefRect& rect) override
     {
         // CEF expects this rectangle in logical (DIP/CSS pixel) coordinates.
@@ -730,7 +760,7 @@ public:
         int line) override
     {
         std::cerr << "CEF console key='" << options_.key << "' source='"
-                  << source.ToString() << ":" << line << "' message='"
+                  << UrlPath(source.ToString()) << ":" << line << "' message='"
                   << message.ToString() << "'.\n";
         return false;
     }
@@ -1370,6 +1400,15 @@ public:
     CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override { return this; }
     CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override { return this; }
 
+    void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) override
+    {
+        const std::string process_type = command_line != nullptr
+            ? command_line->GetSwitchValue("type").ToString() : std::string{};
+        std::clog << "CEF launching child type='"
+                  << (process_type.empty() ? "unknown" : process_type)
+                  << "' browser_pid=" << CurrentProcessIdValue() << ".\n";
+    }
+
     void OnContextInitialized() override
     {
         CEF_REQUIRE_UI_THREAD();
@@ -1563,18 +1602,45 @@ int main(int argc, char* argv[])
     CefMainArgs main_args(argc, argv);
 #endif
     const HostOptions options = ParseOptions(argc, argv);
+    const std::string process_type = ArgumentValue(argc, argv, "type");
+    std::clog << "BTUI CEF process starting pid=" << CurrentProcessIdValue()
+              << " type='" << (process_type.empty() ? "browser" : process_type)
+#ifdef _WIN32
+              << "' platform='windows'"
+#else
+              << "' platform='linux'"
+#endif
+              << " registry='" << options.registry_path.string()
+              << "' cache='" << options.cache_path.string()
+              << "' cef_log='" << options.log_path.string()
+              << "' configured_windows=" << options.windows.size() << ".\n";
+    if (process_type.empty())
+    {
+        for (const WindowOptions& window : options.windows)
+        {
+            std::clog << "BTUI CEF window key='" << window.key
+                      << "' size=" << window.width << "x" << window.height
+                      << " surface='" << window.surface_path.string() << "'.\n";
+        }
+    }
     CefRefPtr<HostApp> app = new HostApp(options);
     const int subprocess_exit = CefExecuteProcess(main_args, app, nullptr);
     if (subprocess_exit >= 0)
     {
+        std::clog << "BTUI CEF subprocess exiting pid=" << CurrentProcessIdValue()
+                  << " type='" << (process_type.empty() ? "unknown" : process_type)
+                  << "' code=" << subprocess_exit << ".\n";
         return subprocess_exit;
     }
 
     CefSettings settings;
     settings.no_sandbox = true; // MVP only; production packaging must enable a supported sandbox.
     settings.windowless_rendering_enabled = true;
+    settings.log_severity = LOGSEVERITY_INFO;
+    settings.uncaught_exception_stack_size = 50;
     CefString(&settings.cache_path).FromString(
         options.cache_path.string());
+    CefString(&settings.log_file).FromString(options.log_path.string());
     if (!CefInitialize(main_args, settings, app, nullptr))
     {
         std::cerr << "CEF initialization failed.\n";
@@ -1584,5 +1650,7 @@ int main(int argc, char* argv[])
     CefRunMessageLoop();
     app = nullptr;
     CefShutdown();
+    std::clog << "BTUI CEF browser process stopped pid="
+              << CurrentProcessIdValue() << ".\n";
     return 0;
 }

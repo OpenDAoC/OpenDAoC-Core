@@ -37,6 +37,7 @@ const PREWARMED_CEF_WINDOW_KEYS = [
   "inventory",
 ] as const;
 const CEF_RUNTIME_RECEIPT = ".btui-runtime.json";
+const CEF_CRASH_LOG_TAIL_BYTES = 64 * 1024;
 
 interface CefRuntimeReceipt {
   version: string;
@@ -46,6 +47,12 @@ interface CefRuntimeReceipt {
 
 function runtimeDirectoryName(manifest: CefRuntimeManifest): string {
   return `${manifest.version}-${manifest.sha256.slice(0, 12).toLowerCase()}`;
+}
+
+function redactCefDiagnostic(value: string): string {
+  return value
+    .replace(/(btuiRelayToken=)[^&\s'"\]]+/giu, "$1[redacted]")
+    .replace(/(accessToken["'=:\s]+)[^&\s'"\],}]+/giu, "$1[redacted]");
 }
 
 async function exists(file: string, directory = false): Promise<boolean> {
@@ -459,6 +466,7 @@ export class CefLifecycle {
   private hostStarted = false;
   private session?: CefSessionPaths;
   private lastError?: string;
+  private readonly reportedCrashSignatures = new Set<string>();
   private readonly options: {
     installer: CefRuntimeInstaller;
     processes: ProcessAdapter;
@@ -508,6 +516,7 @@ export class CefLifecycle {
       uiOrigin: this.options.uiOrigin,
     });
     await this.shutdown();
+    this.reportedCrashSignatures.clear();
     this.token = token;
     this.controller = new AbortController();
     this.runtime = await this.options.installer.ensure(this.controller.signal);
@@ -522,6 +531,19 @@ export class CefLifecycle {
     await mkdir(this.session.nativeRoot, { recursive: true, mode: 0o700 });
     this.options.logger?.info("[CEF lifecycle] runtime ready", {
       runtime: this.runtime,
+      target: this.target(),
+      platform: this.options.platform ?? process.platform,
+      architecture: process.arch,
+      node: process.versions.node,
+      electron: process.versions.electron ?? "none",
+      sessionNativeRoot: this.session.nativeRoot,
+      sessionBridgeRoot: this.session.bridgeRoot,
+      registryNativePath: this.session.nativeRegistry,
+      registryBridgePath: this.session.bridgeRegistry,
+      cefNativeLogPath: path.join(
+        this.session.nativeRoot,
+        "btui-cef-native.log",
+      ),
     });
     await rm(path.join(this.session.nativeRoot, "btui-game-bridge.log"), {
       force: true,
@@ -689,20 +711,99 @@ export class CefLifecycle {
     this.options.logger?.info("[CEF lifecycle] host spawned", {
       command: spec.command,
       pid: this.managedHost.pid,
+      target: this.target(),
+      runtime,
+      cwd: spec.cwd,
+      registryPath,
     });
-    this.managedHost.stdout?.on("data", (chunk) =>
-      this.options.logger?.info("[CEF host stdout]", String(chunk).trimEnd()),
-    );
-    this.managedHost.stderr?.on("data", (chunk) =>
-      this.options.logger?.warn("[CEF host stderr]", String(chunk).trimEnd()),
-    );
+    this.attachHostStream(this.managedHost.stdout, "stdout", "info");
+    this.attachHostStream(this.managedHost.stderr, "stderr", "warn");
     this.managedHost.once("error", (error) => this.recordError(error));
-    this.managedHost.once("exit", (code, signalName) =>
-      this.options.logger?.warn("[CEF lifecycle] host exited", {
-        code,
-        signal: signalName,
-      }),
-    );
+    this.managedHost.once("exit", (code, signalName) => {
+      void this.logHostExit(code, signalName).catch((error) =>
+        this.recordError(error),
+      );
+    });
+  }
+
+  private attachHostStream(
+    stream: NodeJS.ReadableStream | null,
+    streamName: "stdout" | "stderr",
+    level: "info" | "warn",
+  ): void {
+    if (!stream) return;
+    let pending = "";
+    const emit = (line: string) => {
+      if (!line) return;
+      const redacted = redactCefDiagnostic(line);
+      this.options.logger?.[level](`[CEF host ${streamName}]`, {
+        pid: this.managedHost?.pid,
+        line: redacted,
+      });
+      if (
+        streamName === "stderr" &&
+        /stack smashing|segmentation fault|fatal error|core dumped/iu.test(
+          redacted,
+        ) &&
+        !this.reportedCrashSignatures.has(redacted)
+      ) {
+        this.reportedCrashSignatures.add(redacted);
+        this.options.logger?.error("[CEF crash signature detected]", {
+          browserPid: this.managedHost?.pid,
+          signature: redacted,
+          note: "CEF child processes inherit this stderr pipe; correlate with the native CEF log and renderer termination event for the failing process type.",
+          cefNativeLogPath: this.session
+            ? path.join(this.session.nativeRoot, "btui-cef-native.log")
+            : undefined,
+          linuxCoreCommands:
+            this.target() === "linux-x64"
+              ? "coredumpctl list btui_cef_host; coredumpctl info btui_cef_host"
+              : undefined,
+        });
+      }
+    };
+    stream.on("data", (chunk) => {
+      pending += String(chunk);
+      const lines = pending.split(/\r?\n/u);
+      pending = lines.pop() ?? "";
+      for (const line of lines) emit(line);
+    });
+    stream.on("end", () => {
+      emit(pending);
+      pending = "";
+    });
+  }
+
+  private async logHostExit(
+    code: number | null,
+    signalName: NodeJS.Signals | null,
+  ): Promise<void> {
+    const diagnosticPath = this.session
+      ? path.join(this.session.nativeRoot, "btui-cef-native.log")
+      : undefined;
+    let cefLogTail = "";
+    if (diagnosticPath) {
+      cefLogTail = await readFile(diagnosticPath).then(
+        (contents) =>
+          contents
+            .subarray(Math.max(0, contents.length - CEF_CRASH_LOG_TAIL_BYTES))
+            .toString("utf8"),
+        () => "",
+      );
+    }
+    const relatedProcesses = this.runtime
+      ? await this.hostProcesses(this.runtime).catch(() => [])
+      : [];
+    this.options.logger?.warn("[CEF lifecycle] host exited", {
+      pid: this.managedHost?.pid,
+      code,
+      signal: signalName,
+      target: this.target(),
+      runtime: this.runtime,
+      diagnosticPath,
+      relatedProcesses,
+      cefLogTail: redactCefDiagnostic(cefLogTail),
+    });
   }
 
   private async refreshAuthAndHide(signal: AbortSignal): Promise<void> {

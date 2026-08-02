@@ -288,6 +288,7 @@ export function buildCefHostCommand(options: {
     args: [
       `--registry=${registry}`,
       `--cache-path=${path.join(session.nativeRoot, "cef-cache")}`,
+      `--log-path=${path.join(session.nativeRoot, "btui-cef-native.log")}`,
       `--bridge-surface-root=${session.bridgeRoot}`,
       ...windowsToPreload.map(
         (window) =>
