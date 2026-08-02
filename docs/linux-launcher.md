@@ -84,7 +84,7 @@ Blackthorn data, cache reuse across multiple DAoC directories, and a real game
 automatic launch and manual attach through plain Wine on at least one machine.
 
 Smoke-test login, client update, game launch, tray behavior, external-link
-handling, and a launcher update. The current implementation still runs the
-Windows CEF toolset under Wine and is transitional. The release target is a
-native Linux x64 CEF host with the preloaded x86 bridge. Validate composition
+handling, and a launcher update. Linux selects and downloads the native x64 CEF
+runtime; Windows selects the native x86 CEF runtime. Only DAoC, the preloaded
+x86 bridge, and the PE32 bootstrap helper run through Wine. Validate composition
 with both DXVK and WineD3D.

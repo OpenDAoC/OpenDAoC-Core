@@ -170,7 +170,10 @@ function runtimeExecutable(
   target: CefRuntimeTarget,
   name: string,
 ) {
-  return path.join(runtime, `${name}${target === "windows-x86" ? ".exe" : ""}`);
+  const executable = `${name}${target === "windows-x86" ? ".exe" : ""}`;
+  return target === "linux-x64"
+    ? path.posix.join(runtime, executable)
+    : path.win32.join(runtime, executable);
 }
 
 export function validateCefWindowManifest(
