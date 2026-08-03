@@ -1657,11 +1657,6 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-            if (!(this is AreaQuest) && NPCsPartOf != null && NPCsPartOf.Count > 0)
-            {
-                ConColor color = (ConColor)GameObject.GetConLevel(player.Level, NPCsPartOf.Min(a => a.Level));
-                if (color <= ConColor.Grey) return false;
-            }
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
                 return false;
