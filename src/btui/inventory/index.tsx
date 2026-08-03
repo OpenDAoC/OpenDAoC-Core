@@ -1397,7 +1397,6 @@ function InventoryWindow() {
     try {
       await salvageItems(salvageableSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsSalvaging(false);
     }
