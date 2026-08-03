@@ -128,6 +128,14 @@ async function prepareSelfLoadingBtuiGame(
 
 initializeLogging();
 
+// Prefer the desktop portal for Linux file choosers, including older portal
+// implementations. Falling back to GTK can make an X11-hosted launcher abort
+// with BadShmSeg while GTK paints the directory chooser. Portal v1 implements
+// the open-directory flow used by the launcher; newer portal versions add
+// optional features such as honoring defaultPath.
+if (process.platform === "linux")
+  app.commandLine.appendSwitch("xdg-portal-required-version", "1");
+
 // Some portable Linux/container runtimes expose X11 without a usable GLX/EGL
 // implementation. The launcher UI does not require GPU acceleration, so use
 // Chromium's software rendering path there unless explicitly overridden.
