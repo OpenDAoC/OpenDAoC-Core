@@ -1633,11 +1633,6 @@ namespace Blackthorn.GS
         private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
         {
             HashSet<int> levels = new();
-            if (zoneId == 0)
-            {
-                return levels;
-            }
-
             foreach (DQRewardQ quest in GameObject.DataQuestCache)
             {
                 if (quest == null)
@@ -1667,7 +1662,7 @@ namespace Blackthorn.GS
 
         private static bool IsQuestInZone(DQRewardQ quest, ushort zoneId)
         {
-            if (quest == null || zoneId == 0)
+            if (quest == null)
             {
                 return false;
             }
@@ -1701,7 +1696,7 @@ namespace Blackthorn.GS
             try
             {
                 QuestMetadata metadata = quest.DBDataQuest.Metadata;
-                if (metadata?.ZoneID > 0)
+                if (metadata != null && ZoneTaskGen.IsValidZoneId(metadata.ZoneID))
                 {
                     zoneId = (ushort)metadata.ZoneID;
                     return true;
