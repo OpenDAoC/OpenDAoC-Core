@@ -116,7 +116,7 @@ BEGIN
         INSERT IGNORE INTO character_explored
             (character_id, entity_id, explored_at, source_type)
         VALUES
-            (UNHEX(REPLACE(NEW.PlayerID, '-', '')), v_entity_id, v_explored_at, v_source_type);
+            (UNHEX(REPLACE(CONVERT(NEW.PlayerID USING ascii), '-', '')), v_entity_id, v_explored_at, v_source_type);
     END IF;
 END$$
 
@@ -223,8 +223,11 @@ main: BEGIN
 
         INSERT IGNORE INTO character_explored
             (character_id, entity_id, explored_at, source_type)
-        SELECT
-            UNHEX(REPLACE(p.PlayerID, '-', '')),
+        -- Entity rows were inserted in this transaction, so their table
+        -- statistics may still look empty. Keep the ranged legacy batch as
+        -- the driving table and do one unique entity-key lookup per row.
+        SELECT STRAIGHT_JOIN
+            UNHEX(REPLACE(CONVERT(p.PlayerID USING ascii), '-', '')),
             e.entity_id,
             MIN(CASE
                 WHEN p.Date < '1000-01-01 00:00:00' THEN '1970-01-01 00:00:00'
@@ -249,11 +252,11 @@ main: BEGIN
         WHERE (v_last IS NULL OR p.player_explored_ID > v_last)
           AND p.player_explored_ID <= v_end
           AND p.AccountName IS NULL
-        GROUP BY UNHEX(REPLACE(p.PlayerID, '-', '')), e.entity_id;
+        GROUP BY UNHEX(REPLACE(CONVERT(p.PlayerID USING ascii), '-', '')), e.entity_id;
 
         INSERT IGNORE INTO account_explored
             (account_name, entity_id, explored_at, source_type)
-        SELECT
+        SELECT STRAIGHT_JOIN
             CONVERT(p.AccountName USING utf8mb3),
             e.entity_id,
             MIN(CASE
@@ -313,17 +316,19 @@ BEGIN
        OR p.PlayerID NOT REGEXP
           '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
 
-    SELECT COUNT(*) INTO v_missing_character
+    -- Keep the legacy table first even when entity statistics have not yet
+    -- caught up with rows created by the backfill.
+    SELECT STRAIGHT_JOIN COUNT(*) INTO v_missing_character
     FROM player_explored p
     INNER JOIN exploration_entity e
         ON e.entity_key = CONVERT(p.EntityID USING utf8mb4) COLLATE utf8mb4_bin
     LEFT JOIN character_explored ce
-        ON ce.character_id = UNHEX(REPLACE(p.PlayerID, '-', ''))
+        ON ce.character_id = UNHEX(REPLACE(CONVERT(p.PlayerID USING ascii), '-', ''))
        AND ce.entity_id = e.entity_id
     WHERE p.AccountName IS NULL
       AND ce.entity_id IS NULL;
 
-    SELECT COUNT(*) INTO v_missing_account
+    SELECT STRAIGHT_JOIN COUNT(*) INTO v_missing_account
     FROM player_explored p
     INNER JOIN exploration_entity e
         ON e.entity_key = CONVERT(p.EntityID USING utf8mb4) COLLATE utf8mb4_bin
