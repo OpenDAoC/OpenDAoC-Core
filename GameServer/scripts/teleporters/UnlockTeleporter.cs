@@ -151,16 +151,8 @@ namespace DOL.GS.Scripts
             if (player.ExploreList.Contains(npc.InternalID))
                 return;
 
-            DBPlayerExplored dbEntity = new DBPlayerExplored()
-            {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = npc.InternalID,
-                Type = "teleport",
-                Dirty = true
-            };
-
-            GameServer.Database.AddObject(dbEntity);
-            player.ExploreList.Add(npc.InternalID);
+            if (!ExplorationProgressService.MarkExplored(player, npc.InternalID, "teleport"))
+                return;
 
             if (sendMessage)
             {
@@ -1430,20 +1422,9 @@ namespace DOL.GS.Scripts
         {
             string key = $"FirstFreeTeleport_{cityName}";
             
-            // Save to database using the existing unlock system
-            DBPlayerExplored dbEntity = new DBPlayerExplored()
-            {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = key,
-                Type = "first_free_teleport",
-                Date = DateTime.Now,
-                Dirty = true
-            };
-            
             if (GameServer.Database != null)
             {
-                GameServer.Database.AddObject(dbEntity);
-                player.ExploreList.Add(key);
+                ExplorationProgressService.MarkExplored(player, key, "first_free_teleport");
             }
             
             // Also set TempProperty for current session

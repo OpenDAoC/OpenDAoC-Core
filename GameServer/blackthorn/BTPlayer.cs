@@ -1909,16 +1909,12 @@ namespace DOL.GS
                 {
                     foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
                     {
-                        var dbEntity = new DBPlayerExplored
-                        {
-                            PlayerID = DBCharacter.ObjectId,
-                            EntityID = exploration.Key,
-                            Type = exploration.Value,
-                            Date = DateTime.UtcNow,
-                            Dirty = true
-                        };
-
-                        if (GameServer.Database.AddObject(dbEntity))
+                        if (ExplorationStorageService.PersistDiscovery(
+                            this,
+                            exploration.Key,
+                            exploration.Value,
+                            accountWide: false,
+                            discoveredAtUtc: DateTime.UtcNow))
                         {
                             explorationsPendingSave.TryRemove(exploration);
                         }
@@ -2802,26 +2798,8 @@ namespace DOL.GS
 
             if (this is FakePlayer == false)
             {
-                ExploreList = new HashSet<string>();
-                var playerExplored = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId));
-                foreach (DBPlayerExplored explored in playerExplored)
-                {
-                    if (!string.IsNullOrEmpty(explored?.EntityID))
-                    {
-                        ExploreList.Add(explored.EntityID);
-                    }
-                }
-
-                //Things with AccountName in will be shared across all characters
-                //!!! make sure AccountName is indexed in the database
-                var accountExplored = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName));
-                foreach (DBPlayerExplored explored in accountExplored)
-                {
-                    if (!string.IsNullOrEmpty(explored?.EntityID))
-                    {
-                        ExploreList.Add(explored.EntityID);
-                    }
-                }
+                ExploreList = new HashSet<string>(StringComparer.Ordinal);
+                ExplorationStorageService.LoadForPlayer(this, ExploreList);
 
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
                     ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);

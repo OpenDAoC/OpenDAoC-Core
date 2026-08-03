@@ -964,6 +964,14 @@ namespace DOL.Database
 			throw new NotImplementedException();
 		}
 
+		/// <summary>
+		/// Execute a parameterized raw non-query on the database.
+		/// </summary>
+		public virtual bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters)
+		{
+			throw new NotImplementedException();
+		}
+
 		public virtual void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
 		{
 			throw new NotImplementedException();

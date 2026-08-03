@@ -91,35 +91,7 @@ namespace DOL.GS
 
         public static bool MarkExplored(BTPlayer player, string key, string type, bool accountWide = false)
         {
-            if (player == null || string.IsNullOrWhiteSpace(key))
-            {
-                return false;
-            }
-
-            player.ExploreList ??= new HashSet<string>();
-            if (player.ExploreList.Contains(key))
-            {
-                return false;
-            }
-
-            var dbEntity = new DBPlayerExplored
-            {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = key,
-                Type = type,
-                Date = DateTime.UtcNow,
-                Dirty = true
-            };
-
-            if (accountWide)
-            {
-                dbEntity.AccountName = player.DBCharacter.AccountName;
-            }
-
-            GameServer.Database.AddObject(dbEntity);
-            player.ExploreList.Add(key);
-            player.OnExplorationChanged();
-            return true;
+            return ExplorationStorageService.TryMarkExplored(player, key, type, accountWide);
         }
 
         public static void MarkNpcSeenIfClose(BTPlayer player, GameObject npc, int range = 6000)

@@ -76,19 +76,11 @@ namespace DOL.GS
                 return false;
             }
 
-            // Add zone to player's ExploreList
-            btPlayer.ExploreList.Add(zoneKey);
-            btPlayer.OnExplorationChanged();
-
-            // Save to database
-            DBPlayerExplored dbEntity = new DBPlayerExplored
+            if (!ExplorationProgressService.MarkExplored(btPlayer, zoneKey, "zonetome", accountWide: true))
             {
-                PlayerID = btPlayer.DBCharacter.ObjectId,
-                EntityID = zoneKey,
-                Type = "zonetome",
-                AccountName = btPlayer.DBCharacter.AccountName,
-            };
-            GameServer.Database.AddObject(dbEntity);
+                player.Out.SendMessage("The tome's knowledge could not be recorded. Please try again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
              
 
             // Send success message

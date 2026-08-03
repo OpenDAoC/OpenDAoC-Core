@@ -267,10 +267,7 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(accountName))
                 return new HashSet<string>(StringComparer.Ordinal);
 
-            return GameServer.Database
-                .SelectObjects<DBPlayerExplored>(DB.Column(nameof(DBPlayerExplored.AccountName)).IsEqualTo(accountName))
-                .Select(entry => entry.EntityID)
-                .ToHashSet(StringComparer.Ordinal);
+            return ExplorationStorageService.LoadForAccount(accountName);
         }
 
         private async Task WriteNoPlayerFoundResponse(HttpContext c)
