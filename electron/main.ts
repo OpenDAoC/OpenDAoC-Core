@@ -155,6 +155,7 @@ if (!gotLock) app.quit();
 let cefLifecycle: CefLifecycle | undefined;
 let cefRealtimeRelay: CefRealtimeRelay | undefined;
 let cefUiServer: CefUiServer | undefined;
+let stopCefRecoveryListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
@@ -431,6 +432,36 @@ async function registerServiceCommands(): Promise<void> {
       hashes: { hashText: blake3Text, keyedHashText: keyedBlake3Text },
     },
   });
+  let cefRecovery: Promise<void> | undefined;
+  const recoverCefForRunningGame = (): Promise<void> => {
+    if (!cefEnabled || !handlers.getToken()) return Promise.resolve();
+    if (cefRecovery) return cefRecovery;
+
+    cefRecovery = handlers
+      .getCefLifecycleStatus()
+      .then((status) =>
+        status.running
+          ? undefined
+          : handlers.startCefLifecycle(handlers.getToken()),
+      )
+      .then((status) => {
+        if (status)
+          console.info("[CEF] lifecycle recovered for running game", status);
+      })
+      .catch((error) => {
+        console.warn(
+          "[CEF] failed to recover lifecycle for running game",
+          error,
+        );
+      })
+      .finally(() => {
+        cefRecovery = undefined;
+      });
+    return cefRecovery;
+  };
+  stopCefRecoveryListener = onGameActivityChanged((activity) => {
+    if (activity === "running") void recoverCefForRunningGame();
+  });
   const nativeApi: Win32Api | undefined =
     context.platform === "win32" ? createKoffiWin32Api() : undefined;
   const nativeChat = nativeApi ? new WindowsChatInput(nativeApi) : undefined;
@@ -476,9 +507,13 @@ async function registerServiceCommands(): Promise<void> {
     handlers.resetFloatingUiPosition(),
   );
   registerCommand("get_token", () => handlers.getToken());
-  registerCommand("set_token", (args) =>
-    handlers.setToken(typeof args.val === "string" ? args.val : ""),
-  );
+  registerCommand("set_token", (args) => {
+    handlers.setToken(typeof args.val === "string" ? args.val : "");
+    // On launcher restart the process monitor and renderer token hydration can
+    // complete in either order. Recover here as well as on the activity edge so
+    // an already-running client is always rebound to this launcher's relay.
+    if (getGameActivity() === "running") void recoverCefForRunningGame();
+  });
   registerCommand("get_daoc_pid", () => handlers.getDaocPid());
   registerCommand("get_active_windows", () => handlers.getActiveWindows());
   registerCommand("set_active_windows", (args) =>
@@ -1032,6 +1067,7 @@ void app
 app.on("before-quit", (event) => {
   stopGameActivityMonitor?.();
   stopDiscordActivityListener?.();
+  stopCefRecoveryListener?.();
   globalShortcut.unregisterAll();
   if (shutdownComplete) return;
   event.preventDefault();
