@@ -1,14 +1,7 @@
-﻿using System;
-using System.Security.Cryptography;
-using System.Threading;
-using DOL.AI.Brain;
-using DOL.Events;
+﻿using DOL.AI.Brain;
 
 namespace DOL.GS
 {
-	/// <summary>
-	/// Class to override default respawn behaviour
-	/// </summary>
 	public class Alluvian : GameNPC
 	{
 		public Alluvian() : base()
@@ -17,21 +10,9 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Keep track of globules
-		/// </summary>
-		private static long m_globuleCount;
-
-        /// <summary>
-        /// Keep track of globules, decrease on death, increase on spawn method
-        /// </summary>
-        public static long GlobuleNumber => Interlocked.Read(ref m_globuleCount);
-
-
-		/// <summary>
 		/// Spawns globules into the world, total of 12. this can be tweaked.
 		/// </summary>
-		/// <returns></returns>
-		public int SpawnGlobule()
+		public AlluvianGlobule SpawnGlobule()
 		{
 			var globulespawn = new AlluvianGlobule();
 			globulespawn.Model = 928;
@@ -48,30 +29,16 @@ namespace DOL.GS
 			globulespawn.Z = 3083;
 			globulespawn.RespawnInterval = -1;
 			globulespawn.BodyType = 4;
-			globulespawn.Flags ^= eFlags.FLYING;
+			globulespawn.RoamingRange = 500;
+			globulespawn.Flags |= eFlags.FLYING;
 			AlluvianGlobuleBrain brain = new AlluvianGlobuleBrain();
 			brain.AggroLevel = 70;
 			brain.AggroRange = 500;
 			globulespawn.SetOwnBrain(brain);
 			globulespawn.SetStats();
 			globulespawn.AddToWorld();
-            Interlocked.Increment(ref m_globuleCount);
 			brain.WalkFromSpawn();
-			GameEventMgr.AddHandler(globulespawn, GameLivingEvent.Dying, new DOLEventHandler(GlobuleHasDied));
-			return 0;
-		}
-
-		/// <summary>
-		/// Notify that a globule has died so we can reduce the count.
-		/// </summary>
-		/// <param name="e"></param>
-		/// <param name="sender"></param>
-		/// <param name="args"></param>
-        private static void GlobuleHasDied(DOLEvent e, object sender, EventArgs args)
-		{
-            Interlocked.Decrement(ref m_globuleCount);
-			GameEventMgr.RemoveHandler(sender, GameLivingEvent.Dying, new DOLEventHandler(GlobuleHasDied));
-			return;
+			return globulespawn;
 		}
 	}
 }

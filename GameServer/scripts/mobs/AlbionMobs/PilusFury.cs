@@ -1,6 +1,6 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.Linq;
 using DOL.AI.Brain;
-using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
@@ -14,81 +14,26 @@ namespace DOL.GS
 		public override short Intelligence { get => base.Intelligence; set => base.Intelligence = 200; }
 		public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 200; }
 		#endregion
-		private List<GameNPC> _emitters = new();
 		public override bool AddToWorld()
 		{
-			Name = "Pilus' Fury";
+			Name = "Pilus'Fury";
 			Model = 665;
 			Level = (byte)Util.Random(65, 70);
 			Size = 50;
-			Flags = eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING;
+			Flags = (GameNPC.eFlags)44;//notarget noname flying
 			MaxSpeedBase = 0;
 			RespawnInterval = -1;
 
 			PilusFuryBrain sbrain = new PilusFuryBrain();
 			SetOwnBrain(sbrain);
 			LoadedFromScript = true;
-			bool success = base.AddToWorld();
-			if (success)
-			{
-				int[] hallY = { 41800, 40850, 39900, 38950, 38000 };
-				foreach (int y in hallY)
-				{
-					PilusFuryEmitter emitter = new PilusFuryEmitter();
-					emitter.X = 33370;
-					emitter.Y = y;
-					emitter.Z = 15007;
-					emitter.Heading = 0;
-					emitter.CurrentRegion = CurrentRegion;
-					_emitters.Add(emitter);
-					emitter.AddToWorld();
-				}
-			}
-			return success;
+			base.AddToWorld();
+			return true;
 		}
-		public override bool RemoveFromWorld()
+		public override void StartAttack(GameObject target)
 		{
-			foreach (GameNPC emitter in _emitters)
-				emitter.RemoveFromWorld();
-			_emitters.Clear();
-			return base.RemoveFromWorld();
 		}
 		public override bool IsVisibleToPlayers => true;
-	}
-
-	public class PilusFuryEmitter : GameNPC
-	{
-		public PilusFuryEmitter() : base() { }
-		public override bool AddToWorld()
-		{
-			Name = "Pilus' Fury";
-			Model = 665;
-			Level = 50;
-			Size = 30;
-			Flags = eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING;
-			MaxSpeedBase = 0;
-			RespawnInterval = -1;
-			LoadedFromScript = true;
-			bool success = base.AddToWorld();
-			if (success)
-			{
-				new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(Show_Effect), 500);
-			}
-			return success;
-		}
-
-		protected int Show_Effect(ECSGameTimer timer)
-		{
-			if (IsAlive)
-			{
-				foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-					player.Out.SendSpellEffectAnimation(this, this, 5700, 0, false, 0x01);
-
-				return 4000;
-			}
-
-			return 0;
-		}
 	}
 }
 namespace DOL.AI.Brain
@@ -97,14 +42,29 @@ namespace DOL.AI.Brain
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+		private List<Point3D> _points = new List<Point3D>();
+
 		public PilusFuryBrain() : base()
 		{
 			ThinkInterval = 1500;
+			
+			_points.Add(new Point3D(33374, 42009, 15007));//400 range
+			_points.Add(new Point3D(33376, 41368, 15007));//200
+			_points.Add(new Point3D(33374, 40973, 15007));//200
+			_points.Add(new Point3D(33369, 40587, 15007));//200
+			_points.Add(new Point3D(33370, 40194, 15007));//400
+			_points.Add(new Point3D(33372, 39597, 15007));//200
+			_points.Add(new Point3D(33368, 39196, 15007));//200
+			_points.Add(new Point3D(33374, 38797, 15007));//200
+			_points.Add(new Point3D(33370, 38653, 15007));//200
+			_points.Add(new Point3D(33368, 38257, 15007));//200
+			_points.Add(new Point3D(33364, 37859, 15007));//200
+			_points.Add(new Point3D(33365, 37667, 15007));//200
 		}
-
+		
 		List<GameLiving> DD_Enemys = new List<GameLiving>();
-		private long _nextDamageTick;
-
+		private bool CanDD = false;
+		
 		public override void Think()
 		{
 			if(Body.IsAlive)
@@ -117,137 +77,170 @@ namespace DOL.AI.Brain
 				{
 					HandleNpcCheck(npc);
 				}
-
-				if (DD_Enemys.Count > 0 && GameLoop.GameLoopTime >= _nextDamageTick)
+				
+				if (!CanDD && DD_Enemys.Count > 0)
 				{
-					foreach (GameLiving target in DD_Enemys)
-					{
-						if (target.IsAlive)
-							ScriptMgr.CreateSpellHandler(Body, TrapDD, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells))?.StartSpell(target);
-					}
-
-					_nextDamageTick = GameLoop.GameLoopTime + 6000;
+					new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(PrepareDD), 3000);
+					CanDD = true;
 				}
 			}
 		}
 
 		private void HandlePlayerCheck(GamePlayer player)
 		{
-			NecromancerPet necroPet = player.CharacterClass is ClassDisciple ? player.ControlledBrain?.Body as NecromancerPet : null;
-
-			if (player.Client.Account.PrivLevel != 1 || !player.IsAlive)
+			if (player is {IsAlive: true} && player.Client.Account.PrivLevel == 1)
 			{
-				if (necroPet != null)
-					DD_Enemys.Remove(necroPet);
+				var nearbyPoint = _points.FirstOrDefault(point => ((point == _points[0] || point == _points[4]) && player.IsWithinRadius(point, 400)) 
+				                                          || player.IsWithinRadius(point, 200));
+
+				if (nearbyPoint != null)
+				{
+					if (player.CharacterClass is ClassDisciple && player.ControlledBrain != null)
+					{
+						if (player.ControlledBrain.Body != null)
+						{
+							NecromancerPet pet = (NecromancerPet) player.ControlledBrain.Body;
+							HandleNpcCheck(pet);
+						}
+					}
+					else
+					{
+						if (!DD_Enemys.Contains(player))
+						{
+							DD_Enemys.Add(player);
+							player.Out.SendMessage("Smoke seeps up through the cracks in the hall's floor.",
+								eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+						}
+					}
+				}
+				else 
+				{
+					if (player.CharacterClass is ClassDisciple && player.ControlledBrain != null)
+					{
+						if (player.ControlledBrain.Body != null && DD_Enemys.Contains(player.ControlledBrain.Body))
+						{
+							DD_Enemys.Remove(player.ControlledBrain.Body);
+						}
+					}
+
+					if (DD_Enemys.Contains(player))
+					{
+						DD_Enemys.Remove(player);
+					}
+				}
+			}
+
+			if (player != null && player.Client.Account.PrivLevel != 1)
+			{
+				if (player.CharacterClass is ClassDisciple && player.ControlledBrain != null)
+				{
+					if (player.ControlledBrain.Body != null)
+					{
+						NecromancerPet pet = (NecromancerPet) player.ControlledBrain.Body;
+						if (pet != null && DD_Enemys.Contains(pet))
+							DD_Enemys.Remove(pet);
+					}
+				}
 				else
-					DD_Enemys.Remove(player);
-
-				return;
+				{
+					if (DD_Enemys.Contains(player))
+						DD_Enemys.Remove(player);
+				}
 			}
 
-			if (necroPet != null)
+			if (player?.CharacterClass is ClassDisciple && player.ControlledBrain != null)
 			{
-				HandleNpcCheck(necroPet);
-				return;
-			}
-
-			if (IsInTrapZone(player))
-			{
-				if (AddTarget(player))
-					SendWarning(player);
+				NecromancerPet pet = (NecromancerPet) player.ControlledBrain.Body;
+				if (pet is {IsAlive: false} && DD_Enemys.Contains(pet))
+					DD_Enemys.Remove(pet);
 			}
 			else
-				DD_Enemys.Remove(player);
-		}
-
-		private void SendWarning(GamePlayer player)
-		{
-			player.Out.SendMessage("Fiery smoke begins to seep through the cracks in the floor!",
-				eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Fiery smoke begins to seep through the cracks in the floor!",
-				eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-			player.Out.SendMessage("Amminus Pilus commands the fires that rage beneath this hall.",
-				eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+			{
+				if (player is {IsAlive: false} && DD_Enemys.Contains(player))
+					DD_Enemys.Remove(player);
+			}
 		}
 
 		private void HandleNpcCheck(GameNPC npc)
 		{
-			if (npc is not GameSummonedPet pet)
+			if (npc is not GameSummonedPet pet || !pet.IsAlive)
 				return;
 
-			if (!pet.IsAlive)
+			bool isEnemy = false;
+
+			for (int i = 0; i < _points.Count; i++)
 			{
-				DD_Enemys.Remove(pet);
-				return;
-			}
+				Point3D point = _points[i];
 
-			bool isEnemy = IsInTrapZone(pet);
+				if (((i == 0 || i == 4) && pet.IsWithinRadius(point, 400)) || pet.IsWithinRadius(point, 200))
+				{
+					isEnemy = true;
+					break;
+				}
+			}
 
 			if (isEnemy && pet.Owner is GamePlayer playerOwner && playerOwner.IsAlive && playerOwner.Client.Account.PrivLevel != 1)
 				isEnemy = false;
 
 			if (!isEnemy)
 				DD_Enemys.Remove(pet);
-			else if (AddTarget(pet) && pet.Owner is GamePlayer owner)
-				SendWarning(owner);
+			else if (!DD_Enemys.Contains(pet))
+				DD_Enemys.Add(pet);
 		}
 
-		private bool IsInTrapZone(GameLiving living)
+		private int PrepareDD(ECSGameTimer timer)
 		{
-			if (System.Math.Abs(living.Z - 15007) > 300)
-				return false;
-
-			const double ax = 33374, ay = 42009, bx = 33365, by = 37667;
-			double dx = bx - ax;
-			double dy = by - ay;
-			double t = System.Math.Clamp(((living.X - ax) * dx + (living.Y - ay) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
-			double distX = living.X - (ax + t * dx);
-			double distY = living.Y - (ay + t * dy);
-
-			return System.Math.Sqrt(distX * distX + distY * distY) <= 300;
-		}
-
-		private bool AddTarget(GameLiving living)
-		{
-			if (DD_Enemys.Contains(living))
-				return false;
-
-			if (DD_Enemys.Count == 0)
-				_nextDamageTick = GameLoop.GameLoopTime + 5000;
-
-			DD_Enemys.Add(living);
-			return true;
-		}
-
-		#region Spell
-		private Spell m_trapDD;
-		private Spell TrapDD
-		{
-			get
+			if (DD_Enemys.Count > 0)
 			{
-				if (m_trapDD == null)
+				foreach (GameLiving targets in DD_Enemys)
 				{
-					DbSpell spell = new DbSpell();
-					spell.AllowAdd = false;
-					spell.CastTime = 0;
-					spell.RecastDelay = 0;
-					spell.Power = 0;
-					spell.ClientEffect = 5700;
-					spell.Icon = 5700;
-					spell.Damage = 50;
-					spell.DamageType = (int)eDamageType.Heat;
-					spell.Name = "Pilus' Fury";
-					spell.Range = 10000;
-					spell.SpellID = 11946;
-					spell.Target = eSpellTarget.ENEMY.ToString();
-					spell.Type = eSpellType.DirectDamage.ToString();
-					spell.Uninterruptible = true;
-					m_trapDD = new Spell(spell, 50);
+					if (targets.IsAlive && targets != null)
+						DamageTarget(targets, Body);
 				}
-				return m_trapDD;
 			}
-		}
-		#endregion
+			new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ResetDD), 2000);
+			return 0;
+        }
+		private int ResetDD(ECSGameTimer timer)
+        {
+			CanDD = false;
+			return 0;
+        }
+		private protected void DamageTarget(GameLiving target, GameNPC caster)
+        {
+			AttackData ad = new AttackData();
+			ad.AttackResult = eAttackResult.HitUnstyled;
+			ad.Attacker = caster;
+			ad.Target = target;
+			ad.DamageType = eDamageType.Heat;
+			ad.IsSpellResisted = false;
+			ad.Damage = Util.Random(100,250);
+			ad.CausesCombat = true;
+
+			foreach (GamePlayer p in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+			{
+				p.Out.SendSpellEffectAnimation(caster, target, 5700, 0, false, 1);
+				p.Out.SendCombatAnimation(caster, target, 0, 0, 0, 0, 0x14, target.HealthPercent);
+			}
+
+			if(target is NecromancerPet pet)
+			{
+				if (pet != null && pet.Owner.IsAlive && pet.Owner != null)
+				{
+					GamePlayer PetOwner = pet.Owner as GamePlayer;
+					PetOwner.OnAttackedByEnemy(ad);
+				}
+			}
+			target.OnAttackedByEnemy(ad);
+			caster.DealDamage(ad);
+
+			if (target is GamePlayer && target != null)//combat timer and interrupt for target
+			{
+				target.LastAttackTickPvP = GameLoop.GameLoopTime;
+				target.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
+				target.StartInterruptTimer(GS.ServerProperties.Properties.SPELL_INTERRUPT_DURATION, ad.AttackType, ad.Attacker);
+			}
+		}		
 	}
 }
 
