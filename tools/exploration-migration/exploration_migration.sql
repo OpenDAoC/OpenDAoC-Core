@@ -3,53 +3,21 @@
 -- Generated batch size: 25000 rows per transaction.
 --
 -- Requirements:
---   1. Deploy the accompanying GameServer code before running this file.
---   2. Run with an account allowed to CREATE/ALTER tables, triggers and procedures.
---   3. Take a current backup and ensure sufficient temporary disk capacity.
---   4. Run the complete file in one session (mariadb --database DB_NAME < this_file.sql).
+--   1. The normalized exploration tables must already exist.
+--   2. Deploy the accompanying GameServer code before running this file.
+--   3. Run with an account allowed to write data and manage triggers/procedures.
+--   4. Take a current backup and ensure sufficient temporary disk capacity.
+--   5. Run the complete file in one session (mariadb --database DB_NAME < this_file.sql).
 --
 -- Safety:
 --   * The legacy player_explored table is never deleted or rewritten.
 --   * A trigger mirrors new legacy writes while the historical rows are copied.
---   * Every batch commits independently and the checkpoint makes reruns resumable.
+--   * Every batch commits independently; reruns safely reconcile from the start.
 --   * Rollout properties change only after full membership validation succeeds.
 
 SET NAMES utf8mb4;
 SET SESSION sql_safe_updates = 0;
 SET SESSION max_statement_time = 0;
-
-CREATE TABLE IF NOT EXISTS exploration_entity (
-    entity_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    entity_key VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-    PRIMARY KEY (entity_id),
-    UNIQUE KEY uq_exploration_entity_key (entity_key)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
-
-CREATE TABLE IF NOT EXISTS character_explored (
-    character_id BINARY(16) NOT NULL,
-    entity_id INT UNSIGNED NOT NULL,
-    explored_at DATETIME NOT NULL,
-    source_type TINYINT UNSIGNED NULL,
-    PRIMARY KEY (character_id, entity_id)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
-
-CREATE TABLE IF NOT EXISTS account_explored (
-    account_name VARCHAR(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
-    entity_id INT UNSIGNED NOT NULL,
-    explored_at DATETIME NOT NULL,
-    source_type TINYINT UNSIGNED NULL,
-    PRIMARY KEY (account_name, entity_id)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
-
-CREATE TABLE IF NOT EXISTS exploration_migration_state (
-    migration_name VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    upper_legacy_id VARCHAR(255) CHARACTER SET utf32 COLLATE utf32_general_ci NOT NULL,
-    last_legacy_id VARCHAR(255) CHARACTER SET utf32 COLLATE utf32_general_ci NULL,
-    rows_scanned BIGINT UNSIGNED NOT NULL DEFAULT 0,
-    completed_at DATETIME NULL,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (migration_name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
 
 -- Ensure the rollout switches exist. The finalizer changes normalized reads only
 -- after validation. Current processes should be restarted after this file ends.
@@ -123,56 +91,25 @@ END$$
 DROP PROCEDURE IF EXISTS migrate_player_explored_normalized$$
 CREATE PROCEDURE migrate_player_explored_normalized()
 main: BEGIN
-    DECLARE v_migration_name VARCHAR(64) DEFAULT 'normalize_player_explored_v1';
     DECLARE v_upper VARCHAR(255) CHARACTER SET utf32 DEFAULT NULL;
     DECLARE v_last VARCHAR(255) CHARACTER SET utf32 DEFAULT NULL;
     DECLARE v_end VARCHAR(255) CHARACTER SET utf32 DEFAULT NULL;
     DECLARE v_count BIGINT UNSIGNED DEFAULT 0;
     DECLARE v_total BIGINT UNSIGNED DEFAULT 0;
     DECLARE v_invalid BIGINT UNSIGNED DEFAULT 0;
-    DECLARE v_completed DATETIME DEFAULT NULL;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
 
-    SELECT upper_legacy_id, last_legacy_id, rows_scanned, completed_at
-      INTO v_upper, v_last, v_total, v_completed
-    FROM exploration_migration_state
-    WHERE migration_name = v_migration_name
+    SELECT player_explored_ID INTO v_upper
+    FROM player_explored
+    ORDER BY player_explored_ID DESC
     LIMIT 1;
 
     IF v_upper IS NULL THEN
-        SELECT player_explored_ID INTO v_upper
-        FROM player_explored
-        ORDER BY player_explored_ID DESC
-        LIMIT 1;
-
-        IF v_upper IS NULL THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'player_explored is empty';
-        END IF;
-
-        INSERT INTO exploration_migration_state
-            (migration_name, upper_legacy_id, last_legacy_id, rows_scanned)
-        VALUES
-            (v_migration_name, v_upper, NULL, 0)
-        ON DUPLICATE KEY UPDATE migration_name = VALUES(migration_name);
-    ELSEIF v_completed IS NOT NULL THEN
-        -- A rerun after a completed pass is an idempotent full reconciliation.
-        -- This repairs any legacy-only write caused by a transient failure.
-        SELECT player_explored_ID INTO v_upper
-        FROM player_explored
-        ORDER BY player_explored_ID DESC
-        LIMIT 1;
-        SET v_last = NULL;
-        SET v_total = 0;
-        UPDATE exploration_migration_state
-        SET upper_legacy_id = v_upper,
-            last_legacy_id = NULL,
-            rows_scanned = 0,
-            completed_at = NULL
-        WHERE migration_name = v_migration_name;
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'player_explored is empty';
     END IF;
 
     migration_loop: LOOP
@@ -191,9 +128,6 @@ main: BEGIN
         ) AS batch_rows;
 
         IF v_end IS NULL OR v_count = 0 THEN
-            UPDATE exploration_migration_state
-            SET completed_at = UTC_TIMESTAMP()
-            WHERE migration_name = v_migration_name;
             COMMIT;
             LEAVE migration_loop;
         END IF;
@@ -285,12 +219,6 @@ main: BEGIN
         GROUP BY CONVERT(p.AccountName USING utf8mb3), e.entity_id;
 
         SET v_total = v_total + v_count;
-        UPDATE exploration_migration_state
-        SET last_legacy_id = v_end,
-            rows_scanned = v_total,
-            completed_at = NULL
-        WHERE migration_name = v_migration_name;
-
         COMMIT;
         SET v_last = v_end;
         DO SLEEP(0.05);

@@ -21,8 +21,9 @@ python tools/exploration-migration/migrate_exploration.py `
   --batch-size 25000
 ```
 
-Run the generated file with a write-capable MariaDB account after deploying the
-accompanying GameServer code:
+Create/register the normalized exploration tables through the normal database
+schema workflow first. Then run the generated file with a write-capable
+MariaDB account after deploying the accompanying GameServer code:
 
 ```powershell
 mariadb --host DB_HOST --user DB_USER --password --database DB_NAME `
@@ -31,9 +32,8 @@ mariadb --host DB_HOST --user DB_USER --password --database DB_NAME `
 
 The SQL file:
 
-- creates the normalized tables;
 - installs a temporary trigger that mirrors discoveries made during migration;
-- copies historical rows in resumable, committed batches;
+- copies historical rows in committed batches and can be safely rerun;
 - rejects malformed character UUIDs before committing their batch;
 - validates that every legacy character/account membership exists;
 - enables normalized reads and dual writes only after validation succeeds;

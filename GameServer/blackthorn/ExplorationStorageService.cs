@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Threading;
 using DOL.Database;
-using DOL.Database.Handlers;
 using DOL.Events;
 using DOL.GS.ServerProperties;
 
@@ -19,10 +18,8 @@ namespace DOL.GS
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(typeof(ExplorationStorageService));
         private static readonly object EntityCacheLoadLock = new();
         private static readonly object EntityCreateLock = new();
-        private static readonly object SchemaRegistrationLock = new();
         private static ConcurrentDictionary<string, uint> _entityIds = new(StringComparer.Ordinal);
         private static int _entityCacheLoaded;
-        private static int _schemaRegistered;
 
         private const string NormalizedLoadSql = @"
 SELECT e.entity_key
@@ -41,63 +38,9 @@ FROM account_explored ae
 INNER JOIN exploration_entity e ON e.entity_id = ae.entity_id
 WHERE ae.account_name = @accountName;";
 
-        private static readonly string[] MySqlSchemaStatements =
-        {
-            @"CREATE TABLE IF NOT EXISTS exploration_entity (
-                entity_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-                entity_key VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-                PRIMARY KEY (entity_id),
-                UNIQUE KEY uq_exploration_entity_key (entity_key)
-            ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;",
-            @"CREATE TABLE IF NOT EXISTS character_explored (
-                character_id BINARY(16) NOT NULL,
-                entity_id INT UNSIGNED NOT NULL,
-                explored_at DATETIME NOT NULL,
-                source_type TINYINT UNSIGNED NULL,
-                PRIMARY KEY (character_id, entity_id)
-            ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;",
-            @"CREATE TABLE IF NOT EXISTS account_explored (
-                account_name VARCHAR(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
-                entity_id INT UNSIGNED NOT NULL,
-                explored_at DATETIME NOT NULL,
-                source_type TINYINT UNSIGNED NULL,
-                PRIMARY KEY (account_name, entity_id)
-            ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;"
-        };
-
-        private static readonly string[] SqliteSchemaStatements =
-        {
-            @"CREATE TABLE IF NOT EXISTS exploration_entity (
-                entity_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                entity_key TEXT NOT NULL UNIQUE
-            );",
-            @"CREATE TABLE IF NOT EXISTS character_explored (
-                character_id BLOB NOT NULL,
-                entity_id INTEGER NOT NULL,
-                explored_at TEXT NOT NULL,
-                source_type INTEGER NULL,
-                PRIMARY KEY (character_id, entity_id)
-            );",
-            @"CREATE TABLE IF NOT EXISTS account_explored (
-                account_name TEXT NOT NULL COLLATE NOCASE,
-                entity_id INTEGER NOT NULL,
-                explored_at TEXT NOT NULL,
-                source_type INTEGER NULL,
-                PRIMARY KEY (account_name, entity_id)
-            );"
-        };
-
-        [ScriptLoadedEvent]
-        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
-        {
-            EnsureSchemaRegistered();
-        }
-
         [GameServerStartedEvent]
         public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
         {
-            EnsureSchemaRegistered();
-
             if (!Properties.EXPLORATION_LEGACY_WRITE_ENABLED && !Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED)
             {
                 Log.Error("Both exploration write stores are disabled; new discoveries cannot be persisted.");
@@ -106,72 +49,6 @@ WHERE ae.account_name = @accountName;";
             if (Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED)
             {
                 TryWarmEntityCache();
-            }
-        }
-
-        private static void EnsureSchemaRegistered()
-        {
-            if (Volatile.Read(ref _schemaRegistered) != 0)
-            {
-                return;
-            }
-
-            lock (SchemaRegistrationLock)
-            {
-                if (_schemaRegistered != 0)
-                {
-                    return;
-                }
-
-                string[] statements;
-                string verificationSql;
-                if (GameServer.Database is MySqlObjectDatabase)
-                {
-                    statements = MySqlSchemaStatements;
-                    verificationSql = @"SELECT COUNT(*)
-                        FROM information_schema.tables
-                        WHERE table_schema = DATABASE()
-                          AND table_name IN ('exploration_entity', 'character_explored', 'account_explored');";
-                }
-                else if (GameServer.Database is SqliteObjectDatabase)
-                {
-                    statements = SqliteSchemaStatements;
-                    verificationSql = @"SELECT COUNT(*)
-                        FROM sqlite_master
-                        WHERE type = 'table'
-                          AND name IN ('exploration_entity', 'character_explored', 'account_explored');";
-                }
-                else
-                {
-                    Log.Warn($"Skipping normalized exploration schema registration for unsupported database {GameServer.Database?.GetType().Name ?? "null"}.");
-                    return;
-                }
-
-                for (int i = 0; i < statements.Length; i++)
-                {
-                    GameServer.Database.ExecuteNonQuery(statements[i]);
-                }
-
-                int tableCount = 0;
-                GameServer.Database.ExecuteReader(
-                    verificationSql,
-                    null,
-                    reader =>
-                    {
-                        if (reader.Read())
-                        {
-                            tableCount = Convert.ToInt32(reader.GetValue(0));
-                        }
-                    });
-
-                if (tableCount != statements.Length)
-                {
-                    throw new InvalidOperationException(
-                        $"Normalized exploration schema registration created {tableCount}/{statements.Length} required tables.");
-                }
-
-                Volatile.Write(ref _schemaRegistered, 1);
-                Log.Info("Registered normalized exploration tables.");
             }
         }
 
