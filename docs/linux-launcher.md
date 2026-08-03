@@ -39,6 +39,11 @@ this order:
 2. `BT_LAUNCHER_WINE_BINARY`, when set;
 3. `wine` from `PATH`.
 
+Native file and directory choosers prefer the XDG desktop portal, including
+portal version 1 implementations, so the launcher does not depend on GTK's X11
+shared-memory rendering path. On older portals the chooser may open at its
+default location instead of the currently configured game path.
+
 The configured executable and `WINEPREFIX` are used for DAoC and its Win32
 helpers. The target BTUI architecture runs CEF OSR natively on Linux; the
 pre-patched game loads the x86 bridge itself, so no injector is part of the
