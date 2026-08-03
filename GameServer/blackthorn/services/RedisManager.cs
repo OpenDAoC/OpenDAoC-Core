@@ -569,6 +569,55 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
+        /// Adds multiple items to a Redis sorted set with a shared score, then trims the set to
+        /// the newest <paramref name="maxLength"/> items when requested.
+        /// </summary>
+        public static async Task<long> AddToSortedSetWithExpiryAsync(
+            string key,
+            IEnumerable<string> values,
+            double score,
+            int? maxLength = null)
+        {
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
+                return 0;
+
+            if (string.IsNullOrEmpty(key))
+                throw new ArgumentException("Key cannot be null or empty", nameof(key));
+
+            if (values == null)
+                throw new ArgumentNullException(nameof(values));
+
+            SortedSetEntry[] entries = values
+                .Where(value => value != null)
+                .Select(value => new SortedSetEntry(value, score))
+                .ToArray();
+
+            if (entries.Length == 0)
+                return 0;
+
+            try
+            {
+                EnsureConnection();
+
+                await _database.SortedSetAddAsync(key, entries).ConfigureAwait(false);
+                long length = await _database.SortedSetLengthAsync(key).ConfigureAwait(false);
+
+                if (maxLength.HasValue && maxLength.Value > 0 && length > maxLength.Value)
+                {
+                    await _database.SortedSetRemoveRangeByRankAsync(key, 0, length - maxLength.Value - 1).ConfigureAwait(false);
+                    length = maxLength.Value;
+                }
+
+                return length;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error adding items to Redis sorted set '{key}'", ex);
+                throw;
+            }
+        }
+
+        /// <summary>
         /// Returns the newest items in a Redis sorted set (highest score first). Any items with a
         /// score below <paramref name="minScore"/> are treated as expired and removed first.
         /// </summary>

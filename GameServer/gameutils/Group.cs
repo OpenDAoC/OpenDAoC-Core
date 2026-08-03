@@ -335,7 +335,7 @@ namespace DOL.GS
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
-			AccountFriendService.TrackRecentGroupMembers(GetPlayersInTheGroup());
+			_ = AccountFriendService.TrackRecentGroupMembersAsync(GetPlayersInTheGroup());
             RealmLoyaltyService.TrackSocialContacts(GetPlayersInTheGroup(), GetRealmLoyaltyMemberJoinedAtSnapshot());
 
             return true;
@@ -366,7 +366,7 @@ namespace DOL.GS
                 recentGroupMembers.Add(leavingPlayer);
             }
 
-            AccountFriendService.TrackRecentGroupMembers(recentGroupMembers);
+            _ = AccountFriendService.TrackRecentGroupMembersAsync(recentGroupMembers);
             RealmLoyaltyService.TrackSocialContacts(recentGroupMembers, GetRealmLoyaltyMemberJoinedAtSnapshot());
             RemoveRealmLoyaltyMemberJoinedAt(living);
 

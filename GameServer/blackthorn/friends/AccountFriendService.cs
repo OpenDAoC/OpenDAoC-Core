@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API.Realtime;
@@ -16,6 +17,7 @@ namespace DOL.GS
 {
 	internal static class AccountFriendService
 	{
+		private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(typeof(AccountFriendService));
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
 		private const int RecommendedFriendExpiryHours = 48;
@@ -133,7 +135,7 @@ namespace DOL.GS
 			return home;
 		}
 
-		public static void TrackRecentGroupMembers(IEnumerable<GamePlayer> members)
+		public static async Task TrackRecentGroupMembersAsync(IEnumerable<GamePlayer> members)
 		{
 			if (members == null)
 			{
@@ -152,24 +154,27 @@ namespace DOL.GS
 				return;
 			}
 
-			foreach (string accountName in accountNames)
+			double score = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			Task[] updates = accountNames
+				.Select(accountName => RedisManager.AddToSortedSetWithExpiryAsync(
+					GetRecommendedFriendRedisKey(accountName),
+					accountNames.Where(groupedAccountName => !string.Equals(accountName, groupedAccountName, StringComparison.OrdinalIgnoreCase)),
+					score,
+					MaxRecommendedFriends))
+				.ToArray();
+
+			try
 			{
-				foreach (string groupedAccountName in accountNames)
-				{
-					if (string.Equals(accountName, groupedAccountName, StringComparison.OrdinalIgnoreCase))
-					{
-						continue;
-					}
-
-					RedisManager.AddToSortedSetWithExpiry(
-						GetRecommendedFriendRedisKey(accountName),
-						groupedAccountName,
-						DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-						MaxRecommendedFriends);
-				}
-
-				PushAccountHomeUpdate(accountName);
+				await Task.WhenAll(updates).ConfigureAwait(false);
 			}
+			catch (Exception ex)
+			{
+				log.Error("Unable to track recent group members", ex);
+				return;
+			}
+
+			foreach (string accountName in accountNames)
+				PushAccountHomeUpdate(accountName);
 		}
 
 		public static bool TrySetDisplayName(DbAccount account, string requestedDisplayName, out string error)
