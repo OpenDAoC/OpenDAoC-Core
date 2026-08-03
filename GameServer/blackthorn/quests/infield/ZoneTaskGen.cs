@@ -355,7 +355,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!TryGetQuestZoneId(quest, out ushort zoneId) || zoneId == 0)
+                if (!TryGetQuestZoneId(quest, out ushort zoneId))
                 {
                     continue;
                 }
@@ -452,7 +452,7 @@ namespace Blackthorn.GS
 
         private static void AddQuestToZoneCache(ushort zoneId, DQRewardQ quest)
         {
-            if (zoneId == 0 || !IsActiveGeneratedZoneQuest(quest))
+            if (!IsActiveGeneratedZoneQuest(quest))
             {
                 return;
             }
@@ -535,13 +535,20 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (metadata.ZoneID > 0)
+            if (IsValidZoneId(metadata.ZoneID))
             {
                 zoneId = (ushort)metadata.ZoneID;
                 return true;
             }
 
             return false;
+        }
+
+        public static bool IsValidZoneId(int zoneId)
+        {
+            // Zone 0 is Camelot Hills. Absence is represented by failed metadata lookup,
+            // not by reserving a valid ushort zone ID as a sentinel.
+            return zoneId >= ushort.MinValue && zoneId <= ushort.MaxValue;
         }
 
         private static bool TryGetQuestMetadata(DQRewardQ quest, out QuestMetadata metadata)
@@ -1490,11 +1497,6 @@ namespace Blackthorn.GS
             }
 
             ushort questZoneId = anchor.Target.CurrentZone?.ID ?? zone.ID;
-            if (questZoneId == 0)
-            {
-                log.Warn($"ZoneTaskGen skipping task due to unresolved quest zone. target={anchor.Target?.Name}, loopZone={zone?.ID}");
-                return false;
-            }
 
             HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questZoneId, isAreaQuest);
             if (!IsRecommendedLevelAllowed(recommendedLevel, usedLevels))
