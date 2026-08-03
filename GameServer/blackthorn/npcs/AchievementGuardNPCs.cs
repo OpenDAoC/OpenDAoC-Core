@@ -465,7 +465,9 @@ namespace Blackthorn.GS
             }
 
             sb.AppendLine();
-            sb.AppendLine("Victories expire seven days after they are recorded, and this ranking is refreshed automatically.");
+            DateTime nextReset = RolloverSchedulerService.Instance.GetNextRollover(RolloverSchedulerService.IntervalKey.Weekly);
+            sb.Append("Next weekly reset: ");
+            sb.AppendLine(nextReset == DateTime.MinValue ? "unknown" : nextReset.ToString("dddd, MMMM d 'at' HH:mm"));
 
             player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             return true;
