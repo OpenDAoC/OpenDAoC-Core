@@ -422,6 +422,16 @@ namespace DOL.GS.ServerProperties
 		public static string DISCORD_WEBHOOK_ID;
 
 		/// <summary>
+		/// Server-owned webhook used for anti-macro alerts.
+		/// </summary>
+		[ServerProperty(
+			"blackthorn",
+			"anti_macro_discord_webhook_url",
+			"Server-owned Discord webhook URL for anti-macro alerts. Leave empty to disable.",
+			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
+		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
+
+		/// <summary>
 		/// Ticket notifications webhook URL
 		/// </summary>
 		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
