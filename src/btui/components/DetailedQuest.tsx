@@ -14,12 +14,15 @@ import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { HEATMAP_ACTIVE_ICON_FILTER } from "../map/QuestPanel";
 
 interface Props {
   quest?: Quest;
   inventoryItems: InventoryItem[];
   refetchQuests: () => void;
   onClickBack: () => void;
+  isHeatmapEnabled?: boolean;
+  onToggleHeatmap?: (quest: Quest) => void;
 }
 
 export default function DetailedQuest({
@@ -27,6 +30,8 @@ export default function DetailedQuest({
   inventoryItems,
   refetchQuests,
   onClickBack,
+  isHeatmapEnabled,
+  onToggleHeatmap,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
@@ -177,6 +182,10 @@ export default function DetailedQuest({
   const currentStep = quest?.steps?.find(
     (step) => step.id === quest?.currentStepId,
   );
+  const showAbandonButton =
+    quest.finishType === 1 && !allStepsComplete && !quest.isFinished;
+  const showHeatmapToggle =
+    !!onToggleHeatmap && !!quest.playerHas && !quest.isFinished;
   return (
     <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
@@ -220,12 +229,49 @@ export default function DetailedQuest({
           )}
         </div>
 
-        {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
-          <div
-            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
-            onClick={tryAbandonQuest}
-          >
-            Abandon
+        {(showHeatmapToggle || showAbandonButton) && (
+          <div className="ml-auto mr-[10px] flex shrink-0 items-center gap-5">
+            {showHeatmapToggle && (
+              <Tooltip
+                overlayClassName="pop-in pointer-events-none"
+                destroyTooltipOnHide={true}
+                placement="top"
+                trigger={["hover"]}
+                getTooltipContainer={() => document.body}
+                overlay={
+                  <div className="px-2 py-1 bg-black text-white">
+                    {isHeatmapEnabled
+                      ? "Hide this quest's heatmap."
+                      : "Show this quest's heatmap on the map. Several quests can be shown at once."}
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleHeatmap!(quest)}
+                  className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+                >
+                  <img
+                    src="/client/ui/eye.webp"
+                    alt="Toggle quest heatmap"
+                    draggable={false}
+                    className={`h-[22px] w-[22px] object-contain ${
+                      isHeatmapEnabled
+                        ? HEATMAP_ACTIVE_ICON_FILTER
+                        : "opacity-60 hover:opacity-100"
+                    }`}
+                  />
+                </button>
+              </Tooltip>
+            )}
+            {showAbandonButton && (
+              <div
+                className="cursor-pointer text-[12px] text-red-400 hover:text-red-300"
+                onClick={tryAbandonQuest}
+              >
+                Abandon
+              </div>
+            )}
           </div>
         )}
         {/*{quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (

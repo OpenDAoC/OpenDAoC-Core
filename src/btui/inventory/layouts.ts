@@ -49,6 +49,7 @@ export const INVENTORY_LAYOUTS: Record<
     windowHeight: 682,
     columns: 1,
     scrolls: true,
+    listWidth: 270,
   },
   tall: {
     label: "Tall",
@@ -56,6 +57,7 @@ export const INVENTORY_LAYOUTS: Record<
     windowHeight: 1206,
     columns: 1,
     scrolls: false,
+    listWidth: 270,
   },
 };
 

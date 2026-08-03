@@ -929,6 +929,7 @@ function InventoryWindow() {
         movableSelectedItems.map((item, index) => ({
           objectId: item.objectId,
           slot: emptyVaultSlots[index],
+          count: item.count,
         })),
       );
       setSelectedIds([]);

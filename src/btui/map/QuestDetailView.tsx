@@ -22,6 +22,8 @@ interface QuestDetailViewProps {
   allZones: MapZone[];
   allQuests: Quest[];
   setOverrideMapZone: (zone: MapZone | undefined) => void;
+  heatmapQuestIds: number[];
+  onToggleQuestHeatmap: (quest: Quest) => void;
 }
 
 const QuestDetailView: React.FC<QuestDetailViewProps> = ({
@@ -35,6 +37,8 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
   allZones,
   allQuests,
   setOverrideMapZone,
+  heatmapQuestIds,
+  onToggleQuestHeatmap,
 }) => {
   const [canRevealDetails, setCanRevealDetails] = useState<boolean | null>(
     null,
@@ -273,6 +277,8 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
       onClickBack={onClickBack}
       quest={selectedQuest}
       inventoryItems={inventoryItems}
+      isHeatmapEnabled={heatmapQuestIds.includes(selectedQuest.id)}
+      onToggleHeatmap={onToggleQuestHeatmap}
     />
   );
 };

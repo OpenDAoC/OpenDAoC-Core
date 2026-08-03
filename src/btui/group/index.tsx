@@ -165,7 +165,7 @@ const MIDGARD_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
 
 const HIBERNIA_CLASS_SPRITE =
   "/client/btui/group-icons/hibernia-class-sprite.webp";
-const HIBERNIA_CLASS_SPRITE_COLUMNS = 12;
+const HIBERNIA_CLASS_SPRITE_COLUMNS = 13;
 const HIBERNIA_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
   [eCharacterClass.Animist]: 0,
   [eCharacterClass.Nightshade]: 1,
@@ -179,6 +179,7 @@ const HIBERNIA_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
   [eCharacterClass.Blademaster]: 9,
   [eCharacterClass.Ranger]: 10,
   [eCharacterClass.Warden]: 11,
+  [eCharacterClass.Valewalker]: 12,
 };
 
 type ClassGlyph = {

@@ -12,6 +12,7 @@ import type {
 } from "react";
 import { forwardRef } from "react";
 import Tooltip from "rc-tooltip";
+import "../components/tooltip.css";
 import type { AuthStatus } from "../../hooks/usePlayerInfo";
 import type { WindowType } from "../../util";
 import BTUIWindow from "../components/BTUIWindow";
