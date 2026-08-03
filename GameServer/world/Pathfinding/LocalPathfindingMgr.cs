@@ -15,6 +15,7 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly Dictionary<ushort, DetourNavMesh> _navMeshes = new();
+        private static readonly Dictionary<ushort, long> _navMeshSourceBytes = new();
         private static readonly Lock _navMeshesLock = new();
 
         private static readonly Dictionary<GameDoorBase, ulong[]> _doorPolyRefs = new();
@@ -83,6 +84,7 @@ namespace DOL.GS
                     existing.Dispose();
 
                 _navMeshes[zone.ID] = mesh;
+                _navMeshSourceBytes[zone.ID] = new FileInfo(path).Length;
             }
 
             zone.IsPathfindingEnabled = true;
@@ -96,6 +98,8 @@ namespace DOL.GS
             {
                 if (!_navMeshes.Remove(zone.ID, out mesh))
                     return;
+
+                _navMeshSourceBytes.Remove(zone.ID);
             }
 
             zone.IsPathfindingEnabled = false;
@@ -111,6 +115,7 @@ namespace DOL.GS
                     mesh.Dispose();
 
                 _navMeshes.Clear();
+                _navMeshSourceBytes.Clear();
             }
 
             _doorPolyRefs.Clear();
@@ -392,6 +397,18 @@ namespace DOL.GS
             lock (_navMeshesLock)
             {
                 return _navMeshes.ContainsKey(zone.ID);
+            }
+        }
+
+        public static void GetLoadedNavMeshStats(out int loadedCount, out long sourceBytes)
+        {
+            lock (_navMeshesLock)
+            {
+                loadedCount = _navMeshes.Count;
+                sourceBytes = 0;
+
+                foreach (long bytes in _navMeshSourceBytes.Values)
+                    sourceBytes += bytes;
             }
         }
 

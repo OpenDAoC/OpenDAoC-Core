@@ -382,11 +382,17 @@ namespace DOL.GS
         }
 
         public bool LoadedPredicate = false;
+        public bool UsesStaticActionPredicate { get; private set; }
+        public bool UsesDynamicActionPredicate { get; private set; }
+
         public void LoadPredicate()
         {
             //log.Info($"LoadPredicate - {DBTrigger.CustomActionPredicate} - {DBTrigger.ObjectId}");
             try
             {
+                UsesStaticActionPredicate = false;
+                UsesDynamicActionPredicate = false;
+
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
                 {
                     // First, try to use a static predicate for better performance
@@ -395,6 +401,7 @@ namespace DOL.GS
                     if (ActionPredicate != null)
                     {
                         //($"Using optimized static predicate for trigger {DBTrigger.ObjectId}");
+                        UsesStaticActionPredicate = true;
                         LoadedPredicate = true;
                         return;
                     }
@@ -453,6 +460,8 @@ namespace DOL.GS
                                     .EvaluateAsync<Func<EventArgs, bool>>(script, ActionPredicateScriptOptions)
                                     .Result
                             ) as Func<EventArgs, bool>;
+
+                        UsesDynamicActionPredicate = ActionPredicate != null;
 
                     //var adsfa = (CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result);
                     // var dda = CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;

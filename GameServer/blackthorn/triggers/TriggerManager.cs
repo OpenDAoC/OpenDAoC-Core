@@ -7,9 +7,20 @@ using System.Reflection;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Quests;
 
 namespace Blackthorn.GS
 {
+    public readonly record struct TriggerPredicateMemoryStats(
+        int TriggerCount,
+        int PlayerPredicateSourceCount,
+        int ActionPredicateSourceCount,
+        int CompiledPlayerPredicateCount,
+        int StaticActionPredicateCount,
+        int DynamicActionPredicateCount,
+        int PredicateAssemblyCount,
+        long EstimatedSourceBytes);
+
     public class TriggerManager
     {
         public static bool Loaded = false;
@@ -79,6 +90,121 @@ namespace Blackthorn.GS
 
             triggers = list;
             return true;
+        }
+
+        public static TriggerPredicateMemoryStats GetPredicateMemoryStats()
+        {
+            HashSet<Trigger> uniqueTriggers = new(ReferenceEqualityComparer.Instance);
+
+            lock (_addTriggerLock)
+            {
+                foreach (Dictionary<EPlayerAction, List<Trigger>> ownerActions in Triggers.Values)
+                {
+                    foreach (List<Trigger> actionTriggers in ownerActions.Values)
+                    {
+                        foreach (Trigger trigger in actionTriggers)
+                        {
+                            if (trigger != null)
+                                uniqueTriggers.Add(trigger);
+                        }
+                    }
+                }
+
+                foreach (Trigger trigger in IDXTrigger.Values)
+                {
+                    if (trigger != null)
+                        uniqueTriggers.Add(trigger);
+                }
+            }
+
+            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+                AddQuestTriggers(quest, uniqueTriggers);
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+            {
+                foreach (DQRewardQ quest in player.GetActiveQuests<DQRewardQ>())
+                    AddQuestTriggers(quest, uniqueTriggers);
+            }
+
+            HashSet<string> predicateSources = new(ReferenceEqualityComparer.Instance);
+            HashSet<Assembly> predicateAssemblies = new(ReferenceEqualityComparer.Instance);
+            int playerPredicateSourceCount = 0;
+            int actionPredicateSourceCount = 0;
+            int compiledPlayerPredicateCount = 0;
+            int staticActionPredicateCount = 0;
+            int dynamicActionPredicateCount = 0;
+
+            foreach (Trigger trigger in uniqueTriggers)
+            {
+                string playerSource = trigger.DBTrigger?.PlayerPredicate;
+                if (!string.IsNullOrEmpty(playerSource))
+                {
+                    playerPredicateSourceCount++;
+                    predicateSources.Add(playerSource);
+                }
+
+                string actionSource = trigger.DBTrigger?.CustomActionPredicate;
+                if (!string.IsNullOrEmpty(actionSource))
+                {
+                    actionPredicateSourceCount++;
+                    predicateSources.Add(actionSource);
+                }
+
+                if (trigger.PlayerPredicate != null)
+                {
+                    compiledPlayerPredicateCount++;
+                    predicateAssemblies.Add(trigger.PlayerPredicate.Method.Module.Assembly);
+                }
+
+                if (trigger.UsesStaticActionPredicate)
+                {
+                    staticActionPredicateCount++;
+                }
+                else if (trigger.UsesDynamicActionPredicate && trigger.ActionPredicate != null)
+                {
+                    dynamicActionPredicateCount++;
+                    predicateAssemblies.Add(trigger.ActionPredicate.Method.Module.Assembly);
+                }
+            }
+
+            long estimatedSourceBytes = 0;
+            foreach (string source in predicateSources)
+                estimatedSourceBytes += EstimateStringBytes(source);
+
+            return new TriggerPredicateMemoryStats(
+                uniqueTriggers.Count,
+                playerPredicateSourceCount,
+                actionPredicateSourceCount,
+                compiledPlayerPredicateCount,
+                staticActionPredicateCount,
+                dynamicActionPredicateCount,
+                predicateAssemblies.Count,
+                estimatedSourceBytes);
+        }
+
+        private static void AddQuestTriggers(DQRewardQ quest, HashSet<Trigger> destination)
+        {
+            if (quest?.Goals == null)
+                return;
+
+            foreach (DQRQuestGoal goal in quest.Goals)
+            {
+                if (goal?.Triggers == null)
+                    continue;
+
+                foreach (Trigger trigger in goal.Triggers)
+                {
+                    if (trigger != null)
+                        destination.Add(trigger);
+                }
+            }
+        }
+
+        private static long EstimateStringBytes(string value)
+        {
+            const long StringObjectBytes = 24;
+            long bytes = StringObjectBytes + ((long)value.Length + 1) * sizeof(char);
+            return (bytes + 7) & ~7L;
         }
 
         static List<(EPlayerAction, MethodInfo)> PlayerDoActionFunctions = new List<(EPlayerAction, MethodInfo)>();
