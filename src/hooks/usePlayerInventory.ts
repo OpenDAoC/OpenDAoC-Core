@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
 import { isTauri } from "../http/http";
 import { useListen } from "./useListen";
+import { useCharacterChange } from "../btui/hooks/useCharacterChange";
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory(includeVault: boolean = false) {
@@ -76,6 +77,15 @@ export function usePlayerInventory(includeVault: boolean = false) {
     }
   };
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
+
+  // BTUI windows are hidden rather than unmounted on logout, so the mount-time
+  // fetch above never re-runs for a new character. Without this the partial
+  // updates below merge the new character's slots into the previous
+  // character's list, leaving untouched slots showing the wrong items.
+  useCharacterChange(() => {
+    setItems([]);
+    void refetch();
+  });
 
   /*
   useEffect(() => {

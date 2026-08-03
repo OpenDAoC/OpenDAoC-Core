@@ -357,9 +357,9 @@ function InventoryWindow() {
   // vault view has expanded the window to twice its width.
   const searchColumns = layout.columns * (vaultMode ? 2 : 1);
 
-  // Reload inventory when character changes
+  // Clear vault state when the character changes; usePlayerInventory reloads
+  // the backpack itself.
   useCharacterChange(() => {
-    void refetchInventory();
     resetVaults();
     setVaultSelectedIdsByTab({ ...EMPTY_VAULT_SELECTION });
   });

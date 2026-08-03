@@ -374,9 +374,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           {/* Empty state */}
           {questCategories.length === 0 && !isFetching && isFetched && (
             <div className="flex h-[140px] items-center justify-center px-4 text-center text-sm text-neutral-400">
-              {(playerInfo?.level ?? 0) < 5
-                ? "You need to reach level 5 to start questing!"
-                : "There are no current quests or unlocked-area quests to show right now."}
+              {
+                "There are no current quests or unlocked-area quests to show right now."
+              }
             </div>
           )}
 
