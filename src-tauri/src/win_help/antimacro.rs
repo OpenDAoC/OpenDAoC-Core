@@ -39,7 +39,9 @@ static ACTIVE_DISCORD_ALERTS: OnceLock<Mutex<HashMap<String, ActiveDiscordAlert>
     OnceLock::new();
 
 const ALERT_COLLECTION_WINDOW: Duration = Duration::from_secs(30);
-const DISCORD_WEBHOOK_URL: &str = "https://discord.com/api/webhooks/1518521806154104852/AjOSK5JTdkgN677COc4hz_0wkEvaEHjvZrllHClAYSJwyW4mEWmNpB4c1LVIR23GjJ54";
+// The launcher is distributed to untrusted clients. Never put a Discord
+// webhook URL or bot token here. The server-side relay owns that credential.
+const ANTI_MACRO_RELAY_PATH: &str = "anti-macro/discord";
 const PROD_SERVER_API_URL: &str = "https://game-prod.blackthorn-daoc.com/api";
 const LOCAL_SERVER_API_URL: &str = "http://localhost:5000";
 const DISCORD_SPACER: &str = "\u{200B}";
@@ -140,7 +142,8 @@ fn ensure_alert_worker() {
             let activity_summary = summarize_activity(&alerts);
             let current_character = fetch_current_character_snapshot(&client);
 
-            if DISCORD_WEBHOOK_URL.trim().is_empty() {
+            if current_bt_token().is_empty() {
+                log::warn!("[AntiMacro] Cannot send alert because no BT session token is available");
                 continue;
             }
 
@@ -373,13 +376,34 @@ fn trim_for_discord_embed_field(text: &str) -> String {
     format!("{prefix}{tail}")
 }
 
-fn create_discord_webhook_message(
+fn relay_discord_webhook_request(
     client: &reqwest::blocking::Client,
+    operation: &str,
+    message_id: Option<&str>,
     body: &serde_json::Value,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
+    let token = current_bt_token();
+    if token.is_empty() {
+        return Err("missing BT session token".to_string());
+    }
+
+    let mut relay_body = serde_json::json!({
+        "operation": operation,
+        "payload": body,
+    });
+    if let Some(message_id) = message_id {
+        relay_body["messageId"] = serde_json::Value::String(message_id.to_string());
+    }
+
+    let url = format!(
+        "{}/{}",
+        resolve_server_api_url(),
+        ANTI_MACRO_RELAY_PATH.trim_start_matches('/')
+    );
     let response = client
-        .post(format!("{DISCORD_WEBHOOK_URL}?wait=true"))
-        .json(body)
+        .post(url)
+        .header("BT", token)
+        .json(&relay_body)
         .send()
         .map_err(|error| error.to_string())?;
 
@@ -389,10 +413,23 @@ fn create_discord_webhook_message(
         return Err(format!("status={status} body={response_text}"));
     }
 
-    response
-        .json::<DiscordWebhookMessage>()
-        .map_err(|error| error.to_string())
-        .map(|message| message.id)
+    if operation == "create" {
+        response
+            .json::<DiscordWebhookMessage>()
+            .map_err(|error| error.to_string())
+            .map(|message| Some(message.id))
+    } else {
+        Ok(None)
+    }
+}
+
+fn create_discord_webhook_message(
+    client: &reqwest::blocking::Client,
+    body: &serde_json::Value,
+) -> Result<String, String> {
+    relay_discord_webhook_request(client, "create", None, body)?.ok_or_else(|| {
+        "anti-macro relay did not return a Discord message ID for create".to_string()
+    })
 }
 
 fn edit_discord_webhook_message(
@@ -400,38 +437,14 @@ fn edit_discord_webhook_message(
     message_id: &str,
     body: &serde_json::Value,
 ) -> Result<(), String> {
-    let response = client
-        .patch(format!("{DISCORD_WEBHOOK_URL}/messages/{message_id}"))
-        .json(body)
-        .send()
-        .map_err(|error| error.to_string())?;
-
-    if response.status().is_success() {
-        Ok(())
-    } else {
-        let status = response.status();
-        let response_text = response.text().unwrap_or_default();
-        Err(format!("status={status} body={response_text}"))
-    }
+    relay_discord_webhook_request(client, "edit", Some(message_id), body).map(|_| ())
 }
 
 fn send_discord_webhook_message(
     client: &reqwest::blocking::Client,
     body: &serde_json::Value,
 ) -> Result<(), String> {
-    let response = client
-        .post(DISCORD_WEBHOOK_URL)
-        .json(body)
-        .send()
-        .map_err(|error| error.to_string())?;
-
-    if response.status().is_success() {
-        Ok(())
-    } else {
-        let status = response.status();
-        let response_text = response.text().unwrap_or_default();
-        Err(format!("status={status} body={response_text}"))
-    }
+    relay_discord_webhook_request(client, "send", None, body).map(|_| ())
 }
 
 fn summarize_timeline(alerts: &[MacroAlert]) -> Vec<String> {
