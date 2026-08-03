@@ -462,6 +462,11 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("set_config", (args) =>
     handlers.setConfig(args.val as never),
   );
+  registerCommand("set_icon_version", (args) => {
+    if (args.version !== "old" && args.version !== "new")
+      throw new Error("Icon version must be 'old' or 'new'.");
+    return handlers.setIconVersion(args.version);
+  });
   registerCommand("save_floating_ui_position", (args) =>
     handlers.saveFloatingUiPosition(Number(args.x), Number(args.y)),
   );

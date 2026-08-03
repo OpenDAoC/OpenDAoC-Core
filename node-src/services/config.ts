@@ -13,6 +13,7 @@ export interface LauncherConfig {
     realm?: number | null;
   };
   uiOptions: {
+    iconVersion?: "old" | "new";
     keepBtuiVisibleOnBlur: boolean;
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
@@ -110,6 +111,9 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       realm: typeof login.realm === "number" ? login.realm : null,
     },
     uiOptions: {
+      ...(ui.iconVersion === "old" || ui.iconVersion === "new"
+        ? { iconVersion: ui.iconVersion }
+        : {}),
       keepBtuiVisibleOnBlur:
         typeof ui.keepBtuiVisibleOnBlur === "boolean"
           ? ui.keepBtuiVisibleOnBlur

@@ -146,6 +146,11 @@ export function createLauncherServiceHandlers(
     getLauncherConfigPath: () => context.config.file,
     getConfig: () => context.config.load(),
     setConfig: (value: LauncherConfig) => context.config.save(value),
+    setIconVersion: async (version: "old" | "new") => {
+      const config = await context.config.load();
+      config.uiOptions.iconVersion = version;
+      await context.config.save(config);
+    },
     saveFloatingUiPosition: async (x: number, y: number) => {
       if (!Number.isFinite(x) || !Number.isFinite(y))
         throw new Error("Floating UI position must be finite.");

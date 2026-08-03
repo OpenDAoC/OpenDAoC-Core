@@ -389,7 +389,9 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     devOptions: {},
     loginOptions: {},
     keyBindings: { good: "F1", bad: 4 },
+    uiOptions: { iconVersion: "new" },
   });
+  assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
@@ -616,6 +618,8 @@ test("integration context exposes shell-neutral handlers", async () => {
   });
   await handlers.resetFloatingUiPosition();
   assert.equal((await handlers.getConfig()).uiOptions.floatingUiPosition, null);
+  await handlers.setIconVersion("new");
+  assert.equal((await handlers.getConfig()).uiOptions.iconVersion, "new");
   context.zones.loadText(
     "[region1]\nzone0_number=7\nzone0_offsetx=1\nzone0_offsety=2\nzone0_width=3\nzone0_height=4",
   );

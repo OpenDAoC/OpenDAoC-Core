@@ -2644,10 +2644,20 @@ export function SettingsPanel({
   const [questRumorsIsError, setQuestRumorsIsError] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
-    readStoredIconVersion,
+    config.uiOptions?.iconVersion ?? readStoredIconVersion,
   );
+  React.useEffect(() => {
+    if (config.uiOptions?.iconVersion) {
+      setIconVersionState(config.uiOptions.iconVersion);
+    }
+  }, [config.uiOptions?.iconVersion]);
   const setIconVersion = (v: "old" | "new") => {
-    setStoredIconVersion(v);
+    const nextConfig = {
+      ...config,
+      uiOptions: { ...config.uiOptions, iconVersion: v },
+    };
+    onConfigChange(nextConfig);
+    void setStoredIconVersion(v);
     setIconVersionState(v);
   };
   const keepBtuiVisibleOnBlur =

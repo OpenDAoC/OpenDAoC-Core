@@ -35,6 +35,8 @@ export interface LoginOptions {
 export type BtuiMenuOrientation = "horizontal" | "vertical";
 
 export interface UiOptions {
+  /** Spell and item icon set persisted in the launcher config. */
+  iconVersion?: "old" | "new";
   keepBtuiVisibleOnBlur: boolean;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
   btuiMenuOrientation?: BtuiMenuOrientation;
