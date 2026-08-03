@@ -12,17 +12,8 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import {
-  copyFile,
-  mkdir,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { promisify } from "node:util";
 import {
   IPC,
   type UpdaterAction,
@@ -88,43 +79,6 @@ import {
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
-
-const execFileAsync = promisify(execFile);
-
-async function prepareSelfLoadingBtuiGame(
-  gamePath: string,
-  cefRuntime: string,
-): Promise<void> {
-  const gameDirectory = path.dirname(gamePath);
-  const temporary = path.join(
-    gameDirectory,
-    `game1127.btui-patching-${process.pid}.dll`,
-  );
-  const backup = path.join(gameDirectory, "game1127.original.dll");
-  try {
-    await copyFile(gamePath, backup, 1 /* COPYFILE_EXCL */).catch(
-      (error: NodeJS.ErrnoException) => {
-        if (error.code !== "EEXIST") throw error;
-      },
-    );
-    await execFileAsync(
-      path.join(cefRuntime, "btui_game_patcher.exe"),
-      [gamePath, temporary],
-      { cwd: cefRuntime },
-    );
-    await rename(temporary, gamePath);
-    await copyFile(
-      path.join(cefRuntime, "btui_game_bridge.dll"),
-      path.join(gameDirectory, "btui_game_bridge.dll"),
-    );
-    console.info("[CEF] installed self-loading DAoC bridge", {
-      gamePath,
-      backup,
-    });
-  } finally {
-    await rm(temporary, { force: true });
-  }
-}
 
 initializeLogging();
 
@@ -792,8 +746,6 @@ async function registerServiceCommands(): Promise<void> {
         ? "Attached to manually launched DAoC"
         : "Waiting for manually launched DAoC";
     }
-    if (cefRuntime && context.platform === "win32")
-      await prepareSelfLoadingBtuiGame(values[0], cefRuntime);
     if (nativeApi) {
       const iconPath = app.isPackaged
         ? path.join(process.resourcesPath, "icons", "icon.ico")

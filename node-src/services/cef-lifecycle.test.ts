@@ -23,6 +23,13 @@ const runtimeManifest = {
   archiveUrl: "https://example.test/cef.zip",
   sha256: "a".repeat(64),
 };
+
+test("production CEF runtime excludes client-distributed bridge tools", () => {
+  const requiredFiles: readonly string[] = REQUIRED_CEF_RUNTIME_FILES;
+  assert.equal(requiredFiles.includes("btui_game_bridge.dll"), false);
+  assert.equal(requiredFiles.includes("btui_game_patcher.exe"), false);
+});
+
 const windows = {
   version: 1,
   windows: [

@@ -28,19 +28,13 @@ $runtimePath = (Resolve-Path -LiteralPath $RuntimeDir).Path
 $outputPath = [System.IO.Path]::GetFullPath($OutputDir)
 $requiredFiles = @(
     "btui_cef_host.exe",
-    "btui_game_bridge.dll",
-    "btui_bridge_injector.exe",
     "btui_game_launcher.exe",
-    "btui_game_patcher.exe",
     "btui_window_control.exe",
     "libcef.dll"
 )
 $blackthornBinaries = @(
     "btui_cef_host.exe",
-    "btui_game_bridge.dll",
-    "btui_bridge_injector.exe",
     "btui_game_launcher.exe",
-    "btui_game_patcher.exe",
     "btui_window_control.exe"
 )
 

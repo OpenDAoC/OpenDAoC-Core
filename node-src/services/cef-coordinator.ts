@@ -12,9 +12,7 @@ export const DEFAULT_CEF_MANIFEST_URL =
   DEFAULT_CEF_MANIFEST_URLS["windows-x86"];
 export const WINDOWS_CEF_RUNTIME_FILES = [
   "btui_cef_host.exe",
-  "btui_game_bridge.dll",
   "btui_game_launcher.exe",
-  "btui_game_patcher.exe",
   "btui_window_control.exe",
   "libcef.dll",
   "resources.pak",
