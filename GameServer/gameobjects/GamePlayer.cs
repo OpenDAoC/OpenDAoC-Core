@@ -15438,6 +15438,18 @@ namespace DOL.GS
 
         #region Statistics
 
+        public virtual int AgainstOddsWins
+        {
+            get => DBCharacter != null ? DBCharacter.AgainstOddsWins : 0;
+            set
+            {
+                if (DBCharacter != null)
+                    DBCharacter.AgainstOddsWins = value;
+
+                Notify(GamePlayerEvent.AgainstOddsWinsChanged, this);
+            }
+        }
+
         public virtual int KillsAlbionPlayers
         {
             get => DBCharacter != null ? DBCharacter.KillsAlbionPlayers : 0;

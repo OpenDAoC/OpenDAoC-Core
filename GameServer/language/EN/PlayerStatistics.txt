@@ -19,6 +19,10 @@ PlayerStatistic.Solo.HiberniaPlayer:			Hibernia Solo Killed
 PlayerStatistic.Solo.MidgardPlayer:			Midgard Solo Killed
 PlayerStatistic.Solo.TotalPlayers:			Total Solo Killed
 
+## Against the Odds
+PlayerStatistic.AgainstOdds.Title:			Against the Odds
+PlayerStatistic.AgainstOdds.Kills:			Kills
+
 ## Keep Captures
 PlayerStatistic.Capture.Title:				Capture Report
 PlayerStatistic.Capture.Keeps:				Keeps Captured

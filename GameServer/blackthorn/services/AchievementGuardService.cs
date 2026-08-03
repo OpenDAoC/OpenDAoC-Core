@@ -13,7 +13,7 @@ namespace Blackthorn.GS
     // Runs the leaderboards for all Achievement Guard NPC types.
     // LWRP: guild.CurrentWeekRps is maintained live by GamePlayer — GuildMgr.GetGuilds() is the source of truth.
     // Solo: per-player kill counts are cached in _playerSoloMap; a dirty flag drives the 10-min tick.
-    // Fair fights: successful victories are cached in a rolling seven-day window and hydrated from GroupFight on startup.
+    // Against the Odds: successful victories are cached in a rolling seven-day window and hydrated from GroupFight on startup.
     // Weekly reset fires every Monday via RolloverSchedulerService.
     public sealed class AchievementGuardService
     {
@@ -31,7 +31,7 @@ namespace Blackthorn.GS
         // Per-realm dirty flag for solo kills — set to 1 on kill, cleared by the timer.
         private readonly int[] _requiresSoloCheck  = new int[4]; // indexed by (int)eRealm
 
-        // Per-realm dirty flag for fair-fight victories — set when a leader may have changed.
+        // Per-realm dirty flag for Against the Odds victories — set when a leader may have changed.
         private readonly int[] _requiresFairFightCheck = new int[4]; // indexed by (int)eRealm
 
         // Interact window data — rebuilt in background every 10 min, swapped in atomically.
@@ -325,7 +325,7 @@ namespace Blackthorn.GS
                     }
                 }
 
-                // Fair Fight victories use a rolling seven-day window rather than the weekly
+                // Against the Odds victories use a rolling seven-day window rather than the weekly
                 // reset used by LWRP and solo kills.
                 HydrateFairFightFromDatabase();
                 foreach (eRealm realm in PlayableRealms)
@@ -353,11 +353,13 @@ namespace Blackthorn.GS
 
                 // RecordedDate is indexed and narrows the query before the exact timestamp
                 // check below enforces a true rolling seven-day window.
-                var fairFights = DOLDB<DbGroupFight>.SelectObjects(
-                    DB.Column(nameof(DbGroupFight.IsFairFight)).IsEqualTo(true)
-                      .And(DB.Column(nameof(DbGroupFight.RecordedDate)).IsGreaterOrEqualTo(cutoffDate)));
+                // Use the date index rather than the legacy IsFairFight marker so
+                // recently recorded 1vN and larger-mismatch victories that were
+                // not eligible under the old rules can still hydrate correctly.
+                var recentFightRecords = DOLDB<DbGroupFight>.SelectObjects(
+                    DB.Column(nameof(DbGroupFight.RecordedDate)).IsGreaterOrEqualTo(cutoffDate));
 
-                if (fairFights == null || fairFights.Count == 0)
+                if (recentFightRecords == null || recentFightRecords.Count == 0)
                 {
                     lock (Instance._fairFightTracking.SyncRoot)
                     {
@@ -366,13 +368,13 @@ namespace Blackthorn.GS
                         Array.Clear(Instance._fairFightTracking.Leaders, 0, Instance._fairFightTracking.Leaders.Length);
                     }
 
-                    log.Info("AchievementGuardService: no fair fights found in the rolling window.");
+                    log.Info("AchievementGuardService: no Against the Odds fights found in the rolling window.");
                     return;
                 }
 
-                var recentFights = new List<DbGroupFight>(fairFights.Count);
-                var fightGuids = new List<string>(fairFights.Count);
-                foreach (DbGroupFight fight in fairFights)
+                var recentFights = new List<DbGroupFight>(recentFightRecords.Count);
+                var fightGuids = new List<string>(recentFightRecords.Count);
+                foreach (DbGroupFight fight in recentFightRecords)
                 {
                     if (fight == null || string.IsNullOrEmpty(fight.FightGuid) || fight.FightEndTimestamp <= 0)
                         continue;
@@ -446,11 +448,11 @@ namespace Blackthorn.GS
 
                 LoadFairFightLeaderAppearances(PlayableRealms);
 
-                log.Info($"AchievementGuardService: fair-fight hydration complete — {recentFights.Count} fight(s), {victoryCount} victory(ies) loaded.");
+                log.Info($"AchievementGuardService: Against the Odds hydration complete — {recentFights.Count} fight(s), {victoryCount} victory(ies) loaded.");
             }
             catch (Exception ex)
             {
-                log.Error($"AchievementGuardService: fair-fight hydration failed: {ex}");
+                log.Error($"AchievementGuardService: Against the Odds hydration failed: {ex}");
             }
         }
 
@@ -481,12 +483,18 @@ namespace Blackthorn.GS
 
             if (side1Survivors == 0 && side2Survivors > 0)
             {
+                if (fight.Side2Count >= fight.Side1Count)
+                    return false;
+
                 winningRealm = side2Realm;
                 return true;
             }
 
             if (side2Survivors == 0 && side1Survivors > 0)
             {
+                if (fight.Side1Count >= fight.Side2Count)
+                    return false;
+
                 winningRealm = side1Realm;
                 return true;
             }
@@ -795,6 +803,18 @@ namespace Blackthorn.GS
             }, (service: this, leaderRealm: realm, leaderName: playerName));
         }
 
+        // Records the rolling leaderboard victory and the player's cumulative
+        // Against the Odds progress.
+        public void TrackFairFightVictory(GamePlayer player)
+        {
+            if (player == null || !IsPlayableRealm(player.Realm))
+                return;
+
+            TrackFairFightVictory(player.Realm, player.Name);
+            player.AgainstOddsWins++;
+            player.Achieve(AchievementUtils.AchievementNames.Against_Odds_Wins);
+        }
+
         private void CaptureOnlineFairFightLeader(eRealm realm, string name)
         {
             FairFightLeader leader;
@@ -1043,7 +1063,7 @@ namespace Blackthorn.GS
                     sb.AppendLine($"    {p.Name} — {p.Kills} kills");
             }
 
-            sb.AppendLine("Fair Fight victories (rolling seven days):");
+            sb.AppendLine("Against the Odds victories (rolling seven days):");
             foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
             {
                 var entries = fairFightCopy
@@ -1201,7 +1221,7 @@ namespace Blackthorn.GS
         }
 
         // Fires every 10 minutes. Scans GuildMgr (in-memory) for LWRP leader; drains solo and
-        // fair-fight dirty flags, and expires victories outside the rolling window.
+        // Against the Odds dirty flags, and expires victories outside the rolling window.
         // Posts NPC changes back to the game loop.
         private void ScheduleLeaderCheck()
         {
@@ -1261,7 +1281,7 @@ namespace Blackthorn.GS
                         if (leader != null) soloRealmsToApply.Add(realm);
                     }
 
-                    // Appearance data is loaded only when a fair-fight leader changes or
+                    // Appearance data is loaded only when an Against the Odds leader changes or
                     // expires, never from the gameplay path that records the victory.
                     LoadFairFightLeaderAppearances(fairFightRealms);
 
@@ -1395,7 +1415,7 @@ namespace Blackthorn.GS
 
         private void ApplyFairFightLeaderAppearance(eRealm realm)
         {
-            // Fair-fight appearance is derived from the rolling leaderboard and rebuilt on
+            // Against the Odds appearance is derived from the rolling leaderboard and rebuilt on
             // startup. Keep this game-loop update in memory; persisting live NPC state from
             // worker tasks would race with later leader changes.
             FairFightLeader leader;
@@ -1425,7 +1445,7 @@ namespace Blackthorn.GS
             }
 
             if (leader != null && leader.Appearance != null)
-                log.Info($"AchievementGuardService: Fair Fight NPC appearance updated for {realm} — leader: {leader.Name}, victories: {leader.Victories}");
+                log.Info($"AchievementGuardService: Against the Odds NPC appearance updated for {realm} — leader: {leader.Name}, victories: {leader.Victories}");
         }
 
 

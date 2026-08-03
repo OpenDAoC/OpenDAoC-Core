@@ -2634,6 +2634,14 @@ namespace DOL.GS.ServerRules
             }
             #endregion
             stat.Add(" ");
+            #region Against the Odds
+            if (player.AgainstOddsWins > 0)
+            {
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Title"));
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Kills") + ": " + player.AgainstOddsWins.ToString("N0"));
+            }
+            #endregion
+            stat.Add(" ");
             #region Keeps
             //only show if there is a capture [by Suncheck]
             if ((player.CapturedKeeps + player.CapturedRelics) > 0)

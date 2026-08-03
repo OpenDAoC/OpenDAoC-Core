@@ -1,6 +1,11 @@
 ﻿#All
 PlayerClass.GetTitle.none:		none
 
+# Against the Odds
+Titles.AgainstOdds.Unfazed:		    Unfazed
+Titles.AgainstOdds.Unyielding:		Unyielding
+Titles.AgainstOdds.Unconquered:		Unconquered
+
 PlayerClass.Mauler.GetTitle.50:		Exalté de Laresh
 PlayerClass.Mauler.GetTitle.45:		Cogneur
 PlayerClass.Mauler.GetTitle.40:		Poing de Fer
@@ -544,8 +549,10 @@ Titles.PrivLevel.Administrator: Administrateur
 Titles.PrivLevel.Gamemaster: Maître du jeu
 
 # /Solokills
-Titles.Solokills.DuelMaster: Maître duelliste
-Titles.Solokills.LoneEnforcer: Aventurier Solitaire
+Titles.Solokills.LoneEnforcer: Lone Enforcer
+Titles.Solokills.LoneSlayer: Lone Slayer
+Titles.Solokills.LoneExecutioner: Lone Executioner
+Titles.Solokills.LoneAssassin: Lone Assassin
 
 # /Time
 Titles.Time.Account.ElderTitle: Elder

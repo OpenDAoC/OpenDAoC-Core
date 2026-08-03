@@ -7,7 +7,7 @@ namespace Blackthorn.GS
 {
     //   Blackthorn.GS.AchievementGuardLWRP  — top guilds by weekly RP
     //   Blackthorn.GS.AchievementGuardSolo   — top players by weekly solo kills
-    //   Blackthorn.GS.AchievementGuardFairFight — top players by rolling fair-fight victories
+    //   Blackthorn.GS.AchievementGuardFairFight — top players by rolling Against the Odds victories
 
     public class AchievementGuardLWRP : GameNPC
     {
@@ -356,7 +356,7 @@ namespace Blackthorn.GS
         }
     }
 
-    // Displays the equipment of the player with the most successful fair-fight victories
+    // Displays the equipment of the player with the most successful Against the Odds victories
     // in the rolling seven-day window.
     public class AchievementGuardFairFight : GameNPC
     {
@@ -375,7 +375,7 @@ namespace Blackthorn.GS
             eRealm.Albion   => "Sir Tristam",
             eRealm.Midgard  => "Ketill Ironhand",
             eRealm.Hibernia => "Fionn mac Cian",
-            _               => "Renegade Top Fair Fights",
+            _               => "Renegade Against the Odds",
         };
 
         public override bool AddToWorld()
@@ -449,19 +449,19 @@ namespace Blackthorn.GS
             };
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"Hail, brave defenders of {realmName}! I bear the image of the warrior who has prevailed most often in fair combat.");
+            sb.AppendLine($"Hail, brave defenders of {realmName}! I bear the image of the warrior who has prevailed most often when fighting Against the Odds.");
             sb.AppendLine();
-            sb.AppendLine("Fair-fight victories recorded during the past seven days:");
+            sb.AppendLine("Against the Odds victories recorded during the past seven days:");
             sb.AppendLine();
 
             if (snap.FairFightTop.Count == 0)
             {
-                sb.AppendLine("No successful fair-fight victories have been recorded in the past seven days.");
+                sb.AppendLine("No successful Against the Odds victories have been recorded in the past seven days.");
             }
             else
             {
                 for (int i = 0; i < snap.FairFightTop.Count; i++)
-                    sb.AppendLine($"{i + 1}. [{snap.FairFightTop[i].Name}] - {snap.FairFightTop[i].Victories} fair-fight victories");
+                    sb.AppendLine($"{i + 1}. [{snap.FairFightTop[i].Name}] - {snap.FairFightTop[i].Victories} Against the Odds victories");
             }
 
             sb.AppendLine();

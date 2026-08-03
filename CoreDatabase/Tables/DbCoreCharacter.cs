@@ -1968,6 +1968,7 @@ namespace DOL.Database
 		private int m_killsAlbionSolo;
 		private int m_killsMidgardSolo;
 		private int m_killsHiberniaSolo;
+		private int m_againstOddsWins;
 		private int m_capturedKeeps;
 		private int m_capturedTowers;
 		private int m_capturedRelics;
@@ -2062,6 +2063,16 @@ namespace DOL.Database
 		{
 			get { return m_killsHiberniaSolo; }
 			set { m_killsHiberniaSolo = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of Against the Odds victories
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int AgainstOddsWins
+		{
+			get { return m_againstOddsWins; }
+			set { m_againstOddsWins = value; Dirty = true; }
 		}
 
 		/// <summary>

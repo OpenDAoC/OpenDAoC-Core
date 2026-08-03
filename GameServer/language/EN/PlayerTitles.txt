@@ -37,8 +37,15 @@ Titles.Kills.Midgard.BaneOfMidgard:			Bane of Midgard
 Titles.Kills.Midgard.ScourgeOfMidgard:		Scourge of Midgard
 
 ### Solo Kills
-Titles.Solokills.DuelMaster:				Duel Master
 Titles.Solokills.LoneEnforcer:				Lone Enforcer
+Titles.Solokills.LoneSlayer:				Lone Slayer
+Titles.Solokills.LoneExecutioner:			Lone Executioner
+Titles.Solokills.LoneAssassin:				Lone Assassin
+
+### Against the Odds
+Titles.AgainstOdds.Unfazed:				    Unfazed
+Titles.AgainstOdds.Unyielding:				Unyielding
+Titles.AgainstOdds.Unconquered:				Unconquered
 
 ### Time Played
 Titles.Time.Account.ElderTitle:				Elder
