@@ -20,6 +20,7 @@ namespace DOL.Database
 		private bool	m_achear;
 		private bool	m_acspeak ;
 		private bool	m_invite;
+		private bool	m_selfinvite;
 		private bool	m_promote;
 		private bool	m_remove;
 		private bool	m_view;//gc info
@@ -47,6 +48,7 @@ namespace DOL.Database
 			m_achear  = false;
 			m_acspeak = false;
 			m_invite  = false;
+			m_selfinvite = false;
 			m_promote = false;
 			m_remove  = false;
 			m_buff = false;
@@ -268,6 +270,23 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_invite = value;
+			}
+		}
+
+		/// <summary>
+		/// Can player with this rank invite their own alts to the guild
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool SelfInvite
+		{
+			get
+			{
+				return m_selfinvite;
+			}
+			set
+			{
+				Dirty = true;
+				m_selfinvite = value;
 			}
 		}
 

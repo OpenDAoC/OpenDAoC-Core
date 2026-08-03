@@ -26,6 +26,7 @@ namespace DOL.GS
 			GcHear,
 			GcSpeak,
 			Invite,
+			SelfInvite,
 			OcHear,
 			OcSpeak,
 			Remove,
@@ -810,6 +811,10 @@ namespace DOL.GS
                     case Guild.eRank.Buff:
                         {
                             return member.GuildRank.Buff;
+                        }
+                    case Guild.eRank.SelfInvite:
+                        {
+                            return member.GuildRank.SelfInvite;
                         }
                     default:
                         {
