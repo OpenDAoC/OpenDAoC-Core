@@ -38,6 +38,7 @@ import {
   CRAFT_ITEM_ID,
 } from "../menuItems";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 // One menu entry: the icon circle, the gap under it and the keybind chip.
 const ITEM_BLOCK = 50 + 4 + 16;
@@ -181,12 +182,10 @@ function BTUIMenu() {
   const hideMenu = () => {
     setIsContextMenuOpen(false);
 
-    if (!isTauri) return;
-
-    void invoke("hide_btui_window", {
-      label: getCurrentWebviewWindow().label,
-    }).catch((error) => {
-      console.warn("[BTUIMenu] Failed to hide menu", error);
+    void hideCurrentBTUIWindow().then((hidden) => {
+      if (!hidden) {
+        console.warn("[BTUIMenu] Failed to hide menu");
+      }
     });
   };
 

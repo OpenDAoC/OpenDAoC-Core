@@ -119,6 +119,10 @@ $sha256 = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowe
 
 $manifest = [ordered]@{
     version = $Version
+    platform = "windows"
+    architecture = "x86"
+    protocolVersion = 3
+    registryVersion = 5
     archiveUrl = $ArchiveUrl
     sha256 = $sha256
 }

@@ -976,6 +976,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             event.type = btui::protocol::InputEventType::MouseMove;
             event.x = hit->relative.x;
             event.y = hit->relative.y;
+            event.modifiers = CurrentModifiers();
             PushInput(hit->window_id, event);
             return 0;
         }
@@ -1078,6 +1079,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             event.x = hit->relative.x;
             event.y = hit->relative.y;
             event.button = ButtonForMessage(message);
+            event.modifiers = CurrentModifiers();
             event.click_count =
                 (message == WM_LBUTTONDBLCLK || message == WM_MBUTTONDBLCLK ||
                     message == WM_RBUTTONDBLCLK) ? 2U : 1U;
@@ -1112,6 +1114,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             event.type = btui::protocol::InputEventType::MouseWheel;
             event.x = hit->relative.x;
             event.y = hit->relative.y;
+            event.modifiers = CurrentModifiers();
             if (message == WM_MOUSEWHEEL) event.delta_y = GET_WHEEL_DELTA_WPARAM(w_param);
             else event.delta_x = GET_WHEEL_DELTA_WPARAM(w_param);
             PushInput(hit->window_id, event);
