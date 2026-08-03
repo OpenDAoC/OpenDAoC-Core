@@ -57,6 +57,7 @@ export class SignalRService {
   private connection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
   private openWindows = new Set<string>();
+  private windowStateSendChains = new Map<string, Promise<void>>();
   private token: string | undefined;
   private connectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -253,20 +254,41 @@ export class SignalRService {
       this.openWindows.delete(windowName);
     }
 
-    if (!isOpen && this.connection?.state !== HubConnectionState.Connected) {
-      return;
-    }
+    const previousSend = this.windowStateSendChains.get(windowName);
+    const currentSend = (previousSend ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(async () => {
+        // Mount/unmount/remount can queue contradictory states while the hub is
+        // still connecting. Send the latest desired state, in order, so a stale
+        // cleanup cannot leave the server believing the map window is closed.
+        const desiredIsOpen = this.openWindows.has(windowName);
+        if (
+          !desiredIsOpen &&
+          this.connection?.state !== HubConnectionState.Connected
+        ) {
+          return;
+        }
 
-    await this.connect();
-    await this.connection?.send("SetWindowOpen", {
-      WindowName: windowName,
-      IsOpen: isOpen,
-    });
-    console.info("[SignalR] setWindowOpen sent", {
-      windowName,
-      isOpen,
-      connectionId: this.connection?.connectionId,
-    });
+        await this.connect();
+        await this.connection?.send("SetWindowOpen", {
+          WindowName: windowName,
+          IsOpen: desiredIsOpen,
+        });
+        console.info("[SignalR] setWindowOpen sent", {
+          windowName,
+          isOpen: desiredIsOpen,
+          connectionId: this.connection?.connectionId,
+        });
+      });
+
+    this.windowStateSendChains.set(windowName, currentSend);
+    try {
+      await currentSend;
+    } finally {
+      if (this.windowStateSendChains.get(windowName) === currentSend) {
+        this.windowStateSendChains.delete(windowName);
+      }
+    }
   }
 
   async notifyMiniMenuToggleHidden(): Promise<void> {
