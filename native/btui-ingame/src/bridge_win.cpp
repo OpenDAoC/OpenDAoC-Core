@@ -48,6 +48,9 @@ using GetDeviceDataFn = HRESULT(STDMETHODCALLTYPE*)(
     IDirectInputDevice7A*, DWORD, LPDIDEVICEOBJECTDATA, LPDWORD, DWORD);
 using DirectInputCreateExFn = HRESULT(WINAPI*)(
     HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
+using GetAsyncKeyStateFn = SHORT(WINAPI*)(int);
+using GetKeyStateFn = SHORT(WINAPI*)(int);
+using GetKeyboardStateFn = BOOL(WINAPI*)(PBYTE);
 
 struct OverlayVertex
 {
@@ -69,6 +72,9 @@ void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
 GetDeviceDataFn g_get_device_data_original{};
+GetAsyncKeyStateFn g_get_async_key_state_original{};
+GetKeyStateFn g_get_key_state_original{};
+GetKeyboardStateFn g_get_keyboard_state_original{};
 struct WindowRenderState
 {
     btui::WindowDescriptor descriptor;
@@ -103,6 +109,26 @@ std::atomic_bool g_bridge_started{};
 std::atomic_uint32_t g_overlay_width{};
 std::atomic_uint32_t g_overlay_height{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
+HCURSOR g_game_cursor_before_btui{};
+bool g_btui_cursor_owned{};
+
+void SetBtuiCursor(LPCWSTR cursor_name)
+{
+    if (!g_btui_cursor_owned)
+    {
+        g_game_cursor_before_btui = GetCursor();
+        g_btui_cursor_owned = true;
+    }
+    SetCursor(LoadCursorW(nullptr, cursor_name));
+}
+
+void RestoreGameCursor()
+{
+    if (!g_btui_cursor_owned) return;
+    if (g_game_cursor_before_btui != nullptr) SetCursor(g_game_cursor_before_btui);
+    g_game_cursor_before_btui = nullptr;
+    g_btui_cursor_owned = false;
+}
 
 struct WindowDragState
 {
@@ -364,14 +390,19 @@ void RefreshWindows()
 std::uint32_t CurrentModifiers()
 {
     std::uint32_t modifiers = btui::protocol::ModifierNone;
-    if (GetKeyState(VK_SHIFT) < 0) modifiers |= btui::protocol::ModifierShift;
-    if (GetKeyState(VK_CONTROL) < 0) modifiers |= btui::protocol::ModifierControl;
-    if (GetKeyState(VK_MENU) < 0) modifiers |= btui::protocol::ModifierAlt;
-    if (GetKeyState(VK_LBUTTON) < 0) modifiers |= btui::protocol::ModifierLeftButton;
-    if (GetKeyState(VK_MBUTTON) < 0) modifiers |= btui::protocol::ModifierMiddleButton;
-    if (GetKeyState(VK_RBUTTON) < 0) modifiers |= btui::protocol::ModifierRightButton;
-    if ((GetKeyState(VK_CAPITAL) & 1) != 0) modifiers |= btui::protocol::ModifierCapsLock;
-    if ((GetKeyState(VK_NUMLOCK) & 1) != 0) modifiers |= btui::protocol::ModifierNumLock;
+    const auto key_state = [](int key) {
+        return g_get_key_state_original != nullptr
+            ? g_get_key_state_original(key)
+            : GetKeyState(key);
+    };
+    if (key_state(VK_SHIFT) < 0) modifiers |= btui::protocol::ModifierShift;
+    if (key_state(VK_CONTROL) < 0) modifiers |= btui::protocol::ModifierControl;
+    if (key_state(VK_MENU) < 0) modifiers |= btui::protocol::ModifierAlt;
+    if (key_state(VK_LBUTTON) < 0) modifiers |= btui::protocol::ModifierLeftButton;
+    if (key_state(VK_MBUTTON) < 0) modifiers |= btui::protocol::ModifierMiddleButton;
+    if (key_state(VK_RBUTTON) < 0) modifiers |= btui::protocol::ModifierRightButton;
+    if ((key_state(VK_CAPITAL) & 1) != 0) modifiers |= btui::protocol::ModifierCapsLock;
+    if ((key_state(VK_NUMLOCK) & 1) != 0) modifiers |= btui::protocol::ModifierNumLock;
     return modifiers;
 }
 
@@ -689,7 +720,7 @@ bool UpdateWindowResize(POINT client)
 {
     if (!g_window_resize) return false;
 
-    SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
+    SetBtuiCursor(IDC_SIZENWSE);
 
     std::scoped_lock lock(g_windows_mutex);
     const auto found = g_windows.find(g_window_resize->window_id);
@@ -931,15 +962,15 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         {
             if (IsResizeGrip(*hit))
             {
-                SetCursor(LoadCursorW(nullptr, IDC_SIZENWSE));
+                SetBtuiCursor(IDC_SIZENWSE);
             }
             else if (IsCloseButton(*hit) || IsMoveButton(*hit))
             {
-                SetCursor(LoadCursorW(nullptr, IDC_HAND));
+                SetBtuiCursor(IDC_HAND);
             }
             else
             {
-                SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+                SetBtuiCursor(IDC_ARROW);
             }
             btui::protocol::InputEvent event{};
             event.type = btui::protocol::InputEventType::MouseMove;
@@ -948,10 +979,10 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             PushInput(hit->window_id, event);
             return 0;
         }
-        // The bridge owns the system cursor while it is over BTUI chrome.
-        // Restore the normal cursor as soon as hit-testing leaves every BTUI
-        // surface so resize/close cursors cannot remain latched over the game.
-        SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+        // Restore the cursor DAoC had selected before entering BTUI chrome.
+        // In particular, do not replace mode-specific game cursors such as
+        // Groundtarget with IDC_ARROW on every mouse move outside the overlay.
+        RestoreGameCursor();
     }
     else if (mouse_button)
     {
@@ -1501,6 +1532,35 @@ HRESULT STDMETHODCALLTYPE GetDeviceStateHook(
     return result;
 }
 
+bool IsMouseVirtualKey(int key)
+{
+    return key >= VK_LBUTTON && key <= VK_XBUTTON2;
+}
+
+SHORT WINAPI GetAsyncKeyStateHook(int key)
+{
+    if (KeyboardCaptureActive() && !IsMouseVirtualKey(key)) return 0;
+    return g_get_async_key_state_original(key);
+}
+
+SHORT WINAPI GetKeyStateHook(int key)
+{
+    if (KeyboardCaptureActive() && !IsMouseVirtualKey(key)) return 0;
+    return g_get_key_state_original(key);
+}
+
+BOOL WINAPI GetKeyboardStateHook(PBYTE state)
+{
+    const BOOL result = g_get_keyboard_state_original(state);
+    if (result != FALSE && state != nullptr && KeyboardCaptureActive())
+    {
+        // Preserve VK_LBUTTON through VK_XBUTTON2; those bytes are mouse state,
+        // despite sharing the virtual-key table with keyboard keys.
+        std::memset(state + VK_BACK, 0, 256U - VK_BACK);
+    }
+    return result;
+}
+
 bool IsKeyboardDevice(IDirectInputDevice7A* device)
 {
     DIDEVICEINSTANCEA info{};
@@ -1669,6 +1729,40 @@ bool InstallHooks()
     {
         DebugMessage(L"Could not create D3D9 hooks.");
         return false;
+    }
+    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    void* get_async_key_state = user32 != nullptr
+        ? reinterpret_cast<void*>(GetProcAddress(user32, "GetAsyncKeyState"))
+        : nullptr;
+    void* get_key_state = user32 != nullptr
+        ? reinterpret_cast<void*>(GetProcAddress(user32, "GetKeyState"))
+        : nullptr;
+    void* get_keyboard_state = user32 != nullptr
+        ? reinterpret_cast<void*>(GetProcAddress(user32, "GetKeyboardState"))
+        : nullptr;
+    if (get_async_key_state == nullptr || get_key_state == nullptr ||
+        get_keyboard_state == nullptr ||
+        MH_CreateHook(
+            get_async_key_state,
+            reinterpret_cast<void*>(&GetAsyncKeyStateHook),
+            reinterpret_cast<void**>(&g_get_async_key_state_original)) != MH_OK ||
+        MH_CreateHook(
+            get_key_state,
+            reinterpret_cast<void*>(&GetKeyStateHook),
+            reinterpret_cast<void**>(&g_get_key_state_original)) != MH_OK ||
+        MH_CreateHook(
+            get_keyboard_state,
+            reinterpret_cast<void*>(&GetKeyboardStateHook),
+            reinterpret_cast<void**>(&g_get_keyboard_state_original)) != MH_OK ||
+        MH_EnableHook(get_async_key_state) != MH_OK ||
+        MH_EnableHook(get_key_state) != MH_OK ||
+        MH_EnableHook(get_keyboard_state) != MH_OK)
+    {
+        DebugMessage(L"Could not install USER32 keyboard polling hooks.");
+    }
+    else
+    {
+        DebugMessage(L"USER32 keyboard polling filters installed.");
     }
     if (FindDirectInputHookTargets(
             &g_get_device_state_target,
