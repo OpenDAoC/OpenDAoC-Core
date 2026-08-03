@@ -63,6 +63,14 @@ export function redactDaocArguments(args: readonly string[]): string[] {
   );
 }
 
+export function resolveWineServer(wineCommand: string): string | undefined {
+  const value = wineCommand.trim();
+  const pathApi = value.includes("/") ? path.posix : path;
+  const parsed = pathApi.parse(value);
+  if (!/^wine(?:64)?(?:-.*)?$/i.test(parsed.base)) return undefined;
+  return parsed.dir ? pathApi.join(parsed.dir, "wineserver") : "wineserver";
+}
+
 export class GameLauncher {
   private readonly processes: ProcessAdapter;
   private readonly options: {
@@ -151,6 +159,33 @@ export class GameLauncher {
             : {}),
         },
       };
+
+      // A wineserver can outlive an AppImage/container launcher process. On
+      // the next launcher run its X11 MIT-SHM handles belong to the old IPC
+      // namespace, causing Wine to abort in X_ShmPutImage before DAoC starts.
+      // Reset only the configured prefix and wait for that server to exit.
+      const wineServer = resolveWineServer(command);
+      if (wineServer && (await this.processes.commandExists(wineServer))) {
+        const resetEnvironment = spawnOptions.env;
+        const stopped = await this.processes.run(wineServer, ["-k"], {
+          env: resetEnvironment,
+        });
+        if (stopped.exitCode === 0) {
+          await this.processes.run(wineServer, ["-w"], {
+            env: resetEnvironment,
+          });
+          logger.info("Reset Wine server before DAoC launch", {
+            command: wineServer,
+            winePrefix: request.winePrefix?.trim() || undefined,
+          });
+        } else {
+          logger.warn("Could not reset Wine server before DAoC launch", {
+            command: wineServer,
+            exitCode: stopped.exitCode,
+            detail: stopped.stderr.trim().slice(-1_000),
+          });
+        }
+      }
     } else if (platform === "win32") {
       throw new Error(
         "Windows DAoC launch is owned by the suspended-process native adapter.",

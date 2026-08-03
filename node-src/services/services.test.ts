@@ -28,6 +28,7 @@ import {
   buildDaocArguments,
   GameLauncher,
   redactDaocArguments,
+  resolveWineServer,
 } from "./game-launcher.ts";
 import {
   downloadFile,
@@ -207,6 +208,15 @@ test("DAoC argument creation validates port and redacts only the secret", () => 
   );
 });
 
+test("Wine server resolution follows plain and configured Wine binaries", () => {
+  assert.equal(resolveWineServer("wine"), "wineserver");
+  assert.equal(
+    resolveWineServer("/opt/wine/bin/wine64"),
+    "/opt/wine/bin/wineserver",
+  );
+  assert.equal(resolveWineServer("umu-run"), undefined);
+});
+
 test("generic game launcher delegates Windows to the suspended native adapter", async () => {
   const child = Object.assign(new EventTarget(), {
     pid: 5,
@@ -319,6 +329,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
 });
 
 test("Linux game launch reports an early Wine exit with stderr", async () => {
+  const commands: Array<{ command: string; args: readonly string[] }> = [];
   const stderr = new PassThrough();
   const child = Object.assign(new EventEmitter(), {
     pid: 91,
@@ -338,7 +349,8 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     async commandExists() {
       return true;
     },
-    async run() {
+    async run(command: string, args: readonly string[]) {
+      commands.push({ command, args });
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn() {
@@ -363,6 +375,10 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     linuxLauncherHelper: "/runtime/btui_game_launcher.exe",
   });
   await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
+  assert.deepEqual(commands.slice(0, 2), [
+    { command: "wineserver", args: ["-k"] },
+    { command: "wineserver", args: ["-w"] },
+  ]);
 });
 
 test("config normalization supplies Rust-compatible defaults and saves atomically", async () => {
