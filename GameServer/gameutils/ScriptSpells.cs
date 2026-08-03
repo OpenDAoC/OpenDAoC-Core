@@ -1,35 +1,38 @@
 using System;
 using System.Collections.Concurrent;
 using DOL.Database;
+using DOL.Logging;
 
 namespace DOL.GS
 {
-    /// <summary>
-    /// Spell lookup and synthetic spell caching for mob scripts.
-    /// </summary>
     public static class ScriptSpells
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly ConcurrentDictionary<string, Spell> _synthetic = new();
+        private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ConcurrentDictionary<string, Spell> _cache = new();
 
         public static Spell FromDatabase(int spellId)
         {
             Spell spell = SkillBase.GetSpellByID(spellId);
 
             if (spell == null && log.IsWarnEnabled)
-                log.Warn($"ScriptSpells: no DbSpell with SpellID {spellId}");
+                log.Warn($"No {nameof(DbSpell)} with {nameof(DbSpell.SpellID)} {spellId}");
 
             return spell;
         }
 
         public static Spell GetOrCreate(string key, int level, Action<DbSpell> configure)
         {
-            return _synthetic.GetOrAdd(key, _ =>
+            return GetOrCreate(key, level, static (db, cfg) => cfg(db), configure);
+        }
+
+        public static Spell GetOrCreate<TState>(string key, int level, Action<DbSpell, TState> configure, TState state)
+        {
+            return _cache.GetOrAdd(key, static (key, s) =>
             {
                 DbSpell db = new() { AllowAdd = false };
-                configure(db);
-                return new Spell(db, level);
-            });
+                s.configure(db, s.state);
+                return new(db, s.level);
+            }, (level, configure, state));
         }
     }
 }

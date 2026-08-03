@@ -112,7 +112,7 @@ namespace DOL.AI.Brain
 				RemoveAdds = false;
 				if (!SpawnAdds)
 				{
-					Message.MessageToArea(Body, "Amminus Pilus says, \"I require assistance!\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
+					Message.MessageToArea(Body, "The Amminus pilus says, \"I require assistance!\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, WorldMgr.VISIBILITY_DISTANCE);
 					SpawnPilusAdds();
 					SpawnAdds = true;
 				}

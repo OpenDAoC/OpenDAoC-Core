@@ -477,7 +477,7 @@ namespace DOL.AI.Brain
         protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
         {
             var players = Body.GetPlayersInRadius((ushort) AggroRange);
-            return new(players, 1, ref _playerAggroLosChecksThisTick, ref _playerAggroIndex);
+            return new(players, MAX_PLAYER_AGGRO_LOS_CHECK_PER_TICK, ref _playerAggroLosChecksThisTick, ref _playerAggroIndex);
         }
 
         protected virtual void CheckNpcAggro()
@@ -517,7 +517,7 @@ namespace DOL.AI.Brain
         protected AggroCandidateLoop<GameNPC> BuildNpcAggroCandidateLoop()
         {
             var npcs = Body.GetNPCsInRadius((ushort) AggroRange);
-            return new(npcs, 1, ref _npcAggroLosChecksThisTick, ref _npcAggroIndex);
+            return new(npcs, MAX_NPC_AGGRO_LOS_CHECK_PER_TICK, ref _npcAggroLosChecksThisTick, ref _npcAggroIndex);
         }
 
         private void SendAggroLosCheck(GamePlayer losChecker, GameLiving target)
@@ -1867,7 +1867,7 @@ namespace DOL.AI.Brain
             {
                 GameLiving highestThreat = null;
                 long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the table.
-                long currentTargetEffectiveAggro = 0;
+                long currentTargetEffectiveAggro = -1;
                 GameLiving currentTarget = _owner.Body.TargetObject as GameLiving;
 
                 foreach (var candidate in candidates)
@@ -1884,9 +1884,11 @@ namespace DOL.AI.Brain
 
                 // Don't change target if the current one is still at least as threatening as whatever we just found.
                 // Avoids flapping between targets with equal aggro.
-                return currentTarget != null && currentTarget != highestThreat && currentTargetEffectiveAggro >= highestEffectiveAggro ?
-                    currentTarget :
-                    highestThreat;
+                bool stayOnCurrentTarget = currentTarget != null &&
+                    currentTargetEffectiveAggro > -1 &&
+                    currentTarget != highestThreat &&
+                    currentTargetEffectiveAggro >= highestEffectiveAggro;
+                return stayOnCurrentTarget ? currentTarget : highestThreat;
             }
 
             public virtual bool ShouldBeRemoved(GameLiving target)

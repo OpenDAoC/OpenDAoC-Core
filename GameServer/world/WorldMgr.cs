@@ -451,7 +451,6 @@ namespace DOL.GS
 					log.Info("Total Items: " + items);
 					log.Info("Total Bind Points: " + bindpoints);
 				}
-
 			}
 			catch (Exception e)
 			{
