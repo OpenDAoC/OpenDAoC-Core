@@ -374,7 +374,8 @@ Scripts.Player.Guild.Help.GuildEditDues:		'/gc edit <ranknum> dues <y/n>'  to be
 Scripts.Player.Guild.Help.GuildEditEmblem:		'/gc edit <ranknum> emblem <y/n>' used the edit the rank of members who are allowed to wear the guild emblem on their cloak or shield.	
 Scripts.Player.Guild.Help.GuildEditGCHear:		'/gc edit <ranknum> gchear <y/n>' edits this rank to be able to hear guild chat	
 Scripts.Player.Guild.Help.GuildEditGCSpeak:		'/gc edit <ranknum> gcspeak <y/n>' edits this rank to be able to speak in guild chat	
-Scripts.Player.Guild.Help.GuildEditInvite:		'/gc edit <ranknum> invite <y/n>' edits this rank with the ability to invite members into the guild	
+Scripts.Player.Guild.Help.GuildEditInvite:		'/gc edit <ranknum> invite <y/n>' edits this rank with the ability to invite members into the guild
+Scripts.Player.Guild.Help.GuildEditSelfInvite:		'/gc edit <ranknum> selfinvite <y/n>' edits this rank with the ability to bring their own alts into the guild via /gc selfinvite
 Scripts.Player.Guild.Help.GuildEditOCHear:		'/gc edit <ranknum> ochear <y/n>' edits this rank to be able to hear Officer chat	
 Scripts.Player.Guild.Help.GuildEditOCSpeak:		'/gc edit <ranknum> ocspeak <y/n>' edits this rank to be able to speak in Officer chat	
 Scripts.Player.Guild.Help.GuildEditPromote:		'/gc edit <ranknum> promote <y/n>' edits this rank with the ability to promote/demote lower in rank	
@@ -405,7 +406,8 @@ Scripts.Player.Guild.Help.GuildOMotd:			'/gc omotd <text>' to set the message of
 Scripts.Player.Guild.Help.GuildPromote:			'/gc promote [name] <rank#>' to promote player to a superior rank	
 Scripts.Player.Guild.Help.GuildQuit:			'/gc quit' to leave the guild	
 Scripts.Player.Guild.Help.GuildRanks:			'/gc ranks' to show rank information for the guild	
-Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' to remove every character of the account from the guild	
+Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' to remove every character of the account from the guild
+Scripts.Player.Guild.Help.GuildKickAccount:		'/gc kickaccount <playername>' to remove every character on that player's account from the guild
 Scripts.Player.Guild.Help.GuildRemove:			'/gc remove <playername>' to remove the player from the guild	
 Scripts.Player.Guild.Help.GuildUsage:			Usage:	
 Scripts.Player.Guild.Help.GuildWebpage:			'/gc webpage <the.guildpage.com>' is an additional line set by the leader that can be display in a /gc info command, as well as on the Herald.	
@@ -502,8 +504,9 @@ Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.
 Scripts.Player.Guild.SelfInviteNotYourAccount:		That character does not belong to your account.
 Scripts.Player.Guild.SelfInviteNotInGuild:		{0} is not in a guild.
 Scripts.Player.Guild.SelfInviteGuildNotFound:		Could not find the guild for that character.
-Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to invite players to the guild.
-Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?	
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to bring alts into the guild.
+Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?
+Scripts.Player.Guild.SelfInviteNote:			Alt of {0}
 Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}.	
 Scripts.Player.Guild.LevelUp:				[Guild] Your guild has advanced to level {0}!	
 Scripts.Player.Guild.LoginsOff:				You will no longer be notified of guild members logging in, type /gc logins to start receiving notifications.	
@@ -539,7 +542,9 @@ Scripts.Player.Guild.RankEmblemSet:			You have {0} the emblem of the rank {1}.
 Scripts.Player.Guild.RankGCHearSet:			You have {0} the GCHear of the rank {1}.	
 Scripts.Player.Guild.RankGCSpeakSet:			You have {0} the GCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankInviteSet:			You have {0} the Invite of the rank {1}.	
-Scripts.Player.Guild.RankLevelSet:			You have set the level of the rank to {0}.	
+Scripts.Player.Guild.RankLevelSet:			You have set the level of the rank to {0}.
+Scripts.Player.Guild.RankSelfInviteSet:			You have {0} the SelfInvite of the rank {1}.
+Scripts.Player.Guild.RankNumberInvalid:			The rank number must be between 0 and 9.
 Scripts.Player.Guild.RankOCHearSet:			You have {0} the OCHear of the rank {1}.	
 Scripts.Player.Guild.RankOCSpeakSet:			You have {0} the OCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankPromoteSet:			You have {0} the Promote of the rank {1}.	

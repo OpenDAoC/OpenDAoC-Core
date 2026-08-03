@@ -94,6 +94,7 @@ Scripts.Player.Guild.Help.GuildEditEmblem:		'/gc edit <ranknum> emblem <y/n>' Pe
 Scripts.Player.Guild.Help.GuildEditGCHear:		'/gc edit <ranknum> gchear <y/n>' Permet à un rang de pouvoir lire le canal de guilde.	
 Scripts.Player.Guild.Help.GuildEditGCSpeak:		'/gc edit <ranknum> gcspeak <y/n>' Permet à un rang de pouvoir parler sur le canal guilde.
 Scripts.Player.Guild.Help.GuildEditInvite:		'/gc edit <ranknum> invite <y/n>' Permet au chef de guilde d'accorder à un rang la possibilité d'inviter de nouveaux membres.
+Scripts.Player.Guild.Help.GuildEditSelfInvite:		'/gc edit <ranknum> selfinvite <y/n>' Permet au chef de guilde d'accorder à un rang la possibilité d'amener ses propres personnages secondaires dans la guilde.
 Scripts.Player.Guild.Help.GuildEditOCHear:		'/gc edit <ranknum> ochear <y/n>' Permet à un rang de pouvoir lire le canal Officier.	
 Scripts.Player.Guild.Help.GuildEditOCSpeak:		'/gc edit <ranknum> ocspeak <y/n>' Permet à un rang de pouvoir parler sur le canal Officier.
 Scripts.Player.Guild.Help.GuildEditPromote:		'/gc edit <ranknum> promote <y/n>' Permet de promouvoir ou rétrograder le joueur sélectionné.	
@@ -123,7 +124,8 @@ Scripts.Player.Guild.Help.GuildOMotd:			'/gc omotd <text>' Définit le message d
 Scripts.Player.Guild.Help.GuildPromote:			'/gc promote <rank#> [name]' Promeut le personnage indiqué au rang désiré.	
 Scripts.Player.Guild.Help.GuildQuit:			'/gc quit' Pour quitter une guilde.	
 Scripts.Player.Guild.Help.GuildRanks:			'/gc ranks' Affiche les rangs de la guilde. Les chefs de guilde peuvent aussi utiliser cette commande pour modifier les rangs.
-Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' Retire d'une guilde tous les personnages du compte sur lequel se trouve le personnage sélectionné.	
+Scripts.Player.Guild.Help.GuildRemAccount:		'/gc removeaccount <accountname>' Retire d'une guilde tous les personnages du compte sur lequel se trouve le personnage sélectionné.
+Scripts.Player.Guild.Help.GuildKickAccount:		'/gc kickaccount <playername>' Retire de la guilde tous les personnages du compte de ce joueur.
 Scripts.Player.Guild.Help.GuildRemove:			'/gc remove <Nom du joueur>' Retire le joueur de la guilde.	
 Scripts.Player.Guild.Help.GuildUsage:			Usage :	
 Scripts.Player.Guild.Help.GuildWebpage:			'/gc webpage <la.pagedeguilde.fr>' Option non obligatoire qui permet d'indiquer le site de guilde aux membres et sur le herald officiel.	
@@ -182,7 +184,9 @@ Scripts.Player.Guild.RankEmblemSet:			Vous avez {0} l'emblème au rang {1}.
 Scripts.Player.Guild.RankGCHearSet:			Vous avez {0} le GCHear au rang {1}.	
 Scripts.Player.Guild.RankGCSpeakSet:			Vous avez {0} the GCSpeak au rang {1}.	
 Scripts.Player.Guild.RankInviteSet:			Vous avez {0} les invitations au rang {1}.	
-Scripts.Player.Guild.RankLevelSet:			Vous avez choisi le niveau de guilde au rang to {0}.	
+Scripts.Player.Guild.RankLevelSet:			Vous avez choisi le niveau de guilde au rang to {0}.
+Scripts.Player.Guild.RankSelfInviteSet:			Vous avez {0} les auto-invitations au rang {1}.
+Scripts.Player.Guild.RankNumberInvalid:			Le numéro de rang doit être compris entre 0 et 9.	
 Scripts.Player.Guild.RankOCHearSet:			Vous avez {0} le OCHear au rang {1}.	
 Scripts.Player.Guild.RankOCSpeakSet:			Vous avez {0} le OCSpeak au rang {1}.	
 Scripts.Player.Guild.RankPromoteSet:			Vous avez {0} les promotions/rétrogradations au rang {1}.	

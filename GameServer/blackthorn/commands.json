@@ -2254,6 +2254,20 @@
           ]
         },
         {
+          "name": "edit_selfinvite",
+          "example": "/gc edit <ranknum> selfinvite <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
           "name": "edit_promote",
           "example": "/gc edit <ranknum> promote <y/n>",
           "parameters": [
@@ -2508,6 +2522,16 @@
           "parameters": [
             {
               "name": "source_character",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "kickaccount",
+          "example": "/gc kickaccount [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
               "type": "string"
             }
           ]

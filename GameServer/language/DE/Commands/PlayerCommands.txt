@@ -408,6 +408,7 @@ Scripts.Player.Guild.Help.GuildEditEmblem:		/gc edit <ranknum> emblem <y/n> - be
 Scripts.Player.Guild.Help.GuildEditGCHear:		/gc edit <ranknum> gchear <y/n> - bestimmt ob der Rang den Gildenchat hören kann oder nicht	
 Scripts.Player.Guild.Help.GuildEditGCSpeak:		/gc edit <ranknum> gcspeak <y/n> - bestimmt ob der Rang im Gildenchat reden kann oder nicht
 Scripts.Player.Guild.Help.GuildEditInvite:		/gc edit <ranknum> invite <y/n> - bestimmt ob der Rang neue Gildenmitglieder einladen darf oder nicht
+Scripts.Player.Guild.Help.GuildEditSelfInvite:		/gc edit <ranknum> selfinvite <y/n> - bestimmt ob der Rang eigene Zweitcharaktere in die Gilde holen darf oder nicht
 Scripts.Player.Guild.Help.GuildEditOCHear:		/gc edit <ranknum> ochear <y/n> - bestimmt ob der Rang den Offizierschat hören kann oder nicht
 Scripts.Player.Guild.Help.GuildEditOCSpeak:		/gc edit <ranknum> ocspeak <y/n> - bestimmt ob der Rang im Offizierschat reden kann oder nicht
 Scripts.Player.Guild.Help.GuildEditPromote:		/gc edit <ranknum> promote <y/n> - bestimmt ob der Rang andere Gildenmitglieder befördern oder degradieren darf (maximal bis ein Rang unter seinem eigenen)
@@ -439,6 +440,7 @@ Scripts.Player.Guild.Help.GuildPromote:			/gc promote <rank#> [name] - einen Spi
 Scripts.Player.Guild.Help.GuildQuit:			/gc quit - die aktuelle Gilde verlassen
 Scripts.Player.Guild.Help.GuildRanks:			/gc ranks - Anzeige der Gildenränge
 Scripts.Player.Guild.Help.GuildRemAccount:		/gc removeaccount <accountname> - jeden Charakter des Spielers aus der Gilde entlassen
+Scripts.Player.Guild.Help.GuildKickAccount:		/gc kickaccount <playername> - jeden Charakter des Accounts dieses Spielers aus der Gilde entlassen
 Scripts.Player.Guild.Help.GuildRemove:			/gc remove <playername> - einen Spieler aus der Gilde entlassen
 Scripts.Player.Guild.Help.GuildUsage:			Usage:
 Scripts.Player.Guild.Help.GuildWebpage:			/gc webpage <the.guildpage.com> - Legt die Gildenwebseite fest. Diese Informationen werden mit /gc info und in den Chroniken angezeigt.
@@ -466,7 +468,8 @@ Scripts.Player.Guild.SelfInviteNotYourAccount:		Dieser Charakter gehört nicht z
 Scripts.Player.Guild.SelfInviteNotInGuild:		{0} gehört keiner Gilde an.
 Scripts.Player.Guild.SelfInviteGuildNotFound:		Die Gilde dieses Charakters konnte nicht gefunden werden.
 Scripts.Player.Guild.SelfInviteNoPermission:		{0} hat keine Berechtigung, Spieler in die Gilde einzuladen.
-Scripts.Player.Guild.SelfInviteConfirm:			Möchtet Ihr der Gilde '{0}' mithilfe Eures Charakters {1} beitreten?	
+Scripts.Player.Guild.SelfInviteConfirm:			Möchtet Ihr der Gilde '{0}' mithilfe Eures Charakters {1} beitreten?
+Scripts.Player.Guild.SelfInviteNote:			Zweitcharakter von {0}
 Scripts.Player.Guild.Keep:				Eure Gilde hat auf {0} Anspruch erhoben.	
 Scripts.Player.Guild.LevelUp:				[Guilde] Eure Gilde hat Stufe {0} erreicht!	
 Scripts.Player.Guild.LoginsOff:				Ihr werdet nicht länger über die Anmeldung eines Gildenmitgliedes informiert, gebt "/gc logins" ein, um wieder eine Mitteilung zu bekommen.
@@ -502,7 +505,9 @@ Scripts.Player.Guild.RankEmblemSet:			Ihr habt {0} the emblem of the rank {1}.
 Scripts.Player.Guild.RankGCHearSet:			Ihr habt {0} the GCHear of the rank {1}.	
 Scripts.Player.Guild.RankGCSpeakSet:			Ihr habt {0} the GCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankInviteSet:			Ihr habt {0} the Invite of the rank {1}.	
-Scripts.Player.Guild.RankLevelSet:			Ihr habt die Stufes des Ranges auf {0} geändert.	
+Scripts.Player.Guild.RankLevelSet:			Ihr habt die Stufes des Ranges auf {0} geändert.
+Scripts.Player.Guild.RankSelfInviteSet:			Ihr habt {0} the SelfInvite of the rank {1}.
+Scripts.Player.Guild.RankNumberInvalid:			Die Rangnummer muss zwischen 0 und 9 liegen.
 Scripts.Player.Guild.RankOCHearSet:			Ihr habt {0} the OCHear of the rank {1}.	
 Scripts.Player.Guild.RankOCSpeakSet:			Ihr habt {0} the OCSpeak of the rank {1}.	
 Scripts.Player.Guild.RankPromoteSet:			Ihr habt {0} the Promote of the rank {1}.	

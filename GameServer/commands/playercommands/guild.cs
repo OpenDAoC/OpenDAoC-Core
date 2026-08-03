@@ -487,34 +487,8 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						string accountName = String.Join(" ", args, 2, args.Length - 2);
 						// Patch 1.84: look for offline players
-						var chs = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(accountName).And(DB.Column("GuildID").IsEqualTo(client.Player.GuildID)));
-						if (chs.Count > 0)
-						{
-							GameClient myclient = ClientService.Instance.GetClientFromAccountName(accountName);
-							string plys = string.Empty;
-							bool isOnline = (myclient != null);
-							foreach (DbCoreCharacter ch in chs)
-							{
-								plys += (plys != string.Empty ? "," : "") + ch.Name;
-								if (isOnline && ch.Name == myclient.Player.Name)
-									client.Player.Guild.RemovePlayer(client.Player.Name, myclient.Player);
-								else
-								{
-									ch.GuildID = string.Empty;
-									ch.GuildRank = 9;
-									GameServer.Database.SaveObject(ch);
-								}
-							}
-
-							foreach (GamePlayer ply in client.Player.Guild.GetListOfOnlineMembers())
-							{
-								ply.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AccountRemoved", client.Player.Name, plys), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							}
-						}
-						else
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPlayersInAcc"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						RemoveAccountFromGuild(client, String.Join(" ", args, 2, args.Length - 2));
 
 						break;
 					}
@@ -556,32 +530,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						var kickChars = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(kickAccountName).And(DB.Column("GuildID").IsEqualTo(client.Player.GuildID)));
-						if (kickChars.Count == 0)
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPlayersInAcc"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
-
-						GameClient kickClient = ClientService.Instance.GetClientFromAccountName(kickAccountName);
-						string kickedNames = string.Empty;
-						foreach (DbCoreCharacter ch in kickChars)
-						{
-							kickedNames += (kickedNames != string.Empty ? "," : "") + ch.Name;
-							if (kickClient?.Player != null && ch.Name == kickClient.Player.Name)
-								client.Player.Guild.RemovePlayer(client.Player.Name, kickClient.Player);
-							else
-							{
-								ch.GuildID = string.Empty;
-								ch.GuildRank = 9;
-								GameServer.Database.SaveObject(ch);
-							}
-						}
-
-						foreach (GamePlayer ply in client.Player.Guild.GetListOfOnlineMembers())
-						{
-							ply.Out.SendMessage(LanguageMgr.GetTranslation(ply.Client.Account.Language, "Scripts.Player.Guild.AccountRemoved", client.Player.Name, kickedNames), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						}
+						RemoveAccountFromGuild(client, kickAccountName);
 
 						break;
 					}
