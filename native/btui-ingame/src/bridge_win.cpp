@@ -299,6 +299,8 @@ void SaveWindowPosition(const WindowRenderState& window)
     if (output) output << window.state.x << ' ' << window.state.y;
 }
 
+POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
+
 bool EnsureRegistry()
 {
     std::scoped_lock lock(g_windows_mutex);
@@ -374,6 +376,17 @@ void RefreshWindows()
             window->surface.SetPosition(position->x, position->y);
             window->state.x = position->x;
             window->state.y = position->y;
+        }
+        const POINT clamped = ClampWindowPosition(
+            {window->state.x, window->state.y},
+            window->display_width,
+            window->display_height);
+        if (clamped.x != window->state.x || clamped.y != window->state.y)
+        {
+            window->surface.SetPosition(clamped.x, clamped.y);
+            window->state.x = clamped.x;
+            window->state.y = clamped.y;
+            SaveWindowPosition(*window);
         }
         window->surface.RequestViewSize(window->display_width, window->display_height);
         std::scoped_lock lock(g_windows_mutex);
@@ -1390,6 +1403,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.surface.SetPosition(clamped.x, clamped.y);
                 window.state.x = clamped.x;
                 window.state.y = clamped.y;
+                SaveWindowPosition(window);
             }
             ++iterator;
         }
