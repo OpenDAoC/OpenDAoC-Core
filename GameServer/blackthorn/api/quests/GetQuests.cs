@@ -92,22 +92,7 @@ namespace DOL.GS
                 {
                     btQuest.Markers = new List<BTUIMapMarker>();
                 }
-                foreach (var giver in dataQuest.Givers)
-                {
-                    if (giver.CurrentZone == null) continue;
-                    btQuest.Markers.Add(new BTUIMapMarker()
-                    {
-                        id = $"quest_{dataQuest.ID}_finish",
-                        name = $"{giver.Name}",
-                        type = EMapMarkerType.QuestFinish.GetStringValue(),
-                        x = giver.X - (giver.CurrentZone.XOffset),
-                        y = giver.Y - (giver.CurrentZone.YOffset),
-                        z = giver.Z,
-                        zoneId = giver.CurrentZone.ID,
-                        questId = dataQuest.ID,
-
-                    });
-                }
+                BTUIQuest.AddQuestGiverFinishMarkers(btQuest.Markers, dataQuest);
                 btQuests.Add(btQuest);
 
             }
@@ -1156,29 +1141,84 @@ namespace DOL.GS
                     }
                 }
             }
-            Markers = new List<BTUIMapMarker>();
-            AddMarkersForRead(Markers, quest.MarkersForRead, IsAreaQuest);
-            bool addedActiveMarkers = false;
-            foreach (DQRQuestGoal goal in quest.Goals)
+            Markers = BuildQuestMarkers(quest, IsAreaQuest, activeGoalIds);
+        }
+
+        /// <summary>
+        /// Builds the marker set the launcher renders for an owned quest: the quest's own markers plus the
+        /// map markers of every currently active goal. Shared by the quest fetch and the realtime quest
+        /// progress push so advancing a step yields the same markers over either path.
+        /// </summary>
+        internal static List<BTUIMapMarker> BuildQuestMarkers(DQRewardQ quest)
+        {
+            List<BTUIMapMarker> markers = BuildQuestMarkers(quest, GetQuests.IsAreaQuest(quest), GetActiveGoalIdsForRead(quest));
+            AddQuestGiverFinishMarkers(markers, quest);
+            return markers;
+        }
+
+        /// <summary>
+        /// Appends the turn-in markers for a quest's givers. Owned quests carry these on top of their goal
+        /// markers; the quest fetch and the realtime progress push must both include them so either path
+        /// yields the same marker set.
+        /// </summary>
+        internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, DQRewardQ quest)
+        {
+            if (target == null || quest.Givers == null)
             {
-                if (!activeGoalIds.Contains(goal.ID))
-                {
-                    continue;
-                }
-
-                if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
-                {
-                    continue;
-                }
-
-                AddMarkersForRead(Markers, goal.MapMarkers, IsAreaQuest);
-                addedActiveMarkers = true;
+                return;
             }
+
+            foreach (GameObject giver in quest.Givers)
+            {
+                if (giver?.CurrentZone == null)
+                {
+                    continue;
+                }
+
+                target.Add(new BTUIMapMarker()
+                {
+                    id = $"quest_{quest.ID}_finish",
+                    name = $"{giver.Name}",
+                    type = EMapMarkerType.QuestFinish.GetStringValue(),
+                    x = giver.X - (giver.CurrentZone.XOffset),
+                    y = giver.Y - (giver.CurrentZone.YOffset),
+                    z = giver.Z,
+                    zoneId = giver.CurrentZone.ID,
+                    questId = quest.ID,
+                });
+            }
+        }
+
+        private static List<BTUIMapMarker> BuildQuestMarkers(DQRewardQ quest, bool isAreaQuest, ICollection<int> activeGoalIds)
+        {
+            List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            AddMarkersForRead(markers, quest.MarkersForRead, isAreaQuest);
+            bool addedActiveMarkers = false;
+            if (quest.Goals != null)
+            {
+                foreach (DQRQuestGoal goal in quest.Goals)
+                {
+                    if (!activeGoalIds.Contains(goal.ID))
+                    {
+                        continue;
+                    }
+
+                    if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    AddMarkersForRead(markers, goal.MapMarkers, isAreaQuest);
+                    addedActiveMarkers = true;
+                }
+            }
+
             if (!addedActiveMarkers && quest.CurrentGoal?.MapMarkers != null)
             {
-                AddMarkersForRead(Markers, quest.CurrentGoal.MapMarkers, IsAreaQuest);
+                AddMarkersForRead(markers, quest.CurrentGoal.MapMarkers, isAreaQuest);
             }
 
+            return markers;
         }
 
         private static void AddMarkersForRead(List<BTUIMapMarker> target, IEnumerable<BTUIMapMarker> source, bool isAreaQuest)

@@ -310,7 +310,8 @@ namespace DOL.GS.API.Realtime
             int currentStepId,
             List<int> activeStepIds,
             bool isComplete,
-            List<QuestProgressStepUpdateMessage> steps)
+            List<QuestProgressStepUpdateMessage> steps,
+            List<MapObjectMessageMarker> markers)
         {
             return SendToTokenConnections(
                 token,
@@ -322,6 +323,7 @@ namespace DOL.GS.API.Realtime
                     ActiveStepIds = activeStepIds,
                     IsComplete = isComplete,
                     Steps = steps,
+                    Markers = markers,
                 },
                 static (client, message) => client.QuestProgressUpdated(message));
         }

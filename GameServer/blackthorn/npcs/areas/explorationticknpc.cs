@@ -22,6 +22,7 @@ public class ExplorationAreaControllerNPC : NPCArea
     private static readonly object AreasLock = new();
     private static readonly Dictionary<ushort, int> AreaCountByZoneId = new();
     private static readonly Dictionary<string, AreaIndexEntry> AreaIndexByInternalId = new(StringComparer.Ordinal);
+    private static readonly Dictionary<ushort, HashSet<string>> AreaInternalIdsByZoneId = new();
     private static Dictionary<ushort, ExplorationAreaControllerNPC[]> AreaSnapshotsByRegionId = new();
     private ushort? _indexedZoneId;
     private string _indexedInternalId;
@@ -89,6 +90,34 @@ public class ExplorationAreaControllerNPC : NPCArea
         }
 
         return progressByZone;
+    }
+
+    public static ExploreZoneProgress BuildAreaProgressForZone(ushort zoneId, IReadOnlySet<string> exploredKeys)
+    {
+        ExploreZoneProgress progress = new();
+
+        lock (AreasLock)
+        {
+            if (AreaCountByZoneId.TryGetValue(zoneId, out int areaCount))
+            {
+                progress.max = areaCount;
+            }
+
+            if (exploredKeys == null || !AreaInternalIdsByZoneId.TryGetValue(zoneId, out HashSet<string> areaInternalIds))
+            {
+                return progress;
+            }
+
+            foreach (string areaInternalId in areaInternalIds)
+            {
+                if (exploredKeys.Contains(areaInternalId))
+                {
+                    progress.current++;
+                }
+            }
+        }
+
+        return progress;
     }
 
     public static string GetAreaDescriptionAtSpot(Region region, int x, int y, int z)
@@ -213,6 +242,14 @@ public class ExplorationAreaControllerNPC : NPCArea
             if (!string.IsNullOrEmpty(InternalID))
             {
                 AreaIndexByInternalId[InternalID] = new AreaIndexEntry { ZoneId = zoneId, Area = this };
+
+                if (!AreaInternalIdsByZoneId.TryGetValue(zoneId, out HashSet<string> areaInternalIds))
+                {
+                    areaInternalIds = new HashSet<string>(StringComparer.Ordinal);
+                    AreaInternalIdsByZoneId[zoneId] = areaInternalIds;
+                }
+
+                areaInternalIds.Add(InternalID);
                 _indexedInternalId = InternalID;
             }
 
@@ -255,6 +292,14 @@ public class ExplorationAreaControllerNPC : NPCArea
                 && ReferenceEquals(entry.Area, this))
             {
                 AreaIndexByInternalId.Remove(_indexedInternalId);
+
+                if (_indexedZoneId.HasValue
+                    && AreaInternalIdsByZoneId.TryGetValue(_indexedZoneId.Value, out HashSet<string> areaInternalIds)
+                    && areaInternalIds.Remove(_indexedInternalId)
+                    && areaInternalIds.Count == 0)
+                {
+                    AreaInternalIdsByZoneId.Remove(_indexedZoneId.Value);
+                }
             }
 
             _indexedZoneId = null;
@@ -365,6 +410,9 @@ public class ExplorationAreaControllerNPC : NPCArea
                 mult = 5;
             }
 
+            ExploreZoneProgress areaProgress = BuildAreaProgressForZone(this.CurrentZone.ID, player.ExploreList);
+            ExplorationProgressService.RefreshZoneExploreProgress(player, this.CurrentZone);
+
             long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
             long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
             long maxEnhanceExpThisLevel = currentLevelExp / 2;
@@ -380,33 +428,15 @@ public class ExplorationAreaControllerNPC : NPCArea
             player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
             if (xp > 0)
             {
-                Stopwatch e = Stopwatch.StartNew();
                 if (player.GainXP)
                 {
                     player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
-                }
-
-                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = BuildAreaProgressByZone(player.ExploreList);
-                areaProgressByZone.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress areaProgress);
-                areaProgress ??= new ExploreZoneProgress();
-                var namedProgress = ExplorationProgressService.GetNamedProgress(player, this.CurrentZone.ID);
-                if (!player.ExploreZones.TryGetValue(this.CurrentZone.ID, out ExploreZoneProgress zoneProgress))
-                {
-                    zoneProgress = new ExploreZoneProgress();
-                    player.ExploreZones[this.CurrentZone.ID] = zoneProgress;
-                }
-                zoneProgress.current = areaProgress.current + namedProgress.current;
-                zoneProgress.max = areaProgress.max + namedProgress.max;
-                if (player.GainXP)
-                {
                     player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                 {
-                    player.Out.SendMessage($"You have explored {areaProgress.current }/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"You have explored {areaProgress.current}/{areaProgress.max} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
-                e.Stop();
-                //log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }
             player.WebSocket.SendPlayerInfo();
             player.WebSocket.SendRefetchExplorationPolygons(this.CurrentZone.ID);
