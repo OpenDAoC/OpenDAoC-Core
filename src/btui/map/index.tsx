@@ -7,7 +7,6 @@ import regionData from "../../data/region_data.json";
 import "react-toastify/dist/ReactToastify.css";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { useQuery } from "@tanstack/react-query";
-import BTUIWindow from "../components/BTUIWindow";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
@@ -49,6 +48,7 @@ import {
 } from "./markerSettings";
 import { getCachedExplorationPolygons } from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
+import { BTWindowShell } from "../design-system";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -1089,7 +1089,7 @@ function Map() {
     };
   }, []);
 
-  const MapWindowContent = () => {
+  const renderMapWindowContent = () => {
     const mapSize = BASE_MAP_SIZE;
     const handleMapPingContextMenu = (ping: {
       zoneId: number;
@@ -1462,22 +1462,19 @@ function Map() {
   };
 
   return (
-    <BTUIWindow
+    <BTWindowShell
       parentSizes={parentSizes}
       width={windowSize.Width}
       height={windowSize.Height}
+      background="none"
       type={WindowType.Map}
       onWebsocketMessage={onWebsocketMessage}
-      containerClassName=""
+      contentClassName="relative h-full w-full overflow-hidden p-0"
       showCornerIcons
-      style={{
-        width: `${windowSize.Width}px`,
-        height: `${windowSize.Height}px`,
-      }}
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <MapWindowContent />
-    </BTUIWindow>
+      {renderMapWindowContent()}
+    </BTWindowShell>
   );
 }
 export default Map;

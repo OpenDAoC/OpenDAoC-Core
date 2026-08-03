@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import process from "node:process";
 import waitOn from "wait-on";
-import { build, context } from "esbuild";
+import { context } from "esbuild";
 
 const require = createRequire(import.meta.url);
 
@@ -35,7 +35,13 @@ const main = await context({
   entryPoints: ["electron/main.ts"],
   outfile: "dist-electron/main.js",
   format: "esm",
-  external: ["electron", "electron-updater", "koffi", "@xhayper/discord-rpc"],
+  external: [
+    "electron",
+    "electron-updater",
+    "koffi",
+    "@xhayper/discord-rpc",
+    "unzipper",
+  ],
 });
 const preload = await context({
   ...shared,
@@ -44,16 +50,11 @@ const preload = await context({
   format: "cjs",
   external: ["electron"],
 });
+// A watch context does not guarantee that an existing output file has been
+// refreshed before Electron is spawned. Rebuild both entry points first so a
+// stale dist-electron/main.js cannot silently run old launcher behavior.
+await Promise.all([main.rebuild(), preload.rebuild()]);
 await Promise.all([main.watch(), preload.watch()]);
-await build({
-  entryPoints: ["electron/preload.ts"],
-  outfile: "dist-electron/preload.cjs",
-  bundle: true,
-  platform: "node",
-  target: "node22",
-  format: "cjs",
-  external: ["electron"],
-});
 
 const npmCli = process.env.npm_execpath;
 const vite = npmCli

@@ -50,8 +50,18 @@ const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
 const getMaxWebWindowScale = (width?: number, height?: number) => {
-  if (isTauri || isCefInGame || !width || !height) {
+  if (isTauri || !width || !height) {
     return MAX_SCALE;
+  }
+
+  // The in-game bridge resizes the CEF viewport itself. Scale the fixed BTUI
+  // layout to that exact viewport, otherwise dense windows such as BTMap keep
+  // rendering at their base size and are simply clipped by the smaller native
+  // surface.
+  if (isCefInGame) {
+    return clampWindowScale(
+      Math.min(window.innerWidth / width, window.innerHeight / height),
+    );
   }
 
   const availableWidth = Math.max(
@@ -434,6 +444,7 @@ export default function BTUIWindow({
     resolveInitialWindowOpacity(type),
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const hasSentInitialCefSizeRef = useRef(false);
   const windowScaleRef = useRef(windowScale);
   const windowResizeDeltaRef = useRef(windowResizeDelta);
   // RAF throttle refs for smooth resize
@@ -453,11 +464,21 @@ export default function BTUIWindow({
 
   useEffect(() => {
     if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
-    window.btuiHost?.setWindowSize(
+    // Scale-mode CEF surfaces already own their persisted native dimensions.
+    // Do not reset them to the React layout's base size when the route mounts.
+    // Subsequent base-size changes (for example toggling Map's quest panel)
+    // still need to update the native surface.
+    if (!isUniformDeltaResize && !hasSentInitialCefSizeRef.current) {
+      hasSentInitialCefSizeRef.current = true;
+      return;
+    }
+    const setWindowSize = window.btuiHost?.setWindowSize;
+    if (typeof setWindowSize !== "function") return;
+    setWindowSize(
       Math.max(1, Math.floor(logicalWidth)),
       Math.max(1, Math.floor(logicalHeight)),
     );
-  }, [logicalHeight, logicalWidth]);
+  }, [isUniformDeltaResize, logicalHeight, logicalWidth]);
 
   useEffect(() => {
     if (isUniformDeltaResize) {
@@ -519,7 +540,9 @@ export default function BTUIWindow({
 
       const nextMaxScale = getMaxWebWindowScale(width, height);
       setWindowScale((currentScale) => {
-        const nextScale = Math.min(currentScale, nextMaxScale);
+        const nextScale = isCefInGame
+          ? nextMaxScale
+          : Math.min(currentScale, nextMaxScale);
         windowScaleRef.current = nextScale;
         lastWindowScale.current = nextScale;
         return nextScale;
