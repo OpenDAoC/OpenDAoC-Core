@@ -7,16 +7,8 @@ import regionData from "../../data/region_data.json";
 import "react-toastify/dist/ReactToastify.css";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { useQuery } from "@tanstack/react-query";
-import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
-import {
-  Suspense,
-  lazy,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import BTUIWindow from "../components/BTUIWindow";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
@@ -96,49 +88,8 @@ interface MapPingContextMenu {
 const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
 const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
 const BASE_MAP_SIZE = 588;
-const MAP_SIZE_PRESETS = [
-  { label: "Tiny 200", value: "-388" },
-  { label: "Small 300", value: "-288" },
-  { label: "Compact 500", value: "-88" },
-  { label: "Default 588", value: "0" },
-  { label: "Large 700", value: "112" },
-  { label: "Huge 820", value: "232" },
-] as const;
-const SHOW_MAP_SIZE_SELECTOR = false;
 const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
 const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
-
-interface MapWindowLayoutRenderProps {
-  mapSize: number;
-  mapScale: number;
-  selectedMapSizePreset: string;
-  setUniformResizeDelta: (delta: number) => void | Promise<void>;
-}
-
-const MapWindowLayout = ({
-  children,
-}: {
-  children: (props: MapWindowLayoutRenderProps) => ReactNode;
-}) => {
-  const { setUniformResizeDelta, uniformResizeDelta } = useBTUIWindowLayout();
-  const mapSize = BASE_MAP_SIZE + uniformResizeDelta;
-  const mapScale = mapSize / BASE_MAP_SIZE;
-  const selectedMapSizePreset =
-    MAP_SIZE_PRESETS.find(
-      (preset) => Number(preset.value) === uniformResizeDelta,
-    )?.value ?? "custom";
-
-  return (
-    <>
-      {children({
-        mapSize,
-        mapScale,
-        selectedMapSizePreset,
-        setUniformResizeDelta,
-      })}
-    </>
-  );
-};
 
 const readPersistedMapView = (): PersistedMapView => {
   try {
@@ -1138,12 +1089,8 @@ function Map() {
     };
   }, []);
 
-  const MapWindowContent = ({
-    mapSize,
-    mapScale,
-    selectedMapSizePreset,
-    setUniformResizeDelta,
-  }: MapWindowLayoutRenderProps) => {
+  const MapWindowContent = () => {
+    const mapSize = BASE_MAP_SIZE;
     const handleMapPingContextMenu = (ping: {
       zoneId: number;
       x: number;
@@ -1169,42 +1116,6 @@ function Map() {
             onClick={() => void hideCurrentBTUIWindow()}
             className="absolute right-[0px] top-0 h-[30px] w-[30px]"
           ></button>
-
-          {SHOW_MAP_SIZE_SELECTOR && (
-            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[13px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
-              <span className="whitespace-nowrap">Map Size</span>
-              <select
-                aria-label="Map size"
-                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[13px] text-[#f0e2b6] outline-none"
-                value={selectedMapSizePreset}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  if (nextValue === "custom") {
-                    return;
-                  }
-
-                  void setUniformResizeDelta(Number(nextValue));
-                }}
-              >
-                {MAP_SIZE_PRESETS.map((preset) => (
-                  <option
-                    key={preset.value}
-                    value={preset.value}
-                    className="bg-neutral-900 text-[#f0e2b6]"
-                  >
-                    {preset.label}
-                  </option>
-                ))}
-                <option
-                  value="custom"
-                  disabled
-                  className="bg-neutral-900 text-[#c5b58f]"
-                >
-                  Custom
-                </option>
-              </select>
-            </label>
-          )}
 
           <div className="flex w-full items-start justify-start gap-2 ysabeau">
             <div
@@ -1287,8 +1198,6 @@ function Map() {
                     <div
                       style={{
                         height: `${BASE_MAP_SIZE}px`,
-                        transform: `scale(${mapScale})`,
-                        transformOrigin: "top left",
                         width: `${BASE_MAP_SIZE}px`,
                       }}
                     >
@@ -1558,12 +1467,6 @@ function Map() {
       width={windowSize.Width}
       height={windowSize.Height}
       type={WindowType.Map}
-      resizeConfig={{
-        mode: "uniform-delta",
-        defaultDelta: 0,
-        minDelta: -388,
-        maxDelta: 500,
-      }}
       onWebsocketMessage={onWebsocketMessage}
       containerClassName=""
       showCornerIcons
@@ -1573,7 +1476,7 @@ function Map() {
       }}
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <MapWindowLayout>{MapWindowContent}</MapWindowLayout>
+      <MapWindowContent />
     </BTUIWindow>
   );
 }
