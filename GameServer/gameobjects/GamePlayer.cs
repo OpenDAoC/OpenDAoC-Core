@@ -1173,6 +1173,7 @@ namespace DOL.GS
 
             _linkDeathTimer = new(this); // Keep link-dead characters in game.
             TradeWindow?.CloseTrade();
+            GroupMgr.RemovePlayerLooking(this);
             Group?.UpdateMember(this, false);
 
             // Hard LD only.
