@@ -1302,19 +1302,12 @@ namespace DOL.GS
 
             if (mob == null)
             {
-                if (LoadedFromScript == false)
-                    mob = new DbMob();
-                else
-                    return;
+                Dirty = false;
+                return;
             }
 
             mob.LastKilledTime = LastKilledTime;
-
-            if (InternalID != null)
-            {
-                GameServer.Database.SaveObject(mob);
-            }
-
+            GameServer.Database.SaveObject(mob);
             Dirty = false;
         }
 
@@ -4796,6 +4789,55 @@ namespace DOL.GS
 
             }
 		}
+
+		public void StartRespawn(int remainingMs)
+		{
+			if (remainingMs <= 0)
+				return;
+
+			lock (_respawnTimerLock)
+			{
+				if (m_respawnTimer == null)
+				{
+					m_respawnTimer = new ECSGameTimer(this);
+					m_respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
+				}
+				else if (m_respawnTimer.IsAlive)
+					return;
+
+				m_respawnTimer.Start(remainingMs);
+			}
+		}
+
+		/// <summary>
+		/// Holds a freshly loaded NPC out of the world for whatever is left of the respawn timer it
+		/// was killed on before the last shutdown. Must not touch LastKilledTime or Dirty, so that a
+		/// reboot during the hold recomputes the remaining time from the original death.
+		/// </summary>
+		public void ResumePersistedRespawn()
+		{
+			long remainingMs = GetRemainingRespawnMs(LastKilledTime, RespawnInterval, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+			if (remainingMs <= 0)
+				return;
+
+			Delete();
+			StartRespawn((int) remainingMs);
+		}
+
+		public static long GetRemainingRespawnMs(long lastKilledTimeSeconds, int respawnIntervalMs, long nowUnixMs)
+		{
+			if (lastKilledTimeSeconds <= 0 || respawnIntervalMs <= 0)
+				return 0;
+
+			long remainingMs = lastKilledTimeSeconds * 1000 + respawnIntervalMs - nowUnixMs;
+
+			if (remainingMs <= 0)
+				return 0;
+
+			return Math.Min(remainingMs, respawnIntervalMs);
+		}
+
 		public void StopRespawnTimer()
 		{
             lock (_respawnTimerLock)
