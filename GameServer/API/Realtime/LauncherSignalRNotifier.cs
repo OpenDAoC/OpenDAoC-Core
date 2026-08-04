@@ -79,6 +79,15 @@ namespace DOL.GS.API.Realtime
                 static (client, message) => client.ClientStateUpdated(message));
         }
 
+        public static Task<bool> NotifyActiveWeaponSlotAsync(string token, int slot)
+        {
+            return SendToTokenConnections(
+                token,
+                "ActiveWeaponSlotUpdated",
+                new ActiveWeaponSlotUpdateMessage { Slot = slot },
+                static (client, message) => client.ActiveWeaponSlotUpdated(message));
+        }
+
         public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
         {
             if (message == null)

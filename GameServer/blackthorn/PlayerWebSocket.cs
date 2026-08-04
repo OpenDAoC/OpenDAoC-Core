@@ -291,6 +291,26 @@ namespace DOL.GS
             });
         }
 
+        public void SendActiveWeaponSlot(eActiveWeaponSlot slot)
+        {
+            int slotValue = (int) slot;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyActiveWeaponSlotAsync(token, slotValue);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket active weapon slot update failed", ex);
+                }
+            });
+        }
+
         public void SendFloatingUiEvent(
             FloatingUiEventType type,
             long amount = 0,

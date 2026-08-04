@@ -483,9 +483,9 @@ namespace DOL.GS
                 return armorType == (eObjectType)item.Object_Type;
             }
             else if (GlobalConstants.IsInstrument(item.Object_Type) 
-                     && (characterClass == eCharacterClass.Minstrel || characterClass == eCharacterClass.Bard))
+                     && characterClass != eCharacterClass.Minstrel && characterClass != eCharacterClass.Bard)
             {
-                return true;
+                return false;
             }
             else if (GlobalConstants.IsWeapon(item.Object_Type))
             {
@@ -504,7 +504,7 @@ namespace DOL.GS
                 }
                 return weaponTypes.Contains((eObjectType)item.Object_Type);
             }
-            return false;
+            return true;
         }
 
         private static eRealm GetRealmForClass(eCharacterClass characterClass)

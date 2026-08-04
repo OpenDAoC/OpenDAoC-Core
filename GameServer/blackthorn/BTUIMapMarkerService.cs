@@ -10,24 +10,6 @@ namespace DOL.GS
 {
     public static class BTUIMapMarkerService
     {
-        private static readonly BTUIMapMarker[] StaticMarkers =
-        {
-            new BTUIMapMarker()
-            {
-                id = $"town_cotswold",
-                name = $"Cotswold Village",
-                type = EMapMarkerType.Town.GetStringValue(),
-                x = 10588,
-                y = 28560,
-                z = 2280,
-                zoneId = 0,
-                metadata = new TownMapMarkerMetadata
-                {
-                    townInfluence = 300
-                }
-            }
-        };
-
         private static readonly Dictionary<string, BTUIMapMarker[]> ClassTrainerMapMarkerCache = new();
         private static readonly object ClassTrainerMapMarkerCacheLock = new();
         private static readonly Dictionary<int, BTUIMapMarker[]> ServiceMerchantMapMarkerCache = new();
@@ -140,7 +122,6 @@ namespace DOL.GS
                 markers.Add(gravestoneMarker);
             }
 
-            markers.AddRange(StaticMarkers);
             AddClassTrainerMapMarkers(player, markers);
             AddServiceMerchantMapMarkers(player, markers);
             AddServiceNpcMapMarkers(player, markers);

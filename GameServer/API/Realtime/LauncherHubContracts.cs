@@ -14,6 +14,7 @@ namespace DOL.GS.API.Realtime
     public interface ILauncherHubClient
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task ActiveWeaponSlotUpdated(ActiveWeaponSlotUpdateMessage message);
         Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
@@ -48,6 +49,12 @@ namespace DOL.GS.API.Realtime
     public sealed class ClientStateUpdateMessage
     {
         public int State { get; set; }
+    }
+
+    public sealed class ActiveWeaponSlotUpdateMessage
+    {
+        // eActiveWeaponSlot: 0 = standard, 1 = twohand, 2 = ranged.
+        public int Slot { get; set; }
     }
 
     public sealed class FriendPresenceUpdateMessage
