@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -70,6 +72,34 @@ namespace DOL.GS.Commands
         private static readonly Dictionary<GamePlayer, List<GamePlayer>> _activeObserver = new();
         private static readonly Lock _lock = new();
 
+        static SnoopManager()
+        {
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is not GamePlayer player)
+                return;
+
+            lock (_lock)
+            {
+                _activeObserver.Remove(player);
+
+                List<GamePlayer> emptyTargets = null;
+                foreach (var pair in _activeObserver)
+                {
+                    pair.Value.Remove(player);
+                    if (pair.Value.Count == 0)
+                        (emptyTargets ??= new()).Add(pair.Key);
+                }
+
+                if (emptyTargets != null)
+                    foreach (var target in emptyTargets)
+                        _activeObserver.Remove(target);
+            }
+        }
+
         public static void CheckAndBroadcast(GamePlayer target, string message, eChatType chatType, eChatLoc chatLoc)
         {
             if (_activeObserver.Count == 0 || target == null)
@@ -128,27 +158,29 @@ namespace DOL.GS.Commands
         {
             lock (_lock)
             {
+                List<GamePlayer> toRemove = null;
+
                 foreach (var pair in _activeObserver)
                 {
-                    GamePlayer player = pair.Key;
-
-                    if (player.ObjectState is GameObject.eObjectState.Deleted)
+                    if (pair.Key.ObjectState is GameObject.eObjectState.Deleted)
                     {
-                        _activeObserver.Remove(player);
+                        (toRemove ??= new()).Add(pair.Key);
                         continue;
                     }
 
-                    for (int i = 0; i < pair.Value.Count; i++)
+                    for (int i = pair.Value.Count - 1; i >= 0; i--)
                     {
-                        player = pair.Value[i];
-
-                        if (player.ObjectState is GameObject.eObjectState.Deleted)
+                        if (pair.Value[i].ObjectState is GameObject.eObjectState.Deleted)
                             pair.Value.SwapRemoveAt(i);
                     }
 
                     if (pair.Value.Count == 0)
-                        _activeObserver.Remove(player);
+                        (toRemove ??= new()).Add(pair.Key);
                 }
+
+                if (toRemove != null)
+                    foreach (var key in toRemove)
+                        _activeObserver.Remove(key);
 
                 return _activeObserver.Count > 0;
             }
