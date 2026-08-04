@@ -17,6 +17,62 @@ test("discovers the complete BTUI route registry", () => {
   expect(btuiRoutes.length).toBeGreaterThan(35);
 });
 
+test("BT menu context actions work in the CEF host", async ({ page }) => {
+  await installLauncherMocks(page);
+  await page.addInitScript(() => {
+    const calls = {
+      requestedWindows: [] as string[],
+      visibility: [] as boolean[],
+    };
+    Object.assign(window, { __btMenuTestCalls: calls });
+    window.btuiHost!.requestWindow = (url: string) => {
+      calls.requestedWindows.push(url);
+      return true;
+    };
+    window.btuiHost!.setVisible = (visible: boolean) => {
+      calls.visibility.push(visible);
+      return true;
+    };
+  });
+
+  await page.goto("/btui/menu?mock=1&btuiHost=cef&variant=bt");
+  const menu = page.getByLabel("Blackthorn menu");
+
+  await menu.click({ button: "right", position: { x: 300, y: 40 } });
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Close" })).toBeHidden();
+
+  await menu.click({ button: "right", position: { x: 300, y: 40 } });
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (
+            window as typeof window & {
+              __btMenuTestCalls: { requestedWindows: string[] };
+            }
+          ).__btMenuTestCalls.requestedWindows,
+      ),
+    )
+    .toContainEqual(expect.stringContaining("/btui/ingamesettings"));
+
+  await menu.click({ button: "right", position: { x: 300, y: 40 } });
+  await page.getByRole("button", { name: "Hide menu" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (
+            window as typeof window & {
+              __btMenuTestCalls: { visibility: boolean[] };
+            }
+          ).__btMenuTestCalls.visibility,
+      ),
+    )
+    .toContain(false);
+});
+
 for (const route of btuiRoutes) {
   test(`${route} loads without an uncaught browser error`, async ({ page }) => {
     const pageErrors: string[] = [];
