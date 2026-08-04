@@ -497,8 +497,6 @@ namespace DOL.GS
         /// </summary>
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-
             if (!DiscordRuntimeSettings.NotificationsEnabled)
                 return;
 
@@ -600,30 +598,8 @@ namespace DOL.GS
                         .AddField("**!connect**", "Get started with all the details you need to connect and play on Blackthorn.", false)
                         .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
                         .AddField("**!launcher**", "Download the Blackthorn Launcher to get started.", false)
-                        .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
                         .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
                         .AddField("\u200B", "For further questions, don't hesitate to ask for help in the #support channel!", false)
-                        .Build();
-
-                    await message.Channel.SendMessageAsync(embed: embed);
-                    return;
-                }
-
-                if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
-                { 
-                    int albion = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int midgard = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int hibernia = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int total = albion + midgard + hibernia;
-                    var embed = new EmbedBuilder()
-                        .WithTitle("Server Status")
-                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                        .WithColor(Color.Gold)
-                        .AddField("Online Players", $"Total Players: {total}", false)
-                        .AddField("Realm Distribution", $"<:albioncup:1377732303178170508> Albion: {albion}\n"+
-                        $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
-                        $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
-                        .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
