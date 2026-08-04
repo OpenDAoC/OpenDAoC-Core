@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import {
   appendFile,
   chmod,
+  copyFile,
   mkdir,
   readFile,
   rename,
@@ -27,7 +28,7 @@ import {
   type CefWindowManifest,
   type CommandSpec,
 } from "./cef-coordinator.ts";
-import { downloadFile, extractZipSecurely } from "./files.ts";
+import { downloadFile, extractZipSecurely, sha256File } from "./files.ts";
 import { findDaocProcess } from "./processes.ts";
 import type { Logger, ProcessAdapter, ProcessRecord } from "./types.ts";
 import { silentLogger } from "./types.ts";
@@ -144,6 +145,7 @@ export class CefRuntimeInstaller {
     fetch?: typeof globalThis.fetch;
     logger?: Logger;
     onProgress?: (progress: CefRuntimeInstallProgress) => void;
+    embeddedRoot?: string;
   }): CefRuntimeInstaller {
     const fetcher = options.fetch ?? globalThis.fetch;
     return new CefRuntimeInstaller(
@@ -151,6 +153,15 @@ export class CefRuntimeInstaller {
       options.manifestUrl,
       {
         async fetchManifest(url, signal) {
+          if (options.embeddedRoot) {
+            signal?.throwIfAborted();
+            return JSON.parse(
+              await readFile(
+                path.join(options.embeddedRoot, "manifest.json"),
+                "utf8",
+              ),
+            ) as unknown;
+          }
           const requestUrl = new URL(url);
           if (requestUrl.protocol !== "https:")
             throw new Error("CEF runtime manifest URL must use HTTPS.");
@@ -172,13 +183,33 @@ export class CefRuntimeInstaller {
             );
           return response.json();
         },
-        downloadArchive: (manifest, destination, signal) => (
+        downloadArchive: async (manifest, destination, signal) => {
+          if (options.embeddedRoot) {
+            signal?.throwIfAborted();
+            const archiveFile = manifest.archiveFile;
+            if (!archiveFile)
+              throw new Error("Embedded CEF manifest has no archive filename.");
+            const source = path.join(options.embeddedRoot, archiveFile);
+            await copyFile(source, destination);
+            if (
+              (await sha256File(destination)) !== manifest.sha256.toLowerCase()
+            )
+              throw new Error(
+                "Embedded CEF runtime archive checksum mismatch.",
+              );
+            options.onProgress?.({
+              phase: "downloading",
+              percent: 80,
+              version: manifest.version,
+            });
+            return;
+          }
           options.logger?.info("[CEF installer] downloading runtime", {
             version: manifest.version,
             url: manifest.archiveUrl,
             destination,
-          }),
-          downloadFile({
+          });
+          await downloadFile({
             url: manifest.archiveUrl,
             destination,
             expectedSha256: manifest.sha256,
@@ -194,8 +225,8 @@ export class CefRuntimeInstaller {
                 receivedBytes,
                 totalBytes,
               }),
-          })
-        ),
+          });
+        },
         extractArchive: (archive, destination, signal) => {
           options.logger?.info("[CEF installer] extracting runtime", {
             archive,

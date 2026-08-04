@@ -118,6 +118,7 @@ $manifest = [ordered]@{
     protocolVersion = 3
     registryVersion = 6
     archiveUrl = $ArchiveUrl
+    archiveFile = [System.IO.Path]::GetFileName($archivePath)
     sha256 = $sha256
 }
 [System.IO.File]::WriteAllText(

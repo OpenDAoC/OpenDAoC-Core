@@ -59,6 +59,7 @@ export interface CefRuntimeManifest {
   protocolVersion?: number;
   registryVersion?: number;
   archiveUrl: string;
+  archiveFile?: string;
   sha256: string;
 }
 export interface CefWindowDefinition {
@@ -102,6 +103,11 @@ export function validateCefRuntimeManifest(
     new URL(manifest.archiveUrl).protocol !== "https:"
   )
     throw new Error("CEF runtime archive URL must use HTTPS.");
+  if (
+    manifest.archiveFile !== undefined &&
+    !/^[A-Za-z0-9._-]{1,160}$/.test(manifest.archiveFile)
+  )
+    throw new Error("CEF runtime manifest has an invalid archive filename.");
   if (expectedTarget) {
     const [expectedPlatform, expectedArchitecture] = expectedTarget.split("-");
     if (

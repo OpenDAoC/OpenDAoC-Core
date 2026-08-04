@@ -12,7 +12,7 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   IPC,
@@ -327,6 +327,16 @@ async function registerServiceCommands(): Promise<void> {
     const cefWindows = validateCefWindowManifest(
       JSON.parse(await readFile(manifestPath, "utf8")) as CefWindowManifest,
     );
+    const packagedCefRoot = path.join(process.resourcesPath, "cef-runtime");
+    const embeddedCefRoot =
+      app.isPackaged &&
+      process.env.BTUI_CEF_RUNTIME_MANIFEST_URL === undefined &&
+      (await access(path.join(packagedCefRoot, "manifest.json")).then(
+        () => true,
+        () => false,
+      ))
+        ? packagedCefRoot
+        : undefined;
     const installer = CefRuntimeInstaller.withSystemAdapters({
       cacheRoot: cefCacheRoot(process.env, context.platform),
       target: cefTarget,
@@ -340,6 +350,7 @@ async function registerServiceCommands(): Promise<void> {
         console.info("[CEF installer] progress", progress);
         sendRuntimeEvent("cef-runtime-install-progress", progress, "launcher");
       },
+      embeddedRoot: embeddedCefRoot,
     });
     cefRealtimeRelay = new CefRealtimeRelay(
       (command) => {
