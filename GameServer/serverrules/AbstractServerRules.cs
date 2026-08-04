@@ -490,12 +490,16 @@ namespace DOL.GS.ServerRules
 
             if (npcAttacker != null && npcDefender != null)
             {
-                // Mobs can't attack keep guards or training dummies.
-                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard or GameTrainingDummy)
+                // Only player controlled pets can attack training dummies.
+                if (npcDefender is GameTrainingDummy)
+                    return npcAttacker is GameSummonedPet || npcAttacker.Brain is ControlledMobBrain;
+
+                // Mobs can't attack keep guards.
+                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard)
                     return false;
 
-                // Town guards however can attack mobs, but not training dummies.
-                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard && npcDefender is not GameTrainingDummy)
+                // Town guards however can attack mobs.
+                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard)
                     return true;
 
 

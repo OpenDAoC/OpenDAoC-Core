@@ -2148,12 +2148,6 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_PLAYER_CAPACITY_BASE;
 
 		/// <summary>
-		/// Supply per relic bonus percentage
-		/// </summary>
-		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
-		public static int SUPPLY_RELIC_BONUS_PERCENT;
-
-		/// <summary>
 		/// Siege mini ram supply cost (level 0)
 		/// </summary>
 		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]

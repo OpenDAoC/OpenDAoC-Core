@@ -218,9 +218,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             // Is the item we want to move in our backpack?
-            // We also allow drag'n drop from equipped to blacksmith.
+            // We also allow drag'n drop from equipped to blacksmith and recharger.
             if (GameInventoryObjectExtensions.IsBackpackSlot(fromClientSlot) ||
-                (GameInventoryObjectExtensions.IsEquipmentSlot(fromClientSlot) && obj is Blacksmith))
+                (GameInventoryObjectExtensions.IsEquipmentSlot(fromClientSlot) && obj is Blacksmith or Recharger))
             {
                 if (!obj.IsWithinRadius(client.Player, WorldMgr.GIVE_ITEM_DISTANCE))
                 {

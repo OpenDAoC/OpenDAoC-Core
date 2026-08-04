@@ -20,6 +20,7 @@ namespace DOL.GS
 
         private const string ALREADY_CASTING_MESSAGE = "You are already casting a spell!";
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
+        private const int CHARM_INPUT_BUFFER = 250; // Minimum delay between two pulsing charm inputs, matching the delay between inputs imposed by the client.
 
         private readonly Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
         private readonly Queue<CastSpellRequest> _castSpellRequestPool = new();
@@ -147,16 +148,21 @@ namespace DOL.GS
                 bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
                 bool bothInstant = entry.Spell1.IsInstantCast && spell.IsInstantCast;
 
-                if (bothInstant && !bothHelpful)
+                if (bothHarmful)
                 {
-                    player.Out.SendMessage("Two instant spells can only be doublebound if both are defensive.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("You cannot bind two offensive spells.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                if ((bothHarmful || bothHelpful) && !bothInstant)
+                if (bothHelpful && !bothInstant)
                 {
-                    string type = bothHarmful ? "offensive" : "defensive";
-                    player.Out.SendMessage($"You cannot bind two {type} spells unless both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("Two defensive spells can only be doublebound if both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (bothInstant)
+                {
+                    player.Out.SendMessage("When binding an offensive and a defensive spell, only one of them may be instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -880,6 +886,13 @@ namespace DOL.GS
 
             public override void StartSkill()
             {
+                // [BT] Pulsing charm has no recast delay on cast, so without this the client's key repeat rate is the only limit to how fast it can be recharmed.
+                if (_spell.IsPulsing && _spell.SpellType is eSpellType.Charm && CastingComponent.Owner is GamePlayer charmCaster &&
+                    Commands.AbstractCommandHandler.IsSpammingCommand(charmCaster, "charmspell", CHARM_INPUT_BUFFER))
+                {
+                    return;
+                }
+
                 // Cancel pulsing spell if already active.
                 if (_spell.IsPulsing && CastingComponent.Owner.ActivePulseSpells.ContainsKey(_spell.SpellType))
                 {

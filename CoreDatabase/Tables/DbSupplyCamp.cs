@@ -183,7 +183,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Supplies generated per hour (before relic bonuses)
+		/// Supplies generated per tick, before keep bonuses. Falls back to the server property when zero.
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public int SupplyGenerationRate
