@@ -1,4 +1,4 @@
-﻿using System.Threading;
+﻿using System.Collections.Generic;
 using DOL.GS;
 
 namespace DOL.AI.Brain
@@ -9,24 +9,18 @@ namespace DOL.AI.Brain
 	/// </summary>
 	public class AlluvianBrain : StandardMobBrain
 	{
-        private static int _counter;
-        
-		/// <summary>
-		/// Determine if we have more than 12 counted, then decrement, or mob spawn
-		/// </summary>
+		public List<AlluvianGlobule> Globules { get; } = new();
+
 		public override void Think()
 		{
-			Alluvian mob = Body as Alluvian;
-            if (Interlocked.Increment(ref _counter) > 12)
-            {
-                // Decrement the counter back if the limit is exceeded
-                Interlocked.Decrement(ref _counter);
-            }
-            else
-            {
-                // Spawn a new globule
-                mob.SpawnGlobule();
-            }
+			if (Body is Alluvian mob)
+			{
+				Globules.RemoveAll(globule => globule == null || !globule.IsAlive);
+
+				if (Globules.Count < 12)
+					Globules.Add(mob.SpawnGlobule());
+			}
+
 			base.Think();
 		}
 	}
