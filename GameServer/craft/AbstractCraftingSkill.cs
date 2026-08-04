@@ -1239,15 +1239,20 @@ namespace DOL.GS
 				return new();
             }
         }
-        public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
+        public static bool IsEnhanceableItemType(DbInventoryItem item)
         {
+            if (item == null)
+                return false;
+
             if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
-            {
-                return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
-            }
+                return false;
 
             // Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item state.
-            if (item.IsStackable)
+            return !item.IsStackable;
+        }
+        public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
+        {
+            if (!IsEnhanceableItemType(item))
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
