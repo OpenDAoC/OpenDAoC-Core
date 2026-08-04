@@ -291,6 +291,42 @@ namespace DOL.GS
             });
         }
 
+        public void SendStatusEffects(StatusEffectsUpdateMessage message)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyStatusEffectsAsync(token, message);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket status effects update failed", ex);
+                }
+            });
+        }
+
+        public void SendStatusEffectsChanged(StatusEffectsChangeMessage message)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyStatusEffectsChangedAsync(token, message);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket status effects change failed", ex);
+                }
+            });
+        }
+
         public void SendActiveWeaponSlot(eActiveWeaponSlot slot)
         {
             int slotValue = (int) slot;

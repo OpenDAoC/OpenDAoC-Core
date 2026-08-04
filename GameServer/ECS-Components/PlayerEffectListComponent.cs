@@ -76,6 +76,10 @@ namespace DOL.GS
             {
                 _owner.Group?.UpdateMemberIcons(_owner, false);
                 _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount);
+
+                // Mirrors the same icon list to the launcher. Runs after the packet so it can never affect it.
+                if (_owner is BTPlayer btPlayer)
+                    btPlayer.StatusEffectPublisher.Publish();
             }
 
             if ((requestedUpdates & EffectHelper.PlayerUpdate.Stats) != 0)

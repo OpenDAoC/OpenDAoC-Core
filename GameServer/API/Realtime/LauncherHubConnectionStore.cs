@@ -91,6 +91,19 @@ namespace DOL.GS.API.Realtime
             return accountConnections.Keys.ToArray();
         }
 
+        // Allocation free, unlike GetConnections, so it can be used as a gate on the game loop.
+        public static bool HasConnectionsForAccount(string accountName)
+        {
+            string normalizedAccountName = NormalizeAccountName(accountName);
+            if (string.IsNullOrEmpty(normalizedAccountName))
+            {
+                return false;
+            }
+
+            return ConnectionsByAccount.TryGetValue(normalizedAccountName, out ConcurrentDictionary<string, byte> connections)
+                   && !connections.IsEmpty;
+        }
+
         public static bool TryGetConnectionForToken(string token, out string connectionId)
         {
             connectionId = string.Empty;

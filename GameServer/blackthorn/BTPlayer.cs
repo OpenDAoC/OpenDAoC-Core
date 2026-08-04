@@ -3264,6 +3264,9 @@ namespace DOL.GS
             }
         }
 
+        private StatusEffectPublisher _statusEffectPublisher;
+        public StatusEffectPublisher StatusEffectPublisher => _statusEffectPublisher ??= new StatusEffectPublisher(this);
+
         public PlayerWebSocket WebSocket
         {
             get;
