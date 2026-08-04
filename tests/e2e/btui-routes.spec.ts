@@ -21,12 +21,12 @@ test("BT menu context actions work in the CEF host", async ({ page }) => {
   await installLauncherMocks(page);
   await page.addInitScript(() => {
     const calls = {
-      requestedWindows: [] as string[],
+      requestedWindows: [] as Array<{ url: string; forceShow: boolean }>,
       visibility: [] as boolean[],
     };
     Object.assign(window, { __btMenuTestCalls: calls });
-    window.btuiHost!.requestWindow = (url: string) => {
-      calls.requestedWindows.push(url);
+    window.btuiHost!.requestWindow = (url: string, forceShow: boolean) => {
+      calls.requestedWindows.push({ url, forceShow });
       return true;
     };
     window.btuiHost!.setVisible = (visible: boolean) => {
@@ -38,6 +38,25 @@ test("BT menu context actions work in the CEF host", async ({ page }) => {
   await page.goto("/btui/menu?mock=1&btuiHost=cef&variant=bt");
   const menu = page.getByLabel("Blackthorn menu");
 
+  await page.getByRole("button", { name: "Items" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (
+            window as typeof window & {
+              __btMenuTestCalls: {
+                requestedWindows: Array<{ url: string; forceShow: boolean }>;
+              };
+            }
+          ).__btMenuTestCalls.requestedWindows,
+      ),
+    )
+    .toContainEqual({
+      url: expect.stringContaining("/btui/itemdatabase"),
+      forceShow: true,
+    });
+
   await menu.click({ button: "right", position: { x: 300, y: 40 } });
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "Close" })).toBeHidden();
@@ -46,13 +65,14 @@ test("BT menu context actions work in the CEF host", async ({ page }) => {
   await page.getByRole("button", { name: "Settings" }).click();
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          (
-            window as typeof window & {
-              __btMenuTestCalls: { requestedWindows: string[] };
-            }
-          ).__btMenuTestCalls.requestedWindows,
+      page.evaluate(() =>
+        (
+          window as typeof window & {
+            __btMenuTestCalls: {
+              requestedWindows: Array<{ url: string; forceShow: boolean }>;
+            };
+          }
+        ).__btMenuTestCalls.requestedWindows.map(({ url }) => url),
       ),
     )
     .toContainEqual(expect.stringContaining("/btui/ingamesettings"));

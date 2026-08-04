@@ -813,6 +813,12 @@ public:
                 };
                 dynamic_window->surface_path = WindowSurfacePath(
                     registry_->Path(), dynamic_window->key);
+                // JavaScript-created windows share the same surface with the
+                // game bridge. WindowOptions otherwise retains its default
+                // bridge path (btui-mvp.surface in the process working
+                // directory), so the host paints successfully but the bridge
+                // registers and tries to open a nonexistent file.
+                dynamic_window->bridge_surface_path = dynamic_window->surface_path;
             }
             coordinator_->Request(
                 arguments->GetString(0), arguments->GetBool(1), arguments->GetString(2),

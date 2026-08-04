@@ -47,6 +47,10 @@ const EDGE_PADDING = 9;
 const ROW_EDGE_PADDING = 10;
 // The short side of the bar, whichever way it is turned.
 const MENU_THICKNESS = 84;
+// The BT artwork is intentionally a compact HUD strip. Keep the configurable
+// menu scale meaningful while rendering this variant 35% smaller than the
+// standard launcher menu.
+const BT_MENU_SCALE = 0.65;
 
 const CONTEXT_MENU_WIDTH = 148;
 const CONTEXT_MENU_ITEM_HEIGHT = 31;
@@ -93,6 +97,7 @@ function BTUIMenu() {
   const persistPositionTimerRef = useRef<number | null>(null);
   const { keyBindings } = settings;
   const { itemGap, scale } = settings.layout;
+  const renderedScale = scale * (useBTIconVariant ? BT_MENU_SCALE : 1);
   // The query param wins so the layout can be previewed outside the launcher.
   const orientationOverride = searchParams.get("orientation");
   const isVertical =
@@ -132,8 +137,8 @@ function BTUIMenu() {
   // keeps the transparent window from covering game pixels it draws nothing
   // into.
   const barSize = {
-    Width: Math.round(baseSize.Width * scale),
-    Height: Math.round(baseSize.Height * scale),
+    Width: Math.round(baseSize.Width * renderedScale),
+    Height: Math.round(baseSize.Height * renderedScale),
   };
 
   const refreshSettings = useCallback(() => {
@@ -291,7 +296,7 @@ function BTUIMenu() {
             height: `${baseSize.Height}px`,
             width: `${baseSize.Width}px`,
             gap: `${itemGap}px`,
-            transform: `scale(${scale})`,
+            transform: `scale(${renderedScale})`,
             transformOrigin: "top left",
           }}
           onMouseDownCapture={startShiftDrag}

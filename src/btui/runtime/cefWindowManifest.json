@@ -38,7 +38,7 @@
       "height": 636,
       "x": 900,
       "y": 80,
-      "aliases": [{ "windowName": "Items", "toggle": true }]
+      "aliases": [{ "windowName": "Items" }]
     },
     {
       "key": "command",
@@ -322,8 +322,8 @@
     {
       "key": "btmenu",
       "path": "/btui/menu?variant=bt",
-      "width": 600,
-      "height": 118,
+      "width": 390,
+      "height": 77,
       "x": 640,
       "y": 200,
       "aliases": [

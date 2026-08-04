@@ -203,8 +203,8 @@ const descriptors: Record<string, WindowDescriptor> = {
   BTMenu: {
     route: "/btui/menu?variant=bt",
     label: "btmenu",
-    width: 600,
-    height: 118,
+    width: 390,
+    height: 77,
   },
   MiniMenuToggle: {
     route: "/btui/menu?variant=bt",
