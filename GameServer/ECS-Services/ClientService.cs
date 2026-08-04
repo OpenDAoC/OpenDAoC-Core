@@ -266,8 +266,9 @@ namespace DOL.GS
         {
             _playerNameTrie.Remove(player.Name, player);
 
-            // Save predator progression on logout
+            // Save predator progression on logout and clean up session data
             PredatorService.SaveProgression(player);
+            PredatorService.CleanupSessionData(player);
 
             string accountName = player.AccountName;
             if (!HasInGamePlayerForAccount(accountName))
