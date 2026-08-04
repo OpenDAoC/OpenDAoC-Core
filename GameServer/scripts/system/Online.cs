@@ -459,7 +459,7 @@ namespace DOL.GS.Commands
                 {
                     void AddBreakdown(string realmName, List<ClassToCount> list, int realmTotal)
                     {
-                        string breakdown = realmName + ":";
+                        string breakdown = "\n" + realmName + ":";
                         foreach (ClassToCount ctc in list)
                         {
                             if (ctc.count > 0)
