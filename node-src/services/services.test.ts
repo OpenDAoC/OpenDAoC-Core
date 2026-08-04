@@ -556,6 +556,22 @@ test("CEF manifests and command specs retain the native host protocol", () => {
       }),
     /version/,
   );
+  assert.throws(
+    () =>
+      validateCefRuntimeManifest(
+        {
+          version: "1.0.8",
+          platform: "linux",
+          architecture: "x64",
+          protocolVersion: 3,
+          registryVersion: 5,
+          archiveUrl: "https://example.test/cef.zip",
+          sha256: "a".repeat(64),
+        },
+        "linux-x64",
+      ),
+    /Please contact a Blackthorn developer.*CEF runtime version mismatch/,
+  );
 });
 
 test("archive entry validation blocks traversal and downloads verify SHA-256", async () => {
