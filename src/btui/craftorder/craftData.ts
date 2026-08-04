@@ -11,7 +11,11 @@ import {
   getRealmForClass,
   getSelectableSkillProps,
 } from "../templatebuilder/ClassData";
-import classWeaponSlots from "../../data/class_weapon_slots.json";
+import {
+  CLASS_WEAPONS_BY_SLOT,
+  getClassShieldSizes,
+  getClassWeaponObjectTypes,
+} from "./classWeapons";
 import { getClassManaStat } from "../templatebuilder/shared";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
@@ -26,6 +30,15 @@ import spellcraftData from "../../data/crafting/craft_spellcraft.json";
  * New Order flow: recipe lookups, spellcraft imbue math, and the dropdown
  * option lists both screens build their pickers from.
  */
+
+// The class weapon table lives in its own module so lighter windows can read it
+// without the recipe data, but it stays reachable from here for the craft
+// screens that use both.
+export {
+  getClassShieldSizes,
+  getClassWeaponSlots,
+  getClassWeaponObjectTypes,
+} from "./classWeapons";
 
 // A spellcrafted bonus line as the pickers edit it, before it resolves to a gem.
 export interface CraftEffect {
@@ -940,42 +953,6 @@ export const getCraftRecipesForSelection = (
   }).sort((a, b) => (a.item?.level ?? 0) - (b.item?.level ?? 0));
 };
 
-/**
- * What each class may wield, per hand, straight from the server's loot
- * generator table (`class_weapon_slots.json`). Keyed by the numeric ids, which
- * match our enums exactly — only two names differ (the server's `Fired` is our
- * `Bow`, its `RecurveBow` our `RecurvedBow`).
- *
- * A class the table doesn't cover, or one that falls through to the server's
- * default branch, maps to nothing: callers treat that as "no data" and leave
- * their lists unfiltered rather than showing an empty one.
- */
-const CLASS_WEAPONS_BY_SLOT = new Map<number, Map<number, Set<number>>>();
-const CLASS_SHIELD_SIZES = new Map<number, Set<number>>();
-for (const entry of Object.values(
-  (classWeaponSlots as any).classes ?? {},
-) as any[]) {
-  if (entry.usesDefault || entry.id == null) continue;
-  const bySlot = new Map<number, Set<number>>();
-  const addType = (slotId: number, objectTypeId: number) => {
-    const types = bySlot.get(slotId) ?? new Set<number>();
-    types.add(objectTypeId);
-    bySlot.set(slotId, types);
-  };
-  for (const weapon of entry.weapons ?? []) {
-    if (weapon.slotId == null || weapon.objectTypeId == null) continue;
-    addType(weapon.slotId, weapon.objectTypeId);
-  }
-  // The weapons list is what the loot generator rolls, which leaves a shield
-  // off several classes that may still equip one — the shield block is the
-  // entitlement, and ordering follows entitlement.
-  if (entry.shield?.canUse && entry.shield.usableSizes?.length > 0) {
-    CLASS_SHIELD_SIZES.set(entry.id, new Set<number>(entry.shield.usableSizes));
-    addType(eInventorySlot.LeftHandWeapon, eObjectType.Shield);
-  }
-  if (bySlot.size > 0) CLASS_WEAPONS_BY_SLOT.set(entry.id, bySlot);
-}
-
 const SHIELD_SIZE_NAMES: Record<number, string> = {
   1: "Small",
   2: "Medium",
@@ -996,10 +973,6 @@ export const getShieldSize = (recipe: any): number | null => {
     : null;
 };
 
-/** The shield sizes a class may equip, or null when it may not equip one. */
-export const getClassShieldSizes = (classId: number): Set<number> | null =>
-  CLASS_SHIELD_SIZES.get(classId) ?? null;
-
 /**
  * Whether a class may equip this recipe — a size check for shields, and true
  * for everything else, which the object-type filter already covers.
@@ -1014,20 +987,6 @@ export const canClassUseShieldRecipe = (
   const size = getShieldSize(recipe);
   return size !== null && sizes.has(size);
 };
-
-/** The weapon slots a class equips at all, or null when the table has no entry. */
-export const getClassWeaponSlots = (
-  classId: number,
-): Set<eInventorySlot> | null => {
-  const bySlot = CLASS_WEAPONS_BY_SLOT.get(classId);
-  return bySlot ? new Set(bySlot.keys()) : null;
-};
-
-/** The weapon object types a class can put in one slot, or null when unknown. */
-export const getClassWeaponObjectTypes = (
-  classId: number,
-  slot: eInventorySlot,
-): Set<number> | null => CLASS_WEAPONS_BY_SLOT.get(classId)?.get(slot) ?? null;
 
 export const getCraftTypeOptionsForSlot = (
   slot: eInventorySlot,
