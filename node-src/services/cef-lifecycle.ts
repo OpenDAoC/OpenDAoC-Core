@@ -15,6 +15,7 @@ import {
   buildCefControlCommand,
   buildCefCreateCommand,
   buildCefHostCommand,
+  buildCefNameplateCommand,
   buildCefBridgeHeartbeatCommand,
   createCefSessionPaths,
   requiredCefRuntimeFiles,
@@ -611,6 +612,19 @@ export class CefLifecycle {
         window,
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
+      }),
+    );
+  }
+
+  async requestNameplateRange(monsterRange: number): Promise<void> {
+    if (!this.runtime || !this.session)
+      throw new Error("CEF lifecycle has not been started.");
+    await this.runChecked(
+      buildCefNameplateCommand({
+        runtime: this.runtime,
+        target: this.target(),
+        session: this.session,
+        monsterRange,
       }),
     );
   }

@@ -138,6 +138,19 @@ int main()
         writer.TickBridgeHeartbeat();
         passed &= Check(reader.BridgeHeartbeat() == 1U,
             "bridge heartbeat publishes across mappings");
+        passed &= Check(writer.RequestNameplateRange(2500U),
+            "nameplate range request publishes");
+        btui::NameplateRequestState nameplates = reader.GetNameplateRequest();
+        passed &= Check(nameplates.request_sequence == 1U &&
+            nameplates.monster_range == 2500U && nameplates.applied_sequence == 0U,
+            "nameplate request round-trips");
+        passed &= Check(reader.CompleteNameplateRequest(
+            nameplates.request_sequence, true), "nameplate request completes");
+        nameplates = writer.GetNameplateRequest();
+        passed &= Check(nameplates.applied_sequence == 1U && nameplates.status == 1U,
+            "nameplate completion round-trips");
+        passed &= Check(!writer.RequestNameplateRange(5000U),
+            "invalid nameplate range is rejected");
 
         const std::filesystem::path map_path =
             std::filesystem::temp_directory_path() / "btui-map.surface";

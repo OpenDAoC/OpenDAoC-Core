@@ -585,13 +585,21 @@ async function registerServiceCommands(): Promise<void> {
       senderWindow.webContents.removeListener("destroyed", abort);
     }
   });
-  registerCommand("apply_nameplate_distance_patch", async (args) =>
-    applyNameplatePatch(
+  registerCommand("apply_nameplate_distance_patch", async (args) => {
+    const monsterRange =
+      typeof args.monsterRange === "number" ? args.monsterRange : 1200;
+    if (context.platform === "linux") {
+      if (!cefLifecycle)
+        throw new Error("BTUI lifecycle is unavailable for Linux nameplates.");
+      await cefLifecycle.requestNameplateRange(monsterRange);
+      return { status: "requested through BTUI bridge", monsterRange };
+    }
+    return applyNameplatePatch(
       requireWindowsNative(),
       await currentDaocPid(),
-      typeof args.monsterRange === "number" ? args.monsterRange : undefined,
-    ),
-  );
+      monsterRange,
+    );
+  });
   registerCommand(
     "apply_nameplate_distance_patch_for_client_state",
     async (args) => {
@@ -599,10 +607,19 @@ async function registerServiceCommands(): Promise<void> {
       if (!handlers.shouldApplyNameplateForClientState(clientState))
         return null;
       const config = await handlers.getConfig();
+      const monsterRange = config.uiOptions.nameplateDistancePatch.monsterRange;
+      if (context.platform === "linux") {
+        if (!cefLifecycle)
+          throw new Error(
+            "BTUI lifecycle is unavailable for Linux nameplates.",
+          );
+        await cefLifecycle.requestNameplateRange(monsterRange);
+        return { status: "requested through BTUI bridge", monsterRange };
+      }
       return applyNameplatePatch(
         requireWindowsNative(),
         await currentDaocPid(),
-        config.uiOptions.nameplateDistancePatch.monsterRange,
+        monsterRange,
       );
     },
   );

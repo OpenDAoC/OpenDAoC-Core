@@ -111,7 +111,7 @@ export function validateCefRuntimeManifest(
       throw new Error(
         `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
       );
-    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 5)
+    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 6)
       throw new Error(
         "CEF runtime manifest protocol versions are incompatible.",
       );
@@ -391,6 +391,35 @@ export function buildCefBridgeHeartbeatCommand(options: {
       "btui_window_control",
     ),
     args: [options.session.nativeRegistry, "@bridge", "heartbeat"],
+    cwd: options.runtime,
+  };
+}
+
+export function buildCefNameplateCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+  monsterRange: number;
+}): CommandSpec {
+  if (
+    !Number.isInteger(options.monsterRange) ||
+    options.monsterRange < 1200 ||
+    options.monsterRange > 4000
+  )
+    throw new Error(
+      "Nameplate range must be an integer between 1200 and 4000.",
+    );
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [
+      options.session.nativeRegistry,
+      "@nameplates",
+      String(options.monsterRange),
+    ],
     cwd: options.runtime,
   };
 }

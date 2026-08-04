@@ -307,6 +307,37 @@ std::uint32_t SharedWindowRegistry::BridgeHeartbeat() const
         static_cast<const WindowRegistryHeader*>(mapping_)->bridge_heartbeat);
 }
 
+NameplateRequestState SharedWindowRegistry::GetNameplateRequest() const
+{
+    if (!IsOpen()) return {};
+    const auto& header = *static_cast<const WindowRegistryHeader*>(mapping_);
+    return {
+        LoadAcquire(header.nameplate_request_sequence),
+        LoadAcquire(header.requested_nameplate_range),
+        LoadAcquire(header.nameplate_applied_sequence),
+        LoadAcquire(header.nameplate_status),
+    };
+}
+
+std::uint32_t SharedWindowRegistry::RequestNameplateRange(std::uint32_t monster_range)
+{
+    if (!IsOpen() || monster_range < 1200U || monster_range > 4000U) return 0U;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    StoreRelease(header.requested_nameplate_range, monster_range);
+    StoreRelease(header.nameplate_status, 0U);
+    return Increment(header.nameplate_request_sequence);
+}
+
+bool SharedWindowRegistry::CompleteNameplateRequest(
+    std::uint32_t request_sequence, bool success)
+{
+    if (!IsOpen() || request_sequence == 0U) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    StoreRelease(header.nameplate_status, success ? 1U : 2U);
+    StoreRelease(header.nameplate_applied_sequence, request_sequence);
+    return true;
+}
+
 void SharedWindowRegistry::TickBridgeHeartbeat()
 {
     if (!IsOpen()) return;

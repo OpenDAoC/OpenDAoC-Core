@@ -116,7 +116,7 @@ $manifest = [ordered]@{
     platform = "windows"
     architecture = "x86"
     protocolVersion = 3
-    registryVersion = 5
+    registryVersion = 6
     archiveUrl = $ArchiveUrl
     sha256 = $sha256
 }

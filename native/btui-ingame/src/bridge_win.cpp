@@ -39,6 +39,14 @@ constexpr LONG kMoveButtonPixels = 30;
 constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
+constexpr std::uintptr_t kGameImageBase = 0x00400000U;
+constexpr std::uintptr_t kNameplateHookVa = 0x00488ea1U;
+constexpr std::uintptr_t kNameplateCaveVa = 0x005dfbaeU;
+constexpr std::uintptr_t kNameplatePlayerConstantVa = 0x005dfbe8U;
+constexpr std::uintptr_t kNameplateMonsterConstantVa = 0x005dfbecU;
+constexpr std::uintptr_t kNameplateCallTargetVa = 0x004742abU;
+constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
+constexpr float kPlayerNameplateRange = 1200.0f;
 
 using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
@@ -103,6 +111,7 @@ std::atomic_uint32_t g_hover_window{};
 std::atomic_uint32_t g_pointer_window{};
 std::atomic_bool g_registry_failure_logged{};
 std::atomic_bool g_bridge_started{};
+std::uint32_t g_nameplate_request_sequence{};
 // BTUI positions are expressed in the same pixel coordinate space as the D3D
 // overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
 // back buffer, which used to clamp windows before the visual bottom/right edge.
@@ -300,6 +309,100 @@ void SaveWindowPosition(const WindowRenderState& window)
 }
 
 POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
+
+void AppendU32(std::vector<std::uint8_t>& bytes, std::uint32_t value)
+{
+    for (unsigned shift = 0; shift < 32; shift += 8)
+        bytes.push_back(static_cast<std::uint8_t>(value >> shift));
+}
+
+void AppendJump(
+    std::vector<std::uint8_t>& bytes, std::uint8_t opcode,
+    std::uintptr_t instruction_va, std::uintptr_t target_va)
+{
+    bytes.push_back(opcode);
+    AppendU32(bytes, static_cast<std::uint32_t>(
+        target_va - (instruction_va + 5U)));
+}
+
+bool WriteGameMemory(void* address, const void* bytes, std::size_t size)
+{
+    DWORD old_protection{};
+    if (!VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &old_protection))
+        return false;
+    std::memcpy(address, bytes, size);
+    DWORD ignored{};
+    VirtualProtect(address, size, old_protection, &ignored);
+    FlushInstructionCache(GetCurrentProcess(), address, size);
+    return true;
+}
+
+bool ApplyNameplateRange(std::uint32_t monster_range)
+{
+    if (monster_range < 1200U || monster_range > 4000U) return false;
+    const HMODULE game = GetModuleHandleW(kGameModuleName);
+    if (game == nullptr) return false;
+    const auto base = reinterpret_cast<std::uintptr_t>(game);
+    const auto at = [&](std::uintptr_t va) {
+        return base + va - kGameImageBase;
+    };
+    auto* hook_address = reinterpret_cast<std::uint8_t*>(at(kNameplateHookVa));
+    auto* cave_address = reinterpret_cast<std::uint8_t*>(at(kNameplateCaveVa));
+
+    constexpr std::array<std::uint8_t, 31> stolen = {
+        0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51,
+        0xd9, 0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9,
+        0x1c, 0x24, 0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    };
+    std::vector<std::uint8_t> hook;
+    AppendJump(hook, 0xe9, kNameplateHookVa, kNameplateCaveVa);
+    hook.resize(stolen.size(), 0x90);
+    const bool installed = std::equal(hook.begin(), hook.end(), hook_address);
+    if (!installed && !std::equal(stolen.begin(), stolen.end(), hook_address))
+        return false;
+
+    if (installed)
+    {
+        const float range = static_cast<float>(monster_range);
+        return WriteGameMemory(
+            reinterpret_cast<void*>(at(kNameplateMonsterConstantVa)),
+            &range, sizeof(range));
+    }
+
+    std::vector<std::uint8_t> cave = {
+        0x8b, 0x45, 0x08, 0xf6, 0x40, 0x28, 0x04, 0x75, 0x0b, 0xd9, 0x45,
+        0x28, 0xd8, 0x0d,
+    };
+    AppendU32(cave, static_cast<std::uint32_t>(at(kNameplatePlayerConstantVa)));
+    cave.insert(cave.end(), {0xeb, 0x06, 0xd9, 0x05});
+    AppendU32(cave, static_cast<std::uint32_t>(at(kNameplateMonsterConstantVa)));
+    cave.insert(cave.end(), {
+        0x51, 0x51, 0xd9, 0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76,
+        0x96, 0x00, 0xd9, 0x1c, 0x24, 0x6a, 0x00,
+    });
+    AppendJump(cave, 0xe8, kNameplateCaveVa + cave.size(), kNameplateCallTargetVa);
+    AppendJump(cave, 0xe9, kNameplateCaveVa + cave.size(), kNameplateReturnVa);
+    cave.resize(0x50, 0xcc);
+    const float monster = static_cast<float>(monster_range);
+    std::memcpy(cave.data() + kNameplatePlayerConstantVa - kNameplateCaveVa,
+        &kPlayerNameplateRange, sizeof(kPlayerNameplateRange));
+    std::memcpy(cave.data() + kNameplateMonsterConstantVa - kNameplateCaveVa,
+        &monster, sizeof(monster));
+    return WriteGameMemory(cave_address, cave.data(), cave.size()) &&
+        WriteGameMemory(hook_address, hook.data(), hook.size());
+}
+
+void RefreshNameplateRequest()
+{
+    if (!g_registry || !g_registry->IsOpen()) return;
+    const btui::NameplateRequestState request = g_registry->GetNameplateRequest();
+    if (request.request_sequence == 0U ||
+        request.request_sequence == g_nameplate_request_sequence)
+        return;
+    g_nameplate_request_sequence = request.request_sequence;
+    g_registry->CompleteNameplateRequest(
+        request.request_sequence, ApplyNameplateRange(request.monster_range));
+}
 
 bool EnsureRegistry()
 {
@@ -1836,6 +1939,7 @@ DWORD WINAPI InitializeBridge(void*)
             while (GetModuleHandleW(kGameModuleName) != nullptr)
             {
                 if (g_registry) g_registry->TickBridgeHeartbeat();
+                RefreshNameplateRequest();
                 RefreshWindows();
                 Sleep(250);
             }

@@ -13,6 +13,7 @@ import {
 } from "../integration.ts";
 import {
   buildCefHostCommand,
+  buildCefNameplateCommand,
   cefCacheRoot,
   cefRuntimeTarget,
   cefWindowCommandForRoute,
@@ -468,6 +469,25 @@ test("CEF runtime selection and Linux session paths separate native and Wine nam
   assert.equal(host.command, "/data/runtime/btui_cef_host");
   assert.ok(host.args.includes(`--registry=${session.nativeRegistry}`));
   assert.ok(host.args.includes(`--bridge-surface-root=${session.bridgeRoot}`));
+  assert.deepEqual(
+    buildCefNameplateCommand({
+      runtime: "/data/runtime",
+      target: "linux-x64",
+      session,
+      monsterRange: 2500,
+    }).args,
+    [session.nativeRegistry, "@nameplates", "2500"],
+  );
+  assert.throws(
+    () =>
+      buildCefNameplateCommand({
+        runtime: "/data/runtime",
+        target: "linux-x64",
+        session,
+        monsterRange: 5000,
+      }),
+    /between 1200 and 4000/,
+  );
 });
 
 test("CEF manifests and command specs retain the native host protocol", () => {

@@ -26,6 +26,14 @@ struct AccessTokenState
     std::string token;
 };
 
+struct NameplateRequestState
+{
+    std::uint32_t request_sequence{};
+    std::uint32_t monster_range{};
+    std::uint32_t applied_sequence{};
+    std::uint32_t status{};
+};
+
 class SharedWindowRegistry
 {
 public:
@@ -50,7 +58,11 @@ public:
     [[nodiscard]] std::uint32_t FocusedWindowId() const;
     [[nodiscard]] AccessTokenState GetAccessToken() const;
     [[nodiscard]] std::uint32_t BridgeHeartbeat() const;
+    [[nodiscard]] NameplateRequestState GetNameplateRequest() const;
     void TickBridgeHeartbeat();
+    // Returns the published request sequence, or zero when rejected.
+    std::uint32_t RequestNameplateRange(std::uint32_t monster_range);
+    bool CompleteNameplateRequest(std::uint32_t request_sequence, bool success);
     void ResetHostState();
 
     // Returns zero when the registry is full or the key/path is invalid.

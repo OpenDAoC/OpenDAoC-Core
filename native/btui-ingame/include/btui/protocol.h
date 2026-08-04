@@ -15,7 +15,7 @@ constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian 
 // Dynamic window creation uses the command slots already present in the v4
 // registry layout. Keep the version stable unless the shared-memory ABI
 // itself changes, otherwise an already-injected bridge rejects the registry.
-constexpr std::uint32_t kRegistryVersion = 5;
+constexpr std::uint32_t kRegistryVersion = 6;
 constexpr std::uint32_t kMaxWindows = 64;
 constexpr std::uint32_t kCommandSlotCount = 16;
 constexpr std::size_t kWindowKeyBytes = 64;
@@ -162,6 +162,12 @@ struct WindowRegistryHeader
     std::uint32_t focused_window_id{};
     std::uint32_t published_sequence{};
     std::uint32_t bridge_heartbeat{};
+    // Game-wide controls use desired state rather than the command queue so
+    // the CEF host and injected bridge never race as competing consumers.
+    std::uint32_t nameplate_request_sequence{};
+    std::uint32_t requested_nameplate_range{};
+    std::uint32_t nameplate_applied_sequence{};
+    std::uint32_t nameplate_status{};
     // Even values are stable. Writers make this odd while replacing the token
     // and publish the next even value after the bytes have been copied.
     std::uint32_t access_token_sequence{};
@@ -181,7 +187,7 @@ static_assert(std::is_standard_layout_v<WindowCommand>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
 static_assert(sizeof(WindowRegistryEntry) == 1104, "Changing WindowRegistryEntry breaks the shared ABI");
 static_assert(sizeof(WindowCommand) == 3164, "Changing WindowCommand breaks the shared ABI");
-static_assert(sizeof(WindowRegistryHeader) == 125420, "Changing WindowRegistryHeader breaks the shared ABI");
+static_assert(sizeof(WindowRegistryHeader) == 125436, "Changing WindowRegistryHeader breaks the shared ABI");
 static_assert(alignof(SurfaceHeader) >= alignof(std::uint32_t));
 static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);
 

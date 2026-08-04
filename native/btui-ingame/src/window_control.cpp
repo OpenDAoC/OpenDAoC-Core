@@ -8,6 +8,8 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <thread>
+#include <chrono>
 
 int main(int argc, char* argv[])
 {
@@ -15,7 +17,8 @@ int main(int argc, char* argv[])
     {
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
                   << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface> <native-surface>\n"
-                  << "       btui_window_control <registry> @auth refresh\n";
+                  << "       btui_window_control <registry> @auth refresh\n"
+                  << "       btui_window_control <registry> @nameplates <1200-4000>\n";
         return 2;
     }
 
@@ -30,6 +33,34 @@ int main(int argc, char* argv[])
 
     const std::string key = argv[2];
     const std::string action = argv[3];
+    if (key == "@nameplates")
+    {
+        char* end = nullptr;
+        const unsigned long range = std::strtoul(action.c_str(), &end, 10);
+        if (end == action.c_str() || *end != '\0' || range < 1200UL || range > 4000UL)
+        {
+            std::cerr << "Nameplate range must be between 1200 and 4000.\n";
+            return 6;
+        }
+        const std::uint32_t sequence = registry.RequestNameplateRange(
+            static_cast<std::uint32_t>(range));
+        if (sequence == 0U) return 8;
+        const auto deadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(3);
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            const btui::NameplateRequestState state = registry.GetNameplateRequest();
+            if (state.applied_sequence == sequence)
+            {
+                if (state.status == 1U) return 0;
+                std::cerr << "The BTUI bridge rejected the nameplate patch.\n";
+                return 10;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        std::cerr << "Timed out waiting for the BTUI bridge to apply nameplates.\n";
+        return 11;
+    }
     if (key == "@bridge")
     {
         if (action != "heartbeat") return 6;
