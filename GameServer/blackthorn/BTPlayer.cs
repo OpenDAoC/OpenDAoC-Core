@@ -545,6 +545,7 @@ namespace DOL.GS
                     empathy = DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP),
                     charisma = DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR)
                 },
+                activeWeaponSlot = (int) ActiveWeaponSlot,
                 activeSpecSwapId = SpecSwapService.NormalizeSpecSwapId(DBCharacter.SpecSwapId),
                 specialisations,
                 specSwap = SpecSwapService.ToPlayerInfo(this)
@@ -572,6 +573,20 @@ namespace DOL.GS
             }
             return false;
         }
+        // Every weapon swap funnels through here - /wepset, macros, the client's own slot use, item moves and the
+        // switch-weapon-slot route alike - so the launcher only has to listen for one event to stay in sync.
+        public override void SwitchWeapon(eActiveWeaponSlot slot)
+        {
+            eActiveWeaponSlot previousSlot = ActiveWeaponSlot;
+
+            base.SwitchWeapon(slot);
+
+            // Equipping an off-hand weapon re-switches to the slot that is already active, which the launcher
+            // doesn't need to hear about.
+            if (ActiveWeaponSlot != previousSlot)
+                WebSocket?.SendActiveWeaponSlot(ActiveWeaponSlot);
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard) return;

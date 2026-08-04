@@ -695,11 +695,13 @@ namespace DOL.GS.SalvageCalc
             int SubTier = 0;
             int MaterialSize = 0; //Small, Medium, Large 1, 2, 3
             long sumCraftIngredsPrice = 0;
+            int itemLevel = Item.ItemData?.ItemLevelPreEnhancement ?? Item.Level;
+            bool isCrafted = Item.ItemData?.IsCrafted ?? Item.IsCrafted;
             if (overrideTier == -1)
             {
                 // https://linear.app/blackthorn/issue/BLA-533/
                 // Return regular tier, not a different material based on secondary crafting skill level.
-                Yield.Tier = Item.Level / 5;
+                Yield.Tier = itemLevel / 5;
 
                 List< (DbItemTemplate item, int count)> craftIngreds;
                 var craftedItemTier = TryGetCraftedItemTier(player, Item, out craftIngreds);
@@ -726,41 +728,41 @@ namespace DOL.GS.SalvageCalc
             switch (Yield.Tier)
             {
                 case 0:
-                    SubTier = Item.Level;
+                    SubTier = itemLevel;
                     break;
                 case 1:
-                    SubTier = Item.Level -5;
+                    SubTier = itemLevel - 5;
                     break;
                 case 2:
-                    SubTier = Item.Level - 10;
+                    SubTier = itemLevel - 10;
                     break;
                 case 3:
-                    SubTier = Item.Level - 15;
+                    SubTier = itemLevel - 15;
                     break;
                 case 4:
-                    SubTier = Item.Level - 20;
+                    SubTier = itemLevel - 20;
                     break;
                 case 5:
-                    SubTier = Item.Level - 25;
+                    SubTier = itemLevel - 25;
                     break;
                 case 6:
-                    SubTier = Item.Level - 30;
+                    SubTier = itemLevel - 30;
                     break;
                 case 7:
-                    SubTier = Item.Level - 35;
+                    SubTier = itemLevel - 35;
                     break;
                 case 8:
-                    SubTier = Item.Level - 40;
+                    SubTier = itemLevel - 40;
                     break;
                 default:
-                    SubTier = Item.Level > 50 ? 51 : Item.Level - 45;
+                    SubTier = itemLevel > 50 ? 51 : itemLevel - 45;
                     break;
             }
             #endregion
 
             eRealm Realm = player?.Realm ?? (eRealm)Item.Realm; 
 
-            Yield.Level = Item.Level;
+            Yield.Level = itemLevel;
 
             int Material_Offset = 0; //Offset used to select realm
             
@@ -2422,10 +2424,10 @@ namespace DOL.GS.SalvageCalc
             bool DropPenalty = false;
             /*
             //Non crafted items do not have the same worth as crafted in metal bars
-            if (!Item.IsCrafted && Yield.Tier > 0 && Item.Level < 49)
+            if (!isCrafted && Yield.Tier > 0 && itemLevel < 49)
             {
                 --Yield.Tier; DropPenalty = true;
-            }*/ 
+            }*/
             switch (MaterialType)
             {
                 case 0: //Cloth
@@ -2446,7 +2448,7 @@ namespace DOL.GS.SalvageCalc
                             break;
                     }
     #endregion
-                    Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    Yield.Count = isCrafted == true ? Yield.Count : Difference;
                     ApplySalvageTier(Yield, SalvagePriceFamily.Cloth, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 1: //Leather
@@ -2467,7 +2469,7 @@ namespace DOL.GS.SalvageCalc
                             break;
                     }
                     #endregion
-                    Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    Yield.Count = isCrafted == true ? Yield.Count : Difference;
                     ApplySalvageTier(Yield, SalvagePriceFamily.Leather, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 2: //Strips or Metal
@@ -2488,7 +2490,7 @@ namespace DOL.GS.SalvageCalc
                             break;
                     }
                     #endregion
-                    Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    Yield.Count = isCrafted == true ? Yield.Count : Difference;
                     ApplySalvageTier(Yield, SalvagePriceFamily.Metal, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 3: //Wood
@@ -2509,7 +2511,7 @@ namespace DOL.GS.SalvageCalc
                             break;
                     }
                     #endregion
-                    Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    Yield.Count = isCrafted == true ? Yield.Count : Difference;
                     ApplySalvageTier(Yield, SalvagePriceFamily.Wood, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 4: //Metal
@@ -2530,7 +2532,7 @@ namespace DOL.GS.SalvageCalc
                             break;
                     }
                     #endregion
-                    Yield.Count = Item.IsCrafted == true ? Yield.Count : Difference;
+                    Yield.Count = isCrafted == true ? Yield.Count : Difference;
                     ApplySalvageTier(Yield, SalvagePriceFamily.Metal, Material_Offset, Yield.Tier, Yield.Count, DropPenalty);
                     break;
                 case 5: //Magicals
@@ -2585,7 +2587,7 @@ namespace DOL.GS.SalvageCalc
                 }
             }
 
-            Yield.Count = ApplyGlobalSalvageYieldMultiplier(Yield.Count, Item.IsCrafted);
+            Yield.Count = ApplyGlobalSalvageYieldMultiplier(Yield.Count, isCrafted);
 
             if (Yield.Count <= 0 && (GlobalConstants.IsArmor(Item.Object_Type) || GlobalConstants.IsWeapon(Item.Object_Type)))
             {
