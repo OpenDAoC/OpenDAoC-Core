@@ -1026,6 +1026,11 @@ namespace DOL.GS
                     double damageMod = weaponSkill / armorMod;
                     damageMod *= RelicMgr.GetRelicBonusModifier(owner, eRelicType.Strength);
 
+                    // [BT] makes armor matter a bit less for under level 10
+                    if (ad.Target.LevelToUse < 10)
+                        damageMod = Math.Min(1.4, weaponSkill / armorMod);
+
+
                     // If the target is another player's pet, shouldn't 'PVP_MELEE_DAMAGE' be used?
                     if (owner is GamePlayer || (owner is GameNPC npcOwner && npcOwner.Brain is IControlledBrain && owner.Realm != 0))
                     {
