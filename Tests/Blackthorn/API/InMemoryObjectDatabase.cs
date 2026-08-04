@@ -151,6 +151,9 @@ namespace DOL.GS.Blackthorn.API
 
         public bool ExecuteNonQuery(string rawQuery) => throw new NotSupportedException("Raw SQL is not available in fast API endpoint tests.");
 
+        public bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters) =>
+            throw new NotSupportedException("Raw SQL is not available in fast API endpoint tests.");
+
         public void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
         {
             throw new NotSupportedException("Raw SQL is not available in fast API endpoint tests.");

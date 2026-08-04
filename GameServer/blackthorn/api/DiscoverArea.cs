@@ -46,18 +46,10 @@ namespace DOL.GS
                 return true;
             }
 
-            DBPlayerExplored dbEntity = new DBPlayerExplored
+            if (!ExplorationProgressService.MarkExplored(player, zoneKey, "dungeonzone"))
             {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = zoneKey,
-                Type = "dungeonzone",
-                Dirty = true
-            };
-            GameServer.Database.AddObject(dbEntity);
-
-            player.ExploreList ??= new System.Collections.Generic.HashSet<string>();
-            player.ExploreList.Add(zoneKey);
-            player.OnExplorationChanged();
+                return false;
+            }
 
             ExplorationProgressService.RefreshZoneExploreProgress(player, zone);
 

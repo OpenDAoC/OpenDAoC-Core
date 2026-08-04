@@ -924,16 +924,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (btPlayer.ExploreList.Contains(capitalVisitKey))
                 return;
             
-            // Add to exploration database and list
-            DBPlayerExplored dbEntity = new DBPlayerExplored()
-            {
-                PlayerID = btPlayer.DBCharacter.ObjectId,
-                EntityID = capitalVisitKey,
-                Type = "capital_visit",
-                Dirty = true
-            };
-            GameServer.Database.AddObject(dbEntity);
-            btPlayer.ExploreList.Add(capitalVisitKey);
+            if (!ExplorationProgressService.MarkExplored(btPlayer, capitalVisitKey, "capital_visit"))
+                return;
             
             // Notify player
             string capitalName = btPlayer.Realm switch

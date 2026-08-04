@@ -760,6 +760,15 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
 		public static int EXPLORATION_RARE_MOB_PERCENTILE;
+
+		[ServerProperty("exploration", "exploration_legacy_write_enabled", "Write discoveries to the legacy player_explored table. Keep enabled until normalized backfill validation is complete.", true)]
+		public static bool EXPLORATION_LEGACY_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_write_enabled", "Write discoveries to the normalized exploration tables. Enable before starting the backfill.", false)]
+		public static bool EXPLORATION_NORMALIZED_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_read_enabled", "Read discoveries exclusively from the normalized exploration tables after backfill validation.", false)]
+		public static bool EXPLORATION_NORMALIZED_READ_ENABLED;
         #endregion
 
         #region CHAT
