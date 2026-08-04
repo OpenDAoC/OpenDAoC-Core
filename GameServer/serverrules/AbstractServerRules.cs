@@ -2122,11 +2122,11 @@ namespace DOL.GS.ServerRules
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
 
-                // Keep siege pool contribution (before caps and bonuses)
+                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
+
+                // Keep siege pool contribution (before caps)
                 if (playerToAward is GamePlayer gp)
                     KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
-
-                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
 
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
@@ -2725,6 +2725,10 @@ namespace DOL.GS.ServerRules
 
             int value = rpBase + (keep.BaseLevel - 50) * rpMultiplier;
             value += (keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER;
+
+            if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
+                value = Math.Min(value, 250);
+
             return value;
         }
 

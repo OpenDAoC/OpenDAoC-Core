@@ -207,24 +207,21 @@ namespace DOL.GS
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
         public static int SaveNPCs()
 		{
-			return 0;
-			/*
-			log.Info($"NpcMgr.SaveNPCs... {m_npcs.Count}");
-
             int dirtyNPCs = 0;
-			foreach (GameNPC npc in m_npcs)
-			{
-				if (npc != null && npc.Dirty)
-                {
-					log.Info($"npc is dirty, saving");
-                    npc.SaveBlackthornRelatedInfo();
 
-					log.Info($"npc saved");
-                    dirtyNPCs += 1;
-				}
+            foreach (GameNPC npc in m_npcs.Keys)
+            {
+                if (npc == null || !npc.Dirty)
+                    continue;
+
+                if (!npc.IsNamed && npc is not IGameEpicNpc)
+                    continue;
+
+                npc.SaveBlackthornRelatedInfo();
+                dirtyNPCs++;
             }
-            log.Info($"NpcMgr.SaveNPCs finished {dirtyNPCs} dirty npcs...");
-            return dirtyNPCs;*/
+
+            return dirtyNPCs;
         }
 
 

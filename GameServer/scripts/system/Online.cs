@@ -343,6 +343,8 @@ namespace DOL.GS.Commands
             int hibTotal = hibTanks + hibCasters + hibSupport + hibStealthers;
             int total = entering + playing + leaving;
             
+            if (bGM)
+            {
             output.Add(string.Format("Currently online:  {0} \n\n Playing:  {1} | Frontiers:  {2} | Entering:  {3} | Leaving:  {4} | GMs:  {5}",
                 total, playing, frontiers, entering, leaving, gms));
             
@@ -439,6 +441,44 @@ namespace DOL.GS.Commands
                         if (classcount[c].count > 0)
                             output.Add(string.Format("{0}: {1} ({2}%)", classcount[c].name, classcount[c].count.ToString(), (int)(classcount[c].count * 100 / total)));
                     }
+                }
+            }
+            }
+            else
+            {
+                if (showRealms)
+                {
+                    int realmTotal = albTotal + midTotal + hibTotal;
+                    int albPct = realmTotal > 0 ? albTotal * 100 / realmTotal : 0;
+                    int midPct = realmTotal > 0 ? midTotal * 100 / realmTotal : 0;
+                    int hibPct = realmTotal > 0 ? hibTotal * 100 / realmTotal : 0;
+                    output.Add(string.Format("Realm Distribution:\n Albion: {0}% | Midgard: {1}% | Hibernia: {2}%", albPct, midPct, hibPct));
+                }
+
+                if (showDetailedClass)
+                {
+                    void AddBreakdown(string realmName, List<ClassToCount> list, int realmTotal)
+                    {
+                        string breakdown = "\n" + realmName + ":";
+                        foreach (ClassToCount ctc in list)
+                        {
+                            if (ctc.count > 0)
+                                breakdown += string.Format("\n {0}: {1}%", ctc.name, realmTotal > 0 ? ctc.count * 100 / realmTotal : 0);
+                        }
+                        output.Add(breakdown);
+                    }
+
+                    List<ClassToCount> albClasses = classcount.GetRange(0, 16);
+                    List<ClassToCount> midClasses = classcount.GetRange(16, 15);
+                    List<ClassToCount> hibClasses = classcount.GetRange(31, 16);
+
+                    albClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+                    midClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+                    hibClasses.Sort((ctc1, ctc2) => ctc2.count.CompareTo(ctc1.count));
+
+                    AddBreakdown("Albion", albClasses, albTotal);
+                    AddBreakdown("Midgard", midClasses, midTotal);
+                    AddBreakdown("Hibernia", hibClasses, hibTotal);
                 }
             }
 

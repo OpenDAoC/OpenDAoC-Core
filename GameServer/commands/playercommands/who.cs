@@ -34,9 +34,10 @@ namespace DOL.GS.Commands
 
 		public const int MAX_LIST_SIZE = 49;
 		public const string MESSAGE_LIST_TRUNCATED = "(Too many matches ({0}).  List truncated.)";
+		private const int MAX_RESULT_SIZE = 20;
+		private const string MESSAGE_RESULT_TRUNCATED = "Too many results.";
 		private const string MESSAGE_NO_MATCHES = "No Matches.";
 		private const string MESSAGE_NO_ARGS = "Type /WHO HELP for variations on the WHO command.";
-		private const string MESSAGE_PLAYERS_ONLINE = "{0} player{1} currently online.";
 
 		public void OnCommand(GameClient client, string[] args)
 		{
@@ -69,10 +70,6 @@ namespace DOL.GS.Commands
 			// no params
 			if (args.Length == 1)
 			{
-				int playing = clientsList.Count;
-
-				// including anon?
-				DisplayMessage(client, string.Format(MESSAGE_PLAYERS_ONLINE, playing, playing > 1 ? "s" : ""));
 				DisplayMessage(client, MESSAGE_NO_ARGS);
 				return;
 			}
@@ -167,7 +164,7 @@ namespace DOL.GS.Commands
 				if (clients.Player != null && clients.Player is not FakePlayer && ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
-					if (resultMessages.Count < MAX_LIST_SIZE && resultCount >= listStart)
+					if (resultMessages.Count < MAX_RESULT_SIZE && resultCount >= listStart)
 					{
 						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client, activeLfgCharacterIds));
 					}
@@ -183,9 +180,9 @@ namespace DOL.GS.Commands
 			{
 				DisplayMessage(client, MESSAGE_NO_MATCHES);
 			}
-			else if (resultCount > MAX_LIST_SIZE)
+			else if (resultCount > MAX_RESULT_SIZE)
 			{
-				DisplayMessage(client, string.Format(MESSAGE_LIST_TRUNCATED, resultCount));
+				DisplayMessage(client, MESSAGE_RESULT_TRUNCATED);
 			}
 
 			filters = null;

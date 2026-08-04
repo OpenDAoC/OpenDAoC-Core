@@ -43,10 +43,7 @@ namespace DOL.GS
 
             return equippedItems
                 .Concat(backpackItems)
-                .Where(item => item != null &&
-                    (GlobalConstants.IsArmor(item.Object_Type)
-                    || GlobalConstants.IsWeapon(item.Object_Type)
-                    || GlobalConstants.IsInstrument(item.Object_Type)))
+                .Where(AbstractCraftingSkill.IsEnhanceableItemType)
                 .GroupBy(item => item.ObjectId)
                 .Select(group => group.First())
                 .OrderBy(item => item.SlotPosition);
