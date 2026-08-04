@@ -105,9 +105,9 @@ namespace DOL.GS
             base.AddToWorld();
             return true;
         }
-        public override void Die(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
-            base.Die(killer);
+            base.ProcessDeath(killer, measure);
 
             foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
             {
@@ -272,10 +272,10 @@ namespace DOL.GS
             base.AddToWorld();
             return true;
         }
-        public override void Die(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             --InnocentCount;
-            base.Die(killer);
+            base.ProcessDeath(killer, measure);
         }
         public override double GetArmorAF(eArmorSlot slot)
         {
