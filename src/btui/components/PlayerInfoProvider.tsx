@@ -4,6 +4,8 @@ import { PlayerInfo } from "../api/player";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { clearExplorationPolygonsCache } from "../map/exploration";
 import { getRealmForClass } from "../templatebuilder/ClassData";
+import { useListen } from "../../hooks/useListen";
+import { MessageType } from "../../websockets/MessageType";
 
 type PlayerInfoContextType = {
   playerInfo: PlayerInfo | undefined;
@@ -29,6 +31,18 @@ export const PlayerInfoProvider = ({
   useEffect(() => {
     refetch();
   }, []);
+
+  // Player info belongs to one character, and the mount fetch only ever sees
+  // the one that was logged in when the window opened. The server pushes a
+  // fresh payload on every login, character switch included, so follow it here
+  // rather than leaving each window to remember to — one that forgets serves
+  // the previous character's class and level for the rest of its life.
+  useListen("btwebsocketmessage", (wspayload: any) => {
+    const message = wspayload.payload;
+    if (message?.Type === MessageType.PlayerInfo && message.Data) {
+      setPlayerInfo(message.Data);
+    }
+  });
 
   useEffect(() => {
     const currentCharacterName = playerInfo?.isValid

@@ -24,5 +24,6 @@ export enum MessageType {
   RefetchExplorationPolygons = 24,
   PlayerMoneyWeight = 25,
   FloatingUiEvent = 26,
+  ActiveWeaponSlot = 27,
   Ping = 99,
 }

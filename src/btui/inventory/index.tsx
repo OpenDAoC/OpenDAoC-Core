@@ -20,10 +20,18 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { WindowType, eInventorySlot, getItemImageUrl2 } from "../../util";
+import {
+  WindowType,
+  eActiveWeaponSlot,
+  eInventorySlot,
+  getItemImageUrl2,
+  isTwoHandedItem,
+} from "../../util";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 import { emitInventoryItemsDelved } from "../templatebuilder/inventoryImport";
 import { useEquippedGear } from "../hooks/useEquippedGear";
+import { useActiveWeaponSlot } from "../hooks/useActiveWeaponSlot";
+import { getClassWeaponSlots } from "../craftorder/classWeapons";
 import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -42,12 +50,14 @@ import {
   sellItems,
   setConsignmentMerchantPrice,
   startTrade,
+  switchWeaponSlot,
   toggleItemLock,
   useItem,
   withdrawConsignmentMerchantMoney,
 } from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
 import InventoryItemList from "./InventoryItemList";
+import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 import { useInventoryLayout } from "../hooks/useInventoryLayout";
 import { INVENTORY_LAYOUTS, INVENTORY_LAYOUT_ORDER } from "./layouts";
 import "react-toastify/dist/ReactToastify.css";
@@ -130,6 +140,15 @@ const WEAPON_TAB_SLOTS: { slot: eInventorySlot; placeholderModel: number }[] = [
   { slot: eInventorySlot.TwoHandWeapon, placeholderModel: 1 },
   { slot: eInventorySlot.DistanceWeapon, placeholderModel: 471 },
 ];
+
+// Which weapon set each cell belongs to. Both hands share the standard set, so
+// they highlight together and either one switches to it.
+const WEAPON_SET_BY_SLOT: Record<number, eActiveWeaponSlot> = {
+  [eInventorySlot.RightHandWeapon]: eActiveWeaponSlot.Standard,
+  [eInventorySlot.LeftHandWeapon]: eActiveWeaponSlot.Standard,
+  [eInventorySlot.TwoHandWeapon]: eActiveWeaponSlot.TwoHanded,
+  [eInventorySlot.DistanceWeapon]: eActiveWeaponSlot.Distance,
+};
 
 type SortDirection = "asc" | "desc";
 
@@ -242,6 +261,13 @@ function InventoryWindow() {
   const [dropTargetEquipSlot, setDropTargetEquipSlot] = useState<number | null>(
     null,
   );
+  // An equipped item being dragged out of the weapon row to unequip it.
+  const [unequipDrag, setUnequipDrag] = useState<{
+    item: InventoryItem;
+    x: number;
+    y: number;
+  } | null>(null);
+  const unequipDraggedRef = useRef(false);
   const [vaultMode, setVaultMode] = useState(false);
   const [showWeaponsTab, setShowWeaponsTabState] = useState(
     () => localStorage.getItem(WEAPONS_TAB_KEY) === "1",
@@ -261,6 +287,7 @@ function InventoryWindow() {
   const { gear, refetchGear } = useEquippedGear(
     showWeaponsTab || compareTooltips,
   );
+  const activeWeaponSlot = useActiveWeaponSlot();
   const getTooltipCompareItems = useCallback(
     (item: InventoryItem) =>
       getEquipCompareSlots(item).flatMap((slot) => {
@@ -271,6 +298,51 @@ function InventoryWindow() {
       }),
     [gear],
   );
+  // The hands this class can actually fill, from the server's class weapon
+  // table — a Cleric has no Distance slot, a Bonedancer no hands at all. A
+  // class the table doesn't cover reads as "no data" and keeps every slot. An
+  // occupied slot is always shown, so gear the table doesn't expect can still
+  // be taken off.
+  const playerClassId = playerInfo?.classId ?? 0;
+  const classWeaponSlots = useMemo(
+    () => getClassWeaponSlots(playerClassId),
+    [playerClassId],
+  );
+  const weaponTabSlots = useMemo(
+    () =>
+      WEAPON_TAB_SLOTS.filter(
+        ({ slot }) =>
+          !classWeaponSlots || classWeaponSlots.has(slot) || gear[slot],
+      ),
+    [classWeaponSlots, gear],
+  );
+
+  // The cells that count as drawn: the active set's own slots, plus the
+  // off-hand when the two-handed set doesn't actually hold a two-handed weapon.
+  // Anything one-handed sitting in that slot leaves the off-hand in play — a
+  // dual wielder's main hand pairs with its off-hand weapon, and a shield user
+  // can put a one-hander there to fight with a shield. An empty slot is no
+  // two-hander either, so it reads the same way.
+  //
+  // Only slots holding something survive: the highlight marks the weapons that
+  // are drawn, so a hand with nothing in it is never one of them, and a
+  // character carrying no weapons at all highlights nothing.
+  const activeWeaponTabSlots = useMemo(() => {
+    if (activeWeaponSlot == null) {
+      return new Set<eInventorySlot>();
+    }
+    const slots = WEAPON_TAB_SLOTS.filter(
+      ({ slot }) => WEAPON_SET_BY_SLOT[slot] === activeWeaponSlot,
+    ).map(({ slot }) => slot);
+    if (
+      activeWeaponSlot === eActiveWeaponSlot.TwoHanded &&
+      !isTwoHandedItem(gear[eInventorySlot.TwoHandWeapon]?.hand)
+    ) {
+      slots.push(eInventorySlot.LeftHandWeapon);
+    }
+    return new Set(slots.filter((slot) => gear[slot]));
+  }, [activeWeaponSlot, gear]);
+
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
   const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
@@ -300,6 +372,7 @@ function InventoryWindow() {
   const [isSalvaging, setIsSalvaging] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
+  const [isSwitchingWeaponSlot, setIsSwitchingWeaponSlot] = useState(false);
   const [isUsingItem, setIsUsingItem] = useState(false);
   const [isRepairingItem, setIsRepairingItem] = useState(false);
   const [isSelfCraftingItem, setIsSelfCraftingItem] = useState(false);
@@ -1495,6 +1568,87 @@ function InventoryWindow() {
     }
   };
 
+  // There is no unequip endpoint: moving an equipped item into a free backpack
+  // slot is what takes it off, so this reuses the same move the equip drop does.
+  const onUnequipItem = async (item: InventoryItem, targetSlot?: number) => {
+    const slot = targetSlot ?? emptyBackpackSlots[0];
+    if (slot == null) {
+      return;
+    }
+    await onEquipItem(item, slot);
+  };
+
+  // Double-clicking a weapon cell draws that set. The highlight follows the
+  // server's ActiveWeaponSlotUpdated event, which this switch raises like any
+  // other, so nothing here has to apply the response.
+  const onSwitchWeaponSlot = async (slot: eInventorySlot) => {
+    const weaponSet = WEAPON_SET_BY_SLOT[slot];
+    if (weaponSet == null || isSwitchingWeaponSlot) {
+      return;
+    }
+
+    setIsSwitchingWeaponSlot(true);
+    try {
+      await switchWeaponSlot(weaponSet);
+    } finally {
+      setIsSwitchingWeaponSlot(false);
+    }
+  };
+
+  // Dragging an equipped item out of the weapon row drops it into an empty
+  // backpack slot. Only the Bag Slot sort renders those empty slots, so the
+  // gesture is limited to it.
+  const handleUnequipMouseDown = (
+    event: React.MouseEvent,
+    item: InventoryItem,
+  ) => {
+    if (!bagMode || event.button !== 0 || event.shiftKey) {
+      return;
+    }
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    unequipDraggedRef.current = false;
+
+    const dropSlotAtPoint = (x: number, y: number) => {
+      const slot = getSlotAtPoint(x, y);
+      return slot != null && emptyBackpackSlots.includes(slot) ? slot : null;
+    };
+
+    const onMove = (moveEvent: globalThis.MouseEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      if (!unequipDraggedRef.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+        return;
+      }
+      if (!unequipDraggedRef.current) {
+        setIsDraggingItem(true);
+      }
+      unequipDraggedRef.current = true;
+      setUnequipDrag({ item, x: moveEvent.clientX, y: moveEvent.clientY });
+      setDropTargetSlot(dropSlotAtPoint(moveEvent.clientX, moveEvent.clientY));
+    };
+
+    const onUp = (upEvent: globalThis.MouseEvent) => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      if (!unequipDraggedRef.current) {
+        return;
+      }
+      setUnequipDrag(null);
+      setIsDraggingItem(false);
+      clearBagHoverTimer();
+      setDropTargetSlot(null);
+      const slot = dropSlotAtPoint(upEvent.clientX, upEvent.clientY);
+      if (slot != null) {
+        void onUnequipItem(item, slot);
+      }
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   const onUseItem = async (item: InventoryItem) => {
     if (isUsingItem) {
       return;
@@ -1830,16 +1984,43 @@ function InventoryWindow() {
                   net flow height (-16 + 60 + 24) must equal WEAPONS_TAB_HEIGHT. */}
               {showWeaponsTab && (
                 <div className="-mt-4 mb-6 flex h-[60px] select-none justify-center gap-[0px]">
-                  {WEAPON_TAB_SLOTS.map(({ slot, placeholderModel }) => {
+                  {weaponTabSlots.map(({ slot, placeholderModel }) => {
                     const item = gear[slot] ?? null;
                     const isEquipTarget = dropTargetEquipSlot === slot;
+                    const isUnequipSource =
+                      item != null &&
+                      unequipDrag?.item.objectId === item.objectId;
+                    const isActiveSet = activeWeaponTabSlots.has(slot);
                     const cell = (
                       <div
                         data-equip-slot={slot}
+                        onMouseDown={(event) => {
+                          if (item) {
+                            handleUnequipMouseDown(event, item);
+                          }
+                        }}
+                        onDoubleClick={() => {
+                          if (unequipDraggedRef.current) {
+                            return;
+                          }
+                          void onSwitchWeaponSlot(slot);
+                        }}
+                        onContextMenu={(event) => {
+                          if (!item || !event.shiftKey) {
+                            return;
+                          }
+                          event.preventDefault();
+                          event.stopPropagation();
+                          void onUnequipItem(item);
+                        }}
                         className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
                           isEquipTarget
                             ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
-                            : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                            : isActiveSet
+                              ? "border-yellow-500/80 shadow-[inset_0_0_10px_rgba(234,179,8,0.18)]"
+                              : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                        } ${item && bagMode ? "cursor-grab" : ""} ${
+                          isUnequipSource ? "opacity-40" : ""
                         }`}
                       >
                         <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
@@ -1855,7 +2036,11 @@ function InventoryWindow() {
                             }}
                           />
                         </div>
-                        <div className="w-full truncate px-0.5 text-center text-[13px] leading-none text-neutral-300 transition-colors group-hover:text-white">
+                        <div
+                          className={`w-full truncate px-0.5 text-center text-[13px] leading-none transition-colors group-hover:text-white ${
+                            isActiveSet ? "text-yellow-300" : "text-neutral-300"
+                          }`}
+                        >
                           {inventorySlotToName(slot)}
                         </div>
                       </div>
@@ -3133,6 +3318,14 @@ function InventoryWindow() {
           </div>
         </div>
       </BTUIWindow>
+      {unequipDrag && (
+        <ItemDragGhost
+          item={unequipDrag.item}
+          x={unequipDrag.x}
+          y={unequipDrag.y}
+          iconVersion={iconVersion}
+        />
+      )}
       {contextMenu &&
         contextMenuPosition &&
         (() => {
