@@ -29,7 +29,7 @@ namespace DOL.GS
 		private readonly Lock _lock = new();
 
 		private long _lastGenerationTick;
-		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+		private const long DEFAULT_GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 		private const int GENERATION_BATCH_SIZE = 4;
 		private SupplyGenerationState _generationState;
 
@@ -421,7 +421,7 @@ namespace DOL.GS
 				return;
 			}
 
-			if (_lastGenerationTick + GENERATION_TICK_INTERVAL_MS <= currentTime)
+			if (_lastGenerationTick + GetGenerationTickIntervalMs() <= currentTime)
 			{
 				_lastGenerationTick = currentTime;
 
@@ -842,13 +842,25 @@ namespace DOL.GS
 			if (keep.Realm == eRealm.None || !IsFrontierRegion(keep.CurrentRegion.ID))
 				return;
 
-			if (state.CampCounts.TryGetValue((keep.Realm, keep.CurrentRegion.ID), out int suppliesPerTick) && suppliesPerTick > 0)
+			if (!state.CampCounts.TryGetValue((keep.Realm, keep.CurrentRegion.ID), out int campCount) || campCount <= 0)
+				return;
+
+			float bonus = state.KeepBonuses.GetValueOrDefault(keep.Realm, 1.0f);
+			int suppliesPerTick = (int)(campCount * bonus);
+
+			if (suppliesPerTick > 0)
 				KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
 		}
 
 		private static bool IsFrontierRegion(ushort regionId)
 		{
 			return regionId == AlbionFrontierRegion || regionId == MidgardFrontierRegion || regionId == HiberniaFrontierRegion;
+		}
+
+		private static long GetGenerationTickIntervalMs()
+		{
+			int minutes = ServerProperties.Properties.SUPPLY_CAMP_GENERATION_INTERVAL;
+			return minutes > 0 ? minutes * 60L * 1000L : DEFAULT_GENERATION_TICK_INTERVAL_MS;
 		}
 
 		private sealed class SupplyGenerationState
@@ -908,7 +920,7 @@ namespace DOL.GS
 		// Generates supplies for a single camp
 		private int GenerateSuppliesForCamp(GameSupplyCamp camp, Dictionary<eRealm, float> keepBonuses)
 		{
-			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
+			int baseAmount = camp.SupplyGenerationRate > 0 ? camp.SupplyGenerationRate : ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
 			float bonus = keepBonuses.GetValueOrDefault(camp.Realm, 1.0f);
 			int actualAmount = (int)(baseAmount * bonus);
 
