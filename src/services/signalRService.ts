@@ -955,6 +955,36 @@ export class SignalRService {
       },
     );
 
+    // The full effect list. Sent on subscribe and whenever a delta would not be
+    // cheaper; it replaces whatever the client holds.
+    connection.on(
+      "StatusEffectsUpdated",
+      (message: { Seq?: number; Effects?: unknown[] }) => {
+        handleServerMessage({
+          Type: "StatusEffectsUpdated",
+          Data: message,
+        });
+      },
+    );
+
+    // The incremental form. Any of the three lists may be absent — an idle
+    // player with twenty buffs up generates no traffic at all, because time
+    // passing is counted down client-side rather than re-pushed.
+    connection.on(
+      "StatusEffectsChanged",
+      (message: {
+        Seq?: number;
+        Added?: unknown[];
+        Updated?: unknown[];
+        Removed?: number[];
+      }) => {
+        handleServerMessage({
+          Type: "StatusEffectsChanged",
+          Data: message,
+        });
+      },
+    );
+
     connection.on("ServerMessage", (messageJson: string) => {
       try {
         handleServerMessage(JSON.parse(messageJson));

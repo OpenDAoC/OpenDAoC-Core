@@ -128,6 +128,8 @@ export enum WindowType {
   InGameSettings,
   BTMenu,
   PatchNotes,
+  PositiveEffects,
+  NegativeEffects,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

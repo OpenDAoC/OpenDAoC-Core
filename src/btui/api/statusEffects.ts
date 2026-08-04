@@ -1,0 +1,39 @@
+import { httpGet } from "../../http/http";
+
+/** One live effect on the player.
+ *
+ *  The field names are deliberately short: the server repeats them for every
+ *  effect in every push, so spelling out `SecondsRemaining` would cost a few
+ *  hundred bytes of keys in a full snapshot.
+ *
+ *  - `Icon` / `Tip` are spell ids; `Icon` picks the sprite, `Tip` is what a
+ *    delve request would be keyed by.
+ *  - `Imm` is the game packet's "protected by" flag (an immunity timer or a
+ *    disabled effect) rather than the effect itself being active.
+ *  - `Pos` splits the list between the positive and negative windows.
+ *  - `Id` is per effect *instance*, not per spell, so landing the same mez
+ *    twice yields two ids. Ids survive a resync, which is what keeps icons
+ *    from renumbering under the player.
+ */
+export interface StatusEffect {
+  Id: number;
+  Icon: number;
+  Secs: number;
+  Imm: boolean;
+  Pos: boolean;
+  Tip: number;
+  Name: string;
+}
+
+export interface StatusEffectsSnapshot {
+  success?: boolean;
+  seq: number;
+  effects: StatusEffect[];
+}
+
+/** The authoritative list plus the sequence number every later push counts on
+ *  from. Also the recovery path whenever a sequence number doesn't line up. */
+export const getStatusEffects = async (options?: {
+  signal?: AbortSignal;
+}): Promise<StatusEffectsSnapshot | null> =>
+  await httpGet("status-effects", options);

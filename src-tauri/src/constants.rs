@@ -10,6 +10,8 @@ pub const MARKET_WINDOW_NAME: &str = "marketexplorer";
 pub const INVENTORY_WINDOW_NAME: &str = "inventory";
 pub const ENHANCE_WINDOW_NAME: &str = "enhance";
 pub const SEQUENCES_WINDOW_NAME: &str = "sequences";
+pub const POSITIVE_EFFECTS_WINDOW_NAME: &str = "positiveeffects";
+pub const NEGATIVE_EFFECTS_WINDOW_NAME: &str = "negativeeffects";
 pub const HIDE_ALL_NAME: &str = "hide_all";
 pub const HIDE_OVERLAYS_NAME: &str = "hide_overlays";
 pub const SHOW_ALL_ACTIVE_NAME: &str = "show_all_active";
@@ -34,6 +36,8 @@ pub const TRAY_OPEN_DEVTOOLS_BUG_REPORT: &str = "open_devtools_bug";
 pub const TRAY_OPEN_DEVTOOLS_MARKET: &str = "open_devtools_market_explorer";
 pub const TRAY_OPEN_DEVTOOLS_ENHANCE: &str = "open_devtools_enhance";
 pub const TRAY_OPEN_DEVTOOLS_SEQUENCES: &str = "open_devtools_sequences";
+pub const TRAY_OPEN_DEVTOOLS_POSITIVE_EFFECTS: &str = "open_devtools_positive_effects";
+pub const TRAY_OPEN_DEVTOOLS_NEGATIVE_EFFECTS: &str = "open_devtools_negative_effects";
 
 pub const TRAY_QUIT: &str = "quit";
 pub const BT_UI: &str = "BT UI";

@@ -1572,6 +1572,22 @@ pub async fn open_webview_window(
             height = 300.0;
             window_name_label = "Tips".to_string();
         }
+        // Two windows over one effect list, so buffs and debuffs can be parked
+        // in different places on screen. Both are 12 icons across, 3 rows deep.
+        "PositiveEffects" => {
+            url = "/btui/positiveeffects".to_string();
+            type_str = "PositiveEffects";
+            width = 422.0;
+            height = 116.0;
+            window_name_label = "PositiveEffects".to_string();
+        }
+        "NegativeEffects" => {
+            url = "/btui/negativeeffects".to_string();
+            type_str = "NegativeEffects";
+            width = 422.0;
+            height = 116.0;
+            window_name_label = "NegativeEffects".to_string();
+        }
         "FloatingUI" | "FloatingUi" => {
             url = "/btui/floating-ui".to_string();
             type_str = "FloatingUi";
