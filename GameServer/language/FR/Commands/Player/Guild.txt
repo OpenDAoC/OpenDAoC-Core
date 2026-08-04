@@ -115,7 +115,8 @@ Scripts.Player.Guild.Help.GuildGMPurge:			'/gc purge <Name>' Purge complétement
 Scripts.Player.Guild.Help.GuildGMRemovePlayer:		'/gc removeplayer <player> from <guild>' Retire un joueur de la guilde.	
 Scripts.Player.Guild.Help.GuildGMRename:		'/gc rename <OldName> to <NewName' Renomme une guilde <ancien nom> <nouveau nom>.	
 Scripts.Player.Guild.Help.GuildInfo:			'/gc info' Liste des informations de cette guilde.	
-Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [joueur]' Invite un joueur à rejoindre la guilde.	
+Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [joueur]' Invite un joueur à rejoindre la guilde.
+Scripts.Player.Guild.Help.GuildSelfInvite:		'/gc selfinvite [personnage de guilde]' Utilisez cette commande sur le personnage que vous voulez faire ENTRER dans une guilde, en nommant un de vos personnages déjà membre de cette guilde.	
 Scripts.Player.Guild.Help.GuildLeader:			'/gc leader [joueur]' Choisi le nouveau chef de guilde.	
 Scripts.Player.Guild.Help.GuildList:			'/gc list' Informe le joueur de toutes les guildes sur le royaume.	
 Scripts.Player.Guild.Help.GuildMotd:			'/gc motd <text>' Modifie le message du jour de la guilde.	

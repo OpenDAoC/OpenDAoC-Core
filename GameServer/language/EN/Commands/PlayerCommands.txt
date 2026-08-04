@@ -397,7 +397,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		'/gc removeplayer <player> from 
 Scripts.Player.Guild.Help.GuildGMRename:		'/gc rename <OldName> to <NewName' Rename guild from OldName to NewName	
 Scripts.Player.Guild.Help.GuildInfo:			'/gc info' to show information on the guild	
 Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [name]' to invite targeted player to join the guild	
-Scripts.Player.Guild.Help.GuildSelfInvite:      '/gc selfinvite [sourcecharacter]' to invite yourself using one of your own guild characters.
+Scripts.Player.Guild.Help.GuildSelfInvite:      '/gc selfinvite [guildedcharacter]' run this on the character you want to bring INTO a guild, naming one of your own characters that is already in that guild.
 Scripts.Player.Guild.Help.GuildLeader:			'/gc leader [name]' to set leader successor	
 Scripts.Player.Guild.Help.GuildList:			'/gc list' to show all guild in your realm	
 Scripts.Player.Guild.Help.GuildMotd:			'/gc motd <text>' to set the message of the day of the guild	

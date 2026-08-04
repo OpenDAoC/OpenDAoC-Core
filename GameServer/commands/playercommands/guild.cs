@@ -2434,7 +2434,7 @@ namespace DOL.GS.Commands
 
 						if (client.Player.Guild != null)
 						{
-							client.Out.SendMessage("You are already a member of a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage("You are already a member of a guild. Log in on the character you want to bring into the guild, then use /gc selfinvite on one of your characters already in it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 
@@ -2467,7 +2467,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild) || client.Account.PrivLevel > (uint)ePrivLevel.Player)
+						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
@@ -2688,6 +2688,40 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBuyBanner"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildBannerSummon"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+		}
+
+		/// <summary>
+		/// Removes every character of the given account from the caller's guild.
+		/// </summary>
+		private static void RemoveAccountFromGuild(GameClient client, string accountName)
+		{
+			var chs = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(accountName).And(DB.Column("GuildID").IsEqualTo(client.Player.GuildID)));
+			if (chs.Count == 0)
+			{
+				client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPlayersInAcc"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			GameClient myclient = ClientService.Instance.GetClientFromAccountName(accountName);
+			string plys = string.Empty;
+			bool isOnline = (myclient?.Player != null);
+			foreach (DbCoreCharacter ch in chs)
+			{
+				plys += (plys != string.Empty ? "," : "") + ch.Name;
+				if (isOnline && ch.Name == myclient.Player.Name)
+					client.Player.Guild.RemovePlayer(client.Player.Name, myclient.Player);
+				else
+				{
+					ch.GuildID = string.Empty;
+					ch.GuildRank = 9;
+					GameServer.Database.SaveObject(ch);
+				}
+			}
+
+			foreach (GamePlayer ply in client.Player.Guild.GetListOfOnlineMembers())
+			{
+				ply.Out.SendMessage(LanguageMgr.GetTranslation(ply.Client.Account.Language, "Scripts.Player.Guild.AccountRemoved", client.Player.Name, plys), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 		}
 
 		/// <summary>

@@ -430,7 +430,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		/gc removeplayer <player> from <
 Scripts.Player.Guild.Help.GuildGMRename:		/gc rename <OldName> to <NewName - benennt eine Gilde um
 Scripts.Player.Guild.Help.GuildInfo:			/gc info - Anzeige der Gildeninformationen
 Scripts.Player.Guild.Help.GuildInvite:			/gc invite [name] -  Spieler in die Gilde einladen, ohne Namensangabe wird anvisierter Spieler eingeladen
-Scripts.Player.Guild.Help.GuildSelfInvite:      /gc selfinvite [sourcecharacter] Lade dich selber von einem anderen Charakter in seine Guilde ein.
+Scripts.Player.Guild.Help.GuildSelfInvite:      /gc selfinvite [gildencharakter] - Nutze dies auf dem Charakter, den du IN eine Gilde holen willst, und nenne einen deiner Charaktere, der bereits in dieser Gilde ist.
 Scripts.Player.Guild.Help.GuildLeader:			/gc leader [name] - einen neuen Gildenanführer ernennen
 Scripts.Player.Guild.Help.GuildList:			/gc list - Anzeige aller Gilden im Reich
 Scripts.Player.Guild.Help.GuildMotd:			/gc motd <text> - Die "Nachricht des Tages" für die Gilde erstellen
