@@ -20,6 +20,7 @@ namespace DOL.GS
 
         private const string ALREADY_CASTING_MESSAGE = "You are already casting a spell!";
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
+        private const int CHARM_INPUT_BUFFER = 250; // Minimum delay between two pulsing charm inputs, matching the delay between inputs imposed by the client.
 
         private readonly Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
         private readonly Queue<CastSpellRequest> _castSpellRequestPool = new();
@@ -880,6 +881,13 @@ namespace DOL.GS
 
             public override void StartSkill()
             {
+                // [BT] Pulsing charm has no recast delay on cast, so without this the client's key repeat rate is the only limit to how fast it can be recharmed.
+                if (_spell.IsPulsing && _spell.SpellType is eSpellType.Charm && CastingComponent.Owner is GamePlayer charmCaster &&
+                    Commands.AbstractCommandHandler.IsSpammingCommand(charmCaster, "charmspell", CHARM_INPUT_BUFFER))
+                {
+                    return;
+                }
+
                 // Cancel pulsing spell if already active.
                 if (_spell.IsPulsing && CastingComponent.Owner.ActivePulseSpells.ContainsKey(_spell.SpellType))
                 {
