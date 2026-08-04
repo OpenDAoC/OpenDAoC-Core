@@ -2725,6 +2725,10 @@ namespace DOL.GS.ServerRules
 
             int value = rpBase + (keep.BaseLevel - 50) * rpMultiplier;
             value += (keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER;
+
+            if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
+                value = Math.Min(value, 250);
+
             return value;
         }
 
