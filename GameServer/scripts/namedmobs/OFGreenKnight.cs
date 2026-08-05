@@ -407,7 +407,7 @@ namespace DOL.AI.Brain
                 if (!Body.IsWithinRadius(phase.SelectedPoint.Location, 50))
                 {
                     Body.StopAttack();
-                    Body.WalkTo(phase.SelectedPoint.Location, 400);
+                    Body.PathTo(phase.SelectedPoint.Location, 400);
                     IsWalking = true;
                 }
             }

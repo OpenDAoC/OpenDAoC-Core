@@ -127,14 +127,14 @@ namespace DOL.GS
 			return success;
 		}
 		private static bool SpawnMoP=false;
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			if (SpawnMoP == false)
 			{
 				SpawnMasterOfPain();
 				SpawnMoP = true;
 			}
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public void SpawnMasterOfPain()
 		{

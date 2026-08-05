@@ -1,4 +1,3 @@
-﻿using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
@@ -6,7 +5,9 @@ using DOL.GS.Effects;
 using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
+using System.Collections.Generic;
 using Blackthorn.GS;
+using DOL.GS.Movement;
 
 namespace DOL.GS
 {
@@ -22,10 +23,23 @@ namespace DOL.GS
 
         public override bool IsVisibleToPlayers => true; //mob brain will work if there are 0 players around
 
+        private const short PATROL_SPEED = 120;
+
+        private static readonly (int X, int Y, int Z)[] _patrolPoints =
+        [
+            (783055, 882613, 4613),
+            (781504, 886149, 4613),
+            (788057, 899051, 4613),
+            (797231, 909562, 4613),
+            (791084, 894015, 4613),
+            (788652, 887943, 4613)
+        ];
+
         public override bool AddToWorld()
 		{
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60164504);
 			LoadTemplate(npcTemplate);
+            CurrentPathPoint = MovementMgr.CreatePath(EPathType.Loop, PATROL_SPEED, _patrolPoints);
 
             NjessiBrain sbrain = new NjessiBrain();
 			SetOwnBrain(sbrain);
@@ -259,7 +273,7 @@ namespace DOL.AI.Brain
             FSM.Add(new NjessiState_IDLE(this));
             FSM.Add(new NjessiState_AGGRO(this));
             FSM.Add(new NjessiState_RETURN_TO_SPAWN(this));
-            
+
             RoamingPathPoints.Add(new Point3D(783055, 882613, 4613));
             RoamingPathPoints.Add(new Point3D(781504, 886149, 4613));
             RoamingPathPoints.Add(new Point3D(788057, 899051, 4613));
@@ -267,7 +281,7 @@ namespace DOL.AI.Brain
             RoamingPathPoints.Add(new Point3D(791084, 894015, 4613));
             RoamingPathPoints.Add(new Point3D(788652, 887943, 4613));
 		}
-        
+
         public override void Think()
 		{
             if (Body.IsAlive)
@@ -290,7 +304,7 @@ namespace DOL.AI.Brain
 
     public class NjessiEncounterBolsterAreaBrain : NPCAreaBrain
     {
-        private readonly Njessi _njessi; 
+        private readonly Njessi _njessi;
         public NjessiEncounterBolsterAreaBrain(Njessi njessi)
         {
             _njessi = njessi;
@@ -304,7 +318,7 @@ namespace DOL.AI.Brain
 
             if (Body.CurrentRegionID == _njessi.CurrentRegionID)
                 Body.MoveInRegion(_njessi.CurrentRegionID, _njessi.X, _njessi.Y, _njessi.Z, _njessi.Heading, true);
-             
+
         }
 
         public override bool Stop()

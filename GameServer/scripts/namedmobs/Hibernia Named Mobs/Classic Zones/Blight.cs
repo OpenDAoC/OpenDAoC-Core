@@ -110,11 +110,11 @@ namespace DOL.GS
 			return 0;
 		}
 
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			int respawnTime = ServerProperties.Properties.SET_EPIC_GAME_ENCOUNTER_RESPAWNINTERVAL * 60000;
 			new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(SpawnFireBlight), respawnTime);
-            base.Die(killer);
+            base.ProcessDeath(killer, measure);
         }
 		private int SpawnFireBlight(ECSGameTimer timer)
         {
@@ -298,10 +298,10 @@ namespace DOL.GS
 		}
 		
 		#endregion
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			++FireBlightCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -404,10 +404,10 @@ namespace DOL.GS
 		}
 		
 		#endregion
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			++LateBlightCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }
@@ -510,10 +510,10 @@ namespace DOL.GS
 			return 0;
 		}
 		#endregion
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			++FleshBlightCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 	}
 }

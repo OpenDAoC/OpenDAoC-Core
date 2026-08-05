@@ -61,7 +61,7 @@ namespace DOL.GS
 			}
 			return count;
 		}
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			foreach (GameNPC heads in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
 			{
@@ -90,7 +90,7 @@ namespace DOL.GS
 
 			AwardDragonKillPoint();
 
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 			foreach (String message in m_deathAnnounce)
 			{
 				BroadcastMessage(String.Format(message, Name));
@@ -853,10 +853,10 @@ namespace DOL.GS
 			get { return 40000; }
 		}
 		public static int SecondHeadCount = 0;
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			--SecondHeadCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
         public override void DealDamage(AttackData ad)
         {
@@ -1056,10 +1056,10 @@ namespace DOL.GS
 			get { return 40000; }
 		}
 		public static int ThirdHeadCount = 0;
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			--ThirdHeadCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public override void DealDamage(AttackData ad)
 		{
@@ -1260,10 +1260,10 @@ namespace DOL.GS
 			get { return 40000; }
 		}
 		public static int FourthHeadCount = 0;
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			--FourthHeadCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public override void DealDamage(AttackData ad)
 		{
@@ -1464,10 +1464,10 @@ namespace DOL.GS
 			get { return 40000; }
 		}
 		public static int FifthHeadCount = 0;
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			--FifthHeadCount;
-			base.Die(killer);
+			base.ProcessDeath(killer, measure);
 		}
 		public override void DealDamage(AttackData ad)
 		{
