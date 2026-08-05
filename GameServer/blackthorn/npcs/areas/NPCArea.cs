@@ -148,7 +148,12 @@ namespace Blackthorn.GS
             {
                 try
                 {
-                    if (nearbyPlayer is not BTPlayer player || !npcAreaBody.CanEnterArea(player))
+                    if (nearbyPlayer is not BTPlayer player ||
+                        player.ObjectState != GameObject.eObjectState.Active ||
+                        player.Client == null ||
+                        !player.Client.IsPlaying ||
+                        player.CurrentRegion != npcAreaBody.CurrentRegion ||
+                        !npcAreaBody.CanEnterArea(player))
                     {
                         continue;
                     }
@@ -180,6 +185,23 @@ namespace Blackthorn.GS
 
             entitiesInArea.RemoveWhere((player) =>
             {
+                bool isDisconnected =
+                    player == null ||
+                    player.ObjectState != GameObject.eObjectState.Active ||
+                    player.Client == null ||
+                    !player.Client.IsPlaying;
+
+                bool isInDifferentRegion =
+                    !isDisconnected &&
+                    player.CurrentRegion != npcAreaBody.CurrentRegion;
+
+                if (isDisconnected || isInDifferentRegion)
+                {
+                    // Do not send area-leave messages through a dead client or after
+                    // the player has already moved to another region.
+                    return true;
+                }
+
                 if (!npcAreaBody.IsWithinRadius(player, AggroRange))
                 {
                     try
