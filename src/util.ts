@@ -1222,6 +1222,14 @@ export enum eInventorySlot {
   Max_Inv = 249,
 }
 
+// The weapon set a player has drawn. Standard covers both hands (weapon plus
+// shield / off-hand); the other two are their single slot.
+export enum eActiveWeaponSlot {
+  Standard = 0,
+  TwoHanded = 1,
+  Distance = 2,
+}
+
 export function getItemHandLabel(hand?: number | null) {
   switch (hand) {
     case 1:
@@ -1235,6 +1243,10 @@ export function getItemHandLabel(hand?: number | null) {
 
 export function canUseItemInLeftHand(hand?: number | null) {
   return hand === 2;
+}
+
+export function isTwoHandedItem(hand?: number | null) {
+  return hand === 1;
 }
 
 export enum eCraftingSkill {

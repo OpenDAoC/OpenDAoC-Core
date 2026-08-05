@@ -1,4 +1,4 @@
-import DAoCButton from "./DAoCButton";
+import { BTPanel, BTText, BTTextButton } from "../design-system";
 
 interface Props {
   onSelect: (version: "old" | "new") => void;
@@ -6,26 +6,28 @@ interface Props {
 
 export default function IconVersionPicker({ onSelect }: Props) {
   return (
-    <div className="fixed inset-0 z-[99999] bg-black/80 flex flex-col justify-center items-center">
-      <div
-        className="fixed alignMiddle2 rounded-md p-6 bg-neutral-800 z-[100000]"
-        style={{ minWidth: "320px" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="ysabeauBold text-2xl mb-4">Choose Icon Style</div>
-        <div className="mb-6 text-neutral-300 text-sm">
-          Would you like to use classic or new icons for spells and abilities?
-          This can be changed later in the launcher settings.
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80">
+      <BTPanel variant="framed" className="w-[360px] p-0">
+        <div className="border-b border-neutral-800 bg-black px-4 py-3">
+          <BTText as="div" bold size="text-base" tone="gold">
+            Choose Icon Style
+          </BTText>
         </div>
-        <div className="flex gap-3 justify-between">
-          <DAoCButton onClick={() => onSelect("old")} className="flex-1">
+        <div className="px-4 py-4">
+          <BTText as="div" size="text-sm">
+            Would you like to use classic or new icons for spells and abilities?
+            This can be changed later in the launcher settings.
+          </BTText>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-neutral-800 px-4 py-3">
+          <BTTextButton className="w-[96px]" onClick={() => onSelect("old")}>
             Classic
-          </DAoCButton>
-          <DAoCButton onClick={() => onSelect("new")} className="flex-1">
+          </BTTextButton>
+          <BTTextButton className="w-[96px]" onClick={() => onSelect("new")}>
             New
-          </DAoCButton>
+          </BTTextButton>
         </div>
-      </div>
+      </BTPanel>
     </div>
   );
 }

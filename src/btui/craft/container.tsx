@@ -13,8 +13,16 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { info } from "@tauri-apps/plugin-log";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
-import { Suspense, lazy, useEffect, useState, type CSSProperties } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useListen } from "../../hooks/useListen";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 import {
@@ -207,22 +215,30 @@ function CraftContainer() {
     );
   }, [selectedTab]);
 
+  // The window is never unmounted, so both the player info and the selected
+  // tradeskill survive a character switch. Re-read the player and re-adopt the
+  // new character's tradeskill instead of leaving the previous one selected.
+  const shouldAdoptCraftSkillRef = useRef(false);
+  useCharacterChange(() => {
+    shouldAdoptCraftSkillRef.current = true;
+    refetch();
+  });
+
   useEffect(() => {
     if (!playerInfo) return;
 
-    if (
-      !chosenCraftSkill ||
-      chosenCraftSkill === eCraftingSkill.BasicCrafting
-    ) {
-      console.log("[Craft Cont] chosenCraftSkill try update");
-      const craftSkill = craftSkills.find(
-        (a) => a.name === playerInfo.craftSkill,
-      );
-      console.log("[Craft Cont] chosenCraftSkill updating", craftSkill);
-      if (craftSkill) {
-        setChosenCraftSkill(craftSkill.value);
-      }
-    }
+    const craftSkill = craftSkills.find(
+      (a) => a.name === playerInfo.craftSkill,
+    );
+    if (!craftSkill) return;
+
+    const isUnset =
+      !chosenCraftSkill || chosenCraftSkill === eCraftingSkill.BasicCrafting;
+    if (!isUnset && !shouldAdoptCraftSkillRef.current) return;
+
+    console.log("[Craft Cont] chosenCraftSkill updating", craftSkill);
+    shouldAdoptCraftSkillRef.current = false;
+    setChosenCraftSkill(craftSkill.value);
   }, [playerInfo]);
 
   const handlebtwebsocketmessage = (wspayload: any) => {

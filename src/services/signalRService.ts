@@ -529,6 +529,19 @@ export class SignalRService {
       },
     );
 
+    // Raised for every change of the drawn weapon set, including the ones this
+    // client asks for, so the switch endpoint's response never has to drive
+    // state. Player info seeds the value at login and on reconnect.
+    connection.on(
+      "ActiveWeaponSlotUpdated",
+      (message: { Slot?: number; slot?: number }) => {
+        handleServerMessage({
+          Type: MessageType.ActiveWeaponSlot,
+          Data: { slot: message.Slot ?? message.slot },
+        });
+      },
+    );
+
     // Note that we use different casings because we're not consistent. See  PartialInventoryUpdated where we have Updates / Slot / Item but then AppInventoryItem's properties are lowercased.
     // This is a safe-guard to ensure we handle both cases, but we should standardize on one casing in the future.
     connection.on(
