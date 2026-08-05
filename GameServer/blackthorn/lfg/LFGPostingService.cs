@@ -49,6 +49,7 @@ namespace DOL.GS
             if (GameLoop.GameLoopTime - _lastStartReminderCheck > 30000)
             {
                 SendUpcomingStartReminders();
+                PruneSentReminders();
                 RebuildPostingSnapshots();
                 _lastStartReminderCheck = GameLoop.GameLoopTime;
             }
@@ -58,6 +59,20 @@ namespace DOL.GS
             {
                 //PerformCleanup();
                 _lastCleanup = GameLoop.GameLoopTime;
+            }
+        }
+
+        private void PruneSentReminders()
+        {
+            foreach (var key in _sentStartReminders.Keys)
+            {
+                var postingId = key.AsSpan();
+                int colonIndex = postingId.IndexOf(':');
+                if (colonIndex > 0)
+                    postingId = postingId.Slice(0, colonIndex);
+
+                if (!_postingsById.ContainsKey(postingId.ToString()))
+                    _sentStartReminders.TryRemove(key, out _);
             }
         }
 

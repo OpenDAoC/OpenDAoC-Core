@@ -55,6 +55,13 @@ namespace Blackthorn.GS
                 return false;
 
             var input = text.ToLower().Trim();
+
+            foreach (var kvp in _playerStates)
+            {
+                if (kvp.Value.IsTimedOut())
+                    _playerStates.TryRemove(kvp.Key, out _);
+            }
+
             var state = _playerStates.GetOrAdd(player.InternalID, _ => new NPCInteractionState());
 
             state.LastInteraction = DateTime.Now;

@@ -20,6 +20,7 @@ namespace DOL.GS
     public class FindRelated
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly HttpClient _httpClient = new HttpClient();
 
         public static async Task Handle(HttpContext c)
         {
@@ -94,15 +95,12 @@ namespace DOL.GS
                     var port = Environment.GetEnvironmentVariable("TYPESENSE_PORT") ?? "8108";
                     var protocol = Environment.GetEnvironmentVariable("TYPESENSE_PROTOCOL") ?? "http";
                     
-                    // Create HTTP request for semantic search
-                    var httpClient = new HttpClient();
-                    var url = $"{protocol}://{host}:{port}/multi-search";
-                    url = $"{TypesenseService.Url}/multi_search";
+                    var url = $"{TypesenseService.Url}/multi_search";
                     var content = new StringContent(System.Text.Json.JsonSerializer.Serialize(searchRequestJson), Encoding.UTF8, "application/json");
-                    httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", TypesenseService.API_KEY);
-                    
-                    // Execute the request
-                    var response = await httpClient.PostAsync(url, content);
+                    var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+                    request.Headers.Add("X-TYPESENSE-API-KEY", TypesenseService.API_KEY);
+
+                    var response = await _httpClient.SendAsync(request);
                     var responseBody = await response.Content.ReadAsStringAsync();
                     if (response.IsSuccessStatusCode)
                     {

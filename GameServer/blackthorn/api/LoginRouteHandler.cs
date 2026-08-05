@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
@@ -27,8 +26,13 @@ namespace DOL.GS.API.Routes
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const int MinimumVersion = 8002;
         private const int LauncherOtpTtlSeconds = 3 * 60 * 60;
-        private static readonly ConcurrentDictionary<string, object> AccountTokenLocks =
-            new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object[] _tokenLockStripes = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
+
+        private static object GetTokenLock(string accountName)
+        {
+            uint hash = (uint)(accountName ?? string.Empty).GetHashCode(StringComparison.OrdinalIgnoreCase);
+            return _tokenLockStripes[hash % (uint)_tokenLockStripes.Length];
+        }
 
         /// <summary>
         /// Handles the login request
@@ -396,8 +400,7 @@ namespace DOL.GS.API.Routes
 
         private static string RotateAccessToken(DbAccount account, string version, string cleanupReason)
         {
-            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
-            lock (tokenLock)
+            lock (GetTokenLock(account.Name))
             {
                 string oldAccessToken = account.AccessToken;
                 string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
@@ -419,8 +422,7 @@ namespace DOL.GS.API.Routes
 
         private static string GetOrCreateAccessToken(DbAccount account, string version, string cleanupReason)
         {
-            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
-            lock (tokenLock)
+            lock (GetTokenLock(account.Name))
             {
                 string existingAccessToken = account.AccessToken;
                 if (IsCurrentAccountAccessToken(account, existingAccessToken))

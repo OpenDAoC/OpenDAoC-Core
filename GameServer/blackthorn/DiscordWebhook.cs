@@ -6,12 +6,11 @@ using System.Threading.Tasks;
 
 public class DiscordWebhook
 {
-    private readonly HttpClient _httpClient;
+    private static readonly HttpClient _httpClient = new HttpClient();
     private readonly string _webhookUrl;
 
     public DiscordWebhook(string webhookUrl)
     {
-        _httpClient = new HttpClient();
         _webhookUrl = webhookUrl;
     }
 

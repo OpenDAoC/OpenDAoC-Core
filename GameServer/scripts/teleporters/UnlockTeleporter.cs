@@ -386,7 +386,7 @@ namespace DOL.GS.Scripts
 
                 //alb
                 "Castle Sauvage"           => $"[Castle Sauvage] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Snowdonia ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Camelot"                  => $"[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})",
                 "Cotswold Village"         => $"[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Prydwen Keep"             => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",

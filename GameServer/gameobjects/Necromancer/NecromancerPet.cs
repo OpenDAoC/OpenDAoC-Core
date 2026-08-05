@@ -437,14 +437,19 @@ namespace DOL.GS
             }
         }
 
-        public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
+        public void TransferXPGainersToOwner()
         {
-            // Add to the pet's XP gainer list
-            base.AddXPGainer(xpGainer, damageAmount);
+            if (Owner is not GamePlayer necromancerOwner)
+                return;
 
-            // Also add to the necromancer owner's XP gainer list so they get credit when the pet dies
-            if (Owner is GamePlayer necromancerOwner)
-                necromancerOwner.AddXPGainer(xpGainer, damageAmount);
+            lock (XpGainersLock)
+            {
+                foreach (var pair in m_xpGainers)
+                {
+                    if (pair.Key is GamePlayer or GameNPC { Brain: IControlledBrain })
+                        necromancerOwner.AddXPGainer(pair.Key, pair.Value);
+                }
+            }
         }
 
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)

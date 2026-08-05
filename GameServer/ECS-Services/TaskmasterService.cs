@@ -65,6 +65,13 @@ namespace DOL.GS
         static TaskmasterService()
         {
             Instance = new();
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GamePlayer player)
+                _completedTaskPlayers.TryRemove(player, out _);
         }
 
         public override void Tick()

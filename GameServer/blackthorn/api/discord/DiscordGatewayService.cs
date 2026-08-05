@@ -31,7 +31,7 @@ namespace DOL.GS
         private static bool _isInitialized = false;
         private static CancellationTokenSource _cancellationTokenSource;
         private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
-        private static readonly HashSet<string> _processedLordKills = new HashSet<string>();
+        private static long _lastDragonKillTime;
         private static readonly object _lockObject = new object();
         private static AbstractGameKeep m_keep;
 
@@ -223,11 +223,15 @@ namespace DOL.GS
                 if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
                 {
                     string dragonId = dragon.InternalID;
-                        
+
                     bool isNewKill;
                     lock (_lockObject)
                     {
+                        long now = GameLoop.GameLoopTime;
+                        if (now - _lastDragonKillTime > 60000)
+                            _processedDragonKills.Clear();
                         isNewKill = _processedDragonKills.Add(dragonId);
+                        _lastDragonKillTime = now;
                     }
 
                     if (isNewKill)

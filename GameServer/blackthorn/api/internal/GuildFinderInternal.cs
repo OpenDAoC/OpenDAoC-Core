@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
@@ -63,17 +62,7 @@ namespace DOL.GS
 			return null;
 		}
 
-		internal const int GuildFormCostGold = 10;
-
-		private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
-
-		internal static bool IsValidGuildName(string name)
-		{
-			return !string.IsNullOrWhiteSpace(name)
-				&& name.Length <= 30
-				&& GuildNameRegex.IsMatch(name)
-				&& !name.Equals("None", StringComparison.OrdinalIgnoreCase);
-		}
+		internal static bool IsValidGuildName(string name) => GuildMgr.IsValidGuildName(name);
 
 		internal static bool TryAssignGuildLeader(DbCoreCharacter character, Guild guild, BTPlayer onlinePlayer)
 		{
@@ -195,7 +184,7 @@ namespace DOL.GS
 
 				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
 
-				long cost = Money.GetMoney(0, 0, GuildFinderInternalApi.GuildFormCostGold, 0, 0);
+				long cost = GuildMgr.GuildFormCost;
 				long currentMoney = onlinePlayer != null
 					? onlinePlayer.GetCurrentMoney()
 					: Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
@@ -204,7 +193,7 @@ namespace DOL.GS
 					completionSource.SetResult(new
 					{
 						success = false,
-						error = $"You need {GuildFinderInternalApi.GuildFormCostGold} gold on this character to found a guild"
+						error = $"You need {GuildMgr.GUILD_FORM_COST_GOLD} gold on this character to found a guild"
 					});
 					return;
 				}

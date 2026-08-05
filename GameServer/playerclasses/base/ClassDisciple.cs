@@ -79,6 +79,9 @@ namespace DOL.GS.PlayerClass
 
             _petHealthPercentAfterBrainSet = controlledBrain.Body.HealthPercent;
 
+            if (controlledBrain.Body is NecromancerPet necromancerPet)
+                necromancerPet.TransferXPGainersToOwner();
+
             if (Player.HasShadeModel)
                 Player.Shade(false);
         }
