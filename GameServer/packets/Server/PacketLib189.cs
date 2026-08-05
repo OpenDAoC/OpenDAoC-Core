@@ -399,6 +399,9 @@ namespace DOL.GS.PacketHandler
                     name += "[" + Money.GetShortString(item.SellPrice) + "]";
             }
 
+			if (item.Object_Type == (int)eObjectType.Instrument && item.Quality > 0)
+				name += $" ({item.Quality}%)";
+
 			ReadOnlySpan<char> nameSpan = name == null ? [] : name;
 
 			if (nameSpan.Length > MAX_NAME_LENGTH)
