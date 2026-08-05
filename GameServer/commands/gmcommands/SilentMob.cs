@@ -478,6 +478,5 @@ namespace DOL.GS.SpamMob
         {
 
         }
-        public override bool IsBeingInterrupted => false;
     }
 }

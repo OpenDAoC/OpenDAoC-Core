@@ -1,6 +1,7 @@
 ﻿using DOL.GS;
 using System;
 using Newtonsoft.Json;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -97,6 +98,114 @@ namespace Blackthorn.GS
             BTUIMapMarker clone = Clone();
             clone.metadata = markerMetadata;
             return clone;
+        }
+    }
+
+    /// <summary>
+    /// A compact, shareable position used by quest heatmaps. The full marker payload is
+    /// materialized only when a quest is sent to a launcher client.
+    /// </summary>
+    public readonly struct BTUIQuestMapPoint
+    {
+        public BTUIQuestMapPoint(int x, int y, int z, ushort zoneId, string objectId)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+            ZoneId = zoneId;
+            ObjectId = objectId;
+        }
+
+        public int X { get; }
+        public int Y { get; }
+        public int Z { get; }
+        public ushort ZoneId { get; }
+        public string ObjectId { get; }
+    }
+
+    /// <summary>
+    /// Stores the fields shared by every marker in a quest goal once, plus compact point
+    /// arrays. It retains the existing IReadOnlyList contract for callers and wire output.
+    /// </summary>
+    public sealed class BTUIQuestMapMarkerCollection : IReadOnlyList<BTUIMapMarker>
+    {
+        private readonly List<Group> _groups = new();
+        private int _count;
+
+        public int Count => _count;
+
+        public BTUIMapMarker this[int index]
+        {
+            get
+            {
+                if ((uint)index >= (uint)_count)
+                    throw new ArgumentOutOfRangeException(nameof(index));
+
+                foreach (Group group in _groups)
+                {
+                    if (index < group.Points.Length)
+                        return CreateMarker(group.Template, group.Points[index]);
+
+                    index -= group.Points.Length;
+                }
+
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+        }
+
+        public void Add(BTUIMapMarker template, BTUIQuestMapPoint[] points)
+        {
+            if (template == null)
+                throw new ArgumentNullException(nameof(template));
+            if (points == null)
+                throw new ArgumentNullException(nameof(points));
+            if (points.Length == 0)
+                return;
+
+            _groups.Add(new Group(template, points));
+            _count += points.Length;
+        }
+
+        public IEnumerator<BTUIMapMarker> GetEnumerator()
+        {
+            foreach (Group group in _groups)
+            {
+                foreach (BTUIQuestMapPoint point in group.Points)
+                    yield return CreateMarker(group.Template, point);
+            }
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        private static BTUIMapMarker CreateMarker(BTUIMapMarker template, BTUIQuestMapPoint point)
+        {
+            return new BTUIMapMarker
+            {
+                id = template.id,
+                name = template.name,
+                type = template.type,
+                x = point.X,
+                y = point.Y,
+                z = point.Z,
+                heading = template.heading,
+                zoneId = point.ZoneId,
+                objectId = point.ObjectId,
+                metadata = template.metadata,
+                questId = template.questId,
+                questStepId = template.questStepId
+            };
+        }
+
+        private sealed class Group
+        {
+            public Group(BTUIMapMarker template, BTUIQuestMapPoint[] points)
+            {
+                Template = template;
+                Points = points;
+            }
+
+            public BTUIMapMarker Template { get; }
+            public BTUIQuestMapPoint[] Points { get; }
         }
     }
 
