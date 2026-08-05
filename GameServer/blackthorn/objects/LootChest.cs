@@ -28,6 +28,7 @@ namespace DOL.GS
         private const int HiddenChestMinimumMobCount = 6;
         private const ushort HiddenChestFriendlyNpcExclusionRadius = 1000;
         private const int HiddenChestLootChoices = 5;
+        private const int HiddenChestLootLevelTolerance = 5;
         private const double HiddenChestMaxLootUtility = 60;
         private const int HiddenChestEmptyPlayerRadius = 6000;
         private const int HiddenChestEmptyCheckInterval = 30000;
@@ -71,6 +72,8 @@ namespace DOL.GS
         public ushort HiddenExploreKeyZoneId { get; private set; }
         public string HiddenExploreKeyZoneName { get; private set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
+        private readonly object _playerLootChoicesLock = new();
+        private readonly Dictionary<string, List<DbItemTemplate>> _playerLootChoices = new(StringComparer.OrdinalIgnoreCase);
         private ECSGameTimer _emptyAreaTimer;
         private long _emptyAreaSince;
 
@@ -191,11 +194,26 @@ namespace DOL.GS
                    template.PackageID?.Contains("pattern", StringComparison.OrdinalIgnoreCase) == true;
         }
 
-        private static List<DbItemTemplate> BuildNearbyLootChoices(GameNPC area, BTPlayer player)
+        private static bool IsChoiceLootForPlayer(DbItemTemplate template, BTPlayer player)
+        {
+            if (!IsChoiceLoot(template) || player == null)
+            {
+                return false;
+            }
+
+            if (Math.Abs(template.Level - player.Level) > HiddenChestLootLevelTolerance)
+            {
+                return false;
+            }
+
+            return BTUtils.IsItemGoodForPlayer(player, template);
+        }
+
+        private static List<DbItemTemplate> BuildNearbyLootChoices(GameObject origin, BTPlayer player)
         {
             Dictionary<string, DbItemTemplate> byId = new(StringComparer.OrdinalIgnoreCase);
 
-            foreach (GameNPC mob in area.GetNPCsInRadius(HiddenChestMobRadius))
+            foreach (GameNPC mob in origin.GetNPCsInRadius(HiddenChestMobRadius))
             {
                 if (mob == null || mob.Flags.HasFlag(GameNPC.eFlags.PEACE))
                 {
@@ -204,7 +222,7 @@ namespace DOL.GS
 
                 foreach (DbItemTemplate item in LootMgr.GetLoot(mob, player, includeKillTriggeredRewards: false))
                 {
-                    if (!IsChoiceLoot(item) ||
+                    if (!IsChoiceLootForPlayer(item, player) ||
                         string.IsNullOrWhiteSpace(item.Id_nb) ||
                         GetUtility(item) > HiddenChestMaxLootUtility)
                     {
@@ -226,6 +244,25 @@ namespace DOL.GS
             }
 
             return choices;
+        }
+
+        private List<DbItemTemplate> GetLootChoicesForPlayer(BTPlayer player)
+        {
+            if (!IsHiddenExplorationChest || player == null || string.IsNullOrWhiteSpace(player.InternalID))
+            {
+                return LootChoices;
+            }
+
+            lock (_playerLootChoicesLock)
+            {
+                if (!_playerLootChoices.TryGetValue(player.InternalID, out List<DbItemTemplate> choices))
+                {
+                    choices = BuildNearbyLootChoices(this, player);
+                    _playerLootChoices[player.InternalID] = choices;
+                }
+
+                return choices;
+            }
         }
 
         private static bool HasLootChestInArea(ExplorationAreaControllerNPC area)
@@ -622,13 +659,6 @@ namespace DOL.GS
                 return false;
             }
 
-            List<DbItemTemplate> lootChoices = BuildNearbyLootChoices(area, player);
-            if (lootChoices.Count == 0)
-            {
-                message = $"No nearby monster loot choices were found for {area.Name}.";
-                return false;
-            }
-
             string chestName = GetChestNameFromNearbyMobs(area, nearbySourceMobs);
             LootChest chest = new()
             {
@@ -644,8 +674,7 @@ namespace DOL.GS
                 HiddenExploreKeySourceAreaId = area.InternalID,
                 HiddenExploreKeySourceAreaName = area.Name,
                 HiddenExploreKeyZoneId = zone.ID,
-                HiddenExploreKeyZoneName = zone.Description,
-                LootChoices = lootChoices
+                HiddenExploreKeyZoneName = zone.Description
             };
             chest.SnapToGround(area.Z);
 
@@ -1138,7 +1167,7 @@ namespace DOL.GS
         {
             bool locked = !HasKey(player);
             List<DbItemTemplate> choices = new();
-            foreach (DbItemTemplate template in LootChoices)
+            foreach (DbItemTemplate template in GetLootChoicesForPlayer(player))
             {
                 if (IsChoiceLoot(template))
                 {
@@ -1190,7 +1219,7 @@ namespace DOL.GS
             }
 
             DbItemTemplate selected = null;
-            foreach (DbItemTemplate lootChoice in LootChoices)
+            foreach (DbItemTemplate lootChoice in GetLootChoicesForPlayer(player))
             {
                 if (lootChoice != null && lootChoice.Id_nb == itemId)
                 {
