@@ -66,6 +66,39 @@ async function exists(file: string, directory = false): Promise<boolean> {
   );
 }
 
+export async function prepareCefRegistry(
+  registryPath: string,
+  options: {
+    logger?: Logger;
+    remove?: (file: string) => Promise<void>;
+  } = {},
+): Promise<"reset" | "reused"> {
+  try {
+    await (options.remove ?? ((file) => rm(file, { force: true })))(
+      registryPath,
+    );
+    return "reset";
+  } catch (error) {
+    // When the launcher is restarted while DAoC is still running, the injected
+    // bridge keeps this memory-mapped registry locked on Windows. The new CEF
+    // host can safely reopen it: HostApp resets the old host/window state before
+    // publishing fresh surfaces and relay credentials.
+    if (
+      error !== null &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "EBUSY"
+    ) {
+      options.logger?.warn(
+        "[CEF lifecycle] registry is held by the running game; reusing it",
+        { registryPath },
+      );
+      return "reused";
+    }
+    throw error;
+  }
+}
+
 export async function isValidCefRuntime(
   runtime: string,
   target: CefRuntimeTarget = "windows-x86",
@@ -738,7 +771,10 @@ export class CefLifecycle {
       hosts = [];
     }
     const registryPath = this.session!.nativeRegistry;
-    if (!this.hostStarted) await rm(registryPath, { force: true });
+    if (!this.hostStarted)
+      await prepareCefRegistry(registryPath, {
+        logger: this.options.logger,
+      });
     this.options.logger?.info("[CEF lifecycle] using session registry", {
       registryPath,
     });

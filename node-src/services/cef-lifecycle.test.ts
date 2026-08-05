@@ -10,6 +10,7 @@ import {
   CefLifecycle,
   CefRuntimeInstaller,
   isValidCefRuntime,
+  prepareCefRegistry,
 } from "./cef-lifecycle.ts";
 import { REQUIRED_CEF_RUNTIME_FILES } from "./cef-coordinator.ts";
 import type { ProcessAdapter, ProcessRecord } from "./types.ts";
@@ -68,6 +69,45 @@ const windows = {
     },
   ],
 };
+
+test("CEF lifecycle reuses a registry locked by the running game", async () => {
+  const registryPath = "C:\\Blackthorn\\btui-mvp.registry";
+  const warnings: Array<{ message: string; details: unknown }> = [];
+  const result = await prepareCefRegistry(registryPath, {
+    remove: async () => {
+      throw Object.assign(new Error("resource busy or locked"), {
+        code: "EBUSY",
+      });
+    },
+    logger: {
+      debug() {},
+      info() {},
+      warn: (message, details) => warnings.push({ message, details }),
+      error() {},
+    },
+  });
+
+  assert.equal(result, "reused");
+  assert.deepEqual(warnings, [
+    {
+      message:
+        "[CEF lifecycle] registry is held by the running game; reusing it",
+      details: { registryPath },
+    },
+  ]);
+});
+
+test("CEF lifecycle does not hide unrelated registry removal failures", async () => {
+  await assert.rejects(
+    () =>
+      prepareCefRegistry("denied.registry", {
+        remove: async () => {
+          throw Object.assign(new Error("access denied"), { code: "EACCES" });
+        },
+      }),
+    { code: "EACCES" },
+  );
+});
 
 async function writeRuntime(directory: string): Promise<void> {
   await mkdir(path.join(directory, "locales"), { recursive: true });
