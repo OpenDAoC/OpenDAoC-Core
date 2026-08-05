@@ -15,7 +15,7 @@ namespace DOL.GS
 		public override bool Interact(GamePlayer player)
 		{
 			if (player.Realm != Realm)
-				return;
+				return false;
 
 			if (player.Client.Account.PrivLevel == 1 && !IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
 			{
