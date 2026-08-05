@@ -11,22 +11,16 @@ namespace DOL.GS.Commands
 		"&who",
 		ePrivLevel.Player,
 		"Shows who is online",
-		//help:
-		//"/who  Can be modified with [playername], [class], [#] level, [location], [##] [##] level range",
-		"/WHO ALL - lists all players online",
-		//"/WHO NF lists all players online in New Frontiers",
-		// "/WHO CSR lists all Customer Service Representatives currently online",
-		// "/WHO DEV lists all Development Team Members currently online",
-		// "/WHO QTA lists all Quest Team Assistants currently online",
-		"/WHO <name> lists - players with names that start with <name>",
-		"/WHO <guild name> - lists players with names that start with <guild name>",
-		"/WHO <class> - lists players with of class <class>",
-		"/WHO <location> - lists players in the <location> area",
-		"/WHO <level> - lists players of level <level>",
-		"/WHO <level> <level> - lists players in level range",
-		"/WHO BG - lists all players leading a public BattleGroup",
-		"/WHO nogroup - lists all ungrouped players",
-		"/WHO hc - lists all Hardcore players"
+		"/who all - list online players",
+		"/who <name> - list players with names starting with <name>",
+		"/who <guild name> - list players in guilds starting with <guild name>",
+		"/who <class name> - list players of class <class>",
+		"/who <zone name> - list players in zones starting with <zone name>",
+		"/who <level> - list players of level <level>",
+		"/who <level> <level> - list players in given level range",
+		"/who bg - list players leading a public battlegroup",
+		"/who nogroup - list ungrouped players",
+		"/who hc - list hardcore players"
 	)]
 	public class WhoCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
