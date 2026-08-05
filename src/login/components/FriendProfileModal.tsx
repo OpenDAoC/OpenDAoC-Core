@@ -3,6 +3,8 @@ import {
   LauncherFriendActivity,
   LauncherFriendSummary,
 } from "../useLoginActions";
+import { FriendClassSprite } from "../classSprites";
+import { getClassSprite } from "../classSpriteData";
 
 interface FriendProfileModalProps {
   friend: LauncherFriendSummary | null;
@@ -12,18 +14,6 @@ interface FriendProfileModalProps {
   onClose: () => void;
   onToggleFavorite: () => Promise<void>;
   onRemoveFriend: () => Promise<{ success: boolean; error?: string }>;
-}
-
-/** Maps class names that share an image with another class to the correct filename. */
-export const CLASS_IMAGE_OVERRIDES: Record<string, string> = {
-  Huntress: "Hunter",
-  Heroine: "Hero",
-  Sorceress: "Sorcerer",
-  Armswoman: "Armsman",
-};
-
-function classImageName(className: string): string {
-  return CLASS_IMAGE_OVERRIDES[className] ?? className;
 }
 
 function formatRelativeTime(value?: string) {
@@ -86,24 +76,17 @@ export default function FriendProfileModal({
           <div
             className="li-friend-modal-hero-bg"
             style={{
-              backgroundImage:
-                friend.privacyMode || !friend.className
-                  ? "none"
-                  : `url(/classes/${classImageName(friend.className)}_Charplanner.jpg)`,
+              backgroundImage: friend.privacyMode
+                ? "none"
+                : getClassSprite(friend.className)
+                  ? `url(${getClassSprite(friend.className)?.image})`
+                  : "none",
             }}
           />
           <div className="li-friend-modal-hero-shade" />
           <div className="li-friend-modal-hero-content">
             <div className="li-friend-modal-avatar">
-              {!friend.privacyMode && friend.className && (
-                <img
-                  src={`/classes/${classImageName(friend.className)}_Charplanner.jpg`}
-                  alt={friend.className}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              )}
+              <FriendClassSprite className={friend.className} />
               <span
                 className={`li-friend-modal-presence ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
               />

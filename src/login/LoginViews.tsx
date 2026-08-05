@@ -18,9 +18,8 @@ import {
   LauncherQueueState,
   RecoveryActionResponse,
 } from "./useLoginActions";
-import FriendProfileModal, {
-  CLASS_IMAGE_OVERRIDES,
-} from "./components/FriendProfileModal.tsx";
+import FriendProfileModal from "./components/FriendProfileModal.tsx";
+import { FriendClassSprite } from "./classSprites";
 import {
   getLinuxRuntimeStatus,
   isLinuxLauncher,
@@ -1589,15 +1588,7 @@ export function LoggedInView({
               >
                 <div className="li-friend-avatar-wrap">
                   <div className="li-friend-avatar">
-                    {!friend.privacyMode && friend.className && (
-                      <img
-                        src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.jpg`}
-                        alt={friend.className}
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                    )}
+                    <FriendClassSprite className={friend.className} />
                   </div>
                   <span
                     className={`li-friend-dot ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
