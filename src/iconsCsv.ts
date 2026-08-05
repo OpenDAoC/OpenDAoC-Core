@@ -20,7 +20,17 @@ export interface IconRow {
   borderId: number;
 }
 
+// Most rows are left unnamed, and the placeholders stand in for a name rather
+// than being one, so they are no use as a key.
+const PLACEHOLDER_NAMES = new Set(["", "iconname", "blank"]);
+const nameKey = (name: string) => {
+  const key = name.trim().toLowerCase();
+  return PLACEHOLDER_NAMES.has(key) ? "" : key;
+};
+
 const ICON_ROWS = new Map<number, IconRow>();
+/** The 1858 rows that carry a real name, keyed by it. */
+const ICON_ROWS_BY_NAME = new Map<string, IconRow>();
 for (const line of iconsCsv.split(/\r?\n/).slice(1)) {
   if (!line) continue;
 
@@ -31,14 +41,15 @@ for (const line of iconsCsv.split(/\r?\n/).slice(1)) {
   const iconId = Number(id);
   const base = Number(baseIconId);
   if (!Number.isFinite(iconId) || !Number.isFinite(base)) continue;
-  // First row wins: one id is listed twice, with the same sprite both times.
-  if (ICON_ROWS.has(iconId)) continue;
 
-  ICON_ROWS.set(iconId, {
-    name,
-    baseIconId: base,
-    borderId: Number(borderId),
-  });
+  const row: IconRow = { name, baseIconId: base, borderId: Number(borderId) };
+
+  // First row wins: one id is listed twice, with the same sprite both times.
+  // The two rows carry different names, though, so the name index takes both.
+  if (!ICON_ROWS.has(iconId)) ICON_ROWS.set(iconId, row);
+
+  const key = nameKey(name);
+  if (key && !ICON_ROWS_BY_NAME.has(key)) ICON_ROWS_BY_NAME.set(key, row);
 }
 
 export const getIconRow = (iconId: number) => ICON_ROWS.get(iconId);
@@ -80,6 +91,28 @@ export const lookupIconSprite = (
   version: IconVersion,
 ): IconSprite | null => {
   const row = ICON_ROWS.get(iconId);
+  if (!row) return null;
+
+  return {
+    background: spriteCssForBaseIcon(row.baseIconId, size, version),
+    borderId: row.borderId,
+  };
+};
+
+/**
+ * The same, for an effect the table happens to name.
+ *
+ * A name is the one key that crosses between the two id spaces intact, which is
+ * what makes it worth asking at all: Boreal Guard arrives carrying icon 15238,
+ * a ClientEffect id held in no table here, and the row named "Boreal Guard" is
+ * the only thing that knows its sprite is 110.
+ */
+export const lookupIconSpriteByName = (
+  name: string,
+  size: number,
+  version: IconVersion,
+): IconSprite | null => {
+  const row = ICON_ROWS_BY_NAME.get(nameKey(name));
   if (!row) return null;
 
   return {

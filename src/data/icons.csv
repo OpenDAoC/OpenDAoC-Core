@@ -4544,10 +4544,10 @@ ID,Name,baseIconId,borderId,up left,up,up right,right,down right,down,left,spell
 4543,Debilitating Cold,216,0,-1,-1,-1,-1,-1,-1,-1,-1
 4544,Numbing Cold,216,1,-1,-1,-1,-1,-1,-1,-1,-1
 4545,Crippling Cold,216,2,-1,-1,-1,-1,-1,-1,-1,-1
-4546,Frost Blanket,189,1,-1,-1,-1,-1,-1,-1,-1,-1
-4547,Frost Field,189,1,-1,-1,-1,-1,-1,-1,-1,-1
-4548,Frost Plane,189,2,-1,-1,-1,-1,-1,-1,-1,-1
-4549,Frost Horizon,189,2,-1,-1,-1,-1,-1,-1,-1,-1
+4546,Frost Blanket,210,1,-1,-1,-1,-1,-1,-1,-1,-1
+4547,Frost Field,210,1,-1,-1,-1,-1,-1,-1,-1,-1
+4548,Frost Plane,210,2,-1,-1,-1,-1,-1,-1,-1,-1
+4549,Frost Horizon,210,2,-1,-1,-1,-1,-1,-1,-1,-1
 4550,Dissipate Energy,182,0,-1,-1,-1,-1,-1,-1,-1,108
 4551,Rout Energy,182,1,-1,-1,-1,-1,-1,-1,-1,109
 4552,Sunder Energy,182,2,-1,-1,-1,-1,-1,-1,-1,110

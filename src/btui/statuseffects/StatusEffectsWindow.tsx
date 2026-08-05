@@ -12,7 +12,11 @@ import { invoke } from "@tauri-apps/api/core";
 import iconData from "../../data/icon_data.json";
 import { isTauri } from "../../http/http";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
-import { lookupIconSprite, type IconSprite } from "../../iconsCsv";
+import {
+  lookupIconSprite,
+  lookupIconSpriteByName,
+  type IconSprite,
+} from "../../iconsCsv";
 import {
   BORDER_COLOR,
   iconBgCss,
@@ -133,18 +137,35 @@ function EffectIcon({
     [effect.Tip, effect.Icon, effect.Name, effect.Imm],
   );
 
-  // A spell that answered to the effect's own name keeps the icon its own table
-  // gives it. A spell that merely shares a tooltip id has not earned that: an
-  // effect the spell table has never heard of lands on one anyway — Rested
-  // arrives as tip 520 and spell 520 is an unrelated Disintegrating Cloud — and
-  // its own artwork is elsewhere.
+  const spell = info?.kind === "spell" ? info.spell : undefined;
+
+  // An effect the client's table names is settled there, over anything the
+  // spell table would have said. The name is the one key that crosses between
+  // the two id spaces intact — Boreal Guard arrives carrying icon 15238, a
+  // ClientEffect id no table here holds, and the row named "Boreal Guard" is
+  // the only thing that knows its sprite — and where the two disagree about a
+  // named effect the client is the one to believe: it puts Grapple on the skill
+  // sheet and Throw Weapon on a style sheet, both of which icon_data files under
+  // spells.
+  //
+  // Border included. A borderId is the tier colour drawn around one particular
+  // sprite, so it belongs to whichever table that sprite came from; pairing a
+  // border with artwork the other table chose is how a line ends up tiered in an
+  // order neither of them meant.
+  const named = lookupIconSpriteByName(effect.Name, CELL, iconVersion);
+
+  // Failing a name, a spell that answered to the effect's own name keeps the
+  // icon its own table gives it. A spell that merely shares a tooltip id has not
+  // earned that: an effect the spell table has never heard of lands on one
+  // anyway — Rested arrives as tip 520 and spell 520 is an unrelated
+  // Disintegrating Cloud — and its own artwork is elsewhere.
   //
   // Elsewhere means `Icon` read as a row id in the client's table, whose
   // baseIconId is the sprite wherever it lands: an item sheet for Rested and for
   // a poison charge, the skill sheet for Stealth. A guessed spell is still
   // better than nothing, so it gets the rung below that.
-  const spell = info?.kind === "spell" ? info.spell : undefined;
   const sprite =
+    named ??
     (info?.matchedByName && spell
       ? spellSprite(spell.spellId, iconVersion)
       : null) ??
