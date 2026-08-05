@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../../hooks/useListen";
-import ItemCompareTooltip from "../components/ItemCompareTooltip";
 import {
   TOOLTIP_HIDE_EVENT,
   TOOLTIP_SHOW_EVENT,
+  TooltipContentView,
+  tooltipContentKey,
   type TooltipShowPayload,
-} from "../components/OverlayItemTooltip";
+} from "../components/OverlayTooltip";
 import "../shared.css";
 import "../components/tooltip.css";
 
@@ -29,7 +30,7 @@ export default function TooltipOverlayWindow() {
 
   useListen(TOOLTIP_SHOW_EVENT, (event: any) => {
     const payload = event?.payload as TooltipShowPayload | undefined;
-    if (!payload?.item || !payload.anchor) {
+    if (!payload?.content || !payload.anchor) {
       return;
     }
     setRequest(payload);
@@ -112,7 +113,7 @@ export default function TooltipOverlayWindow() {
     <div className="ysabeau pointer-events-none fixed inset-0 overflow-hidden">
       {request && (
         <div
-          key={request.item.objectId}
+          key={tooltipContentKey(request.content)}
           ref={contentRef}
           className="absolute w-max"
           style={{
@@ -122,12 +123,7 @@ export default function TooltipOverlayWindow() {
             animation: "pop-in-to 0.12s ease-out",
           }}
         >
-          <ItemCompareTooltip
-            item={request.item}
-            playerLevel={request.playerLevel}
-            compareItems={request.compareItems}
-            showIcon={request.showIcon}
-          />
+          <TooltipContentView content={request.content} />
         </div>
       )}
     </div>

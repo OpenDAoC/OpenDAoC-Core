@@ -1,9 +1,18 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useMemo, type CSSProperties, type MouseEvent } from "react";
 
 import iconData from "../../data/icon_data.json";
-import { BORDER_COLOR, iconBgCss, WindowType } from "../../util";
+import { lookupIconSprite, lookupItemIconSprite } from "../../iconsCsv";
+import {
+  BORDER_COLOR,
+  iconBgCss,
+  WindowType,
+  type IconVersion,
+} from "../../util";
+import { canCancelStatusEffect } from "../api/statusEffects";
 import BTUIWindow from "../components/BTUIWindow";
+import OverlayTooltip from "../components/OverlayTooltip";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { lookupEffectInfo } from "./effectInfo";
 import { seLog } from "./log";
 import {
   secondsRemaining,
@@ -57,6 +66,19 @@ const SPELL_ICONS = new Map<number, SpellIconEntry>(
 const countdownLabel = (seconds: number) =>
   seconds >= 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}`;
 
+// A spell's icon is a spell id, looked up in icon_data the way the rest of the
+// UI does it.
+const spellSprite = (icon: number, version: IconVersion) => {
+  const entry = SPELL_ICONS.get(icon);
+  // Fall back to reading the value as an icon location, so an effect whose spell
+  // is missing from icon_data.json still draws something rather than a hole.
+  const iconLocation = entry?.iconLocation ?? icon;
+  return {
+    background: iconBgCss(iconLocation, CELL, version) ?? undefined,
+    borderId: entry?.borderId ?? -1,
+  };
+};
+
 function EffectIcon({
   effect,
   seconds,
@@ -66,12 +88,29 @@ function EffectIcon({
   seconds: number | null;
   iconVersion: "old" | "new";
 }) {
-  const entry = SPELL_ICONS.get(effect.Icon);
-  // Fall back to reading the value as an icon location, so an effect whose spell
-  // is missing from icon_data.json still draws something rather than a hole.
-  const iconLocation = entry?.iconLocation ?? effect.Icon;
-  const background = iconBgCss(iconLocation, CELL, iconVersion) ?? undefined;
-  const borderColor = BORDER_COLOR[entry?.borderId ?? -1];
+  // Keyed off the ids rather than the effect, which is a fresh object every time
+  // a push re-tracks it — several times a second while anything is counting.
+  const info = useMemo(
+    () => lookupEffectInfo(effect),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effect.Tip, effect.Icon, effect.Name],
+  );
+
+  // A spell keeps the icon its own table gives it. The client's icon table is
+  // only asked whether the icon is really an item — a potion or a charge, drawn
+  // from the item sheets, which the spell table has no way of saying.
+  //
+  // Everything else is not in the spell table to begin with, so there `Icon` is
+  // a row id in the client's table and the row's baseIconId is the sprite,
+  // wherever it lands: that is what puts Stealth on the skill sheet.
+  const sprite =
+    (info?.kind === "spell"
+      ? lookupItemIconSprite(effect.Icon, CELL, iconVersion)
+      : lookupIconSprite(effect.Icon, CELL, iconVersion)) ??
+    spellSprite(effect.Icon, iconVersion);
+
+  const background = sprite.background;
+  const borderColor = BORDER_COLOR[sprite.borderId];
 
   const title = [
     effect.Name,
@@ -81,9 +120,11 @@ function EffectIcon({
     .filter(Boolean)
     .join(" — ");
 
-  return (
+  const icon = (
     <div
-      title={title}
+      // Native hover text only where there is nothing better to show; two
+      // tooltips for one icon would just fight each other.
+      title={info ? undefined : title}
       className="relative h-full w-full"
       style={
         {
@@ -102,6 +143,16 @@ function EffectIcon({
       )}
     </div>
   );
+
+  if (!info) return icon;
+
+  // Placed below the bar: it is twelve icons wide and only three tall, so there
+  // is far more room under it than beside it.
+  return (
+    <OverlayTooltip content={{ kind: "statusEffect", info }} placement="bottom">
+      {icon}
+    </OverlayTooltip>
+  );
 }
 
 export default function StatusEffectsWindow({
@@ -109,8 +160,22 @@ export default function StatusEffectsWindow({
 }: {
   polarity: "positive" | "negative";
 }) {
-  const { effects, now } = useStatusEffects(polarity);
+  const { effects, now, cancelEffect } = useStatusEffects(polarity);
   const { iconVersion } = useIconVersion();
+
+  // A plain right-click still belongs to the window's own menu, and so does a
+  // shift-right-click on anything the player can't cancel — swallowing those
+  // would take the menu away with nothing to show for it.
+  const onEffectContextMenu = (
+    event: MouseEvent<HTMLDivElement>,
+    effect: TrackedStatusEffect,
+  ) => {
+    if (!event.shiftKey || !canCancelStatusEffect(effect)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    void cancelEffect(effect);
+  };
 
   const isPositive = polarity === "positive";
   const shown = effects
@@ -160,7 +225,15 @@ export default function StatusEffectsWindow({
             const effect = shown[index];
 
             return (
-              <div key={effect?.Id ?? `empty-${index}`} className="slot">
+              <div
+                key={effect?.Id ?? `empty-${index}`}
+                className="slot"
+                onContextMenu={
+                  effect
+                    ? (event) => onEffectContextMenu(event, effect)
+                    : undefined
+                }
+              >
                 {effect && (
                   <EffectIcon
                     effect={effect}

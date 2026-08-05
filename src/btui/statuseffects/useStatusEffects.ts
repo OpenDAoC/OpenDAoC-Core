@@ -4,6 +4,8 @@ import { isTauri } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import {
+  canCancelStatusEffect,
+  cancelStatusEffect,
   getStatusEffects,
   type StatusEffect,
   type StatusEffectsSnapshot,
@@ -41,55 +43,56 @@ const DELTA_MEMORY_MS = 60000;
  *  server is counting from somewhere new rather than delivering out of order. */
 const STALE_DROP_LIMIT = 3;
 
-/** Enough of a spread — long, short, permanent, immune, both polarities — to
- *  lay the windows out in a browser without a game client attached. */
+/** Enough of a spread — long, short, permanent, immune, both polarities, and
+ *  one ability that has to be resolved by icon rather than tooltip id — to lay
+ *  the windows out in a browser without a game client attached. */
 const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
   seq: 1,
   effects: [
     {
       Id: 1,
-      Icon: 4001,
+      Icon: 5441,
       Secs: 1800,
       Imm: false,
       Pos: true,
-      Tip: 4001,
-      Name: "Strength of the Bull",
+      Tip: 5441,
+      Name: "Vigor of the Champion",
     },
     {
       Id: 2,
-      Icon: 4002,
+      Icon: 15043,
       Secs: 47,
       Imm: false,
       Pos: true,
-      Tip: 4002,
-      Name: "Dexterity of the Cat",
+      Tip: 15043,
+      Name: "Weak Elixir of Speed",
     },
     {
       Id: 3,
-      Icon: 4003,
+      Icon: 480,
       Secs: 0,
       Imm: false,
       Pos: true,
-      Tip: 4003,
-      Name: "Endurance Chant",
+      Tip: 0,
+      Name: "Stag 3",
     },
     {
       Id: 4,
-      Icon: 4020,
+      Icon: 3480,
       Secs: 9,
       Imm: false,
       Pos: false,
-      Tip: 4020,
-      Name: "Disease",
+      Tip: 3480,
+      Name: "Mold Cloud",
     },
     {
       Id: 5,
-      Icon: 4021,
+      Icon: 4671,
       Secs: 62,
       Imm: true,
       Pos: false,
-      Tip: 4021,
-      Name: "Stun Immunity",
+      Tip: 4671,
+      Name: "Enfeeble Mind",
     },
   ],
 };
@@ -247,6 +250,9 @@ export function useStatusEffects(polarity: "positive" | "negative") {
   const recentDeltasRef = useRef<Array<{ at: number; delta: EffectDelta }>>([]);
   // When a full list push last replaced everything.
   const supersededAtRef = useRef(0);
+  // Effects with a cancel in flight, so holding shift and clicking twice while
+  // the server is still answering doesn't send the same request again.
+  const cancellingRef = useRef(new Set<number>());
 
   /** Take a fetched list as the new truth, whether this window asked for it or
    *  the other one shared it. */
@@ -337,6 +343,57 @@ export function useStatusEffects(polarity: "positive" | "negative") {
       throw error;
     }
   }, [adoptSnapshot, polarity]);
+
+  /**
+   * Ask the server to drop one effect the player is carrying.
+   *
+   * Nothing is removed here. A cancel the server accepts is followed by the
+   * same `StatusEffectsChanged` push as an effect expiring, so the stream stays
+   * the only thing that decides what the player has — and one that it refuses
+   * leaves the grid already correct.
+   */
+  const cancelEffect = useCallback(
+    async (effect: StatusEffect) => {
+      if (!canCancelStatusEffect(effect)) {
+        seLog(polarity, "cancel: REFUSED, effect cannot be cancelled", {
+          Id: effect.Id,
+          Name: effect.Name,
+          Pos: effect.Pos,
+          Imm: effect.Imm,
+        });
+        return;
+      }
+
+      if (cancellingRef.current.has(effect.Id)) {
+        seLog(polarity, "cancel: SKIPPED, a cancel is already in flight", {
+          Id: effect.Id,
+        });
+        return;
+      }
+      cancellingRef.current.add(effect.Id);
+
+      seLog(polarity, "POST /cancel-status-effect: issuing", {
+        Id: effect.Id,
+        Name: effect.Name,
+      });
+
+      try {
+        const response = await cancelStatusEffect(effect.Id);
+        seLog(
+          polarity,
+          response?.success
+            ? "POST /cancel-status-effect: cancelled"
+            : "POST /cancel-status-effect: REFUSED by the server",
+          { Id: effect.Id, error: response?.error ?? null },
+        );
+      } catch (error) {
+        seLog(polarity, "POST /cancel-status-effect: FAILED", String(error));
+      } finally {
+        cancellingRef.current.delete(effect.Id);
+      }
+    },
+    [polarity],
+  );
 
   /** Safety net for the follower: if the leader was open but never delivered —
    *  it closed mid-request, or its fetch failed — ask for the list ourselves
@@ -639,5 +696,5 @@ export function useStatusEffects(polarity: "positive" | "negative") {
     return () => window.clearInterval(timer);
   }, [effects.length]);
 
-  return { effects, now, refresh };
+  return { effects, now, refresh, cancelEffect };
 }

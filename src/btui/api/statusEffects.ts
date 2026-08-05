@@ -1,4 +1,4 @@
-import { httpGet } from "../../http/http";
+import { httpGet, httpPost } from "../../http/http";
 
 /** One live effect on the player.
  *
@@ -37,3 +37,21 @@ export const getStatusEffects = async (options?: {
   signal?: AbortSignal;
 }): Promise<StatusEffectsSnapshot | null> =>
   await httpGet("status-effects", options);
+
+export interface CancelStatusEffectResponse {
+  success: boolean;
+  error: string | null;
+}
+
+/** A debuff is not the player's to shrug off, and an `Imm` entry is a timer
+ *  rather than an effect, so neither can be cancelled. The server enforces this
+ *  itself; asking here keeps the request from being made at all. */
+export const canCancelStatusEffect = (effect: StatusEffect) =>
+  effect.Pos && !effect.Imm;
+
+/** Drop one effect the player is carrying. Answers whether it was cancelled;
+ *  the removal itself arrives over the stream like any other effect ending. */
+export const cancelStatusEffect = async (
+  id: number,
+): Promise<CancelStatusEffectResponse | null> =>
+  await httpPost("cancel-status-effect", { id });
