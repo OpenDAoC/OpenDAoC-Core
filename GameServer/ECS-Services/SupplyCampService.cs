@@ -29,7 +29,7 @@ namespace DOL.GS
 		private readonly Lock _lock = new();
 
 		private long _lastGenerationTick;
-		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+		private const long DEFAULT_GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 		private const int GENERATION_BATCH_SIZE = 4;
 		private SupplyGenerationState _generationState;
 
@@ -421,7 +421,7 @@ namespace DOL.GS
 				return;
 			}
 
-			if (_lastGenerationTick + GENERATION_TICK_INTERVAL_MS <= currentTime)
+			if (_lastGenerationTick + GetGenerationTickIntervalMs() <= currentTime)
 			{
 				_lastGenerationTick = currentTime;
 
@@ -448,27 +448,23 @@ namespace DOL.GS
 			foreach (AbstractGameKeep keep in keepCollection)
 				keeps.Add(keep);
 
-			int albionCamps = 0;
-			int midgardCamps = 0;
-			int hiberniaCamps = 0;
+			Dictionary<(eRealm, ushort), int> campCounts = new();
 
 			foreach (GameSupplyCamp camp in camps)
 			{
-				if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
-					albionCamps++;
-				else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
-					midgardCamps++;
-				else if (camp.Realm == eRealm.Hibernia && camp.CurrentRegionID == HiberniaFrontierRegion)
-					hiberniaCamps++;
+				if (camp.Realm == eRealm.None || !IsFrontierRegion(camp.CurrentRegionID))
+					continue;
+
+				(eRealm, ushort) key = (camp.Realm, camp.CurrentRegionID);
+				campCounts.TryGetValue(key, out int count);
+				campCounts[key] = count + 1;
 			}
 
 			_generationState = new SupplyGenerationState(
 				camps,
 				keeps,
 				CalculateHomeKeepBonuses(keeps),
-				albionCamps,
-				midgardCamps,
-				hiberniaCamps);
+				campCounts);
 
 			log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps and {keeps.Count} keeps in batches of {GENERATION_BATCH_SIZE}...");
 		}
@@ -512,8 +508,15 @@ namespace DOL.GS
 					return;
 				}
 
-				if (state.AlbionCamps > 0 || state.MidgardCamps > 0 || state.HiberniaCamps > 0)
-					log.Info($"[KEEP SUPPLY GEN] Alb: {state.AlbionCamps}, Mid: {state.MidgardCamps}, Hib: {state.HiberniaCamps} camps -> supplies added to frontier keeps");
+				if (state.CampCounts.Count > 0)
+				{
+					List<string> campCountsByRealm = new(state.CampCounts.Count);
+
+					foreach (KeyValuePair<(eRealm, ushort), int> entry in state.CampCounts)
+						campCountsByRealm.Add($"{entry.Key.Item1} in region {entry.Key.Item2}: {entry.Value}");
+
+					log.Info($"[KEEP SUPPLY GEN] {string.Join(", ", campCountsByRealm)} camps -> supplies added to keeps in the same region");
+				}
 
 				log.Info($"[SUPPLY GENERATION] Tick complete: {state.TotalGenerated} supplies generated across {state.Camps.Count} camps");
 				_generationState = null;
@@ -836,17 +839,28 @@ namespace DOL.GS
 
 		private void AddKeepGeneration(AbstractGameKeep keep, SupplyGenerationState state)
 		{
-			int suppliesPerTick = 0;
+			if (keep.Realm == eRealm.None || !IsFrontierRegion(keep.CurrentRegion.ID))
+				return;
 
-			if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
-				suppliesPerTick = state.AlbionCamps;
-			else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
-				suppliesPerTick = state.MidgardCamps;
-			else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
-				suppliesPerTick = state.HiberniaCamps;
+			if (!state.CampCounts.TryGetValue((keep.Realm, keep.CurrentRegion.ID), out int campCount) || campCount <= 0)
+				return;
+
+			float bonus = state.KeepBonuses.GetValueOrDefault(keep.Realm, 1.0f);
+			int suppliesPerTick = (int)(campCount * bonus);
 
 			if (suppliesPerTick > 0)
 				KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
+		}
+
+		private static bool IsFrontierRegion(ushort regionId)
+		{
+			return regionId == AlbionFrontierRegion || regionId == MidgardFrontierRegion || regionId == HiberniaFrontierRegion;
+		}
+
+		private static long GetGenerationTickIntervalMs()
+		{
+			int minutes = ServerProperties.Properties.SUPPLY_CAMP_GENERATION_INTERVAL;
+			return minutes > 0 ? minutes * 60L * 1000L : DEFAULT_GENERATION_TICK_INTERVAL_MS;
 		}
 
 		private sealed class SupplyGenerationState
@@ -854,9 +868,7 @@ namespace DOL.GS
 			public readonly List<GameSupplyCamp> Camps;
 			public readonly List<AbstractGameKeep> Keeps;
 			public readonly Dictionary<eRealm, float> KeepBonuses;
-			public readonly int AlbionCamps;
-			public readonly int MidgardCamps;
-			public readonly int HiberniaCamps;
+			public readonly Dictionary<(eRealm, ushort), int> CampCounts;
 			public int CampIndex;
 			public int KeepIndex;
 			public int TotalGenerated;
@@ -867,16 +879,12 @@ namespace DOL.GS
 				List<GameSupplyCamp> camps,
 				List<AbstractGameKeep> keeps,
 				Dictionary<eRealm, float> keepBonuses,
-				int albionCamps,
-				int midgardCamps,
-				int hiberniaCamps)
+				Dictionary<(eRealm, ushort), int> campCounts)
 			{
 				Camps = camps;
 				Keeps = keeps;
 				KeepBonuses = keepBonuses;
-				AlbionCamps = albionCamps;
-				MidgardCamps = midgardCamps;
-				HiberniaCamps = hiberniaCamps;
+				CampCounts = campCounts;
 			}
 		}
 
@@ -912,7 +920,7 @@ namespace DOL.GS
 		// Generates supplies for a single camp
 		private int GenerateSuppliesForCamp(GameSupplyCamp camp, Dictionary<eRealm, float> keepBonuses)
 		{
-			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
+			int baseAmount = camp.SupplyGenerationRate > 0 ? camp.SupplyGenerationRate : ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
 			float bonus = keepBonuses.GetValueOrDefault(camp.Realm, 1.0f);
 			int actualAmount = (int)(baseAmount * bonus);
 

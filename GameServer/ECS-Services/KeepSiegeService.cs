@@ -97,6 +97,8 @@ namespace DOL.GS
                 return;
             }
 
+            bool isBattleground = IsBattlegroundKeep(keep);
+
             // Find all defenders in range
             var defenders = GetDefendersInRange(keep);
 
@@ -126,7 +128,8 @@ namespace DOL.GS
                 int finalReward = (int)(baseReward * activityScore * rrScalar);
 
                 // Cap at 500 RP per tick per defender
-                finalReward = Math.Min(finalReward, 500);
+                int tickCap = isBattleground ? (int)(500 * GetBgRewardScale(defender)) : 500;
+                finalReward = Math.Min(finalReward, tickCap);
 
                 if (finalReward > 0)
                 {
@@ -315,7 +318,7 @@ namespace DOL.GS
             double durationMultiplier = CalculateDurationMultiplier(siegeDuration.TotalMinutes);
 
             // Award capture rewards
-            AwardCaptureRewards(pool, killer.Realm, durationMultiplier);
+            AwardCaptureRewards(pool, killer.Realm, durationMultiplier, IsBattlegroundKeep(keep));
 
             // Cleanup pool
             lock (_poolLock)
@@ -338,7 +341,7 @@ namespace DOL.GS
                 return Properties.KEEP_SIEGE_DURATION_MULTIPLIER_CAP; // Capped at 1.5
         }
 
-        private void AwardCaptureRewards(KeepSiegePool pool, eRealm capturingRealm, double durationMultiplier)
+        private void AwardCaptureRewards(KeepSiegePool pool, eRealm capturingRealm, double durationMultiplier, bool isBattleground)
         {
             long totalRewardPool = (long)(pool.CurrentPool * durationMultiplier);
 
@@ -354,7 +357,7 @@ namespace DOL.GS
             // Award capturing realm
             if (pool.AttackersByRealm.TryGetValue(capturingRealm, out var capturingAttackers))
             {
-                AwardRealmShare(capturingRealm, capturingAttackers, primaryRealmShare, durationMultiplier, cappedBPReward, "captured");
+                AwardRealmShare(capturingRealm, capturingAttackers, primaryRealmShare, durationMultiplier, cappedBPReward, "captured", isBattleground);
             }
 
             // Award other attacking realms (reduced BP for non-capturing realms)
@@ -368,12 +371,12 @@ namespace DOL.GS
                 {
                     long otherRealmShare = secondaryRealmsShare / otherRealmCount;
                     int secondaryBPReward = cappedBPReward / 2; // Half BPs for non-capturing realms
-                    AwardRealmShare(kvp.Key, kvp.Value, otherRealmShare, durationMultiplier, secondaryBPReward, "participated");
+                    AwardRealmShare(kvp.Key, kvp.Value, otherRealmShare, durationMultiplier, secondaryBPReward, "participated", isBattleground);
                 }
             }
         }
 
-        private void AwardRealmShare(eRealm realm, HashSet<string> participantIds, long realmShare, double durationMultiplier, int bpReward, string reason)
+        private void AwardRealmShare(eRealm realm, HashSet<string> participantIds, long realmShare, double durationMultiplier, int bpReward, string reason, bool isBattleground)
         {
             // Get all online participants
             var participants = new List<GamePlayer>();
@@ -406,7 +409,8 @@ namespace DOL.GS
             foreach (var player in participants)
             {
                 int baseReward = (int)(realmShare * playerShares[player] / totalShares);
-                int cappedReward = Math.Min(baseReward, Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER);
+                int playerCap = isBattleground ? Math.Min((int)(Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER * GetBgRewardScale(player)), 250) : Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER;
+                int cappedReward = Math.Min(baseReward, playerCap);
 
                 if (baseReward > cappedReward)
                 {
@@ -426,7 +430,8 @@ namespace DOL.GS
                 int excessPerPlayer = (int)(excessPool / uncappedPlayers.Count);
                 foreach (var player in uncappedPlayers)
                 {
-                    playerShares[player] = Math.Min(playerShares[player] + excessPerPlayer, Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER);
+                    int playerCap = isBattleground ? Math.Min((int)(Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER * GetBgRewardScale(player)), 250) : Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER;
+                    playerShares[player] = Math.Min(playerShares[player] + excessPerPlayer, playerCap);
                 }
             }
 
@@ -435,12 +440,14 @@ namespace DOL.GS
             {
                 if (kvp.Value > 0)
                 {
+                    int playerBpReward = isBattleground ? (Properties.ALLOW_BPS_IN_BGS ? (int)(bpReward * GetBgRewardScale(kvp.Key)) : 0) : bpReward;
+
                     kvp.Key.GainRealmPoints(kvp.Value, false);
-                    if (bpReward > 0)
-                        kvp.Key.GainBountyPoints(bpReward, false);
+                    if (playerBpReward > 0)
+                        kvp.Key.GainBountyPoints(playerBpReward, false);
 
                     double rrScalar = CalculateRealmRankScalar(kvp.Key);
-                    string bpText = bpReward > 0 ? $", {bpReward} BP" : "";
+                    string bpText = playerBpReward > 0 ? $", {playerBpReward} BP" : "";
                     kvp.Key.Out.SendMessage(
                         $"Siege victory ({reason}): {kvp.Value} RP{bpText} (Duration: {durationMultiplier:F2}x, RR: {rrScalar:F2}x)",
                         eChatType.CT_ScreenCenterSmaller,
@@ -655,6 +662,17 @@ namespace DOL.GS
                 double scaleDiff = 1.0 - Properties.KEEP_SIEGE_RR_SCALING_MIN;
                 return 1.0 - (position * scaleDiff / range);
             }
+        }
+
+        private static bool IsBattlegroundKeep(AbstractGameKeep keep)
+        {
+            return keep != null && GameServer.KeepManager.GetBattleground(keep.Region) != null;
+        }
+
+        private static double GetBgRewardScale(GamePlayer player)
+        {
+            int modifiedLevel = player.LevelToUse - 20;
+            return Math.Min(1.0, Math.Max(1, modifiedLevel * modifiedLevel) / 900.0);
         }
     }
 

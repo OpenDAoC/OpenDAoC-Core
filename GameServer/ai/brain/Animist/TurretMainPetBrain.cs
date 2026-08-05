@@ -1,7 +1,5 @@
-using System;
 using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
 
 namespace DOL.AI.Brain;
 
@@ -10,7 +8,7 @@ public class TurretMainPetBrain : TurretBrain
     private long LastFnFCheck = 0;
     private static int AWAKENED_CHECK_COOLDOWN = 10; //in seconds
     public bool Awakened = false;
-    
+
     public TurretMainPetBrain(GameLiving owner) : base(owner)
     {
         FSM.ClearStates();
@@ -100,21 +98,18 @@ public class TurretMainPetBrain : TurretBrain
         if (targetPosition == null)
             return;
 
-        m_tempX = targetPosition.X;
-        m_tempY = targetPosition.Y;
-        m_tempZ = targetPosition.Z;
-
+        _tempPosition = new(targetPosition.X, targetPosition.Y, targetPosition.Z);
         WalkState = eWalkState.GoTarget;
         Body.StopFollowing();
-        Body.PathTo(new Point3D(m_tempX, m_tempY, m_tempZ), Body.MaxSpeed);
+        Body.PathTo(_tempPosition.Value, Body.MaxSpeed);
     }
 
     public override void ComeHere()
     {
-        if(!Awakened) Awaken();
-        m_tempX = Owner.X;
-        m_tempY = Owner.Y;
-        m_tempZ = Owner.Z;
+        if (!Awakened)
+            Awaken();
+
+        _tempPosition = new(Owner.X, Owner.Y, Owner.Z);
         WalkState = eWalkState.ComeHere;
         Body.StopFollowing();
         Body.PathTo(Owner, Body.MaxSpeed);
@@ -123,9 +118,7 @@ public class TurretMainPetBrain : TurretBrain
     public override void Stay()
     {
         Awakened = false;
-        m_tempX = Body.X;
-        m_tempY = Body.Y;
-        m_tempZ = Body.Z;
+        _tempPosition = new(Body.X, Body.Y, Body.Z);
         WalkState = eWalkState.Stay;
         Body.StopMoving();
         GetPlayerOwner()?.Out.SendMessage("Your pet digs its roots deep into the ground, drawing upon natural energies. You are once again able to control lesser turrets.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

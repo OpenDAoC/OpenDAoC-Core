@@ -11,22 +11,16 @@ namespace DOL.GS.Commands
 		"&who",
 		ePrivLevel.Player,
 		"Shows who is online",
-		//help:
-		//"/who  Can be modified with [playername], [class], [#] level, [location], [##] [##] level range",
-		"/WHO ALL - lists all players online",
-		//"/WHO NF lists all players online in New Frontiers",
-		// "/WHO CSR lists all Customer Service Representatives currently online",
-		// "/WHO DEV lists all Development Team Members currently online",
-		// "/WHO QTA lists all Quest Team Assistants currently online",
-		"/WHO <name> lists - players with names that start with <name>",
-		"/WHO <guild name> - lists players with names that start with <guild name>",
-		"/WHO <class> - lists players with of class <class>",
-		"/WHO <location> - lists players in the <location> area",
-		"/WHO <level> - lists players of level <level>",
-		"/WHO <level> <level> - lists players in level range",
-		"/WHO BG - lists all players leading a public BattleGroup",
-		"/WHO nogroup - lists all ungrouped players",
-		"/WHO hc - lists all Hardcore players"
+		"/who all - list online players",
+		"/who <name> - list players with names starting with <name>",
+		"/who <guild name> - list players in guilds starting with <guild name>",
+		"/who <class name> - list players of class <class>",
+		"/who <zone name> - list players in zones starting with <zone name>",
+		"/who <level> - list players of level <level>",
+		"/who <level> <level> - list players in given level range",
+		"/who bg - list players leading a public battlegroup",
+		"/who nogroup - list ungrouped players",
+		"/who hc - list hardcore players"
 	)]
 	public class WhoCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -34,9 +28,10 @@ namespace DOL.GS.Commands
 
 		public const int MAX_LIST_SIZE = 49;
 		public const string MESSAGE_LIST_TRUNCATED = "(Too many matches ({0}).  List truncated.)";
+		private const int MAX_RESULT_SIZE = 20;
+		private const string MESSAGE_RESULT_TRUNCATED = "Too many results.";
 		private const string MESSAGE_NO_MATCHES = "No Matches.";
 		private const string MESSAGE_NO_ARGS = "Type /WHO HELP for variations on the WHO command.";
-		private const string MESSAGE_PLAYERS_ONLINE = "{0} player{1} currently online.";
 
 		public void OnCommand(GameClient client, string[] args)
 		{
@@ -69,10 +64,6 @@ namespace DOL.GS.Commands
 			// no params
 			if (args.Length == 1)
 			{
-				int playing = clientsList.Count;
-
-				// including anon?
-				DisplayMessage(client, string.Format(MESSAGE_PLAYERS_ONLINE, playing, playing > 1 ? "s" : ""));
 				DisplayMessage(client, MESSAGE_NO_ARGS);
 				return;
 			}
@@ -167,7 +158,7 @@ namespace DOL.GS.Commands
 				if (clients.Player != null && clients.Player is not FakePlayer && ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
-					if (resultMessages.Count < MAX_LIST_SIZE && resultCount >= listStart)
+					if (resultMessages.Count < MAX_RESULT_SIZE && resultCount >= listStart)
 					{
 						resultMessages.Add(resultCount + ") " + FormatLine(clients.Player, client.Account.PrivLevel, client, activeLfgCharacterIds));
 					}
@@ -183,9 +174,9 @@ namespace DOL.GS.Commands
 			{
 				DisplayMessage(client, MESSAGE_NO_MATCHES);
 			}
-			else if (resultCount > MAX_LIST_SIZE)
+			else if (resultCount > MAX_RESULT_SIZE)
 			{
-				DisplayMessage(client, string.Format(MESSAGE_LIST_TRUNCATED, resultCount));
+				DisplayMessage(client, MESSAGE_RESULT_TRUNCATED);
 			}
 
 			filters = null;

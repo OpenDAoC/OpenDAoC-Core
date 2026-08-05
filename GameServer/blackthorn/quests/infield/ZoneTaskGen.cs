@@ -1120,7 +1120,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc.DQRewardQList != null && npc.DQRewardQList.Count > 0)
+            if (npc.DQRewardQ_ActiveCount > 0)
             {
                 return false;
             }
@@ -1130,7 +1130,7 @@ namespace Blackthorn.GS
 
         private static bool IsTownQuestStarterCandidate(GameNPC npc)
         {
-            if (npc == null || npc.LocalTownController == null || npc.Realm == eRealm.None)
+            if (npc == null || npc.Realm == eRealm.None)
             {
                 return false;
             }
@@ -1140,9 +1140,9 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            // Stable mounts and ambient scenery stand in towns with a LocalTownController, so they
-            // pass every other check here and end up handing out tasks. The other generators
-            // (QuestGenBase.IsQuestGiverOk, InFieldQuestGen) already filter these by name.
+            // Stable mounts and ambient scenery can otherwise pass the candidate checks and end up
+            // handing out tasks. The other generators (QuestGenBase.IsQuestGiverOk, InFieldQuestGen)
+            // already filter these by name.
             if (npc.Name.Contains("horse", StringComparison.OrdinalIgnoreCase)
                 || npc.Name.StartsWith("ambient", StringComparison.OrdinalIgnoreCase))
             {

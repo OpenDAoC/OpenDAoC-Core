@@ -758,9 +758,13 @@ namespace DOL.GS
 			Stopwatch phaseWatch = Stopwatch.StartNew();
 			log.Info("FillDataQuestCache started");
 			HashSet<int> questIdsPresentAtLoadStart;
+			DQRewardQ[] questsPresentAtLoadStart;
 			lock (_dataQuestCacheLock)
 			{
 				Volatile.Write(ref _isDataQuestCacheInitialized, false);
+				questsPresentAtLoadStart = _dataQuestCache
+					.Where(quest => quest != null)
+					.ToArray();
 				questIdsPresentAtLoadStart = _dataQuestCache
 					.Where(quest => quest != null)
 					.Select(quest => quest.ID)
@@ -903,6 +907,13 @@ namespace DOL.GS
 				Volatile.Write(ref _isDataQuestCacheInitialized, true);
 			}
 
+			HashSet<DQRewardQ> retainedQuestInstances = new(newDataQuestCache, ReferenceEqualityComparer.Instance);
+			foreach (DQRewardQ oldQuest in questsPresentAtLoadStart)
+			{
+				if (!retainedQuestInstances.Contains(oldQuest))
+					DetachDataQuestFromObjects(oldQuest);
+			}
+
 			phaseWatch.Restart();
 			log.Info($"Loading static Blackthorn Quests");
             TaskmasterQuest.InitializeTaskmasterQuest();
@@ -995,13 +1006,7 @@ namespace DOL.GS
 			DQRewardQ existingQuest = null;
 			lock (_dataQuestCacheLock)
 			{
-				int index = _dataQuestCache.FindIndex(a => a.ID == id);
-				if (index >= 0)
-				{
-					existingQuest = _dataQuestCache[index];
-					_dataQuestCache.RemoveAt(index);
-					PublishDataQuestCacheSnapshotNoLock();
-				}
+				existingQuest = _dataQuestCache.FirstOrDefault(a => a != null && a.ID == id);
 			}
 
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
@@ -1083,12 +1088,38 @@ namespace DOL.GS
                 }
             }
 
+			if (dq == null)
+				dq = new DQRewardQ(quest, steps);
+
+			List<DQRewardQ> replacedQuests;
             lock (_dataQuestCacheLock)
 			{
+				replacedQuests = _dataQuestCache
+					.Where(a => a != null && a.ID == id)
+					.ToList();
 				_dataQuestCache.RemoveAll(a => a.ID == id);
 				_dataQuestCache.Add(dq);
 				PublishDataQuestCacheSnapshotNoLock();
 			}
+
+			HashSet<GameObject> previousGivers = new(ReferenceEqualityComparer.Instance);
+			foreach (DQRewardQ replacedQuest in replacedQuests)
+			{
+				if (replacedQuest.Givers != null)
+				{
+					foreach (GameObject giver in replacedQuest.Givers)
+					{
+						if (giver != null)
+							previousGivers.Add(giver);
+					}
+				}
+
+				DetachDataQuestFromObjects(replacedQuest);
+			}
+
+			foreach (GameObject giver in previousGivers)
+				TryAttachDataQuest(giver, dq, null);
+
 			GetQuests.InvalidateAvailableQuestCatalog();
 			return true;
         }
@@ -1328,6 +1359,22 @@ namespace DOL.GS
 				if (loader != null && !string.IsNullOrEmpty(quest.LastErrorText))
 					ChatUtil.SendErrorMessage(loader, quest.LastErrorText);
 			}
+		}
+
+		private static void DetachDataQuestFromObjects(DQRewardQ quest)
+		{
+			if (quest == null)
+				return;
+
+			quest.DetachFromNPCs();
+
+			if (quest.Givers == null)
+				return;
+
+			foreach (GameObject giver in quest.Givers)
+				giver?.RemoveDQRewardQ(quest);
+
+			quest.Givers.Clear();
 		}
 
 		public void AddDataQuest(DQRewardQ quest)

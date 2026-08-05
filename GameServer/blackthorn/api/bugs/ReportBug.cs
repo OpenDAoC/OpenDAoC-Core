@@ -494,7 +494,7 @@ namespace DOL.GS
 
             var match = Regex.Match(
                 value,
-                @"^data:(image\/(png|jpeg|jpg|webp));base64,([a-zA-Z0-9+/=]+)$",
+                @"^data:(?<mime>image\/(?:png|jpeg|jpg|webp));base64,(?<data>[a-zA-Z0-9+/=]+)$",
                 RegexOptions.IgnoreCase
             );
             if (!match.Success)
@@ -502,8 +502,8 @@ namespace DOL.GS
                 return false;
             }
 
-            mimeType = match.Groups[1].Value.ToLowerInvariant();
-            string base64Data = match.Groups[4].Value;
+            mimeType = match.Groups["mime"].Value.ToLowerInvariant();
+            string base64Data = match.Groups["data"].Value;
 
             try
             {

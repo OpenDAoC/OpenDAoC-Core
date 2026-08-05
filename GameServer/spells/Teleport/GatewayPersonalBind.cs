@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DOL.GS.Effects;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 
@@ -21,8 +22,8 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return false;
 
-            // Prevent use in RvR zones, or Thidranki (except on PvE servers)
-            if (player.CurrentZone != null && (player.CurrentZone.IsRvR || player.CurrentZone.ID == 299)) 
+            // Prevent use in RvR zones, or Thidranki (except on PvE servers), unless inside a border keep area
+            if (player.CurrentZone != null && (player.CurrentZone.IsRvR || player.CurrentZone.ID == 299) && !BorderKeeps.IsPlayerInBorderKeepArea(player))
             {
                 if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
                 {

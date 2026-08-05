@@ -116,10 +116,7 @@ namespace DOL.GS
 
             List<string> equippedItemIds = playerWithItemBeingEnhanced.Inventory.EquippedItems
                 .Concat(playerWithItemBeingEnhanced.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                .Where(item => item != null &&
-                    (GlobalConstants.IsArmor(item.Object_Type)
-                    || GlobalConstants.IsWeapon(item.Object_Type)
-                    || GlobalConstants.IsInstrument(item.Object_Type)))
+                .Where(AbstractCraftingSkill.IsEnhanceableItemType)
                 .GroupBy(item => item.ObjectId)
                 .Select(group => group.First())
                 .OrderBy(item => item.SlotPosition)

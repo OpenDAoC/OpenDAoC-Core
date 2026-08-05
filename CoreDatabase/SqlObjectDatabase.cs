@@ -1123,6 +1123,25 @@ namespace DOL.Database
             return false;
         }
 
+        public override bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters)
+        {
+            long diagnosticsStart = MonotonicTime.NowMs;
+            try
+            {
+                int affected = ExecuteNonQueryImpl(rawQuery, parameters ?? Array.Empty<QueryParameter>());
+                DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, affected);
+                return affected > 0;
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.ErrorFormat("Error while executing parameterized raw query \"{0}\"\n{1}", rawQuery, e);
+            }
+
+            DatabaseDiagnostics.Record("raw", "non_query", MonotonicTime.NowMs - diagnosticsStart, 0);
+            return false;
+        }
+
         public override void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read)
         {
             bool collectDiagnostics = DatabaseDiagnostics.IsRecordingEnabled;

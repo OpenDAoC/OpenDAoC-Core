@@ -422,6 +422,16 @@ namespace DOL.GS.ServerProperties
 		public static string DISCORD_WEBHOOK_ID;
 
 		/// <summary>
+		/// Server-owned webhook used for anti-macro alerts.
+		/// </summary>
+		[ServerProperty(
+			"blackthorn",
+			"anti_macro_discord_webhook_url",
+			"Server-owned Discord webhook URL for anti-macro alerts. Leave empty to disable.",
+			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
+		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
+
+		/// <summary>
 		/// Ticket notifications webhook URL
 		/// </summary>
 		[ServerProperty("blackthorn", "ticket_notifications_webhook_url", "Discord webhook URL for the ticket-notifications channel.", "")]
@@ -750,6 +760,15 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
 		public static int EXPLORATION_RARE_MOB_PERCENTILE;
+
+		[ServerProperty("exploration", "exploration_legacy_write_enabled", "Write discoveries to the legacy player_explored table. Keep enabled until normalized backfill validation is complete.", true)]
+		public static bool EXPLORATION_LEGACY_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_write_enabled", "Write discoveries to the normalized exploration tables. Enable before starting the backfill.", false)]
+		public static bool EXPLORATION_NORMALIZED_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_read_enabled", "Read discoveries exclusively from the normalized exploration tables after backfill validation.", false)]
+		public static bool EXPLORATION_NORMALIZED_READ_ENABLED;
         #endregion
 
         #region CHAT
@@ -2129,12 +2148,6 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_PLAYER_CAPACITY_BASE;
 
 		/// <summary>
-		/// Supply per relic bonus percentage
-		/// </summary>
-		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
-		public static int SUPPLY_RELIC_BONUS_PERCENT;
-
-		/// <summary>
 		/// Siege mini ram supply cost (level 0)
 		/// </summary>
 		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
@@ -2486,6 +2499,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pve", "max_dungeon_camp_bonus", "Max camp bonus, 0.55 = 55%", 0.66)]
 		public static double MAX_DUNGEON_CAMP_BONUS;
+
+		/// <summary>
+		/// Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets.
+		/// </summary>
+		[ServerProperty("pve", "camp_rest_minutes", "Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets. Also forgives the downlevel camp XP penalty.", 30)]
+		public static int CAMP_REST_MINUTES;
 
 		/// <summary>
 		/// Minimum privilege level to be able to enter Atlantis through teleporters.
@@ -3423,6 +3442,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
         public static double SOLO_XP_BONUS;
+
+        [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
+        public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.

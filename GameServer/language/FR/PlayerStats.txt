@@ -20,6 +20,10 @@ PlayerStatistic.Solo.HiberniaPlayer: Hiberniens tués seul
 PlayerStatistic.Solo.MidgardPlayer: Midgardiens tués seul
 PlayerStatistic.Solo.TotalPlayers: Total d'ennemis tués seul
 
+# /Against the Odds
+PlayerStatistic.AgainstOdds.Title: Against the Odds
+PlayerStatistic.AgainstOdds.Kills: Kills
+
 # /Capture
 PlayerStatistic.Capture.Title: Captures de fort
 PlayerStatistic.Capture.Keeps: Forts capturés

@@ -15,10 +15,10 @@ public sealed class DownLevelActivationPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void GetCombatLockoutMilliseconds_ActiveDownlevelAdjustment_RequiresTenSecondsOutOfCombat()
+    public void GetCombatLockoutMilliseconds_ActiveDownlevelAdjustment_RequiresThirtySecondsOutOfCombat()
     {
         int lockout = DownLevelActivationPolicy.GetCombatLockoutMilliseconds(hasActiveDownlevel: true);
 
-        Assert.Equal(10 * 1000, lockout);
+        Assert.Equal(30 * 1000, lockout);
     }
 }

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS
@@ -62,17 +62,7 @@ namespace DOL.GS
 			return null;
 		}
 
-		internal const int GuildFormCostGold = 10;
-
-		private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
-
-		internal static bool IsValidGuildName(string name)
-		{
-			return !string.IsNullOrWhiteSpace(name)
-				&& name.Length <= 30
-				&& GuildNameRegex.IsMatch(name)
-				&& !name.Equals("None", StringComparison.OrdinalIgnoreCase);
-		}
+		internal static bool IsValidGuildName(string name) => GuildMgr.IsValidGuildName(name);
 
 		internal static bool TryAssignGuildLeader(DbCoreCharacter character, Guild guild, BTPlayer onlinePlayer)
 		{
@@ -192,14 +182,18 @@ namespace DOL.GS
 					return;
 				}
 
-				long cost = Money.GetMoney(0, 0, GuildFinderInternalApi.GuildFormCostGold, 0, 0);
-				long currentMoney = Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
+				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
+
+				long cost = GuildMgr.GuildFormCost;
+				long currentMoney = onlinePlayer != null
+					? onlinePlayer.GetCurrentMoney()
+					: Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
 				if (currentMoney < cost)
 				{
 					completionSource.SetResult(new
 					{
 						success = false,
-						error = $"You need {GuildFinderInternalApi.GuildFormCostGold} gold on this character to found a guild"
+						error = $"You need {GuildMgr.GUILD_FORM_COST_GOLD} gold on this character to found a guild"
 					});
 					return;
 				}
@@ -211,15 +205,22 @@ namespace DOL.GS
 					return;
 				}
 
-				long remainingMoney = currentMoney - cost;
-				character.Mithril = Money.GetMithril(remainingMoney);
-				character.Platinum = Money.GetPlatinum(remainingMoney);
-				character.Gold = Money.GetGold(remainingMoney);
-				character.Silver = Money.GetSilver(remainingMoney);
-				character.Copper = Money.GetCopper(remainingMoney);
-				GameServer.Database.SaveObject(character);
+				if (onlinePlayer != null)
+				{
+					onlinePlayer.RemoveMoney(cost);
+					onlinePlayer.SaveIntoDatabase();
+				}
+				else
+				{
+					long remainingMoney = currentMoney - cost;
+					character.Mithril = Money.GetMithril(remainingMoney);
+					character.Platinum = Money.GetPlatinum(remainingMoney);
+					character.Gold = Money.GetGold(remainingMoney);
+					character.Silver = Money.GetSilver(remainingMoney);
+					character.Copper = Money.GetCopper(remainingMoney);
+					GameServer.Database.SaveObject(character);
+				}
 
-				var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
 				GuildFinderInternalApi.TryAssignGuildLeader(character, guild, onlinePlayer);
 
 				onlinePlayer?.Out.SendMessage(
@@ -419,8 +420,11 @@ namespace DOL.GS
 				bool changingExistingEmblem = guild.Emblem != 0;
 				if (changingExistingEmblem)
 				{
+					var onlinePlayer = GuildFinderInternalApi.GetOnlinePlayerByCharacterId(characterId);
 					long cost = GuildMgr.COST_RE_EMBLEM;
-					long currentMoney = Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
+					long currentMoney = onlinePlayer != null
+						? onlinePlayer.GetCurrentMoney()
+						: Money.GetMoney(character.Mithril, character.Platinum, character.Gold, character.Silver, character.Copper);
 					if (currentMoney < cost)
 					{
 						completionSource.SetResult(new
@@ -431,13 +435,21 @@ namespace DOL.GS
 						return;
 					}
 
-					long remainingMoney = currentMoney - cost;
-					character.Mithril = Money.GetMithril(remainingMoney);
-					character.Platinum = Money.GetPlatinum(remainingMoney);
-					character.Gold = Money.GetGold(remainingMoney);
-					character.Silver = Money.GetSilver(remainingMoney);
-					character.Copper = Money.GetCopper(remainingMoney);
-					GameServer.Database.SaveObject(character);
+					if (onlinePlayer != null)
+					{
+						onlinePlayer.RemoveMoney(cost);
+						onlinePlayer.SaveIntoDatabase();
+					}
+					else
+					{
+						long remainingMoney = currentMoney - cost;
+						character.Mithril = Money.GetMithril(remainingMoney);
+						character.Platinum = Money.GetPlatinum(remainingMoney);
+						character.Gold = Money.GetGold(remainingMoney);
+						character.Silver = Money.GetSilver(remainingMoney);
+						character.Copper = Money.GetCopper(remainingMoney);
+						GameServer.Database.SaveObject(character);
+					}
 				}
 
 				guild.Emblem = emblem;
@@ -621,6 +633,7 @@ namespace DOL.GS
 				};
 				GameServer.Database.AddObject(application);
 				StartDbCache.AddOrUpdateGuildFinderApplication(application);
+				GuildApplicationNotificationService.NotifyGuildOfApplication(listing, application);
 
 				completionSource.SetResult(new { success = true, applicationId = application.ObjectId });
 			}, (account, guildId, characterId, note, completionSource));

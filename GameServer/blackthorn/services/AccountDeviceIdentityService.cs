@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.Events;
 using log4net;
 
 namespace DOL.GS
@@ -15,6 +16,17 @@ namespace DOL.GS
         private const long SlowQueryWarningMilliseconds = 100;
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConcurrentDictionary<string, DeviceCacheEntry> LatestDeviceByAccount = new(StringComparer.OrdinalIgnoreCase);
+
+        static AccountDeviceIdentityService()
+        {
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GamePlayer player)
+                LatestDeviceByAccount.TryRemove(NormalizeAccountName(player.Client?.Account?.Name), out _);
+        }
 
         public static DbAccountDeviceIdentity RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion)
         {

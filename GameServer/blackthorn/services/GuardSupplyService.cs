@@ -1180,16 +1180,20 @@ namespace DOL.GS.Keeps
             KeepSupplyStates.Remove(keepId);
 
             List<GameKeepGuard> guardsToRestore = new();
+            List<GameKeepGuard> orphanedGuards = new();
             foreach (GameKeepGuard guard in GuardStates.Keys)
             {
-                if (guard?.Component?.Keep?.KeepID == keepId)
+                if (guard?.Component?.Keep == null)
+                    orphanedGuards.Add(guard);
+                else if (guard.Component.Keep.KeepID == keepId)
                     guardsToRestore.Add(guard);
             }
 
             foreach (GameKeepGuard guard in guardsToRestore)
-            {
                 RestoreGuardState(guard);
-            }
+
+            foreach (GameKeepGuard guard in orphanedGuards)
+                GuardStates.Remove(guard);
         }
 
         private static void ApplyGuardState(GameKeepGuard guard)

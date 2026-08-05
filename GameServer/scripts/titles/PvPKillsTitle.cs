@@ -165,21 +165,39 @@ namespace GameServerScripts.Titles
 	
 	#region solo
 	/// <summary>
-	/// "Lone Enforcer" title granted to everyone who solo killed 2000+ players.
+	/// "Lone Enforcer" title granted to everyone who solo killed 2000–4999 players.
 	/// </summary>
 	public class LoneEnforcerTitle : TranslatedNoGenderGenericEventPlayerTitle
 	{
 		public override DOLEvent Event { get { return GamePlayerEvent.KillsTotalSoloChanged; }}
 		protected override Tuple<string, string> DescriptionValue { get { return new Tuple<string, string>("Titles.Solokills.LoneEnforcer", "Titles.Solokills.LoneEnforcer"); }}
-		protected override Func<DOL.GS.GamePlayer, bool> SuitableMethod { get { return player => (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) >= 2000 && (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) < 25000; }}
+		protected override Func<DOL.GS.GamePlayer, bool> SuitableMethod { get { return player => (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) >= 2000 && (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) < 5000; }}
 	}
 	/// <summary>
-	/// "Duel Master" title granted to everyone who solo killed 25000+ players.
+	/// "Lone Slayer" title granted to everyone who solo killed 5000–9999 players.
 	/// </summary>
-	public class DuelMasterTitle : TranslatedNoGenderGenericEventPlayerTitle
+	public class LoneSlayerTitle : TranslatedNoGenderGenericEventPlayerTitle
 	{
 		public override DOLEvent Event { get { return GamePlayerEvent.KillsTotalSoloChanged; }}
-		protected override Tuple<string, string> DescriptionValue { get { return new Tuple<string, string>("Titles.Solokills.DuelMaster", "Titles.Solokills.DuelMaster"); }}
+		protected override Tuple<string, string> DescriptionValue { get { return new Tuple<string, string>("Titles.Solokills.LoneSlayer", "Titles.Solokills.LoneSlayer"); }}
+		protected override Func<DOL.GS.GamePlayer, bool> SuitableMethod { get { return player => (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) >= 5000 && (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) < 10000; }}
+	}
+	/// <summary>
+	/// "Lone Executioner" title granted to everyone who solo killed 10000–24999 players.
+	/// </summary>
+	public class LoneExecutionerTitle : TranslatedNoGenderGenericEventPlayerTitle
+	{
+		public override DOLEvent Event { get { return GamePlayerEvent.KillsTotalSoloChanged; }}
+		protected override Tuple<string, string> DescriptionValue { get { return new Tuple<string, string>("Titles.Solokills.LoneExecutioner", "Titles.Solokills.LoneExecutioner"); }}
+		protected override Func<DOL.GS.GamePlayer, bool> SuitableMethod { get { return player => (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) >= 10000 && (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) < 25000; }}
+	}
+	/// <summary>
+	/// "Lone Assassin" title granted to everyone who solo killed 25000+ players.
+	/// </summary>
+	public class LoneAssassinTitle : TranslatedNoGenderGenericEventPlayerTitle
+	{
+		public override DOLEvent Event { get { return GamePlayerEvent.KillsTotalSoloChanged; }}
+		protected override Tuple<string, string> DescriptionValue { get { return new Tuple<string, string>("Titles.Solokills.LoneAssassin", "Titles.Solokills.LoneAssassin"); }}
 		protected override Func<DOL.GS.GamePlayer, bool> SuitableMethod { get { return player => (player.KillsAlbionSolo + player.KillsMidgardSolo + player.KillsHiberniaSolo) >= 25000; }}
 	}
 	#endregion

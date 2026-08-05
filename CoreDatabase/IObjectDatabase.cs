@@ -196,6 +196,11 @@ namespace DOL.Database
 		bool ExecuteNonQuery(string rawQuery);
 
 		/// <summary>
+		/// Executes a parameterized non-query command.
+		/// </summary>
+		bool ExecuteNonQuery(string rawQuery, IEnumerable<QueryParameter> parameters);
+
+		/// <summary>
 		/// Execute a Raw Reader on the Database.
 		/// </summary>
 		void ExecuteReader(string rawQuery, IEnumerable<QueryParameter> parameters, Action<IDataReader> read);

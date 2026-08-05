@@ -14,6 +14,7 @@ namespace DOL.GS.API.Realtime
     public interface ILauncherHubClient
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task ActiveWeaponSlotUpdated(ActiveWeaponSlotUpdateMessage message);
         Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
@@ -48,6 +49,12 @@ namespace DOL.GS.API.Realtime
     public sealed class ClientStateUpdateMessage
     {
         public int State { get; set; }
+    }
+
+    public sealed class ActiveWeaponSlotUpdateMessage
+    {
+        // eActiveWeaponSlot: 0 = standard, 1 = twohand, 2 = ranged.
+        public int Slot { get; set; }
     }
 
     public sealed class FriendPresenceUpdateMessage
@@ -180,6 +187,10 @@ namespace DOL.GS.API.Realtime
         public List<int> ActiveStepIds { get; set; }
         public bool IsComplete { get; set; }
         public List<QuestProgressStepUpdateMessage> Steps { get; set; }
+
+        // Full replacement marker set for this quest, matching what /quests/get would return for it.
+        // Carries the newly active step's markers so the client does not need to refetch on a step advance.
+        public List<MapObjectMessageMarker> Markers { get; set; }
     }
 
     public sealed class PartialInventorySlotUpdateMessage

@@ -669,8 +669,13 @@ namespace DOL.GS
 		#region Calcul functions
 		public virtual int CalculateChanceToMakeItem(GamePlayer player, int craftingLevel)
         {
-			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), craftingLevel);
+			int playerSkill = player.GetCraftingSkillValue(m_eskill);
+			var con = GetItemCon(playerSkill, craftingLevel);
 			int value = 0;
+
+			if (con == ConColor.Purple && craftingLevel - playerSkill > 200)
+				return 0;
+
 			switch (con)
 			{
 				// Chance to MAKE ! (100 - chance to fail)
@@ -690,10 +695,8 @@ namespace DOL.GS
                     value = 100 - 16;
                     break;
                 case ConColor.Red:
-                    value = 100 - 32;
-                    break;
                 case ConColor.Purple:
-                    value = 0;
+                    value = 100 - 32;
                     break;
                 default:
                     value = 0;
@@ -744,10 +747,9 @@ namespace DOL.GS
 					chance = 55;
 					break;
 				case ConColor.Red:
+				case ConColor.Purple:
 					chance = 65;
 					break;
-				case ConColor.Purple:
-					return 0;
 				default:
 					return 0;
 			}
@@ -842,7 +844,7 @@ namespace DOL.GS
 					mod = 1.0;
 					break;
 				case ConColor.Purple:
-					mod = 1.0;
+					mod = 1.5;
 					break;
 			}
 
@@ -906,6 +908,9 @@ namespace DOL.GS
 					return 100; // grey items get 2% chance to be master piece
 				return 96 + Util.Random(3); // handle grey items like legendary
 			}
+
+			if (con == ConColor.Purple)
+				return 96 + Util.Random(2); // 96-98%, no masterpiece
 
 			// this is a type of roulette selection, imagine a roulette wheel where all chances get different sized
 			// fields where the ball can drop, the bigger the field, the bigger the chance
@@ -1239,12 +1244,24 @@ namespace DOL.GS
 				return new();
             }
         }
+        public static bool IsEnhanceableItemType(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
+                return false;
+
+            // Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item state.
+            return !item.IsStackable;
+        }
         public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
         {
-            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
+            if (!IsEnhanceableItemType(item))
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
+
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
 			if (!IsEnhancementSkill(eSkill))

@@ -95,9 +95,17 @@ namespace DOL.GS.Commands
 				return;
 			}
 
+			int friendlyCamps = SupplyCampService.Instance.GetCampsByRegion(player.CurrentRegionID)
+				.Count(c => c.Realm == player.Realm);
+
 			var output = new System.Collections.Generic.List<string>();
 			output.Add("Keep Supply Status");
 			output.Add("==================");
+			output.Add("");
+			output.Add($"Supply camps your realm holds in this frontier: {friendlyCamps}");
+			output.Add(friendlyCamps > 0
+				? $"Each keep below passively generates {friendlyCamps} supplies per tick."
+				: "Keeps here generate no supplies passively - your realm holds no supply camps in this frontier. Capture camps here, or haul supplies in by hand.");
 			output.Add("");
 
 			foreach (var keep in keeps)

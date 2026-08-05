@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Services
@@ -32,6 +33,16 @@ namespace DOL.GS.Services
 		static EloRatingService()
 		{
 			Instance = new EloRatingService();
+			GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+		}
+
+		private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+		{
+			if (!Properties.ENABLE_ELO_RATING_SYSTEM || sender is not GamePlayer player)
+				return;
+
+			Instance.SavePlayerElo(player);
+			Instance.UnloadPlayerElo(player);
 		}
 
 		public static bool Init()

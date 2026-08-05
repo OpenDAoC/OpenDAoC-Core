@@ -368,17 +368,21 @@ namespace DOL.GS
 
                 int minLevel = int.MaxValue;
                 int maxLevel = int.MinValue;
+                bool hideZoneName = false;
                 foreach (GamePlayer member in members)
                 {
                     minLevel = Math.Min(minLevel, member.Level);
                     maxLevel = Math.Max(maxLevel, member.Level);
+                    hideZoneName |= member.IsAnonymous;
                 }
 
                 publicGroups.Add(new PublicGroupDto
                 {
                     leaderCharacterId = leader.InternalID,
                     leaderName = leader.Name,
-                    leaderZoneName = leader.CurrentZone?.Description ?? "Unknown zone",
+                    leaderZoneName = hideZoneName
+                        ? string.Empty
+                        : leader.CurrentZone?.Description ?? "Unknown zone",
                     minLevel = minLevel,
                     maxLevel = maxLevel,
                     memberCount = members.Count,

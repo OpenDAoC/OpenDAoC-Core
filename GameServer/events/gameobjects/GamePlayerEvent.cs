@@ -198,6 +198,11 @@ namespace DOL.Events
 		/// </summary>
 		public static readonly GamePlayerEvent KillsTotalSoloChanged = new GamePlayerEvent("GamePlayer.KillsTotalSoloChanged");
 		/// <summary>
+		/// The AgainstOddsWinsChanged event is fired when the player's cumulative
+		/// Against the Odds victory count changes.
+		/// </summary>
+		public static readonly GamePlayerEvent AgainstOddsWinsChanged = new GamePlayerEvent("GamePlayer.AgainstOddsWinsChanged");
+		/// <summary>
 		/// The CapturedKeepsChanged event is fired when CapturedKeeps properties changes.
 		/// </summary>
 		public static readonly GamePlayerEvent CapturedKeepsChanged = new GamePlayerEvent("GamePlayer.CapturedKeepsChanged");

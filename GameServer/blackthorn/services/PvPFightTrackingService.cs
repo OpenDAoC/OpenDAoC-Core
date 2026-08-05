@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.RealmAbilities;
 
@@ -708,16 +709,17 @@ namespace DOL.GS.Services
 				int side1Count = realms.Count > 0 ? context.SidesByRealm[realms[0]].Count : 0;
 				int side2Count = realms.Count > 1 ? context.SidesByRealm[realms[1]].Count : 0;
 
-				bool isFairFight = realms.Count == 2
-					&& Math.Abs(side1Count - side2Count) <= 1
-					&& side1Count >= 2 && side1Count <= 8
-					&& side2Count >= 2 && side2Count <= 8;
+				bool hasUnequalGroups = realms.Count == 2 && side1Count != side2Count;
 
-				// A fair fight victory requires one side to be fully defeated. A timeout
-				// or draw remains a fair fight record but does not award a victory.
-				eRealm? winningRealm = isFairFight
+				// Against the Odds requires one side to be fully defeated and that the
+				// surviving side started smaller. A timeout, draw, or larger-side win
+				// does not award progress.
+				eRealm? winningRealm = hasUnequalGroups
 					? GetWinningRealm(context, realms)
 					: null;
+				bool isAgainstOddsVictory = winningRealm.HasValue
+					&& ((winningRealm.Value == realms[0] && side1Count < side2Count)
+						|| (winningRealm.Value == realms[1] && side2Count < side1Count));
 
 				var fightRecord = new DbGroupFight
 				{
@@ -726,7 +728,9 @@ namespace DOL.GS.Services
 					Side2Realm = side2Realm,
 					Side1Count = side1Count,
 					Side2Count = side2Count,
-					IsFairFight = isFairFight,
+					// Keep the legacy column name for existing GroupFight tables. Its
+					// value now marks an Against the Odds qualifying victory.
+					IsFairFight = isAgainstOddsVictory,
 					FightStartTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(context.FightStartTime).ToUnixTimeSeconds(),
 					FightEndTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(fightEndTime).ToUnixTimeSeconds(),
 					FightDurationMs = durationMs,
@@ -778,7 +782,7 @@ namespace DOL.GS.Services
 						foreach (var participant in participantRecords)
 							GameServer.Database.AddObject(participant);
 
-						log.Debug($"[PvPFightTracking] Recorded group fight {context.FightGuid}: {side1Count}v{side2Count} - {durationMs}ms - fair:{isFairFight}");
+						log.Debug($"[PvPFightTracking] Recorded group fight {context.FightGuid}: {side1Count}v{side2Count} - {durationMs}ms - againstOdds:{isAgainstOddsVictory}");
 					}
 					catch (Exception ex)
 					{
@@ -786,12 +790,18 @@ namespace DOL.GS.Services
 					}
 				});
 
-				if (winningRealm.HasValue)
+				if (isAgainstOddsVictory)
 				{
 					foreach (GroupFightPlayerData playerData in context.Players.Values)
 					{
 						if (playerData.Realm == winningRealm.Value && !playerData.IsDead)
-							AchievementGuardService.Instance.TrackFairFightVictory(playerData.Realm, playerData.PlayerName);
+						{
+							GamePlayer winner = ClientService.Instance.GetPlayerByExactName(playerData.PlayerName);
+							if (winner != null)
+								AchievementGuardService.Instance.TrackFairFightVictory(winner);
+							else
+								AchievementGuardService.Instance.TrackFairFightVictory(playerData.Realm, playerData.PlayerName);
+						}
 					}
 				}
 

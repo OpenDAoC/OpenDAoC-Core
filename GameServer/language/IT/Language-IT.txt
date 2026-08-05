@@ -921,8 +921,10 @@ Titles.Level.Level20:					Livello {0}
 Titles.PrivLevel.Administrator:				Amministratore
 Titles.PrivLevel.Gamemaster:				Gamemaster
 # /Solokills
-Titles.Solokills.DuelMaster:				Duel Master
 Titles.Solokills.LoneEnforcer:				Lone Enforcer
+Titles.Solokills.LoneSlayer:				Lone Slayer
+Titles.Solokills.LoneExecutioner:			Lone Executioner
+Titles.Solokills.LoneAssassin:				Lone Assassin
 # /Time
 Titles.Time.Account.ElderTitle:				Elder
 Titles.Time.Character.Veteran:				Veteran
@@ -957,6 +959,10 @@ PlayerStatistic.Solo.AlbionPlayer:			Albion Uccisi da Solo
 PlayerStatistic.Solo.HiberniaPlayer:			Hibernia Uccisi da Solo
 PlayerStatistic.Solo.MidgardPlayer:			Midgard Uccisi da Solo
 PlayerStatistic.Solo.TotalPlayers:			Total Uccisi da Solo
+
+# /Against the Odds
+PlayerStatistic.AgainstOdds.Title:			Against the Odds
+PlayerStatistic.AgainstOdds.Kills:			Kills
 
 # /Capture
 PlayerStatistic.Capture.Title:				Report Catture

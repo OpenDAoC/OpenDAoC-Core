@@ -291,6 +291,26 @@ namespace DOL.GS
             });
         }
 
+        public void SendActiveWeaponSlot(eActiveWeaponSlot slot)
+        {
+            int slotValue = (int) slot;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyActiveWeaponSlotAsync(token, slotValue);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket active weapon slot update failed", ex);
+                }
+            });
+        }
+
         public void SendFloatingUiEvent(
             FloatingUiEventType type,
             long amount = 0,
@@ -452,13 +472,26 @@ namespace DOL.GS
                         StepDisplayText = a.BTUIStepDescription ?? a.Description ?? a.BaseDescription ?? string.Empty,
                     }).ToList();
 
+                    List<BTUIMapMarker> questMarkers = BTUIQuest.BuildQuestMarkers(quest);
+                    List<MapObjectMessageMarker> markers = new List<MapObjectMessageMarker>(questMarkers.Count);
+                    foreach (BTUIMapMarker questMarker in questMarkers)
+                    {
+                        if (questMarker == null)
+                        {
+                            continue;
+                        }
+
+                        markers.Add(MapObjectMessageMarker.From(questMarker));
+                    }
+
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(
                         token,
                         quest.ID,
-                        quest.CurrentGoal.ID,
+                        quest.CurrentGoal?.ID ?? -1,
                         activeStepIds,
                         quest.CheckGoalsCompleted(),
-                        steps);
+                        steps,
+                        markers);
                 }
                 catch (Exception ex)
                 {

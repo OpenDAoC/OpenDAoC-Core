@@ -859,8 +859,15 @@ namespace DOL.GS.Quests
 
         public void LoadTriggers()
         {
+            DetachFromNPCs();
+
             if (WorldMgr.GetAllNPCs().Count == 0) return;
+
             this.TriggersLoaded = true;
+            this.NPCsPartOf = new();
+            HashSet<GameNPC> trackedNpcs = new();
+            bool trackWorldNpcMembership = m_questPlayer == null;
+
             foreach (DQRQuestGoal goal in Goals)
             {
                 List<Trigger> embeddedTriggers = DeserializeStepTriggers(goal.ID, goal.TriggersJson);
@@ -876,9 +883,7 @@ namespace DOL.GS.Quests
                     }
                 }
 
-                List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();
                 goal.MapMarkers = new List<BTUIMapMarker>();
-                this.NPCsPartOf = new();
                 foreach (Trigger trigger in goal.Triggers)
                 { 
                     if (trigger == null) continue;
@@ -888,12 +893,23 @@ namespace DOL.GS.Quests
                     {
                         string cacheKey = $"mapmarkersee_{trigger.DBTrigger.Target},{goal.ID}";
                         List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
+                        GameNPC[] npcs = NpcMgr.GetNPCsByName(trigger.DBTrigger.Target);
+
+                        foreach (GameNPC npc in npcs)
+                        {
+                            if (goal.TargetRegionID > 0 && goal.TargetRegionID != npc.CurrentRegionID)
+                                continue;
+
+                            if (trackWorldNpcMembership)
+                            {
+                                npc.AddQuestPartOf(this);
+                                if (trackedNpcs.Add(npc))
+                                    this.NPCsPartOf.Add(npc);
+                            }
+                        }
+
                         if (cachedMarkers == null)
                         {
-                            //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
-
-                            //var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
-                            var npcs = NpcMgr.GetNPCsByName(trigger.DBTrigger.Target);
                             if (npcs.Length == 0)
                             {
                                 log.Error($"Failed to find NPCs for mapmarker {trigger.DBTrigger.Target}, skipping cache");
@@ -901,15 +917,6 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
-                                foreach (GameNPC npc in npcs)
-                                {
-                                    if (goal.TargetRegionID > 0 && goal.TargetRegionID != npc.CurrentRegionID)
-                                    {
-                                        continue;
-                                    }
-                                    npc.AddQuestPartOf(this);
-                                    this.NPCsPartOf.Add(npc);
-                                }
                                 string markerId = $"quest_step_goal_{goal.ID}";
                                 string markerName = goal.Description;
                                 string markerType = EMapMarkerType.QuestStepGoal.GetStringValue();
@@ -922,7 +929,9 @@ namespace DOL.GS.Quests
                                     y = npc.Y - (npc.CurrentZone.YOffset),
                                     z = npc.Z,
                                     zoneId = npc.CurrentZone.ID,
-                                    objectId = npc.InternalID
+                                    objectId = npc.InternalID,
+                                    questId = this.ID,
+                                    questStepId = goal.ID
                                 }).ToList();
                                 BTCache.Set(cacheKey, () => npcMarkers, 600);
                                 cachedMarkers = npcMarkers;
@@ -934,6 +943,17 @@ namespace DOL.GS.Quests
 
                 }
             }
+        }
+
+        public void DetachFromNPCs()
+        {
+            if (NPCsPartOf == null || NPCsPartOf.Count == 0)
+                return;
+
+            foreach (GameNPC npc in NPCsPartOf)
+                npc?.RemoveQuestPartOf(this);
+
+            NPCsPartOf.Clear();
         }
         /// <summary>
         /// Split the quest strings into individual step data
@@ -1636,11 +1656,6 @@ namespace DOL.GS.Quests
             if (!IsInFieldQuest && (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel))
             {
                 return false;
-            }
-            if (!(this is AreaQuest) && NPCsPartOf != null && NPCsPartOf.Count > 0)
-            {
-                ConColor color = (ConColor)GameObject.GetConLevel(player.Level, NPCsPartOf.Min(a => a.Level));
-                if (color <= ConColor.Grey) return false;
             }
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {

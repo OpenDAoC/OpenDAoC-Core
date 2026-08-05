@@ -1036,12 +1036,17 @@ namespace DOL.GS.Spells
 					}
 				}
 
-				if (m_caster is not GameNPC || Properties.CHECK_RANGE_AT_NPC_CAST_END)
+				if (m_caster is not GameNPC || m_caster is NecromancerPet || Properties.CHECK_RANGE_AT_NPC_CAST_END)
 				{
 					if (!m_caster.IsWithinRadius(target, Spell.CalculateEffectiveRange(m_caster)))
 					{
 						if (verbose)
-							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+						{
+							if (m_caster is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
+								NecromancerPetBrain.MessageToOwner(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "AI.Brain.Necromancer.ServantFarAwayToCast"), eChatType.CT_SpellResisted, playerOwner);
+							else
+								MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+						}
 
 						m_caster.castingComponent.OnOutOfRangeOrNoLos(target);
 						return false;
@@ -2202,7 +2207,12 @@ namespace DOL.GS.Spells
 				&& Spell.IsBuff
 				&& Spell.SpellType is not eSpellType.Bladeturn
 				&& Spell.SpellType is not eSpellType.Bomber)
+			{
 				targets = GetGroupAndPets(Spell);
+
+				if (Target != null && !targets.Contains(Target))
+					targets.Add(Target);
+			}
 			else
 				targets = SelectTargets(Target);
 
@@ -2542,7 +2552,7 @@ namespace DOL.GS.Spells
 						spellLevel = playerCaster.LevelToUse; // Fallback to caster's level.
 					}
 					else
-						spellLevel = style.Level;
+						spellLevel = Math.Max(style.Level, playerCaster.GetBaseSpecLevel(style.Spec));
 				}
 				else
 					spellLevel = Spell.Level;

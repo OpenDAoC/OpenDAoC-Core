@@ -37,8 +37,15 @@ Titles.Kills.Midgard.BaneOfMidgard:			Bane of Midgard
 Titles.Kills.Midgard.ScourgeOfMidgard:		Scourge of Midgard
 
 ### Solo Kills
-Titles.Solokills.DuelMaster:				Duel Master
 Titles.Solokills.LoneEnforcer:				Lone Enforcer
+Titles.Solokills.LoneSlayer:				Lone Slayer
+Titles.Solokills.LoneExecutioner:			Lone Executioner
+Titles.Solokills.LoneAssassin:				Lone Assassin
+
+### Against the Odds
+Titles.AgainstOdds.Unfazed:				    Unfazed
+Titles.AgainstOdds.Unyielding:				Unyielding
+Titles.AgainstOdds.Unconquered:				Unconquered
 
 ### Time Played
 Titles.Time.Account.ElderTitle:				Elder
@@ -102,16 +109,16 @@ PlayerClass.Armsman.GetTitle.10:	Footsoldier
 PlayerClass.Armsman.GetTitle.5:		Enlistee
 
 #### Cabalist
-PlayerClass.Cabalist.GetTitle.50:	Cleric Prime
+PlayerClass.Cabalist.GetTitle.50:	Cabalist Prime
 PlayerClass.Cabalist.GetTitle.45:	Master Imbuer
 PlayerClass.Cabalist.GetTitle.40:	Master Spiritist
 PlayerClass.Cabalist.GetTitle.35:	Animator
 PlayerClass.Cabalist.GetTitle.30:	Spiritist
-PlayerClass.Cabalist.GetTitle.25:	Veteran Cleric
+PlayerClass.Cabalist.GetTitle.25:	Veteran Cabalist
 PlayerClass.Cabalist.GetTitle.20:	Creator
 PlayerClass.Cabalist.GetTitle.15:	Imbuer
-PlayerClass.Cabalist.GetTitle.10:	Journeyman Cleric
-PlayerClass.Cabalist.GetTitle.5:	Apprentice Cleric
+PlayerClass.Cabalist.GetTitle.10:	Journeyman Cabalist
+PlayerClass.Cabalist.GetTitle.5:	Apprentice Cabalist
 
 #### Cleric
 PlayerClass.Cleric.GetTitle.50:		Pontifex

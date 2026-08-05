@@ -477,7 +477,7 @@ namespace DOL.AI.Brain
         protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
         {
             var players = Body.GetPlayersInRadius((ushort) AggroRange);
-            return new(players, 1, ref _playerAggroLosChecksThisTick, ref _playerAggroIndex);
+            return new(players, MAX_PLAYER_AGGRO_LOS_CHECK_PER_TICK, ref _playerAggroLosChecksThisTick, ref _playerAggroIndex);
         }
 
         protected virtual void CheckNpcAggro()
@@ -517,7 +517,7 @@ namespace DOL.AI.Brain
         protected AggroCandidateLoop<GameNPC> BuildNpcAggroCandidateLoop()
         {
             var npcs = Body.GetNPCsInRadius((ushort) AggroRange);
-            return new(npcs, 1, ref _npcAggroLosChecksThisTick, ref _npcAggroIndex);
+            return new(npcs, MAX_NPC_AGGRO_LOS_CHECK_PER_TICK, ref _npcAggroLosChecksThisTick, ref _npcAggroIndex);
         }
 
         private void SendAggroLosCheck(GamePlayer losChecker, GameLiving target)
@@ -652,6 +652,38 @@ namespace DOL.AI.Brain
             _aggroTable.AddTo(brain._aggroTable);
         }
 
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC sharing the given package ID.
+        /// </summary>
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(string packageId, ushort radius = 1500)
+        {
+            return PullFriends(npc => npc.PackageID == packageId, radius);
+        }
+
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC matching the given filter.
+        /// </summary>
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(Predicate<GameNPC> filter, ushort radius = 1500)
+        {
+            if (!HasAggro || Body.TargetObject == null)
+                return 0;
+
+            int addedCount = 0;
+
+            foreach (GameNPC npc in Body.GetNPCsInRadius(radius))
+            {
+                if (npc.IsAlive && npc != Body && filter(npc) && npc.Brain is StandardMobBrain friend && !friend.HasAggro)
+                {
+                    AddAggroListTo(friend);
+                    addedCount++;
+                }
+            }
+
+            return addedCount;
+        }
+
         public virtual void AddToAggroList(GameLiving living, long aggroAmount = 0, bool ignoreConfusion = false)
         {
             if (living == null || !living.IsAlive || !Body.IsAlive)
@@ -701,10 +733,8 @@ namespace DOL.AI.Brain
                 }
             }
 
-            _aggroTable.AddOrUpdate(living, aggroAmount);
-
-            // Change state and reschedule the next think tick to improve responsiveness.
-            if (FSM.GetCurrentState() != FSM.GetState(eFSMStateType.AGGRO) && HasAggro)
+            // Reschedule the next think tick to improve responsiveness if this was a pull.
+            if (_aggroTable.AddOrUpdate(living, aggroAmount) is AggroTable.AddResult.First)
             {
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
                 NextThinkTick = GameLoop.GameLoopTime;
@@ -1709,6 +1739,30 @@ namespace DOL.AI.Brain
         protected static SpellLine m_mobSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells);
 
         /// <summary>
+        /// Casts a spell at our current target, optionally on a chance and unless the target already has an effect.
+        /// </summary>
+        public bool TryCastSpell(Spell spell, int chancePercent = 100, eEffect? skipIfTargetHas = null)
+        {
+            if (spell == null || Body.IsCasting || !Util.Chance(chancePercent))
+                return false;
+
+            GameLiving target = Body;
+
+            if (spell.Target is not eSpellTarget.SELF)
+            {
+                if (Body.TargetObject is not GameLiving enemy || !enemy.IsAlive)
+                    return false;
+
+                target = enemy;
+            }
+
+            if (skipIfTargetHas.HasValue && target.effectListComponent.ContainsEffectForEffectType(skipIfTargetHas.Value))
+                return false;
+
+            return Body.CastSpell(spell, m_mobSpellLine);
+        }
+
+        /// <summary>
         /// Checks if the living target has a spell effect.
         /// Only to be used for spell casting purposes.
         /// </summary>
@@ -1809,14 +1863,14 @@ namespace DOL.AI.Brain
                 return challengerEffectiveAggro > incumbentEffectiveAggro;
             }
 
-            public virtual GameLiving SelectTarget(ReadOnlySpan<TargetCandidate> candidates)
+            public virtual GameLiving SelectTarget(ReadOnlySpan<AggroTable.TargetCandidate> candidates)
             {
                 GameLiving highestThreat = null;
                 long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the table.
-                long currentTargetEffectiveAggro = 0;
+                long currentTargetEffectiveAggro = -1;
                 GameLiving currentTarget = _owner.Body.TargetObject as GameLiving;
 
-                foreach (TargetCandidate candidate in candidates)
+                foreach (var candidate in candidates)
                 {
                     if (candidate.Living == currentTarget)
                         currentTargetEffectiveAggro = candidate.EffectiveAggro;
@@ -1830,9 +1884,11 @@ namespace DOL.AI.Brain
 
                 // Don't change target if the current one is still at least as threatening as whatever we just found.
                 // Avoids flapping between targets with equal aggro.
-                return currentTarget != null && currentTarget != highestThreat && currentTargetEffectiveAggro >= highestEffectiveAggro ?
-                    currentTarget :
-                    highestThreat;
+                bool stayOnCurrentTarget = currentTarget != null &&
+                    currentTargetEffectiveAggro > -1 &&
+                    currentTarget != highestThreat &&
+                    currentTargetEffectiveAggro >= highestEffectiveAggro;
+                return stayOnCurrentTarget ? currentTarget : highestThreat;
             }
 
             public virtual bool ShouldBeRemoved(GameLiving target)

@@ -79,6 +79,15 @@ namespace DOL.GS.API.Realtime
                 static (client, message) => client.ClientStateUpdated(message));
         }
 
+        public static Task<bool> NotifyActiveWeaponSlotAsync(string token, int slot)
+        {
+            return SendToTokenConnections(
+                token,
+                "ActiveWeaponSlotUpdated",
+                new ActiveWeaponSlotUpdateMessage { Slot = slot },
+                static (client, message) => client.ActiveWeaponSlotUpdated(message));
+        }
+
         public static Task<bool> NotifyFloatingUiEventAsync(string token, FloatingUiEventMessage message)
         {
             if (message == null)
@@ -310,7 +319,8 @@ namespace DOL.GS.API.Realtime
             int currentStepId,
             List<int> activeStepIds,
             bool isComplete,
-            List<QuestProgressStepUpdateMessage> steps)
+            List<QuestProgressStepUpdateMessage> steps,
+            List<MapObjectMessageMarker> markers)
         {
             return SendToTokenConnections(
                 token,
@@ -322,6 +332,7 @@ namespace DOL.GS.API.Realtime
                     ActiveStepIds = activeStepIds,
                     IsComplete = isComplete,
                     Steps = steps,
+                    Markers = markers,
                 },
                 static (client, message) => client.QuestProgressUpdated(message));
         }

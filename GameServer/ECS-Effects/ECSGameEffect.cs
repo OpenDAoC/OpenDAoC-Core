@@ -75,6 +75,7 @@ namespace DOL.GS
         public bool CanBeDisabled => IsActive && CanChangeState;
         public bool CanBeEnabled => IsDisabled && CanChangeState;
         public bool CanBeEnded => (IsActive || IsDisabled) && CanChangeState;
+        public virtual bool CanBePlayerCanceled => true;
 
         public ECSGameEffect(in ECSGameEffectInitParams initParams)
         {
@@ -153,7 +154,7 @@ namespace DOL.GS
                     return false;
 
                 // Player can't remove negative or immunity effects.
-                if (playerCanceled && ((!HasPositiveEffect) || this is ECSImmunityEffect))
+                if (playerCanceled && (!HasPositiveEffect || !CanBePlayerCanceled || this is ECSImmunityEffect))
                 {
                     if (Owner is GamePlayer player)
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Effects.GameSpellEffect.CantRemoveEffect"), eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -56,7 +56,7 @@ namespace DOL.GS
 		/// Whether this NPC participates in the generic town crafting supply system.
 		/// Specialized NPCs can opt out while retaining normal interaction behavior.
 		/// </summary>
-		protected virtual bool SupportsTownNpcCraftedSupply => true;
+		protected virtual bool SupportsTownNpcCraftedSupply => false;
 
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
@@ -811,8 +811,6 @@ namespace DOL.GS
 		public virtual int StickMinimumRange => (int) (MeleeAttackRange * 0.375);
 		public virtual int StickMaximumRange => 5000;
 
-		public long LastVisibleToPlayersTickCount => m_lastVisibleToPlayerTick;
-
 		public ref Vector3 Destination => ref movementComponent.Destination;
 		public GameObject FollowTarget => movementComponent.FollowTarget;
 		public string PathID
@@ -1302,19 +1300,12 @@ namespace DOL.GS
 
             if (mob == null)
             {
-                if (LoadedFromScript == false)
-                    mob = new DbMob();
-                else
-                    return;
+                Dirty = false;
+                return;
             }
 
             mob.LastKilledTime = LastKilledTime;
-
-            if (InternalID != null)
-            {
-                GameServer.Database.SaveObject(mob);
-            }
-
+            GameServer.Database.SaveObject(mob);
             Dirty = false;
         }
 
@@ -1360,7 +1351,7 @@ namespace DOL.GS
 			mob.Speed = MaxSpeedBase;
 			mob.Region = CurrentRegionID;
 			mob.Realm = (byte)Realm;
-			mob.Model = Model;
+			mob.Model = m_model;
 			mob.Size = Size;
 			mob.Level = Level;
 
@@ -1375,7 +1366,7 @@ namespace DOL.GS
 			mob.Charisma = Charisma;
 
 			mob.ClassType = GetType().ToString();
-			mob.Flags = (uint) Flags;
+			mob.Flags = (uint) m_flags;
 			mob.Speed = MaxSpeedBase;
 			mob.RespawnInterval = m_respawnInterval / 1000;
 			mob.HouseNumber = HouseNumber;
@@ -1743,7 +1734,7 @@ namespace DOL.GS
 
 				try
 				{
-					newQuest = _abstractQuestConstructorCache.GetOrAdd(questType, (key) => CompiledConstructorFactory.CompileConstructor(key, []) as Func<AbstractQuest>)();
+					newQuest = _abstractQuestConstructorCache.GetOrAdd(questType, key => CompiledConstructorFactory.CompileConstructor(key, []) as Func<AbstractQuest>)();
 				}
 				catch (Exception e)
 				{
@@ -1867,6 +1858,29 @@ namespace DOL.GS
 		public bool CanShowOneQuest(GamePlayer player)
 		{
 			return GetAvailableQuestIndicator(player) != eQuestIndicator.None;
+		}
+
+		public bool HasQuestsToOffer()
+		{
+			lock (_questListToGiveLock)
+			{
+				if (m_questListToGive.Count > 0)
+					return true;
+			}
+
+			lock (_dataQuestsLock)
+			{
+				foreach (DQRewardQ quest in RewardQuestList)
+				{
+					if (quest == null) return false;
+					if (quest is AreaQuest) return false;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+
+					return true;
+				}
+			}
+
+			return false;
 		}
 
 		private static bool UsesLoreQuestIndicator(DQRewardQ quest)
@@ -3447,9 +3461,6 @@ namespace DOL.GS
 				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
 
-			if (HandleTownNpcCraftedSupplyTurnIn(source, item))
-				return true;
-			
 			return base.ReceiveItem(source, item);
 		}
 
@@ -3764,7 +3775,7 @@ namespace DOL.GS
 			return $"{GetPronoun(0, true)} looks like {GetPronoun(0, false).ToLower()} could use crafted replacements: {needText}.";
 		}
 
-		private bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
+		public bool HandleTownNpcCraftedSupplyTurnIn(GameLiving source, DbInventoryItem item)
 		{
 			if (source is not GamePlayer player || !GuardSupplyService.IsPlayerCraftedItem(item))
 				return false;
@@ -3896,7 +3907,7 @@ namespace DOL.GS
 
 		public bool HasTownCraftPromptNeed()
 		{
-			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
 				return false;
 
 			return HasUnsuppliedTownCraftEquipmentNeed(GetTownCraftEquipmentNeeds());
@@ -4332,6 +4343,29 @@ namespace DOL.GS
 		/// </summary>
 		public override int Concentration => 500;
 
+		public static bool IsProtectiveGuardian(GameLiving living)
+		{
+			return living is GameGuard or GameKeepGuard or BattleGuardianNPC
+				|| (living is GameNPC npc && npc.Brain is GuardBrain or KeepGuardBrain);
+		}
+
+		public bool WasDamagedByGuardian
+		{
+			get
+			{
+				lock (XpGainersLock)
+				{
+					foreach (var pair in XPGainers)
+					{
+						if (IsProtectiveGuardian(pair.Key))
+							return true;
+					}
+				}
+
+				return false;
+			}
+		}
+
 		/// <summary>
 		/// Tests if this MOB should give XP and loot based on the XPGainers
 		/// </summary>
@@ -4347,6 +4381,9 @@ namespace DOL.GS
 				if (charmedTick != 0 && CurrentRegion.Time < charmedTick + CHARMED_NOEXP_TIMEOUT)
 					return RewardEligibility.DeniedRecentlyCharmed;
 
+				if (WasDamagedByGuardian)
+					return RewardEligibility.DeniedGuardDamaged;
+
 				return RewardEligibility.Eligible;
 			}
 		}
@@ -4355,7 +4392,8 @@ namespace DOL.GS
 		{
 			Eligible,
 			DeniedInvalid,
-			DeniedRecentlyCharmed
+			DeniedRecentlyCharmed,
+			DeniedGuardDamaged
 		}
 
 		protected void ControlledNPC_Release()
@@ -4427,7 +4465,9 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
-				ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+				if (!WasDamagedByGuardian)
+					ExplorationProgressService.RecordNamedKillForParticipants(this, killer);
+
 				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)
@@ -4747,6 +4787,55 @@ namespace DOL.GS
 
             }
 		}
+
+		public void StartRespawn(int remainingMs)
+		{
+			if (remainingMs <= 0)
+				return;
+
+			lock (_respawnTimerLock)
+			{
+				if (m_respawnTimer == null)
+				{
+					m_respawnTimer = new ECSGameTimer(this);
+					m_respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
+				}
+				else if (m_respawnTimer.IsAlive)
+					return;
+
+				m_respawnTimer.Start(remainingMs);
+			}
+		}
+
+		/// <summary>
+		/// Holds a freshly loaded NPC out of the world for whatever is left of the respawn timer it
+		/// was killed on before the last shutdown. Must not touch LastKilledTime or Dirty, so that a
+		/// reboot during the hold recomputes the remaining time from the original death.
+		/// </summary>
+		public void ResumePersistedRespawn()
+		{
+			long remainingMs = GetRemainingRespawnMs(LastKilledTime, RespawnInterval, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+			if (remainingMs <= 0)
+				return;
+
+			Delete();
+			StartRespawn((int) remainingMs);
+		}
+
+		public static long GetRemainingRespawnMs(long lastKilledTimeSeconds, int respawnIntervalMs, long nowUnixMs)
+		{
+			if (lastKilledTimeSeconds <= 0 || respawnIntervalMs <= 0)
+				return 0;
+
+			long remainingMs = lastKilledTimeSeconds * 1000 + respawnIntervalMs - nowUnixMs;
+
+			if (remainingMs <= 0)
+				return 0;
+
+			return Math.Min(remainingMs, respawnIntervalMs);
+		}
+
 		public void StopRespawnTimer()
 		{
             lock (_respawnTimerLock)

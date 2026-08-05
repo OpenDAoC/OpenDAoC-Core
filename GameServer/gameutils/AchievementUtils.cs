@@ -41,6 +41,7 @@ public class AchievementUtils
         public const string Hib_Solo_Kills = "Hibernia Solo Kills";
         public const string Mid_Solo_Kills = "Midgard Solo Kills";
         public const string Alb_Solo_Kills = "Albion Solo Kills";
+        public const string Against_Odds_Wins = "Against the Odds Wins";
 
         #endregion
         
@@ -83,6 +84,7 @@ public class AchievementUtils
         achievements.Add(AchievementNames.Alb_Solo_Kills);
         achievements.Add(AchievementNames.Hib_Solo_Kills);
         achievements.Add(AchievementNames.Mid_Solo_Kills);
+        achievements.Add(AchievementNames.Against_Odds_Wins);
 
         //crafting
         achievements.Add(AchievementNames.Mastered_Crafts);

@@ -26,6 +26,19 @@ namespace DOL.GS
         {
             await base.HandleRequest(c, taskCompletionSource);
 
+            if (Player == null)
+                return;
+
+            if (!CharacterModeRules.CanUseSharedEconomy(Player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters cannot use the market"
+                });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 

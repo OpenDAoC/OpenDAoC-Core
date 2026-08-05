@@ -93,6 +93,7 @@ namespace DOL.Database
 			this.KillsAlbionDeathBlows = character.KillsAlbionDeathBlows;
 			this.KillsAlbionPlayers = character.KillsAlbionPlayers;
 			this.KillsAlbionSolo = character.KillsAlbionSolo;
+			this.AgainstOddsWins = character.AgainstOddsWins;
 			this.KillsDragon = character.KillsDragon;
 			this.KillsEpicBoss = character.KillsEpicBoss;
 			this.KillsHiberniaDeathBlows = character.KillsHiberniaDeathBlows;

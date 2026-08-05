@@ -71,20 +71,154 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (args.Length >= 2 && args[1].Equals("sync", StringComparison.OrdinalIgnoreCase))
+            {
+                if (player.Group == null)
+                {
+                    player.Out.SendMessage("You must be in a group to use level sync.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                if (player.Group.Leader != player)
+                {
+                    player.Out.SendMessage("Only the group leader can toggle level sync.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                string syncArg = args.Length >= 3 ? args[2] : null;
+
+                if (syncArg == null)
+                {
+                    if (player.Group.LevelSyncEnabled)
+                        player.Group.LevelSync.Disable();
+                    else
+                        player.Group.LevelSync.Enable(player);
+                }
+                else if (syncArg.Equals("on", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (player.Group.LevelSyncEnabled)
+                        player.Out.SendMessage("Group level sync is already enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    else
+                        player.Group.LevelSync.Enable(player);
+                }
+                else if (syncArg.Equals("off", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!player.Group.LevelSyncEnabled)
+                        player.Out.SendMessage("Group level sync is not enabled.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    else
+                        player.Group.LevelSync.Disable();
+                }
+                else
+                {
+                    player.Out.SendMessage("Usage: /downlevel sync [on|off]", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                }
+
+                return;
+            }
+
+            if (args.Length >= 2 && args[1].Equals("status", StringComparison.OrdinalIgnoreCase))
+            {
+                if (player.Group == null)
+                {
+                    player.Out.SendMessage("You must be in a group to use level sync.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                bool enabled = player.Group.LevelSyncEnabled;
+                player.Out.SendMessage(enabled ? "Group level sync is enabled." : "Group level sync is disabled.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+
+                List<GamePlayer> members = player.Group.GetPlayersInTheGroup();
+
+                if (enabled)
+                {
+                    GamePlayer lowestMember = members.OrderBy(m => m.Level).FirstOrDefault();
+                    byte target = GroupLevelSyncPolicy.ComputeSyncTargetLevel(members.Select(m => m.Level));
+
+                    if (lowestMember != null)
+                        player.Out.SendMessage($"Lowest member: {lowestMember.Name} (level {lowestMember.Level}). Sync target: {target}.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                }
+
+                foreach (GamePlayer member in members)
+                {
+                    string state = member.HasActiveDownLevel ? $"synced to {member.DownLevelTo}" : "at anchor / not synced";
+                    player.Out.SendMessage($"{member.Name}: level {member.Level}, {state}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                }
+
+                return;
+            }
+
             if (args.Length >= 2 && args[1].Equals("stop", StringComparison.OrdinalIgnoreCase))
             {
+                if (player.Group?.LevelSyncEnabled == true)
+                {
+                    player.Out.SendMessage("Group level sync is controlled by the leader; use /downlevel sync off.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+
                 if (bolsterEffect != null)
+                {
+                    if (player.InCombatInLast(DownLevelActivationPolicy.GetCombatLockoutMilliseconds(true)))
+                    {
+                        client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
+
                     bolsterEffect.End();
+                }
 
                 player.DownLevelTo = 0;
                 client.Player.Out.SendMessage("Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
-            if (args.Length < 2 || !byte.TryParse(args[1], out byte level))
+            byte level;
+            string conContext = string.Empty;
+            string colorArg = args.Length >= 3 && args[1].Equals("color", StringComparison.OrdinalIgnoreCase) ? args[2] : args.Length >= 2 ? args[1] : null;
+
+            if (colorArg != null && DownLevelConColorPolicy.TryParseColor(colorArg, out ConColor desiredColor))
             {
-                client.Player.Out.SendMessage("Usage: /downlevel <level> or /downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                if (player.TargetObject is not GameNPC targetNpc)
+                {
+                    player.Out.SendMessage("You must target a mob to use /downlevel <color>.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                string colorName = desiredColor.ToString().ToLowerInvariant();
+                ConColor currentColor = CharacterConLevelGrid.GetConColor(GameObject.GetConLevel(player.Level, targetNpc.LevelToUse));
+
+                if (currentColor == desiredColor)
+                {
+                    player.Out.SendMessage($"{targetNpc.Name} already cons {colorName} to you.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                if (desiredColor < currentColor)
+                {
+                    player.Out.SendMessage("Downleveling can only make mobs con higher, not lower.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                level = DownLevelConColorPolicy.GetLevelForConColor(player.Level, targetNpc.LevelToUse, desiredColor);
+
+                if (level == 0)
+                {
+                    player.Out.SendMessage($"There is no level you can downlevel to that makes {targetNpc.Name} con {colorName}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+
+                conContext = $" ({targetNpc.Name} cons {colorName})";
+            }
+            else if (args.Length < 2 || !byte.TryParse(args[1], out level))
+            {
+                client.Player.Out.SendMessage("Usage: /downlevel <level> (solo), /downlevel <con color> (solo, requires a target), /downlevel sync [on|off] (group leader), /downlevel status, /downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            if (player.Group != null)
+            {
+                player.Out.SendMessage("You cannot downlevel manually while grouped - the group leader can enable level sync with /downlevel sync on.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 
@@ -108,15 +242,34 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (existingEffect is DownLevelECSEffect dlEffect)
+            {
+                bool falling = level < player.DownLevelTo;
+
+                if (falling)
+                {
+                    GroupLevelSync.ResetDamagedPulls(player);
+                    player.CancelBolsterSensitiveBuffs();
+                    player.CleanupPreBolsterEffects();
+
+                    if (player.ControlledBrain != null)
+                        player.CommandNpcRelease(true);
+                }
+
+                player.DownLevelTo = level;
+                dlEffect.RecalculateBonuses(resetSpellHighWaterMarks: falling);
+                player.PlayerObjectCache.Clear();
+
+                client.Player.Out.SendMessage($"You are now downleveled to {level}{conContext}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
             List<GameNPC> nearbyNpcs = player.GetNPCsInRadius(50000).ToList();
-            ResetDamagedPulls(player, nearbyNpcs);
+            GroupLevelSync.ResetDamagedPulls(player, nearbyNpcs);
 
             player.EffectList.CancelAll();
             if (player.ControlledBrain != null)
                 player.CommandNpcRelease(true);
-
-            if (existingEffect != null)
-                existingEffect.End();
 
             foreach (GameNPC npc in nearbyNpcs)
             {
@@ -127,24 +280,10 @@ namespace DOL.GS.Commands
             player.DownLevelTo = level;
             player.StartDownLevelEffect();
 
-            if (player.Group != null)
-            {
-                foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
-                {
-                    if (!groupMember.GainXP)
-                    {
-                        groupMember.GainXP = true;
-                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }
-            else if (!player.GainXP)
-            {
-                player.GainXP = true;
-                player.Out.SendMessage("XP gain has been enabled because you are using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-            }
+            if (!player.GainXPPreference)
+                player.Out.SendMessage("XP gain is enabled while you are using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
-            client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level}{conContext}.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
 
         private static void ResetDamagedPulls(GamePlayer player, List<GameNPC> nearbyNpcs)

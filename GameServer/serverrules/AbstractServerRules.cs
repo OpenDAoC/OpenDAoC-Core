@@ -28,7 +28,6 @@ namespace DOL.GS.ServerRules
     {
         private const int ThidrankiZoneId = 299;
         private const double ThidrankiPvpRewardMultiplier = 0.4;
-        private const string DownlevelMobKillTrackerProperty = "Blackthorn.DownlevelMobKillTracker";
 
         List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
         List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
@@ -491,12 +490,16 @@ namespace DOL.GS.ServerRules
 
             if (npcAttacker != null && npcDefender != null)
             {
-                // Mobs can't attack keep guards or training dummies.
-                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard or GameTrainingDummy)
+                // Only player controlled pets can attack training dummies.
+                if (npcDefender is GameTrainingDummy)
+                    return npcAttacker is GameSummonedPet || npcAttacker.Brain is ControlledMobBrain;
+
+                // Mobs can't attack keep guards.
+                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard)
                     return false;
 
-                // Town guards however can attack mobs, but not training dummies.
-                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard && npcDefender is not GameTrainingDummy)
+                // Town guards however can attack mobs.
+                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard)
                     return true;
 
 
@@ -1138,8 +1141,6 @@ namespace DOL.GS.ServerRules
             if (playerCountAndDamage.Count == 0)
                 return;
 
-            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties = TrackDownlevelRepeatKillPenalty(killedNpc, playerCountAndDamage, groupCountAndDamage);
-
             string killCredit = null;
 
             if (killedNpc.CanAwardKillCredit)
@@ -1160,7 +1161,7 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, downlevelXpPenalties, auditGroupXp, processingIndex);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
 
                     if (auditEntry != null)
                         auditEntries.Add(auditEntry);
@@ -1270,6 +1271,8 @@ namespace DOL.GS.ServerRules
 
                 if (rewardEligibility is GameNPC.RewardEligibility.DeniedRecentlyCharmed)
                     message = "This monster has been charmed recently and is worth no experience.";
+                else if (rewardEligibility is GameNPC.RewardEligibility.DeniedGuardDamaged)
+                    message = "This monster was damaged by a guardian and is worth no rewards.";
                 else
                     message = "You gain no experience from this kill!";
 
@@ -1307,11 +1310,7 @@ namespace DOL.GS.ServerRules
                     totalDamage += pair.Value; // Should be done before excluding players.
 
                     // If the killed NPC is gray to any of the entities, or if a guard is involved, don't give any XP, drop any loot, change faction relations, etc.
-                    // Check for GameGuard class or any NPC with GuardBrain (includes supply camp guards)
-                    bool isGuardInvolved = pair.Key is GameGuard ||
-                                          (pair.Key is GameNPC npc && npc.Brain is GuardBrain);
-
-                    if (pair.Key.IsObjectGreyCon(killedNpc) || isGuardInvolved)
+                    if (pair.Key.IsObjectGreyCon(killedNpc) || GameNPC.IsProtectiveGuardian(pair.Key))
                         return false;
 
                     // We only care about players in range.
@@ -1377,65 +1376,6 @@ namespace DOL.GS.ServerRules
                     }
                 }
             }
-        }
-
-        private static Dictionary<IGameStaticItemOwner, int> TrackDownlevelRepeatKillPenalty(GameNPC killedNpc,
-            Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
-            Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage)
-        {
-            string mobTypeKey = null;
-            Dictionary<IGameStaticItemOwner, int> penalties = null;
-
-            if (groupCountAndDamage != null)
-            {
-                foreach (KeyValuePair<Group, EntityCountTotalDamagePair> pair in groupCountAndDamage)
-                {
-                    Group group = pair.Key;
-
-                    if (group == null || !group.HasActiveDownlevelMember())
-                        continue;
-
-                    mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                    (penalties ??= new())[group] = group.DownlevelMobKillTracker.RecordKillAndGetPenaltyPercent(mobTypeKey);
-                }
-            }
-
-            foreach (KeyValuePair<GamePlayer, EntityCountTotalDamagePair> pair in playerCountAndDamage)
-            {
-                GamePlayer player = pair.Key;
-
-                if (player?.Group != null || !DownlevelMobKillTracker.IsPlayerActivelyDownleveled(player))
-                    continue;
-
-                mobTypeKey ??= DownlevelMobKillTracker.GetMobTypeKey(killedNpc);
-                (penalties ??= new())[player] = GetOrCreateDownlevelMobKillTracker(player).RecordKillAndGetPenaltyPercent(mobTypeKey);
-            }
-
-            return penalties;
-        }
-
-        private static DownlevelMobKillTracker GetOrCreateDownlevelMobKillTracker(GamePlayer player)
-        {
-            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
-
-            if (tracker != null)
-                return tracker;
-
-            tracker = DownlevelMobKillTrackerCache.GetOrCreate(player.InternalID);
-
-            if (player.TempProperties.TrySetProperty(DownlevelMobKillTrackerProperty, tracker))
-                return tracker;
-
-            return player.TempProperties.GetProperty(DownlevelMobKillTrackerProperty, tracker);
-        }
-
-        internal static void PersistDownlevelMobKillTracker(GamePlayer player)
-        {
-            if (player == null)
-                return;
-
-            DownlevelMobKillTracker tracker = player.TempProperties.GetProperty<DownlevelMobKillTracker>(DownlevelMobKillTrackerProperty);
-            DownlevelMobKillTrackerCache.Store(player.InternalID, tracker);
         }
 
         /// <summary>
@@ -1564,7 +1504,6 @@ namespace DOL.GS.ServerRules
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
-            Dictionary<IGameStaticItemOwner, int> downlevelXpPenalties,
             bool auditGroupXp = false,
             int processingIndex = 0)
         {
@@ -1578,10 +1517,6 @@ namespace DOL.GS.ServerRules
 
             if (entityStats == null)
                 return null;
-
-            IGameStaticItemOwner penaltyOwner = isGrouped ? playerToAward.Group : playerToAward;
-            int downlevelXpPenaltyPercent = 0;
-            downlevelXpPenalties?.TryGetValue(penaltyOwner, out downlevelXpPenaltyPercent);
 
             // Only grouped players are audited, since the point of the audit is to compare members of the same group.
             GroupXpAuditEntry audit = auditGroupXp && isGrouped
@@ -1601,7 +1536,6 @@ namespace DOL.GS.ServerRules
                 npcTotalDamageReceived,
                 groupCountAndDamage,
                 isGrouped,
-                downlevelXpPenaltyPercent,
                 audit);
 
             processor.ProcessRewards();
@@ -2192,11 +2126,11 @@ namespace DOL.GS.ServerRules
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
 
-                // Keep siege pool contribution (before caps and bonuses)
+                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
+
+                // Keep siege pool contribution (before caps)
                 if (playerToAward is GamePlayer gp)
                     KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
-
-                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
 
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
@@ -2704,6 +2638,14 @@ namespace DOL.GS.ServerRules
             }
             #endregion
             stat.Add(" ");
+            #region Against the Odds
+            if (player.AgainstOddsWins > 0)
+            {
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Title"));
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Kills") + ": " + player.AgainstOddsWins.ToString("N0"));
+            }
+            #endregion
+            stat.Add(" ");
             #region Keeps
             //only show if there is a capture [by Suncheck]
             if ((player.CapturedKeeps + player.CapturedRelics) > 0)
@@ -2787,6 +2729,10 @@ namespace DOL.GS.ServerRules
 
             int value = rpBase + (keep.BaseLevel - 50) * rpMultiplier;
             value += (keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER;
+
+            if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
+                value = Math.Min(value, 250);
+
             return value;
         }
 

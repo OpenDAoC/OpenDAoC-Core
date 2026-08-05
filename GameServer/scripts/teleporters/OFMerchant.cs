@@ -62,11 +62,12 @@ namespace DOL.GS.Scripts
 
         public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
         {
-            bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+            if (TryHandleBuybackPurchase(player, item_slot, number))
+                return;
 
             int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
             int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-            DbItemTemplate template = !inBuybackMode ? TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber) : null;
+            DbItemTemplate template = TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
 
             base.OnPlayerBuy(player, item_slot, number);
 
@@ -161,11 +162,12 @@ namespace DOL.GS.Scripts
 
         public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
         {
-            bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+            if (TryHandleBuybackPurchase(player, item_slot, number))
+                return;
 
             int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
             int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-            DbItemTemplate template = !inBuybackMode ? TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber) : null;
+            DbItemTemplate template = TradeItems?.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
 
             base.OnPlayerBuy(player, item_slot, number);
 

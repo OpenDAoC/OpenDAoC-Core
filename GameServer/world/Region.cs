@@ -684,6 +684,7 @@ namespace DOL.GS
                         }
 
                         myMob.AddToWorld();
+                        myMob.ResumePersistedRespawn();
                     }
                 });
             }

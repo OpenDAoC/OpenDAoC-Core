@@ -193,7 +193,9 @@ namespace DOL.GS
 				"TRANSPORTING SUPPLIES: Once you have supplies, bring them to a friendly keep and speak with me. " +
 				"Select 'Deposit Supplies' to transfer all your carried supplies into the keep's storage.\n\n" +
 				"KEEP SUPPLY GENERATION: Keeps also passively generate supplies over time. " +
-				"The amount generated depends on how many supply camps your realm controls in your home frontier - more camps means faster supply generation for all your keeps.\n\n" +
+				"The amount a keep generates depends on how many supply camps your realm controls in that keep's own frontier - more camps there means faster generation for every keep you hold there. " +
+				"Supply lines do not cross frontiers: a keep you have captured in an enemy frontier is fed only by the camps you hold in that same frontier, not by your home camps. " +
+				"Until you take camps alongside it, a captured keep generates nothing and must be supplied by hand.\n\n" +
 				"USING SUPPLIES: Keep supplies have two primary uses:\n" +
 				"• SIEGE CONSTRUCTION - Purchase a blueprint from me with Bounty Points, place it near your target, then contribute supplies to complete construction.\n" +
 				"• KEEP REPAIR - Supplies are consumed when repairing damaged keep doors and walls. Ensure your keep has adequate supplies before coming under attack.");

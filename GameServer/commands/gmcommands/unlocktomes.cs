@@ -26,10 +26,7 @@ namespace DOL.GS.Commands
                 }
 
                 var alreadyUnlocked = new HashSet<string>(btPlayer.ExploreList, StringComparer.Ordinal);
-                var toAdd = new List<DBPlayerExplored>();
-                var now = DateTime.UtcNow;
-                string playerId = btPlayer.DBCharacter.ObjectId;
-                string accountName = btPlayer.DBCharacter.AccountName;
+                int unlockedCount = 0;
 
                 foreach (Zone zone in WorldMgr.Zones.Values)
                 {
@@ -41,21 +38,17 @@ namespace DOL.GS.Commands
                     if (!alreadyUnlocked.Add(zoneKey))
                         continue;
 
-                    btPlayer.ExploreList.Add(zoneKey);
-                    toAdd.Add(new DBPlayerExplored
+                    if (ExplorationProgressService.MarkExplored(
+                        btPlayer,
+                        zoneKey,
+                        "zonetome",
+                        accountWide: true))
                     {
-                        PlayerID = playerId,
-                        EntityID = zoneKey,
-                        Type = "zonetome",
-                        Date = now,
-                        AccountName = accountName
-                    });
+                        unlockedCount++;
+                    }
                 }
 
-                if (toAdd.Count > 0)
-                    GameServer.Database.AddObject(toAdd);
-
-                DisplayMessage(client, $"Unlocked {toAdd.Count} zone tomes for {btPlayer.Name}.");
+                DisplayMessage(client, $"Unlocked {unlockedCount} zone tomes for {btPlayer.Name}.");
 
                 if (target != client.Player)
                     btPlayer.Out.SendMessage($"An admin has unlocked all zone tomes for your character.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

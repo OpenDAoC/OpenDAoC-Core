@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Blackthorn.GS;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 
@@ -137,6 +138,26 @@ namespace DOL.GS.PacketHandler
                 SendTCP(pak);
             }
         }
+
+        public override void SendWarmapBonuses()
+		{
+			GamePlayer player = m_gameClient.Player;
+			if (player == null)
+				return;
+
+			eRealm darknessFallsOwner = NPCArea_ZonePoint_DF.DarknessFallOwner;
+			int realmKeeps = GameServer.KeepManager.GetKeepCountByRealm(player.Realm);
+			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarmapBonuses)))
+			{
+				pak.WriteByte((byte)realmKeeps);
+				byte relics = (byte)((RelicMgr.GetRelicCount(player.Realm, eRelicType.Magic) << 4) | RelicMgr.GetRelicCount(player.Realm, eRelicType.Strength));
+				pak.WriteByte(relics);
+				pak.WriteByte((byte)darknessFallsOwner);
+				pak.WriteByte((byte)0); // unused on BT (RealmTowers)
+				pak.WriteByte((byte)0); // unused on BT (OwnerDFTowers)
+				SendTCP(pak);
+			}
+		}
 
         public override void SendWarmapUpdate(ICollection<IGameKeep> list)
 		{
