@@ -87,22 +87,3 @@ export const lookupIconSprite = (
     borderId: row.borderId,
   };
 };
-
-/**
- * The same, but only for an icon that turns out to be an item.
- *
- * For anything drawn from the spell sheets the game's own spell table is the
- * better source and this says nothing, so a caller that already has a spell can
- * ask this without having its icon taken away from it.
- */
-export const lookupItemIconSprite = (
-  iconId: number,
-  size: number,
-  version: IconVersion,
-): IconSprite | null => {
-  const row = ICON_ROWS.get(iconId);
-  if (!row) return null;
-
-  const background = itemSpriteCss(row.baseIconId, size, version);
-  return background ? { background, borderId: row.borderId } : null;
-};

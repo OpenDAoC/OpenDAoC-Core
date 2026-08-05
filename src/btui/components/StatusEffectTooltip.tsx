@@ -121,7 +121,10 @@ const formatSpellIds = (spell: SpellInfo) => {
 };
 
 export default function StatusEffectTooltip({ info }: { info: EffectInfo }) {
-  const spell = info.spell;
+  // A spell the effect was only guessed onto is there for the icon's sake. Its
+  // numbers are not this effect's numbers, so they are left off and the tooltip
+  // is the bare name — which is all the client itself shows for these.
+  const spell = info.matchedByName ? info.spell : undefined;
 
   return (
     <div

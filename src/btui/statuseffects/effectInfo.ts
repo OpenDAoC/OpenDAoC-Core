@@ -40,6 +40,11 @@ export interface EffectInfo {
   name: string;
   description: string;
   spell?: SpellInfo;
+  /** The spell answered to the effect's own name rather than merely sharing its
+   *  tooltip id. A spell that only shares the id is a guess: it is kept for the
+   *  icon, which has nothing better to go on, but nothing it says about itself
+   *  is put on screen. */
+  matchedByName?: boolean;
   /** The player is protected from this rather than carrying it — an immunity
    *  timer or a disabled effect. A property of this one instance, not of the
    *  spell, so it is stamped on after the tables have been consulted. */
@@ -137,6 +142,27 @@ const asSpell = (spell: SpellInfo): EffectInfo => ({
   name: spell.name,
   description: spell.description,
   spell,
+  matchedByName: true,
+});
+
+/**
+ * A spell that shares the effect's tooltip id and nothing else, which is not
+ * enough to say it is the effect's spell — Rested arrives as tip 520, and spell
+ * 520 is an unrelated Disintegrating Cloud.
+ *
+ * It is kept, because the icon may yet need something to fall back on, but the
+ * effect keeps its own name and none of the spell's text is shown: the client
+ * delves Rested as nothing but "Rested", and so do we.
+ */
+const asGuessedSpell = (
+  spell: SpellInfo,
+  effect: StatusEffect,
+): EffectInfo => ({
+  kind: "spell",
+  name: effect.Name,
+  description: "",
+  spell,
+  matchedByName: false,
 });
 
 // The server's name is kept rather than the file's: it is the one with the
@@ -181,7 +207,9 @@ const resolveEffectInfo = (effect: StatusEffect): EffectInfo | null => {
     return asAbility(pickAbility(abilityCandidates, effect), effect);
   }
 
-  if (spellCandidates.length) return asSpell(pickSpell(spellCandidates));
+  if (spellCandidates.length) {
+    return asGuessedSpell(pickSpell(spellCandidates), effect);
+  }
   if (abilityCandidates.length) {
     return asAbility(pickAbility(abilityCandidates, effect), effect);
   }

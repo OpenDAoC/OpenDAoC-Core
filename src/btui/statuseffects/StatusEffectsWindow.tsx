@@ -12,7 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import iconData from "../../data/icon_data.json";
 import { isTauri } from "../../http/http";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
-import { lookupIconSprite, lookupItemIconSprite } from "../../iconsCsv";
+import { lookupIconSprite, type IconSprite } from "../../iconsCsv";
 import {
   BORDER_COLOR,
   iconBgCss,
@@ -93,18 +93,26 @@ const SPELL_ICONS = new Map<number, SpellIconEntry>(
 const countdownLabel = (seconds: number) =>
   seconds >= 60 ? `${Math.floor(seconds / 60)}m` : `${seconds}`;
 
-// A spell's icon is a spell id, looked up in icon_data the way the rest of the
-// UI does it.
-const spellSprite = (icon: number, version: IconVersion) => {
-  const entry = SPELL_ICONS.get(icon);
-  // Fall back to reading the value as an icon location, so an effect whose spell
-  // is missing from icon_data.json still draws something rather than a hole.
-  const iconLocation = entry?.iconLocation ?? icon;
-  return {
-    background: iconBgCss(iconLocation, CELL, version) ?? undefined,
-    borderId: entry?.borderId ?? -1,
-  };
+// icon_data is keyed by spell id, so it answers only about a spell and only
+// about the spell's own id. The `icon` the server sends is no substitute: for
+// most spells it is the spell id repeated, and where it is not it belongs to a
+// different spell entirely.
+const spellSprite = (
+  spellId: number,
+  version: IconVersion,
+): IconSprite | null => {
+  const entry = SPELL_ICONS.get(spellId);
+  if (!entry) return null;
+  const background = iconBgCss(entry.iconLocation, CELL, version);
+  return background ? { background, borderId: entry.borderId } : null;
 };
+
+// Last resort: read the value as an icon location, so an effect that no table
+// answers for draws something rather than a hole.
+const rawSprite = (icon: number, version: IconVersion) => ({
+  background: iconBgCss(icon, CELL, version) ?? undefined,
+  borderId: -1,
+});
 
 function EffectIcon({
   effect,
@@ -125,18 +133,24 @@ function EffectIcon({
     [effect.Tip, effect.Icon, effect.Name, effect.Imm],
   );
 
-  // A spell keeps the icon its own table gives it. The client's icon table is
-  // only asked whether the icon is really an item — a potion or a charge, drawn
-  // from the item sheets, which the spell table has no way of saying.
+  // A spell that answered to the effect's own name keeps the icon its own table
+  // gives it. A spell that merely shares a tooltip id has not earned that: an
+  // effect the spell table has never heard of lands on one anyway — Rested
+  // arrives as tip 520 and spell 520 is an unrelated Disintegrating Cloud — and
+  // its own artwork is elsewhere.
   //
-  // Everything else is not in the spell table to begin with, so there `Icon` is
-  // a row id in the client's table and the row's baseIconId is the sprite,
-  // wherever it lands: that is what puts Stealth on the skill sheet.
+  // Elsewhere means `Icon` read as a row id in the client's table, whose
+  // baseIconId is the sprite wherever it lands: an item sheet for Rested and for
+  // a poison charge, the skill sheet for Stealth. A guessed spell is still
+  // better than nothing, so it gets the rung below that.
+  const spell = info?.kind === "spell" ? info.spell : undefined;
   const sprite =
-    (info?.kind === "spell"
-      ? lookupItemIconSprite(effect.Icon, CELL, iconVersion)
-      : lookupIconSprite(effect.Icon, CELL, iconVersion)) ??
-    spellSprite(effect.Icon, iconVersion);
+    (info?.matchedByName && spell
+      ? spellSprite(spell.spellId, iconVersion)
+      : null) ??
+    lookupIconSprite(effect.Icon, CELL, iconVersion) ??
+    (spell ? spellSprite(spell.spellId, iconVersion) : null) ??
+    rawSprite(effect.Icon, iconVersion);
 
   // An immunity timer or a disabled effect is not something running on the
   // player, it is something they are protected from — so the artwork is washed
