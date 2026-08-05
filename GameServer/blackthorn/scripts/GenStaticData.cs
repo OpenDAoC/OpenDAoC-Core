@@ -19,8 +19,10 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Blackthorn.GS;
 using DOL.GS.Realm;
+using DOL.GS.Spells;
 
 namespace DOL.GS.GameEvents
 {
@@ -324,6 +326,193 @@ namespace DOL.GS.GameEvents
 
 
         }
+        private static string GetCostTypeName(SpellCostType costType)
+        {
+            switch (costType)
+            {
+                case SpellCostType.Health:
+                    return "health";
+                case SpellCostType.Endurance:
+                    return "endurance";
+                default:
+                    return "power";
+            }
+        }
+
+        /// <summary>
+        /// Dumps every spell's tooltip data so the launcher can render effect mouseovers from a local file instead of
+        /// asking the server. The game client gets the same information as a delve string it caches per session
+        /// (see PacketLib1110.SendUpdateIcons and GameClient.CanSendTooltip); none of it depends on who cast the
+        /// spell, so a snapshot taken at startup stays correct until the spell tables change.
+        /// </summary>
+        private static void GenerateSpellData(GamePlayer player)
+        {
+            Dictionary<int, KeyValuePair<Spell, SpellLine>> spellsById = new();
+
+            // Line spells first. Their Level is the level the spell is actually trained at, while the global spell
+            // index holds every spell at level 1.
+            foreach (SpellLine line in SkillBase.GetAllSpellLines())
+            {
+                foreach (Spell lineSpell in SkillBase.GetSpellList(line.KeyName))
+                {
+                    if (!spellsById.ContainsKey(lineSpell.ID))
+                        spellsById[lineSpell.ID] = new KeyValuePair<Spell, SpellLine>(lineSpell, line);
+                }
+            }
+
+            // Everything that isn't on a line: item procs, charges, mob spells.
+            foreach (Spell indexedSpell in SkillBase.GetAllSpells())
+            {
+                if (!spellsById.ContainsKey(indexedSpell.ID))
+                    spellsById[indexedSpell.ID] = new KeyValuePair<Spell, SpellLine>(indexedSpell, null);
+            }
+
+            List<object> spellData = new(spellsById.Count);
+            HashSet<int> seenTooltipIds = new(spellsById.Count);
+            int sharedTooltipIds = 0;
+            int missingHandlers = 0;
+
+            foreach (var pair in spellsById)
+            {
+                Spell spell = pair.Value.Key;
+
+                // Only spells that can sit on the effect bar are worth shipping. Everything else (direct damage,
+                // heals, teleports) never produces an icon for the launcher to describe.
+                if (spell.Duration <= 0 && spell.Concentration <= 0 && !spell.IsFocus && !spell.IsPulsing)
+                    continue;
+
+                string description = spell.Description;
+                string costType = "power";
+
+                try
+                {
+                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, pair.Value.Value);
+
+                    if (spellHandler != null)
+                    {
+                        // The same text that goes to the game client as the delve string.
+                        description = spellHandler.ShortDescription;
+                        costType = GetCostTypeName(spellHandler.CostType);
+                    }
+                    else
+                        missingHandlers++;
+                }
+                catch (Exception e)
+                {
+                    missingHandlers++;
+
+                    if (log.IsDebugEnabled)
+                        log.Debug($"GenStaticData could not build a handler for spell {spell.ID} ({spell.Name})", e);
+                }
+
+                if (spell.InternalID != 0 && !seenTooltipIds.Add(spell.InternalID))
+                    sharedTooltipIds++;
+
+                spellData.Add(new
+                {
+                    tooltipId = spell.InternalID,
+                    spellId = spell.ID,
+                    icon = spell.Icon,
+                    name = spell.Name,
+                    description,
+                    spellType = spell.SpellType.ToString(),
+                    level = spell.Level,
+                    powerCost = spell.Power,
+                    costType,
+                    castTime = spell.CastTime,
+                    isInstant = spell.CastTime == 0,
+                    range = spell.Range,
+                    radius = spell.Radius,
+                    duration = spell.Duration / 1000.0,
+                    recastDelay = spell.RecastDelay / 1000.0,
+                    frequency = spell.Frequency,
+                    concentration = spell.Concentration,
+                    damageType = spell.DamageTypeToString(),
+                    target = spell.Target.ToString(),
+                    isFocus = spell.IsFocus,
+                    isPulsing = spell.IsPulsing
+                });
+            }
+
+            File.WriteAllText("spell_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(spellData));
+            log.Info($"GenStaticData wrote spell_data.json with {spellData.Count} spells ({sharedTooltipIds} sharing a tooltip id with another spell, {missingHandlers} without a spell handler)");
+        }
+
+        /// <summary>
+        /// Dumps the ability table plus the icons the ability-based effects report. Protect, Guard, Intercept and
+        /// friends reach the client through the same icon packet as spells, but they carry no spell, so
+        /// ECSGameEffect.TooltipId falls back to the icon the effect class hardcodes. That icon is the only thing
+        /// tying an effect on the bar back to a row in the ability table.
+        /// </summary>
+        private static void GenerateAbilityData()
+        {
+            List<DbAbility> abilities = GameServer.Database.SelectAllObjects<DbAbility>().ToList();
+            List<object> abilityData = new(abilities.Count);
+
+            foreach (DbAbility ability in abilities)
+            {
+                abilityData.Add(new
+                {
+                    keyName = ability.KeyName,
+                    name = ability.Name,
+                    description = ability.Description,
+                    abilityId = ability.AbilityID,
+                    internalId = ability.InternalID,
+                    icon = ability.IconID,
+                    implementation = ability.Implementation
+                });
+            }
+
+            List<object> effectIcons = new();
+            Type[] types;
+
+            try
+            {
+                types = typeof(ECSGameAbilityEffect).Assembly.GetTypes();
+            }
+            catch (Exception e)
+            {
+                log.Error("GenStaticData could not enumerate ability effect types", e);
+                types = Array.Empty<Type>();
+            }
+
+            foreach (Type type in types)
+            {
+                if (type.IsAbstract || !type.IsSubclassOf(typeof(ECSGameAbilityEffect)))
+                    continue;
+
+                try
+                {
+                    // These icon getters are either constants or only branch on the owner, so an instance that was
+                    // never constructed is enough to read the value a player would see.
+                    ECSGameAbilityEffect effect = (ECSGameAbilityEffect) RuntimeHelpers.GetUninitializedObject(type);
+                    ushort icon = effect.Icon;
+
+                    if (icon == 0)
+                        continue;
+
+                    effectIcons.Add(new
+                    {
+                        effectClass = type.Name,
+                        icon
+                    });
+                }
+                catch (Exception e)
+                {
+                    if (log.IsDebugEnabled)
+                        log.Debug($"GenStaticData could not read the icon of {type.Name}", e);
+                }
+            }
+
+            File.WriteAllText("ability_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                abilities = abilityData,
+                effectIcons
+            }));
+
+            log.Info($"GenStaticData wrote ability_data.json with {abilityData.Count} abilities and {effectIcons.Count} ability effect icons");
+        }
+
         /// <summary>
         /// Register Character Creation Events
         /// </summary>
@@ -857,6 +1046,11 @@ namespace DOL.GS.GameEvents
             player.AddCraftingSkill(eCraftingSkill.MetalWorking, 500);
             player.AddCraftingSkill(eCraftingSkill.ClothWorking, 500);
             player.AddCraftingSkill(eCraftingSkill.WoodWorking, 500);
+
+            // These will get saved to /Debug/ or whatever your configuration is
+            //GenerateSpellData(player);
+            //GenerateAbilityData();
+
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {

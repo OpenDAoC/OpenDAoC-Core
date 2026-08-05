@@ -528,6 +528,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether game effect icons are suppressed on the game client for this player
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideGameEffectIcons
+        {
+            get { return Client?.Account != null && Client.Account.HideGameEffectIcons; }
+            set { if (Client?.Account != null) Client.Account.HideGameEffectIcons = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>

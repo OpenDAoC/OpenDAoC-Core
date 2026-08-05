@@ -167,6 +167,23 @@ namespace DOL.GS
             _needsSnapshot = true;
         }
 
+        // Resolves an id the launcher was given back to the effect it belongs to. Linear over a list that holds a
+        // couple of dozen entries at most, which beats keeping a second dictionary in sync on every change.
+        public bool TryGetEffect(int id, out ECSGameEffect effect)
+        {
+            foreach (var pair in _tracked)
+            {
+                if (pair.Value.Id == id)
+                {
+                    effect = pair.Key;
+                    return true;
+                }
+            }
+
+            effect = null;
+            return false;
+        }
+
         private void SendSnapshot()
         {
             StatusEffectsUpdateMessage message = BuildSnapshot();
