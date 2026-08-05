@@ -19,11 +19,12 @@ export function useUpdater(_params: UseUpdaterParams) {
   const applyState = (state: UpdateState) => {
     if (state.status === "downloading") {
       setUpdateProgress({
-        patching: true,
+        patching: false,
         percent: Math.floor(state.percent ?? 0),
       });
     } else if (state.status === "downloaded") {
-      setUpdateProgress({ patching: true, percent: 100 });
+      setUpdateProgress({ patching: false, percent: 100 });
+      setCheckForLauncherUpdatesMessage("Update ready — restart launcher");
     } else if (state.status === "error") {
       setUpdateProgress({ patching: false, percent: 0 });
       setCheckForLauncherUpdatesMessage(state.message ?? "Update failed");
@@ -63,10 +64,19 @@ export function useUpdater(_params: UseUpdaterParams) {
       );
       if (!yes) return;
 
-      setUpdateProgress({ patching: true, percent: 0 });
+      setUpdateProgress({ patching: false, percent: 0 });
       const downloaded = await updater.download();
       applyState(downloaded);
-      if (downloaded.status === "downloaded") await updater.install();
+      if (downloaded.status === "downloaded") {
+        await message(
+          "The launcher update is ready. Restart the launcher when convenient to use the latest version.",
+          {
+            title: "Launcher Update Ready",
+            kind: "info",
+            okLabel: "OK",
+          },
+        );
+      }
     } catch (error) {
       console.error("[Updater] failed:", error);
       setUpdateProgress({ patching: false, percent: 0 });

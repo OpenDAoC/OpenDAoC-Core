@@ -42,7 +42,7 @@ export type WindowEventName =
   | "resized"
   | "focus-changed";
 
-export type UpdaterAction = "check" | "download" | "install" | "getState";
+export type UpdaterAction = "check" | "download" | "getState";
 
 export type GameActivity = "unknown" | "running" | "stopped";
 

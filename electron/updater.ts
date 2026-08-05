@@ -150,8 +150,8 @@ export function initializeUpdater(): void {
   }
   initialized = true;
   autoUpdater.autoDownload = false;
-  // A downloaded update is applied on the next ordinary launcher exit when
-  // an immediate restart is deferred (for example while DAoC is running).
+  // Stage downloads silently and apply them only after an ordinary launcher
+  // exit. The renderer tells the user to restart once staging is complete.
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = {
     info: (message) =>
@@ -292,33 +292,4 @@ export async function downloadUpdate(): Promise<UpdaterState> {
     logUpdaterError("download", error);
     throw error;
   }
-}
-
-export function installUpdate(): UpdaterState {
-  let installBlockedReason: UpdaterState["installBlockedReason"];
-  if (state.phase !== "downloaded")
-    installBlockedReason = "update-not-downloaded";
-  else if (getGameActivity() === "unknown")
-    installBlockedReason = "game-state-unknown";
-  else if (getGameActivity() === "running")
-    installBlockedReason = "game-running";
-
-  if (installBlockedReason) {
-    console.warn("[Updater] install blocked", {
-      reason: installBlockedReason,
-      phase: state.phase,
-      gameActivity: getGameActivity(),
-    });
-    publish({ installBlockedReason });
-    return getUpdaterState();
-  }
-
-  // This is the sole update-install path. It is unreachable unless the trusted
-  // main-process game monitor has explicitly observed that the game is stopped.
-  console.info("[Updater] installing downloaded update", {
-    update: state.update,
-    gameActivity: getGameActivity(),
-  });
-  autoUpdater.quitAndInstall(false, true);
-  return getUpdaterState();
 }

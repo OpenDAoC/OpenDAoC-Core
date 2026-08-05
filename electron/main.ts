@@ -75,7 +75,6 @@ import {
   downloadUpdate,
   getUpdaterState,
   initializeUpdater,
-  installUpdate,
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
@@ -257,12 +256,6 @@ function installIpc(): void {
     if (action === "check") return checkForUpdates();
     if (action === "download") return downloadUpdate();
     if (action === "getState") return getUpdaterState();
-    if (action === "install") {
-      const next = installUpdate();
-      if (next.installBlockedReason)
-        throw new Error(`Update install blocked: ${next.installBlockedReason}`);
-      return;
-    }
     throw new Error("Unsupported updater action");
   });
 }

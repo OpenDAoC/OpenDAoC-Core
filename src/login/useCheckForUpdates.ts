@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getUpdater, type UpdateState } from "../runtime";
+import { message } from "../runtime/dialog";
 import { isTauri } from "../http/http";
 import { shouldSkipLauncherAutoUpdate } from "../config";
 
@@ -13,17 +14,30 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
     percent: 0,
   });
   const skipRequested = useRef(false);
-  const updaterInvoked = useRef(false);
+  const restartNoticeShown = useRef(false);
+
+  const showRestartNotice = () => {
+    if (restartNoticeShown.current || skipRequested.current) return;
+    restartNoticeShown.current = true;
+    void message(
+      "The launcher update is ready. Restart the launcher when convenient to use the latest version.",
+      {
+        title: "Launcher Update Ready",
+        kind: "info",
+        okLabel: "OK",
+      },
+    );
+  };
 
   const applyState = (state: UpdateState) => {
     if (skipRequested.current) return;
     if (state.status === "downloading") {
-      setUpdateProgress({
-        patching: true,
-        percent: Math.floor(state.percent ?? 0),
-      });
+      // Launcher updates download in the background so login and play remain
+      // available while the package is staged.
+      setUpdateProgress({ patching: false, percent: state.percent ?? 0 });
     } else if (state.status === "downloaded") {
-      setUpdateProgress({ patching: true, percent: 100 });
+      setUpdateProgress({ patching: false, percent: 100 });
+      showRestartNotice();
     } else if (state.status === "error") {
       setUpdateProgress({ patching: false, percent: 0 });
       console.error("[Updater]", state.message);
@@ -45,14 +59,9 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
       applyState(checked);
       if (checked.status !== "available" || skipRequested.current) return;
 
-      setUpdateProgress({ patching: true, percent: 0 });
+      setUpdateProgress({ patching: false, percent: 0 });
       const downloaded = await updater.download();
       applyState(downloaded);
-      if (skipRequested.current || downloaded.status !== "downloaded") return;
-
-      if (updaterInvoked.current) return;
-      updaterInvoked.current = true;
-      await updater.install();
     } catch (error) {
       console.error("[Updater] failed:", error);
       setUpdateProgress({ patching: false, percent: 0 });
@@ -63,7 +72,6 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
     checkForUpdates,
     updateProgress,
     skipUpdater: () => {
-      if (updaterInvoked.current) return;
       skipRequested.current = true;
       setUpdateProgress({ patching: false, percent: 0 });
     },
