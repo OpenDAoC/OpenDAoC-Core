@@ -1,0 +1,24 @@
+process.loadEnvFile(".env.local");
+const applicationId = process.env.DISCORD_APPLICATION_ID?.trim();
+const token = process.env.DISCORD_BOT_TOKEN?.trim();
+const guilds = (process.env.DISCORD_ALLOWED_GUILD_IDS ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+if (!applicationId || !token || !guilds.length) throw new Error("DISCORD_APPLICATION_ID, DISCORD_BOT_TOKEN, and DISCORD_ALLOWED_GUILD_IDS are required.");
+const managed = [
+  { name: "ask", description: "Ask Markjacobs about Blackthorn code or world data", type: 1, options: [{ name: "message", description: "Your question", type: 3, required: true }] },
+  { name: "agent-status", description: "Show safe aggregate Markjacobs health and index status", type: 1, options: [] },
+  { name: "agent-logs", description: "Show redacted recent Markjacobs failures (admins only)", type: 1, options: [{ name: "limit", description: "Maximum failures to return", type: 4, required: false, min_value: 1, max_value: 50 }] },
+  { name: "agent-context", description: "Show whether Markjacobs remembers context for you here", type: 1, options: [] },
+  { name: "agent-forget", description: "Forget your Markjacobs conversation context in this channel", type: 1, options: [] },
+];
+const headers = { Authorization: `Bot ${token}`, "Content-Type": "application/json" };
+for (const guildId of guilds) {
+  const url = `https://discord.com/api/v10/applications/${applicationId}/guilds/${guildId}/commands`;
+  const currentResponse = await fetch(url, { headers });
+  if (!currentResponse.ok) throw new Error(`Could not read Discord commands for guild ${guildId} (HTTP ${currentResponse.status}).`);
+  const current = await currentResponse.json() as Array<Record<string, unknown>>;
+  const managedNames = new Set(managed.map((command) => command.name));
+  const preserved = current.filter((command) => typeof command.name === "string" && !managedNames.has(command.name)).map(({ id: _id, application_id: _application, guild_id: _guild, version: _version, ...command }) => command);
+  const update = await fetch(url, { method: "PUT", headers, body: JSON.stringify([...preserved, ...managed]) });
+  if (!update.ok) throw new Error(`Could not register Discord commands for guild ${guildId} (HTTP ${update.status}): ${await update.text()}`);
+  console.log(`Registered Markjacobs commands in guild ${guildId}.`);
+}

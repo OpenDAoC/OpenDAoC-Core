@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { checkPublicHealth, fetchOnlineStats, findSimilarBugTickets, postBugTicket, type Fetcher } from "../lib/public-api.js";
+
+function response(body: unknown, status = 200): Response { return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }); }
+test("maps the production player-count payload", async () => {
+  const fake = (async () => response({ Albion: 10, Midgard: 20, Hibernia: 30, Total: 60, Timestamp: "now", accessState: "online" })) as Fetcher;
+  assert.deepEqual(await fetchOnlineStats(fake), { albion: 10, midgard: 20, hibernia: 30, total: 60, timestamp: "now", accessState: "online", source: "https://game-prod.blackthorn-daoc.com/api/stats" });
+});
+test("ranks possible duplicate bugs without returning their descriptions", async () => {
+  const fake = (async () => response({ success: true, bugs: [{ id: 1, title: "NPC BAF does not assist", description: "Backup assist brain fails", status: "Open", priority: 2 }, { id: 2, title: "Launcher issue", description: "Update fails" }] })) as Fetcher;
+  const matches = await findSimilarBugTickets("https://game/api", "key", "BAF backup assist fails", fake);
+  assert.equal(matches[0].id, 1); assert.equal("description" in matches[0], false);
+});
+test("marks failed health checks without throwing", async () => {
+  const fake = (async () => { throw new Error("offline"); }) as Fetcher;
+  const result = await checkPublicHealth([{ name: "game", url: "https://example.test" }], fake);
+  assert.equal(result.healthy, false); assert.equal(result.services[0].healthy, false);
+});
+test("posts the expected bug payload and rejects API failures", async () => {
+  let received = "";
+  const fake = (async (_url, init) => { received = String(init?.body); return response({ success: true, bug: { id: 7 } }); }) as Fetcher;
+  assert.deepEqual(await postBugTicket("https://game/api", "key", { title: "A bug" }, fake), { created: true, bug: { id: 7 } });
+  assert.match(received, /A bug/);
+  const failed = (async () => response({ success: false }, 500)) as Fetcher;
+  await assert.rejects(() => postBugTicket("https://game/api", "key", {}, failed));
+});
