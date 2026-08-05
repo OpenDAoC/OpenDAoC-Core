@@ -33,7 +33,21 @@ import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   LogFilter,
+  StatusEffectsOrientation,
+  StatusEffectsPolarity,
 } from "../../models/config";
+import {
+  EFFECTS_SCALE_STEP,
+  EFFECTS_WINDOW_LABEL,
+  MAX_EFFECTS_EXTENT,
+  MAX_EFFECTS_SCALE,
+  MIN_EFFECTS_EXTENT,
+  MIN_EFFECTS_SCALE,
+  effectsLayoutFromConfig,
+  emitEffectsLayout,
+  normalizeEffectsScale,
+  type StatusEffectsLayout,
+} from "../statuseffects/effectsLayout";
 import {
   DEFAULT_MENU_ITEM_GAP,
   DEFAULT_MENU_SCALE,
@@ -50,9 +64,11 @@ import {
 import { MENU_ITEMS, isMenuItemEnabled } from "../menuItems";
 import {
   AUTO_OPEN_WINDOWS,
+  EFFECT_AUTO_OPEN_WINDOWS,
   isAutoOpenEnabled,
   normalizeAutoOpenOverrides,
 } from "../autoOpenWindows";
+import { toggleGameEffectIcons } from "../api/statusEffects";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 import { launcherConfigBaseDir } from "../../storage";
@@ -132,6 +148,7 @@ type CategoryId =
   | "nameplates"
   | "controls"
   | "interface"
+  | "effects"
   | "backups";
 
 interface CategoryDef {
@@ -168,6 +185,12 @@ const ALL_CATEGORIES: CategoryDef[] = [
     id: "interface",
     label: "Interface",
     description: "Blackthorn UI windows and overlays.",
+    group: "System",
+  },
+  {
+    id: "effects",
+    label: "Effect Windows",
+    description: "How the buff and debuff icons are laid out.",
     group: "System",
   },
   {
@@ -351,6 +374,111 @@ function ToggleGrid<T extends { id: string; label: string }>({
           </BTText>
         </DAoCCheckbox>
       ))}
+    </div>
+  );
+}
+
+// One of the two effect windows. Buffs and debuffs are separate windows in
+// separate places on screen, so they are laid out independently of each other.
+//
+// Drawn as a column beside its opposite number, which is what the settings are
+// missing their usual descriptions for: the two have to line up row for row to
+// be worth comparing, and a description that wraps to two lines in one column
+// and one in the other takes that away.
+function EffectsWindowSettings({
+  title,
+  polarity,
+  layout,
+  onChange,
+}: {
+  title: string;
+  polarity: StatusEffectsPolarity;
+  layout: StatusEffectsLayout;
+  onChange: (next: StatusEffectsLayout) => void;
+}) {
+  const update = <K extends keyof StatusEffectsLayout>(
+    key: K,
+    value: StatusEffectsLayout[K],
+  ) => onChange({ ...layout, [key]: value });
+
+  // The window is another webview and is as wide as the player has made it, so
+  // the centring is worked out natively from the window's own size.
+  const snapToCenterX = () => {
+    if (!isTauri) return;
+
+    void invoke("center_btui_window_x", {
+      label: EFFECTS_WINDOW_LABEL[polarity],
+    }).catch((err) =>
+      console.warn("[InGameSettings] Failed to centre effect window", err),
+    );
+  };
+
+  return (
+    <div className="min-w-0">
+      <BTSectionLabel className="mb-1 px-1 text-base text-btgold">
+        {title}
+      </BTSectionLabel>
+      <SettingRow
+        title="Vertical layout"
+        control={
+          <SettingToggle
+            checked={layout.orientation === "vertical"}
+            onChange={(next) => {
+              const orientation: StatusEffectsOrientation = next
+                ? "vertical"
+                : "horizontal";
+              update("orientation", orientation);
+            }}
+          />
+        }
+      />
+      <SettingSlider
+        title="Max width"
+        valueLabel={`${layout.maxColumns} icons`}
+        min={MIN_EFFECTS_EXTENT}
+        max={MAX_EFFECTS_EXTENT}
+        step={1}
+        value={layout.maxColumns}
+        minLabel={`${MIN_EFFECTS_EXTENT} · Narrow`}
+        maxLabel={`${MAX_EFFECTS_EXTENT} · Wide`}
+        onChange={(next) => update("maxColumns", next)}
+      />
+      <SettingSlider
+        title="Max height"
+        valueLabel={`${layout.maxRows} icons`}
+        min={MIN_EFFECTS_EXTENT}
+        max={MAX_EFFECTS_EXTENT}
+        step={1}
+        value={layout.maxRows}
+        minLabel={`${MIN_EFFECTS_EXTENT} · Shallow`}
+        maxLabel={`${MAX_EFFECTS_EXTENT} · Deep`}
+        onChange={(next) => update("maxRows", next)}
+      />
+      <SettingSlider
+        title="Scale"
+        valueLabel={`${Math.round(layout.scale * 100)}%`}
+        min={MIN_EFFECTS_SCALE}
+        max={MAX_EFFECTS_SCALE}
+        step={EFFECTS_SCALE_STEP}
+        value={layout.scale}
+        minLabel={`${Math.round(MIN_EFFECTS_SCALE * 100)}% · Smallest`}
+        maxLabel={`${Math.round(MAX_EFFECTS_SCALE * 100)}% · Largest`}
+        onChange={(next) => update("scale", normalizeEffectsScale(next))}
+      />
+      <SettingRow
+        title="Show window size"
+        control={
+          <SettingToggle
+            checked={layout.showBounds}
+            onChange={(next) => update("showBounds", next)}
+          />
+        }
+      />
+      <div className="px-1 py-[14px]">
+        <BTTextButton fullWidth onClick={snapToCenterX}>
+          Snap to X center
+        </BTTextButton>
+      </div>
     </div>
   );
 }
@@ -642,6 +770,112 @@ function InterfacePanel({
           })
         }
       />
+    </>
+  );
+}
+
+function EffectsPanel({
+  config,
+  onConfigChange,
+}: {
+  config: Config;
+  onConfigChange: (next: Config) => void;
+}) {
+  const setUiOption = <K extends keyof Config["uiOptions"]>(
+    key: K,
+    value: Config["uiOptions"][K],
+  ) => {
+    onConfigChange({
+      ...config,
+      uiOptions: { ...config.uiOptions, [key]: value },
+    });
+  };
+
+  // Each effect window is its own webview, so a change is broadcast as well as
+  // written, the same way the BTUI menu's layout is.
+  const setEffectsLayout = (
+    polarity: StatusEffectsPolarity,
+    layout: StatusEffectsLayout,
+  ) => {
+    setUiOption("statusEffectWindows", {
+      ...config.uiOptions.statusEffectWindows,
+      [polarity]: layout,
+    });
+    emitEffectsLayout(polarity, layout);
+  };
+
+  const autoOpen = normalizeAutoOpenOverrides(
+    config.uiOptions.btuiAutoOpenWindows,
+  );
+
+  // The same overrides the Interface tab's full list writes, so a window turned
+  // on in one place is on in the other.
+  const setAutoOpen = (id: string, enabled: boolean) =>
+    setUiOption("btuiAutoOpenWindows", { ...autoOpen, [id]: enabled });
+
+  // The game draws its own effect icons; hiding them is the server's call, so
+  // the toggle asks and keeps whatever answer comes back.
+  const onToggleGameClientIcons = (next: boolean) => {
+    setUiOption("hideGameClientEffectIcons", next);
+    void toggleGameEffectIcons(next)
+      .then((response) => {
+        // The server has the last word on what the client is actually doing,
+        // so a refused toggle puts the checkbox back rather than lying.
+        if (response && response.hidden !== next) {
+          setUiOption("hideGameClientEffectIcons", response.hidden);
+        }
+      })
+      .catch((err) =>
+        console.warn(
+          "[InGameSettings] Failed to toggle game effect icons",
+          err,
+        ),
+      );
+  };
+
+  return (
+    <>
+      <SectionLabel>Open on login</SectionLabel>
+      <ToggleGrid
+        items={EFFECT_AUTO_OPEN_WINDOWS}
+        isEnabled={(entry) => isAutoOpenEnabled(entry, autoOpen)}
+        onToggled={(entry, next) => setAutoOpen(entry.id, next)}
+      />
+
+      <SectionLabel>Game client</SectionLabel>
+      <SettingRow
+        title="Hide game client icons"
+        description="Hide the effect icons the game client draws itself, which these windows replace."
+        control={
+          <SettingToggle
+            checked={Boolean(config.uiOptions.hideGameClientEffectIcons)}
+            onChange={onToggleGameClientIcons}
+          />
+        }
+      />
+
+      <SectionLabel>Windows</SectionLabel>
+      <BTText as="div" size="text-sm" tone="muted" className="px-1 pb-1">
+        Buffs are the effects running on you, debuffs the ones running against
+        you. The two are separate windows, so each is placed and sized on its
+        own — the widths and heights below are counted in icons.
+      </BTText>
+      {/* Side by side rather than stacked: the point of two of everything is
+          being able to see where the windows differ. */}
+      <div className="grid grid-cols-2 gap-x-5">
+        <EffectsWindowSettings
+          title="Buffs"
+          polarity="positive"
+          layout={effectsLayoutFromConfig(config.uiOptions, "positive")}
+          onChange={(next) => setEffectsLayout("positive", next)}
+        />
+        <EffectsWindowSettings
+          title="Debuffs"
+          polarity="negative"
+          layout={effectsLayoutFromConfig(config.uiOptions, "negative")}
+          onChange={(next) => setEffectsLayout("negative", next)}
+        />
+      </div>
     </>
   );
 }
@@ -965,6 +1199,12 @@ export default function InGameSettings() {
                 {selected === "controls" && <ControlsPanel />}
                 {selected === "interface" && (
                   <InterfacePanel
+                    config={config}
+                    onConfigChange={onConfigChange}
+                  />
+                )}
+                {selected === "effects" && (
+                  <EffectsPanel
                     config={config}
                     onConfigChange={onConfigChange}
                   />

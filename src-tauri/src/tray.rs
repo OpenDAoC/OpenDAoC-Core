@@ -257,6 +257,14 @@ impl Tray {
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
                     "Open Devtools (Launcher window)",
+                )
+                .text(
+                    TRAY_OPEN_DEVTOOLS_POSITIVE_EFFECTS,
+                    "Open Devtools (Positive Effects window)",
+                )
+                .text(
+                    TRAY_OPEN_DEVTOOLS_NEGATIVE_EFFECTS,
+                    "Open Devtools (Negative Effects window)",
                 );
         }
         builder = builder
@@ -354,6 +362,12 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
+            TRAY_OPEN_DEVTOOLS_POSITIVE_EFFECTS => {
+                open_devtools_for(app, POSITIVE_EFFECTS_WINDOW_NAME);
+            }
+            TRAY_OPEN_DEVTOOLS_NEGATIVE_EFFECTS => {
+                open_devtools_for(app, NEGATIVE_EFFECTS_WINDOW_NAME);
+            }
             TRAY_OPEN_DEVTOOLS_SEQUENCES => {
                 let window = app.get_webview_window(SEQUENCES_WINDOW_NAME).unwrap();
                 #[cfg(debug_assertions)]
@@ -385,6 +399,25 @@ impl Tray {
             _ => {}
         }
     }
+}
+
+/// Opens devtools for a window that may not be open yet. The older entries above
+/// unwrap, which is fine for windows that always exist; these overlays are
+/// opened on demand, so a missing one is reported rather than fatal.
+fn open_devtools_for(app: &AppHandle, label: &str) {
+    let Some(window) = app.get_webview_window(label) else {
+        log::warn!(
+            "[Tray] Cannot open devtools for '{}': the window is not open yet",
+            label
+        );
+        return;
+    };
+
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+    }
+    let _ = window.show();
 }
 
 fn process_window_hide_show(app: AppHandle, window_needed: &str) {

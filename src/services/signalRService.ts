@@ -12,6 +12,7 @@ import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
+import { getPlayerInfo } from "../btui/api/player";
 import { MessageType } from "../websockets/MessageType";
 import { MapMarker } from "../models/Quest";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
@@ -130,6 +131,7 @@ export class SignalRService {
       await this.refreshQueueStateAfterReconnect();
     }
     await this.resendOpenWindowStates();
+    void this.checkAlreadyInGame();
   }
 
   async disconnect(): Promise<void> {
@@ -262,6 +264,69 @@ export class SignalRService {
     );
   }
 
+  /** Opens BTMenu and the AUTO_OPEN_WINDOWS entries for this session, once.
+   *  Called both from the ClientStateUpdated(4) push and, for a client that
+   *  connects while already in-game, from checkAlreadyInGame. */
+  private autoOpenForInGameState(): void {
+    if (!this.btMenuAutoOpenedForSession) {
+      this.btMenuAutoOpenedForSession = true;
+      void waitForBtuiMenuOnLoginEnabled()
+        .then((menuEnabled) => {
+          if (!menuEnabled) return;
+
+          return openWindow({ WindowName: "BTMenu" }, undefined, {
+            forceShow: true,
+          });
+        })
+        .catch((error) => {
+          this.btMenuAutoOpenedForSession = false;
+          console.warn("[SignalR] failed to auto-open BTMenu", error);
+        });
+    }
+
+    if (!this.windowsAutoOpenedForSession) {
+      this.windowsAutoOpenedForSession = true;
+      void readAutoOpenWindows()
+        .then(async (entries) => {
+          for (const entry of entries) {
+            await openWindow({ WindowName: entry.windowName }, undefined, {
+              forceShow: true,
+            });
+          }
+        })
+        .catch((error) => {
+          this.windowsAutoOpenedForSession = false;
+          console.warn("[SignalR] failed to auto-open windows", error);
+        });
+    }
+  }
+
+  /**
+   * The auto-open flow above relies on the server pushing ClientStateUpdated
+   * when a character enters the world. That push only happens on the actual
+   * transition, so a launcher that connects while the character is already
+   * in-game (relaunched, refreshed, or reconnected after being closed) never
+   * receives it. Ask the server directly once a connection is established so
+   * that case still triggers the same auto-open behavior.
+   */
+  private async checkAlreadyInGame(): Promise<void> {
+    if (this.btMenuAutoOpenedForSession && this.windowsAutoOpenedForSession) {
+      return;
+    }
+
+    try {
+      const info = await getPlayerInfo();
+      if (!info?.isValid) return;
+
+      console.info(
+        "[SignalR] character already in game on connect; running auto-open",
+      );
+      this.autoOpenForInGameState();
+    } catch (error) {
+      console.debug("[SignalR] player-info check for auto-open skipped", error);
+    }
+  }
+
   private createConnection(): HubConnection {
     const hubUrl = getLauncherHubUrl();
 
@@ -349,37 +414,7 @@ export class SignalRService {
           crit: false,
         });
 
-        if (!this.btMenuAutoOpenedForSession) {
-          this.btMenuAutoOpenedForSession = true;
-          void waitForBtuiMenuOnLoginEnabled()
-            .then((menuEnabled) => {
-              if (!menuEnabled) return;
-
-              return openWindow({ WindowName: "BTMenu" }, undefined, {
-                forceShow: true,
-              });
-            })
-            .catch((error) => {
-              this.btMenuAutoOpenedForSession = false;
-              console.warn("[SignalR] failed to auto-open BTMenu", error);
-            });
-        }
-
-        if (!this.windowsAutoOpenedForSession) {
-          this.windowsAutoOpenedForSession = true;
-          void readAutoOpenWindows()
-            .then(async (entries) => {
-              for (const entry of entries) {
-                await openWindow({ WindowName: entry.windowName }, undefined, {
-                  forceShow: true,
-                });
-              }
-            })
-            .catch((error) => {
-              this.windowsAutoOpenedForSession = false;
-              console.warn("[SignalR] failed to auto-open windows", error);
-            });
-        }
+        this.autoOpenForInGameState();
       } else {
         this.btMenuAutoOpenedForSession = false;
         this.windowsAutoOpenedForSession = false;
@@ -951,6 +986,36 @@ export class SignalRService {
         handleServerMessage({
           Type: MessageType.FloatingUiEvent,
           Data: data,
+        });
+      },
+    );
+
+    // The full effect list. Sent on subscribe and whenever a delta would not be
+    // cheaper; it replaces whatever the client holds.
+    connection.on(
+      "StatusEffectsUpdated",
+      (message: { Seq?: number; Effects?: unknown[] }) => {
+        handleServerMessage({
+          Type: "StatusEffectsUpdated",
+          Data: message,
+        });
+      },
+    );
+
+    // The incremental form. Any of the three lists may be absent — an idle
+    // player with twenty buffs up generates no traffic at all, because time
+    // passing is counted down client-side rather than re-pushed.
+    connection.on(
+      "StatusEffectsChanged",
+      (message: {
+        Seq?: number;
+        Added?: unknown[];
+        Updated?: unknown[];
+        Removed?: number[];
+      }) => {
+        handleServerMessage({
+          Type: "StatusEffectsChanged",
+          Data: message,
         });
       },
     );

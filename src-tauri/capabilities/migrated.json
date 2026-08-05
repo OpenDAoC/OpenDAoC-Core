@@ -47,7 +47,9 @@
     "patchnotes",
     "floatingui",
     "floatinguipositioneditor",
-    "tooltipoverlay"
+    "tooltipoverlay",
+    "positiveeffects",
+    "negativeeffects"
   ],
   "permissions": [
     {

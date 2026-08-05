@@ -128,6 +128,8 @@ export enum WindowType {
   InGameSettings,
   BTMenu,
   PatchNotes,
+  PositiveEffects,
+  NegativeEffects,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
@@ -569,9 +571,13 @@ export const getItemConLevel = (itemLevel: number, playerLevel: number) => {
 };
 export type IconVersion = "old" | "new";
 
-const getItemSpriteSheetFile = (page: number) => {
+export const getItemSpriteSheetFile = (page: number) => {
   if (page === 2) return `WPN_${700 + page * 100}.webp`;
   if (page === 9) return "WPN_900.webp";
+  // The two pages above it follow the same naming; without these they resolve
+  // to itm10_b/itm11_b, which have never existed on disk.
+  if (page === 10) return "WPN_1000.webp";
+  if (page === 11) return "WPN_1100.webp";
   if (page === 25) return "WPN_1100.webp";
   if (page === 5 || page === 13) return "itm1300.webp";
   if (page === 15) return "itm1500.webp";
@@ -613,8 +619,23 @@ export const resolveSheet = (
 };
 
 /**
- * Returns a CSS `background` shorthand string that slices one icon cell from its
- * sprite sheet. Each sheet is a 10×10 grid; `size` is the cell edge in pixels.
+ * Returns a CSS `background` shorthand string that slices one icon cell out of
+ * the given sheet. Every sheet is a 10×10 grid addressed row-major by the last
+ * two digits of the iconLocation; `size` is the cell edge in pixels.
+ */
+export const spriteCellCss = (
+  sheet: string,
+  baseIconId: number,
+  size: number,
+): string => {
+  const loc = baseIconId % 100;
+  const col = loc % 10;
+  const row = Math.floor(loc / 10);
+  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
+};
+
+/**
+ * The same, for an iconLocation on one of the spell, style or skill sheets.
  * Returns null when the iconLocation maps to no known sheet.
  */
 export const iconBgCss = (
@@ -624,10 +645,7 @@ export const iconBgCss = (
 ): string | null => {
   const sheet = resolveSheet(baseIconId, version);
   if (!sheet) return null;
-  const loc = baseIconId % 100;
-  const col = loc % 10;
-  const row = Math.floor(loc / 10);
-  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
+  return spriteCellCss(sheet, baseIconId, size);
 };
 
 export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
