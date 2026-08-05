@@ -2034,13 +2034,13 @@
 
 .li-friend-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.38rem 0.45rem;
+  padding: calc(0.38rem + 6px) 0.45rem;
   border-radius: 4px;
   cursor: pointer;
   transition: background 120ms ease;
-  margin-bottom: 1px;
+  margin-bottom: 0;
 }
 
 .li-friend-item:hover {
@@ -2123,6 +2123,9 @@
 .li-friend-info {
   min-width: 0;
   flex: 1;
+  align-self: flex-start;
+  margin-top: -3px;
+  text-align: left;
 }
 
 .li-friend-name {
