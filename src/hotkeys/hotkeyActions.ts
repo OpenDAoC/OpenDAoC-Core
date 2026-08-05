@@ -174,6 +174,28 @@ export function bindingToTauriShortcut(binding: string): string {
     .join("+");
 }
 
+export function isRuntimePhysicalKeyBinding(binding: string): boolean {
+  const parts = normalizeHotkeyBinding(binding).split("+");
+  const key = parts.pop();
+  const modifiers = new Set(["Ctrl", "Alt", "Shift", "Meta"]);
+
+  return Boolean(
+    key && /^[A-Z0-9]$/.test(key) && parts.every((part) => modifiers.has(part)),
+  );
+}
+
+export function buildRuntimeHotkeyBindings(
+  bindings: KeyBindings,
+): Record<string, HotkeyActionId> {
+  return Object.fromEntries(
+    HOTKEY_ACTIONS.flatMap((action) => {
+      const binding = normalizeHotkeyBinding(bindings[action.id] ?? "");
+      if (!isRuntimePhysicalKeyBinding(binding)) return [];
+      return [[binding, action.id]];
+    }),
+  );
+}
+
 export function isSingleKeyBinding(binding: string): boolean {
   return normalizeHotkeyBinding(binding).split("+").length === 1;
 }

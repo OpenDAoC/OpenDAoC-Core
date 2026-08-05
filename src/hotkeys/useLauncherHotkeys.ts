@@ -5,7 +5,9 @@ import { isTauri } from "../http/http";
 import type { KeyBindings } from "../models/config";
 import {
   bindingToTauriShortcut,
+  buildRuntimeHotkeyBindings,
   HOTKEY_ACTIONS,
+  isRuntimePhysicalKeyBinding,
   normalizeHotkeyBinding,
   normalizeKeyBindings,
   recordHotkeyDebug,
@@ -48,10 +50,6 @@ function buildBindingLookup(
     lookup.set(normalizeHotkeyBinding(binding), action.id);
   }
   return lookup;
-}
-
-function isSinglePhysicalKey(binding: string): boolean {
-  return /^[A-Z0-9]$/.test(normalizeHotkeyBinding(binding));
 }
 
 export function useLauncherHotkeys(bindings: KeyBindings, enabled = true) {
@@ -121,19 +119,16 @@ export function useLauncherHotkeys(bindings: KeyBindings, enabled = true) {
       recordHotkeyDebug("registering shortcuts", shortcutEntries);
       if (shortcutEntries.length === 0) return;
 
-      const runtimeBindings = Object.fromEntries(
-        shortcutEntries
-          .filter((entry) => isSinglePhysicalKey(entry.binding))
-          .map((entry) => [entry.binding, entry.actionId]),
-      );
+      const runtimeBindings = buildRuntimeHotkeyBindings(normalizedBindings);
       await invoke("set_runtime_hotkeys", { bindings: runtimeBindings });
       recordHotkeyDebug("registered runtime hotkeys", runtimeBindings);
 
-      const shortcutToAction = new Map<string, HotkeyActionId>();
-
       for (const entry of shortcutEntries) {
-        if (isSinglePhysicalKey(entry.binding)) {
-          recordHotkeyDebug("single key routed to runtime hook", entry);
+        if (isRuntimePhysicalKeyBinding(entry.binding)) {
+          recordHotkeyDebug(
+            "physical key binding routed to runtime hook",
+            entry,
+          );
           continue;
         }
 
@@ -150,28 +145,22 @@ export function useLauncherHotkeys(bindings: KeyBindings, enabled = true) {
             const shortcut = normalizeHotkeyBinding(
               event.shortcut.split("CommandOrControl").join("Ctrl"),
             );
-            const actionId =
-              shortcutToAction.get(event.shortcut) ??
-              shortcutToAction.get(shortcut) ??
-              lookupRef.current.get(shortcut);
 
-            if (actionId) {
-              recordHotkeyDebug("global shortcut triggered", {
-                eventShortcut: event.shortcut,
-                normalizedShortcut: shortcut,
-                actionId,
-              });
-              void runHotkeyAction(actionId);
-            } else {
-              recordHotkeyDebug("global shortcut had no action", {
-                eventShortcut: event.shortcut,
-                normalizedShortcut: shortcut,
-              });
-            }
+            // The global-shortcut plugin does not guarantee that the shortcut
+            // reported by the callback uses the same modifier aliases as the
+            // one used during registration (for example Control vs Ctrl, or
+            // CommandOrControl on Windows). The callback is already scoped to
+            // this registered entry, so use the action captured here instead
+            // of trying to resolve it from the platform-specific event text.
+            recordHotkeyDebug("global shortcut triggered", {
+              eventShortcut: event.shortcut,
+              normalizedShortcut: shortcut,
+              registeredShortcut: entry.shortcut,
+              actionId: entry.actionId,
+            });
+            void runHotkeyAction(entry.actionId);
           });
 
-          shortcutToAction.set(entry.shortcut, entry.actionId);
-          shortcutToAction.set(entry.binding, entry.actionId);
           registeredShortcuts.push(entry.shortcut);
           recordHotkeyDebug("registered shortcut", entry);
         } catch (error) {

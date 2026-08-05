@@ -410,11 +410,31 @@ fn set_runtime_hotkeys(bindings: HashMap<String, String>, state: State<RuntimeHo
 }
 
 #[cfg(windows)]
-fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
+fn current_runtime_binding(key: &str) -> String {
+    let mut parts = Vec::new();
+    if LControlKey.is_pressed() || RControlKey.is_pressed() {
+        parts.push("Ctrl");
+    }
+    if LAltKey.is_pressed() || RAltKey.is_pressed() {
+        parts.push("Alt");
+    }
+    if LShiftKey.is_pressed() || RShiftKey.is_pressed() {
+        parts.push("Shift");
+    }
+    if LSuper.is_pressed() || RSuper.is_pressed() {
+        parts.push("Meta");
+    }
+    parts.push(key);
+    parts.join("+")
+}
+
+#[cfg(windows)]
+fn emit_runtime_hotkey(app: &AppHandle, key: &str) -> bool {
+    let binding = current_runtime_binding(key);
     let hotkeys = app.state::<RuntimeHotkeys>();
     let action_id = {
         let hotkeys = hotkeys.0.lock().unwrap();
-        hotkeys.get(key).cloned()
+        hotkeys.get(&binding).cloned()
     };
 
     if let Some(action_id) = action_id {
@@ -426,7 +446,8 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
         let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
         let daoc_is_foreground = crate::win_help::window_listener::is_process_foreground(daoc_pid);
         log::info!(
-            "[Hotkeys] inputbot key={} action={} using_chat={} daoc_active={} btui_active={} daoc_pid={} daoc_is_foreground={}",
+            "[Hotkeys] inputbot binding={} key={} action={} using_chat={} daoc_active={} btui_active={} daoc_pid={} daoc_is_foreground={}",
+            binding,
             key,
             action_id,
             using_chat,
@@ -453,13 +474,16 @@ fn emit_runtime_hotkey(app: &AppHandle, key: &str) {
 
         if chat_open && daoc_is_foreground {
             set_chatbox_used(state, true, app);
-            return;
+            return false;
         }
 
         if daoc_is_foreground {
             let _ = app.emit("bt-runtime-hotkey", action_id);
+            return true;
         }
     }
+
+    false
 }
 
 #[cfg(windows)]
@@ -1078,6 +1102,14 @@ pub fn run() {
             #[cfg(windows)]
             {
                 bind_runtime_hotkey(app_clone1.clone(), "Q", QKey);
+                bind_runtime_hotkey(app_clone1.clone(), "A", AKey);
+                bind_runtime_hotkey(app_clone1.clone(), "D", DKey);
+                bind_runtime_hotkey(app_clone1.clone(), "E", EKey);
+                bind_runtime_hotkey(app_clone1.clone(), "F", FKey);
+                bind_runtime_hotkey(app_clone1.clone(), "G", GKey);
+                bind_runtime_hotkey(app_clone1.clone(), "H", HKey);
+                bind_runtime_hotkey(app_clone1.clone(), "R", RKey);
+                bind_runtime_hotkey(app_clone1.clone(), "S", SKey);
                 bind_runtime_hotkey(app_clone1.clone(), "C", CKey);
                 bind_runtime_hotkey(app_clone1.clone(), "J", JKey);
                 bind_runtime_hotkey(app_clone1.clone(), "I", IKey);
@@ -1091,6 +1123,9 @@ pub fn run() {
                 bind_runtime_hotkey(app_clone1.clone(), "U", UKey);
                 bind_runtime_hotkey(app_clone1.clone(), "O", OKey);
                 bind_runtime_hotkey(app_clone1.clone(), "P", PKey);
+                bind_runtime_hotkey(app_clone1.clone(), "W", WKey);
+                bind_runtime_hotkey(app_clone1.clone(), "X", XKey);
+                bind_runtime_hotkey(app_clone1.clone(), "Z", ZKey);
                 bind_runtime_hotkey(app_clone1.clone(), "1", Numrow1Key);
                 bind_runtime_hotkey(app_clone1.clone(), "2", Numrow2Key);
                 bind_runtime_hotkey(app_clone1.clone(), "3", Numrow3Key);
