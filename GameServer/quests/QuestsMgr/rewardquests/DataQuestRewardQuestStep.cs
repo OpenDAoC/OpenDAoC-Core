@@ -218,7 +218,7 @@ namespace DOL.GS.Quests
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            MapMarkers = sourceGoal.MapMarkers;
+            m_mapMarkers = sourceGoal.m_mapMarkers;
         }
         
         public virtual string BTUIStepDescription
@@ -612,7 +612,24 @@ namespace DOL.GS.Quests
             get;
             set;
         } = new List<Trigger>();
-        public List<BTUIMapMarker> MapMarkers { get; set; } = new List<BTUIMapMarker>();
+        private BTUIQuestMapMarkerCollection m_mapMarkers;
+
+        public IReadOnlyList<BTUIMapMarker> MapMarkers =>
+            m_mapMarkers != null ? m_mapMarkers : Array.Empty<BTUIMapMarker>();
+
+        internal void ResetMapMarkers()
+        {
+            m_mapMarkers = null;
+        }
+
+        internal void AddMapMarkerGroup(BTUIMapMarker template, BTUIQuestMapPoint[] points)
+        {
+            if (points == null || points.Length == 0)
+                return;
+
+            m_mapMarkers ??= new BTUIQuestMapMarkerCollection();
+            m_mapMarkers.Add(template, points);
+        }
         public virtual string ReceiveStepMessage { get; set; }
         public virtual void OnAdvanceToStep(BTPlayer player)
         {
