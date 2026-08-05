@@ -140,6 +140,36 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		// The 1.110+ protocol is incremental: the client only drops icons it is told to. Mirror the removal padding
+		// the normal update uses (one zeroed 11-byte entry per slot) to clear every icon the client currently shows.
+		public override void SendClearAllIcons(ref int lastUpdateEffectsCount)
+		{
+			if (m_gameClient.Player == null)
+				return;
+
+			int oldCount = lastUpdateEffectsCount;
+			lastUpdateEffectsCount = 0;
+
+			if (oldCount <= 0)
+				return; // client already has nothing to clear
+
+			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
+			{
+				pak.WriteByte((byte)oldCount); // number of (cleared) entries
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(Icons); // unknown
+				pak.WriteByte(0); // unknown
+
+				for (int i = 0; i < oldCount; i++)
+				{
+					pak.WriteByte((byte)i);
+					pak.Fill(0, 10);
+				}
+
+				SendTCP(pak);
+			}
+		}
+
 		/// <summary>
 		/// Override for handling force tooltip update...
 		/// </summary>
