@@ -56,7 +56,7 @@ namespace DOL.GS
 		/// Whether this NPC participates in the generic town crafting supply system.
 		/// Specialized NPCs can opt out while retaining normal interaction behavior.
 		/// </summary>
-		protected virtual bool SupportsTownNpcCraftedSupply => true;
+		protected virtual bool SupportsTownNpcCraftedSupply => false;
 
 		public override eGameObjectType GameObjectType => eGameObjectType.NPC;
 
@@ -3907,7 +3907,7 @@ namespace DOL.GS
 
 		public bool HasTownCraftPromptNeed()
 		{
-			if (ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
+			if (!SupportsTownNpcCraftedSupply || ObjectState != eObjectState.Active || !IsAlive || this is GameKeepGuard)
 				return false;
 
 			return HasUnsuppliedTownCraftEquipmentNeed(GetTownCraftEquipmentNeeds());

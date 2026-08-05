@@ -7304,17 +7304,8 @@ namespace DOL.GS
             if (money > 0 && ShouldApplyRelicGoldBonus(source))
                 money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
 
-            if (GoldEvents == null)
-            {
-                GoldEvents = new List<GoldGeneratingEvent>();
-            }
-            GoldEvents.Add(new GoldGeneratingEvent()
-            {
-                Source = source,
-                Amount = money,
-                Time = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                ExtraData = sourceData
-            });
+            // Gold event tracking is temporarily disabled. Do not retain transaction
+            // history (or the arbitrary object graph referenced by sourceData).
             long newMoney = GetCurrentMoney() + money;
 
             Copper = Money.GetCopper(newMoney);
