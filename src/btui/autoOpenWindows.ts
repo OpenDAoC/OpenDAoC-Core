@@ -25,7 +25,7 @@ export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
     id: "map",
     label: "Map",
     windowName: "Map",
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   {
     id: "positiveeffects",

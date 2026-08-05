@@ -97,6 +97,29 @@ const SPELL_FIELDS: Array<{
   { label: "Pulsing", show: (spell) => spell.isPulsing, value: () => "Yes" },
 ];
 
+/** The ids the spell is known by, which are very often the same number said
+ *  three times — a spell delved by its own id, its icon standing in for a
+ *  tooltip it doesn't have. Only the ones that say something new are kept, in
+ *  the order they are listed here, so a spell whose ids all agree reads as a
+ *  single "Tooltip 1234". */
+const formatSpellIds = (spell: SpellInfo) => {
+  const entries: Array<[string, number]> = [
+    ["Tooltip", spell.tooltipId],
+    ["Spell", spell.spellId],
+    ["Icon", spell.icon],
+  ];
+
+  const seen = new Set<number>();
+  const distinct: string[] = [];
+  for (const [label, id] of entries) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    distinct.push(`${label} ${id}`);
+  }
+
+  return distinct.join(" · ");
+};
+
 export default function StatusEffectTooltip({ info }: { info: EffectInfo }) {
   const spell = info.spell;
 
@@ -148,8 +171,7 @@ export default function StatusEffectTooltip({ info }: { info: EffectInfo }) {
           </div>
 
           <div className="border-t border-neutral-800/70 px-2 py-[2px] text-[11px] leading-tight text-neutral-500">
-            Tooltip {spell.tooltipId} · Spell {spell.spellId} · Icon{" "}
-            {spell.icon}
+            {formatSpellIds(spell)}
           </div>
         </>
       )}

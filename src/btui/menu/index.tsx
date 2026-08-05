@@ -36,7 +36,6 @@ import {
   activateMenuItem,
   getEnabledMenuItems,
   CRAFT_ITEM_ID,
-  type MenuItem,
 } from "../menuItems";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 
@@ -52,27 +51,6 @@ const CONTEXT_MENU_WIDTH = 148;
 const CONTEXT_MENU_ITEM_HEIGHT = 31;
 // 1px top + bottom border, which the window has to make room for as well.
 const CONTEXT_MENU_BORDER = 2;
-
-// TEMPORARY: the effect windows have no icons, hotkeys or per-item toggles yet,
-// so they ride on the bar as fixed extra buttons until their UI is settled.
-const TEMP_EFFECT_ITEMS: MenuItem[] = [
-  {
-    id: "positiveeffects",
-    label: "Buffs",
-    icon: "/btui-menu/group.png",
-    btIcon: "/btui-menu/bt/group.webp",
-    windowName: "PositiveEffects",
-    defaultEnabled: true,
-  },
-  {
-    id: "negativeeffects",
-    label: "Debuffs",
-    icon: "/btui-menu/group.png",
-    btIcon: "/btui-menu/bt/group.webp",
-    windowName: "NegativeEffects",
-    defaultEnabled: true,
-  },
-];
 
 type MenuSettings = {
   keyBindings: KeyBindings;
@@ -116,10 +94,7 @@ function BTUIMenu() {
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
 
-  const menuItems = [
-    ...getEnabledMenuItems(settings.layout.items),
-    ...TEMP_EFFECT_ITEMS,
-  ];
+  const menuItems = getEnabledMenuItems(settings.layout.items);
   // Craft order bids are reviewed in the craft window's template builder tab, so
   // the badge only means anything — and the poll only runs — while that button
   // is on the bar.
