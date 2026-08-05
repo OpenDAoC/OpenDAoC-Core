@@ -1,7 +1,7 @@
 appId: com.blackthorn.daoc.launcher
 productName: Blackthorn Launcher
 asar: true
-compression: maximum
+compression: normal
 # The launcher UI is English-only. Shipping every Chromium locale adds files to
 # every Windows and Linux package without changing the available app languages.
 electronLanguages:
