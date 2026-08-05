@@ -29,6 +29,7 @@ import {
   type CefLifecycle,
   deriveHwid,
   handleSpecSwapIni,
+  resolveSpecSwapDirectory,
   buildNameplatePatchPlan,
   shouldApplyNameplateForClientState,
   ZoneBoundsCache,
@@ -278,22 +279,26 @@ export function createLauncherServiceHandlers(
       newSpecSwapId: number,
       directory?: string,
     ) => {
-      const root =
-        directory ??
-        (context.environment.APPDATA
-          ? path.join(
-              context.environment.APPDATA,
-              "Electronic Arts",
-              "Dark Age of Camelot",
-              "Blackthorn",
-            )
-          : undefined);
-      if (!root) throw new Error("Failed to get APPDATA environment variable");
-      return handleSpecSwapIni({
-        directory: root,
-        characterName,
-        previousSpecSwapId,
-        newSpecSwapId,
+      if (directory)
+        return handleSpecSwapIni({
+          directory,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+        });
+
+      return context.config.load().then((config) => {
+        const root = resolveSpecSwapDirectory({
+          platform: context.platform,
+          environment: context.environment,
+          winePrefix: config.uiOptions.linuxWinePrefix,
+        });
+        return handleSpecSwapIni({
+          directory: root,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+        });
       });
     },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>

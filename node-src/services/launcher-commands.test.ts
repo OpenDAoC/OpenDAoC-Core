@@ -14,7 +14,7 @@ import {
   normalizeNameplateOptions,
   shouldApplyNameplateForClientState,
 } from "./nameplate.ts";
-import { handleSpecSwapIni } from "./spec-swap.ts";
+import { handleSpecSwapIni, resolveSpecSwapDirectory } from "./spec-swap.ts";
 import { ZoneBoundsCache } from "./zone-bounds.ts";
 
 test("zone bounds parses multiple zones and skips incomplete entries", () => {
@@ -75,6 +75,51 @@ test("spec swap preserves outgoing slot and handles first-time and returning lay
         newSpecSwapId: 2,
       }),
     /invalid/,
+  );
+});
+
+test("spec swap resolves Linux character INIs inside the selected Wine prefix", () => {
+  assert.equal(
+    resolveSpecSwapDirectory({
+      platform: "linux",
+      environment: {
+        HOME: "/home/tester",
+        USER: "tester",
+        WINEPREFIX: "/prefix/from-environment",
+        APPDATA: "/must/not/be/used",
+      },
+      winePrefix: "/prefix/from-settings",
+    }),
+    path.join(
+      "/prefix/from-settings",
+      "drive_c",
+      "users",
+      "tester",
+      "AppData",
+      "Roaming",
+      "Electronic Arts",
+      "Dark Age of Camelot",
+      "Blackthorn",
+    ),
+  );
+
+  assert.equal(
+    resolveSpecSwapDirectory({
+      platform: "linux",
+      environment: { HOME: "/home/tester", USER: "tester" },
+    }),
+    path.join(
+      "/home/tester",
+      ".wine",
+      "drive_c",
+      "users",
+      "tester",
+      "AppData",
+      "Roaming",
+      "Electronic Arts",
+      "Dark Age of Camelot",
+      "Blackthorn",
+    ),
   );
 });
 

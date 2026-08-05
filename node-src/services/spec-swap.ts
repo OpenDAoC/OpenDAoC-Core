@@ -1,5 +1,6 @@
 import { copyFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import type { Environment, Platform } from "./types.ts";
 
 export interface SpecSwapResult {
   ok: true;
@@ -16,6 +17,47 @@ async function exists(file: string): Promise<boolean> {
   return stat(file).then(
     (value) => value.isFile(),
     () => false,
+  );
+}
+
+export function resolveSpecSwapDirectory(options: {
+  platform: Platform;
+  environment: Environment;
+  winePrefix?: string | null;
+}): string {
+  if (options.platform === "linux") {
+    const prefix =
+      options.winePrefix?.trim() ||
+      options.environment.WINEPREFIX?.trim() ||
+      (options.environment.HOME
+        ? path.join(options.environment.HOME, ".wine")
+        : undefined);
+    const user = options.environment.USER?.trim();
+    if (!prefix)
+      throw new Error(
+        "Failed to resolve the Wine prefix; configure it in launcher settings or set WINEPREFIX/HOME.",
+      );
+    if (!user) throw new Error("Failed to resolve the Linux user from USER.");
+    return path.join(
+      prefix,
+      "drive_c",
+      "users",
+      user,
+      "AppData",
+      "Roaming",
+      "Electronic Arts",
+      "Dark Age of Camelot",
+      "Blackthorn",
+    );
+  }
+
+  const appData = options.environment.APPDATA?.trim();
+  if (!appData) throw new Error("Failed to get APPDATA environment variable");
+  return path.join(
+    appData,
+    "Electronic Arts",
+    "Dark Age of Camelot",
+    "Blackthorn",
   );
 }
 
