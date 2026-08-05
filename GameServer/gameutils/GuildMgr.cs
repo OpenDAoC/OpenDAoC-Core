@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -14,6 +15,19 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const long COST_RE_EMBLEM = 2000000; // 200 gold.
+        public const int GUILD_FORM_COST_GOLD = 10;
+        public static readonly long GuildFormCost = Money.GetMoney(0, 0, GUILD_FORM_COST_GOLD, 0, 0);
+        public const int GUILD_NAME_MAX_LENGTH = 30;
+
+        private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
+
+        public static bool IsValidGuildName(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name)
+                && name.Length <= GUILD_NAME_MAX_LENGTH
+                && GuildNameRegex.IsMatch(name)
+                && !name.Equals("None", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static readonly Lock _lock = new();
         private static readonly Dictionary<string, Guild> _nameToGuilds = new();
