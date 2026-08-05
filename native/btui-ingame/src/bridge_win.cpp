@@ -1499,8 +1499,8 @@ void DrawSurfaces(IDirect3DDevice9* device)
             }
             const POINT clamped = ClampWindowPosition(
                 {window.state.x, window.state.y},
-                DisplayWidth(window),
-                DisplayHeight(window));
+                VisibleDisplayWidth(window),
+                VisibleDisplayHeight(window));
             if (clamped.x != window.state.x || clamped.y != window.state.y)
             {
                 window.surface.SetPosition(clamped.x, clamped.y);
