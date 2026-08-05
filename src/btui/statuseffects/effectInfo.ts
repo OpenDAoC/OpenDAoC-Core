@@ -40,6 +40,10 @@ export interface EffectInfo {
   name: string;
   description: string;
   spell?: SpellInfo;
+  /** The player is protected from this rather than carrying it — an immunity
+   *  timer or a disabled effect. A property of this one instance, not of the
+   *  spell, so it is stamped on after the tables have been consulted. */
+  immune?: boolean;
 }
 
 interface AbilityRow {
@@ -160,6 +164,11 @@ const asAbility = (ability: AbilityRow, effect: StatusEffect): EffectInfo => ({
  * does a matching icon in the ability table get to claim the effect.
  */
 export const lookupEffectInfo = (effect: StatusEffect): EffectInfo | null => {
+  const info = resolveEffectInfo(effect);
+  return info && { ...info, immune: effect.Imm };
+};
+
+const resolveEffectInfo = (effect: StatusEffect): EffectInfo | null => {
   const spellCandidates = SPELLS_BY_TOOLTIP_ID.get(effect.Tip) ?? [];
 
   const named = spellCandidates.find(

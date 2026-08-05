@@ -34,6 +34,26 @@ export interface LoginOptions {
 
 export type BtuiMenuOrientation = "horizontal" | "vertical";
 
+export type StatusEffectsOrientation = "horizontal" | "vertical";
+
+export type StatusEffectsPolarity = "positive" | "negative";
+
+/** How one of the two effect windows lays its icons out. Buffs and debuffs are
+ *  separate windows in separate places on screen, so they are configured apart
+ *  from each other. */
+export interface StatusEffectsWindowOptions {
+  /** Fill rows first (default) or columns first. */
+  orientation?: StatusEffectsOrientation;
+  /** Icons across before the next row or column is started. */
+  maxColumns?: number;
+  /** Icons down before the next column is started, or rows drawn at all. */
+  maxRows?: number;
+  /** Size multiplier for the whole window, 1 being its natural size. */
+  scale?: number;
+  /** Draw the window's extent while the player is positioning it. */
+  showBounds?: boolean;
+}
+
 export interface UiOptions {
   keepBtuiVisibleOnBlur: boolean;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
@@ -46,6 +66,13 @@ export interface UiOptions {
   btuiMenuItems?: Record<string, boolean>;
   /** BTUI windows opened automatically on login, keyed by window id. */
   btuiAutoOpenWindows?: Record<string, boolean>;
+  /** Layout of the buff and debuff windows, keyed by polarity. */
+  statusEffectWindows?: Partial<
+    Record<StatusEffectsPolarity, StatusEffectsWindowOptions>
+  >;
+  /** Suppress the game client's own effect icons, which the BTUI windows
+   *  replace. Covers both windows at once. Not wired up yet. */
+  hideGameClientEffectIcons?: boolean;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameCustomCommand: string;

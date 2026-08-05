@@ -27,7 +27,25 @@ export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
     windowName: "Map",
     defaultEnabled: false,
   },
+  {
+    id: "positiveeffects",
+    label: "Buffs",
+    windowName: "PositiveEffects",
+    defaultEnabled: true,
+  },
+  {
+    id: "negativeeffects",
+    label: "Debuffs",
+    windowName: "NegativeEffects",
+    defaultEnabled: true,
+  },
 ];
+
+/** The effect windows, which the Effect Windows settings tab offers alongside
+ *  the Interface tab's full list so they can be found from either place. */
+export const EFFECT_AUTO_OPEN_WINDOWS = AUTO_OPEN_WINDOWS.filter((entry) =>
+  ["positiveeffects", "negativeeffects"].includes(entry.id),
+);
 
 /** Per-window on/off overrides; anything absent falls back to `defaultEnabled`. */
 export type AutoOpenOverrides = Record<string, boolean>;

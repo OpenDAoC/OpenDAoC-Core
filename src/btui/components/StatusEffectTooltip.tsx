@@ -115,6 +115,14 @@ export default function StatusEffectTooltip({ info }: { info: EffectInfo }) {
         {info.name}
       </div>
 
+      {/* What the icon is doing there at all: the countdown on it is how long
+          the protection lasts, not how long the effect has left to run. */}
+      {info.immune && (
+        <div className="border-b border-[#4a4540]/50 bg-[#3a1414]/70 px-2 py-[3px] text-[12px] font-semibold leading-tight text-[#f0908a]">
+          Protected from this effect
+        </div>
+      )}
+
       {info.description && (
         <div className="px-2 py-1 leading-snug text-neutral-200">
           {info.description}

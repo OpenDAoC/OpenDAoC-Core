@@ -55,3 +55,15 @@ export const cancelStatusEffect = async (
   id: number,
 ): Promise<CancelStatusEffectResponse | null> =>
   await httpPost("cancel-status-effect", { id });
+
+export interface ToggleGameEffectIconsResponse {
+  success: boolean;
+  hidden: boolean;
+}
+
+/** Hide or restore the effect icons the game client draws itself, which these
+ *  windows are there to replace. Answers with the state the server settled on. */
+export const toggleGameEffectIcons = async (
+  hidden: boolean,
+): Promise<ToggleGameEffectIconsResponse | null> =>
+  await httpPost("toggle-game-effect-icons", { hidden });

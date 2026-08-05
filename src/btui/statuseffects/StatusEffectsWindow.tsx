@@ -1,6 +1,17 @@
-import { useEffect, useMemo, type CSSProperties, type MouseEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
+
+import { invoke } from "@tauri-apps/api/core";
 
 import iconData from "../../data/icon_data.json";
+import { isTauri } from "../../http/http";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { lookupIconSprite, lookupItemIconSprite } from "../../iconsCsv";
 import {
   BORDER_COLOR,
@@ -11,8 +22,18 @@ import {
 import { canCancelStatusEffect } from "../api/statusEffects";
 import BTUIWindow from "../components/BTUIWindow";
 import OverlayTooltip from "../components/OverlayTooltip";
+import {
+  HIT_AREA_ATTRIBUTE,
+  useClickThroughHitAreas,
+} from "../hooks/useClickThroughHitAreas";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { lookupEffectInfo } from "./effectInfo";
+import { useEffectsLayout, type StatusEffectsLayout } from "./effectsLayout";
+import {
+  expiringAnimationClass,
+  isExpiringSoon,
+  type ExpiringEffectAnimation,
+} from "./expiringEffect";
 import { seLog } from "./log";
 import {
   secondsRemaining,
@@ -21,18 +42,23 @@ import {
 } from "./useStatusEffects";
 import "../shared.css";
 
-const ROWS = 3;
-const COLUMNS = 12;
 const CELL = 32;
 const CELL_GAP = 2;
-const FRAME_BORDER = 8;
 
-const CAPACITY = ROWS * COLUMNS;
+// The right-click menu, which holds one item.
+const MENU_WIDTH = 120;
+const MENU_HEIGHT = 26;
 
-export const STATUS_EFFECTS_WINDOW_SIZE = {
-  Width: FRAME_BORDER * 2 + COLUMNS * CELL + (COLUMNS - 1) * CELL_GAP,
-  Height: FRAME_BORDER * 2 + ROWS * CELL + (ROWS - 1) * CELL_GAP,
-};
+// Laid over the sprite as a background layer of its own, which is why it is a
+// gradient rather than a colour: a flat colour can only be the last layer.
+const IMMUNITY_TINT =
+  "linear-gradient(rgba(176, 36, 36, 0.45), rgba(176, 36, 36, 0.45))";
+
+// The grid at its natural size, before the window's scale is applied to it.
+const gridSize = (layout: StatusEffectsLayout) => ({
+  Width: layout.maxColumns * CELL + (layout.maxColumns - 1) * CELL_GAP,
+  Height: layout.maxRows * CELL + (layout.maxRows - 1) * CELL_GAP,
+});
 
 type SpellIconEntry = { iconLocation: number; borderId: number };
 
@@ -62,9 +88,10 @@ const SPELL_ICONS = new Map<number, SpellIconEntry>(
 );
 
 // Under a minute reads as a plain second count, the way the game's own effect
-// bar does; anything longer rounds up to whole minutes.
+// bar does. Longer than that it is whole minutes, rounded down: a minute that
+// has not finished has not passed, so 19m59s reads as 19m and never as 20m.
 const countdownLabel = (seconds: number) =>
-  seconds >= 60 ? `${Math.ceil(seconds / 60)}m` : `${seconds}`;
+  seconds >= 60 ? `${Math.floor(seconds / 60)}m` : `${seconds}`;
 
 // A spell's icon is a spell id, looked up in icon_data the way the rest of the
 // UI does it.
@@ -83,17 +110,19 @@ function EffectIcon({
   effect,
   seconds,
   iconVersion,
+  expiringAnimation,
 }: {
   effect: TrackedStatusEffect;
   seconds: number | null;
   iconVersion: "old" | "new";
+  expiringAnimation?: ExpiringEffectAnimation;
 }) {
   // Keyed off the ids rather than the effect, which is a fresh object every time
   // a push re-tracks it — several times a second while anything is counting.
   const info = useMemo(
     () => lookupEffectInfo(effect),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [effect.Tip, effect.Icon, effect.Name],
+    [effect.Tip, effect.Icon, effect.Name, effect.Imm],
   );
 
   // A spell keeps the icon its own table gives it. The client's icon table is
@@ -109,13 +138,19 @@ function EffectIcon({
       : lookupIconSprite(effect.Icon, CELL, iconVersion)) ??
     spellSprite(effect.Icon, iconVersion);
 
-  const background = sprite.background;
+  // An immunity timer or a disabled effect is not something running on the
+  // player, it is something they are protected from — so the artwork is washed
+  // red rather than drawn as a live effect. Composed into the one background so
+  // the tint animates with the sprite when the icon is about to run out.
+  const background = effect.Imm
+    ? [IMMUNITY_TINT, sprite.background].filter(Boolean).join(", ")
+    : sprite.background;
   const borderColor = BORDER_COLOR[sprite.borderId];
 
   const title = [
     effect.Name,
     seconds != null && seconds > 0 ? `${seconds}s` : null,
-    effect.Imm ? "protected by" : null,
+    effect.Imm ? "protected from" : null,
   ]
     .filter(Boolean)
     .join(" — ");
@@ -128,16 +163,32 @@ function EffectIcon({
       className="relative h-full w-full"
       style={
         {
-          background,
-          boxShadow: borderColor ? `inset 0 0 0 1px ${borderColor}` : undefined,
-          // An immunity timer or a disabled effect is drawn dimmed: it marks
-          // what the player is protected by, not what is running on them.
-          opacity: effect.Imm ? 0.45 : 1,
+          // Held back from a live effect, but only a little: the red is what
+          // says what it is, and a faded icon is harder to recognise.
+          opacity: effect.Imm ? 0.8 : 1,
         } as CSSProperties
       }
     >
+      {/* The sprite is its own layer so the animation that calls out an effect
+          about to run out takes the artwork with it and leaves the countdown —
+          the one thing worth reading at that point — sitting still. */}
+      <div
+        className={`absolute inset-0 ${
+          isExpiringSoon(seconds)
+            ? expiringAnimationClass(expiringAnimation)
+            : ""
+        }`}
+        style={
+          {
+            background,
+            boxShadow: borderColor
+              ? `inset 0 0 0 1px ${borderColor}`
+              : undefined,
+          } as CSSProperties
+        }
+      />
       {seconds != null && seconds > 0 && (
-        <span className="absolute bottom-0 right-0 px-[1px] text-[10px] font-bold leading-[11px] text-white outlineText">
+        <span className="btui-effect-timer absolute bottom-0 right-0 px-[1px] text-[11px] font-bold leading-[12px] text-white">
           {countdownLabel(seconds)}
         </span>
       )}
@@ -146,8 +197,8 @@ function EffectIcon({
 
   if (!info) return icon;
 
-  // Placed below the bar: it is twelve icons wide and only three tall, so there
-  // is far more room under it than beside it.
+  // Placed below the icon: the windows are wide and shallow by default, so
+  // there is far more room under them than beside them.
   return (
     <OverlayTooltip content={{ kind: "statusEffect", info }} placement="bottom">
       {icon}
@@ -162,25 +213,92 @@ export default function StatusEffectsWindow({
 }) {
   const { effects, now, cancelEffect } = useStatusEffects(polarity);
   const { iconVersion } = useIconVersion();
+  const layout = useEffectsLayout(polarity);
+  // The window is transparent apart from the icons, so only the icons take the
+  // mouse — everything around them belongs to the game.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useClickThroughHitAreas(gridRef);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  // A plain right-click still belongs to the window's own menu, and so does a
-  // shift-right-click on anything the player can't cancel — swallowing those
-  // would take the menu away with nothing to show for it.
+  // With no frame art of its own, the window would otherwise show nothing but
+  // the hairline Windows draws around it — brightest while a Shift-drag holds
+  // it active, which is exactly when the player is looking at it.
+  useEffect(() => {
+    if (!isTauri) return;
+
+    void invoke("suppress_btui_window_border").catch((error) =>
+      console.warn("[StatusEffects] Failed to suppress window border", error),
+    );
+  }, []);
+
+  // Shift-right-click cancels an effect; a plain right-click opens this
+  // window's own menu instead. A shift-right-click on something the player
+  // can't cancel is left to fall through to the same menu rather than doing
+  // nothing at all.
   const onEffectContextMenu = (
     event: MouseEvent<HTMLDivElement>,
     effect: TrackedStatusEffect,
   ) => {
-    if (!event.shiftKey || !canCancelStatusEffect(effect)) return;
-
     event.preventDefault();
     event.stopPropagation();
-    void cancelEffect(effect);
+
+    if (event.shiftKey && canCancelStatusEffect(effect)) {
+      void cancelEffect(effect);
+      return;
+    }
+
+    setMenuOpen(true);
+  };
+
+  const openEffectSettings = () => {
+    setMenuOpen(false);
+    void openWindow({ WindowName: "InGameSettings" }, { category: "effects" });
+  };
+
+  // Holding Shift is what makes the window solid enough to grab — the native
+  // side stops treating it as click-through — so it is also how it is moved.
+  //
+  // The physical key is checked natively rather than read off the event: BTUI
+  // overlays leave keyboard focus with DAoC, which is exactly what makes
+  // `event.shiftKey` unreliable here. Kept away from BTUIWindow's own Shift
+  // handler, since two drags off one press re-enter the modal move loop and
+  // the window ends up not moving at all.
+  const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
+    if (!isTauri || event.button !== 0) return;
+
+    event.stopPropagation();
+    event.nativeEvent.stopImmediatePropagation();
+
+    try {
+      await invoke("start_shift_drag");
+    } catch (error) {
+      console.warn("[StatusEffects] Failed to start Shift-drag", error);
+    }
   };
 
   const isPositive = polarity === "positive";
+  const capacity = layout.maxColumns * layout.maxRows;
+  const base = gridSize(layout);
+  // The window is a native frame sized exactly to its content, so every layout
+  // change has to resize it too — BTUIWindow does that whenever these change.
+  const windowSize = {
+    Width: Math.round(base.Width * layout.scale),
+    Height: Math.round(base.Height * layout.scale),
+  };
   const shown = effects
     .filter((effect) => Boolean(effect.Pos) === isPositive)
-    .slice(0, CAPACITY);
+    .slice(0, capacity);
+
+  // A one-icon-wide window is smaller than the menu wants to be, so the menu
+  // comes down to it rather than being drawn where it cannot be seen.
+  const menuSize = {
+    Width: Math.min(MENU_WIDTH, windowSize.Width),
+    Height: Math.min(MENU_HEIGHT, windowSize.Height),
+    FontSize: Math.max(
+      7,
+      Math.min(12, Math.min(MENU_HEIGHT, windowSize.Height) - 6),
+    ),
+  };
 
   // What survives the polarity filter and reaches the grid. Logged on change
   // rather than on render, which ticks every half second for the countdowns.
@@ -195,56 +313,96 @@ export default function StatusEffectsWindow({
 
   return (
     <BTUIWindow
-      width={STATUS_EFFECTS_WINDOW_SIZE.Width}
-      height={STATUS_EFFECTS_WINDOW_SIZE.Height}
+      width={windowSize.Width}
+      height={windowSize.Height}
       type={
         isPositive ? WindowType.PositiveEffects : WindowType.NegativeEffects
       }
+      // Every corner control BTUIWindow offers lands on top of an icon here:
+      // the grid starts at 0,0, where a framed window would have had 8px of
+      // border for them to sit in. The drag handle turned the first icon into
+      // a move cursor and the close button would have closed the window on a
+      // click meant for the last icon of the top row. Shift-drag moves this
+      // window instead, which is a hit area of its own rather than a corner.
+      showDragHandle={false}
+      showDefaultCloseButton={false}
       showResizeHandle={false}
       containerClassName="bg-transparent"
     >
       <div
-        className="nine-slice-frame select-none text-white"
-        style={
-          {
-            width: STATUS_EFFECTS_WINDOW_SIZE.Width,
-            height: STATUS_EFFECTS_WINDOW_SIZE.Height,
-            "--nine-slice-border": `${FRAME_BORDER}px`,
-          } as CSSProperties
-        }
+        className="relative h-full w-full"
+        onClick={() => menuOpen && setMenuOpen(false)}
       >
+        {/* Nothing is drawn but the icons themselves — no frame, no empty slots.
+          The window is laid out at its natural size and then scaled as a whole,
+          so every icon and gap in it grows or shrinks together. */}
         <div
-          className="grid"
+          className="select-none text-white"
           style={{
-            gridTemplateColumns: `repeat(${COLUMNS}, ${CELL}px)`,
-            gridAutoRows: `${CELL}px`,
-            gap: `${CELL_GAP}px`,
+            width: `${base.Width}px`,
+            height: `${base.Height}px`,
+            transform: `scale(${layout.scale})`,
+            transformOrigin: "top left",
+            // Only while the player is placing the window: there is nothing to
+            // aim by when it is empty and drawn as nothing at all.
+            background: layout.showBounds ? "rgba(0, 0, 0, 0.3)" : undefined,
           }}
+          onMouseDownCapture={startShiftDrag}
         >
-          {Array.from({ length: CAPACITY }, (_, index) => {
-            const effect = shown[index];
-
-            return (
+          <div
+            ref={gridRef}
+            className="grid"
+            style={{
+              gridTemplateColumns: `repeat(${layout.maxColumns}, ${CELL}px)`,
+              gridTemplateRows: `repeat(${layout.maxRows}, ${CELL}px)`,
+              // Vertical fills a column top to bottom before starting the next
+              // one; horizontal fills a row across before wrapping.
+              gridAutoFlow:
+                layout.orientation === "vertical" ? "column" : "row",
+              gap: `${CELL_GAP}px`,
+            }}
+          >
+            {shown.map((effect) => (
               <div
-                key={effect?.Id ?? `empty-${index}`}
-                className="slot"
-                onContextMenu={
-                  effect
-                    ? (event) => onEffectContextMenu(event, effect)
-                    : undefined
-                }
+                key={effect.Id}
+                {...{ [HIT_AREA_ATTRIBUTE]: "" }}
+                onContextMenu={(event) => onEffectContextMenu(event, effect)}
               >
-                {effect && (
-                  <EffectIcon
-                    effect={effect}
-                    seconds={secondsRemaining(effect, now)}
-                    iconVersion={iconVersion}
-                  />
-                )}
+                <EffectIcon
+                  effect={effect}
+                  seconds={secondsRemaining(effect, now)}
+                  iconVersion={iconVersion}
+                />
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
+
+        {/* Drawn outside the scaled grid so it stays readable however small the
+          icons are made, and clamped to the window: this is a native window
+          with overflow hidden, so anything past its edges is simply cut off. */}
+        {menuOpen && (
+          <div
+            className="absolute left-0 top-0 z-30 overflow-hidden text-left"
+            style={{
+              width: `${menuSize.Width}px`,
+              height: `${menuSize.Height}px`,
+              background: "rgba(10,10,10,0.96)",
+              border: "1px solid rgba(76,72,68,0.72)",
+              boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <button
+              type="button"
+              className="block h-full w-full truncate whitespace-nowrap px-2 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
+              style={{ fontSize: `${menuSize.FontSize}px` }}
+              onClick={openEffectSettings}
+            >
+              Settings
+            </button>
+          </div>
+        )}
       </div>
     </BTUIWindow>
   );

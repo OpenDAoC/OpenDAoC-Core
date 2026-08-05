@@ -278,6 +278,43 @@ input[type="number"] {
   -webkit-text-stroke: 0.01em black;
 }
 
+/* The window shell is focusable (tabIndex -1) so the webview has somewhere to
+   put focus when a window is clicked. Nothing should be drawn for that — on a
+   transparent window a focus ring reads as a border around the whole thing. */
+#mainBTUI:focus,
+#mainBTUI:focus-visible {
+  outline: none;
+}
+
+/* The countdown on an effect icon is read against whatever the sprite happens
+   to be, so it carries its own outline rather than relying on the icon behind
+   it being dark. Drawn as four offset shadows instead of a text stroke: a
+   stroke thick enough to be seen at this size eats into the glyphs. */
+.btui-effect-timer {
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000,
+    0 0 3px rgba(0, 0, 0, 0.95);
+}
+
+/* An effect in its last seconds. One second lit, one second dark. */
+@keyframes btui-effect-blink {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.btui-effect-blink {
+  animation: btui-effect-blink 1s infinite;
+}
+
 .daocCheckbox {
   background: url(/client/unchecked.webp);
   background-size: cover;

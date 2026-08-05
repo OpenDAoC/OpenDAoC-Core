@@ -1304,6 +1304,19 @@ async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
     focus_game_window(pid);
 }
 
+/// The effect windows at their default layout — 16 icons across, 3 rows deep,
+/// 32px cells with 2px between them. The frontend resizes the window to
+/// whatever the player has actually configured as soon as it mounts; these are
+/// what the window is created at, and so what its default placement is worked
+/// out from. Kept in step with `DEFAULT_EFFECTS_*` in effectsLayout.ts.
+const EFFECTS_WINDOW_WIDTH: f64 = 16.0 * 32.0 + 15.0 * 2.0;
+const EFFECTS_WINDOW_HEIGHT: f64 = 3.0 * 32.0 + 2.0 * 2.0;
+
+/// Space between the two stacked effect windows. Enough that a full buff bar
+/// never runs into the debuff bar under it, and little enough that they read as
+/// one block.
+const EFFECTS_WINDOW_GAP: f64 = 4.0;
+
 #[tauri::command]
 pub async fn open_webview_window(
     app: AppHandle,
@@ -1573,19 +1586,19 @@ pub async fn open_webview_window(
             window_name_label = "Tips".to_string();
         }
         // Two windows over one effect list, so buffs and debuffs can be parked
-        // in different places on screen. Both are 12 icons across, 3 rows deep.
+        // in different places on screen.
         "PositiveEffects" => {
             url = "/btui/positiveeffects".to_string();
             type_str = "PositiveEffects";
-            width = 422.0;
-            height = 116.0;
+            width = EFFECTS_WINDOW_WIDTH;
+            height = EFFECTS_WINDOW_HEIGHT;
             window_name_label = "PositiveEffects".to_string();
         }
         "NegativeEffects" => {
             url = "/btui/negativeeffects".to_string();
             type_str = "NegativeEffects";
-            width = 422.0;
-            height = 116.0;
+            width = EFFECTS_WINDOW_WIDTH;
+            height = EFFECTS_WINDOW_HEIGHT;
             window_name_label = "NegativeEffects".to_string();
         }
         "FloatingUI" | "FloatingUi" => {
@@ -1911,6 +1924,30 @@ pub async fn open_webview_window(
             // the top of the screen (window centered around the 1/4 height mark).
             pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
             pos.y = monitor_y + (monitor_height * 0.25 - final_height / 2.0).max(0.0);
+        }
+    }
+
+    // The two bars are stacked across the top middle of the screen, buffs above
+    // debuffs, with the debuff bar starting below where a full buff bar ends so
+    // the two never run into each other however many effects are up. Only ever
+    // the starting point: anywhere the player drags them to is a saved position
+    // and wins from then on.
+    if (type_str == "PositiveEffects" || type_str == "NegativeEffects") && !loaded_saved_position {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y
+                + if type_str == "PositiveEffects" {
+                    0.0
+                } else {
+                    final_height + EFFECTS_WINDOW_GAP * pos.windowScale
+                };
         }
     }
 
@@ -3328,6 +3365,94 @@ pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<D
     }
 }
 
+/// Centre another BTUI window across its monitor without touching how far down
+/// the screen it sits.
+///
+/// Worked in physical pixels throughout — window size, window position and
+/// monitor bounds are all reported that way — so no scale factor has to be
+/// guessed at. The width is whatever the window is right now, which is the
+/// point: the caller is the settings window and has no idea how wide the player
+/// has made this one.
+///
+/// Answers `false` when the window is not open, which is not an error: the
+/// settings can be changed with the effect windows closed.
+#[tauri::command]
+pub fn center_btui_window_x(app: AppHandle, label: String) -> Result<bool, String> {
+    let Some(window) = app.get_webview_window(&label) else {
+        return Ok(false);
+    };
+
+    let monitor = window
+        .current_monitor()
+        .map_err(|error| error.to_string())?
+        .or_else(|| window.primary_monitor().ok().flatten())
+        .ok_or_else(|| format!("No monitor found for window '{label}'"))?;
+
+    let size = window.outer_size().map_err(|error| error.to_string())?;
+    let position = window.outer_position().map_err(|error| error.to_string())?;
+
+    let monitor_position = monitor.position();
+    let monitor_size = monitor.size();
+    let x = monitor_position.x
+        + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
+
+    window
+        .set_position(tauri::PhysicalPosition::new(x, position.y))
+        .map_err(|error| error.to_string())?;
+
+    Ok(true)
+}
+
+/// Take the OS frame off an overlay window entirely.
+///
+/// Windows 11 draws a hairline border around every window — brighter while the
+/// window is the active one, which is what a Shift-drag makes it. A window with
+/// frame art of its own hides that; one that is nothing but its icons has
+/// nothing to hide it behind, so the border is the only thing on screen.
+///
+/// Both attributes are Windows 11 (build 22000) and later. On anything older
+/// the call fails harmlessly, which is also where there is no border to remove.
+#[tauri::command]
+pub fn suppress_btui_window_border(window: WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    {
+        // DWMWA_WINDOW_CORNER_PREFERENCE / DWMWA_BORDER_COLOR. Spelled as raw
+        // ordinals the way the transitions attribute above is: the bound
+        // constants are not exposed by every version of the windows crate.
+        const DWMWA_WINDOW_CORNER_PREFERENCE: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(33);
+        const DWMWA_BORDER_COLOR: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(34);
+        const DWMWCP_DONOTROUND: u32 = 1;
+        const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+
+        if let Ok(hwnd) = window.hwnd() {
+            unsafe {
+                let no_border: u32 = DWMWA_COLOR_NONE;
+                let _ = DwmSetWindowAttribute(
+                    HWND(hwnd.0),
+                    DWMWA_BORDER_COLOR,
+                    &no_border as *const _ as _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+
+                // The rounding is drawn as part of the same frame, so a window
+                // left rounded still shows its corners once the edges are gone.
+                let square: u32 = DWMWCP_DONOTROUND;
+                let _ = DwmSetWindowAttribute(
+                    HWND(hwnd.0),
+                    DWMWA_WINDOW_CORNER_PREFERENCE,
+                    &square as *const _ as _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+    }
+}
+
 #[tauri::command]
 pub fn hide_btui_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
@@ -3393,6 +3518,83 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);
     }
     focus_game_window(pid);
+}
+
+/// One hit area inside an overlay window, in logical pixels relative to the
+/// window's top-left corner — i.e. straight out of `getBoundingClientRect()`.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClickThroughRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Make everything but the given areas of the calling window click-through, so
+/// a mostly-transparent overlay only takes the mouse where it actually draws
+/// something and the game gets the rest.
+///
+/// Windows has no per-pixel hit testing for a composited transparent window, so
+/// this is the same trick `set_current_window_clickthrough_title_region` uses:
+/// the frontend polls, and each call answers for where the cursor is right now
+/// by turning the whole window's click-through on or off.
+///
+/// Holding Shift keeps the window solid wherever the cursor is inside it. BTUI
+/// overlays are moved by Shift-dragging them, and an overlay with nothing drawn
+/// in it would otherwise have no grab point at all.
+#[tauri::command]
+pub fn set_current_window_clickthrough_hit_areas(
+    window: WebviewWindow,
+    rects: Vec<ClickThroughRect>,
+) -> Result<bool, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = rects;
+        window
+            .set_ignore_cursor_events(false)
+            .map_err(|e| e.to_string())?;
+        return Ok(false);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
+
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        let mut cursor = POINT { x: 0, y: 0 };
+        let mut rect = RECT::default();
+
+        unsafe {
+            GetCursorPos(&mut cursor).map_err(|e| e.to_string())?;
+            GetWindowRect(HWND(hwnd.0), &mut rect).map_err(|e| e.to_string())?;
+        }
+
+        let cursor_in_window = cursor.x >= rect.left
+            && cursor.x <= rect.right
+            && cursor.y >= rect.top
+            && cursor.y <= rect.bottom;
+
+        // Physical pixels: the rects arrive in the webview's logical ones.
+        let scale_factor = window.scale_factor().unwrap_or(1.0);
+        let x = (cursor.x - rect.left) as f64 / scale_factor;
+        let y = (cursor.y - rect.top) as f64 / scale_factor;
+
+        let shift_held = unsafe { GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000 != 0 };
+        let cursor_on_hit_area = rects.iter().any(|area| {
+            x >= area.x
+                && x <= area.x + area.width
+                && y >= area.y
+                && y <= area.y + area.height
+        });
+
+        let should_ignore_cursor = cursor_in_window && !shift_held && !cursor_on_hit_area;
+
+        window
+            .set_ignore_cursor_events(should_ignore_cursor)
+            .map_err(|e| e.to_string())?;
+        Ok(should_ignore_cursor)
+    }
 }
 
 #[tauri::command]
