@@ -604,6 +604,8 @@ namespace DOL.GS
         // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
         BTUIMapMarker playerMarker = null;
+        private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
+
         public void HandlePlayerPositionChange()
         {
             bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
@@ -660,7 +662,8 @@ namespace DOL.GS
                     }
                 }
 
-                WebSocket.SendUpdateMapObjects(markers);
+                if (_mapMarkerPositionTracker.HasChanged(markers))
+                    WebSocket.SendUpdateMapObjects(markers);
 
             }
             
