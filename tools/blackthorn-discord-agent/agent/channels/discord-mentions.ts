@@ -1,14 +1,13 @@
-import { createDiscordAdapter, encodeDiscordCustomId, type DiscordAdapter } from "@chat-adapter/discord";
+import { createDiscordAdapter, type DiscordAdapter } from "@chat-adapter/discord";
 import { createMemoryState } from "@chat-adapter/state-memory";
-import type { ActionEvent, Message, Thread } from "chat";
-import type { Session } from "eve/channels";
+import type { Message, Thread } from "chat";
 import { chatSdkChannel } from "eve/channels/chat-sdk";
 import fs from "node:fs";
 import path from "node:path";
 import { appendConversationMessage, formatConversationContext, resolveConversation } from "../../lib/conversation-store.js";
 import { routeIntent } from "../../lib/intent-router.js";
-import { acquireRequest, capabilityProfile, hasAllowedRole, isDiscordAdministrator } from "../../lib/access-control.js";
-import { finishRequest, recordToolEvent, startRequest } from "../../lib/observability.js";
+import { acquireRequest, capabilityProfile, isDiscordAdministrator } from "../../lib/access-control.js";
+import { appendTelemetryFooter, finishRequest, recordToolEvent, requestTelemetry, startRequest, withModelRequest } from "../../lib/observability.js";
 import { normalizeDiscordMarkdown, splitDiscordMarkdown } from "../../lib/discord-markdown.js";
 import { buildContextualPrompt } from "../../lib/discord-context.js";
 import { fetchDiscordHistory } from "../../lib/discord-history.js";
@@ -40,7 +39,7 @@ function ids(name: string): Set<string> {
 
 const diagnosticLogPath = path.join(process.cwd(), ".eve", "discord-mentions.log");
 const pendingDirectory = path.join(process.cwd(), ".eve", "discord-pending");
-const activeMentionTurns = new Map<string, { session: Session; userId: string }>();
+const activeMentionRequests = new Map<string, { requestId: string; release(): void }>();
 function diagnostic(event: string, details: Record<string, unknown> = {}): void {
   const entry = `${JSON.stringify({ timestamp: new Date().toISOString(), event, ...details })}\n`;
   try {
@@ -100,7 +99,7 @@ function answerPayload(content: string): Record<string, unknown> {
   return {
     content,
     allowed_mentions: { parse: [] },
-    ...(sources.length ? { components: [{ type: 1, components: sources.map((source) => ({ type: 2, style: 5, label: source.label || "Source", url: source.url })) }] } : {}),
+    components: sources.length ? [{ type: 1, components: sources.map((source) => ({ type: 2, style: 5, label: source.label || "Source", url: source.url })) }] : [],
   };
 }
 
@@ -125,12 +124,12 @@ async function editDiscordMessage(channelId: string, messageId: string, content:
   if (!response.ok) throw new Error(`Discord message edit failed (${response.status}): ${await response.text()}`);
 }
 
-async function createPlaceholder(channelId: string, requestMessageId: string, userId: string, chainId: string): Promise<void> {
+async function createPlaceholder(channelId: string, requestMessageId: string, userId: string, chainId: string, requestId: string): Promise<void> {
   const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST", headers: discordHeaders(), body: JSON.stringify({
       content: `Sure <@${userId}>, give me a second...`,
       allowed_mentions: { users: [userId] },
-      components: [{ type: 1, components: [{ type: 2, style: 4, label: "Cancel", custom_id: encodeDiscordCustomId("cancel-turn", requestMessageId) }] }],
+      components: [],
     }),
   });
   if (!response.ok) throw new Error(`Discord placeholder post failed (${response.status}): ${await response.text()}`);
@@ -138,7 +137,7 @@ async function createPlaceholder(channelId: string, requestMessageId: string, us
   if (!posted.id) throw new Error("Discord placeholder post returned no message ID.");
   const placeholderMessageId = posted.id;
   fs.mkdirSync(pendingDirectory, { recursive: true });
-  fs.writeFileSync(pendingPath(requestMessageId), JSON.stringify({ channelId, placeholderMessageId, chainId }), "utf8");
+  fs.writeFileSync(pendingPath(requestMessageId), JSON.stringify({ channelId, placeholderMessageId, chainId, requestId }), "utf8");
   diagnostic("Discord mention placeholder posted", { requestMessageId, channelId, placeholderMessageId });
 }
 
@@ -146,8 +145,8 @@ async function deliverDiscordAnswer(threadId: string, content: string): Promise<
   const channelId = channelIdFromConversation(threadId);
   const requestMessageId = requestMessageIdFromConversation(threadId);
   const normalizedContent = normalizeDiscordMarkdown(content);
-  const chunks = splitDiscordMarkdown(normalizedContent);
   let placeholderMessageId: string | undefined;
+  let requestId: string | undefined;
 
   if (requestMessageId) {
     try {
@@ -155,9 +154,11 @@ async function deliverDiscordAnswer(threadId: string, content: string): Promise<
         channelId: string;
         placeholderMessageId: string;
         chainId?: string;
+        requestId?: string;
       };
       if (pending.channelId === channelId) {
         placeholderMessageId = pending.placeholderMessageId;
+        requestId = pending.requestId;
         if (pending.chainId) appendConversationMessage({ chainId: pending.chainId, role: "assistant", authorId: "Markjacobs", content: normalizedContent, discordMessageId: pending.placeholderMessageId });
       }
     } catch {
@@ -165,17 +166,19 @@ async function deliverDiscordAnswer(threadId: string, content: string): Promise<
     }
   }
 
+  const deliveredContent = requestId ? appendTelemetryFooter(normalizedContent, requestTelemetry(requestId)) : normalizedContent;
+  const deliveredChunks = splitDiscordMarkdown(deliveredContent);
+
   if (placeholderMessageId) {
-    await editDiscordMessage(channelId, placeholderMessageId, chunks[0]);
+    await editDiscordMessage(channelId, placeholderMessageId, deliveredChunks[0]);
   } else {
-    await createDiscordMessage(channelId, chunks[0]);
+    await createDiscordMessage(channelId, deliveredChunks[0]);
   }
-  for (const chunk of chunks.slice(1)) {
+  for (const chunk of deliveredChunks.slice(1)) {
     await createDiscordMessage(channelId, chunk);
   }
   if (requestMessageId) fs.rmSync(pendingPath(requestMessageId), { force: true });
-  if (requestMessageId) activeMentionTurns.delete(requestMessageId);
-  diagnostic("Discord mention answer delivered", { channelId, placeholderEdited: Boolean(placeholderMessageId), chunkCount: chunks.length });
+  diagnostic("Discord mention answer delivered", { channelId, placeholderEdited: Boolean(placeholderMessageId), chunkCount: deliveredChunks.length });
 }
 
 export const { bot, channel, send } = chatSdkChannel({
@@ -193,6 +196,18 @@ export const { bot, channel, send } = chatSdkChannel({
     },
     async "message.completed"(event, context) {
       if (!event.message || !context.thread) return;
+      const requestMessageId = requestMessageIdFromConversation(context.thread.id);
+      const active = requestMessageId ? activeMentionRequests.get(requestMessageId) : undefined;
+      if (active) {
+        finishRequest(active.requestId, "completed");
+        active.release();
+        activeMentionRequests.delete(requestMessageId!);
+      } else if (requestMessageId) {
+        try {
+          const pending = JSON.parse(fs.readFileSync(pendingPath(requestMessageId), "utf8")) as { requestId?: string };
+          if (pending.requestId) finishRequest(pending.requestId, "completed");
+        } catch { /* The pending message may already have been cleaned up. */ }
+      }
       await deliverDiscordAnswer(context.thread.id, event.message);
     },
     async "turn.failed"(event, context) {
@@ -201,27 +216,21 @@ export const { bot, channel, send } = chatSdkChannel({
         error: event.message,
       });
       if (context.thread) {
+        const requestMessageId = requestMessageIdFromConversation(context.thread.id);
+        const active = requestMessageId ? activeMentionRequests.get(requestMessageId) : undefined;
+        if (active) {
+          finishRequest(active.requestId, "failed", event.code);
+          active.release();
+          activeMentionRequests.delete(requestMessageId!);
+        }
         await deliverDiscordAnswer(context.thread.id, "I hit an error while handling that request. Please try again.");
       }
     },
   },
 });
 
-bot.onAction("cancel-turn", async (event: ActionEvent) => {
-  const requestMessageId = event.value;
-  if (!requestMessageId) return;
-  const active = activeMentionTurns.get(requestMessageId);
-  if (!active || active.userId !== event.user.userId) return;
-  const result = await active.session.cancel();
-  activeMentionTurns.delete(requestMessageId);
-  try {
-    const pending = JSON.parse(fs.readFileSync(pendingPath(requestMessageId), "utf8")) as { channelId: string; placeholderMessageId: string };
-    await editDiscordMessage(pending.channelId, pending.placeholderMessageId, result.status === "accepted" ? "Cancelled." : "That request had already finished.");
-    fs.rmSync(pendingPath(requestMessageId), { force: true });
-  } catch { /* The answer may have completed at the same time. */ }
-});
-
 bot.onNewMention(async (thread: Thread, message: Message) => {
+  const receivedAt = Date.now();
   const raw = message.raw as DiscordRawMessage;
   const allowedGuilds = ids("DISCORD_ALLOWED_GUILD_IDS");
   const allowedChannels = ids("DISCORD_ALLOWED_CHANNEL_IDS");
@@ -229,7 +238,6 @@ bot.onNewMention(async (thread: Thread, message: Message) => {
   const channelId = raw.channel?.parentId ?? raw.thread?.parent_id ?? raw.channelId ?? raw.channel_id;
   const guildAllowed = Boolean(guildId && allowedGuilds.has(guildId));
   const channelAllowed = Boolean(channelId && allowedChannels.has(channelId));
-  const roleAllowed = hasAllowedRole(raw.member?.roles);
   diagnostic("Discord mention received", {
     messageId: message.id,
     guildId,
@@ -237,20 +245,20 @@ bot.onNewMention(async (thread: Thread, message: Message) => {
     guildAllowed,
     channelAllowed,
   });
-  if (!guildId || !channelId || !guildAllowed || !channelAllowed || !roleAllowed) {
+  if (!guildId || !channelId || !guildAllowed || !channelAllowed) {
     diagnostic("Discord mention ignored by allowlist", { messageId: message.id });
     return;
   }
 
   const prompt = message.text.replace(/^\s*(?:<@!?\d+>|@Markjacobs)[,:]?\s*/i, "").trim();
   if (!prompt) {
-    await createDiscordMessage(channelId, `Hey <@${message.author.userId}>, mention me with a question about the Blackthorn codebase or world data.`);
+    await createDiscordMessage(channelId, appendTelemetryFooter(`Hey <@${message.author.userId}>, mention me with a question about the Blackthorn codebase or world data.`, { elapsedMs: Date.now() - receivedAt, estimatedCostUsd: 0 }));
     return;
   }
 
   const admission = acquireRequest(message.author.userId);
   if (!admission.allowed) {
-    await createDiscordMessage(channelId, `<@${message.author.userId}> ${admission.reason}`);
+    await createDiscordMessage(channelId, appendTelemetryFooter(`<@${message.author.userId}> ${admission.reason}`, { elapsedMs: Date.now() - receivedAt, estimatedCostUsd: 0 }));
     return;
   }
   let requestId: string | undefined;
@@ -262,32 +270,34 @@ bot.onNewMention(async (thread: Thread, message: Message) => {
     const channelHistory = route.intent === "bug_ticket" ? await fetchDiscordHistory(channelId) : undefined;
     requestId = startRequest("discord_mention", channelId, message.author.userId, route.intent);
     appendConversationMessage({ chainId, role: "user", authorId: message.author.userId, content: prompt, discordMessageId: message.id, parentMessageId: referencedMessageId });
-    await createPlaceholder(channelId, message.id, message.author.userId, chainId);
+    await createPlaceholder(channelId, message.id, message.author.userId, chainId, requestId);
+    activeMentionRequests.set(message.id, { requestId, release: admission.release });
     const fastAnswer = await tryFastAnswer(prompt);
     if (fastAnswer) {
-      await deliverDiscordAnswer(thread.id, fastAnswer.content);
       finishRequest(requestId, "completed");
+      activeMentionRequests.delete(message.id);
+      await deliverDiscordAnswer(thread.id, fastAnswer.content);
       admission.release();
       diagnostic("Discord mention answered by deterministic fast path", { messageId: message.id, sourceKind: fastAnswer.sourceKind });
       return;
     }
     diagnostic("Starting Eve turn for Discord mention", { messageId: message.id });
     const contextualPrompt = [channelHistory, buildContextualPrompt(prompt, raw.referenced_message, priorContext, route.directive)].filter(Boolean).join("\n\n");
-    const session = await send(contextualPrompt, {
+    const isAdministrator = await isDiscordAdministrator(guildId, message.author.userId, raw.member?.roles);
+    const modelRequestId = requestId;
+    await withModelRequest(modelRequestId, () => send(contextualPrompt, {
       thread,
       auth: {
         principalId: message.author.userId,
         principalType: "user",
         authenticator: "discord",
-        attributes: { guild_id: guildId, channel_id: channelId, is_admin: String(await isDiscordAdministrator(guildId, message.author.userId, raw.member?.roles)), capability_profile: capabilityProfile(raw.member?.roles), request_id: requestId },
+        attributes: { guild_id: guildId, channel_id: channelId, is_admin: String(isAdministrator), capability_profile: capabilityProfile(raw.member?.roles), request_id: modelRequestId },
       },
-    });
-    activeMentionTurns.set(message.id, { session, userId: message.author.userId });
+    }));
     diagnostic("Eve turn accepted for Discord mention", { messageId: message.id });
-    finishRequest(requestId, "completed");
-    admission.release();
   } catch (error) {
     if (requestId) finishRequest(requestId, "failed", "mention_turn_failed");
+    activeMentionRequests.delete(message.id);
     admission.release();
     diagnostic("Failed to start Eve turn for Discord mention", {
       messageId: message.id,

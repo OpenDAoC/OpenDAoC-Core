@@ -16,7 +16,7 @@ export default defineTool({
     query: z.string().trim().min(2).max(160).describe("A literal symbol or text fragment to find in the local Blackthorn checkout."),
     repository: z.string().trim().min(1).max(80).optional(),
   }),
-  outputSchema: z.object({ results: z.array(resultSchema), truncated: z.boolean(), repositoriesSearched: z.array(z.string()) }),
+  outputSchema: z.object({ results: z.array(resultSchema), truncated: z.boolean(), repositoriesSearched: z.array(z.string()), warnings: z.array(z.string()) }),
   async execute({ query, repository }) {
     return searchRepository(query, repository);
   },

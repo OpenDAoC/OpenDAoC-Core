@@ -58,3 +58,26 @@ export async function findSimilarBugTickets(baseUrl: string, apiKey: string, que
     return { id: bug.id, title: bug.title, status: bug.status, priority: bug.priority, similarity: wanted.size ? overlap / wanted.size : 0 };
   }).filter((bug) => bug.similarity > 0).sort((a, b) => b.similarity - a.similarity).slice(0, 5);
 }
+
+export async function fetchPendingBugTickets(baseUrl: string, apiKey: string, options: { limit?: number; ownerId?: string; includeTriaged?: boolean } = {}, fetcher: Fetcher = fetch) {
+  const url = new URL(`${baseUrl.replace(/\/$/, "")}/bugs/agent/pending`);
+  url.searchParams.set("limit", String(Math.max(1, Math.min(25, options.limit ?? 5))));
+  url.searchParams.set("ownerId", options.ownerId ?? "agent-markjacobs-root-cause");
+  if (options.includeTriaged) url.searchParams.set("includeTriaged", "true");
+  const response = await fetcher(url, { headers: { BTAPI_KEY: apiKey }, signal: AbortSignal.timeout(10_000) });
+  const body = await response.json().catch(() => null) as { success?: boolean; bugs?: Array<Record<string, unknown>> } | null;
+  if (!response.ok || body?.success === false) throw new Error(`Bug queue lookup failed (HTTP ${response.status}).`);
+  return body?.bugs ?? [];
+}
+
+export async function postInternalBugTicketNote(baseUrl: string, apiKey: string, ticketId: string, text: string, fetcher: Fetcher = fetch) {
+  const response = await fetcher(`${baseUrl.replace(/\/$/, "")}/bugs/${encodeURIComponent(ticketId)}/internal-note`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", BTAPI_KEY: apiKey, OwnerID: "agent-markjacobs-root-cause", OwnerName: "Markjacobs Root Cause" },
+    body: JSON.stringify({ text }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await response.json().catch(() => null) as { success?: boolean; stored?: boolean; alreadyExists?: boolean } | null;
+  if (!response.ok || body?.success === false) throw new Error(`Internal bug-note API rejected the note (HTTP ${response.status}).`);
+  return { stored: body?.stored ?? false, alreadyExists: body?.alreadyExists ?? false, ticketId, visibility: "staff_only" as const };
+}

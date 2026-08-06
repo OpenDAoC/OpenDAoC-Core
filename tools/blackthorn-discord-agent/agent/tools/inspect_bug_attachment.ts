@@ -17,7 +17,7 @@ export default defineTool({
     const image = new Uint8Array(await response.arrayBuffer());
     if (image.byteLength > 10_000_000) throw new Error("Attachment must be under 10 MB.");
     const result = await generateText({ model: openai(process.env.OPENAI_MODEL ?? "gpt-5.6-luna"), messages: [{ role: "user", content: [{ type: "text", text: question }, { type: "image", image, mediaType: contentType }] }] });
-    recordModelUsage(process.env.OPENAI_MODEL ?? "gpt-5.6-luna", { inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens, cacheReadTokens: 0 });
+    recordModelUsage(process.env.OPENAI_MODEL ?? "gpt-5.6-luna", { inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens, cacheReadTokens: 0 }, "attachment_analysis");
     return { evidence: result.text.slice(0, 3000), source: url };
   },
 });

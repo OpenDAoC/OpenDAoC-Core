@@ -6,6 +6,8 @@ if (!applicationId || !token || !guilds.length) throw new Error("DISCORD_APPLICA
 const managed = [
   { name: "ask", description: "Ask Markjacobs about Blackthorn code or world data", type: 1, options: [{ name: "message", description: "Your question", type: 3, required: true }] },
   { name: "agent-status", description: "Show safe aggregate Markjacobs health and index status", type: 1, options: [] },
+  { name: "agent-costs", description: "Show OpenAI token usage and estimated costs", type: 1, options: [{ name: "days", description: "Number of days (default 7)", type: 4, required: false, min_value: 1, max_value: 30 }] },
+  { name: "triage-tickets", description: "Investigate recent tickets and store staff-only root-cause notes", type: 1, options: [{ name: "limit", description: "Tickets to triage (default 3)", type: 4, required: false, min_value: 1, max_value: 5 }] },
   { name: "agent-logs", description: "Show redacted recent Markjacobs failures (admins only)", type: 1, options: [{ name: "limit", description: "Maximum failures to return", type: 4, required: false, min_value: 1, max_value: 50 }] },
   { name: "agent-context", description: "Show whether Markjacobs remembers context for you here", type: 1, options: [] },
   { name: "agent-forget", description: "Forget your Markjacobs conversation context in this channel", type: 1, options: [] },

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkPublicHealth, fetchOnlineStats, findSimilarBugTickets, postBugTicket, type Fetcher } from "../lib/public-api.js";
+import { checkPublicHealth, fetchOnlineStats, fetchPendingBugTickets, findSimilarBugTickets, postBugTicket, postInternalBugTicketNote, type Fetcher } from "../lib/public-api.js";
 
 function response(body: unknown, status = 200): Response { return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }); }
 test("maps the production player-count payload", async () => {
@@ -24,4 +24,19 @@ test("posts the expected bug payload and rejects API failures", async () => {
   assert.match(received, /A bug/);
   const failed = (async () => response({ success: false }, 500)) as Fetcher;
   await assert.rejects(() => postBugTicket("https://game/api", "key", {}, failed));
+});
+test("loads only the requested triage queue owner", async () => {
+  let receivedUrl = "";
+  const fake = (async (url) => { receivedUrl = String(url); return response({ success: true, bugs: [{ id: "BT-1" }] }); }) as Fetcher;
+  assert.deepEqual(await fetchPendingBugTickets("https://game/api/", "key", { limit: 3 }, fake), [{ id: "BT-1" }]);
+  assert.match(receivedUrl, /limit=3/);
+  assert.match(receivedUrl, /ownerId=agent-markjacobs-root-cause/);
+});
+test("stores root-cause analysis as an internal note with a stable agent identity", async () => {
+  let request: { url?: string; owner?: string; body?: string } = {};
+  const fake = (async (url, init) => { request = { url: String(url), owner: new Headers(init?.headers).get("OwnerID") ?? "", body: String(init?.body) }; return response({ success: true, stored: true, alreadyExists: false }); }) as Fetcher;
+  assert.deepEqual(await postInternalBugTicketNote("https://game/api", "key", "BT/7", "Evidence-backed analysis", fake), { stored: true, alreadyExists: false, ticketId: "BT/7", visibility: "staff_only" });
+  assert.match(request.url ?? "", /BT%2F7\/internal-note$/);
+  assert.equal(request.owner, "agent-markjacobs-root-cause");
+  assert.match(request.body ?? "", /Evidence-backed analysis/);
 });
