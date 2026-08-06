@@ -293,6 +293,16 @@ namespace DOL.GS
             if (IsOneHandedWeaponSkinTarget(targetItem) || IsTwoHandedWeaponSkinTarget(targetItem) || IsShieldSkinTarget(targetItem))
                 return option.ObjectType == targetItem.Object_Type;
 
+            // Shortbows have no eObjectType.Fired entries in the skin catalog. Use the
+            // realm-specific bow entries, matching the fallback used by the reskin vendor.
+            if (targetItem.Item_Type == (int)eInventorySlot.DistanceWeapon
+                && targetItem.Object_Type == (int)eObjectType.Fired)
+            {
+                return option.ObjectType is (int)eObjectType.Longbow
+                    or (int)eObjectType.RecurveBow
+                    or (int)eObjectType.CompositeBow;
+            }
+
             return option.ObjectType == pattern.Object_Type;
         }
 

@@ -594,6 +594,10 @@ namespace Blackthorn.GS
             {
                 return false;
             }
+            if (!string.Equals(npc.ClassType, typeof(GameNPC).FullName, StringComparison.Ordinal))
+            {
+                return false;
+            }
             if (npc.Level > 57) return false;
 
             if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)

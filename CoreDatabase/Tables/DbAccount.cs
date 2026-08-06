@@ -42,6 +42,7 @@ namespace DOL.Database
 		private bool m_tipsVeteran;
 		private bool m_hideTips;
 		private bool m_hideBtuiMenu;
+		private bool m_hideGameEffectIcons;
 
         // Lock for thread-safe access to achievement and badge arrays.
         private readonly Lock m_achievementsLock = new();
@@ -416,6 +417,17 @@ namespace DOL.Database
 		{
 			get { return m_hideBtuiMenu; }
 			set { Dirty = true; m_hideBtuiMenu = value; }
+		}
+
+		/// <summary>
+		/// Whether game effect (buff/debuff) icons are suppressed on the game client for this account.
+		/// DEFAULT 0 means icons are shown.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool HideGameEffectIcons
+		{
+			get { return m_hideGameEffectIcons; }
+			set { Dirty = true; m_hideGameEffectIcons = value; }
 		}
 
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]

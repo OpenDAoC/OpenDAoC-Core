@@ -162,7 +162,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.Out.SendCharStatsUpdate();
             player.Out.SendCharResistsUpdate();
             int effectsCount = 0;
-            player.Out.SendUpdateIcons(ref effectsCount, true);
+            if (!player.HideGameEffectIcons)
+                player.Out.SendUpdateIcons(ref effectsCount, true);
             player.Out.SendUpdateWeaponAndArmorStats();
             player.Out.SendQuestListUpdate();
             trace?.Mark("send-skills-stats-effects-quests");

@@ -1540,7 +1540,6 @@ namespace DOL.GS.Scripts
         private const string CainID = "druimcain_necklace";
         private const string SnowdoniaID = "snowdonia_necklace";
         private const string HomeID = "home_necklace";
-        private const string HomeRealmID = "home_realm_necklace";
         private const string CityID = "city_necklace";
         private const string KeepID = "keep_necklace";
         private const string AlbionHousingEntID = "housing_entrance_necklace";
@@ -1558,7 +1557,6 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation AlbionOdinLocation = new("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
         private static readonly GameLocation AlbionEmainLocation = new("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
         private static readonly GameLocation AlbionSnowdoniaLocation = new("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 8320);
-        private static readonly GameLocation AlbionHomeRealmFallbackLocation = new("Home Realm Alb", (int)ERegion.AlbionMainland, 604013, 353126, 5080, 2746);
         private static readonly GameLocation AlbionHomeLocation = new("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
         private static readonly GameLocation AlbionCityLocation = new("City Alb", 10, 36226, 29820, 7971);
         private static readonly GameLocation AlbionKeepLocation = new("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
@@ -1568,7 +1566,6 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation MidgardHadrianLocation = new("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
         private static readonly GameLocation MidgardEmainLocation = new("Emain Mid", (int)ERegion.HiberniaMainland, 474107, 295199, 3871);
         private static readonly GameLocation MidgardVindsaulLocation = new("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
-        private static readonly GameLocation MidgardHomeRealmFallbackLocation = new("Home Realm Mid", (int)ERegion.MidgardMainland, 654627, 623113, 7759, 1386);
         private static readonly GameLocation MidgardHomeLocation = new("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
         private static readonly GameLocation MidgardCityLocation = new("City Mid", 101, 31746, 27429, 8792);
         private static readonly GameLocation MidgardKeepLocation = new("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
@@ -1578,7 +1575,6 @@ namespace DOL.GS.Scripts
         private static readonly GameLocation HiberniaOdinLocation = new("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
         private static readonly GameLocation HiberniaHadrianLocation = new("Hadrian Hib", (int)ERegion.AlbionMainland, 605743, 293676, 4839);
         private static readonly GameLocation HiberniaCainLocation = new("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
-        private static readonly GameLocation HiberniaHomeRealmFallbackLocation = new("Home Realm Hib", (int)ERegion.HiberniaMainland, 426159, 341332, 2406, 2509);
         private static readonly GameLocation HiberniaHomeLocation = new("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
         private static readonly GameLocation HiberniaCityLocation = new("City Hib", 201, 34140, 32058, 8047);
         private static readonly GameLocation HiberniaKeepLocation = new("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
@@ -2524,12 +2520,6 @@ namespace DOL.GS.Scripts
                                         ? new GameLocation("Snowdonia Alb", (ushort) snowdoniaPort.RegionID, snowdoniaPort.X, snowdoniaPort.Y, snowdoniaPort.Z, (ushort) snowdoniaPort.Heading)
                                         : AlbionSnowdoniaLocation;
                                     break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.AlbionMainland && (FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive))
-                                        PortLocation = FrontierPortalService.AlbPrimaryActive ? FrontierPortalService.AlbPrimaryLocation : FrontierPortalService.AlbSecondaryLocation;
-                                    else
-                                        PortLocation = AlbionHomeRealmFallbackLocation;
-                                    break;
                                 case HomeID:
                                     PortLocation = AlbionHomeLocation;
                                     break;
@@ -2655,12 +2645,6 @@ namespace DOL.GS.Scripts
                                 case VindsaulID:
                                     PortLocation = MidgardVindsaulLocation;
                                     break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.MidgardMainland && (FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive))
-                                        PortLocation = FrontierPortalService.MidPrimaryActive ? FrontierPortalService.MidPrimaryLocation : FrontierPortalService.MidSecondaryLocation;
-                                    else
-                                        PortLocation = MidgardHomeRealmFallbackLocation;
-                                    break;
                                 case HomeID:
                                     PortLocation = MidgardHomeLocation;
                                     break;
@@ -2784,12 +2768,6 @@ namespace DOL.GS.Scripts
                                     break;
                                 case CainID:
                                     PortLocation = HiberniaCainLocation;
-                                    break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.HiberniaMainland && (FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive))
-                                        PortLocation = FrontierPortalService.HibPrimaryActive ? FrontierPortalService.HibPrimaryLocation : FrontierPortalService.HibSecondaryLocation;
-                                    else
-                                        PortLocation = HiberniaHomeRealmFallbackLocation;
                                     break;
                                 case HomeID:
                                     PortLocation = HiberniaHomeLocation;
@@ -3237,36 +3215,7 @@ namespace DOL.GS.Scripts
                     : $"Hello Adventurer, our next portal ceremony starts in {(minutesToNextEvent > 0 ? $"{minutesToNextEvent} minutes " : "")}{secondsToNextEvent} seconds.";
             }
 
-            string reinforcementText = "";
-                
-            switch (player.Realm)
-            {
-                case eRealm.Albion:
-                    reinforcementText = FrontierPortalService.AlbPrimaryActive
-                        ? "Hadrian's Wall (Primary)"
-                        : FrontierPortalService.AlbSecondaryActive
-                            ? "Pennine Mountains (Secondary)"
-                            : "Unavailable";
-                    break;
-                case eRealm.Midgard:
-                    reinforcementText = FrontierPortalService.MidPrimaryActive
-                        ? "Odin's Gate (Primary)"
-                        : FrontierPortalService.MidSecondaryActive
-                            ? "Jamtland Mountains (Secondary)"
-                            : "Unavailable";
-                    break;
-                case eRealm.Hibernia:
-                    reinforcementText = FrontierPortalService.HibPrimaryActive
-                        ? "Emain Macha (Primary)"
-                        : FrontierPortalService.HibSecondaryActive
-                            ? "Breifine (Secondary)"
-                            : "Unavailable";
-                    break;
-            }
-            
-            // Display message in the player's combat log
             player.Out.SendMessage(nextSpellMessage, eChatType.CT_System, eChatLoc.CL_ChatWindow);
-            player.Out.SendMessage($"Our current home reinforcement location is: {reinforcementText}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
             return true;
         }
 
