@@ -372,7 +372,8 @@ namespace DOL.GS.Keeps
             {
                 Skill = craftSkill,
                 SkillValue = player.GetCraftingSkillValue(craftSkill),
-                IsPrimaryCraft = craftSkill == player.CraftingPrimarySkill
+                IsPrimaryCraft = craftSkill == player.CraftingPrimarySkill,
+                PlayerRealm = (int)player.Realm
             };
 
             HashSet<eInventorySlot> excludedSlots = suppliedSlots != null
@@ -659,7 +660,8 @@ namespace DOL.GS.Keeps
                 {
                     Skill = skill,
                     SkillValue = player.GetCraftingSkillValue(skill),
-                    IsPrimaryCraft = skill == primarySkill
+                    IsPrimaryCraft = skill == primarySkill,
+                    PlayerRealm = (int)player.Realm
                 });
             }
 
@@ -695,6 +697,9 @@ namespace DOL.GS.Keeps
             {
                 DbItemTemplate candidateItem = StartDbCache.GetItemTemplate(candidateRecipe.Id_nb);
                 if (candidateItem == null)
+                    continue;
+
+                if (candidateItem.Realm != 0 && candidateItem.Realm != candidate.PlayerRealm)
                     continue;
 
                 if (slot != eInventorySlot.Invalid && candidateItem.Item_Type != (int)slot)
@@ -1301,6 +1306,7 @@ namespace DOL.GS.Keeps
             public eCraftingSkill Skill { get; set; }
             public int SkillValue { get; set; }
             public bool IsPrimaryCraft { get; set; }
+            public int PlayerRealm { get; set; }
         }
 
         private static readonly eInventorySlot[] GuardSupplySlots =
