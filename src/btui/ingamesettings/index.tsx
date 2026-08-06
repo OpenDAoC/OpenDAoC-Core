@@ -840,7 +840,7 @@ function EffectsPanel({
 
   return (
     <>
-      <SectionLabel>Open on login</SectionLabel>
+      <SectionLabel>Enable Effect Windows</SectionLabel>
       <ToggleGrid
         items={EFFECT_AUTO_OPEN_WINDOWS}
         isEnabled={(entry) => isAutoOpenEnabled(entry, autoOpen)}
