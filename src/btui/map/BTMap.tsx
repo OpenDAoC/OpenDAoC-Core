@@ -3,6 +3,9 @@ import { useLocalStorage } from "@uidotdev/usehooks";
 import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
+import { useInterval } from "../../hooks/useInterval";
+import { requestDynamicMapUpdate } from "../api/player";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { MapMarkerType } from "../components/MapMarker";
 import { PlayerInfo } from "../api/player";
 import RealmOverviewMap from "./RealmOverviewMap";
@@ -128,6 +131,18 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
       });
     };
   }, []);
+
+  // This map is never remounted on a character switch, so without this the
+  // mount-only effect above never fires again and previously-discovered
+  // markers (e.g. bosses) for the character we switched back to never get
+  // re-synced from the server.
+  useCharacterChange(() => {
+    requestDynamicMapUpdate(true);
+  });
+
+  useInterval(() => {
+    requestDynamicMapUpdate();
+  }, 5000);
 
   const showMapPingContextMenu = (ping: {
     zoneId: number;

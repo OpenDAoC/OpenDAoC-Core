@@ -99,6 +99,9 @@ export class PlayerInfo {
     classId: number;
     realm: number;
   }[] = [];
+  // The weapon set the player has drawn (eActiveWeaponSlot). Seeds the client;
+  // ActiveWeaponSlotUpdated keeps it live from there.
+  activeWeaponSlot?: number;
   currentStats?: PlayerBaseStats;
   baseStats?: PlayerBaseStats;
   startingStats?: PlayerBaseStats;

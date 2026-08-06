@@ -172,7 +172,6 @@ function MiniMenuToggle() {
           if (wasDragging) {
             suppressNextClickRef.current = true;
             clearClickSuppressionSoon();
-            void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
           }
 
           try {

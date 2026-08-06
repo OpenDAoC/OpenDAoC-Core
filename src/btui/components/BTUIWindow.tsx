@@ -1250,9 +1250,7 @@ export default function BTUIWindow({
   // the modal move loop foregrounds the window, because the focus listener
   // hands focus straight back to the game. start_window_drag marks drag mode so
   // the listener leaves the drag alone until the mouse is released; everywhere
-  // else the direct call is fine. Drag mode is also what tells a queued
-  // saveWindowGeometry to hold off until the modal loop has ended, so every
-  // Windows drag has to go through the command.
+  // else the direct call is fine.
   const beginWindowDrag = async () => {
     if (isTauri && windowsOverlayFocus) {
       try {
@@ -1271,8 +1269,11 @@ export default function BTUIWindow({
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
+      // The corner sits inside the shift-drag region, so without this a
+      // Shift-click here starts the drag twice off one press — two modal loops
+      // and two release watchdogs for a single mouse button.
+      e.stopPropagation();
       await beginWindowDrag();
-      void saveWindowGeometry(StateFlags.POSITION | StateFlags.SIZE);
     }
   };
 

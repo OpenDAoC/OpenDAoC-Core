@@ -12,7 +12,7 @@ import { isQuestReadyToFinish } from "../questState";
 import { abandonQuestAndSync } from "../abandonedQuests";
 
 // Tints the eye icon to match the red the heatmap draws with.
-const HEATMAP_ACTIVE_ICON_FILTER =
+export const HEATMAP_ACTIVE_ICON_FILTER =
   "[filter:brightness(0)_saturate(100%)_invert(45%)_sepia(72%)_saturate(2476%)_hue-rotate(343deg)_brightness(97%)_contrast(96%)]";
 
 const TAB_BASE =
@@ -374,9 +374,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           {/* Empty state */}
           {questCategories.length === 0 && !isFetching && isFetched && (
             <div className="flex h-[140px] items-center justify-center px-4 text-center text-sm text-neutral-400">
-              {(playerInfo?.level ?? 0) < 5
-                ? "You need to reach level 5 to start questing!"
-                : "There are no current quests or unlocked-area quests to show right now."}
+              {
+                "There are no current quests or unlocked-area quests to show right now."
+              }
             </div>
           )}
 
@@ -478,7 +478,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                                   : "text-neutral-300"
                               } ${
                                 quest.isLocked || !quest.playerHas
-                                  ? "opacity-40"
+                                  ? "opacity-60"
                                   : ""
                               }`}
                             >

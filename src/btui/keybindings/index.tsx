@@ -12,8 +12,7 @@ import {
 } from "../../models/config";
 import {
   DEFAULT_KEY_BINDINGS,
-  HOTKEY_ACTIONS,
-  normalizeHotkeyBinding,
+  buildRuntimeHotkeyBindings,
   normalizeKeyBindings,
 } from "../../hotkeys/hotkeyActions";
 import { WindowType } from "../../util";
@@ -87,13 +86,7 @@ function KeyBindingsWindow() {
   const updateRuntimeHotkeys = (bindings: Config["keyBindings"]) => {
     if (!isTauri) return;
 
-    const runtimeBindings = Object.fromEntries(
-      HOTKEY_ACTIONS.flatMap((action) => {
-        const binding = normalizeHotkeyBinding(bindings[action.id] ?? "");
-        if (!/^[A-Z0-9]$/.test(binding)) return [];
-        return [[binding, action.id]];
-      }),
-    );
+    const runtimeBindings = buildRuntimeHotkeyBindings(bindings);
 
     invoke("set_runtime_hotkeys", { bindings: runtimeBindings }).catch(
       (err) => {

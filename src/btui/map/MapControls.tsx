@@ -496,7 +496,7 @@ const MapControls: React.FC<MapControlsProps> = ({
             >
               <span className="ysabeauBold">Show Dungeon Names</span>
             </DAoCCheckbox>
-            <div className="mt-1 pl-6 text-xs leading-tight text-neutral-500">
+            <div className="mt-1 pl-6 text-sm leading-tight text-neutral-500">
               On overview maps, names appear once zoomed past{" "}
               {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
             </div>

@@ -1,5 +1,5 @@
 import { httpGet, httpPost } from "../../http/http";
-import { eCraftingSkill } from "../../util";
+import { eActiveWeaponSlot, eCraftingSkill } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import { CraftQueueEntry } from "../utils/craftUtils";
 
@@ -100,6 +100,24 @@ export const withdrawConsignmentMerchantMoney = async (amount: number) => {
   return await httpPost(`consignment-merchant/withdraw-money`, {
     amount,
   });
+};
+
+export interface SwitchWeaponSlotResponse {
+  success: boolean;
+  changed: boolean;
+  error: string | null;
+  activeWeaponSlot: number;
+  activeWeaponSlotName: string;
+}
+
+// Draw a weapon set, the same switch the in-game weapon keys do. The slot goes
+// over the wire as the stringified eActiveWeaponSlot ("0" / "1" / "2"). The
+// switch also raises ActiveWeaponSlotUpdated like every other source of change,
+// so the response is a confirmation rather than something to drive state from.
+export const switchWeaponSlot = async (
+  slot: eActiveWeaponSlot,
+): Promise<SwitchWeaponSlotResponse> => {
+  return await httpPost(`switch-weapon-slot`, { slot: String(slot) });
 };
 
 export type EquippedGearResponse = {

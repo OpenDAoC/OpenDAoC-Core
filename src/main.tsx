@@ -53,6 +53,8 @@ const BTUIMenu = lazy(() => import("./btui/menu"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
 const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
+const NegativeEffects = lazy(() => import("./btui/negativeeffects"));
+const PositiveEffects = lazy(() => import("./btui/positiveeffects"));
 const MyTest = lazy(() => import("./btui/mytest"));
 const PatchNotesWindow = lazy(() => import("./btui/patchnotes"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
@@ -302,6 +304,16 @@ const router = createBrowserRouter([
   {
     path: "/btui/form",
     element: isBTUIRuntime ? <BTFormWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/positiveeffects",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <PositiveEffects /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/negativeeffects",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <NegativeEffects /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

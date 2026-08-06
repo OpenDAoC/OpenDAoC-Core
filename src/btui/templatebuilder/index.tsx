@@ -128,10 +128,12 @@ import {
   getBestCraftRecipeForSelection,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
+  getClassWeaponObjectTypes,
   getClassWeaponSlots,
   getCraftTypeOptionsForSlot,
   getDefaultArmorTypeForSlot,
   getDefaultSlotModel,
+  getClassFirstEffects,
   getEffectsForClassRealm,
   getGemImbuePoints,
   getImbueByEffectId,
@@ -2635,13 +2637,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
   // Bards and Minstrels equip instruments in both the two-handed and ranged
   // slots, so their Search Item Database defaults to the Instrument weapon type
-  // for those slots.
-  const usesInstrument =
-    builderClass?.name === "Bard" || builderClass?.name === "Minstrel";
+  // for those slots. Which class that is comes from the class weapon table, the
+  // same source the slot list itself is filtered by.
   const isInstrumentSlot = (slot: eInventorySlot | null): boolean =>
-    usesInstrument &&
-    (slot === eInventorySlot.TwoHandWeapon ||
-      slot === eInventorySlot.DistanceWeapon);
+    slot !== null &&
+    (getClassWeaponObjectTypes(builderClassId, slot)?.has(
+      eObjectType.Instrument,
+    ) ??
+      false);
 
   const getObjectTypeToFind = (
     slotOverride?: eInventorySlot | null,
@@ -2783,23 +2786,28 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return true;
   };
 
+  // The pickers narrow their bonuses to a class. An unset template falls back to
+  // whoever is playing, so browsing spellcraft without a class picked still only
+  // offers skills the player can actually train.
+  const effectClassId = builderClassId || playerInfo?.classId || 0;
+
   const getScGems = (bonusType: number) =>
-    getScGemsForRealm(bonusType, getRealmForClass(builderClassId));
+    getScGemsForRealm(bonusType, getRealmForClass(effectClassId));
 
   const getEffectsForCurrentRealm = (
     type: string,
   ): { value: number; label: string }[] =>
-    getEffectsForClassRealm(type, builderClassId);
+    getEffectsForClassRealm(type, effectClassId);
 
   // A spellcrafted piece takes one gem per bonus, so a bonus another row already
   // holds is off this row's list — the row keeps its own pick. Drop items aren't
-  // spellcrafted and keep the full list.
+  // spellcrafted and keep the full realm list, class skills first.
   const getRowEffectOptions = (
     row: CraftEffect,
     crafted: boolean,
   ): { value: number; label: string }[] => {
+    if (!crafted) return getClassFirstEffects(row.type, effectClassId);
     const options = getEffectsForCurrentRealm(row.type);
-    if (!crafted) return options;
     const used = getUsedBonusTypes(craftEffects, row.id);
     return options.filter((o) => o.value === row.effect || !used.has(o.value));
   };

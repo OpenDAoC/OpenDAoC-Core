@@ -129,7 +129,7 @@ const MARKER_DISC_RATIO = 1.1;
 /** Mirrors the offset `.btmap-marker-label-town` adds in shared.css. */
 export const TOWN_LABEL_GAP = 10;
 /** Type size of a town's name label, before the map's marker scaling. */
-export const TOWN_LABEL_FONT_SIZE = 13;
+export const TOWN_LABEL_FONT_SIZE = 15;
 
 const markerDiscStyle: React.CSSProperties = {
   borderRadius: "999px",
@@ -643,7 +643,7 @@ export default function UIMapMarker({
         );
       }
       case MapMarkerType.Dungeon: {
-        const dungeonLabelFontSize = Math.max(scaledSize(12), 9);
+        const dungeonLabelFontSize = Math.max(scaledSize(15), 9);
         // dungeon_icon.png is a fixed 1024x610, so its height is exactly 0.6w.
         const dungeonLabelAbove = labelOverflowsBottom(
           drawCoords.y,
@@ -771,7 +771,7 @@ export default function UIMapMarker({
         const keepBackdropHeight = markerWidth * 1.3 * keepScale;
         const combatFlameWidth = markerWidth * 2 * keepScale;
         const combatFlameOffset = markerWidth * 0.6 * keepScale;
-        const keepLabelFontSize = Math.max(scaledSize(12), 9);
+        const keepLabelFontSize = Math.max(scaledSize(15), 9);
         // Keep art is never taller than it is wide (measured max h/w 1.00).
         const keepLabelAbove = labelOverflowsBottom(
           drawCoords.y,

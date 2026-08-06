@@ -6,11 +6,16 @@ import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
 import { getConLevel } from "../../util";
 import { isAreaTaskQuest } from "../questState";
+import {
+  discoverQuestStarts,
+  loadQuestStartDiscoveries,
+} from "./questMarkerDiscovery";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
   onlyShowMyQuests: boolean;
   playerInfo: any;
+  playerMarker: MapMarker | undefined;
   realmXZones: MapZone[];
   setOverrideMapZone: (zone: MapZone | undefined) => void;
 }
@@ -19,6 +24,7 @@ export const useQuestLogic = ({
   quests,
   onlyShowMyQuests,
   playerInfo,
+  playerMarker,
   realmXZones,
   setOverrideMapZone,
 }: UseQuestLogicProps) => {
@@ -34,6 +40,32 @@ export const useQuestLogic = ({
     undefined,
   );
   const [showAllQuests, setShowAllQuests] = useState(false);
+
+  // The catalog carries every quest start in the realm, so the map only draws
+  // the ones this character has found. This fires on every position tick, but
+  // the scan itself drops the ticks where the player has barely moved.
+  useEffect(() => {
+    loadQuestStartDiscoveries(playerInfo?.name);
+
+    const playerPosition =
+      playerMarker &&
+      Number.isFinite(playerMarker.x) &&
+      Number.isFinite(playerMarker.y)
+        ? {
+            zoneId: playerMarker.zoneId,
+            x: playerMarker.x,
+            y: playerMarker.y,
+          }
+        : undefined;
+
+    discoverQuestStarts(quests, playerPosition);
+  }, [
+    quests,
+    playerInfo?.name,
+    playerMarker?.zoneId,
+    playerMarker?.x,
+    playerMarker?.y,
+  ]);
 
   const isQuestInZone = (quest: Quest, zoneId?: number) => {
     if (!zoneId) {
@@ -264,15 +296,33 @@ export const useQuestLogic = ({
   }, [heatmapQuestIds, selectedQuestId]);
 
   // Markers describe the objectives of the step a quest is on, so a cached set
-  // is only good until the player advances that quest.
-  const fetchedStepIdByQuestIdRef = useRef<Record<number, number | undefined>>(
+  // is only good until the player advances that quest. currentStepId alone
+  // isn't a reliable change signal - some quests report progress on steps
+  // other than the one currentStepId points at - so the key covers every
+  // step's own progress fields too.
+  const getQuestProgressSignature = (quest: Quest | undefined) => {
+    if (!quest) {
+      return undefined;
+    }
+
+    const stepsSignature = quest.steps
+      .map(
+        (step) =>
+          `${step.id}:${step.current}/${step.max}:${step.isComplete ? 1 : 0}:${step.isActive ? 1 : 0}`,
+      )
+      .join("|");
+
+    return `${quest.currentStepId}#${stepsSignature}`;
+  };
+
+  const fetchedStepIdByQuestIdRef = useRef<Record<number, string | undefined>>(
     {},
   );
   useEffect(() => {
     for (const questId of questIdsNeedingMarkers) {
-      const currentStepId = quests?.find(
-        (quest) => quest.id === questId,
-      )?.currentStepId;
+      const currentStepId = getQuestProgressSignature(
+        quests?.find((quest) => quest.id === questId),
+      );
       if (
         questId in fetchedStepIdByQuestIdRef.current &&
         fetchedStepIdByQuestIdRef.current[questId] === currentStepId
@@ -326,25 +376,25 @@ export const useQuestLogic = ({
     const markers: MapMarker[] = [];
 
     for (const questId of heatmapQuestIds) {
-      const fetchedMarkers = questMarkersByQuestId[questId];
-      if (fetchedMarkers && fetchedMarkers.length > 0) {
-        markers.push(...fetchedMarkers);
+      // quest.markers is replaced wholesale by every QuestProgressUpdated push
+      // (see applyQuestProgressUpdate), so it always reflects only the goals
+      // that are currently active - no per-step filtering needed here.
+      const quest = quests?.find((a) => a.id === questId);
+      const questScopedMarkers = (quest?.markers ?? []).filter(
+        (marker) => marker.type === MapMarkerType.QuestStepGoal,
+      );
+      if (questScopedMarkers.length > 0) {
+        markers.push(...questScopedMarkers);
         continue;
       }
 
-      // No server-provided markers for this quest, so fall back to the goal
-      // markers of the step the player is currently on.
-      const quest = quests?.find((a) => a.id === questId);
-      if (!quest) {
-        continue;
+      // Nothing embedded on the quest yet (e.g. its heatmap was toggled on
+      // before any progress push arrived) - fall back to the separate
+      // per-quest marker lookup.
+      const fetchedMarkers = questMarkersByQuestId[questId];
+      if (fetchedMarkers && fetchedMarkers.length > 0) {
+        markers.push(...fetchedMarkers);
       }
-      markers.push(
-        ...(quest.markers ?? []).filter(
-          (marker) =>
-            marker.type === MapMarkerType.QuestStepGoal &&
-            marker.id === `quest_step_goal_${quest.currentStepId}`,
-        ),
-      );
     }
 
     return markers;

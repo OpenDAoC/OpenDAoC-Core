@@ -6,8 +6,16 @@ import {
   getItemConLevel,
 } from "../../util";
 import { scgems } from "../../data/scgems";
-import { ALL_CLASSES, getRealmForClass } from "../templatebuilder/ClassData";
-import classWeaponSlots from "../../data/class_weapon_slots.json";
+import {
+  ALL_CLASSES,
+  getRealmForClass,
+  getSelectableSkillProps,
+} from "../templatebuilder/ClassData";
+import {
+  CLASS_WEAPONS_BY_SLOT,
+  getClassShieldSizes,
+  getClassWeaponObjectTypes,
+} from "./classWeapons";
 import { getClassManaStat } from "../templatebuilder/shared";
 import armorCraftData from "../../data/crafting/craft_armorcraft.json";
 import clothworkingData from "../../data/crafting/craft_clothworking.json";
@@ -22,6 +30,15 @@ import spellcraftData from "../../data/crafting/craft_spellcraft.json";
  * New Order flow: recipe lookups, spellcraft imbue math, and the dropdown
  * option lists both screens build their pickers from.
  */
+
+// The class weapon table lives in its own module so lighter windows can read it
+// without the recipe data, but it stays reachable from here for the craft
+// screens that use both.
+export {
+  getClassShieldSizes,
+  getClassWeaponSlots,
+  getClassWeaponObjectTypes,
+} from "./classWeapons";
 
 // A spellcrafted bonus line as the pickers edit it, before it resolves to a gem.
 export interface CraftEffect {
@@ -82,6 +99,8 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Critical_Strike, label: "Critical Strike" },
         { value: eProperty.Skill_Cross_Bows, label: "Crossbows" },
         { value: eProperty.Skill_Crushing, label: "Crush Skill" },
+        { value: eProperty.Skill_Death_Servant, label: "Death Servant" },
+        { value: eProperty.Skill_DeathSight, label: "Deathsight" },
         { value: eProperty.Skill_Dual_Wield, label: "Dual Wield" },
         { value: eProperty.Skill_Earth, label: "Earth Magic" },
         { value: eProperty.Skill_Enhancement, label: "Enhancement" },
@@ -93,12 +112,14 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Long_bows, label: "Longbows" },
         { value: eProperty.Skill_Matter, label: "Matter Magic" },
         { value: eProperty.Skill_Mind, label: "Mind Magic" },
+        { value: eProperty.Skill_Pain_working, label: "Painworking" },
         { value: eProperty.Skill_Parry, label: "Parry" },
         { value: eProperty.Skill_Polearms, label: "Polearms" },
         { value: eProperty.Skill_Rejuvenation, label: "Rejuvenation" },
         { value: eProperty.Skill_Shields, label: "Shields" },
         { value: eProperty.Skill_Slashing, label: "Slash Skill" },
         { value: eProperty.Skill_Smiting, label: "Smiting" },
+        { value: eProperty.Skill_SoulRending, label: "Soul Rending" },
         { value: eProperty.Skill_Spirit, label: "Spirit Magic" },
         { value: eProperty.Skill_Staff, label: "Staff" },
         { value: eProperty.Skill_Stealth, label: "Stealth" },
@@ -119,6 +140,7 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Light, label: "Light" },
         { value: eProperty.Skill_Void, label: "Void" },
         { value: eProperty.Skill_Mana, label: "Mana" },
+        { value: eProperty.Skill_Composite, label: "Composite Bow" },
         { value: eProperty.Skill_Battlesongs, label: "Battlesongs" },
         { value: eProperty.Skill_Enchantments, label: "Enchantments" },
         { value: eProperty.Skill_Blades, label: "Blades" },
@@ -134,7 +156,16 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Celtic_Spear, label: "Celtic Spear" },
         { value: eProperty.Skill_RecurvedBow, label: "Recurve Bow" },
         { value: eProperty.Skill_Valor, label: "Valor" },
+        { value: eProperty.Skill_Subterranean, label: "Subterranean" },
+        { value: eProperty.Skill_BoneArmy, label: "Bone Army" },
+        { value: eProperty.Skill_Verdant, label: "Verdant Path" },
+        { value: eProperty.Skill_Creeping, label: "Creeping Path" },
+        { value: eProperty.Skill_Arboreal, label: "Arboreal Path" },
         { value: eProperty.Skill_Scythe, label: "Scythe" },
+        { value: eProperty.Skill_Thrown_Weapons, label: "Thrown Weapons" },
+        { value: eProperty.Skill_HandToHand, label: "Hand to Hand" },
+        { value: eProperty.Skill_Pacification, label: "Pacification" },
+        { value: eProperty.Skill_Summoning, label: "Summoning" },
         { value: eProperty.Skill_Archery, label: "Archery" },
         { value: eProperty.AllMagicSkills, label: "All Magic Skills" },
         {
@@ -523,11 +554,12 @@ export const findScGem = (
 };
 
 /**
- * For Skills, only the effects with SC gems in the class's realm are offered.
- * Stats drop the three mana stats the class can't use. Focus is never
- * realm-filtered — all focus schools are always selectable.
+ * Every bonus of this type the class's realm has an SC gem for. Stats drop the
+ * three mana stats the class can't use; Focus is never filtered — all focus
+ * schools stay selectable. A class of 0 means "unknown", which shows
+ * everything.
  */
-export const getEffectsForClassRealm = (
+const getRealmEffects = (
   type: string,
   classId: number,
 ): { value: number; label: string }[] => {
@@ -543,6 +575,40 @@ export const getEffectsForClassRealm = (
   if (realm === 0) return effects;
   const realmTypes = SCGEM_TYPES_BY_REALM[realm] ?? new Set<number>();
   return effects.filter((e) => realmTypes.has(e.value));
+};
+
+/**
+ * The same list narrowed to what the class can actually use: a gem boosting a
+ * skill line it can't train is dead weight on the piece, so those never reach
+ * a spellcraft picker.
+ */
+export const getEffectsForClassRealm = (
+  type: string,
+  classId: number,
+): { value: number; label: string }[] => {
+  const effects = getRealmEffects(type, classId);
+  if (type !== "Skills") return effects;
+  const classProps = getSelectableSkillProps(classId);
+  return classProps ? effects.filter((e) => classProps.has(e.value)) : effects;
+};
+
+/**
+ * The whole realm list, with the class's own skills first. Drop items aren't
+ * built to order — one can carry any skill on it — so nothing is taken away
+ * here; the lines the class cares about just sort to the top of the dropdown.
+ */
+export const getClassFirstEffects = (
+  type: string,
+  classId: number,
+): { value: number; label: string }[] => {
+  const effects = getRealmEffects(type, classId);
+  if (type !== "Skills") return effects;
+  const classProps = getSelectableSkillProps(classId);
+  if (!classProps) return effects;
+  return [
+    ...effects.filter((e) => classProps.has(e.value)),
+    ...effects.filter((e) => !classProps.has(e.value)),
+  ];
 };
 
 /**
@@ -785,8 +851,8 @@ export const getCraftRecipeVariantMeta = (
 /**
  * An item_type of 10 is a right-hand-only weapon and 11 one that either hand
  * can hold (`hand === 2`) — most one-handers are the former, so matching only
- * 11 would hide them from the main hand. Instruments are item_type 12 but
- * equip in the ranged slot, the way the server's class weapon table lists them.
+ * 11 would hide them from the main hand. Instruments are item_type 12 and fit
+ * either the two-handed or the ranged hand, so they count for both.
  */
 export const isCraftRecipeValidForSlot = (
   recipe: any,
@@ -818,9 +884,7 @@ export const isCraftRecipeValidForSlot = (
           canUseItemInLeftHand(item.hand))
       );
     case eInventorySlot.TwoHandWeapon:
-      return (
-        item.item_type === 12 && item.object_type !== eObjectType.Instrument
-      );
+      return item.item_type === 12;
     case eInventorySlot.DistanceWeapon:
       return (
         item.item_type === 13 || item.object_type === eObjectType.Instrument
@@ -887,42 +951,6 @@ export const getCraftRecipesForSelection = (
   }).sort((a, b) => (a.item?.level ?? 0) - (b.item?.level ?? 0));
 };
 
-/**
- * What each class may wield, per hand, straight from the server's loot
- * generator table (`class_weapon_slots.json`). Keyed by the numeric ids, which
- * match our enums exactly — only two names differ (the server's `Fired` is our
- * `Bow`, its `RecurveBow` our `RecurvedBow`).
- *
- * A class the table doesn't cover, or one that falls through to the server's
- * default branch, maps to nothing: callers treat that as "no data" and leave
- * their lists unfiltered rather than showing an empty one.
- */
-const CLASS_WEAPONS_BY_SLOT = new Map<number, Map<number, Set<number>>>();
-const CLASS_SHIELD_SIZES = new Map<number, Set<number>>();
-for (const entry of Object.values(
-  (classWeaponSlots as any).classes ?? {},
-) as any[]) {
-  if (entry.usesDefault || entry.id == null) continue;
-  const bySlot = new Map<number, Set<number>>();
-  const addType = (slotId: number, objectTypeId: number) => {
-    const types = bySlot.get(slotId) ?? new Set<number>();
-    types.add(objectTypeId);
-    bySlot.set(slotId, types);
-  };
-  for (const weapon of entry.weapons ?? []) {
-    if (weapon.slotId == null || weapon.objectTypeId == null) continue;
-    addType(weapon.slotId, weapon.objectTypeId);
-  }
-  // The weapons list is what the loot generator rolls, which leaves a shield
-  // off several classes that may still equip one — the shield block is the
-  // entitlement, and ordering follows entitlement.
-  if (entry.shield?.canUse && entry.shield.usableSizes?.length > 0) {
-    CLASS_SHIELD_SIZES.set(entry.id, new Set<number>(entry.shield.usableSizes));
-    addType(eInventorySlot.LeftHandWeapon, eObjectType.Shield);
-  }
-  if (bySlot.size > 0) CLASS_WEAPONS_BY_SLOT.set(entry.id, bySlot);
-}
-
 const SHIELD_SIZE_NAMES: Record<number, string> = {
   1: "Small",
   2: "Medium",
@@ -943,10 +971,6 @@ export const getShieldSize = (recipe: any): number | null => {
     : null;
 };
 
-/** The shield sizes a class may equip, or null when it may not equip one. */
-export const getClassShieldSizes = (classId: number): Set<number> | null =>
-  CLASS_SHIELD_SIZES.get(classId) ?? null;
-
 /**
  * Whether a class may equip this recipe — a size check for shields, and true
  * for everything else, which the object-type filter already covers.
@@ -961,20 +985,6 @@ export const canClassUseShieldRecipe = (
   const size = getShieldSize(recipe);
   return size !== null && sizes.has(size);
 };
-
-/** The weapon slots a class equips at all, or null when the table has no entry. */
-export const getClassWeaponSlots = (
-  classId: number,
-): Set<eInventorySlot> | null => {
-  const bySlot = CLASS_WEAPONS_BY_SLOT.get(classId);
-  return bySlot ? new Set(bySlot.keys()) : null;
-};
-
-/** The weapon object types a class can put in one slot, or null when unknown. */
-export const getClassWeaponObjectTypes = (
-  classId: number,
-  slot: eInventorySlot,
-): Set<number> | null => CLASS_WEAPONS_BY_SLOT.get(classId)?.get(slot) ?? null;
 
 export const getCraftTypeOptionsForSlot = (
   slot: eInventorySlot,

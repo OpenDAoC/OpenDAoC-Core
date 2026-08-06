@@ -9,6 +9,7 @@ import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
 import { readWindowExtraData } from "../windowExtraData";
@@ -21,6 +22,7 @@ import { MapMarker, Quest } from "../../models/Quest";
 import {
   getEchoesOfZone,
   getLootRecommendations,
+  requestDynamicMapUpdate,
   LootRecommendation,
   ZoneEchoMob,
   getQuestMapMarkers,
@@ -36,7 +38,8 @@ import {
 } from "./MapConstants";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
-import { getNpcLocationKey, useMapMarkers } from "./useMapMarkers";
+import { useMapMarkers } from "./useMapMarkers";
+import { getNpcLocationKey } from "./questMarkerDiscovery";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
 import { signalRService } from "../../services/signalRService";
@@ -46,7 +49,10 @@ import {
   readMarkerVisibilitySettings,
   configurableMarkerTypes,
 } from "./markerSettings";
-import { getCachedExplorationPolygons } from "./exploration";
+import {
+  getCachedExplorationPolygons,
+  invalidateExplorationPolygonsCache,
+} from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell } from "../design-system";
 
@@ -409,6 +415,13 @@ function Map() {
     setPlayerInfo,
   );
 
+  // Live position, which stays correct even while the map is showing another
+  // zone - unlike the zone-filtered marker lists further down.
+  const playerMarker = useMemo(
+    () => stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer),
+    [stateMarkers],
+  );
+
   // Use zone data hook
   const { realmXZones, playerZones, connectedZones, zoneExploreProgress } =
     useZoneData({
@@ -417,13 +430,20 @@ function Map() {
       playerInfo,
     });
 
-  const handleShowMissingExploration = async () => {
+  const handleShowMissingExploration = async (options?: {
+    force?: boolean;
+    silent?: boolean;
+  }) => {
     if (!currentMap) return;
 
     setShowMissingExploration(true);
-    setMissingExplorationLoading(true);
+    if (!options?.silent) {
+      setMissingExplorationLoading(true);
+    }
     try {
-      const response = await getCachedExplorationPolygons(currentMap.ZoneID);
+      const response = await getCachedExplorationPolygons(currentMap.ZoneID, {
+        force: options?.force,
+      });
       const items = (response?.polygons ?? []).flatMap((polygon) =>
         (polygon.progress?.missing ?? []).map((missing) => ({
           type: missing.type,
@@ -434,7 +454,9 @@ function Map() {
       setMissingExplorationItems(items);
     } catch (error) {
       console.error("[Map] Failed to load missing exploration", error);
-      setMissingExplorationItems([]);
+      if (!options?.silent) {
+        setMissingExplorationItems([]);
+      }
     } finally {
       setMissingExplorationLoading(false);
     }
@@ -449,9 +471,11 @@ function Map() {
 
   const loadNamedTomeProgress = async (
     zoneId: number,
-    options?: { highlight?: boolean },
+    options?: { highlight?: boolean; silent?: boolean },
   ) => {
-    setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    if (!options?.silent) {
+      setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    }
     try {
       const response = await getCachedExplorationPolygons(zoneId);
       const polygons = response?.polygons ?? [];
@@ -524,6 +548,49 @@ function Map() {
     loadNamedTomeProgress(currentMap.ZoneID);
   }, [currentMap?.ZoneID]);
 
+  // The server pushes new explore counts when something gets credited - a named
+  // kill in a dungeon, an area discovered - but not the entries that dropped off
+  // the missing list, so re-pull the polygons whenever the count moves.
+  const lastExploreProgressRef = useRef<{
+    zoneId: number;
+    current: number;
+    max: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!currentMap) return;
+
+    const previous = lastExploreProgressRef.current;
+    lastExploreProgressRef.current = {
+      zoneId: currentMap.ZoneID,
+      current: zoneExploreProgress.current,
+      max: zoneExploreProgress.max,
+    };
+
+    // Zone changes are already covered by the effects keyed on the zone id.
+    if (!previous || previous.zoneId !== currentMap.ZoneID) return;
+    if (
+      previous.current === zoneExploreProgress.current &&
+      previous.max === zoneExploreProgress.max
+    ) {
+      return;
+    }
+
+    invalidateExplorationPolygonsCache(currentMap.ZoneID);
+    if (showMissingExploration) {
+      void handleShowMissingExploration({ force: true, silent: true });
+    }
+    if (currentMap.ZoneName !== "Overview") {
+      void loadNamedTomeProgress(currentMap.ZoneID, {
+        highlight: highlightedNamedPolygonIds.length > 0,
+        silent: true,
+      });
+    }
+  }, [
+    currentMap?.ZoneID,
+    zoneExploreProgress.current,
+    zoneExploreProgress.max,
+  ]);
+
   // Use quest logic hoo k
   const {
     selectedQuestId,
@@ -546,6 +613,7 @@ function Map() {
     quests,
     onlyShowMyQuests,
     playerInfo,
+    playerMarker,
     realmXZones,
     setOverrideMapZone,
   });
@@ -1082,6 +1150,14 @@ function Map() {
       console.warn("[Map] Failed to announce open map window", error);
     });
 
+    // The map window is never remounted on a character switch (BTUIWindow just
+    // toggles visibility), so without this the mount-only effect above never
+    // fires again and previously-discovered markers (e.g. bosses) for the
+    // character we switched back to never get re-synced from the server.
+    useCharacterChange(() => {
+      requestDynamicMapUpdate(true);
+    });
+
     return () => {
       void signalRService.setWindowOpen("Map", false).catch((error) => {
         console.warn("[Map] Failed to announce closed map window", error);
@@ -1351,6 +1427,8 @@ function Map() {
                         allZones={allZones}
                         allQuests={quests || []}
                         setOverrideMapZone={setOverrideMapZone}
+                        heatmapQuestIds={heatmapQuestIds}
+                        onToggleQuestHeatmap={toggleQuestHeatmap}
                       />
                     </Suspense>
                   )}

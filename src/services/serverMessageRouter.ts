@@ -331,6 +331,12 @@ export function handleServerMessage(
         window.open("/btui/chat", "btui-chat");
       }
       break;
+    case "StatusEffectsUpdated":
+      emit("statuseffectsupdated", message.Data);
+      break;
+    case "StatusEffectsChanged":
+      emit("statuseffectschanged", message.Data);
+      break;
     case MessageType.QueueStateUpdate:
       emit("queuestateupdate", message.Data);
       break;

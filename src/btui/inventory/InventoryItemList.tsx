@@ -10,6 +10,7 @@ import { InventoryItem } from "../auctionhouse";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getItemImageUrl2, type IconVersion } from "../../util";
 import DAoCGold from "../components/DAoCGold";
+import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 
 interface InventoryItemListProps {
   items: InventoryItem[];
@@ -89,8 +90,6 @@ interface InventoryItemListProps {
   onDragOverEquipSlotChange?: (slot: number | null) => void;
 }
 
-const DRAG_THRESHOLD = 5;
-
 export default function InventoryItemList({
   items,
   selectedIds,
@@ -161,19 +160,6 @@ export default function InventoryItemList({
     x: number;
     y: number;
   } | null>(null);
-
-  // Resolve the inventory slot under a point by reading it straight off the DOM,
-  // so a drop can land on either list — slot numbers are unique across both the
-  // backpack (40-79) and vault (110-149) ranges.
-  const getSlotAtPoint = (x: number, y: number): number | null => {
-    const el = document.elementFromPoint(x, y);
-    const slotEl = el?.closest("[data-slot]");
-    if (!slotEl) {
-      return null;
-    }
-    const slot = Number(slotEl.getAttribute("data-slot"));
-    return Number.isNaN(slot) ? null : slot;
-  };
 
   // Resolve which drop container (if any) sits under a point, ignoring the
   // list's own container so only a genuine cross-container drop is reported.
@@ -588,36 +574,15 @@ export default function InventoryItemList({
     }
   };
 
-  // Rendered into document.body so it escapes the BTUI window's `transform:
-  // scale()` on #mainBTUI — a transformed ancestor becomes the containing block
-  // for position:fixed, which would otherwise scale/offset the ghost away from
-  // the real cursor.
-  const dragGhost =
-    dragState &&
-    createPortal(
-      <div
-        className="pointer-events-none fixed z-[10000]"
-        style={{ left: dragState.x - 10, top: dragState.y - 12 }}
-      >
-        <div
-          className="relative w-[24px] h-[24px] rounded shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
-          style={{
-            background: getItemImageUrl2(
-              dragState.item.model,
-              0.75,
-              iconVersion,
-            ),
-          }}
-        >
-          {dragState.count != null && (
-            <div className="absolute -bottom-1 -right-1 rounded bg-neutral-950/90 px-1 text-[10px] font-bold leading-[14px] text-yellow-300 shadow">
-              {dragState.count}
-            </div>
-          )}
-        </div>
-      </div>,
-      document.body,
-    );
+  const dragGhost = dragState && (
+    <ItemDragGhost
+      item={dragState.item}
+      x={dragState.x}
+      y={dragState.y}
+      count={dragState.count}
+      iconVersion={iconVersion}
+    />
+  );
 
   const splitPopupNode =
     splitPopup &&
