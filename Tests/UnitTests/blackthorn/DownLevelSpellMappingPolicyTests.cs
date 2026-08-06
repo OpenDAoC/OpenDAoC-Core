@@ -99,6 +99,28 @@ public sealed class DownLevelSpellMappingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void BuildSpellMapping_PreservesPetTiersAlreadyUnderDownlevelCap()
+    {
+        var allSpells = new List<Spell>
+        {
+            CreateSpell(1, 7, eSpellType.SummonUnderhill),
+            CreateSpell(2, 15, eSpellType.SummonUnderhill),
+            CreateSpell(3, 23, eSpellType.SummonUnderhill),
+            CreateSpell(4, 32, eSpellType.SummonUnderhill),
+            CreateSpell(5, 40, eSpellType.SummonUnderhill),
+        };
+
+        var mapping = DownLevelSpellMappingPolicy.BuildSpellMapping(allSpells, specLineLevel: 40, maxSpellLevel: 30);
+
+        Assert.Equal(7, mapping[1].Level);
+        Assert.Equal(15, mapping[2].Level);
+        Assert.Equal(23, mapping[3].Level);
+        Assert.Equal(23, mapping[4].Level);
+        Assert.Equal(23, mapping[5].Level);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void BuildSpellMapping_LevelUpDoesNotDropSpellFromMapWhenLowerTierExists()
     {
         // Regression test: after a level-up nudges maxSpellLevel down by one (18 -> 17) before the
