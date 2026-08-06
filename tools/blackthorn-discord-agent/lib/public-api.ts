@@ -78,7 +78,10 @@ export async function postInternalBugTicketNote(baseUrl: string, apiKey: string,
     body: JSON.stringify({ text }),
     signal: AbortSignal.timeout(15_000),
   });
-  const body = await response.json().catch(() => null) as { success?: boolean; stored?: boolean; alreadyExists?: boolean } | null;
+  const body = await response.json().catch(() => null) as { success?: boolean; stored?: boolean; alreadyExists?: boolean; verified?: boolean } | null;
   if (!response.ok || body?.success === false) throw new Error(`Internal bug-note API rejected the note (HTTP ${response.status}).`);
-  return { stored: body?.stored ?? false, alreadyExists: body?.alreadyExists ?? false, ticketId, ticketUrl: ticketUrl(ticketId), visibility: "staff_only" as const };
+  if (body?.verified !== true || (body.stored !== true && body.alreadyExists !== true)) {
+    throw new Error("Internal bug-note API did not verify that the note was persisted.");
+  }
+  return { stored: body.stored === true, alreadyExists: body.alreadyExists === true, verified: true, ticketId, ticketUrl: ticketUrl(ticketId), visibility: "staff_only" as const };
 }

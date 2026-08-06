@@ -82,7 +82,7 @@ namespace DOL.GS
             if (!string.IsNullOrWhiteSpace(ticket.DevNotes) &&
                 ticket.DevNotes.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                await c.Response.WriteAsJsonAsync(new { success = true, ticketId, stored = false, alreadyExists = true });
+                await c.Response.WriteAsJsonAsync(new { success = true, ticketId, stored = false, alreadyExists = true, verified = true });
                 return;
             }
 
@@ -97,11 +97,18 @@ namespace DOL.GS
             }
 
             ticket.DevNotes = updatedNotes;
-            GameServer.Database.SaveObject(ticket);
+            ticket.Dirty = true;
+            bool saved = GameServer.Database.SaveObject(ticket);
+            if (!saved)
+            {
+                c.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                await c.Response.WriteAsJsonAsync(new { success = false, ticketId, stored = false, alreadyExists = false, verified = false, error = "Internal ticket note could not be persisted" });
+                return;
+            }
 
             // Intentionally do not create a DBTicketComment, Typesense document,
             // Discord message, or player notification. DevNotes is staff-only.
-            await c.Response.WriteAsJsonAsync(new { success = true, ticketId, stored = true, alreadyExists = false });
+            await c.Response.WriteAsJsonAsync(new { success = true, ticketId, stored = true, alreadyExists = false, verified = true });
         }
     }
 
