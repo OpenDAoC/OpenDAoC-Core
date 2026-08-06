@@ -66,7 +66,7 @@ export default discordChannel({
     const commandRoute = interaction.commandName === "agent-status"
       ? { intent: "general" as const, directive: "Deterministic route: call `get_agent_status` and report its concise aggregate result." }
       : interaction.commandName === "triage-tickets"
-        ? { intent: "bug_ticket" as const, directive: `Explicit administrator request: load and follow the \`root-cause-ticket-triage\` skill. Triage up to ${Math.max(1, Math.min(5, Number(prompt) || 3))} recent untriaged tickets and store one evidence-backed staff-only root-cause note per ticket. Never create public comments or player notifications. Report which ticket IDs received internal notes.` }
+        ? { intent: "bug_ticket" as const, directive: `Explicit administrator request: load and follow the \`root-cause-ticket-triage\` skill. Triage up to ${Math.max(1, Math.min(5, Number(prompt) || 3))} recent untriaged tickets, compare each against historical tickets for true duplicates or shared root causes, and store one evidence-backed staff-only note per ticket. Never create public comments or player notifications. Report which ticket IDs received internal notes without exposing the notes themselves.` }
       : interaction.commandName === "agent-logs"
         ? { intent: "general" as const, directive: "Deterministic route: call `get_agent_logs`. The tool must reject non-administrators." }
         : interaction.commandName === "agent-context"

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import mysql from "mysql2/promise";
 import { auditDatabaseQuery } from "./observability.js";
+import { rankRelatedBugTickets, type BugTicketForComparison } from "./ticket-triage.js";
 
 type Entity = "mob" | "item" | "zone" | "area";
 
@@ -244,5 +245,19 @@ export async function lookupPendingBugTickets(limit: number, triageOwnerId = "ag
         metadata, comments: commentsByTicket.get(String(ticket.ID)) ?? [],
       };
     }));
+  } finally { await connection.end(); }
+}
+
+export async function lookupRelatedBugTickets(ticketId: string, limit: number, rootCauseSummary?: string) {
+  const connection = await connect();
+  try {
+    const [result] = await connection.execute(
+      `SELECT ID, Title, Description, Status, CreatedAt, DevNotes
+       FROM ticket
+       WHERE Type = 1
+       ORDER BY CreatedAt DESC
+       LIMIT 2000`,
+    );
+    return toJsonSafe(rankRelatedBugTickets(result as BugTicketForComparison[], ticketId, limit, rootCauseSummary));
   } finally { await connection.end(); }
 }
