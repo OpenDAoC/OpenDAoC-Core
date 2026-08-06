@@ -1,5 +1,4 @@
 //import { invoke } from "@tauri-apps/api/core";
-import icons from "./data/icon_data.json";
 import propertyData from "./data/property_data.json";
 import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
 import * as fs from "@tauri-apps/plugin-fs";
@@ -174,36 +173,6 @@ export const readJsonFile = async (file: string) => {
     return conf;
   } catch (e) {
     return undefined;
-  }
-};
-export const getItemImageUrl = (
-  itemModel?: number,
-  smaller: boolean = false,
-) => {
-  let imgUrl = "";
-  if (!itemModel) return imgUrl;
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
-    let x = (loc % 10) * 32;
-    let y = Math.floor(loc / 10) * 32;
-
-    //x *= 1.5;
-    //y *= 1.5;
-    // console.log("page for " + icon.iconLocation, page);
-    if (page !== 0 && page > 51) {
-      page *= 100;
-    }
-
-    let sheetSize = 320;
-    if (smaller) {
-      sheetSize = sheetSize / 2;
-      x = x / 2;
-      y = y / 2;
-    }
-
-    return `url(./icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
   }
 };
 // Per-level con thresholds extracted from game.dll data.
@@ -569,25 +538,18 @@ export const getItemConLevel = (itemLevel: number, playerLevel: number) => {
     itemConLevelRaw[clampedPlayerLevel][clampedItemLevel],
   );
 };
-export type IconVersion = "old" | "new";
+// ── Icons ───────────────────────────────────────────────────────────────────
+// The sheet arithmetic and the id-space lookups both live in ./icons now; these
+// re-exports keep the many call sites that reach for them through util working.
+export {
+  getItemImageUrl2,
+  getItemSpriteSheetFile,
+  resolveSheet,
+  spriteCellCss,
+  type IconVersion,
+} from "./icons";
 
-export const getItemSpriteSheetFile = (page: number) => {
-  if (page === 2) return `WPN_${700 + page * 100}.webp`;
-  if (page === 9) return "WPN_900.webp";
-  // The two pages above it follow the same naming; without these they resolve
-  // to itm10_b/itm11_b, which have never existed on disk.
-  if (page === 10) return "WPN_1000.webp";
-  if (page === 11) return "WPN_1100.webp";
-  if (page === 25) return "WPN_1100.webp";
-  if (page === 5 || page === 13) return "itm1300.webp";
-  if (page === 15) return "itm1500.webp";
-  if (page === 1 || page === 12) return "itm1_b.webp";
-  if (page === 3) return "itm3_b.webp";
-  if (page === 14) return "itm14_b.webp";
-  return `itm${page}_b.webp`;
-};
-
-/** Maps borderId (from icon_data.json) to an inset box-shadow color. */
+/** Maps a borderId from the icon table to an inset box-shadow color. */
 export const BORDER_COLOR: Record<number, string> = {
   [-1]: "rgba(255,255,255,0.25)",
   0: "#00ff00",
@@ -596,115 +558,6 @@ export const BORDER_COLOR: Record<number, string> = {
   3: "#ff00ff",
 };
 
-/**
- * Resolves the sprite-sheet BMP path for a given iconLocation.
- * Pages 0–400   → /icons/spells/spl_*.bmp   (old) | /icons/spells/new/  (new)
- * Pages 500–800 → /icons/styles/cbt_*.bmp   (old) | /icons/styles/new/  (new)
- * Page 1800     → spl_1800.bmp
- * Page 1600     → skl_1600.bmp (new only)
- */
-export const resolveSheet = (
-  baseIconId: number,
-  version: IconVersion = "old",
-): string | null => {
-  const page = Math.floor(baseIconId / 100) * 100;
-  const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
-  const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
-
-  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.webp`;
-  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.webp`;
-  if (page === 1800) return `${prefix}/spl_1800.webp`;
-  if (page === 1600) return `${prefix}/skl_1600.webp`;
-  return null;
-};
-
-/**
- * Returns a CSS `background` shorthand string that slices one icon cell out of
- * the given sheet. Every sheet is a 10×10 grid addressed row-major by the last
- * two digits of the iconLocation; `size` is the cell edge in pixels.
- */
-export const spriteCellCss = (
-  sheet: string,
-  baseIconId: number,
-  size: number,
-): string => {
-  const loc = baseIconId % 100;
-  const col = loc % 10;
-  const row = Math.floor(loc / 10);
-  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
-};
-
-/**
- * The same, for an iconLocation on one of the spell, style or skill sheets.
- * Returns null when the iconLocation maps to no known sheet.
- */
-export const iconBgCss = (
-  baseIconId: number,
-  size: number = 64,
-  version: IconVersion = "old",
-): string | null => {
-  const sheet = resolveSheet(baseIconId, version);
-  if (!sheet) return null;
-  return spriteCellCss(sheet, baseIconId, size);
-};
-
-export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
-  const scale = sizeInPx / 32;
-  let page = Math.floor(iconLocation / 100);
-  const loc = iconLocation - page * 100;
-  const x = loc * (32 * scale);
-  const y = Math.floor(loc / 10) * (32 * scale);
-  const sheetSize = 320 * scale;
-
-  if (page !== 0 && page > 51) page *= 100;
-
-  return `url(/icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-};
-
-// Style icons: iconLocation from icon_data.json is already in 500–899 range → cbt_*.bmp.
-// renderStyleIcon is kept for any call sites that pass the raw server icon index (0–399);
-// add 500 to land in the correct cbt page range.
-export const renderStyleIcon = (
-  iconLocation: number,
-  sizeInPx: number = 32,
-): string => {
-  return iconBgCss(iconLocation + 500, sizeInPx) ?? "";
-};
-
-// Spell icons: iconLocation from icon_data.json is in 0–1800 range → spl_*.bmp.
-export const renderSpellIcon = (
-  iconLocation: number,
-  sizeInPx: number = 32,
-  version: IconVersion = "old",
-): string => {
-  return iconBgCss(iconLocation, sizeInPx, version) ?? "";
-};
-export const getItemImageUrl2 = (
-  itemModel: number,
-  scale: number,
-  version: "old" | "new" = "old",
-) => {
-  const dir = version === "new" ? "/icons/items/new" : "/icons/items";
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
-    let x = (loc % 10) * (32 * scale);
-    let y = Math.floor(loc / 10) * (32 * scale);
-
-    //x *= 1.5;
-    //y *= 1.5;
-    // console.log("page for " + icon.iconLocation, page);
-    if (page !== 0 && page > 51) {
-      page *= 100;
-    }
-
-    let sheetSize = 320 * scale;
-
-    return `url(${dir}/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-  }
-  return "";
-};
 export function GetShortString(money: number): string {
   if (money === 0) {
     return "Free";

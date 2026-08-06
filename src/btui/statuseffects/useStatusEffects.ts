@@ -52,6 +52,7 @@ const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
     {
       Id: 1,
       Icon: 5441,
+      Kind: "spell",
       Secs: 1800,
       Imm: false,
       Pos: true,
@@ -61,6 +62,7 @@ const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
     {
       Id: 2,
       Icon: 15043,
+      Kind: "spell",
       Secs: 47,
       Imm: false,
       Pos: true,
@@ -70,6 +72,7 @@ const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
     {
       Id: 3,
       Icon: 480,
+      Kind: "icon",
       Secs: 0,
       Imm: false,
       Pos: true,
@@ -79,6 +82,7 @@ const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
     {
       Id: 4,
       Icon: 3480,
+      Kind: "spell",
       Secs: 9,
       Imm: false,
       Pos: false,
@@ -88,6 +92,7 @@ const MOCK_SNAPSHOT: StatusEffectsSnapshot = {
     {
       Id: 5,
       Icon: 4671,
+      Kind: "spell",
       Secs: 62,
       Imm: true,
       Pos: false,
@@ -137,9 +142,14 @@ const readEffect = (raw: any): StatusEffect | null => {
     return null;
   }
 
+  // A server too old to send a kind would have every icon read as a spell id,
+  // which is what it used to mean, so that is what an absent kind falls back to.
+  const kind = raw?.Kind ?? raw?.kind;
+
   return {
     Id: id,
     Icon: Number(raw?.Icon ?? raw?.icon ?? 0),
+    Kind: kind === "icon" ? "icon" : "spell",
     Secs: Number(raw?.Secs ?? raw?.secs ?? 0),
     Imm: Boolean(raw?.Imm ?? raw?.imm),
     Pos: Boolean(raw?.Pos ?? raw?.pos),
