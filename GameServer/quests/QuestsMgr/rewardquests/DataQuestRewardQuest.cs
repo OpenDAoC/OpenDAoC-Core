@@ -2761,6 +2761,11 @@ namespace DOL.GS.Quests
             return removedAny;
         }
 
+        public override void FinishQuest()
+        {
+            FinishQuest(null);
+        }
+
         public virtual bool FinishQuest(GameObject obj)
         {
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
