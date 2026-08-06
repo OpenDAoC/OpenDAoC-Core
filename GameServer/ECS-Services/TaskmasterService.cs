@@ -546,7 +546,7 @@ namespace DOL.GS
             _completedTaskPlayers[player] = 0;
 
             // Complete the quest
-            task.FinishQuest();
+            task.FinishQuest(npc);
         }
         
         public static void CancelPlayerTask(BTPlayer player)
