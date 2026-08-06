@@ -62,7 +62,18 @@ namespace DOL.GS.PacketHandler
 					items = living.Inventory.VisibleItems;
 
 				pak.WriteShort((ushort)living.ObjectID);
-				pak.WriteByte((byte)living.VisibleActiveWeaponSlots);
+
+				byte visibleSlots = (byte)living.VisibleActiveWeaponSlots;
+				if (living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+					&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Instrument)
+				{
+					int rightHand = visibleSlots & 0x0F;
+					int leftHand = (visibleSlots & 0xF0) >> 4;
+					if (rightHand == 0x03) rightHand = 0x02;
+					if (leftHand == 0x03) leftHand = 0x02;
+					visibleSlots = (byte)((leftHand << 4) | rightHand);
+				}
+				pak.WriteByte(visibleSlots);
 				pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
 				pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
 				pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
