@@ -27,7 +27,6 @@ import {
   getItemImageUrl2,
   isTwoHandedItem,
 } from "../../util";
-import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
 import { emitInventoryItemsDelved } from "../templatebuilder/inventoryImport";
 import { useEquippedGear } from "../hooks/useEquippedGear";
 import { useActiveWeaponSlot } from "../hooks/useActiveWeaponSlot";
@@ -126,9 +125,10 @@ const FRAME_BORDER_TOTAL = FRAME_BORDER * 2;
 const isTargetedVaultType = (type: string) =>
   type === "house" || type === "consignment";
 
-// Extra frame height taken by the equipped-weapons row shown inside the frame
-// above the Items/Enc header (row height plus its margins).
-const WEAPONS_TAB_HEIGHT = 68;
+// Extra frame height taken by the equipped-weapons row. It replaces the plain
+// icon-button row above the Items/Enc line rather than stacking on top of it,
+// so only the difference between the two counts.
+const WEAPONS_TAB_HEIGHT = 32;
 const WEAPONS_TAB_KEY = "bt_inventory_show_weapons";
 const COMPARE_TOOLTIPS_KEY = "bt_inventory_compare_tooltips";
 
@@ -140,6 +140,14 @@ const WEAPON_TAB_SLOTS: { slot: eInventorySlot; placeholderModel: number }[] = [
   { slot: eInventorySlot.TwoHandWeapon, placeholderModel: 1 },
   { slot: eInventorySlot.DistanceWeapon, placeholderModel: 471 },
 ];
+
+// Abbreviated slot names; the full ones don't fit the narrow weapon cells.
+const WEAPON_SLOT_LABELS: Record<number, string> = {
+  [eInventorySlot.RightHandWeapon]: "R HAND",
+  [eInventorySlot.LeftHandWeapon]: "L HAND",
+  [eInventorySlot.TwoHandWeapon]: "2 HAND",
+  [eInventorySlot.DistanceWeapon]: "RANGED",
+};
 
 // Which weapon set each cell belongs to. Both hands share the standard set, so
 // they highlight together and either one switches to it.
@@ -1952,6 +1960,35 @@ function InventoryWindow() {
     </>
   );
 
+  // Search and Vault sit in the top-left corner of the controls row when the
+  // weapon slots are shown and inline with the other two when they aren't, so
+  // both arrangements share the same buttons.
+  const searchButton = (
+    <button
+      className="settings-icon-button"
+      title="Search all inventory and vaults"
+      onClick={openSearch}
+    >
+      <img
+        src="/client/magnifying_glass.webp"
+        alt="Search"
+        className="h-[16px] w-auto"
+      />
+    </button>
+  );
+
+  const vaultButton = (
+    <button
+      className={`settings-icon-button text-sm font-semibold ${
+        vaultMode ? "text-yellow-400" : "text-neutral-300"
+      }`}
+      title="Toggle Vault view"
+      onClick={toggleVaultMode}
+    >
+      V
+    </button>
+  );
+
   return (
     <>
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
@@ -1978,136 +2015,114 @@ function InventoryWindow() {
               className="relative flex min-h-0 flex-col"
               style={{ width: invColumnWidth }}
             >
-              {/* Pulled up into the frame's top border so the row sits nearly
-                  flush with the window top; the bottom margin clears the
-                  Items/Enc labels, which extend above their header row. The
-                  net flow height (-16 + 60 + 24) must equal WEAPONS_TAB_HEIGHT. */}
-              {showWeaponsTab && (
-                <div className="-mt-4 mb-6 flex h-[60px] select-none justify-center gap-[0px]">
-                  {weaponTabSlots.map(({ slot, placeholderModel }) => {
-                    const item = gear[slot] ?? null;
-                    const isEquipTarget = dropTargetEquipSlot === slot;
-                    const isUnequipSource =
-                      item != null &&
-                      unequipDrag?.item.objectId === item.objectId;
-                    const isActiveSet = activeWeaponTabSlots.has(slot);
-                    const cell = (
-                      <div
-                        data-equip-slot={slot}
-                        onMouseDown={(event) => {
-                          if (item) {
-                            handleUnequipMouseDown(event, item);
-                          }
-                        }}
-                        onDoubleClick={() => {
-                          if (unequipDraggedRef.current) {
-                            return;
-                          }
-                          void onSwitchWeaponSlot(slot);
-                        }}
-                        onContextMenu={(event) => {
-                          if (!item || !event.shiftKey) {
-                            return;
-                          }
-                          event.preventDefault();
-                          event.stopPropagation();
-                          void onUnequipItem(item);
-                        }}
-                        className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
-                          isEquipTarget
-                            ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
-                            : isActiveSet
-                              ? "border-yellow-500/80 shadow-[inset_0_0_10px_rgba(234,179,8,0.18)]"
-                              : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
-                        } ${item && bagMode ? "cursor-grab" : ""} ${
-                          isUnequipSource ? "opacity-40" : ""
-                        }`}
-                      >
-                        <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
-                          <div
-                            className={`h-9 w-9${item ? "" : " opacity-25 grayscale group-hover:opacity-40 transition-opacity"}`}
-                            style={{
-                              background: getItemImageUrl2(
-                                item ? item.model : placeholderModel,
-                                1.125,
-                                iconVersion,
-                              ),
-                              backgroundRepeat: "no-repeat",
-                            }}
-                          />
-                        </div>
+              {/* Controls row, pulled up into the frame's top border so it sits
+                  nearly flush with the window top. Without the weapon slots
+                  it's the four icon buttons on their own, centered; with them,
+                  the buttons flank the slots in stacked pairs. The two states
+                  differ in flow height (-16 + 28 vs -16 + 60) by exactly
+                  WEAPONS_TAB_HEIGHT. */}
+              <div className="relative z-40 -mt-4 flex items-center justify-center gap-[2px]">
+                {showWeaponsTab && (
+                  <div className="flex h-[60px] flex-col justify-between">
+                    {searchButton}
+                    {vaultButton}
+                  </div>
+                )}
+                {showWeaponsTab && (
+                  <div className="flex h-[60px] select-none">
+                    {weaponTabSlots.map(({ slot, placeholderModel }) => {
+                      const item = gear[slot] ?? null;
+                      const isEquipTarget = dropTargetEquipSlot === slot;
+                      const isUnequipSource =
+                        item != null &&
+                        unequipDrag?.item.objectId === item.objectId;
+                      const isActiveSet = activeWeaponTabSlots.has(slot);
+                      const cell = (
                         <div
-                          className={`w-full truncate px-0.5 text-center text-[13px] leading-none transition-colors group-hover:text-white ${
-                            isActiveSet ? "text-yellow-300" : "text-neutral-300"
+                          data-equip-slot={slot}
+                          onMouseDown={(event) => {
+                            if (item) {
+                              handleUnequipMouseDown(event, item);
+                            }
+                          }}
+                          onDoubleClick={() => {
+                            if (unequipDraggedRef.current) {
+                              return;
+                            }
+                            void onSwitchWeaponSlot(slot);
+                          }}
+                          onContextMenu={(event) => {
+                            if (!item || !event.shiftKey) {
+                              return;
+                            }
+                            event.preventDefault();
+                            event.stopPropagation();
+                            void onUnequipItem(item);
+                          }}
+                          className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
+                            isEquipTarget
+                              ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                              : isActiveSet
+                                ? "border-yellow-500/80 shadow-[inset_0_0_10px_rgba(234,179,8,0.18)]"
+                                : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                          } ${item && bagMode ? "cursor-grab" : ""} ${
+                            isUnequipSource ? "opacity-40" : ""
                           }`}
                         >
-                          {inventorySlotToName(slot)}
-                        </div>
-                      </div>
-                    );
-                    return (
-                      <div key={slot} className="h-full w-[71px] shrink-0">
-                        {item ? (
-                          <OverlayItemTooltip
-                            item={item}
-                            playerLevel={playerInfo?.level || 1}
-                            placement="bottom"
-                            showIcon={false}
+                          <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
+                            <div
+                              className={`h-9 w-9${item ? "" : " opacity-25 grayscale group-hover:opacity-40 transition-opacity"}`}
+                              style={{
+                                background: getItemImageUrl2(
+                                  item ? item.model : placeholderModel,
+                                  1.125,
+                                  iconVersion,
+                                ),
+                                backgroundRepeat: "no-repeat",
+                              }}
+                            />
+                          </div>
+                          <div
+                            className={`w-full truncate px-0.5 text-center text-[11px] leading-none transition-colors group-hover:text-white ${
+                              isActiveSet
+                                ? "text-yellow-300"
+                                : "text-neutral-300"
+                            }`}
                           >
-                            {cell}
-                          </OverlayItemTooltip>
-                        ) : (
-                          cell
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-                <div className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
-                  <div
-                    className={
-                      inventoryItems.length === 40
-                        ? "text-orange-400"
-                        : "text-neutral-300"
-                    }
-                  >
-                    Items: {inventoryItems.length} / 40
+                            {WEAPON_SLOT_LABELS[slot]}
+                          </div>
+                        </div>
+                      );
+                      return (
+                        <div key={slot} className="h-full w-[52px] shrink-0">
+                          {item ? (
+                            <OverlayItemTooltip
+                              item={item}
+                              playerLevel={playerInfo?.level || 1}
+                              placement="bottom"
+                              showIcon={false}
+                            >
+                              {cell}
+                            </OverlayItemTooltip>
+                          ) : (
+                            cell
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div
-                    className={
-                      (playerInfo?.inventoryWeight ?? 0) >
-                      (playerInfo?.inventoryWeightMax ?? 0)
-                        ? "text-orange-400"
-                        : "text-neutral-300"
-                    }
-                  >
-                    Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
-                    {playerInfo?.inventoryWeightMax ?? 0}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5 -translate-x-[20px] -translate-y-[10px]">
-                  <button
-                    className="settings-icon-button"
-                    title="Search all inventory and vaults"
-                    onClick={openSearch}
-                  >
-                    <img
-                      src="/client/magnifying_glass.webp"
-                      alt="Search"
-                      className="h-[16px] w-auto"
-                    />
-                  </button>
-                  <button
-                    className={`settings-icon-button text-sm font-semibold ${
-                      vaultMode ? "text-yellow-400" : "text-neutral-300"
-                    }`}
-                    title="Toggle Vault view"
-                    onClick={toggleVaultMode}
-                  >
-                    V
-                  </button>
+                )}
+                {/* Column-reverse so the DOM keeps Layout before Settings while
+                    the stacked form shows Settings on top. */}
+                <div
+                  className={
+                    showWeaponsTab
+                      ? "flex h-[60px] flex-col-reverse justify-between"
+                      : "flex h-[28px] items-center gap-2.5"
+                  }
+                >
+                  {!showWeaponsTab && searchButton}
+                  {!showWeaponsTab && vaultButton}
                   <button
                     className="settings-icon-button"
                     title="Toggle Layout"
@@ -2127,10 +2142,10 @@ function InventoryWindow() {
                       className="h-[16px] w-auto"
                     />
                   </button>
-                  <div
-                    className="relative"
-                    onClick={(event) => event.stopPropagation()}
-                  >
+                  {/* Not a positioning context, so the menu below anchors to
+                      the controls row and stays inside the window wherever the
+                      button itself lands. */}
+                  <div onClick={(event) => event.stopPropagation()}>
                     <button
                       className="settings-icon-button"
                       title="Actions and Settings"
@@ -2343,6 +2358,31 @@ function InventoryWindow() {
                 </div>
               </div>
 
+              {/* Below the controls row's z-40 so the settings menu drops over
+                  these labels rather than under them. */}
+              <div className="relative z-10 mt-1 flex h-[16px] items-center justify-center gap-4 text-sm leading-none">
+                <div
+                  className={
+                    inventoryItems.length === 40
+                      ? "text-orange-400"
+                      : "text-neutral-300"
+                  }
+                >
+                  Items: {inventoryItems.length} / 40
+                </div>
+                <div
+                  className={
+                    (playerInfo?.inventoryWeight ?? 0) >
+                    (playerInfo?.inventoryWeightMax ?? 0)
+                      ? "text-orange-400"
+                      : "text-neutral-300"
+                  }
+                >
+                  Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
+                  {playerInfo?.inventoryWeightMax ?? 0}
+                </div>
+              </div>
+
               {sellReward && (
                 <div
                   key={sellReward.id}
@@ -2368,7 +2408,7 @@ function InventoryWindow() {
 
               <div
                 data-drop-container="inventory"
-                className={`relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] rounded border ${
+                className={`relative z-0 min-h-0 flex-1 self-start -translate-x-[9px] rounded border ${
                   dropTargetContainer === "inventory"
                     ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
                     : "border-neutral-700/60"
@@ -2441,8 +2481,10 @@ function InventoryWindow() {
                 </div>
               </div>
 
-              <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
-                <div className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-sm text-neutral-300">
+              {/* The right inset on this row and the action row below keeps
+                  both clear of the bag icons at the window's right edge. */}
+              <div className="relative z-39 mx-[-12px] mt-auto flex translate-y-[0px] items-center justify-end gap-2 pr-[2px] pt-1">
+                <div className="absolute inset-y-0 left-1 flex items-center gap-0.5 text-sm text-neutral-300">
                   {selectedIds.length > 0 && (
                     <span className="whitespace-nowrap">
                       S:{" "}
@@ -2564,13 +2606,19 @@ function InventoryWindow() {
                 </button>
               </div>
 
+              {/* The negative bottom margin is what lets the window be 20px
+                  shorter without costing the item list any height: the row
+                  keeps its full size and position but only claims 20px less
+                  flow space, and flex-1 hands that back to the list. Keep it in
+                  step with the layouts' windowHeight and with the vault
+                  column's matching spacer. */}
               <div
-                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[8px] pr-[5px] ${
+                className={`relative z-39 mb-[-20px] mt-[12px] flex translate-y-[-7px] items-center justify-end gap-[4px] pr-[16px] ${
                   selectedIds.length > 0 ? "" : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="absolute left-[-10px] flex items-center gap-[8px]">
+                <div className="absolute left-[-14px] flex items-center gap-[4px]">
                   <button
                     title="Sell selected item(s)"
                     disabled={
@@ -2729,7 +2777,7 @@ function InventoryWindow() {
               </div>
 
               <div
-                className="absolute left-[-9px] bottom-20 z-30 flex flex-col gap-[18px]"
+                className="absolute right-[-13px] bottom-20 z-30 flex flex-col gap-[18px]"
                 onClick={(event) => event.stopPropagation()}
               >
                 {Array.from({ length: BAG_COUNT }).map((_, bag) => {
@@ -2750,7 +2798,7 @@ function InventoryWindow() {
                             ? HAND_ICON_TITLE
                             : HAND_ICON_TITLE_NO_SCROLL
                       }
-                      className="relative h-[25px] w-[25px] cursor-pointer select-none transition-transform hover:scale-110"
+                      className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
                       onClick={() => handleBagClick(bag)}
                       onDoubleClick={() => handleBagDoubleClick(bag)}
                       onMouseEnter={() => handleBagDragEnter(bag)}
@@ -2967,7 +3015,7 @@ function InventoryWindow() {
                     action row) with invisible spacers, so the vault list keeps a
                     fixed height and its S:X sits at the same spot as the
                     inventory's, regardless of whether a selection exists. */}
-                <div className="relative z-39 mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+                <div className="relative z-39 mt-auto flex translate-y-[7px] items-center justify-end gap-2 pt-1">
                   <div className="absolute inset-y-0 left-[34px] flex items-center gap-0.5 text-sm text-neutral-300">
                     {vaultSelectedIds.length > 0 && (
                       <span className="whitespace-nowrap">
@@ -3029,7 +3077,7 @@ function InventoryWindow() {
                 </div>
 
                 <div
-                  className="invisible mt-[14px] flex items-center justify-end gap-[10px]"
+                  className="invisible mb-[-20px] mt-[14px] flex items-center justify-end gap-[10px]"
                   aria-hidden="true"
                 >
                   <div className="h-[26px] w-[26px]" />
