@@ -338,6 +338,29 @@ public sealed class PatternCompatibilityTests
         Assert.True(matches);
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eObjectType.Longbow, true)]
+    [InlineData(eObjectType.RecurveBow, true)]
+    [InlineData(eObjectType.CompositeBow, true)]
+    [InlineData(eObjectType.Crossbow, false)]
+    public void SkinPreviewOptions_ShortbowsUseBowSkinCatalog(eObjectType optionObjectType, bool expected)
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.DistanceWeapon,
+            Object_Type = (int)eObjectType.Fired
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.DistanceWeapon;
+        target.Object_Type = (int)eObjectType.Fired;
+        var option = CreateSkinVendorItem((int)optionObjectType);
+
+        bool matches = InvokeSkinOptionMatchesPatternTarget(option, pattern, target);
+
+        Assert.Equal(expected, matches);
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void SkinPattern_RejectsMismatchedShieldSize()
