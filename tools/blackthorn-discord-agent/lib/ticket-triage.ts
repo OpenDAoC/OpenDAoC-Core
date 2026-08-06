@@ -1,3 +1,5 @@
+import { ticketMarkdownLink } from "./ticket-links.js";
+
 const stopWords = new Set([
   "about", "after", "again", "also", "been", "before", "being", "blackthorn", "could", "does", "from", "have", "into", "just", "more", "not", "only", "other", "should", "that", "their", "there", "these", "they", "this", "ticket", "when", "where", "which", "while", "with", "would",
 ]);
@@ -71,8 +73,8 @@ export function formatInternalTriageNote(note: string, duplicates: TicketRelatio
   const duplicateIds = new Set(duplicateItems.map((item) => item.ticketId.toLowerCase()));
   const rootCauseItems = clean(sameRootCause).filter((item) => !duplicateIds.has(item.ticketId.toLowerCase()));
   const relationshipLines = [
-    ...duplicateItems.map((item) => `**Duplicate of:** \`${item.ticketId}\` — ${item.reason}`),
-    ...rootCauseItems.map((item) => `**Same root cause as:** \`${item.ticketId}\` — ${item.reason}`),
+    ...duplicateItems.map((item) => `**Duplicate of:** ${ticketMarkdownLink(item.ticketId)} - ${item.reason}`),
+    ...rootCauseItems.map((item) => `**Same root cause as:** ${ticketMarkdownLink(item.ticketId)} - ${item.reason}`),
   ];
   return relationshipLines.length ? `${note.trim()}\n\n**Related tickets**\n${relationshipLines.join("\n")}` : note.trim();
 }

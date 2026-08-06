@@ -6,8 +6,9 @@ import { appendTelemetryFooter, costSummary, finishRequest, recordToolEvent, req
 import { normalizeDiscordMarkdown, splitDiscordMarkdown } from "../../lib/discord-markdown.js";
 import { fetchDiscordHistory } from "../../lib/discord-history.js";
 import { tryFastAnswer } from "../../lib/fast-answer.js";
+import { linkBareTicketIds } from "../../lib/ticket-links.js";
 
-const pendingSlashConversations = new Map<string, { chainId: string; userId: string; requestId: string; release(): void }>();
+const pendingSlashConversations = new Map<string, { chainId: string; userId: string; requestId: string; linkTicketIds: boolean; release(): void }>();
 
 function ids(name: string): Set<string> {
   return new Set(
@@ -66,7 +67,7 @@ export default discordChannel({
     const commandRoute = interaction.commandName === "agent-status"
       ? { intent: "general" as const, directive: "Deterministic route: call `get_agent_status` and report its concise aggregate result." }
       : interaction.commandName === "triage-tickets"
-        ? { intent: "bug_ticket" as const, directive: `Explicit administrator request: load and follow the \`root-cause-ticket-triage\` skill. Triage up to ${Math.max(1, Math.min(5, Number(prompt) || 3))} recent untriaged tickets, compare each against historical tickets for true duplicates or shared root causes, and store one evidence-backed staff-only note per ticket. Never create public comments or player notifications. Report which ticket IDs received internal notes without exposing the notes themselves.` }
+        ? { intent: "bug_ticket" as const, directive: `Explicit administrator request: load and follow the \`root-cause-ticket-triage\` skill. Triage up to ${Math.max(1, Math.min(5, Number(prompt) || 3))} recent untriaged tickets, compare each against historical tickets for true duplicates or shared root causes, and store one evidence-backed staff-only note per ticket. Never create public comments or player notifications. Report which tickets received internal notes without exposing the notes themselves. Every reported ticket ID must be a Markdown hyperlink using the exact \`ticketUrl\` returned by \`add_internal_bug_ticket_note\`; never show a bare ticket ID.` }
       : interaction.commandName === "agent-logs"
         ? { intent: "general" as const, directive: "Deterministic route: call `get_agent_logs`. The tool must reject non-administrators." }
         : interaction.commandName === "agent-context"
@@ -82,7 +83,7 @@ export default discordChannel({
     const route = commandRoute;
     const channelHistory = route.intent === "bug_ticket" ? await fetchDiscordHistory(interaction.channelId) : undefined;
     if (prompt) appendConversationMessage({ chainId, role: "user", authorId: interaction.user.id, content: prompt, discordMessageId: interaction.id });
-    pendingSlashConversations.set(interaction.id, { chainId, userId: interaction.user.id, requestId, release: admission.release });
+    pendingSlashConversations.set(interaction.id, { chainId, userId: interaction.user.id, requestId, linkTicketIds: interaction.commandName === "triage-tickets", release: admission.release });
     return {
       auth: {
         principalId: interaction.user.id,
@@ -106,7 +107,7 @@ export default discordChannel({
       if (!conversationId) return;
       const pending = pendingSlashConversations.get(conversationId);
       if (!pending) return;
-      const normalized = normalizeDiscordMarkdown(event.message);
+      const normalized = pending.linkTicketIds ? linkBareTicketIds(normalizeDiscordMarkdown(event.message)) : normalizeDiscordMarkdown(event.message);
       const delivered = appendTelemetryFooter(normalized, requestTelemetry(pending.requestId));
       appendConversationMessage({ chainId: pending.chainId, role: "assistant", authorId: "Markjacobs", content: normalized });
       finishRequest(pending.requestId, "completed");

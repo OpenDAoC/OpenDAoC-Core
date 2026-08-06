@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { extractAgentAnalysis, formatInternalTriageNote, rankRelatedBugTickets } from "../lib/ticket-triage.js";
+import { linkBareTicketIds, ticketMarkdownLink, ticketUrl } from "../lib/ticket-links.js";
+
+test("creates exact Blackthorn Legion ticket hyperlinks", () => {
+  assert.equal(ticketUrl("BT/7"), "https://legion.blackthorn-daoc.com/bugs/BT%2F7");
+  assert.equal(ticketMarkdownLink(" BT-2 "), "[BT-2](https://legion.blackthorn-daoc.com/bugs/BT-2)");
+});
+
+test("converts bare triage ticket IDs without damaging existing links", () => {
+  const id = "1022ebc403ee483cbbe0b2f4c19f9128";
+  const alreadyLinked = `[BT-2](https://legion.blackthorn-daoc.com/bugs/BT-2)`;
+  assert.equal(linkBareTicketIds(`- \`${id}\`\n- ${alreadyLinked}`), `- [${id}](https://legion.blackthorn-daoc.com/bugs/${id})\n- ${alreadyLinked}`);
+});
 
 test("ranks symptomatically similar tickets and returns only the agent note", () => {
   const tickets = [
@@ -20,9 +32,10 @@ test("formats duplicate and shared-root-cause relationships without repeating du
     [{ ticketId: "BT-2", reason: "Same failure and expected fix." }],
     [{ ticketId: "BT-2", reason: "Same mechanism." }, { ticketId: "BT-4", reason: "Distinct symptom from the same state transition." }],
   );
-  assert.match(formatted, /Duplicate of.*BT-2/);
-  assert.match(formatted, /Same root cause as.*BT-4/);
-  assert.equal((formatted.match(/BT-2/g) ?? []).length, 1);
+  assert.match(formatted, /Duplicate of.*\[BT-2\]\(https:\/\/legion\.blackthorn-daoc\.com\/bugs\/BT-2\)/);
+  assert.match(formatted, /Same root cause as.*\[BT-4\]\(https:\/\/legion\.blackthorn-daoc\.com\/bugs\/BT-4\)/);
+  assert.equal((formatted.match(/Duplicate of:/g) ?? []).length, 1);
+  assert.doesNotMatch(formatted, /Same root cause as:.*BT-2/);
 });
 
 test("finds a distinct symptom through matching prior root-cause analysis", () => {

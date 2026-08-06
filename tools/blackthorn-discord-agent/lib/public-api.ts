@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ticketUrl } from "./ticket-links.js";
 
 export type Fetcher = typeof fetch;
 export const statsUrl = "https://game-prod.blackthorn-daoc.com/api/stats";
@@ -79,5 +80,5 @@ export async function postInternalBugTicketNote(baseUrl: string, apiKey: string,
   });
   const body = await response.json().catch(() => null) as { success?: boolean; stored?: boolean; alreadyExists?: boolean } | null;
   if (!response.ok || body?.success === false) throw new Error(`Internal bug-note API rejected the note (HTTP ${response.status}).`);
-  return { stored: body?.stored ?? false, alreadyExists: body?.alreadyExists ?? false, ticketId, visibility: "staff_only" as const };
+  return { stored: body?.stored ?? false, alreadyExists: body?.alreadyExists ?? false, ticketId, ticketUrl: ticketUrl(ticketId), visibility: "staff_only" as const };
 }

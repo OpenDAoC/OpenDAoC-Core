@@ -13,6 +13,7 @@ description: Investigate recent open Blackthorn bug tickets, determine evidence-
 6. Classify a ticket as a duplicate only when it describes the same user-visible defect and would be resolved by the same fix. Classify it as sharing a root cause when the symptoms or requested outcomes differ but the established causal mechanism is the same. Do not use mere keyword, subsystem, or code-file overlap as evidence.
 7. Store one note per ticket only after finding at least one exact GitHub source URL. Pass positive matches to `add_internal_bug_ticket_note` through `duplicates` and `sameRootCause`; leave both empty when no relationship is established.
 8. Never use a public ticket-comment tool or endpoint for root-cause analysis. Do not reveal existing staff notes in Discord. The internal-note path must not notify players, update public search, or mirror into ticket threads.
+9. In the Discord completion summary, render every processed ticket as `[ticket ID](ticketUrl)` using the exact `ticketUrl` returned by `add_internal_bug_ticket_note`. Never report a bare ticket ID.
 
 Use this internal-note shape and stay under 1,500 characters when practical:
 
@@ -30,7 +31,7 @@ Use this internal-note shape and stay under 1,500 characters when practical:
 - focused reproduction or regression test
 
 **Related tickets** (only when established)
-- duplicate or shared-root-cause ticket IDs with a short causal reason
+- duplicate or shared-root-cause ticket IDs as exact Blackthorn Legion hyperlinks, with a short causal reason
 ```
 
 Rules:

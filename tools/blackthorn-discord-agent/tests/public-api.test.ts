@@ -35,7 +35,7 @@ test("loads only the requested triage queue owner", async () => {
 test("stores root-cause analysis as an internal note with a stable agent identity", async () => {
   let request: { url?: string; owner?: string; body?: string } = {};
   const fake = (async (url, init) => { request = { url: String(url), owner: new Headers(init?.headers).get("OwnerID") ?? "", body: String(init?.body) }; return response({ success: true, stored: true, alreadyExists: false }); }) as Fetcher;
-  assert.deepEqual(await postInternalBugTicketNote("https://game/api", "key", "BT/7", "Evidence-backed analysis", fake), { stored: true, alreadyExists: false, ticketId: "BT/7", visibility: "staff_only" });
+  assert.deepEqual(await postInternalBugTicketNote("https://game/api", "key", "BT/7", "Evidence-backed analysis", fake), { stored: true, alreadyExists: false, ticketId: "BT/7", ticketUrl: "https://legion.blackthorn-daoc.com/bugs/BT%2F7", visibility: "staff_only" });
   assert.match(request.url ?? "", /BT%2F7\/internal-note$/);
   assert.equal(request.owner, "agent-markjacobs-root-cause");
   assert.match(request.body ?? "", /Evidence-backed analysis/);
