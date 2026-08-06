@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
     [Cmd(
         "&memory",
         ePrivLevel.Admin,
-        "Shows current process and BTCache memory statistics.",
+        "Shows current process, cache, and NPC manager memory statistics.",
         "/memory")]
     public class MemoryCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -22,6 +22,7 @@ namespace DOL.GS.Commands
             LocalPathfindingMgr.GetLoadedNavMeshStats(out int navMeshCount, out long navMeshSourceBytes);
             var cacheCategories = BTCache.GetCategoryCounts();
             TriggerPredicateMemoryStats triggerStats = TriggerManager.GetPredicateMemoryStats();
+            NpcMgrMemoryStats npcStats = NpcMgr.GetMemoryStats();
 
             DisplayMessage(client, $"BTCache: {BTCache.Count:n0} live entries (exact retained bytes are not exposed by MemoryCache).");
             DisplayMessage(client, $"Loaded navmeshes: {navMeshCount:n0}; source files: {FormatBytes(navMeshSourceBytes)} (native retained bytes may differ).");
@@ -30,6 +31,8 @@ namespace DOL.GS.Commands
             DisplayMessage(client, $"Trigger predicates: {triggerStats.TriggerCount:n0} triggers; source strings approximately {FormatBytes(triggerStats.EstimatedSourceBytes)}.");
             DisplayMessage(client, $"  Player sources: {triggerStats.PlayerPredicateSourceCount:n0}, compiled: {triggerStats.CompiledPlayerPredicateCount:n0}; action sources: {triggerStats.ActionPredicateSourceCount:n0}, static: {triggerStats.StaticActionPredicateCount:n0}, Roslyn: {triggerStats.DynamicActionPredicateCount:n0}.");
             DisplayMessage(client, $"  Predicate assemblies: {triggerStats.PredicateAssemblyCount:n0}; compiled delegate/JIT bytes are not exposed by .NET.");
+            DisplayMessage(client, $"NpcMgr: {npcStats.TrackedNpcCount:n0} tracked ({npcStats.ActiveNpcCount:n0} active, {npcStats.InactiveNpcCount:n0} inactive, {npcStats.DeletedNpcCount:n0} deleted); {npcStats.FrontierNpcCount:n0} frontier; {npcStats.InternalIdEntryCount:n0} internal-ID entries.");
+            DisplayMessage(client, $"  Name index: {npcStats.NameMembershipCount:n0} memberships in {npcStats.NameBucketCount:n0} buckets; zone index: {npcStats.ZoneMembershipCount:n0} memberships in {npcStats.ZoneBucketCount:n0} buckets; {npcStats.ZoneReverseEntryCount:n0} reverse entries.");
 
             if (cacheCategories.Count > 0)
             {
