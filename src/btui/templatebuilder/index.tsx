@@ -128,6 +128,7 @@ import {
   getBestCraftRecipeForSelection,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
+  getClassWeaponObjectTypes,
   getClassWeaponSlots,
   getCraftTypeOptionsForSlot,
   getDefaultArmorTypeForSlot,
@@ -2636,13 +2637,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
   // Bards and Minstrels equip instruments in both the two-handed and ranged
   // slots, so their Search Item Database defaults to the Instrument weapon type
-  // for those slots.
-  const usesInstrument =
-    builderClass?.name === "Bard" || builderClass?.name === "Minstrel";
+  // for those slots. Which class that is comes from the class weapon table, the
+  // same source the slot list itself is filtered by.
   const isInstrumentSlot = (slot: eInventorySlot | null): boolean =>
-    usesInstrument &&
-    (slot === eInventorySlot.TwoHandWeapon ||
-      slot === eInventorySlot.DistanceWeapon);
+    slot !== null &&
+    (getClassWeaponObjectTypes(builderClassId, slot)?.has(
+      eObjectType.Instrument,
+    ) ??
+      false);
 
   const getObjectTypeToFind = (
     slotOverride?: eInventorySlot | null,

@@ -725,8 +725,10 @@ export default function KeepReforgePanel() {
       return startKeepReforge(order.orderId);
     }, "The crafter has started the reforge.");
 
-  // Keep status, cook time and the carried frontier resources ride alongside the
-  // sub-tabs so every tab can see them without spending panel height on them.
+  // Keep status, cook time, the carried frontier resources and Refresh ride
+  // alongside the sub-tabs so every tab can see them without spending panel
+  // height on them. One reload feeds both lists, so it belongs to the whole
+  // panel rather than to the inventory column.
   const headerCluster = (
     <div className="ml-auto flex min-w-0 shrink items-center gap-[8px]">
       <div className="min-w-0 max-w-[150px] text-right">
@@ -755,6 +757,17 @@ export default function KeepReforgePanel() {
           />
         ))}
       </BTContentWell>
+      <BTIconTextButton
+        disabled={busy}
+        height={30}
+        tooltip="Reload your inventory and the keep's forge orders."
+        tooltipPlacement="bottom"
+        className="w-[110px] shrink-0"
+        icon={<FaSyncAlt className={busy ? "animate-spin" : ""} />}
+        onClick={() => load()}
+      >
+        Refresh
+      </BTIconTextButton>
     </div>
   );
 
@@ -812,19 +825,6 @@ export default function KeepReforgePanel() {
             </BTEmptyState>
           )}
         </BTContentWell>
-        {/* Same height and trailing position as the stat assignments action row,
-            so Refresh lines up with Check / Add / Place / Save. */}
-        <div className="mt-[8px] h-[32px] shrink-0">
-          <BTIconTextButton
-            disabled={busy}
-            tooltip="Reload your inventory and the keep's forge orders."
-            className="w-[110px]"
-            icon={<FaSyncAlt className={busy ? "animate-spin" : ""} />}
-            onClick={() => load()}
-          >
-            Refresh
-          </BTIconTextButton>
-        </div>
       </BTPanel>
 
       <BTPanel variant="embedded" className={PANEL_CLASSES}>
