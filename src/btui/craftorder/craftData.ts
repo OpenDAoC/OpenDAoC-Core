@@ -851,8 +851,8 @@ export const getCraftRecipeVariantMeta = (
 /**
  * An item_type of 10 is a right-hand-only weapon and 11 one that either hand
  * can hold (`hand === 2`) — most one-handers are the former, so matching only
- * 11 would hide them from the main hand. Instruments are item_type 12 but
- * equip in the ranged slot, the way the server's class weapon table lists them.
+ * 11 would hide them from the main hand. Instruments are item_type 12 and fit
+ * either the two-handed or the ranged hand, so they count for both.
  */
 export const isCraftRecipeValidForSlot = (
   recipe: any,
@@ -884,9 +884,7 @@ export const isCraftRecipeValidForSlot = (
           canUseItemInLeftHand(item.hand))
       );
     case eInventorySlot.TwoHandWeapon:
-      return (
-        item.item_type === 12 && item.object_type !== eObjectType.Instrument
-      );
+      return item.item_type === 12;
     case eInventorySlot.DistanceWeapon:
       return (
         item.item_type === 13 || item.object_type === eObjectType.Instrument

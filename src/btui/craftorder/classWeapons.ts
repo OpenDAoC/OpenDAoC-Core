@@ -40,6 +40,16 @@ for (const entry of Object.values(
     CLASS_SHIELD_SIZES.set(entry.id, new Set<number>(entry.shield.usableSizes));
     addType(eInventorySlot.LeftHandWeapon, eObjectType.Shield);
   }
+  // Instruments carry item_type 12 and the table only lists them as ranged, but
+  // a Bard or Minstrel equips one in either the two-handed or the ranged hand,
+  // so the class that gets one gets both hands for it.
+  if (
+    bySlot.get(eInventorySlot.DistanceWeapon)?.has(eObjectType.Instrument) ||
+    bySlot.get(eInventorySlot.TwoHandWeapon)?.has(eObjectType.Instrument)
+  ) {
+    addType(eInventorySlot.DistanceWeapon, eObjectType.Instrument);
+    addType(eInventorySlot.TwoHandWeapon, eObjectType.Instrument);
+  }
   if (bySlot.size > 0) CLASS_WEAPONS_BY_SLOT.set(entry.id, bySlot);
 }
 

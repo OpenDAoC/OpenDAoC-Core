@@ -180,13 +180,22 @@ export function usePlayerInventory(includeVault: boolean = false) {
   }, []);8
   */
 
+  // The server answers with { success: false, error: "no player found" } while
+  // the account sits at character select, and the request itself can fail
+  // outright. Neither shape carries an items array, so both are treated as an
+  // empty inventory rather than pushed into state as undefined.
   const refetch = async () => {
-    const { items, error } = await getInventoryItems(includeVault);
-    console.log("[Hooks: Inv] refetch", JSON.stringify(items));
-    console.log("[Hooks: Inv] getInventoryItems refetch", items);
-    setItems(items);
-    setError(error || "");
-    //cachedInventory = items;
+    try {
+      const response = await getInventoryItems(includeVault);
+      console.log("[Hooks: Inv] getInventoryItems refetch", response);
+      const items = Array.isArray(response?.items) ? response.items : [];
+      setItems(items);
+      setError(response?.error || "");
+    } catch (e: any) {
+      console.error("[Hooks: Inv] getInventoryItems failed", e);
+      setItems([]);
+      setError(e?.message || "Failed to load inventory.");
+    }
   };
 
   return {
