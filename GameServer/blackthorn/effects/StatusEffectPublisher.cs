@@ -205,6 +205,7 @@ namespace DOL.GS
             {
                 Id = id,
                 Icon = effect.Icon,
+                Kind = IconKind.ForEffect(effect),
                 Secs = remaining > 0 ? (int) (remaining / 1000) : 0,
                 Imm = isImmunity,
                 Pos = effect.HasPositiveEffect,
