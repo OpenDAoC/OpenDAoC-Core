@@ -42,8 +42,8 @@ const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
 const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
 const WEB_WINDOW_VERTICAL_MARGIN = 136;
-const USE_NATIVE_WEBVIEW_CONTEXT_MENU = false;
-//import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
+const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
+  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
