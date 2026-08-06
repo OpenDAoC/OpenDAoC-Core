@@ -25,8 +25,11 @@ export const INVENTORY_LAYOUTS: Record<
 > = {
   compact: {
     label: "Compact",
-    windowWidth: 334,
-    windowHeight: 371,
+    windowWidth: 316,
+    // The scrolling list takes whatever is left over, so this is set by the
+    // chrome: the header above it and the selected-item action row below,
+    // with the window's bottom edge just under that row.
+    windowHeight: 343,
     columns: 1,
     scrolls: true,
     listWidth: 270,
@@ -37,7 +40,7 @@ export const INVENTORY_LAYOUTS: Record<
     // 282px columns + the 8px inter-column gap + the list's 8px padding and
     // 2px border, then the frame border and the same right-edge slack the
     // other layouts leave for the bag icons.
-    windowWidth: 600,
+    windowWidth: 583,
     windowHeight: 690,
     columns: 2,
     scrolls: false,
@@ -45,7 +48,7 @@ export const INVENTORY_LAYOUTS: Record<
   },
   singleColumn: {
     label: "Single Column",
-    windowWidth: 334,
+    windowWidth: 316,
     windowHeight: 682,
     columns: 1,
     scrolls: true,
@@ -53,7 +56,7 @@ export const INVENTORY_LAYOUTS: Record<
   },
   tall: {
     label: "Tall",
-    windowWidth: 334,
+    windowWidth: 316,
     windowHeight: 1206,
     columns: 1,
     scrolls: false,

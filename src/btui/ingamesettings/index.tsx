@@ -63,10 +63,12 @@ import {
 } from "../menuLayout";
 import { MENU_ITEMS, isMenuItemEnabled } from "../menuItems";
 import {
+  applyAutoOpenChange,
   AUTO_OPEN_WINDOWS,
   EFFECT_AUTO_OPEN_WINDOWS,
   isAutoOpenEnabled,
   normalizeAutoOpenOverrides,
+  type AutoOpenWindow,
 } from "../autoOpenWindows";
 import { toggleGameEffectIcons } from "../api/statusEffects";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
@@ -700,12 +702,13 @@ function InterfacePanel({
       <ToggleGrid
         items={AUTO_OPEN_WINDOWS}
         isEnabled={(entry) => isAutoOpenEnabled(entry, autoOpen)}
-        onToggled={(entry, next) =>
+        onToggled={(entry, next) => {
           setUiOption("btuiAutoOpenWindows", {
             ...autoOpen,
             [entry.id]: next,
-          })
-        }
+          });
+          applyAutoOpenChange(entry, next);
+        }}
       />
 
       <div className="bt-border-b mt-1" />
@@ -810,8 +813,10 @@ function EffectsPanel({
 
   // The same overrides the Interface tab's full list writes, so a window turned
   // on in one place is on in the other.
-  const setAutoOpen = (id: string, enabled: boolean) =>
-    setUiOption("btuiAutoOpenWindows", { ...autoOpen, [id]: enabled });
+  const setAutoOpen = (entry: AutoOpenWindow, enabled: boolean) => {
+    setUiOption("btuiAutoOpenWindows", { ...autoOpen, [entry.id]: enabled });
+    applyAutoOpenChange(entry, enabled);
+  };
 
   // The game draws its own effect icons; hiding them is the server's call, so
   // the toggle asks and keeps whatever answer comes back.
@@ -835,11 +840,11 @@ function EffectsPanel({
 
   return (
     <>
-      <SectionLabel>Open on login</SectionLabel>
+      <SectionLabel>Enable Effect Windows</SectionLabel>
       <ToggleGrid
         items={EFFECT_AUTO_OPEN_WINDOWS}
         isEnabled={(entry) => isAutoOpenEnabled(entry, autoOpen)}
-        onToggled={(entry, next) => setAutoOpen(entry.id, next)}
+        onToggled={setAutoOpen}
       />
 
       <SectionLabel>Game client</SectionLabel>

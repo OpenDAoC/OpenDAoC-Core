@@ -9,20 +9,10 @@ import {
 
 import { invoke } from "@tauri-apps/api/core";
 
-import iconData from "../../data/icon_data.json";
 import { isTauri } from "../../http/http";
+import { iconSprite } from "../../icons";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
-import {
-  lookupIconSprite,
-  lookupIconSpriteByName,
-  type IconSprite,
-} from "../../iconsCsv";
-import {
-  BORDER_COLOR,
-  iconBgCss,
-  WindowType,
-  type IconVersion,
-} from "../../util";
+import { BORDER_COLOR, WindowType } from "../../util";
 import { canCancelStatusEffect } from "../api/statusEffects";
 import BTUIWindow from "../components/BTUIWindow";
 import OverlayTooltip from "../components/OverlayTooltip";
@@ -64,59 +54,11 @@ const gridSize = (layout: StatusEffectsLayout) => ({
   Height: layout.maxRows * CELL + (layout.maxRows - 1) * CELL_GAP,
 });
 
-type SpellIconEntry = { iconLocation: number; borderId: number };
-
-// The server sends a spell id; the sprite sheet is addressed by icon location.
-const SPELL_ICONS = new Map<number, SpellIconEntry>(
-  (
-    iconData as Array<{
-      spellId?: number;
-      iconLocation?: number;
-      borderId?: number;
-      type?: string;
-    }>
-  )
-    .filter(
-      (entry) =>
-        entry.type === undefined &&
-        typeof entry.spellId === "number" &&
-        typeof entry.iconLocation === "number",
-    )
-    .map((entry) => [
-      entry.spellId as number,
-      {
-        iconLocation: entry.iconLocation as number,
-        borderId: entry.borderId ?? -1,
-      },
-    ]),
-);
-
 // Under a minute reads as a plain second count, the way the game's own effect
 // bar does. Longer than that it is whole minutes, rounded down: a minute that
 // has not finished has not passed, so 19m59s reads as 19m and never as 20m.
 const countdownLabel = (seconds: number) =>
   seconds >= 60 ? `${Math.floor(seconds / 60)}m` : `${seconds}`;
-
-// icon_data is keyed by spell id, so it answers only about a spell and only
-// about the spell's own id. The `icon` the server sends is no substitute: for
-// most spells it is the spell id repeated, and where it is not it belongs to a
-// different spell entirely.
-const spellSprite = (
-  spellId: number,
-  version: IconVersion,
-): IconSprite | null => {
-  const entry = SPELL_ICONS.get(spellId);
-  if (!entry) return null;
-  const background = iconBgCss(entry.iconLocation, CELL, version);
-  return background ? { background, borderId: entry.borderId } : null;
-};
-
-// Last resort: read the value as an icon location, so an effect that no table
-// answers for draws something rather than a hole.
-const rawSprite = (icon: number, version: IconVersion) => ({
-  background: iconBgCss(icon, CELL, version) ?? undefined,
-  borderId: -1,
-});
 
 function EffectIcon({
   effect,
@@ -137,50 +79,20 @@ function EffectIcon({
     [effect.Tip, effect.Icon, effect.Name, effect.Imm],
   );
 
-  const spell = info?.kind === "spell" ? info.spell : undefined;
-
-  // An effect the client's table names is settled there, over anything the
-  // spell table would have said. The name is the one key that crosses between
-  // the two id spaces intact — Boreal Guard arrives carrying icon 15238, a
-  // ClientEffect id no table here holds, and the row named "Boreal Guard" is
-  // the only thing that knows its sprite — and where the two disagree about a
-  // named effect the client is the one to believe: it puts Grapple on the skill
-  // sheet and Throw Weapon on a style sheet, both of which icon_data files under
-  // spells.
-  //
-  // Border included. A borderId is the tier colour drawn around one particular
-  // sprite, so it belongs to whichever table that sprite came from; pairing a
-  // border with artwork the other table chose is how a line ends up tiered in an
-  // order neither of them meant.
-  const named = lookupIconSpriteByName(effect.Name, CELL, iconVersion);
-
-  // Failing a name, a spell that answered to the effect's own name keeps the
-  // icon its own table gives it. A spell that merely shares a tooltip id has not
-  // earned that: an effect the spell table has never heard of lands on one
-  // anyway — Rested arrives as tip 520 and spell 520 is an unrelated
-  // Disintegrating Cloud — and its own artwork is elsewhere.
-  //
-  // Elsewhere means `Icon` read as a row id in the client's table, whose
-  // baseIconId is the sprite wherever it lands: an item sheet for Rested and for
-  // a poison charge, the skill sheet for Stealth. A guessed spell is still
-  // better than nothing, so it gets the rung below that.
-  const sprite =
-    named ??
-    (info?.matchedByName && spell
-      ? spellSprite(spell.spellId, iconVersion)
-      : null) ??
-    lookupIconSprite(effect.Icon, CELL, iconVersion) ??
-    (spell ? spellSprite(spell.spellId, iconVersion) : null) ??
-    rawSprite(effect.Icon, iconVersion);
+  // The server says which table `Icon` is a row in, so this is a lookup rather
+  // than the guess it used to be. Nothing is tried a second way: a miss here
+  // means no table answers for the id, and reading it as some other kind would
+  // land on real but wrong artwork rather than on a blank.
+  const sprite = iconSprite(effect.Kind, effect.Icon, CELL, iconVersion);
 
   // An immunity timer or a disabled effect is not something running on the
   // player, it is something they are protected from — so the artwork is washed
   // red rather than drawn as a live effect. Composed into the one background so
   // the tint animates with the sprite when the icon is about to run out.
   const background = effect.Imm
-    ? [IMMUNITY_TINT, sprite.background].filter(Boolean).join(", ")
-    : sprite.background;
-  const borderColor = BORDER_COLOR[sprite.borderId];
+    ? [IMMUNITY_TINT, sprite?.background].filter(Boolean).join(", ")
+    : sprite?.background;
+  const borderColor = sprite ? BORDER_COLOR[sprite.borderId] : undefined;
 
   const title = [
     effect.Name,
