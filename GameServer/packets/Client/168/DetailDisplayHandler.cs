@@ -963,6 +963,32 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (client.CanSendTooltip(24, objectId))
 					{
 						Spell spell = FindPlayerSpellForTooltip(client.Player, objectId, snapSkills, snapLists);
+
+						if (spell == null)
+						{
+							// Workaround for dynamically created spell that couldn't be retrieved from SkillBase.
+							// Either because AddScriptedSpell wasn't called, or the spell was missing values to be handled by it.
+							// This is the case for most (if not all) spells spawned by RAs.
+							// The only way to retrieve the spell is by iterating the player's effect list.
+
+							// To further complicate things, those spells don't define InternalID, but Icon.
+							// This means that we have to compare objectId against ECSGameSpellEffect.Icon first,
+							// but then reply to the client with the correct value and update Spell.InternalId
+
+							// Note: DbSpell.TooltipId becomes Spell.InternalId when created.
+
+							foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
+							{
+								if (spellEffect.Icon == objectId)
+								{
+									spell = spellEffect.SpellHandler.Spell;
+									spell.InternalID = objectId;
+									client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
+									break;
+								}
+							}
+						}
+
 						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 					}
 					break;
@@ -1076,12 +1102,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					return spell;
 			}
 
-			foreach (ECSGameSpellEffect spellEffect in player.effectListComponent.GetSpellEffects())
-			{
-				if (spellEffect.SpellHandler?.Spell is { } spell && spell.InternalID == tooltipId)
-					return spell;
-			}
-
+			// Global spell templates intentionally have level 1. They are only a fallback for
+			// effect and scripted spell tooltips that are not present in the player's skill lists.
 			return SkillBase.GetSpellByTooltipID(tooltipId);
 		}
 
