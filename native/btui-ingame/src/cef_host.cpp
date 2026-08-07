@@ -977,6 +977,12 @@ private:
         const bool visible = surface_state.visible;
         if (force || !visibility_initialized_ || visible != observed_visible_)
         {
+            // window_control changes visibility through shared memory, so this
+            // polling path must wake/suspend Chromium just like SetVisible().
+            // Without it, a surface shown on character login stays throttled
+            // until mouse input happens to wake the OSR compositor.
+            browser_->GetHost()->WasHidden(!visible);
+            if (visible) browser_->GetHost()->Invalidate(PET_VIEW);
             browser_->GetMainFrame()->ExecuteJavaScript(
                 visible
                     ? "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:true}}))"
