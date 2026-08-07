@@ -1,6 +1,4 @@
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -17,27 +15,6 @@ namespace DOL.GS
 	/// <author>Aredhel</author>
 	public class HiberniaTeleporter : GameNPC
 	{
-		// Static unlock system reference (read-only access to UnlockTeleporter system)
-		private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock = 
-			typeof(UnlockTeleporter).GetField("unLock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-				?.GetValue(null) as ConcurrentDictionary<string, HashSet<UnlockTeleporter>> ?? new ConcurrentDictionary<string, HashSet<UnlockTeleporter>>();
-
-		// Free teleport locations (always available)
-		private readonly List<string> _freeHiberniaLocations = new List<string>
-		{
-			"Druim Ligen", "Druim Cain", "Tir na Nog"
-		};
-
-		// Unlockable teleport locations (read from UnlockTeleporter system)
-		private readonly List<string> _unlockableHiberniaLocations = new List<string>
-		{
-			"Shannon Estuary",
-			"Mag Mell", "Ardee", "Howth", "Connla",
-			"Mardagh", "Ardagh", "Tir na mBeo", "Basar",
-			"Brynach", "Cursed Forest Encampment", "Innis Carthaig", "Culraid", "Tir Urphost",
-			"Siopa"
-		};
-
 		/// <summary>
 		/// The type of teleporter; this is used in order to be able to handle
 		/// identical TeleportIDs differently, depending on the actual teleporter.
@@ -63,71 +40,9 @@ namespace DOL.GS
 			get { return true; }
 		}
 
-		/// <summary>
-		/// Checks if a location is unlocked for the player (reads from UnlockTeleporter system)
-		/// </summary>
-		private bool IsLocationUnlocked(GamePlayer player, string location)
-		{
-			// If unlock system is disabled, all locations are available based on level
-			if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
-			{
-				return IsLocationUnlockedByLevel(player, location);
-			}
-
-			if (player is BTPlayer btPlayer)
-				return UnlockTeleporter.IsLocationUnlockedForPlayer(btPlayer, location);
-
-			return false;
-		}
-
-		/// <summary>
-		/// Level-based unlock system (fallback when unlock system is disabled)
-		/// </summary>
-		private bool IsLocationUnlockedByLevel(GamePlayer player, string location)
-		{
-			switch (location.ToLower())
-			{
-				// Hibernia - Level 1 locations
-				case "mag mell":
-				case "ardee":
-				case "howth":
-				case "connla":
-					return player.Level >= 1;
-				
-				// Hibernia - Level 10 locations
-				case "mardagh":
-				case "ardagh":
-				case "tir na mbeo":
-				case "basar":
-					return player.Level >= 10;
-				
-				// Hibernia - Level 20 locations
-				case "brynach":
-				case "cursed forest encampment":
-				case "innis carthaig":
-				case "culraid":
-				case "tir urphost":
-					return player.Level >= 20;
-				
-				// Hibernia - Level 25 locations
-				case "siopa":
-					return player.Level >= 25;
-				
-				default:
-					return true;
-			}
-		}
-
-		/// <summary>
-		/// Gets the list of unlocked locations for display (READ-ONLY, no unlocking)
-		/// </summary>
 		private List<string> GetUnlockedLocations(GamePlayer player)
 		{
-			var result = new List<string>(_freeHiberniaLocations);
-			result.AddRange(_unlockableHiberniaLocations.Where(loc => IsLocationUnlocked(player, loc)));
-			result.Add("Housing");
-			
-			return result;
+			return UnlockTeleporter.GetUnlockedLocations(player, eRealm.Hibernia);
 		}
 
 		/// <summary>
@@ -145,6 +60,7 @@ namespace DOL.GS
 
 			// NO UNLOCKING HERE - only display available locations
 			var unlockedLocations = GetUnlockedLocations(player);
+			var freeLocations = UnlockTeleporter.GetFreeLocations(eRealm.Hibernia);
 			var message = "Greetings, " + player.Name +
 			              " I am able to channel energy to transport you to distant lands.\n\n" +
 			              "[Druim Ligen] in Connacht\n" +
@@ -152,10 +68,10 @@ namespace DOL.GS
 			              "[Tir na Nog] our glorious capital\n\n" +
 			              "[Housing]\n\n";
 
-			if (unlockedLocations.Count > 5)
+			if (unlockedLocations.Count > freeLocations.Count + 1)
 			{
 				message += "Unlocked Ports:\n";
-				var unlocked = unlockedLocations.Except(_freeHiberniaLocations).Except(new[] { "Housing" });
+				var unlocked = unlockedLocations.Except(freeLocations).Except(new[] { "Housing" });
 				message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
 			}
 

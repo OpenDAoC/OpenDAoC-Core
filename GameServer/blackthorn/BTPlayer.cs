@@ -2030,7 +2030,9 @@ namespace DOL.GS
                 ResetDailyMobTypeTasksIfNeeded();
 
                 //[BT] client patch gate
-                if (CurrentZone?.IsRvR == true && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+                bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
+
+                if (CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
                 {
                     RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
                     MoveToBind();
@@ -2041,6 +2043,7 @@ namespace DOL.GS
                 // Check realm switching timer immediately upon login
                 if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&
                     CurrentZone?.IsRvR == true &&
+                    !inBorderKeepSafeArea &&
                     !RealmSwitchingTimer.CanAccessRvR(this))
                 {
                     // Player is logging in to an RvR zone but has an active realm switching timer
@@ -3213,6 +3216,9 @@ namespace DOL.GS
                 return;
 
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
+                return;
+
+            if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
             if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
