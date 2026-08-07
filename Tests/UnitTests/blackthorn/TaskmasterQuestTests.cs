@@ -31,6 +31,33 @@ public sealed class TaskmasterQuestTests
         Assert.Contains("GameServer.Database.DeleteObject(duplicateQuest)", source);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NewTask_ResetsReusedQuestRowProgress()
+    {
+        string repoRoot = FindRepoRoot();
+        string taskmasterServiceSource = File.ReadAllText(Path.Combine(repoRoot, "GameServer", "ECS-Services", "TaskmasterService.cs"));
+        string taskmasterQuestSource = File.ReadAllText(Path.Combine(repoRoot, "GameServer", "blackthorn", "quests", "TaskmasterQuest.cs"));
+
+        Assert.Contains("task.ResetForNewAssignment();", taskmasterServiceSource);
+        Assert.Contains("public void ResetForNewAssignment()", taskmasterQuestSource);
+        Assert.Contains("Current = 0;", taskmasterQuestSource);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Completion_PaysRewardOnlyAfterQuestFinishes()
+    {
+        string repoRoot = FindRepoRoot();
+        string source = File.ReadAllText(Path.Combine(repoRoot, "GameServer", "ECS-Services", "TaskmasterService.cs"));
+
+        int finishIndex = source.IndexOf("if (!task.FinishQuest(npc))", StringComparison.Ordinal);
+        int rewardIndex = source.IndexOf("long awardXP", StringComparison.Ordinal);
+
+        Assert.True(finishIndex >= 0);
+        Assert.True(rewardIndex > finishIndex);
+    }
+
     private static string FindRepoRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
