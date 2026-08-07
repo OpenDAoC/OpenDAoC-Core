@@ -2025,6 +2025,14 @@ namespace DOL.GS
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
 
+                //[BT] client patch gate
+                if (CurrentZone?.IsRvR == true && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+                {
+                    RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                    MoveToBind();
+                    return true;
+                }
+
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
                 if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&

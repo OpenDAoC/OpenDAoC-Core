@@ -139,7 +139,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
 
-                    if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && !inBorderKeepSafeArea)
+                    if (newZone.IsRvR && !inBorderKeepSafeArea)
                     {
                         if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
                         {
@@ -171,7 +171,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
                 }
-                else if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && BorderKeepZoneIDs.Contains(newZone.ID))
+                else if (newZone.IsRvR && BorderKeepZoneIDs.Contains(newZone.ID))
                 {
                     // Player is already in a border keep zone (no zone change). Enforce the safe area boundary.
                     if (inBorderKeepSafeArea)

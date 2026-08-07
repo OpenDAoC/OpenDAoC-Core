@@ -111,31 +111,67 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Check whether the client has the minimum patch required for RvR.
+        /// </summary>
+        public static bool HasMinimumBtClientRvrVersion(GamePlayer player)
+        {
+            return Properties.MINIMUM_BTCLIENT_RVR_VERSION <= 0
+                || player?.Client != null && player.Client.BTClientVersion >= Properties.MINIMUM_BTCLIENT_RVR_VERSION;
+        }
+
+        /// <summary>
+        /// Tell a player why an old client cannot enter RvR.
+        /// </summary>
+        public static void SendBtClientVersionDeniedMessage(GamePlayer player)
+        {
+            if (player?.Out == null)
+                return;
+
+            player.Out.SendMessage(
+                $"Your Blackthorn client is too old for RvR. Required client patch version: {Properties.MINIMUM_BTCLIENT_RVR_VERSION}. Detected: {player.Client?.BTClientVersion ?? 0}.",
+                eChatType.CT_System,
+                eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage(
+                "Please update your Blackthorn client before entering RvR.",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+        }
+
+        /// <summary>
         /// Check if player can access RvR zones based on realm switching timer.
         /// </summary>
         /// <param name="player">The player to check</param>
         /// <returns>True if player can access RvR, false otherwise</returns>
         public static bool CanAccessRvR(GamePlayer player)
         {
-            if (!Properties.REALM_SWITCHING_ENABLED)
+            if (player?.Client == null)
             {
                 if (Properties.LOG_REALM_SWITCHING)
                 {
-                    log.Debug($"CanAccessRvR: REALM_SWITCHING_ENABLED is false for player {player?.Name}");
-                }
-                return true;
-            }
-
-            if (player == null)
-            {
-                if (Properties.LOG_REALM_SWITCHING)
-                {
-                    log.Debug("CanAccessRvR: Player is null");
+                    log.Debug("CanAccessRvR: Player or client is null");
                 }
                 return false;
             }
 
-            DbAccount account = player.Client?.Account;
+            if (!HasMinimumBtClientRvrVersion(player))
+            {
+                if (Properties.LOG_REALM_SWITCHING)
+                {
+                    log.Debug($"CanAccessRvR: Client version {player.Client.BTClientVersion} is below minimum {Properties.MINIMUM_BTCLIENT_RVR_VERSION} for player {player.Name}");
+                }
+                return false;
+            }
+
+            if (!Properties.REALM_SWITCHING_ENABLED)
+            {
+                if (Properties.LOG_REALM_SWITCHING)
+                {
+                    log.Debug($"CanAccessRvR: REALM_SWITCHING_ENABLED is false for player {player.Name}");
+                }
+                return true;
+            }
+
+            DbAccount account = player.Client.Account;
             if (account == null)
             {
                 if (Properties.LOG_REALM_SWITCHING)
@@ -182,15 +218,6 @@ namespace DOL.GS
         /// <returns>True if access is allowed, false otherwise</returns>
         public static bool CheckRvRZoneAccess(GamePlayer player, Zone targetZone)
         {
-            if (!Properties.REALM_SWITCHING_ENABLED)
-            {
-                if (Properties.LOG_REALM_SWITCHING)
-                {
-                    log.Debug($"CheckRvRZoneAccess: REALM_SWITCHING_ENABLED is false for player {player?.Name}");
-                }
-                return true;
-            }
-
             if (player == null)
                 return false;
 
@@ -199,6 +226,27 @@ namespace DOL.GS
                 if (Properties.LOG_REALM_SWITCHING)
                 {
                     log.Debug($"CheckRvRZoneAccess: Zone {targetZone?.Description ?? "null"} is not RvR for player {player.Name}");
+                }
+                return true;
+            }
+
+            if (!HasMinimumBtClientRvrVersion(player))
+            {
+                if (Properties.LOG_REALM_SWITCHING)
+                {
+                    log.Info($"CheckRvRZoneAccess: DENYING RvR access for player {player.Name}; client version {player.Client?.BTClientVersion ?? 0} is below minimum {Properties.MINIMUM_BTCLIENT_RVR_VERSION}");
+                }
+
+                SendBtClientVersionDeniedMessage(player);
+                player.MoveToBind();
+                return false;
+            }
+
+            if (!Properties.REALM_SWITCHING_ENABLED)
+            {
+                if (Properties.LOG_REALM_SWITCHING)
+                {
+                    log.Debug($"CheckRvRZoneAccess: REALM_SWITCHING_ENABLED is false for player {player.Name}");
                 }
                 return true;
             }

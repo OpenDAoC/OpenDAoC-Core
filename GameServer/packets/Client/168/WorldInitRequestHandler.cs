@@ -22,6 +22,17 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             trace?.Mark("validate-client-state");
 
+            // The patched client appends its BTPatchVersion after the character slot.
+            // Keep the packet position unchanged so character selection still reads byte 0.
+            long packetPosition = packet.Position;
+            if (packet.Length >= 2)
+            {
+                packet.Position = 1;
+                client.BTClientVersion = packet.ReadByte();
+            }
+            packet.Position = packetPosition;
+            trace?.Mark("read-btclient-version");
+
             // If the player is a BTPlayer, send the login granted packet again to change the server id depending on active spec
             if (client.Player is BTPlayer)
             {
