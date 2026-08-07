@@ -438,21 +438,7 @@ fn apply_regions_dat_patch(content: &mut Vec<u8>, patch: &RegionsDatPatch, endin
     true
 }
 
-pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
-    let custom_ui_path = target_path.join("ui").join("custom");
-    let bysan_ui_detected = custom_ui_path.join("bysanUI.exe").is_file();
-    let bobs_ui_detected = custom_ui_path.join("Options").join("- Bobs UI -").is_dir();
-
-    let (regions_path, ui_name) = if bysan_ui_detected {
-        sync_custom_ui_realmwar_files(target_path)?;
-        (custom_ui_path.join("Maps").join("regions.dat"), "BYSAN UI")
-    } else if bobs_ui_detected {
-        sync_bobs_ui_realmwar_files(target_path)?;
-        (custom_ui_path.join("Maps").join("regions.dat"), "Bobs UI")
-    } else {
-        return Ok(());
-    };
-
+fn patch_regions_dat_file(regions_path: &Path, ui_name: &str) -> Result<()> {
     if !regions_path.is_file() {
         log::warn!(
             "[ClientPatcher] {} detected, but '{}' is missing; skipping custom UI regions patch",
@@ -462,7 +448,7 @@ pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
         return Ok(());
     }
 
-    let original = fs::read(&regions_path).map_err(|error| {
+    let original = fs::read(regions_path).map_err(|error| {
         anyhow!(
             "Failed to read custom UI regions file '{}': {}",
             regions_path.display(),
@@ -486,7 +472,7 @@ pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
         return Ok(());
     }
 
-    fs::write(&regions_path, patched).map_err(|error| {
+    fs::write(regions_path, patched).map_err(|error| {
         anyhow!(
             "Failed to write custom UI regions file '{}': {}",
             regions_path.display(),
@@ -498,6 +484,135 @@ pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
         regions_path.display()
     );
     Ok(())
+}
+
+fn collect_fallback_custom_ui_files(
+    directory: &Path,
+    regions_paths: &mut Vec<PathBuf>,
+    realmwar_paths: &mut Vec<PathBuf>,
+) -> Result<()> {
+    if !directory.is_dir() {
+        return Ok(());
+    }
+
+    for entry in fs::read_dir(directory).map_err(|error| {
+        anyhow!(
+            "Failed to scan fallback custom UI directory '{}': {}",
+            directory.display(),
+            error
+        )
+    })? {
+        let entry = entry.map_err(|error| {
+            anyhow!(
+                "Failed to read fallback custom UI entry in '{}': {}",
+                directory.display(),
+                error
+            )
+        })?;
+        let path = entry.path();
+        let file_type = entry.file_type()?;
+
+        if file_type.is_dir() {
+            collect_fallback_custom_ui_files(&path, regions_paths, realmwar_paths)?;
+            continue;
+        }
+
+        if !file_type.is_file() {
+            continue;
+        }
+
+        let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+
+        if file_name.eq_ignore_ascii_case("regions.dat") {
+            regions_paths.push(path);
+        } else if file_name.to_ascii_lowercase().starts_with("realmwar") {
+            realmwar_paths.push(path);
+        }
+    }
+
+    Ok(())
+}
+
+fn replace_fallback_realmwar_file(target_path: &Path, path: &Path) -> Result<()> {
+    let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+        return Ok(());
+    };
+
+    let source_path = target_path.join("ui").join("atlantis").join(file_name);
+    if !source_path.is_file() {
+        log::warn!(
+            "[ClientPatcher] fallback realmwar source '{}' was not found; leaving '{}' unchanged",
+            source_path.display(),
+            path.display()
+        );
+        return Ok(());
+    }
+
+    let source_hash = hash_file(&source_path).map_err(|error| {
+        anyhow!(
+            "Failed to hash fallback Atlantis realmwar file '{}': {}",
+            source_path.display(),
+            error
+        )
+    })?;
+    let destination_matches = hash_file(path)
+        .map(|destination_hash| destination_hash == source_hash)
+        .unwrap_or(false);
+
+    if destination_matches {
+        return Ok(());
+    }
+
+    fs::copy(&source_path, path).map_err(|error| {
+        anyhow!(
+            "Failed to replace fallback realmwar file '{}' from '{}': {}",
+            path.display(),
+            source_path.display(),
+            error
+        )
+    })?;
+    log::info!(
+        "[ClientPatcher] replaced fallback realmwar file '{}' from '{}'",
+        path.display(),
+        source_path.display()
+    );
+    Ok(())
+}
+
+fn patch_fallback_custom_ui(target_path: &Path) -> Result<()> {
+    let custom_ui_path = target_path.join("ui").join("custom");
+    let mut regions_paths = Vec::new();
+    let mut realmwar_paths = Vec::new();
+    collect_fallback_custom_ui_files(&custom_ui_path, &mut regions_paths, &mut realmwar_paths)?;
+
+    for regions_path in regions_paths {
+        patch_regions_dat_file(&regions_path, "fallback custom UI")?;
+    }
+    for realmwar_path in realmwar_paths {
+        replace_fallback_realmwar_file(target_path, &realmwar_path)?;
+    }
+
+    Ok(())
+}
+
+pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
+    let custom_ui_path = target_path.join("ui").join("custom");
+    let bysan_ui_detected = custom_ui_path.join("bysanUI.exe").is_file();
+    let bobs_ui_detected = custom_ui_path.join("Options").join("- Bobs UI -").is_dir();
+
+    let (regions_path, ui_name) = if bysan_ui_detected {
+        sync_custom_ui_realmwar_files(target_path)?;
+        (custom_ui_path.join("Maps").join("regions.dat"), "BYSAN UI")
+    } else if bobs_ui_detected {
+        sync_bobs_ui_realmwar_files(target_path)?;
+        (custom_ui_path.join("Maps").join("regions.dat"), "Bobs UI")
+    } else {
+        return patch_fallback_custom_ui(target_path);
+    };
+
+    patch_regions_dat_file(&regions_path, ui_name)
 }
 
 #[cfg(test)]
@@ -637,6 +752,53 @@ mod tests {
                     .contents()
             );
         }
+    }
+
+    #[test]
+    fn falls_back_to_matching_custom_ui_files_without_ui_marker() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let target_path = temp_dir.path();
+        let custom_ui_path = target_path.join("ui").join("custom");
+        let atlantis_ui_path = target_path.join("ui").join("atlantis");
+        let regions_path = custom_ui_path.join("Maps").join("regions.dat");
+        let nested_realmwar_path = custom_ui_path.join("Other").join("realmwar_mid.xml");
+
+        fs::create_dir_all(regions_path.parent().unwrap()).unwrap();
+        fs::create_dir_all(nested_realmwar_path.parent().unwrap()).unwrap();
+        fs::create_dir_all(&atlantis_ui_path).unwrap();
+        fs::write(&regions_path, b"[region246]\r\n").unwrap();
+        fs::write(
+            custom_ui_path.join("realmwar_alb.xml"),
+            b"outdated realmwar data",
+        )
+        .unwrap();
+        fs::write(&nested_realmwar_path, b"outdated nested realmwar data").unwrap();
+        fs::write(
+            atlantis_ui_path.join("realmwar_alb.xml"),
+            b"Atlantis alb data",
+        )
+        .unwrap();
+        fs::write(
+            atlantis_ui_path.join("realmwar_mid.xml"),
+            b"Atlantis mid data",
+        )
+        .unwrap();
+
+        patch_custom_ui_regions(target_path).unwrap();
+
+        let patched = fs::read_to_string(&regions_path).unwrap();
+        assert!(patched.contains("; Dodens Gruva\r\n[region246]"));
+        for path in [
+            custom_ui_path.join("realmwar_alb.xml"),
+            nested_realmwar_path,
+        ] {
+            let file_name = path.file_name().unwrap().to_str().unwrap().to_owned();
+            assert_eq!(
+                fs::read(&path).unwrap(),
+                fs::read(atlantis_ui_path.join(file_name)).unwrap()
+            );
+        }
+        assert!(!custom_ui_path.join("realmwar_hib.xml").exists());
     }
 }
 
