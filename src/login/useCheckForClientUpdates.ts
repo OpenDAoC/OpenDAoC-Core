@@ -3,12 +3,19 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 
 type ClientFileDownloadEvent =
   | {
+      event: "stage";
+      data: {
+        stage: string;
+      };
+    }
+  | {
       event: "started";
       data: {
         file: String;
         fileNumber: number;
         total: number;
         contentLength: number;
+        stage: string;
       };
     }
   | {
@@ -26,6 +33,7 @@ type ClientFileDownloadEvent =
 
 export type ClientUpdateState = {
   status: "idle" | "checking" | "patching";
+  stage: string;
   percent: number;
   currentFile: string;
   fileNumber: number;
@@ -36,6 +44,7 @@ export function useCheckForClientUpdates() {
   const [clientUpdateState, setClientUpdateState] = useState<ClientUpdateState>(
     {
       status: "idle",
+      stage: "",
       percent: 0,
       currentFile: "",
       fileNumber: 0,
@@ -46,6 +55,7 @@ export function useCheckForClientUpdates() {
   const checkForClientUpdates = async (): Promise<void> => {
     setClientUpdateState({
       status: "checking",
+      stage: "",
       percent: 0,
       currentFile: "",
       fileNumber: 0,
@@ -55,12 +65,31 @@ export function useCheckForClientUpdates() {
     const onEvent = new Channel<ClientFileDownloadEvent>();
     let completedFiles = 0;
     let totalFiles = 0;
+    let activeStage = "";
 
     onEvent.onmessage = (message) => {
-      if (message.event === "started") {
+      if (message.event === "stage") {
+        activeStage = message.data.stage;
+        completedFiles = 0;
+        totalFiles = 0;
+        setClientUpdateState((prev) => ({
+          ...prev,
+          status: "checking",
+          stage: activeStage,
+          percent: 0,
+          currentFile: "",
+          fileNumber: 0,
+          total: 0,
+        }));
+      } else if (message.event === "started") {
+        if (message.data.stage !== activeStage) {
+          activeStage = message.data.stage;
+          completedFiles = 0;
+        }
         totalFiles = message.data.total;
         setClientUpdateState({
           status: "patching",
+          stage: activeStage,
           percent:
             totalFiles > 0
               ? Math.floor((completedFiles / totalFiles) * 100)
@@ -73,6 +102,7 @@ export function useCheckForClientUpdates() {
         if (message.data.success) completedFiles++;
         setClientUpdateState((prev) => ({
           ...prev,
+          stage: activeStage,
           percent:
             totalFiles > 0
               ? Math.floor((completedFiles / totalFiles) * 100)
@@ -89,6 +119,7 @@ export function useCheckForClientUpdates() {
     } finally {
       setClientUpdateState({
         status: "idle",
+        stage: "",
         percent: 0,
         currentFile: "",
         fileNumber: 0,

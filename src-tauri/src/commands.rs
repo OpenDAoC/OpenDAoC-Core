@@ -26,10 +26,10 @@ use tauri::{
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::discord_rpc;
-use crate::updater::{start_client_update, ClientFileDownloadEvent};
+use crate::updater::{start_client_update, start_live_client_update, ClientFileDownloadEvent};
 use crate::win_help::windows_client_patcher::{
     ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
-    patch_custom_ui_regions, setup_daoc_base_client,
+    patch_custom_ui_regions,
 };
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
@@ -4686,12 +4686,25 @@ pub async fn client_update(
 
     let config_state = app.state::<ConfigState>();
     let game_path = PathBuf::from(get_config(config_state.clone()).game_path);
-    setup_daoc_base_client(&app, config_state.clone())
+    create_dir_all(&game_path).map_err(|e| e.to_string())?;
+    log::info!(
+        "[Commands] Starting direct live-client verification in '{}'",
+        game_path.display()
+    );
+    start_live_client_update(&game_path, on_event.clone())
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            log::error!("[Commands] Live-client verification failed: {}", e);
+            e.to_string()
+        })?;
+    log::info!("[Commands] Live-client verification completed");
     start_client_update(config_state.clone(), on_event)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            log::error!("[Commands] Blackthorn-client verification failed: {}", e);
+            e.to_string()
+        })?;
+    log::info!("[Commands] Blackthorn-client verification completed");
     patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
 }
 

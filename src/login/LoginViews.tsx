@@ -636,6 +636,42 @@ interface LoggedInViewProps {
   onClose: () => void;
 }
 
+function ClientUpdateIndicator({ state }: { state: ClientUpdateState }) {
+  const percent = Number.isFinite(state.percent)
+    ? Math.max(0, Math.min(100, state.percent))
+    : 0;
+  const fileCounter =
+    state.total > 0
+      ? ` (${Math.min(state.fileNumber, state.total)}/${state.total})`
+      : "";
+
+  if (state.status === "checking") {
+    return (
+      <button className="li-action-btn li-action-btn--checking">
+        {state.stage ? `Verifying ${state.stage}...` : "Verifying files..."}
+      </button>
+    );
+  }
+
+  if (state.status !== "patching") {
+    return null;
+  }
+
+  return (
+    <div className="li-patch-bar-wrap">
+      <div className="li-patch-bar-track">
+        <div className="li-patch-bar-fill" style={{ width: `${percent}%` }} />
+        <div className="li-patch-bar-label">
+          {state.stage || "Patching"} {percent}%{fileCounter}
+        </div>
+      </div>
+      <div className="li-patch-file-name">
+        {state.currentFile || "Preparing..."}
+      </div>
+    </div>
+  );
+}
+
 function formatRelativeTime(value?: string) {
   if (!value) {
     return "";
@@ -1215,7 +1251,7 @@ export function LoggedInView({
         ? "Close Patcher Manually"
         : installStatus
           ? "Installing..."
-          : "Install Game";
+          : "Download Client";
 
   return (
     <div className="li-layout">
@@ -1431,12 +1467,16 @@ export function LoggedInView({
                 </>
               ) : isTauri && !dllGood ? (
                 <>
-                  <button
-                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
-                    onClick={installStatus ? undefined : onInstallGame}
-                  >
-                    {installButtonLabel}
-                  </button>
+                  {activeUpdateState?.status !== "idle" ? (
+                    <ClientUpdateIndicator state={activeUpdateState!} />
+                  ) : (
+                    <button
+                      className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
+                      onClick={installStatus ? undefined : onInstallGame}
+                    >
+                      {installButtonLabel}
+                    </button>
+                  )}
                 </>
               ) : isTauri ? (
                 <>
@@ -1467,7 +1507,9 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
-                        Verifying files...
+                        {activeUpdateState.stage
+                          ? `Verifying ${activeUpdateState.stage}...`
+                          : "Verifying files..."}
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">
@@ -1479,7 +1521,7 @@ export function LoggedInView({
                             }}
                           />
                           <div className="li-patch-bar-label">
-                            Patching{" "}
+                            {activeUpdateState.stage || "Patching"}{" "}
                             {isNaN(activeUpdateState.percent)
                               ? 0
                               : activeUpdateState.percent}

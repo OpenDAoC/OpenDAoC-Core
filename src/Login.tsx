@@ -49,8 +49,6 @@ const BG_IMAGES = [
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
-const CAMELOT_PROCESS_POLL_MS = 1000;
-const CAMELOT_PROCESS_GRACE_POLLS = 20;
 
 function Login() {
   const location = useLocation();
@@ -318,14 +316,15 @@ function Login() {
     setDllGood(valid);
   };
 
-  // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
-  // the button switches back to "Install Game" reactively.
+  // Play with a pre-flight game path check. The client update runs directly
+  // against the live MFT/CDN and the Blackthorn manifest; camelot.exe is not
+  // part of this flow.
   const verifyAndPlay = async () => {
     if (isTauri) {
       const valid = await getExeExists(config.gamePath);
       if (!valid) {
         setDllGood(false);
-        setError("Install Game first so camelot.exe is added to your client.");
+        setError("Download the client first so game1127.dll is available.");
         return;
       }
     }
@@ -351,32 +350,8 @@ function Login() {
     setInstallStatus("installing");
     setError("");
     try {
-      await invoke("install_game");
+      await checkForClientUpdates();
       if (isTauri) {
-        let sawCamelotProcess = false;
-        for (
-          let pollCount = 0;
-          pollCount < CAMELOT_PROCESS_GRACE_POLLS;
-          pollCount++
-        ) {
-          const running = await invoke<boolean>("is_camelot_exe_running");
-          if (running) {
-            sawCamelotProcess = true;
-            break;
-          }
-          await new Promise((resolve) =>
-            window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-          );
-        }
-
-        if (sawCamelotProcess) {
-          while (await invoke<boolean>("is_camelot_exe_running")) {
-            await new Promise((resolve) =>
-              window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-            );
-          }
-        }
-
         const valid = await getExeExists(config.gamePath);
         setDllGood(valid);
       }
@@ -385,7 +360,7 @@ function Login() {
       setError(
         typeof error === "string"
           ? error
-          : "Install Game failed. Check the game path and try again.",
+          : "Client download failed. Check the game path and try again.",
       );
     } finally {
       setInstallStatus(null);
@@ -394,13 +369,13 @@ function Login() {
 
   const onPatchClient = async () => {
     try {
-      await invoke("patch_client");
+      await checkForClientUpdates();
     } catch (error) {
       console.error("[PatchClient] launch failed:", error);
       setError(
         typeof error === "string"
           ? error
-          : "Patch Client failed. Check the game path and try again.",
+          : "Client patching failed. Check the game path and try again.",
       );
     }
   };
