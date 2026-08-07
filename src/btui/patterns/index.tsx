@@ -25,6 +25,7 @@ import InventoryItemList from "../inventory/InventoryItemList";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { getPatternObjectId } from "./patternWindowData";
 
 const SIZE = {
   Width: 440,
@@ -217,15 +218,8 @@ const getMockPatternPreview = (targetObjectId?: string): PatternPreview => {
   };
 };
 
-const readPatternObjectId = () => {
-  const parsed = readWindowExtraData<any>();
-  return (
-    parsed?.patternObjectId ||
-    parsed?.payload?.patternObjectId ||
-    parsed?.pattern?.objectId ||
-    ""
-  );
-};
+const readPatternObjectId = (data: unknown = readWindowExtraData()) =>
+  getPatternObjectId(data);
 
 const PANEL_CLASS =
   "bt-border bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
@@ -451,8 +445,12 @@ function PatternsWindow() {
   }, [patternObjectId]);
 
   useEffect(() => {
-    const syncWindowData = () => {
-      const next = readPatternObjectId();
+    const syncWindowData = (event: Event) => {
+      // Warm CEF surfaces receive their state on this event. Use its targeted
+      // payload directly: same-origin localStorage is shared by all preloaded
+      // BTUI surfaces and may already have been changed by another window.
+      const detail = (event as CustomEvent<unknown>).detail;
+      const next = readPatternObjectId(detail ?? readWindowExtraData());
       if (next && next !== patternObjectId) {
         consumedPatternObjectIdRef.current = "";
         clearVisualPreview();
