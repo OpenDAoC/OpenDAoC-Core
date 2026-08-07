@@ -115,8 +115,17 @@ namespace DOL.GS
         /// </summary>
         public static bool HasMinimumBtClientRvrVersion(GamePlayer player)
         {
-            return Properties.MINIMUM_BTCLIENT_RVR_VERSION <= 0
-                || player?.Client != null && player.Client.BTClientVersion >= Properties.MINIMUM_BTCLIENT_RVR_VERSION;
+            if (Properties.MINIMUM_BTCLIENT_RVR_VERSION <= 0)
+                return true;
+
+            if (player?.Client?.Account == null)
+                return false;
+
+            // Staff/admin accounts are always allowed to enter RvR for testing and moderation.
+            if (player.Client.Account.PrivLevel > 1)
+                return true;
+
+            return player.Client.BTClientVersion >= Properties.MINIMUM_BTCLIENT_RVR_VERSION;
         }
 
         /// <summary>
@@ -128,13 +137,9 @@ namespace DOL.GS
                 return;
 
             player.Out.SendMessage(
-                $"Your Blackthorn client is too old for RvR. Required client patch version: {Properties.MINIMUM_BTCLIENT_RVR_VERSION}. Detected: {player.Client?.BTClientVersion ?? 0}.",
-                eChatType.CT_System,
-                eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage(
-                "Please update your Blackthorn client before entering RvR.",
-                eChatType.CT_Important,
-                eChatLoc.CL_SystemWindow);
+                $"Your Blackthorn client files are too old for RvR. Please update your client before entering RvR.\nhttps://blackthorn-daoc.com/download",
+                eChatType.CT_Staff,
+                eChatLoc.CL_ChatWindow);
         }
 
         /// <summary>
@@ -215,8 +220,9 @@ namespace DOL.GS
         /// </summary>
         /// <param name="player">The player</param>
         /// <param name="targetZone">The zone being entered</param>
+        /// <param name="moveToBind">Move the player to bind when access is denied; set to false for movement boundary checks.</param>
         /// <returns>True if access is allowed, false otherwise</returns>
-        public static bool CheckRvRZoneAccess(GamePlayer player, Zone targetZone)
+        public static bool CheckRvRZoneAccess(GamePlayer player, Zone targetZone, bool moveToBind = true)
         {
             if (player == null)
                 return false;
@@ -238,7 +244,10 @@ namespace DOL.GS
                 }
 
                 SendBtClientVersionDeniedMessage(player);
-                player.MoveToBind();
+                if (moveToBind)
+                    player.MoveToBind();
+                else
+                    player.Out?.SendPlayerJump(false);
                 return false;
             }
 
@@ -290,14 +299,26 @@ namespace DOL.GS
             player.Out.SendMessage($"RvR access blocked for {friendlyTimeLeft} more.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("Return to your home realm for access to RvR!", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
 
-            bool moveResult = player.MoveToBind();
-
             if (Properties.LOG_REALM_SWITCHING)
             {
-                log.Info($"CheckRvRZoneAccess: MoveToBind result for player {player.Name}: {moveResult}");
+                if (moveToBind)
+                    log.Info($"CheckRvRZoneAccess: moving player {player.Name} to bind point");
+                else
+                    log.Info($"CheckRvRZoneAccess: restoring the last accepted position for player {player.Name}");
             }
 
+            if (moveToBind)
+                player.MoveToBind();
+            else
+                SendPositionCorrection(player);
+
             return false;
+        }
+
+        private static bool SendPositionCorrection(GamePlayer player)
+        {
+            player.Out?.SendPlayerJump(false);
+            return true;
         }
 
         private static bool StartTimer(GamePlayer player, eRealm realmToRecord)

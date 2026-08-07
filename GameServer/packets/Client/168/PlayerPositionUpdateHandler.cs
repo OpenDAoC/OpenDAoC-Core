@@ -141,9 +141,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if (newZone.IsRvR && !inBorderKeepSafeArea)
                     {
-                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
                         {
-                            // Access denied, player has been moved to bind point by CheckRvRZoneAccess
+                            // Access denied: restore the last accepted position instead of teleporting to bind.
                             return;
                         }
                     }
@@ -178,7 +178,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                         client.Player.TempProperties.RemoveProperty(BORDER_KEEP_KICK_IN_PROGRESS);
                     else if (!client.Player.TempProperties.GetProperty<bool>(BORDER_KEEP_KICK_IN_PROGRESS))
                     {
-                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
                         {
                             client.Player.TempProperties.SetProperty(BORDER_KEEP_KICK_IN_PROGRESS, true);
                             return;
@@ -323,6 +323,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                     //If the region changes -> make sure we don't take any falling damage
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
+
+                    if (newZone.IsRvR && !RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
+                        return;
 
                     // Update water level and diving flag for the new zone
                     // commenting this out for now, creates a race condition when teleporting within same region, jumping player back and forth as player xyz isnt updated yet.
