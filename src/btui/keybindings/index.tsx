@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { readTextFile, writeTextFile } from "../../runtime/fs";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
@@ -16,7 +15,10 @@ import {
   normalizeKeyBindings,
 } from "../../hotkeys/hotkeyActions";
 import { WindowType } from "../../util";
-import { launcherConfigBaseDir } from "../../storage";
+import {
+  commitConfigChange,
+  readLauncherConfigFile,
+} from "../../launcherConfig";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
 
 const SIZE = {
@@ -46,10 +48,7 @@ const DEFAULT_CONFIG: Config = {
 async function readConfig(): Promise<Config> {
   if (!isTauri) return DEFAULT_CONFIG;
 
-  const contents = await readTextFile("config.json", {
-    baseDir: launcherConfigBaseDir(),
-  });
-  const config = JSON.parse(contents) as Config;
+  const config = (await readLauncherConfigFile()) as Config;
 
   return {
     ...DEFAULT_CONFIG,
@@ -70,10 +69,14 @@ function KeyBindingsWindow() {
     normalizeKeyBindings(DEFAULT_CONFIG.keyBindings),
   );
   const [error, setError] = useState("");
+  // See the settings window: saves carry this window's own changes over the
+  // file as it stands, so the other windows' settings are not reverted.
+  const savedConfig = useRef<Config>(DEFAULT_CONFIG);
 
   useEffect(() => {
     readConfig()
       .then((nextConfig) => {
+        savedConfig.current = nextConfig;
         setConfig(nextConfig);
         setKeyBindings(normalizeKeyBindings(nextConfig.keyBindings));
       })
@@ -103,13 +106,12 @@ function KeyBindingsWindow() {
       keyBindings: normalizeKeyBindings(nextConfig.keyBindings),
     };
 
-    writeTextFile("config.json", JSON.stringify(normalizedConfig), {
-      baseDir: launcherConfigBaseDir(),
+    const previous = savedConfig.current;
+    savedConfig.current = normalizedConfig;
+    void commitConfigChange(previous, normalizedConfig).catch((err) => {
+      console.warn("[KeyBindings] Failed to save config", err);
     });
     updateRuntimeHotkeys(normalizedConfig.keyBindings);
-    invoke("set_config", { val: normalizedConfig }).catch((err) => {
-      console.warn("[KeyBindings] Failed to update runtime config", err);
-    });
   };
 
   const closeWindow = () => {

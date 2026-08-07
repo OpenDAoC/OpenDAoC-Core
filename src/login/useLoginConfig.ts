@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getVersion, invoke } from "../runtime";
-import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { readTextFile, exists, mkdir } from "../runtime/fs";
 import { open } from "../runtime/dialog";
 import { getCurrentWindow } from "../runtime";
-import { LogicalSize } from "../runtime/geometry";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -23,6 +22,7 @@ import {
   normalizeKeyBindings,
 } from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { commitConfigChange } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
 
@@ -96,7 +96,10 @@ export function useLoginConfig() {
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
   const [pathError, setPathError] = useState<string>("");
-  const saveConfigQueueRef = useRef<Promise<void>>(Promise.resolve());
+  // The login window lives for the whole session while the BTUI windows write
+  // config.json of their own, so a save carries this window's changes over the
+  // file as it stands rather than writing its startup copy back wholesale.
+  const savedConfigRef = useRef<Config>({ ...DEFAULT_CONFIG });
 
   useEffect(() => {
     console.debug("Updated State", JSON.stringify(config));
@@ -104,19 +107,10 @@ export function useLoginConfig() {
 
   const saveConfig = async (conf: Config) => {
     if (!isTauri) return;
-    saveConfigQueueRef.current = saveConfigQueueRef.current
-      .catch(() => {})
-      .then(async () => {
-        const txt = JSON.stringify(conf);
-        console.log("Config saved", conf);
-        await writeTextFile("config.json", txt, {
-          baseDir: launcherConfigBaseDir(),
-        });
-        await invoke("set_config", { val: conf }).catch((error) => {
-          console.warn("Failed to update runtime config", error);
-        });
-      });
-    await saveConfigQueueRef.current;
+    console.log("Config saved", conf);
+    const previous = savedConfigRef.current;
+    savedConfigRef.current = conf;
+    await commitConfigChange(previous, conf);
   };
 
   useListen("nameplatedistanceupdate", (event) => {
@@ -269,6 +263,9 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    // Keep the raw file snapshot so later saves only apply this window's
+    // changes over settings written by other launcher windows.
+    savedConfigRef.current = { ...conf };
     const migrateLinuxLaunchMode =
       isLinuxLauncher() &&
       conf.uiOptions?.linuxGameLaunchModeConfigured !== true;

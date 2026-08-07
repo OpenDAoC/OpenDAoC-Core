@@ -4,15 +4,14 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 
-import icon_data from "../../data/icon_data.json";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { httpGet, httpPost } from "../../http/http";
+import { iconBackground } from "../../icons";
 import {
   eCraftingSkill,
   getCraftSkillName,
   getItemImageUrl2,
-  renderSpellIcon,
 } from "../../util";
 import Tooltip from "rc-tooltip";
 import { FaSyncAlt } from "react-icons/fa";
@@ -1096,11 +1095,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         <div className="grid h-[48px] grid-cols-[30px_minmax(0,1fr)] items-center gap-2 bg-[rgba(24,24,24,0.72)] px-2 text-left">
           <div
             style={{
-              background: renderSpellIcon(
-                icon_data.find((a) => a.spellId === spellId)?.iconLocation,
-                30,
-                iconVersion,
-              ),
+              background: iconBackground("spell", spellId, 30, iconVersion),
             }}
             className="h-[30px] w-[30px] flex-none cursor-pointer border border-transparent"
           ></div>
@@ -1157,9 +1152,9 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               <div className="grid h-[36px] grid-cols-[26px_minmax(0,1fr)] items-center gap-2 bg-[rgba(24,24,24,0.72)] px-2 text-left">
                 <div
                   style={{
-                    background: renderSpellIcon(
-                      icon_data.find((a) => a.spellId === effect.icon)
-                        ?.iconLocation,
+                    background: iconBackground(
+                      "spell",
+                      effect.icon,
                       26,
                       iconVersion,
                     ),

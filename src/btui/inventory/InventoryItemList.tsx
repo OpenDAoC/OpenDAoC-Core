@@ -522,7 +522,7 @@ export default function InventoryItemList({
             </OverlayItemTooltip>
             <div className="min-w-0">
               <div className="text-sm ysabeauBold truncate">
-                {item.count > 1 ? `${item.name} x${item.count}` : item.name}
+                {item.count > 1 ? `${item.count} ${item.name}` : item.name}
               </div>
               {renderSubtitle && (
                 <div className="truncate text-[10px] leading-[11px] text-neutral-400">

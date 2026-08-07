@@ -12,19 +12,15 @@ import "react-toastify/dist/ReactToastify.css";
 
 import { getCurrentWebviewWindow } from "../../runtime";
 
-import icon_data from "../../data/icon_data.json";
 import { useListen } from "../../hooks/useListen";
-import { MessageType } from "../../websockets/MessageType";
 import {
-  renderItemIcon,
-  renderStyleIcon,
-  renderSpellIcon,
-  iconBgCss,
-  BORDER_COLOR,
-  getItemImageUrl2,
-  WindowType,
-  type IconVersion,
-} from "../../util";
+  distinctSpellIcons,
+  iconBackground,
+  iconSprite,
+  type IconKind,
+} from "../../icons";
+import { MessageType } from "../../websockets/MessageType";
+import { BORDER_COLOR, WindowType, type IconVersion } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -70,22 +66,31 @@ interface PopularSequenceTemplate {
 
 interface BuilderSkillOption extends SequenceEditorSkill {
   builderType: ActionBuilderTab;
-  iconLocation?: number; // set for styles (Style.ID = iconLocation directly)
   weaponSlot?: string; // set for weapons: "righthand" | "lefthand" | "twohand"
   chargeIndex?: 1 | 2; // set for charges
 }
 
+/**
+ * Which table a skill's `icon` is a row in.
+ *
+ * The server says so on every row it sends, which is the only reliable answer —
+ * an ability icon is usually an icons.csv row but is a spell id when it is too
+ * large to be one. The builder type is the fallback for the rows the launcher
+ * makes up locally (the weapon slots) and for a server too old to say.
+ */
+const skillIconKind = (skill: BuilderSkillOption): IconKind =>
+  skill.iconKind ?? (skill.builderType === "styles" ? "style" : "spell");
+
 // ── Spell overlay badge (bottom-right corner of spell icons) ─────────────────
 function SpellBadgeOverlay({
-  spellId,
+  skill,
   size,
 }: {
-  spellId: number;
+  skill: BuilderSkillOption;
   size: number;
 }) {
-  const overlay =
-    (icon_data.find((e) => e.spellId === spellId) as any)?.spellOverlay ?? -1;
-  if (overlay < 100) return null;
+  const overlay = iconSprite(skillIconKind(skill), skill.icon, size)?.overlay;
+  if (overlay === undefined || overlay < 100) return null;
   const COLS = 7;
   const SCALE = size / 36;
   const CELL_W = 20 * SCALE;
@@ -112,54 +117,16 @@ function SpellBadgeOverlay({
   );
 }
 
-// Returns the borderId for a skill from icon_data (used for box-shadow color).
-const getSkillBorderId = (skill: BuilderSkillOption): number => {
-  if (skill.builderType === "spells" || skill.builderType === "charges") {
-    return icon_data.find((e) => e.spellId === skill.id)?.borderId ?? -1;
-  }
-  if (skill.builderType === "styles") {
-    return (
-      (icon_data as any[]).find(
-        (e) => e.type === "style" && e.styleId === skill.id,
-      )?.borderId ?? -1
-    );
-  }
-  // abilities: look up by skill.icon as spellId
-  return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
-};
+/** The border colour a skill's icon carries, or -1 for none. */
+const getSkillBorderId = (skill: BuilderSkillOption): number =>
+  iconSprite(skillIconKind(skill), skill.icon, 1)?.borderId ?? -1;
 
 // ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
 
 const DEFAULT_ICON = 14347;
 const SEQUENCE_SLOT_COUNT = 13;
-const ICON_CHOICES = Array.from(
-  new Map(
-    (
-      icon_data as Array<{
-        type?: string;
-        spellId?: number;
-        iconLocation?: number;
-        borderId: number;
-      }>
-    )
-      .filter((e) => {
-        if (e.type !== undefined) return false; // exclude style/other entries
-        if (typeof e.spellId !== "number") return false;
-        if (typeof e.iconLocation !== "number" || e.iconLocation <= 0)
-          return false;
-        // Keep every iconLocation that resolveSheet can actually render:
-        //   spl_0..spl_400   →  page 0–400
-        //   skl_1600         →  page 1600
-        //   spl_1800         →  page 1800
-        const page = Math.floor(e.iconLocation / 100) * 100;
-        return (page >= 0 && page <= 400) || page === 1600 || page === 1800;
-      })
-      .map((e) => [
-        e.iconLocation,
-        e as { spellId: number; iconLocation: number; borderId: number },
-      ]),
-  ).values(),
-);
+/** One entry per distinct sprite, for the icon picker grid. */
+const ICON_CHOICES = distinctSpellIcons();
 const POPULAR_SEQUENCES: PopularSequenceTemplate[] = [
   {
     id: "burst-sequence",
@@ -251,56 +218,21 @@ const getEditableSequenceSlots = (command: string) => {
   );
 };
 
+/** A sequence's own icon, which is stored as a spell id. */
 const getIconBackground = (
   spellId?: number,
   sizeInPx: number = 32,
   version: IconVersion = "old",
-) => {
-  const location = icon_data.find(
-    (icon) => icon.spellId === spellId,
-  )?.iconLocation;
-  if (location === undefined) return undefined;
-  return iconBgCss(location, sizeInPx, version) ?? undefined;
-};
-
-// Returns iconLocation from icon_data.json for any skill type.
-// Spells: keyed by spellId. Styles: keyed by styleId (icon_data styleId === skill.id).
-const getSkillIconLocation = (
-  skill: BuilderSkillOption,
-): number | undefined => {
-  if (skill.builderType === "spells" || skill.builderType === "charges") {
-    return icon_data.find((e) => e.spellId === skill.id)?.iconLocation;
-  }
-  if (skill.builderType === "styles") {
-    // icon_data style entries have iconLocation already in 500–899 range
-    return (
-      (icon_data as any[]).find(
-        (e) => e.type === "style" && e.styleId === skill.id,
-      )?.iconLocation ??
-      (skill.iconLocation !== undefined ? skill.iconLocation + 500 : undefined)
-    );
-  }
-  // abilities: skill.icon from the server is a spellId — look it up in the
-  // regular spell entries first. Fall back to iconId lookup in "other" entries
-  // for abilities that use a raw ability-icon ID instead.
-  return (
-    icon_data.find((e) => e.spellId === skill.icon)?.iconLocation ??
-    (icon_data as any[]).find(
-      (e) => e.iconId === skill.icon && e.type === "other",
-    )?.iconLocation
-  );
-};
+) =>
+  spellId === undefined
+    ? undefined
+    : iconBackground("spell", spellId, sizeInPx, version);
 
 const getSkillIconBackground = (
   skill: BuilderSkillOption,
   sizeInPx: number,
   version: IconVersion = "old",
-) => {
-  const location = getSkillIconLocation(skill);
-  if (location !== undefined)
-    return iconBgCss(location, sizeInPx, version) ?? undefined;
-  return undefined;
-};
+) => iconBackground(skillIconKind(skill), skill.icon, sizeInPx, version);
 
 // Resolves an icon for any sequence line (skill, useitem, itemcharge)
 const getSlotIconBackground = (
@@ -313,12 +245,11 @@ const getSlotIconBackground = (
 ): string | undefined => {
   if (skill) return getSkillIconBackground(skill, sizeInPx, version);
   const trimmed = slot.trim();
-  const itemScale = sizeInPx / 32;
-  // useitem|itemId — item.icon is a model ID, look up via icon_data.json
+  // useitem|itemId — item.icon is a model id, not an icon id
   if (trimmed.startsWith("useitem|")) {
     const itemId = trimmed.slice("useitem|".length);
     const item = items.find((i) => i.id === itemId);
-    if (item) return getItemImageUrl2(item.icon, itemScale);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
   }
   // itemcharge|itemId|chargeIndex — show the charge's spell icon
   if (trimmed.startsWith("itemcharge|")) {
@@ -329,10 +260,10 @@ const getSlotIconBackground = (
     const charge = charges.find(
       (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
     );
-    if (charge) return getIconBackground(charge.icon, sizeInPx);
+    if (charge) return getIconBackground(charge.icon, sizeInPx, version);
     // fallback to item icon if charge not found
     const item = items.find((i) => i.id === itemId);
-    if (item) return getItemImageUrl2(item.icon, itemScale);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
   }
   return undefined;
 };
@@ -558,7 +489,6 @@ function Sequences() {
     ...styles.map((item) => ({
       ...item,
       builderType: "styles" as const,
-      iconLocation: item.icon,
     })),
     ...WEAPON_SLOTS.map((w) => ({
       id: 0,
@@ -1429,7 +1359,7 @@ function Sequences() {
                                     />
                                     {skill.builderType === "spells" && (
                                       <SpellBadgeOverlay
-                                        spellId={skill.id}
+                                        skill={skill}
                                         size={38}
                                       />
                                     )}
@@ -1585,18 +1515,18 @@ function Sequences() {
               {/* Grid */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-8 gap-2">
-                  {ICON_CHOICES.filter((spell) => {
+                  {ICON_CHOICES.filter((choice) => {
                     if (!iconSearch.trim()) return true;
-                    return String(spell.spellId).includes(iconSearch.trim());
-                  }).map((spell) => {
-                    const isSelected = currentSequence.icon === spell.spellId;
+                    return String(choice.spellId).includes(iconSearch.trim());
+                  }).map((choice) => {
+                    const isSelected = currentSequence.icon === choice.spellId;
                     return (
                       <button
-                        key={spell.spellId}
+                        key={choice.spellId}
                         onClick={() => {
                           updateSequence(currentSequence.objectId, (seq) => ({
                             ...seq,
-                            icon: spell.spellId,
+                            icon: choice.spellId,
                             dirty: true,
                           }));
                           setIsChangingIcon(false);
@@ -1607,8 +1537,9 @@ function Sequences() {
                             : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
                         }`}
                         style={{
-                          background: renderSpellIcon(
-                            spell.iconLocation,
+                          background: iconBackground(
+                            "spell",
+                            choice.spellId,
                             52,
                             iconVersion,
                           ),
