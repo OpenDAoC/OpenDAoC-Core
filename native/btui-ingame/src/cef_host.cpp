@@ -629,6 +629,10 @@ public:
         CEF_REQUIRE_UI_THREAD();
         browser_ = browser;
         browser_->GetHost()->SetWindowlessFrameRate(30);
+        // OSR browsers need an explicit hidden-state notification. Without it,
+        // a preloaded surface shown during character login can remain
+        // throttled until the first mouse event wakes Chromium's compositor.
+        browser_->GetHost()->WasHidden(!surface_.GetState().visible);
         CefPostDelayedTask(TID_UI, new InputPumpTask(this), 2);
     }
 
@@ -874,6 +878,7 @@ public:
     {
         CEF_REQUIRE_UI_THREAD();
         surface_.SetVisible(visible);
+        if (browser_ != nullptr) browser_->GetHost()->WasHidden(!visible);
         if (visible)
         {
             registry_->RaiseWindow(window_id_);

@@ -1150,20 +1150,18 @@ function Map() {
       console.warn("[Map] Failed to announce open map window", error);
     });
 
-    // The map window is never remounted on a character switch (BTUIWindow just
-    // toggles visibility), so without this the mount-only effect above never
-    // fires again and previously-discovered markers (e.g. bosses) for the
-    // character we switched back to never get re-synced from the server.
-    useCharacterChange(() => {
-      requestDynamicMapUpdate(true);
-    });
-
     return () => {
       void signalRService.setWindowOpen("Map", false).catch((error) => {
         console.warn("[Map] Failed to announce closed map window", error);
       });
     };
   }, []);
+
+  // The map window is never remounted on a character switch, so explicitly
+  // refresh character-specific markers when the active character changes.
+  useCharacterChange(() => {
+    requestDynamicMapUpdate(true);
+  });
 
   const renderMapWindowContent = () => {
     const mapSize = BASE_MAP_SIZE;
