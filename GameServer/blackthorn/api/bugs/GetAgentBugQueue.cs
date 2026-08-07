@@ -44,7 +44,9 @@ namespace DOL.GS
                 var commentsByTicket = tickets.Count == 0
                     ? new Dictionary<string, List<DBTicketComment>>(StringComparer.OrdinalIgnoreCase)
                     : GameServer.Database
-                        .SelectObjects<DBTicketComment>(DB.Column("TicketID").IsIn(tickets.Select(ticket => ticket.ID).ToArray()))
+                        .SelectObjects<DBTicketComment>(
+                            DB.Column("TicketID").IsIn(tickets.Select(ticket => ticket.ID).ToArray())
+                                .And(DB.Column("IsInternal").IsEqualTo(false)))
                         .GroupBy(comment => comment.TicketID, StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(
                             group => group.Key,

@@ -127,6 +127,7 @@ namespace DOL.GS
                     OwnerName = ownerName,
                     OwnerType = ownerType,
                     Text = commentRequest.Text,
+                    IsInternal = false,
                     CreatedAt = DateTime.UtcNow
                 };
 
