@@ -1586,7 +1586,6 @@ export default function BTUIWindow({
               cursor: "nwse-resize",
               zIndex: 9999,
             }}
-            title="Drag to resize. Double-click to reset to the default fit."
           >
             {/* Grip visual intentionally omitted — the transparent hit area above
             keeps drag-to-resize / double-click-reset working while staying
