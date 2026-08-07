@@ -43,6 +43,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public string Text { get; set; }
 
+        [DataElement(AllowDbNull = false)]
+        public bool IsInternal { get; set; }
+
         private DateTime m_creationDate;
 
         [DataElement(AllowDbNull = false)]

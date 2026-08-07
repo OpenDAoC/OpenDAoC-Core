@@ -48,6 +48,7 @@ namespace DOL.GS
                     var comments = GameServer.Database
                         .SelectObjects<DBTicketComment>(
                             DB.Column("TicketID").IsEqualTo(ticket.ID)
+                                .And(DB.Column("IsInternal").IsEqualTo(false))
                         )
                         .OrderBy(comment => comment.CreatedAt)
                         .ToList();

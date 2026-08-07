@@ -401,6 +401,7 @@ namespace DOL.GS.Services
                     OwnerType = "discord",
                     OwnerName = username,
                     Text = content,
+                    IsInternal = false,
                     CreatedAt = DateTime.UtcNow
                 };
 
