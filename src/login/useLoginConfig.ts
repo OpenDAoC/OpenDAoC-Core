@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import {
-  readTextFile,
-  exists,
-  mkdir,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
+import { readTextFile, exists, mkdir } from "@tauri-apps/plugin-fs";
 import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -29,6 +24,7 @@ import {
   normalizeKeyBindings,
 } from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { commitConfigChange } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 
 const DEFAULT_CONFIG: Config = {
@@ -87,7 +83,10 @@ export function useLoginConfig() {
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
   const [pathError, setPathError] = useState<string>("");
-  const saveConfigQueueRef = useRef<Promise<void>>(Promise.resolve());
+  // The login window lives for the whole session while the BTUI windows write
+  // config.json of their own, so a save carries this window's changes over the
+  // file as it stands rather than writing its startup copy back wholesale.
+  const savedConfigRef = useRef<Config>({ ...DEFAULT_CONFIG });
 
   useEffect(() => {
     console.debug("Updated State", JSON.stringify(config));
@@ -95,19 +94,10 @@ export function useLoginConfig() {
 
   const saveConfig = async (conf: Config) => {
     if (!isTauri) return;
-    saveConfigQueueRef.current = saveConfigQueueRef.current
-      .catch(() => {})
-      .then(async () => {
-        const txt = JSON.stringify(conf);
-        console.log("Config saved", conf);
-        await writeTextFile("config.json", txt, {
-          baseDir: launcherConfigBaseDir(),
-        });
-        await invoke("set_config", { val: conf }).catch((error) => {
-          console.warn("Failed to update runtime config", error);
-        });
-      });
-    await saveConfigQueueRef.current;
+    console.log("Config saved", conf);
+    const previous = savedConfigRef.current;
+    savedConfigRef.current = conf;
+    await commitConfigChange(previous, conf);
   };
 
   useListen("nameplatedistanceupdate", (event) => {
@@ -254,6 +244,9 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
+    // The file as it was read, so the normalizing done below is all that the
+    // first save writes back.
+    savedConfigRef.current = { ...conf };
     const hadUnsetGamePath = isUnsetGamePath(conf.gamePath);
     if (hadUnsetGamePath) {
       conf.gamePath = "";
