@@ -178,9 +178,41 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		/// <summary>
+		/// Gets the warmap relic-temple flame mask from the actual gate states.
+		/// This deliberately does not recompute ownership: a dead temple lord
+		/// can leave the gate open even when the keep chain would normally close it.
+		/// </summary>
+		public static ushort GetTempleFlameMask()
+		{
+			lock (GateStateLock)
+			{
+				ushort mask = 0;
+				if (AreAllDoorsOpen(ALB_STRENGTH_DOORS)) mask |= 1 << 1; // Castle Excalibur
+				if (AreAllDoorsOpen(ALB_POWER_DOORS))    mask |= 1 << 3; // Castle Myrddin
+				if (AreAllDoorsOpen(MID_POWER_DOORS))    mask |= 1 << 5; // Mjollner Faste
+				if (AreAllDoorsOpen(MID_STRENGTH_DOORS)) mask |= 1 << 7; // Grallarhorn Faste
+				if (AreAllDoorsOpen(HIB_STRENGTH_DOORS)) mask |= 1 << 9; // Dun Lamfhota
+				if (AreAllDoorsOpen(HIB_POWER_DOORS))    mask |= 1 << 11; // Dun Dagda
+				return mask;
+			}
+		}
+
 		// -----------------------------------------------------------------------
 		// Private helpers
 		// -----------------------------------------------------------------------
+
+		private static bool AreAllDoorsOpen(int[] doorIds)
+		{
+			foreach (int id in doorIds)
+			{
+				GameRelicDoor door = DoorMgr.GetDoorByID(id) as GameRelicDoor;
+				if (door == null || door.State != eDoorState.Open)
+					return false;
+			}
+
+			return true;
+		}
 
 		private static bool AreAllKeepsTakenByEnemy(eRealm realm, eRelicType relicType)
 		{
