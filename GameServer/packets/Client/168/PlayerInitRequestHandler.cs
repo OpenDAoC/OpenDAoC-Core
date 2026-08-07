@@ -99,8 +99,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             //[BT]
+            // Check the client patch gate independently of the realm switching timer.
+            if (player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(player))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(player);
+                player.MoveToBind();
+            }
             // Check realm switching timer for RvR zone access
-            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+            else if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
             {
 
                 // Check if player is logging into an RvR zone with active timer

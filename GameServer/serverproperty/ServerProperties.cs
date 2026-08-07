@@ -3278,6 +3278,13 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
         public static string GAME_IP;
 
+        /// <summary>
+        /// Minimum Blackthorn client patch version allowed to enter RvR zones.
+        /// Set to 0 to disable the client-version gate.
+        /// </summary>
+        [ServerProperty("blackthorn", "minimum_btclient_rvr_version", "Minimum Blackthorn client patch version required to enter RvR. Set to 0 to disable the gate.", 3)]
+        public static int MINIMUM_BTCLIENT_RVR_VERSION;
+
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
 

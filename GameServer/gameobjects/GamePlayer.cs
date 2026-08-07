@@ -9156,8 +9156,15 @@ namespace DOL.GS
             if (rgn == null || !GameServer.ServerRules.IsAllowedToZone(this, rgn))
                 return false;
 
-            if (rgn.GetZone(x, y) == null)
+            Zone targetZone = rgn.GetZone(x, y);
+            if (targetZone == null)
                 return false;
+
+            if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                return false;
+            }
 
             UpdateWaterBreathState(eWaterBreath.None);
             SiegeWeapon?.ReleaseControl();
