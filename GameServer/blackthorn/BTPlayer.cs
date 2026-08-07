@@ -3215,6 +3215,9 @@ namespace DOL.GS
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 
+            if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
+                return;
+
             if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
                 return;
 
