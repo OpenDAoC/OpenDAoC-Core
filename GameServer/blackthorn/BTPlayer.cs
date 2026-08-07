@@ -2782,7 +2782,16 @@ namespace DOL.GS
             // Death + release clears group size memory immediately.
             ResetGroupSizeCache();
 
+            bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
+            int jailX = X;
+            int jailY = Y;
+            int jailZ = Z;
+            ushort jailHeading = Heading;
+
             base.Release(releaseCommand, forced);
+
+            if (inJail)
+                MoveTo(497, jailX, jailY, jailZ, jailHeading);
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
