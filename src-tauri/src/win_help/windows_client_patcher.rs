@@ -28,6 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 static EMBEDDED_CLIENT_INSTALLER: Dir<'_> =
     include_dir!("$CARGO_MANIFEST_DIR/resources/client-installer");
+static EMBEDDED_REALMWAR_XML: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../public/realmwar_xml");
 
 fn extract_embedded_dir(dir: &Dir<'_>, dst: &Path) -> Result<()> {
     fs::create_dir_all(dst)?;
@@ -300,13 +301,13 @@ fn ensure_blank_line_before_append(content: &mut Vec<u8>, ending: &[u8]) {
     }
 }
 
-const BYSAN_REALMWAR_FILES: &[&str] = &["realmwar_alb.xml", "realmwar_hib.xml", "realmwar_mid.xml"];
+const REALMWAR_FILES: &[&str] = &["realmwar_alb.xml", "realmwar_hib.xml", "realmwar_mid.xml"];
 
 fn sync_custom_ui_realmwar_files(target_path: &Path) -> Result<()> {
     let custom_ui_path = target_path.join("ui").join("custom");
     let atlantis_ui_path = target_path.join("ui").join("atlantis");
 
-    for file_name in BYSAN_REALMWAR_FILES {
+    for file_name in REALMWAR_FILES {
         let source_path = atlantis_ui_path.join(file_name);
         let destination_path = custom_ui_path.join(file_name);
 
@@ -344,6 +345,48 @@ fn sync_custom_ui_realmwar_files(target_path: &Path) -> Result<()> {
             "[ClientPatcher] synchronized custom UI file '{}'",
             destination_path.display()
         );
+    }
+
+    Ok(())
+}
+
+fn sync_bobs_ui_realmwar_files(target_path: &Path) -> Result<()> {
+    let custom_ui_path = target_path.join("ui").join("custom");
+    fs::create_dir_all(&custom_ui_path).map_err(|error| {
+        anyhow!(
+            "Failed to create Bobs UI directory '{}': {}",
+            custom_ui_path.display(),
+            error
+        )
+    })?;
+
+    for file_name in REALMWAR_FILES {
+        let source_file = EMBEDDED_REALMWAR_XML
+            .get_file(file_name)
+            .ok_or_else(|| anyhow!("Embedded Bobs UI file '{}' is missing", file_name))?;
+        let destination_path = custom_ui_path.join(file_name);
+        let destination_exists = destination_path.is_file();
+
+        fs::write(&destination_path, source_file.contents()).map_err(|error| {
+            anyhow!(
+                "Failed to copy Bobs UI file '{}' to '{}': {}",
+                file_name,
+                destination_path.display(),
+                error
+            )
+        })?;
+
+        if destination_exists {
+            log::info!(
+                "[ClientPatcher] replaced existing Bobs UI file '{}' with bundled realmwar XML",
+                destination_path.display()
+            );
+        } else {
+            log::warn!(
+                "[ClientPatcher] Bobs UI file '{}' was not found; copied bundled realmwar XML anyway",
+                destination_path.display()
+            );
+        }
     }
 
     Ok(())
@@ -404,10 +447,8 @@ pub(crate) fn patch_custom_ui_regions(target_path: &Path) -> Result<()> {
         sync_custom_ui_realmwar_files(target_path)?;
         (custom_ui_path.join("Maps").join("regions.dat"), "BYSAN UI")
     } else if bobs_ui_detected {
-        (
-            target_path.join("custom").join("Maps").join("regions.dat"),
-            "Bobs UI",
-        )
+        sync_bobs_ui_realmwar_files(target_path)?;
+        (custom_ui_path.join("Maps").join("regions.dat"), "Bobs UI")
     } else {
         return Ok(());
     };
@@ -548,14 +589,14 @@ mod tests {
         fs::create_dir_all(&custom_ui_path).unwrap();
         fs::create_dir_all(&atlantis_ui_path).unwrap();
 
-        for file_name in BYSAN_REALMWAR_FILES {
+        for file_name in REALMWAR_FILES {
             fs::write(atlantis_ui_path.join(file_name), b"correct").unwrap();
             fs::write(custom_ui_path.join(file_name), b"outdated").unwrap();
         }
 
         sync_custom_ui_realmwar_files(target_path).unwrap();
 
-        for file_name in BYSAN_REALMWAR_FILES {
+        for file_name in REALMWAR_FILES {
             assert_eq!(
                 fs::read(custom_ui_path.join(file_name)).unwrap(),
                 b"correct"
@@ -564,30 +605,38 @@ mod tests {
     }
 
     #[test]
-    fn patches_bobs_ui_regions_without_realmwar_files() {
+    fn patches_bobs_ui_regions_and_syncs_realmwar_files() {
         let temp_dir = tempfile::tempdir().unwrap();
         let target_path = temp_dir.path();
-        let bobs_marker = target_path
-            .join("ui")
-            .join("custom")
-            .join("Options")
-            .join("- Bobs UI -");
-        let regions_path = target_path.join("custom").join("Maps").join("regions.dat");
+        let custom_ui_path = target_path.join("ui").join("custom");
+        let bobs_marker = custom_ui_path.join("Options").join("- Bobs UI -");
+        let regions_path = custom_ui_path.join("Maps").join("regions.dat");
 
         fs::create_dir_all(&bobs_marker).unwrap();
         fs::create_dir_all(regions_path.parent().unwrap()).unwrap();
         fs::write(&regions_path, b"[region246]\r\n").unwrap();
+        fs::write(
+            custom_ui_path.join(REALMWAR_FILES[0]),
+            b"outdated realmwar data",
+        )
+        .unwrap();
 
         patch_custom_ui_regions(target_path).unwrap();
 
         let patched = fs::read_to_string(&regions_path).unwrap();
         assert!(patched.contains("; Dodens Gruva\r\n[region246]"));
         assert!(patched.contains("[region277]"));
-        assert!(!target_path
-            .join("ui")
-            .join("custom")
-            .join("realmwar_alb.xml")
-            .exists());
+        for file_name in REALMWAR_FILES {
+            let path = target_path.join("ui").join("custom").join(file_name);
+            assert!(path.is_file());
+            assert_eq!(
+                fs::read(path).unwrap(),
+                EMBEDDED_REALMWAR_XML
+                    .get_file(file_name)
+                    .unwrap()
+                    .contents()
+            );
+        }
     }
 }
 
