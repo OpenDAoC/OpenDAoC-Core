@@ -123,6 +123,15 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
+        /// Resets progress and assignment metadata when a completed task row is reused.
+        /// </summary>
+        public void ResetForNewAssignment()
+        {
+            var step = CurrentGoal as Step_TaskmasterObjectives;
+            step?.ResetForNewAssignment();
+        }
+
+        /// <summary>
         /// Initialize the TaskmasterQuest in the database if it doesn't exist
         /// </summary>
         public static void InitializeTaskmasterQuest()
@@ -253,6 +262,21 @@ namespace Blackthorn.GS
             Quest.SetDQCustomProperty("tmStartTime", StartTime.Ticks.ToString());
             foreach (var kvp in _killProgress)
                 Quest.SetDQCustomProperty($"tmKill_{kvp.Key}", kvp.Value.ToString());
+        }
+
+        public void ResetForNewAssignment()
+        {
+            var player = Quest.QuestPlayer as BTPlayer;
+            if (player == null)
+                return;
+
+            Current = 0;
+            StartTime = DateTime.UtcNow;
+            GroupSizeAtTaskStart = TaskmasterService.GetGroupSize(player);
+            TaskmasterRealm = TaskmasterService.ActiveTaskmasterBt?.Realm ?? player.Realm;
+            _killProgress.Clear();
+            InitializeKillProgress();
+            SavePersistedState();
         }
 
         private void InitializeKillProgress()

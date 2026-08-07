@@ -183,7 +183,7 @@ namespace DOL.GS.PacketHandler
 				// Grallarhorn Faste = 1 << 7
 				// Dun Lamfhota      = 1 << 9
 				// Dun Dagda         = 1 << 11
-				pak.WriteShort(0);
+				pak.WriteShort(RelicGateMgr.GetTempleFlameMask());
 
 				pak.WriteByte((byte)KeepCount);
 				pak.WriteByte((byte)TowerCount);
