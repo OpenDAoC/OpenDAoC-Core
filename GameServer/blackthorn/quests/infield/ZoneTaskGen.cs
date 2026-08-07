@@ -590,7 +590,7 @@ namespace Blackthorn.GS
 
         private static bool IsValidTargetMob(GameNPC npc)
         {
-            if (npc == null || npc.CurrentZone == null || npc.CurrentZone.ID == 0 || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
+            if (npc == null || npc.CurrentZone == null || !IsValidZoneId(npc.CurrentZone.ID) || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
             {
                 return false;
             }
