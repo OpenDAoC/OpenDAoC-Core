@@ -8,7 +8,7 @@
     "dev": "vite",
     "dev:local": "node ./scripts/run-env.mjs local web",
     "dev:prod": "node ./scripts/run-env.mjs prod web",
-    "prebuild": "node ./scripts/generate-item-icon-map.mjs",
+    "generate:item-icon-map": "node ./scripts/generate-item-icon-map.mjs",
     "build": "tsc && vite build",
     "electron:dev": "node ./scripts/electron-dev.mjs",
     "electron:check": "tsc -p electron/tsconfig.json && tsc -p node-src/tsconfig.json",
