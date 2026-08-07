@@ -12,6 +12,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Styles;
 using Newtonsoft.Json;
 using System;
@@ -1919,6 +1920,9 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
+
+            AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                AuditLogService.SnapshotPlayerProgression(this));
 
             ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
             if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)

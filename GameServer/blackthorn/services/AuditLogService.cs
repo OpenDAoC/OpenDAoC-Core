@@ -33,6 +33,7 @@ namespace DOL.GS.Services
 		public const string PatternUsedViaApi = "PatternUsedViaApi";
 		public const string KilledNamed = "KilledNamed";
 		public const string QuestExperienceRewarded = "QuestExperienceRewarded";
+		public const string PlayerProgression = "player_progression";
 
 		public const double HighUtilityThreshold = 50;
 
@@ -170,6 +171,19 @@ namespace DOL.GS.Services
 				accountName = player.Client?.Account?.Name,
 				realm = player.Realm.ToString(),
 				level = player.Level
+			};
+		}
+
+		public static object SnapshotPlayerProgression(GamePlayer player)
+		{
+			if (player == null)
+				return null;
+
+			return new
+			{
+				level = player.Level,
+				totalExp = player.Experience,
+				totalRealmPoints = player.RealmPoints
 			};
 		}
 
