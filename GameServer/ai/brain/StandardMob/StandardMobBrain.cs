@@ -1138,6 +1138,17 @@ namespace DOL.AI.Brain
 
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
 
+            // Area DoT pulls deliberately put nearby lower-level players at risk. Keep this
+            // separate from ordinary BAF targeting so direct AoE and normal pulls retain
+            // their existing group / battlegroup behavior.
+            if (_wasPulledByAoEDot)
+            {
+                List<GamePlayer> lowerLevelTargets = GetNearbyLowerLevelTargets(playerPuller);
+
+                if (lowerLevelTargets.Count > 0)
+                    otherTargets = lowerLevelTargets;
+            }
+
             // Calls always recruit at least one friend.
             if (isCallForHelp)
                 maxAdds = Math.Max(1, maxAdds);
@@ -1165,12 +1176,34 @@ namespace DOL.AI.Brain
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
-                if (otherTargets != null && otherTargets.Count > 1)
+                if (otherTargets != null && otherTargets.Count > 0)
                     target = otherTargets[Util.Random(0, otherTargets.Count - 1)];
                 else
                     target = puller;
 
                 brain.AddToAggroList(target);
+            }
+
+            List<GamePlayer> GetNearbyLowerLevelTargets(GamePlayer puller)
+            {
+                List<GamePlayer> targets = GameLoop.GetListForTick<GamePlayer>();
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    if (nearbyPlayer == puller ||
+                        !nearbyPlayer.IsAlive ||
+                        nearbyPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        puller.LevelToUse - nearbyPlayer.LevelToUse <= 10 ||
+                        nearbyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) ||
+                        !GameServer.ServerRules.IsAllowedToAttack(Body, nearbyPlayer, true))
+                    {
+                        continue;
+                    }
+
+                    targets.Add(nearbyPlayer);
+                }
+
+                return targets;
             }
 
             static int GetMaxAddsCountFromBaf(GamePlayer puller, out List<GamePlayer> otherTargets, out int attackersCount)
