@@ -4,11 +4,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { invoke } from "@tauri-apps/api/core";
 import { confirm } from "@tauri-apps/plugin-dialog";
 
@@ -73,7 +73,10 @@ import {
 import { toggleGameEffectIcons } from "../api/statusEffects";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
-import { launcherConfigBaseDir } from "../../storage";
+import {
+  commitConfigChange,
+  readLauncherConfigFile,
+} from "../../launcherConfig";
 import { readWindowExtraData } from "../windowExtraData";
 import { WindowType } from "../../util";
 
@@ -117,10 +120,7 @@ const DEFAULT_CONFIG: Config = {
 async function readConfig(): Promise<Config> {
   if (!isTauri) return DEFAULT_CONFIG;
 
-  const contents = await readTextFile("config.json", {
-    baseDir: launcherConfigBaseDir(),
-  });
-  const config = JSON.parse(contents) as Config;
+  const config = (await readLauncherConfigFile()) as Config;
 
   return {
     ...DEFAULT_CONFIG,
@@ -132,17 +132,6 @@ async function readConfig(): Promise<Config> {
       ...(config.uiOptions ?? {}),
     },
   };
-}
-
-async function persistConfig(nextConfig: Config) {
-  if (!isTauri) return;
-
-  await writeTextFile("config.json", JSON.stringify(nextConfig), {
-    baseDir: launcherConfigBaseDir(),
-  });
-  invoke("set_config", { val: nextConfig }).catch((err) => {
-    console.warn("[InGameSettings] Failed to update runtime config", err);
-  });
 }
 
 type CategoryId =
@@ -1095,19 +1084,55 @@ export default function InGameSettings() {
     }
   });
 
-  useEffect(() => {
+  // What this window believes it has already written. Saves are diffed against
+  // it rather than against the file, so the other windows' settings survive.
+  const savedConfig = useRef<Config>(DEFAULT_CONFIG);
+  // Saves still on their way to disk. A refresh landing between the change and
+  // the write would read the file back without it and undo it on screen.
+  const pendingSaves = useRef(0);
+
+  const refreshConfig = useCallback(() => {
+    if (pendingSaves.current > 0) return;
+
     readConfig()
-      .then(setConfig)
+      .then((next) => {
+        if (pendingSaves.current > 0) return;
+        savedConfig.current = next;
+        setConfig(next);
+        setLoadError("");
+      })
       .catch((err) => {
         console.warn("[InGameSettings] Failed to load config", err);
         setLoadError("Could not load launcher config.");
       });
   }, []);
 
+  useEffect(() => {
+    refreshConfig();
+  }, [refreshConfig]);
+
+  // The window is hidden rather than destroyed, so an open after the first one
+  // does not remount it. Other windows write config.json in the meantime — the
+  // launcher's own settings, the keybindings window — and what is on disk is
+  // what those settings actually are, so it is read again on the way back up.
+  useListen("force_show", (event: any) => {
+    if (event?.payload?.url !== window.location.pathname) return;
+    refreshConfig();
+  });
+
   // Persist config changes made from the panels.
   const onConfigChange = (next: Config) => {
     setConfig(next);
-    void persistConfig(next);
+    const previous = savedConfig.current;
+    savedConfig.current = next;
+    pendingSaves.current += 1;
+    void commitConfigChange(previous, next)
+      .catch((err) => {
+        console.warn("[InGameSettings] Failed to save config", err);
+      })
+      .finally(() => {
+        pendingSaves.current -= 1;
+      });
   };
 
   const grouped = useMemo(() => {

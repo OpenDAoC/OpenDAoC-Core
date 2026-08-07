@@ -287,12 +287,20 @@ struct WinThemeAttribute {
     mask: u32,
 }
 
+/// Every key of config.json the launcher itself has no field for. Most of the
+/// file belongs to the frontend — effect window layouts, menu layout, auto-open
+/// toggles — and the native side rewrites the whole file when it saves, so
+/// anything not carried here would be dropped from the player's config.
+type ExtraConfigFields = serde_json::Map<String, serde_json::Value>;
+
 // Config options saved in launcher directory
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct DevOptions {
     log_level: String,
     local_server: bool,
+    #[serde(flatten)]
+    extra: ExtraConfigFields,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -302,6 +310,8 @@ struct LoginOptions {
     auto_login: bool,
     character: Option<String>,
     realm: Option<i8>,
+    #[serde(flatten)]
+    extra: ExtraConfigFields,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -319,6 +329,8 @@ struct UiOptions {
     floating_ui_position: Option<FloatingUiPosition>,
     #[serde(default)]
     nameplate_distance_patch: NameplateDistancePatchOptions,
+    #[serde(flatten)]
+    extra: ExtraConfigFields,
 }
 
 impl Default for UiOptions {
@@ -330,6 +342,7 @@ impl Default for UiOptions {
             linux_game_custom_command: String::new(),
             floating_ui_position: None,
             nameplate_distance_patch: NameplateDistancePatchOptions::default(),
+            extra: ExtraConfigFields::new(),
         }
     }
 }
@@ -388,6 +401,52 @@ struct Config {
     login_options: LoginOptions,
     #[serde(default)]
     ui_options: UiOptions,
+    #[serde(flatten)]
+    extra: ExtraConfigFields,
+}
+
+#[cfg(test)]
+mod config_tests {
+    use super::Config;
+
+    // The launcher rewrites the whole file whenever it saves one of its own
+    // settings, so anything only the frontend understands has to survive the
+    // trip through this struct.
+    #[test]
+    fn round_trip_keeps_frontend_only_settings() {
+        let original = serde_json::json!({
+            "gamePath": "C:/Games/Blackthorn",
+            "lastPatchVersion": "1.2.3",
+            "devOptions": { "logLevel": "INFO", "localServer": false, "skipClientPatcher": true },
+            "loginOptions": { "autoLogin": true },
+            "keyBindings": { "toggleMenu": "F1" },
+            "uiOptions": {
+                "keepBtuiVisibleOnBlur": true,
+                "statusEffectWindows": {
+                    "positive": { "orientation": "vertical", "maxColumns": 4, "scale": 1.25 }
+                },
+                "btuiAutoOpenWindows": { "positiveeffects": true },
+                "btuiMenuScale": 1.5,
+                "hideGameClientEffectIcons": true
+            }
+        });
+
+        let config: Config = serde_json::from_value(original.clone()).unwrap();
+        let round_tripped = serde_json::to_value(&config).unwrap();
+
+        assert_eq!(
+            round_tripped["uiOptions"]["statusEffectWindows"],
+            original["uiOptions"]["statusEffectWindows"]
+        );
+        assert_eq!(
+            round_tripped["uiOptions"]["btuiAutoOpenWindows"],
+            original["uiOptions"]["btuiAutoOpenWindows"]
+        );
+        assert_eq!(round_tripped["uiOptions"]["btuiMenuScale"], 1.5);
+        assert_eq!(round_tripped["uiOptions"]["hideGameClientEffectIcons"], true);
+        assert_eq!(round_tripped["lastPatchVersion"], "1.2.3");
+        assert_eq!(round_tripped["devOptions"]["skipClientPatcher"], true);
+    }
 }
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
@@ -858,6 +917,7 @@ pub fn run() {
         dev_options: DevOptions {
             log_level: "DEBUG".to_string(),
             local_server: false,
+            extra: ExtraConfigFields::new(),
         },
         key_bindings: HashMap::new(),
         login_options: LoginOptions {
@@ -865,8 +925,10 @@ pub fn run() {
             token: None,
             character: None,
             realm: None,
+            extra: ExtraConfigFields::new(),
         },
         ui_options: UiOptions::default(),
+        extra: ExtraConfigFields::new(),
     };
 
     let exe = env::current_exe();
