@@ -13,7 +13,7 @@ namespace DOL.GS
         private const int TempleCasterSpellRadius = 1000;
         private const int TempleCasterRespawnInterval = 15 * 60 * 1000;
 
-        public override int MaxHealth => base.MaxHealth * 1.5;
+        public override int MaxHealth => (int) (base.MaxHealth * 1.5);
 
         public override int RespawnInterval
         {
