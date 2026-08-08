@@ -19,9 +19,6 @@ namespace DOL.GS
         public const string CRAFT_QUEUE = "CraftQueue";
         public const string CRAFT_QUEUE_AUTO_RETRY = "CraftQueueAutoRetry";
         public const string CRAFT_QUEUE_DB_ITEMS = "CraftQueueDBItems";
-        private const double CRAFT_XP_TAPER_START_FRACTION = 0.5;
-        private const double CRAFT_XP_MINIMUM_TAPER_MULTIPLIER = 0.3;
-
         private GamePlayer _owner;
         private Recipe _recipe;
         private AbstractCraftingSkill _skill;
@@ -145,32 +142,9 @@ namespace DOL.GS
                 if (xp > 0)
                 {
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
-                    long maxCraftExpThisLevel = currentLevelExp / 2;
-                    long craftExpThisLevel = Math.Max(0, player.Settings.CraftExpThisLevel);
-                    long remainingCraftExpThisLevel = maxCraftExpThisLevel - craftExpThisLevel;
-
-                    if (remainingCraftExpThisLevel <= 0)
-                    {
-                        xp = 0;
+                    xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.CraftExpThisLevel, out bool capReached);
+                    if (capReached)
                         player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    }
-                    else
-                    {
-                        long taperStartsAt = (long)(maxCraftExpThisLevel * CRAFT_XP_TAPER_START_FRACTION);
-                        if (craftExpThisLevel >= taperStartsAt)
-                        {
-                            long taperRange = Math.Max(1, maxCraftExpThisLevel - taperStartsAt);
-                            double taperProgress = Math.Clamp((double)(craftExpThisLevel - taperStartsAt) / taperRange, 0, 1);
-                            double taperMultiplier = 1 - ((1 - CRAFT_XP_MINIMUM_TAPER_MULTIPLIER) * taperProgress);
-                            xp = Math.Max(1, (long)Math.Round(xp * taperMultiplier));
-                        }
-
-                        if (xp > remainingCraftExpThisLevel)
-                        {
-                            xp = remainingCraftExpThisLevel;
-                            player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        }
-                    }
                 }
 
                 if (xp > 0)

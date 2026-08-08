@@ -71,6 +71,13 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
+        public long KeepReforgeExpThisLevel
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
         public long EnhanceExpThisLevel
         {
             get;

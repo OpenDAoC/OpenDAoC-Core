@@ -2269,6 +2269,9 @@ namespace DOL.GS
                 case eXPSource.Crafting:
                     Settings.CraftExpThisLevel += arguments.ExpTotal;
                     break;
+                case eXPSource.KeepReforge:
+                    Settings.KeepReforgeExpThisLevel += arguments.ExpTotal;
+                    break;
                 case eXPSource.Exploration:
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
@@ -2436,6 +2439,7 @@ namespace DOL.GS
                 eXPSource.Keep => "keep",
                 eXPSource.FirstKill => "firstKill",
                 eXPSource.BtTask => "bttask",
+                eXPSource.KeepReforge => "keepReforge",
                 _ => "other"
             };
         }
@@ -2569,6 +2573,7 @@ namespace DOL.GS
             {
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
+                settings.KeepReforgeExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExperienceSourceDataThisLevel = "{}";
                 settings.DownlevelExperienceThisLevel = 0;

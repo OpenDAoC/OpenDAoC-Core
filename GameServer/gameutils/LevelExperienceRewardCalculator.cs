@@ -1,0 +1,44 @@
+using System;
+
+namespace DOL.GS
+{
+    public static class LevelExperienceRewardCalculator
+    {
+        public const double CapFraction = 0.5;
+        public const double TaperStartFraction = 0.5;
+        public const double MinimumTaperMultiplier = 0.3;
+
+        public static long Apply(long reward, long experienceForLevel, long rewardedThisLevel, out bool capReached)
+        {
+            capReached = false;
+            if (reward <= 0 || experienceForLevel <= 0)
+                return 0;
+
+            long maximumThisLevel = (long)(experienceForLevel * CapFraction);
+            long alreadyRewarded = Math.Max(0, rewardedThisLevel);
+            long remaining = maximumThisLevel - alreadyRewarded;
+            if (remaining <= 0)
+            {
+                capReached = true;
+                return 0;
+            }
+
+            long taperStartsAt = (long)(maximumThisLevel * TaperStartFraction);
+            if (alreadyRewarded >= taperStartsAt)
+            {
+                long taperRange = Math.Max(1, maximumThisLevel - taperStartsAt);
+                double taperProgress = Math.Clamp((double)(alreadyRewarded - taperStartsAt) / taperRange, 0, 1);
+                double multiplier = 1 - ((1 - MinimumTaperMultiplier) * taperProgress);
+                reward = Math.Max(1, (long)Math.Round(reward * multiplier));
+            }
+
+            if (reward > remaining)
+            {
+                reward = remaining;
+                capReached = true;
+            }
+
+            return reward;
+        }
+    }
+}
