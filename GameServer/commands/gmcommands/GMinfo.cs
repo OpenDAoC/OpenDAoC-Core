@@ -321,6 +321,7 @@ namespace DOL.GS.Commands
 					info.Add("  - Remote: " + target.Client.Socket.RemoteEndPoint);
 					info.Add("  - Priv. Level : " + target.Client.Account.PrivLevel);
 					info.Add("  - Client Version: " + target.Client.Account.LastClientVersion);
+					info.Add("  - BT Client Patch Version: " + target.Client.BTClientVersion);
 					info.Add(" ");
 					info.Add("  - Craftingskill : " + target.CraftingPrimarySkill + "");
 					info.Add("  - Model ID : " + target.Model);

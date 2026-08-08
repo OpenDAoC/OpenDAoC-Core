@@ -73,6 +73,10 @@ namespace DOL.GS
         /// entirely, silently dropping the player's spell from the map instead of falling back to the
         /// closest legal tier. When a group genuinely has no tier at or below maxSpellLevel, its spells
         /// are left out of the mapping on purpose (there's nothing to downgrade to).
+        ///
+        /// A current spell whose own tier is already under the cap must retain that tier. Aligning the
+        /// current and available lists by ordinal instead causes the first visible pet tiers to all map
+        /// to the first pet when the downlevel cap removes only the highest tiers.
         /// </remarks>
         public static Dictionary<int, Spell> BuildSpellMapping(IEnumerable<Spell> allSpells, int specLineLevel, int maxSpellLevel)
         {
@@ -96,15 +100,20 @@ namespace DOL.GS
 
                 for (int i = 0; i < grpCurrentSpells.Count; i++)
                 {
-                    //available = 5
-                    //current = 3
+                    Spell currentSpell = grpCurrentSpells[i];
+                    Spell downgradedSpell = null;
 
-                    //current 0 should become [2]
-                    //current 1 should be [3]
-                    //current 2 should become [4]
-                    int sindex = (grpAvailableSpells.Count - grpCurrentSpells.Count) + i;
-                    sindex = Math.Clamp(sindex, 0, grpAvailableSpells.Count - 1);
-                    mapping.TryAdd(grpCurrentSpells[i].ID, grpAvailableSpells[sindex]);
+                    for (int availableIndex = 0; availableIndex < grpAvailableSpells.Count; availableIndex++)
+                    {
+                        Spell availableSpell = grpAvailableSpells[availableIndex];
+                        if (availableSpell.Level > currentSpell.Level)
+                            break;
+
+                        downgradedSpell = availableSpell;
+                    }
+
+                    if (downgradedSpell != null)
+                        mapping.TryAdd(currentSpell.ID, downgradedSpell);
                 }
             }
 

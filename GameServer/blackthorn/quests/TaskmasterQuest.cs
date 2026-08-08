@@ -123,6 +123,15 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
+        /// Resets progress and assignment metadata when a completed task row is reused.
+        /// </summary>
+        public void ResetForNewAssignment()
+        {
+            var step = CurrentGoal as Step_TaskmasterObjectives;
+            step?.ResetForNewAssignment();
+        }
+
+        /// <summary>
         /// Initialize the TaskmasterQuest in the database if it doesn't exist
         /// </summary>
         public static void InitializeTaskmasterQuest()
@@ -203,18 +212,79 @@ namespace Blackthorn.GS
         public Step_TaskmasterObjectives(BTPlayer player, TaskmasterQuest quest) : base(player, quest)
         {
             Target = TaskmasterQuest.MAX_TASK_POINTS;
+
+            if (LoadPersistedState())
+                return;
+
+            StartTime = DateTime.UtcNow;
+            GroupSizeAtTaskStart = TaskmasterService.GetGroupSize(player);
+            TaskmasterRealm = TaskmasterService.ActiveTaskmasterBt?.Realm ?? player.Realm;
+            InitializeKillProgress();
+            SavePersistedState();
+        }
+
+        private bool LoadPersistedState()
+        {
+            var prop = Quest.GetDQCustomProperty("tmGroupSize");
+            if (prop == null)
+                return false;
+
+            if (Enum.TryParse<TaskGroupSize>(prop, out var groupSize))
+                GroupSizeAtTaskStart = groupSize;
+
+            prop = Quest.GetDQCustomProperty("tmRealm");
+            if (prop != null && Enum.TryParse<eRealm>(prop, out var realm))
+                TaskmasterRealm = realm;
+            else
+                TaskmasterRealm = TaskmasterService.ActiveTaskmasterBt?.Realm ?? (Quest.QuestPlayer as BTPlayer)?.Realm ?? eRealm.None;
+
+            prop = Quest.GetDQCustomProperty("tmStartTime");
+            if (prop != null && long.TryParse(prop, out var ticks))
+                StartTime = new DateTime(ticks, DateTimeKind.Utc);
+            else
+                StartTime = DateTime.UtcNow;
+
+            InitializeKillProgress();
+            foreach (TaskKillType type in Enum.GetValues(typeof(TaskKillType)))
+            {
+                prop = Quest.GetDQCustomProperty($"tmKill_{type}");
+                if (prop != null && int.TryParse(prop, out var count))
+                    _killProgress[type] = count;
+            }
+
+            return true;
+        }
+
+        private void SavePersistedState()
+        {
+            Quest.SetDQCustomProperty("tmGroupSize", GroupSizeAtTaskStart.ToString());
+            Quest.SetDQCustomProperty("tmRealm", TaskmasterRealm.ToString());
+            Quest.SetDQCustomProperty("tmStartTime", StartTime.Ticks.ToString());
+            foreach (var kvp in _killProgress)
+                Quest.SetDQCustomProperty($"tmKill_{kvp.Key}", kvp.Value.ToString());
+        }
+
+        public void ResetForNewAssignment()
+        {
+            var player = Quest.QuestPlayer as BTPlayer;
+            if (player == null)
+                return;
+
             Current = 0;
             StartTime = DateTime.UtcNow;
             GroupSizeAtTaskStart = TaskmasterService.GetGroupSize(player);
             TaskmasterRealm = TaskmasterService.ActiveTaskmasterBt?.Realm ?? player.Realm;
-            InitializeProgressCounters();
+            _killProgress.Clear();
+            InitializeKillProgress();
+            SavePersistedState();
         }
 
-        private void InitializeProgressCounters()
+        private void InitializeKillProgress()
         {
             foreach (TaskKillType type in Enum.GetValues(typeof(TaskKillType)))
             {
-                _killProgress[type] = 0;
+                if (!_killProgress.ContainsKey(type))
+                    _killProgress[type] = 0;
             }
         }
 
@@ -399,11 +469,13 @@ namespace Blackthorn.GS
             _killProgress[killType]++;
             if (_killProgress[killType] >= threshold)
             {
+                _killProgress[killType] = 0;
+                Quest.SetDQCustomProperty($"tmKill_{killType}", "0");
                 AddPoints(pointsToAward, messageTemplate);
-                _killProgress[killType] = 0; // Reset for this objective type
-                return true; // Threshold met and points awarded
+                return true;
             }
-            return false; // Threshold not yet met
+            Quest.SetDQCustomProperty($"tmKill_{killType}", _killProgress[killType].ToString());
+            return false;
         }
 
         public int GetKillCount(TaskKillType killType)

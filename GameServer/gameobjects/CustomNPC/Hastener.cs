@@ -14,6 +14,9 @@ namespace DOL.GS
 
 		public override bool Interact(GamePlayer player)
 		{
+			if (player.Realm != Realm)
+				return false;
+
 			if (player.Client.Account.PrivLevel == 1 && !IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameObject.Interact.TooFarAway", GetName(0, true)), eChatType.CT_System, eChatLoc.CL_SystemWindow);

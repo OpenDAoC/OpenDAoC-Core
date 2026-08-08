@@ -2787,6 +2787,24 @@ namespace DOL.GS.PacketHandler
 			SendUpdateIcons(null, ref lastUpdateEffectsCount);
 		}
 
+		// Legacy clients receive the full effect list on every update, so an empty list clears the buff bar.
+		public virtual void SendClearAllIcons(ref int lastUpdateEffectsCount)
+		{
+			if (m_gameClient.Player == null)
+				return;
+
+			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
+			{
+				pak.WriteByte(0); // effects count
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				SendTCP(pak);
+			}
+
+			lastUpdateEffectsCount = 0;
+		}
+
 		public virtual void SendLevelUpSound()
 		{
 			// not sure what package this is, but it triggers the mob color update

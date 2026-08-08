@@ -1,3 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
@@ -8,12 +14,6 @@ using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Styles;
 using DOL.Language;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS

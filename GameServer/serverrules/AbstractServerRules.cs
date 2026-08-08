@@ -379,7 +379,9 @@ namespace DOL.GS.ServerRules
                 playerAttacker = attackerBrain.GetPlayerOwner();
 
             // [BT]
-            if (npcDefender != null && npcDefender.IsImmuneWalkingBack)
+            if (npcDefender != null &&
+                npcDefender.IsImmuneWalkingBack &&
+                (npcDefender is not RelicTempleLord templeLord || templeLord.IsWalkingBackImmunityActive))
             {
                 if (quiet == false)
                     MessageToLiving(attacker, $"{defender.Name} is immune while walking back!");

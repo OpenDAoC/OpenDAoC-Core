@@ -579,6 +579,7 @@ namespace DOL.GS
             rank.Alli = true;
             rank.Dues = true;
             rank.Withdraw = true;
+            rank.SelfInvite = true;
             rank.Title = "Guildmaster";
             rank.Buff = true;
             return rank;

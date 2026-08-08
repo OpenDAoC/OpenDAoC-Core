@@ -179,6 +179,9 @@ namespace DOL.GS
 
         internal static bool CanInviteMembers(DbCoreCharacter character, Guild guild)
         {
+            if (guild.IsStartingGuild)
+                return false;
+
             DbGuildRank rank = GetCharacterRank(character, guild);
             return rank != null && (rank.RankLevel == 0 || rank.Invite);
         }
@@ -193,6 +196,11 @@ namespace DOL.GS
             if (dto == null || string.IsNullOrWhiteSpace(dto.playerName))
             {
                 return GuildInviteResult.Fail("Player name is required");
+            }
+
+            if (inviter.Guild.IsStartingGuild)
+            {
+                return GuildInviteResult.Fail("You cannot invite players to a starting guild");
             }
 
             if (!inviter.Guild.HasRank(inviter, Guild.eRank.Invite))

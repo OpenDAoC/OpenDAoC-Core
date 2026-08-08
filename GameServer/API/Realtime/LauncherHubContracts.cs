@@ -15,6 +15,8 @@ namespace DOL.GS.API.Realtime
     {
         Task ClientStateUpdated(ClientStateUpdateMessage message);
         Task ActiveWeaponSlotUpdated(ActiveWeaponSlotUpdateMessage message);
+        Task StatusEffectsUpdated(StatusEffectsUpdateMessage message);
+        Task StatusEffectsChanged(StatusEffectsChangeMessage message);
         Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
         Task RefetchQuests();
@@ -55,6 +57,38 @@ namespace DOL.GS.API.Realtime
     {
         // eActiveWeaponSlot: 0 = standard, 1 = twohand, 2 = ranged.
         public int Slot { get; set; }
+    }
+
+    // Property names are kept short because they are repeated for every effect in every message.
+    public sealed class StatusEffectMessage
+    {
+        public int Id { get; set; }                 // Stable for the life of the effect instance.
+        public int Icon { get; set; }
+        // Which table Icon is a row in. The game client is told the same thing by the byte after the icon index in
+        // SendUpdateIcons, and cannot draw the icon without it: the two id spaces overlap almost completely, so
+        // 4275 is Galaxy of Scintillation read as a spell and Concentration read as an icon.
+        //   "icon"  -> an icons.csv row id, used directly.
+        //   "spell" -> a spells.csv row id, whose own Icon column gives the icons.csv row.
+        public string Kind { get; set; }
+        public int Secs { get; set; }               // Remaining seconds; counted down by the launcher.
+        public bool Imm { get; set; }               // Immunity or suppressed by a stronger effect ("protected by").
+        public bool Pos { get; set; }               // Buff when true, debuff when false.
+        public int Tip { get; set; }                // Tooltip / delve id.
+        public string Name { get; set; }
+    }
+
+    public sealed class StatusEffectsUpdateMessage
+    {
+        public int Seq { get; set; }
+        public List<StatusEffectMessage> Effects { get; set; }
+    }
+
+    public sealed class StatusEffectsChangeMessage
+    {
+        public int Seq { get; set; }
+        public List<StatusEffectMessage> Added { get; set; }
+        public List<StatusEffectMessage> Updated { get; set; }
+        public List<int> Removed { get; set; }
     }
 
     public sealed class FriendPresenceUpdateMessage

@@ -349,10 +349,14 @@ namespace DOL.GS
 			get { return base.Name; }
 			set
 			{
+				string oldName = base.Name;
 				base.Name = value;
 
 				if (ObjectState == eObjectState.Active)
+				{
+					NpcMgr.UpdateNPCName(this, oldName, value);
 					ClientService.CreateObjectForPlayers(this);
+				}
 			}
 		}
 
@@ -2492,8 +2496,9 @@ namespace DOL.GS
 				return false;
 
 			Region region = WorldMgr.GetRegion(regionID);
+			Zone newZone = region?.GetZone(x, y);
 
-			if (region == null || region.GetZone(x, y) == null)
+			if (newZone == null)
 				return false;
 
 			Notify(GameObjectEvent.MoveTo, this, new MoveToEventArgs(regionID, x, y, z, heading));
@@ -2503,6 +2508,7 @@ namespace DOL.GS
 			m_y = y;
 			m_z = z;
 			Heading = heading;
+			NpcMgr.UpdateNPCZone(this, newZone);
 
 			// Previous position.
 			foreach (GamePlayer player in playersInRadius)
@@ -2544,6 +2550,7 @@ namespace DOL.GS
 
 			TempProperties.RemoveProperty(CHARMED_TICK_PROP);
 			base.Delete();
+			NpcMgr.ForceRemoveNPC(this);
 		}
 
 		#endregion

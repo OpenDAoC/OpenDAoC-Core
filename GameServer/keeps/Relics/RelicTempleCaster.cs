@@ -9,9 +9,11 @@ namespace DOL.GS
     {
         private const byte TempleCasterLevel = 69;
         private const int TempleCasterAggroLevel = 100;
-        private const int TempleCasterAggroRange = 500;
-        private const int TempleCasterSpellRadius = 500;
+        private const int TempleCasterAggroRange = 2000;
+        private const int TempleCasterSpellRadius = 1000;
         private const int TempleCasterRespawnInterval = 15 * 60 * 1000;
+
+        public override int MaxHealth => (int) (base.MaxHealth * 1.5);
 
         public override int RespawnInterval
         {

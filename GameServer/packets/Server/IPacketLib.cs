@@ -717,6 +717,7 @@ namespace DOL.GS.PacketHandler
         void SendDisableSkill(List<(Skill, int)> skills);
         [Obsolete("changedEffects is unused in v1.110+. Previous versions don't handle ECSGameEffect.")] void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount);
         void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced = false);
+        void SendClearAllIcons(ref int lastUpdateEffectsCount);
         void SendLevelUpSound();
         void SendRegionEnterSound(byte soundId);
         void SendDebugMessage(string format, params object[] parameters);

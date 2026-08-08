@@ -277,6 +277,7 @@ namespace DOL.GS
 							realm = character.Realm,
 							guildId = character.GuildID,
 							guildName = guild?.Name ?? character.GuildID,
+							emblem = guild?.Emblem ?? 0,
 							hasListing = existingListing != null
 						};
 					})

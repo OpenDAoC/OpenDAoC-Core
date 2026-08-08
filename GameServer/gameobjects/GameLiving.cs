@@ -2176,6 +2176,12 @@ namespace DOL.GS
 		public virtual void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 			attackComponent.StopAttack();
+
+			lock (CombatSessionLock)
+			{
+				m_combatSessionParticipants.Clear();
+			}
+
 			List<GamePlayer> playerAttackers = new();
 
 			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
@@ -2795,6 +2801,12 @@ namespace DOL.GS
 				{
 					m_xpGainers.Clear();
                 }
+
+				lock (CombatSessionLock)
+				{
+					m_combatSessionParticipants.Clear();
+				}
+
                 m_AoEDotDamageReceived = 0;
 
                 return 0;

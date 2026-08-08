@@ -12,6 +12,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Styles;
 using Newtonsoft.Json;
 using System;
@@ -604,6 +605,8 @@ namespace DOL.GS
         // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
         BTUIMapMarker playerMarker = null;
+        private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
+
         public void HandlePlayerPositionChange()
         {
             bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
@@ -660,7 +663,8 @@ namespace DOL.GS
                     }
                 }
 
-                WebSocket.SendUpdateMapObjects(markers);
+                if (_mapMarkerPositionTracker.HasChanged(markers))
+                    WebSocket.SendUpdateMapObjects(markers);
 
             }
             
@@ -1917,6 +1921,9 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
 
+            AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                AuditLogService.SnapshotPlayerProgression(this));
+
             ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
             if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
             {
@@ -2022,10 +2029,21 @@ namespace DOL.GS
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
 
+                //[BT] client patch gate
+                bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
+
+                if (CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+                {
+                    RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                    MoveToBind();
+                    return true;
+                }
+
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
                 if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&
                     CurrentZone?.IsRvR == true &&
+                    !inBorderKeepSafeArea &&
                     !RealmSwitchingTimer.CanAccessRvR(this))
                 {
                     // Player is logging in to an RvR zone but has an active realm switching timer
@@ -2769,7 +2787,16 @@ namespace DOL.GS
             // Death + release clears group size memory immediately.
             ResetGroupSizeCache();
 
+            bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
+            int jailX = X;
+            int jailY = Y;
+            int jailZ = Z;
+            ushort jailHeading = Heading;
+
             base.Release(releaseCommand, forced);
+
+            if (inJail)
+                MoveTo(497, jailX, jailY, jailZ, jailHeading);
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
@@ -3205,6 +3232,9 @@ namespace DOL.GS
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 
+            if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
+                return;
+
             if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
                 return;
 
@@ -3268,6 +3298,9 @@ namespace DOL.GS
                 bolsterEffect?.End();
             }
         }
+
+        private StatusEffectPublisher _statusEffectPublisher;
+        public StatusEffectPublisher StatusEffectPublisher => _statusEffectPublisher ??= new StatusEffectPublisher(this);
 
         public PlayerWebSocket WebSocket
         {

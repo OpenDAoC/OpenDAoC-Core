@@ -97,6 +97,7 @@ namespace DOL.GS
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
         public const int RealmResourcesPerSet = 5;
+        public const int ResourceBountyRewardPerResource = 10;
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
         public const int ResourceContributionPoints = 5;
@@ -2305,7 +2306,7 @@ namespace DOL.GS
             for (int i = 0; i < completions; i++)
             {
                 player.FrontierParticipant?.AddEffort(50);
-                player.GainBountyPoints(500, false, false, true);
+                player.GainBountyPoints(FrontierResourceCarryCap * ResourceBountyRewardPerResource, false, false, true);
                 player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
             }
 

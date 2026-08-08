@@ -6,6 +6,7 @@ using DOL.GS.ServerProperties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -35,7 +36,8 @@ namespace DOL.GS
         {
             public string AccountName { get; init; }
             public string Token { get; init; }
-            public QueueStateUpdateMessage Message { get; init; }
+            public QueueStateUpdateMessage Message { get; set; }
+            public bool IsQueueReset { get; init; }
         }
 
         private readonly struct DisconnectClassification
@@ -56,6 +58,8 @@ namespace DOL.GS
         private readonly LinkedList<string> _waitOrder = new();
         private readonly Timer _maintenanceTimer;
         private readonly HashSet<string> _activeLoginAdmissions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _queueNotificationsInFlight = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, QueueNotification> _queueResetNotifications = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DateTime> _loginAdmissionExpirations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DateTime> _reconnectReservations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DateTime> _reconnectLoginAdmissions = new(StringComparer.OrdinalIgnoreCase);
@@ -467,15 +471,15 @@ namespace DOL.GS
             QueueStateUpdateMessage snapshot = GetSnapshotInternal(accountName, token, publishPromotions: false);
             if (snapshot.QueueEnabled && (snapshot.InQueue || snapshot.ReadyToEnter))
             {
-                _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(token, accountName, snapshot);
-            }
-
-            lock (_sync)
-            {
-                if (_entries.TryGetValue(accountName, out QueueEntry entry))
+                PublishNotifications(new List<QueueNotification>
                 {
-                    entry.LastPublishedSnapshot = CloneSnapshot(snapshot);
-                }
+                    new QueueNotification
+                    {
+                        AccountName = accountName,
+                        Token = token,
+                        Message = snapshot
+                    }
+                });
             }
         }
 
@@ -504,6 +508,7 @@ namespace DOL.GS
                 DateTime now = DateTime.UtcNow;
                 int queuedPlayers = 0;
                 int readyPlayers = IsQueueEnabled ? _reconnectReservations.Count : 0;
+                int reservedPlayerSlots = IsQueueEnabled ? CountReservedPlayerSlotsUnsafe(now) : 0;
 
                 foreach (QueueEntry entry in _entries.Values)
                 {
@@ -523,7 +528,9 @@ namespace DOL.GS
                     ActiveClients = GetEffectiveClientCount(),
                     QueuedPlayers = queuedPlayers,
                     ReadyPlayers = readyPlayers,
-                    LoggingInPlayers = GetActiveLoginAdmissionsUnsafe()
+                    LoggingInPlayers = GetActiveLoginAdmissionsUnsafe(),
+                    ReservedPlayerSlots = reservedPlayerSlots,
+                    WaitListNodes = _waitOrder.Count
                 };
 
                 notifications = promoted ? BuildNotificationsUnsafe() : null;
@@ -570,7 +577,7 @@ namespace DOL.GS
                         }
 
                         notifications ??= new List<QueueNotification>();
-                        notifications.Add(new QueueNotification
+                        QueueNotification notification = new QueueNotification
                         {
                             AccountName = entry.AccountName,
                             Token = entry.Token,
@@ -586,8 +593,15 @@ namespace DOL.GS
                                 ActiveClients = activeClients,
                                 Capacity = Properties.MAX_PLAYERS,
                                 GrantExpiresAtUtc = null
-                            }
-                        });
+                            },
+                            IsQueueReset = true
+                        };
+
+                        _queueResetNotifications[entry.AccountName] = notification;
+                        if (_queueNotificationsInFlight.Add(entry.AccountName))
+                        {
+                            notifications.Add(notification);
+                        }
                     }
 
                     _entries.Clear();
@@ -596,10 +610,15 @@ namespace DOL.GS
 
                 if (enabled)
                 {
+                    UpdateQueueResetNotificationsForEnabledStateUnsafe();
                     PromoteWaitingUnsafe();
                     notifications = BuildNotificationsUnsafe();
                 }
-			}
+                else
+                {
+                    notifications ??= BuildNotificationsUnsafe();
+                }
+            }
 
             PublishNotifications(notifications);
         }
@@ -839,6 +858,11 @@ namespace DOL.GS
         {
             if (_entries.TryGetValue(accountName, out QueueEntry existing))
             {
+                if (existing.State == QueueEntryState.Waiting && existing.WaitNode == null)
+                {
+                    EnsureWaitingUnsafe(existing);
+                }
+
                 return existing;
             }
 
@@ -851,6 +875,7 @@ namespace DOL.GS
             };
 
             _entries[accountName] = entry;
+            EnsureWaitingUnsafe(entry);
             return entry;
         }
 
@@ -971,9 +996,11 @@ namespace DOL.GS
 
         private bool PromoteWaitingUnsafe()
         {
+            bool repaired = RepairWaitingOrderUnsafe();
+
             if (!IsQueueEnabled || _waitOrder.First == null)
             {
-                return false;
+                return repaired;
             }
 
             bool promoted = false;
@@ -994,7 +1021,43 @@ namespace DOL.GS
                 promoted = true;
             }
 
-            return promoted;
+            return promoted || repaired;
+        }
+
+        private bool RepairWaitingOrderUnsafe()
+        {
+            bool repaired = false;
+
+            foreach (QueueEntry entry in _entries.Values)
+            {
+                if (entry.State == QueueEntryState.Waiting && entry.WaitNode == null)
+                {
+                    EnsureWaitingUnsafe(entry);
+                    repaired = true;
+                }
+            }
+
+            LinkedListNode<string> node = _waitOrder.First;
+            while (node != null)
+            {
+                LinkedListNode<string> next = node.Next;
+                if (!_entries.TryGetValue(node.Value, out QueueEntry entry) ||
+                    entry.State != QueueEntryState.Waiting ||
+                    entry.WaitNode != node)
+                {
+                    _waitOrder.Remove(node);
+                    if (entry != null && entry.WaitNode == node)
+                    {
+                        entry.WaitNode = null;
+                    }
+
+                    repaired = true;
+                }
+
+                node = next;
+            }
+
+            return repaired;
         }
 
         private void PruneExpiredGrantsUnsafe()
@@ -1298,7 +1361,7 @@ namespace DOL.GS
 
         private List<QueueNotification> BuildNotificationsUnsafe()
         {
-            if (_entries.Count == 0)
+            if (_entries.Count == 0 && _queueResetNotifications.Count == 0)
             {
                 return null;
             }
@@ -1310,11 +1373,20 @@ namespace DOL.GS
             int activeLoginAdmissions = GetActiveLoginAdmissionsUnsafe();
             int loginAdmissionCapacity = GetLoginAdmissionCapacityUnsafe();
             int capacity = Properties.MAX_PLAYERS;
-            UpdateWaitingPositionsUnsafe();
+            if (_entries.Count > 0)
+            {
+                UpdateWaitingPositionsUnsafe();
+            }
 
             foreach (QueueEntry entry in _entries.Values)
             {
                 if (string.IsNullOrWhiteSpace(entry.Token))
+                {
+                    continue;
+                }
+
+                if (!BlackthornWebSocket.HasActiveLauncherConnection(entry.Token) ||
+                    _queueNotificationsInFlight.Contains(entry.AccountName))
                 {
                     continue;
                 }
@@ -1355,7 +1427,7 @@ namespace DOL.GS
                 };
 
                 notifications ??= new List<QueueNotification>();
-                entry.LastPublishedSnapshot = CloneSnapshot(snapshot);
+                _queueNotificationsInFlight.Add(entry.AccountName);
                 notifications.Add(new QueueNotification
                 {
                     AccountName = entry.AccountName,
@@ -1364,7 +1436,51 @@ namespace DOL.GS
                 });
             }
 
+            foreach (QueueNotification notification in _queueResetNotifications.Values)
+            {
+                if (string.IsNullOrWhiteSpace(notification.Token) ||
+                    !BlackthornWebSocket.HasActiveLauncherConnection(notification.Token) ||
+                    _queueNotificationsInFlight.Contains(notification.AccountName))
+                {
+                    continue;
+                }
+
+                _queueNotificationsInFlight.Add(notification.AccountName);
+                notifications ??= new List<QueueNotification>();
+                notifications.Add(notification);
+            }
+
             return notifications;
+        }
+
+        private void UpdateQueueResetNotificationsForEnabledStateUnsafe()
+        {
+            if (_queueResetNotifications.Count == 0)
+            {
+                return;
+            }
+
+            List<string> accounts = new(_queueResetNotifications.Count);
+            foreach (string accountName in _queueResetNotifications.Keys)
+            {
+                accounts.Add(accountName);
+            }
+
+            foreach (string accountName in accounts)
+            {
+                if (!_queueResetNotifications.TryGetValue(accountName, out QueueNotification notification))
+                {
+                    continue;
+                }
+
+                _queueResetNotifications[accountName] = new QueueNotification
+                {
+                    AccountName = notification.AccountName,
+                    Token = notification.Token,
+                    Message = CreateFreeSnapshotUnsafe(notification.Token),
+                    IsQueueReset = true
+                };
+            }
         }
 
         private QueueStateUpdateMessage CreateSnapshotUnsafe(QueueEntry entry, string token)
@@ -1521,8 +1637,71 @@ namespace DOL.GS
 
             foreach (QueueNotification notification in notifications)
             {
-                _ = LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(notification.Token, notification.AccountName, notification.Message);
+                _ = PublishNotificationAsync(notification);
             }
+        }
+
+        private static async Task PublishNotificationAsync(QueueNotification notification)
+        {
+            bool delivered = false;
+
+            try
+            {
+                delivered = await LauncherSignalRNotifier.NotifyQueueStateUpdatedAsync(
+                    notification.Token,
+                    notification.AccountName,
+                    notification.Message);
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"Launcher queue notification failed for account '{notification.AccountName}'. It will be retried.", ex);
+            }
+
+            Instance.CompleteNotification(notification, delivered);
+        }
+
+        private void CompleteNotification(QueueNotification notification, bool delivered)
+        {
+            lock (_sync)
+            {
+                _queueNotificationsInFlight.Remove(notification.AccountName);
+
+                if (notification.IsQueueReset)
+                {
+                    if (delivered &&
+                        _queueResetNotifications.TryGetValue(notification.AccountName, out QueueNotification current) &&
+                        ReferenceEquals(current, notification))
+                    {
+                        _queueResetNotifications.Remove(notification.AccountName);
+                    }
+
+                    return;
+                }
+
+                if (!delivered ||
+                    !_entries.TryGetValue(notification.AccountName, out QueueEntry entry) ||
+                    !string.Equals(entry.Token, notification.Token, StringComparison.Ordinal) ||
+                    !EntryMatchesSnapshotUnsafe(entry, notification.Message))
+                {
+                    return;
+                }
+
+                entry.LastPublishedSnapshot = CloneSnapshot(notification.Message);
+            }
+        }
+
+        private static bool EntryMatchesSnapshotUnsafe(QueueEntry entry, QueueStateUpdateMessage snapshot)
+        {
+            bool inQueue = entry.State == QueueEntryState.Waiting;
+            bool readyToEnter = entry.State == QueueEntryState.Ready;
+            int position = inQueue ? entry.QueuePosition : 0;
+
+            return snapshot != null &&
+                snapshot.QueueEnabled == IsQueueEnabled &&
+                snapshot.InQueue == inQueue &&
+                snapshot.ReadyToEnter == readyToEnter &&
+                snapshot.Position == position &&
+                snapshot.GrantExpiresAtUtc == entry.GrantExpiresAtUtc;
         }
 
         private static bool SnapshotMatches(
@@ -1609,5 +1788,7 @@ namespace DOL.GS
         public int QueuedPlayers { get; set; }
         public int ReadyPlayers { get; set; }
         public int LoggingInPlayers { get; set; }
+        public int ReservedPlayerSlots { get; set; }
+        public int WaitListNodes { get; set; }
     }
 }

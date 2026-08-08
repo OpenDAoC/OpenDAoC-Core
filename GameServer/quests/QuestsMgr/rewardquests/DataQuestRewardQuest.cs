@@ -883,7 +883,7 @@ namespace DOL.GS.Quests
                     }
                 }
 
-                goal.MapMarkers = new List<BTUIMapMarker>();
+                goal.ResetMapMarkers();
                 foreach (Trigger trigger in goal.Triggers)
                 { 
                     if (trigger == null) continue;
@@ -891,8 +891,6 @@ namespace DOL.GS.Quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
                     {
-                        string cacheKey = $"mapmarkersee_{trigger.DBTrigger.Target},{goal.ID}";
-                        List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                         GameNPC[] npcs = NpcMgr.GetNPCsByName(trigger.DBTrigger.Target);
 
                         foreach (GameNPC npc in npcs)
@@ -908,37 +906,39 @@ namespace DOL.GS.Quests
                             }
                         }
 
-                        if (cachedMarkers == null)
+                        string cacheKey = $"quest_map_points_{trigger.DBTrigger.Target},{goal.TargetRegionID}";
+                        BTUIQuestMapPoint[] cachedPoints = BTCache.Get<BTUIQuestMapPoint[]>(cacheKey);
+                        if (cachedPoints == null)
                         {
                             if (npcs.Length == 0)
                             {
                                 log.Error($"Failed to find NPCs for mapmarker {trigger.DBTrigger.Target}, skipping cache");
-                                cachedMarkers = new List<BTUIMapMarker>();
+                                cachedPoints = Array.Empty<BTUIQuestMapPoint>();
                             }
                             else
                             {
-                                string markerId = $"quest_step_goal_{goal.ID}";
-                                string markerName = goal.Description;
-                                string markerType = EMapMarkerType.QuestStepGoal.GetStringValue();
-                                List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
-                                {
-                                    id = markerId,
-                                    name = markerName,
-                                    type = markerType,
-                                    x = npc.X - (npc.CurrentZone.XOffset),
-                                    y = npc.Y - (npc.CurrentZone.YOffset),
-                                    z = npc.Z,
-                                    zoneId = npc.CurrentZone.ID,
-                                    objectId = npc.InternalID,
-                                    questId = this.ID,
-                                    questStepId = goal.ID
-                                }).ToList();
-                                BTCache.Set(cacheKey, () => npcMarkers, 600);
-                                cachedMarkers = npcMarkers;
+                                cachedPoints = npcs
+                                    .Where(npc => npc.CurrentZone != null &&
+                                        (goal.TargetRegionID == 0 || goal.TargetRegionID == npc.CurrentRegionID))
+                                    .Select(npc => new BTUIQuestMapPoint(
+                                        npc.X - npc.CurrentZone.XOffset,
+                                        npc.Y - npc.CurrentZone.YOffset,
+                                        npc.Z,
+                                        npc.CurrentZone.ID,
+                                        npc.InternalID))
+                                    .ToArray();
+                                BTCache.Set(cacheKey, () => cachedPoints, 600);
                             }
-
                         }
-                        goal.MapMarkers.AddRange(cachedMarkers);
+
+                        goal.AddMapMarkerGroup(new BTUIMapMarker
+                        {
+                            id = $"quest_step_goal_{goal.ID}",
+                            name = goal.Description,
+                            type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                            questId = this.ID,
+                            questStepId = goal.ID
+                        }, cachedPoints);
                     }
 
                 }
@@ -2759,6 +2759,11 @@ namespace DOL.GS.Quests
             }
 
             return removedAny;
+        }
+
+        public override void FinishQuest()
+        {
+            FinishQuest(null);
         }
 
         public virtual bool FinishQuest(GameObject obj)

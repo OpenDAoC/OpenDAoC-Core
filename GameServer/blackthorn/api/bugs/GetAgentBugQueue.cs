@@ -41,25 +41,33 @@ namespace DOL.GS
                     .ThenBy(ticket => ticket.CreatedAt)
                     .ToList();
 
+                var commentsByTicket = tickets.Count == 0
+                    ? new Dictionary<string, List<DBTicketComment>>(StringComparer.OrdinalIgnoreCase)
+                    : GameServer.Database
+                        .SelectObjects<DBTicketComment>(
+                            DB.Column("TicketID").IsIn(tickets.Select(ticket => ticket.ID).ToArray())
+                                .And(DB.Column("IsInternal").IsEqualTo(false)))
+                        .GroupBy(comment => comment.TicketID, StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(
+                            group => group.Key,
+                            group => group.OrderBy(comment => comment.CreatedAt).ToList(),
+                            StringComparer.OrdinalIgnoreCase
+                        );
+
                 var results = new List<object>();
 
                 foreach (DBTicket ticket in tickets)
                 {
-                    var comments = GameServer.Database
-                        .SelectObjects<DBTicketComment>(
-                            DB.Column("TicketID").IsEqualTo(ticket.ID)
-                                .And(DB.Column("IsInternal").IsEqualTo(false))
-                        )
-                        .OrderBy(comment => comment.CreatedAt)
-                        .ToList();
+                    var comments = commentsByTicket.TryGetValue(ticket.ID, out var ticketComments)
+                        ? ticketComments
+                        : new List<DBTicketComment>();
 
-                    if (!includeTriaged && comments.Any(comment =>
-                            string.Equals(comment.OwnerID, agentOwnerId, StringComparison.OrdinalIgnoreCase)))
+                    if (!includeTriaged && HasInternalAgentNote(ticket, agentOwnerId))
                     {
                         continue;
                     }
 
-                    results.Add(ToAgentTicket(ticket, comments));
+                    results.Add(ToAgentTicket(ticket, comments, agentOwnerId));
 
                     if (results.Count >= limit)
                     {
@@ -105,9 +113,8 @@ namespace DOL.GS
                 return true;
             }
 
-            return !ticket.Status.Equals("Closed", StringComparison.OrdinalIgnoreCase) &&
-                   !ticket.Status.Equals("Resolved", StringComparison.OrdinalIgnoreCase) &&
-                   !ticket.Status.Equals("Duplicate", StringComparison.OrdinalIgnoreCase);
+            return ticket.Status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase) ||
+                   ticket.Status.Equals("In_Progress", StringComparison.OrdinalIgnoreCase);
         }
 
         private static int GetLimit(HttpContext c)
@@ -135,10 +142,28 @@ namespace DOL.GS
             return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
         }
 
-        private static object ToAgentTicket(DBTicket ticket, List<DBTicketComment> comments)
+        private static bool HasInternalAgentNote(DBTicket ticket, string agentOwnerId)
+        {
+            if (string.IsNullOrWhiteSpace(ticket?.DevNotes) || string.IsNullOrWhiteSpace(agentOwnerId))
+            {
+                return false;
+            }
+
+            return ticket.DevNotes.IndexOf($"[agent:{agentOwnerId}]", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static object ToAgentTicket(DBTicket ticket, List<DBTicketComment> comments, string agentOwnerId)
         {
             DateTimeOffset createdAt = new(ticket.CreatedAt);
-            DBTicketMetadata metadata = DBTicketMetadata.FromJson(ticket.Metadata);
+            DBTicketMetadata metadata = null;
+            try
+            {
+                metadata = DBTicketMetadata.FromJson(ticket.Metadata);
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"Ignoring malformed metadata while preparing ticket '{ticket.ID}' for triage: {ex.Message}");
+            }
 
             return new
             {
@@ -153,6 +178,7 @@ namespace DOL.GS
                 ownerName = ticket.OwnerName,
                 ownerType = ticket.OwnerType,
                 discordThreadId = ticket.DiscordThreadID,
+                hasInternalAgentNote = HasInternalAgentNote(ticket, agentOwnerId),
                 createdAt = createdAt.ToUnixTimeSeconds(),
                 metadata = metadata == null ? null : new
                 {

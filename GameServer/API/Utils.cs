@@ -41,14 +41,14 @@ public class Utils
 
     #endregion
 
-    #region Player Count
+    #region Realm Distribution
 
-    private class PlayerCount
+    private class RealmDistribution
     {
+        // Values are integer percentages of the three-realm population, matching &online.
         public int Albion { get; set; }
         public int Midgard { get; set; }
         public int Hibernia { get; set; }
-        public int Total { get; set; }
         public string Timestamp { get; set; }
         [JsonPropertyName("accessState")]
         public string AccessState { get; set; }
@@ -104,34 +104,33 @@ public class Utils
     {
         var _playerCountCacheKey = "api_player_count";
 
-        if (!_cache.TryGetValue(_playerCountCacheKey, out PlayerCount playerCount))
+        if (!_cache.TryGetValue(_playerCountCacheKey, out RealmDistribution realmDistribution))
         {
-            var clients = ClientService.Instance.ClientCount;
             var albPlayers = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion).Count;
             var midPlayers = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard).Count;
             var hibPlayers = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia).Count;
+            var realmTotal = albPlayers + midPlayers + hibPlayers;
             var now = DateTime.Now;
 
-            playerCount = new PlayerCount
+            realmDistribution = new RealmDistribution
             {
-                Albion = albPlayers,
-                Midgard = midPlayers,
-                Hibernia = hibPlayers,
-                Total = clients,
+                Albion = realmTotal > 0 ? albPlayers * 100 / realmTotal : 0,
+                Midgard = realmTotal > 0 ? midPlayers * 100 / realmTotal : 0,
+                Hibernia = realmTotal > 0 ? hibPlayers * 100 / realmTotal : 0,
                 Timestamp = now.ToString("dd-MM-yyyy hh:mm tt")
             };
 
-            _cache.Set(_playerCountCacheKey, playerCount, DateTime.Now.AddMinutes(1));
+            _cache.Set(_playerCountCacheKey, realmDistribution, DateTime.Now.AddMinutes(1));
         }
 
-        playerCount.AccessState = GetServerAccessState();
+        realmDistribution.AccessState = GetServerAccessState();
 
         var options = new JsonSerializerOptions
         {
             WriteIndented = true
         };
 
-        var jsonString = JsonSerializer.Serialize(playerCount, options);
+        var jsonString = JsonSerializer.Serialize(realmDistribution, options);
         return jsonString;
     }
 

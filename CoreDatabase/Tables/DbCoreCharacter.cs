@@ -1666,7 +1666,7 @@ namespace DOL.Database
 				m_respecAmountRealmSkill = value;
 			}
 		}
-		
+
 		/// <summary>
 		/// Gets/sets the characters single-line respecs available
 		/// </summary>

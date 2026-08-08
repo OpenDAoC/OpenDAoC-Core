@@ -64,7 +64,7 @@ namespace DOL.GS.Commands
         {
             foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersOfZone(player.CurrentZone))
             {
-                if (GameServer.ServerRules.IsAllowedToUnderstand(otherPlayer, player))
+                if (GameServer.ServerRules.IsAllowedToUnderstand(otherPlayer, player) && !otherPlayer.IsIgnoring(player))
                     otherPlayer.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Region.Message", player.Name, message), eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
             }
 

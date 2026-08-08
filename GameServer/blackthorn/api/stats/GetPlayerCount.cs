@@ -6,7 +6,7 @@ using DOL.GS.API;
 
 namespace DOL.GS
 {
-    [APIRoute(APIMethod.GET, "/stats", "Get player count")]
+    [APIRoute(APIMethod.GET, "/stats", "Get realm population distribution as percentages")]
     public class GetPlayerCount : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
