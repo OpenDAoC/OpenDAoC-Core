@@ -2296,8 +2296,12 @@ namespace DOL.GS
 
             // Each delivered frontier resource is worth three yellow-con mob kills.
             long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * resourceCount * 3;
+            long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+            xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.KeepReforgeExpThisLevel, out bool capReached);
             if (xp > 0)
-                player.GainExperience(eXPSource.Task, xp, false);
+                player.GainExperience(eXPSource.KeepReforge, xp, false);
+            if (capReached)
+                player.Out.SendMessage("You have reached the maximum amount of experience you can gain from keep reforging for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
             for (int i = 0; i < completions; i++)
             {
