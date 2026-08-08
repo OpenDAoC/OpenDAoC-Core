@@ -395,17 +395,22 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            // The MorganaBechardSilcharde.cs script tracks demon kills automatically
-            // When all demons are killed and conditions met, Morgana broadcasts the message
-            // We check if the encounter is complete by looking at the static variables
-            
             if (args.Target.Name == "demonic minion")
             {
-                // Check if all conditions are met from the Morgana encounter
-                if (Morgana.BechardMinionCount > 0 && 
-                    Morgana.BechardDemonicMinionsCount >= 10 && 
-                    Morgana.SilchardeMinionCount > 0 && 
-                    Morgana.SilchardeDemonicMinionsCount >= 10)
+                MorganaBrain encounter = null;
+                foreach (GameNPC npc in player.GetNPCsInRadius(5000))
+                {
+                    if (npc.Brain is MorganaBrain morganaBrain)
+                    {
+                        encounter = morganaBrain;
+                        break;
+                    }
+                }
+
+                int bechardKills = encounter?.BechardDemonicMinionsKilled ?? 0;
+                int silchardeKills = encounter?.SilchardeDemonicMinionsKilled ?? 0;
+
+                if (bechardKills >= Morgana.BechardMinionCount && silchardeKills >= Morgana.SilchardeMinionCount)
                 {
                     player.Out.SendMessage("All demonic minions have been slain! Morgana is departing. The tower can now be cleansed.", 
                                           eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -414,7 +419,7 @@ namespace Blackthorn.GS
                 else
                 {
                     // Give progress feedback
-                    int totalKilled = Morgana.BechardDemonicMinionsCount + Morgana.SilchardeDemonicMinionsCount;
+                    int totalKilled = bechardKills + silchardeKills;
                     player.Out.SendMessage($"Demonic minion slain! Keep fighting until all are defeated. ({totalKilled}/20)", 
                                           eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }

@@ -88,10 +88,6 @@ If the boss is out of combat for a certain period, he resets to full health and 
             SwitchWeapon(eActiveWeaponSlot.TwoHanded);
             Styles.Add(taunt);
             MaxSpeedBase = 400;
-            OFGreenKnightBrain.Pick_healer = false;
-            OFGreenKnightBrain.IsSpawningTrees = false;
-            OFGreenKnightBrain.IsWalking = false;
-
             Flags = eFlags.PEACE;
             VisibleActiveWeaponSlots = 34;
             MeleeDamageType = eDamageType.Slash;
@@ -329,8 +325,8 @@ namespace DOL.AI.Brain
                 base.OnAttackedByEnemy(ad);
         }
         #region GK pick random healer
-        public static GamePlayer randomtarget = null;
-        public static GamePlayer RandomTarget
+        public GamePlayer randomtarget = null;
+        public GamePlayer RandomTarget
         {
             get { return randomtarget; }
             set { randomtarget = value; }
@@ -393,10 +389,10 @@ namespace DOL.AI.Brain
         }
         #endregion
         #region GK check flags & strings & PortPoints list
-        public static bool Pick_healer = false;
-        public static bool IsSpawningTrees = false;
+        public bool Pick_healer = false;
+        public bool IsSpawningTrees = false;
 
-        public static bool IsWalking = false;
+        public bool IsWalking = false;
         #endregion
         #region GK Teleport/Walk method
 

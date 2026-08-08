@@ -132,7 +132,6 @@ namespace DOL.Database
 		private int m_respecAmountAllSkill;  // full Respecs.
 		private int m_respecAmountSingleSkill; // Single-Line Respecs
 		private int m_respecAmountRealmSkill; //realm respecs
-		private int m_respecAmountDOL; // Patch 1.84 /respec Mythic
 		private int m_respecAmountChampionSkill; // CL Respecs
 		private bool m_isLevelRespecUsed;
 		private int m_respecBought; // /respec buy
@@ -1665,23 +1664,6 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_respecAmountRealmSkill = value;
-			}
-		}
-		
-		/// <summary>
-		/// Gets/Sets the characters DOL respecs available
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int RespecAmountDOL
-		{
-			get
-			{
-				return m_respecAmountDOL;
-			}
-			set
-			{
-				Dirty = true;
-				m_respecAmountDOL = value;
 			}
 		}
 		

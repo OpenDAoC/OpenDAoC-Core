@@ -66,7 +66,7 @@ namespace DOL.GS
                 meleeAttackRange += (int) (TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH * maxSpeed * 0.001);
 
             // NPCs try to switch to their ranged weapon whenever possible.
-            if (!_npcOwner.IsBeingInterrupted &&
+            if (!_npcOwner.IsInterruptedOrSelfInterrupted() &&
                 _npcOwner.Inventory?.GetItem(eInventorySlot.DistanceWeapon) != null &&
                 !_npcOwner.IsWithinRadius(_target, meleeAttackRange) &&
                 !_wasMeleeWeaponSwitchForced)
@@ -290,17 +290,17 @@ namespace DOL.GS
         {
             private readonly GameNPC _npcOwner;
             private readonly NpcAttackAction _attackAction;
-            private GameObject _target;
+            private GameLiving _target;
             private GamePlayer _losChecker;
 
-            public CheckLosTimer(GameObject owner, NpcAttackAction attackAction, GameObject target) : base(owner)
+            public CheckLosTimer(GameObject owner, NpcAttackAction attackAction, GameLiving target) : base(owner)
             {
                 _npcOwner = owner as GameNPC;
                 _attackAction = attackAction;
                 ChangeTarget(target);
             }
 
-            public void ChangeTarget(GameObject newTarget)
+            public void ChangeTarget(GameLiving newTarget)
             {
                 if (newTarget == null)
                 {

@@ -2083,6 +2083,32 @@ namespace DOL.GS.ServerRules
             long stolenBountyDividend,
             out int playerRealmPointsEarned)
         {
+            EntityCountTotalDamagePair entityStats;
+
+            if (playerToAward.Group != null)
+                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityStats);
+            else
+                playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
+
+            if (entityStats == null)
+            {
+                isWorthAnything = false;
+                playerRealmPointsEarned = 0;
+                return;
+            }
+
+            PlayerKillRewardProcessor processor = new(
+                playerToAward,
+                killer,
+                killedPlayer,
+                entityStats,
+                playerTotalDamageReceived,
+                groupCountAndDamage,
+                playerCountAndDamage,
+                stolenBountyDividend);
+
+            processor.ProcessRewards(out isWorthAnything, out playerRealmPointsEarned);
+            /* Legacy inline implementation retained in merge history; reward behavior now lives in PlayerKillRewardProcessor.
             playerRealmPointsEarned = 0;
 
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
@@ -2360,6 +2386,7 @@ namespace DOL.GS.ServerRules
                     }
                 }
             }
+            */
         }
 
         internal static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)
