@@ -16,6 +16,7 @@ import {
   DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiEnabled,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import { useListen } from "./useListen";
@@ -255,6 +256,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     }
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
+    writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
     writeFloatingUiStaggerMs(
       conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
     );

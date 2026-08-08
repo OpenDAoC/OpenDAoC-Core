@@ -13,9 +13,11 @@ import { isTauri } from "../http/http";
 import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiEnabled,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import {
   DEFAULT_KEY_BINDINGS,
@@ -345,6 +347,9 @@ export function useLoginConfig() {
     setKeyBindings(normalizeKeyBindings(conf.keyBindings));
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
+    writeFloatingUiStaggerMs(
+      conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
     await saveConfig(conf);
 
     return { dllGood, config: conf, hwid, lastUsername };

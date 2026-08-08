@@ -1,17 +1,23 @@
+import {
+  getBTStoreState,
+  setBTStoreState,
+  type BTStoreValue,
+} from "../hooks/useBTStore";
+
 export const DEFAULT_FLOATING_UI_FONT_SIZE = 24;
 export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
-export const FLOATING_UI_SETTINGS_STORAGE_KEY = "btuiFloatingUiSettings";
-export const FLOATING_UI_ENABLED_STORAGE_KEY = "btuiFloatingUiEnabled";
-export const FLOATING_UI_SETTINGS_CHANGED_EVENT =
-  "btui-floating-ui-settings-changed";
 const MIN_FLOATING_UI_FONT_SIZE = 0;
 const MAX_FLOATING_UI_FONT_SIZE = 48;
 
 export const DEFAULT_FLOATING_UI_STAGGER_MS = 350;
-export const FLOATING_UI_STAGGER_STORAGE_KEY = "btuiFloatingUiStaggerMs";
 export const MIN_FLOATING_UI_STAGGER_MS = 0;
 export const MAX_FLOATING_UI_STAGGER_MS = 1000;
 const DEFAULT_FONT = "Ysabeau Office";
+export const FLOATING_UI_STORE_KEYS = {
+  enabled: "floatingUiEnabled",
+  appearance: "floatingUiAppearance",
+  staggerMs: "floatingUiStaggerMs",
+} as const;
 
 export const FLOATING_UI_APPEARANCE_KEYS = [
   "damageDone",
@@ -527,56 +533,21 @@ export function normalizeFloatingUiAppearanceMap(
 }
 
 export function readFloatingUiAppearanceSettings(): FloatingUiAppearanceMap {
-  if (
-    typeof window === "undefined" ||
-    typeof window.localStorage === "undefined"
-  ) {
-    return normalizeFloatingUiAppearanceMap(undefined);
-  }
-
-  try {
-    const raw = window.localStorage.getItem(FLOATING_UI_SETTINGS_STORAGE_KEY);
-    if (!raw) {
-      return normalizeFloatingUiAppearanceMap(undefined);
-    }
-
-    return normalizeFloatingUiAppearanceMap(
-      JSON.parse(raw) as Partial<
-        Record<FloatingUiAppearanceKey, Partial<FloatingUiAppearanceSettings>>
-      >,
-    );
-  } catch {
-    return normalizeFloatingUiAppearanceMap(undefined);
-  }
-}
-
-export function readFloatingUiEnabled(): boolean {
-  if (
-    typeof window === "undefined" ||
-    typeof window.localStorage === "undefined"
-  ) {
-    return false;
-  }
-  return (
-    window.localStorage.getItem(FLOATING_UI_ENABLED_STORAGE_KEY) === "true"
+  return normalizeFloatingUiAppearanceMap(
+    getBTStoreState()[FLOATING_UI_STORE_KEYS.appearance] as
+      | Partial<
+          Record<FloatingUiAppearanceKey, Partial<FloatingUiAppearanceSettings>>
+        >
+      | undefined,
   );
 }
 
+export function readFloatingUiEnabled(): boolean {
+  return getBTStoreState()[FLOATING_UI_STORE_KEYS.enabled] === true;
+}
+
 export function writeFloatingUiEnabled(enabled: boolean): boolean {
-  if (
-    typeof window !== "undefined" &&
-    typeof window.localStorage !== "undefined"
-  ) {
-    window.localStorage.setItem(
-      FLOATING_UI_ENABLED_STORAGE_KEY,
-      String(enabled),
-    );
-    window.dispatchEvent(
-      new CustomEvent(FLOATING_UI_SETTINGS_CHANGED_EVENT, {
-        detail: { enabled },
-      }),
-    );
-  }
+  setBTStoreState({ [FLOATING_UI_STORE_KEYS.enabled]: enabled });
   return enabled;
 }
 
@@ -592,38 +563,17 @@ export function clampFloatingUiStaggerMs(value: number): number {
 }
 
 export function readFloatingUiStaggerMs(): number {
-  if (
-    typeof window === "undefined" ||
-    typeof window.localStorage === "undefined"
-  ) {
+  const raw = getBTStoreState()[FLOATING_UI_STORE_KEYS.staggerMs];
+  if (typeof raw !== "number") {
     return DEFAULT_FLOATING_UI_STAGGER_MS;
   }
-
-  const raw = window.localStorage.getItem(FLOATING_UI_STAGGER_STORAGE_KEY);
-  if (raw === null) {
-    return DEFAULT_FLOATING_UI_STAGGER_MS;
-  }
-
-  return clampFloatingUiStaggerMs(Number(raw));
+  return clampFloatingUiStaggerMs(raw);
 }
 
 export function writeFloatingUiStaggerMs(value: number): number {
   const clamped = clampFloatingUiStaggerMs(value);
 
-  if (
-    typeof window !== "undefined" &&
-    typeof window.localStorage !== "undefined"
-  ) {
-    window.localStorage.setItem(
-      FLOATING_UI_STAGGER_STORAGE_KEY,
-      String(clamped),
-    );
-    window.dispatchEvent(
-      new CustomEvent(FLOATING_UI_SETTINGS_CHANGED_EVENT, {
-        detail: { stagger: clamped },
-      }),
-    );
-  }
+  setBTStoreState({ [FLOATING_UI_STORE_KEYS.staggerMs]: clamped });
 
   return clamped;
 }
@@ -635,20 +585,9 @@ export function writeFloatingUiAppearanceSettings(
 ): FloatingUiAppearanceMap {
   const normalized = normalizeFloatingUiAppearanceMap(value);
 
-  if (
-    typeof window !== "undefined" &&
-    typeof window.localStorage !== "undefined"
-  ) {
-    window.localStorage.setItem(
-      FLOATING_UI_SETTINGS_STORAGE_KEY,
-      JSON.stringify(normalized),
-    );
-    window.dispatchEvent(
-      new CustomEvent(FLOATING_UI_SETTINGS_CHANGED_EVENT, {
-        detail: normalized,
-      }),
-    );
-  }
+  setBTStoreState({
+    [FLOATING_UI_STORE_KEYS.appearance]: normalized as unknown as BTStoreValue,
+  });
 
   return normalized;
 }

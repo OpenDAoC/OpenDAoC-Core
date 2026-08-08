@@ -72,7 +72,10 @@ import {
 } from "../autoOpenWindows";
 import { toggleGameEffectIcons } from "../api/statusEffects";
 import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
-import { DEFAULT_FLOATING_UI_APPEARANCE } from "../floating-ui/settings";
+import {
+  DEFAULT_FLOATING_UI_APPEARANCE,
+  writeFloatingUiEnabled,
+} from "../floating-ui/settings";
 import {
   commitConfigChange,
   readLauncherConfigFile,
@@ -668,7 +671,10 @@ function InterfacePanel({
         control={
           <SettingToggle
             checked={Boolean(config.uiOptions.floatingUiEnabled)}
-            onChange={(next) => setUiOption("floatingUiEnabled", next)}
+            onChange={(next) => {
+              writeFloatingUiEnabled(next);
+              setUiOption("floatingUiEnabled", next);
+            }}
           />
         }
       />

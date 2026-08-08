@@ -1,22 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
 import { isInExecutable } from "../../http/http";
 import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
+import { useBTStore } from "../hooks/useBTStore";
 import {
-  FLOATING_UI_SETTINGS_CHANGED_EVENT,
-  FLOATING_UI_SETTINGS_STORAGE_KEY,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
+  FLOATING_UI_STORE_KEYS,
   getFloatingUiFontFamilyCss,
   getFloatingUiAppearanceKeyForEventType,
   getFloatingUiMessageColor,
   getFloatingUiMessageFontSize,
   hasEnabledFloatingUiAppearance,
-  readFloatingUiEnabled,
-  readFloatingUiAppearanceSettings,
-  readFloatingUiStaggerMs,
-  FLOATING_UI_STAGGER_STORAGE_KEY,
+  clampFloatingUiStaggerMs,
+  normalizeFloatingUiAppearanceMap,
   type FloatingUiAppearanceKey,
   type FloatingUiAppearanceMap,
 } from "./settings";
@@ -463,15 +462,29 @@ function FloatingUi() {
   const removalTimersRef = useRef<number[]>([]);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
   const messagesRef = useRef<FloatingMessage[]>(messages);
-  const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
-    readFloatingUiAppearanceSettings,
+  const storedAppearance = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.appearance],
   );
-  const [floatingUiEnabled, setFloatingUiEnabled] = useState(
-    readFloatingUiEnabled,
+  const appearance = useMemo(
+    () =>
+      normalizeFloatingUiAppearanceMap(
+        storedAppearance as Partial<FloatingUiAppearanceMap> | undefined,
+      ),
+    [storedAppearance],
+  );
+  const floatingUiEnabled = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.enabled] === true,
   );
   const [isGameWindowActive, setIsGameWindowActive] = useState(true);
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
-  const [staggerMs, setStaggerMs] = useState(readFloatingUiStaggerMs);
+  const enabledRef = useRef(floatingUiEnabled);
+  const storedStaggerMs = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.staggerMs],
+  );
+  const staggerMs =
+    typeof storedStaggerMs === "number"
+      ? clampFloatingUiStaggerMs(storedStaggerMs)
+      : DEFAULT_FLOATING_UI_STAGGER_MS;
   const staggerMsRef = useRef(staggerMs);
 
   useEffect(() => {
@@ -486,6 +499,10 @@ function FloatingUi() {
     appearanceRef.current = appearance;
   }, [appearance]);
 
+  useEffect(() => {
+    enabledRef.current = floatingUiEnabled;
+  }, [floatingUiEnabled]);
+
   const clearTimers = () => {
     for (const timerId of removalTimersRef.current) {
       window.clearTimeout(timerId);
@@ -494,7 +511,7 @@ function FloatingUi() {
   };
 
   const appendMessages = (payloads: FloatingUiPayload[]) => {
-    if (!floatingUiEnabled) {
+    if (!enabledRef.current) {
       return;
     }
     const nextMessages = payloads
@@ -563,49 +580,6 @@ function FloatingUi() {
       removalTimersRef.current.push(removalTimer);
     }
   };
-
-  useEffect(() => {
-    const syncAppearance = (nextAppearance?: FloatingUiAppearanceMap) => {
-      setAppearance(nextAppearance ?? readFloatingUiAppearanceSettings());
-      setFloatingUiEnabled(readFloatingUiEnabled());
-      setStaggerMs(readFloatingUiStaggerMs());
-    };
-    const handleStorage = (event: StorageEvent) => {
-      if (
-        event.key === FLOATING_UI_SETTINGS_STORAGE_KEY ||
-        event.key === "btuiFloatingUiEnabled" ||
-        event.key === FLOATING_UI_STAGGER_STORAGE_KEY
-      ) {
-        syncAppearance();
-      }
-    };
-    const handleAppearanceChanged = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail;
-      // The changed event carries a full appearance map on appearance writes,
-      // but a small control payload ({ enabled } / { stagger }) otherwise. Only
-      // treat a real appearance map as the next value; anything else re-reads
-      // everything from storage.
-      const isAppearanceMap =
-        detail !== null && typeof detail === "object" && "damageDone" in detail;
-      syncAppearance(
-        isAppearanceMap ? (detail as FloatingUiAppearanceMap) : undefined,
-      );
-    };
-
-    window.addEventListener("storage", handleStorage);
-    window.addEventListener(
-      FLOATING_UI_SETTINGS_CHANGED_EVENT,
-      handleAppearanceChanged,
-    );
-
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(
-        FLOATING_UI_SETTINGS_CHANGED_EVENT,
-        handleAppearanceChanged,
-      );
-    };
-  }, []);
 
   useEffect(() => {
     if (!isInExecutable()) {
