@@ -1,6 +1,6 @@
 use crate::commands::get_config;
 use crate::hash::{hash_file, sha256_file};
-use crate::{Config, ConfigState, APP_HANDLE};
+use crate::ConfigState;
 use anyhow::{anyhow, Result};
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
@@ -13,18 +13,18 @@ use proto::crypto::rustls::QuicClientConfig;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use rustls::RootCertStore;
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, FileTimes};
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
+use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 use tauri::ipc::Channel;
 use tauri::State;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncReadExt;
 use tokio::time::timeout;
 use url::Url;
 
@@ -91,7 +91,7 @@ fn normalize_manifest_path(path: &str) -> String {
     tag = "event",
     content = "data"
 )]
-pub enum ClientFileDownloadEvent {
+pub(crate) enum ClientFileDownloadEvent {
     Stage {
         stage: String,
     },
@@ -114,14 +114,14 @@ const MAX_RETRIES: u8 = 3;
 const CLIENT_MANIFEST_PATH: &str = "client.json";
 const DELETE_MANIFEST_PATH: &str = "delete.json";
 const HASH_CACHE_PATH: &str = ".bt_hash_cache.json";
-const LIVE_HASH_CACHE_PATH: &str = ".bt_live_hash_cache.json";
+const LEGACY_SECONDARY_HASH_CACHE_PATH: &str = ".bt_live_hash_cache.json";
 const LIVE_PRODUCT_MANIFEST_URL: &str =
     "http://patch.daoc.broadsword.com:1380/daocpatch/live/daoc/manifest/daoc-live.prod";
 const LIVE_STAGE_NAME: &str = "Installing";
 const BLACKTHORN_STAGE_NAME: &str = "Patching";
 const LIVE_SIGNATURE_ID: u32 = 30;
 const LIVE_RSA_EXPONENT: u32 = 65_537;
-const LIVE_HASH_CACHE_VERSION: u8 = 2;
+const SECONDARY_HASH_CACHE_VERSION: u8 = 2;
 const LIVE_RSA_MODULUS: [u8; 129] = [
     0x01, 0x8b, 0x52, 0x75, 0x07, 0xaf, 0x2b, 0x28, 0x9c, 0xe9, 0x01, 0x06, 0xc9, 0x93, 0xe3, 0x52,
     0x46, 0x0c, 0x82, 0x8d, 0x43, 0x21, 0xa6, 0x8a, 0x91, 0xc9, 0x18, 0x08, 0xb6, 0x4f, 0xf9, 0xdf,
@@ -135,6 +135,7 @@ const LIVE_RSA_MODULUS: [u8; 129] = [
 ];
 static LIVE_RSA_MODULUS_BIGUINT: OnceLock<BigUint> = OnceLock::new();
 static LIVE_RSA_EXPONENT_BIGUINT: OnceLock<BigUint> = OnceLock::new();
+static FILE_HASH_CACHE_IO_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 const LIVE_DOWNLOAD_CONCURRENCY: usize = 12;
 const UPDATE_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const UPDATE_READ_TIMEOUT: Duration = Duration::from_secs(30);
@@ -158,6 +159,15 @@ struct HashCacheEntry {
     size: u64,
     mtime_ms: u128,
     hash: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[serde(deny_unknown_fields)]
+struct CombinedHashCache {
+    #[serde(default)]
+    primary: HashMap<String, HashCacheEntry>,
+    #[serde(default)]
+    secondary: HashMap<String, AuxiliaryHashCacheEntry>,
 }
 
 fn file_stat_key(path: &Path) -> Option<(u64, u128)> {
@@ -208,66 +218,95 @@ fn set_live_file_timestamp(path: &Path, timestamp: Option<u64>) -> Result<()> {
 }
 
 fn load_hash_cache(game_path: &Path) -> HashMap<String, HashCacheEntry> {
-    match fs::read(game_path.join(HASH_CACHE_PATH)) {
-        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-            log::warn!("[Updater] hash cache unreadable, rebuilding: {}", e);
-            HashMap::new()
-        }),
-        Err(_) => HashMap::new(),
-    }
+    load_combined_hash_cache(game_path).primary
 }
 
 fn save_hash_cache(game_path: &Path, cache: &HashMap<String, HashCacheEntry>) {
-    save_json_cache(
-        &game_path.join(HASH_CACHE_PATH),
-        cache,
-        "[Updater] hash cache",
-    );
+    let cache_lock = FILE_HASH_CACHE_IO_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = cache_lock
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut combined = load_combined_hash_cache_unlocked(game_path);
+    combined.primary = cache.clone();
+    save_combined_hash_cache_unlocked(game_path, &combined);
 }
 
-fn save_json_cache<T: Serialize>(path: &Path, value: &T, description: &str) {
+fn load_combined_hash_cache(game_path: &Path) -> CombinedHashCache {
+    let cache_lock = FILE_HASH_CACHE_IO_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = cache_lock
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    load_combined_hash_cache_unlocked(game_path)
+}
+
+fn load_combined_hash_cache_unlocked(game_path: &Path) -> CombinedHashCache {
+    let cache_path = game_path.join(HASH_CACHE_PATH);
+    if let Some(combined) = read_json_cache::<CombinedHashCache>(&cache_path) {
+        let _ = fs::remove_file(game_path.join(LEGACY_SECONDARY_HASH_CACHE_PATH));
+        return combined;
+    }
+
+    let mut combined = CombinedHashCache::default();
+    if let Some(primary) = read_json_cache::<HashMap<String, HashCacheEntry>>(&cache_path) {
+        combined.primary = primary;
+    }
+    if let Some(secondary) = read_json_cache::<HashMap<String, AuxiliaryHashCacheEntry>>(
+        &game_path.join(LEGACY_SECONDARY_HASH_CACHE_PATH),
+    ) {
+        combined.secondary = secondary;
+    }
+
+    if (!combined.primary.is_empty() || !combined.secondary.is_empty())
+        && save_combined_hash_cache_unlocked(game_path, &combined)
+    {
+        let _ = fs::remove_file(game_path.join(LEGACY_SECONDARY_HASH_CACHE_PATH));
+    }
+
+    combined
+}
+
+fn save_combined_hash_cache_unlocked(game_path: &Path, cache: &CombinedHashCache) -> bool {
+    save_json_cache(&game_path.join(HASH_CACHE_PATH), cache)
+}
+
+fn read_json_cache<T: DeserializeOwned>(path: &Path) -> Option<T> {
+    let bytes = fs::read(path).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+fn save_json_cache<T: Serialize>(path: &Path, value: &T) -> bool {
     let Some(parent) = path.parent() else {
-        log::warn!("{} has no parent directory", description);
-        return;
+        return false;
     };
 
     let bytes = match serde_json::to_vec(value) {
         Ok(bytes) => bytes,
-        Err(error) => {
-            log::warn!("failed to serialize {}: {}", description, error);
-            return;
-        }
+        Err(_) => return false,
     };
 
     let mut temporary = match tempfile::NamedTempFile::new_in(parent) {
         Ok(file) => file,
-        Err(error) => {
-            log::warn!("failed to create temporary {}: {}", description, error);
-            return;
-        }
+        Err(_) => return false,
     };
 
-    if let Err(error) = temporary
+    if temporary
         .as_file_mut()
         .write_all(&bytes)
         .and_then(|_| temporary.as_file_mut().flush())
         .and_then(|_| temporary.as_file_mut().sync_all())
+        .is_err()
     {
-        log::warn!("failed to write {}: {}", description, error);
-        return;
+        return false;
     }
 
     let temporary_path = temporary.into_temp_path();
     if path.exists() {
-        if let Err(error) = fs::remove_file(path) {
-            log::warn!("failed to replace {}: {}", description, error);
-            return;
+        if fs::remove_file(path).is_err() {
+            return false;
         }
     }
 
-    if let Err(error) = fs::rename(&temporary_path, path) {
-        log::warn!("failed to install {}: {}", description, error);
-    }
+    fs::rename(&temporary_path, path).is_ok()
 }
 
 #[derive(Debug, Clone)]
@@ -297,7 +336,7 @@ struct LiveProduct {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-struct LiveHashCacheEntry {
+struct AuxiliaryHashCacheEntry {
     #[serde(default)]
     version: u8,
     size: u64,
@@ -322,7 +361,7 @@ struct DownloadProgress {
 
 struct LiveUpdatePlan {
     file_repo: Url,
-    new_cache: HashMap<String, LiveHashCacheEntry>,
+    new_cache: HashMap<String, AuxiliaryHashCacheEntry>,
     downloads: Vec<(LivePackage, LiveFileInfo)>,
 }
 
@@ -788,7 +827,6 @@ fn decode_live_manifest(bytes: &[u8], url: &Url) -> Result<Vec<u8>> {
 }
 
 async fn fetch_live_manifest(client: &reqwest::Client, url: Url) -> Result<Vec<u8>> {
-    log::info!("[LiveUpdater] Fetching live manifest from {}", url);
     let response = client.get(url.clone()).send().await?;
     if !response.status().is_success() {
         return Err(anyhow!(
@@ -798,11 +836,6 @@ async fn fetch_live_manifest(client: &reqwest::Client, url: Url) -> Result<Vec<u
         ));
     }
     let bytes = response.bytes().await?;
-    log::info!(
-        "[LiveUpdater] Received live manifest from {} ({} bytes)",
-        url,
-        bytes.len()
-    );
     let first_content_byte = bytes.iter().find(|byte| !byte.is_ascii_whitespace());
     if first_content_byte == Some(&b'<') {
         Ok(bytes.to_vec())
@@ -818,7 +851,6 @@ async fn fetch_blackthorn_manifest(
         "https://{}/{}",
         "client.blackthorn-daoc.com", CLIENT_MANIFEST_PATH
     );
-    log::info!("Fetching Blackthorn file hash list from {}", url);
     let response = client.get(&url).send().await?;
     if !response.status().is_success() {
         return Err(anyhow!(
@@ -827,37 +859,25 @@ async fn fetch_blackthorn_manifest(
         ));
     }
     let body = response.bytes().await?;
-    log::info!("Received Blackthorn file hash list ({} bytes)", body.len());
     let hashes: Vec<FileHashInfo> = serde_json::from_slice(&body)?;
-    log::info!(
-        "Parsed Blackthorn file hash list ({} entries)",
-        hashes.len()
-    );
     Ok(hashes
         .into_iter()
         .map(|info| (info.path.clone(), info))
         .collect())
 }
 
-fn load_live_hash_cache(game_path: &Path) -> HashMap<String, LiveHashCacheEntry> {
-    match fs::read(game_path.join(LIVE_HASH_CACHE_PATH)) {
-        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-            log::warn!(
-                "[LiveUpdater] live hash cache unreadable, rebuilding: {}",
-                error
-            );
-            HashMap::new()
-        }),
-        Err(_) => HashMap::new(),
-    }
+fn load_auxiliary_hash_cache(game_path: &Path) -> HashMap<String, AuxiliaryHashCacheEntry> {
+    load_combined_hash_cache(game_path).secondary
 }
 
-fn save_live_hash_cache(game_path: &Path, cache: &HashMap<String, LiveHashCacheEntry>) {
-    save_json_cache(
-        &game_path.join(LIVE_HASH_CACHE_PATH),
-        cache,
-        "[LiveUpdater] live hash cache",
-    );
+fn save_auxiliary_hash_cache(game_path: &Path, cache: &HashMap<String, AuxiliaryHashCacheEntry>) {
+    let cache_lock = FILE_HASH_CACHE_IO_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = cache_lock
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut combined = load_combined_hash_cache_unlocked(game_path);
+    combined.secondary = cache.clone();
+    save_combined_hash_cache_unlocked(game_path, &combined);
 }
 
 fn mythic_file_hash(path: &str) -> (u32, u32) {
@@ -960,13 +980,13 @@ fn live_file_url(file_repo: &Url, rpath: &str, path: &str) -> Result<Url> {
     Ok(file_repo.join(&format!("{}/unpacked/{}", rpath, remote_name))?)
 }
 
-fn is_live_cache_entry_current(
-    entry: &LiveHashCacheEntry,
+fn is_auxiliary_cache_entry_current(
+    entry: &AuxiliaryHashCacheEntry,
     file: &LiveFileInfo,
     size: u64,
     mtime_ms: u128,
 ) -> bool {
-    entry.version == LIVE_HASH_CACHE_VERSION
+    entry.version == SECONDARY_HASH_CACHE_VERSION
         && entry.size == size
         && entry.mtime_ms == mtime_ms
         && entry.uncompressed_size == file.uncompressed_size
@@ -977,13 +997,13 @@ fn is_live_cache_entry_current(
         && entry.sha256.len() == 64
 }
 
-fn live_cache_entry_digest(
-    entry: &LiveHashCacheEntry,
+fn auxiliary_cache_entry_digest(
+    entry: &AuxiliaryHashCacheEntry,
     file: &LiveFileInfo,
     size: u64,
     mtime_ms: u128,
 ) -> Option<[u8; 32]> {
-    if !is_live_cache_entry_current(entry, file, size, mtime_ms) {
+    if !is_auxiliary_cache_entry_current(entry, file, size, mtime_ms) {
         return None;
     }
 
@@ -1003,7 +1023,6 @@ async fn download_live_file(
     on_event: &Channel<ClientFileDownloadEvent>,
 ) -> Result<[u8; 32]> {
     let url = live_file_url(file_repo, &package.rpath, &file.path)?;
-    log::debug!("[LiveUpdater] downloading '{}' from {}", file.path, url);
     let _ = on_event.send(ClientFileDownloadEvent::Started {
         file: file.path.clone(),
         file_number: progress.file_offset + file_number,
@@ -1074,11 +1093,6 @@ async fn download_live_file(
 
     if package.verify_unpacked {
         verify_live_digest(file, &digest)?;
-    } else {
-        log::debug!(
-            "[LiveUpdater] '{}' uses verifyunpacked=0; accepted CDN payload after size validation",
-            file.path
-        );
     }
 
     if local_path.exists() {
@@ -1166,10 +1180,6 @@ fn copy_and_hash<R: Read, W: Write>(
 
 async fn fetch_live_product(client: &reqwest::Client) -> Result<LiveProduct> {
     let product_url = Url::parse(LIVE_PRODUCT_MANIFEST_URL)?;
-    log::info!(
-        "[LiveUpdater] Fetching official live product manifest from {}",
-        product_url
-    );
     let product_bytes = {
         let response = client.get(product_url.clone()).send().await?;
         if !response.status().is_success() {
@@ -1179,19 +1189,9 @@ async fn fetch_live_product(client: &reqwest::Client) -> Result<LiveProduct> {
             ));
         }
         let bytes = response.bytes().await?;
-        log::info!(
-            "[LiveUpdater] Received official live product manifest ({} bytes)",
-            bytes.len()
-        );
         bytes
     };
     let product = parse_live_product_manifest(&product_bytes)?;
-    log::info!(
-        "[LiveUpdater] Live product manifest parsed: {} packages, manifest repository {}, file repository {}",
-        product.packages.len(),
-        product.manifest_repo,
-        product.file_repo
-    );
     Ok(product)
 }
 
@@ -1204,7 +1204,6 @@ async fn collect_live_files_from_product(
         let package_url = product
             .manifest_repo
             .join(&format!("{}/{}", package.rpath, package.manifest_name))?;
-        log::info!("[LiveUpdater] Reading package manifest '{}'", package_url);
         let package_bytes = fetch_live_manifest(client, package_url.clone()).await?;
         let subordinate_manifests =
             parse_live_package_manifest(&package_bytes).map_err(|error| {
@@ -1227,11 +1226,6 @@ async fn collect_live_files_from_product(
                     error
                 )
             })?;
-            log::info!(
-                "[LiveUpdater] Parsed {} live file entries from {}",
-                files.len(),
-                file_manifest_url
-            );
             for mut file in files {
                 if package.verify_unpacked {
                     file.expected_sha256 = Some(recover_live_digest(&file).map_err(|error| {
@@ -1303,7 +1297,6 @@ async fn get_live_files_from_product(
     delete_filter: &DeletePathFilter,
 ) -> Result<(Url, HashMap<String, (LivePackage, LiveFileInfo)>)> {
     if let Some(cached) = cached_live_manifest(product) {
-        log::info!("[LiveUpdater] Reusing live manifest parsed earlier in this launcher session");
         return Ok((
             cached.0,
             exclude_blackthorn_overlaps(cached.1, blackthorn_files, delete_filter),
@@ -1330,37 +1323,21 @@ fn live_hash_worker_count(task_count: usize) -> usize {
 }
 
 fn log_live_preflight_detail(detail: String, detail_count: &mut usize) {
-    const DETAIL_LIMIT: usize = 20;
-
-    if *detail_count < DETAIL_LIMIT {
-        log::info!("[LiveUpdater] {}", detail);
-    } else if *detail_count == DETAIL_LIMIT {
-        log::info!(
-            "[LiveUpdater] Additional live preflight file details are available at debug log level"
-        );
-    }
-    *detail_count += 1;
+    let _ = (detail, detail_count);
 }
 
 fn log_blackthorn_scan_detail(detail: String, detail_count: &mut usize) {
-    const DETAIL_LIMIT: usize = 20;
-
-    if *detail_count < DETAIL_LIMIT {
-        log::info!("[Updater] {}", detail);
-    } else if *detail_count == DETAIL_LIMIT {
-        log::info!("[Updater] Additional Blackthorn scan details are available at debug log level");
-    }
-    *detail_count += 1;
+    let _ = (detail, detail_count);
 }
 
 fn build_live_sync_plan(
     game_path: &Path,
-    old_cache: &HashMap<String, LiveHashCacheEntry>,
+    old_cache: &HashMap<String, AuxiliaryHashCacheEntry>,
     live_files_by_path: HashMap<String, (LivePackage, LiveFileInfo)>,
 ) -> Result<(
     usize,
     usize,
-    HashMap<String, LiveHashCacheEntry>,
+    HashMap<String, AuxiliaryHashCacheEntry>,
     Vec<(LivePackage, LiveFileInfo)>,
 )> {
     let mut new_cache = HashMap::new();
@@ -1423,7 +1400,7 @@ fn build_live_sync_plan(
         let verified_digest = current_stat.and_then(|(size, mtime_ms)| {
             old_cache
                 .get(&path)
-                .and_then(|entry| live_cache_entry_digest(entry, &file, size, mtime_ms))
+                .and_then(|entry| auxiliary_cache_entry_digest(entry, &file, size, mtime_ms))
         });
 
         let digest = match verified_digest {
@@ -1455,8 +1432,8 @@ fn build_live_sync_plan(
 
         new_cache.insert(
             path,
-            LiveHashCacheEntry {
-                version: LIVE_HASH_CACHE_VERSION,
+            AuxiliaryHashCacheEntry {
+                version: SECONDARY_HASH_CACHE_VERSION,
                 size: current_stat
                     .map(|(size, _)| size)
                     .unwrap_or(file.uncompressed_size),
@@ -1475,12 +1452,6 @@ fn build_live_sync_plan(
 
     let worker_count = live_hash_worker_count(hash_tasks.len());
     if worker_count > 0 {
-        log::info!(
-            "[LiveUpdater] Hashing {} uncached live files with {} workers",
-            hash_tasks.len(),
-            worker_count
-        );
-
         let chunk_size = (hash_tasks.len() + worker_count - 1) / worker_count;
         let hash_results = std::thread::scope(|scope| {
             let mut handles = Vec::with_capacity(worker_count);
@@ -1523,8 +1494,8 @@ fn build_live_sync_plan(
 
                     new_cache.insert(
                         task.path,
-                        LiveHashCacheEntry {
-                            version: LIVE_HASH_CACHE_VERSION,
+                        AuxiliaryHashCacheEntry {
+                            version: SECONDARY_HASH_CACHE_VERSION,
                             size: task.size,
                             mtime_ms: task.mtime_ms,
                             uncompressed_size: task.file.uncompressed_size,
@@ -1550,14 +1521,7 @@ fn build_live_sync_plan(
         }
     }
 
-    log::info!(
-        "[LiveUpdater] live verification: {} cache hits, {} files hashed, {} downloads ({} present / {} total)",
-        cache_hits,
-        files_hashed,
-        downloads.len(),
-        present_files,
-        total_files
-    );
+    let _ = (cache_hits, files_hashed);
     Ok((total_files, present_files, new_cache, downloads))
 }
 
@@ -1572,20 +1536,15 @@ async fn prepare_live_client_update(
         get_live_files_from_product(client, &product, blackthorn_files, delete_filter).await?;
 
     fs::create_dir_all(game_path)?;
-    let old_cache = load_live_hash_cache(game_path);
+    let old_cache = load_auxiliary_hash_cache(game_path);
     let verification_path = game_path.to_path_buf();
-    let (total_files, _present_files, new_cache, downloads) =
+    let (_total_files, _present_files, new_cache, downloads) =
         tokio::task::spawn_blocking(move || {
             build_live_sync_plan(&verification_path, &old_cache, live_files_by_path)
         })
         .await
         .map_err(|error| anyhow!("Live verification worker failed: {}", error))??;
 
-    log::info!(
-        "[LiveUpdater] parsed {} live files; {} need synchronization",
-        total_files,
-        downloads.len()
-    );
     Ok(LiveUpdatePlan {
         file_repo,
         new_cache,
@@ -1605,19 +1564,14 @@ async fn execute_live_client_update(
         mut new_cache,
         downloads,
     } = plan;
-    save_live_hash_cache(game_path, &new_cache);
+    save_auxiliary_hash_cache(game_path, &new_cache);
 
     if downloads.is_empty() {
-        save_live_hash_cache(game_path, &new_cache);
+        save_auxiliary_hash_cache(game_path, &new_cache);
         return Ok(());
     }
 
     let worker_count = downloads.len().min(LIVE_DOWNLOAD_CONCURRENCY);
-    log::info!(
-        "[LiveUpdater] downloading {} live files with {} workers",
-        downloads.len(),
-        worker_count
-    );
 
     let results = stream::iter(downloads.into_iter().enumerate().map(
         |(index, (package, file))| {
@@ -1674,8 +1628,8 @@ async fn execute_live_client_update(
         if let Some((size, mtime_ms)) = file_stat_key(&local_path) {
             new_cache.insert(
                 file.path.clone(),
-                LiveHashCacheEntry {
-                    version: LIVE_HASH_CACHE_VERSION,
+                AuxiliaryHashCacheEntry {
+                    version: SECONDARY_HASH_CACHE_VERSION,
                     size,
                     mtime_ms,
                     uncompressed_size: file.uncompressed_size,
@@ -1693,13 +1647,13 @@ async fn execute_live_client_update(
         return Err(error);
     }
 
-    save_live_hash_cache(game_path, &new_cache);
+    save_auxiliary_hash_cache(game_path, &new_cache);
     Ok(())
 }
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LiveClientStatus {
+pub(crate) struct LiveClientStatus {
     pub needs_install: bool,
     pub missing_files: usize,
     pub blackthorn_missing_files: usize,
@@ -1707,7 +1661,7 @@ pub struct LiveClientStatus {
     pub total_files: usize,
 }
 
-pub async fn check_live_client_status(game_path: &Path) -> Result<LiveClientStatus> {
+pub(crate) async fn check_live_client_status(game_path: &Path) -> Result<LiveClientStatus> {
     fs::create_dir_all(game_path)?;
     let client = update_http_client()?;
     let delete_manifest = fetch_delete_manifest(&client, "client.blackthorn-daoc.com").await?;
@@ -1717,7 +1671,7 @@ pub async fn check_live_client_status(game_path: &Path) -> Result<LiveClientStat
     let blackthorn_files = fetch_blackthorn_manifest(&client).await?;
     let (_, live_files_by_path) =
         get_live_files_from_product(&client, &product, &blackthorn_files, &delete_filter).await?;
-    let old_cache = load_live_hash_cache(game_path);
+    let old_cache = load_auxiliary_hash_cache(game_path);
     let verification_path = game_path.to_path_buf();
     let (total_files, present_files, new_cache, downloads) =
         tokio::task::spawn_blocking(move || {
@@ -1725,14 +1679,8 @@ pub async fn check_live_client_status(game_path: &Path) -> Result<LiveClientStat
         })
         .await
         .map_err(|error| anyhow!("Live verification worker failed: {}", error))??;
-    save_live_hash_cache(game_path, &new_cache);
+    save_auxiliary_hash_cache(game_path, &new_cache);
 
-    log::info!(
-        "[LiveUpdater] preflight found {} live files, {} present, {} need installation",
-        total_files,
-        present_files,
-        downloads.len()
-    );
     let blackthorn_missing_files = tokio::task::spawn_blocking({
         let verification_path = game_path.to_path_buf();
         let blackthorn_files = blackthorn_files.clone();
@@ -1779,14 +1727,9 @@ fn ensure_relative_manifest_path(path: &str) -> Result<&Path> {
 
 async fn fetch_delete_manifest(client: &reqwest::Client, domain: &str) -> Result<DeleteManifest> {
     let delete_url = format!("https://{}/{}", domain, DELETE_MANIFEST_PATH);
-    log::info!("Fetching delete manifest from {}", delete_url);
 
     let response = client.get(&delete_url).send().await?;
     if response.status() == reqwest::StatusCode::NOT_FOUND {
-        log::info!(
-            "[Updater] No {} found. Skipping file deletion step.",
-            DELETE_MANIFEST_PATH
-        );
         return Ok(DeleteManifest::default());
     }
 
@@ -1806,10 +1749,6 @@ fn apply_delete_manifest(game_path: &Path, manifest: &DeleteManifest) -> Result<
         let target_path = game_path.join(relative_path);
 
         if !target_path.exists() {
-            log::info!(
-                "[Updater] Delete manifest entry not present locally, skipping: {}",
-                relative_path.display()
-            );
             continue;
         }
 
@@ -1821,7 +1760,6 @@ fn apply_delete_manifest(game_path: &Path, manifest: &DeleteManifest) -> Result<
         }
 
         fs::remove_file(&target_path)?;
-        log::info!("[Updater] Deleted '{}'", relative_path.display());
 
         let mut current = target_path.parent();
         while let Some(dir) = current {
@@ -1841,10 +1779,6 @@ fn apply_delete_manifest(game_path: &Path, manifest: &DeleteManifest) -> Result<
         let target_path = game_path.join(relative_path);
 
         if !target_path.exists() {
-            log::info!(
-                "[Updater] Delete manifest folder not present locally, skipping: {}",
-                relative_path.display()
-            );
             continue;
         }
 
@@ -1856,10 +1790,6 @@ fn apply_delete_manifest(game_path: &Path, manifest: &DeleteManifest) -> Result<
         }
 
         fs::remove_dir_all(&target_path)?;
-        log::info!(
-            "[Updater] Deleted folder '{}' and all contents",
-            relative_path.display()
-        );
 
         let mut current = target_path.parent();
         while let Some(dir) = current {
@@ -1888,7 +1818,6 @@ async fn receive_and_verify_file(
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(String, bool)> {
     let (mut send, mut recv) = stream;
-    log::debug!("got stream for download");
     let mut len_buf = [0u8; 8];
     recv.read_exact(&mut len_buf).await?;
     let path_len = u64::from_be_bytes(len_buf) as usize;
@@ -1901,7 +1830,6 @@ async fn receive_and_verify_file(
     recv.read_exact(&mut len_buf).await?;
     let size = u64::from_be_bytes(len_buf);
 
-    log::debug!("Receiving file: {} ({} bytes)", path, size);
     let _ = on_event.send(ClientFileDownloadEvent::Started {
         file: path.clone(),
         file_number: progress.file_offset + file_number,
@@ -1931,13 +1859,11 @@ async fn receive_and_verify_file(
         .hash;
 
     if &local_hash == server_hash {
-        log::debug!("Successfully verified hash for '{}'", path);
         send.write_all(&[1]).await?; // ACK
         send.finish()?;
         let _ = on_event.send(ClientFileDownloadEvent::Finished { success: true });
         Ok((path, true))
     } else {
-        log::warn!("Hash mismatch for '{}'. Deleting corrupt file.", path);
         fs::remove_file(&local_path)?;
         send.write_all(&[0]).await?; // NACK
         send.finish()?;
@@ -2016,11 +1942,6 @@ fn build_blackthorn_sync_plan(
 
     let worker_count = live_hash_worker_count(hash_tasks.len());
     if worker_count > 0 {
-        log::info!(
-            "[Updater] Hashing {} uncached Blackthorn files with {} workers",
-            hash_tasks.len(),
-            worker_count
-        );
         let chunk_size = (hash_tasks.len() + worker_count - 1) / worker_count;
         let hash_results = std::thread::scope(|scope| {
             let mut handles = Vec::with_capacity(worker_count);
@@ -2081,12 +2002,7 @@ fn build_blackthorn_sync_plan(
         }
     }
 
-    log::info!(
-        "[Updater] Blackthorn scan: {} cache hits, {} files hashed, {} to download",
-        cache_hits,
-        files_hashed,
-        downloads_needed.len()
-    );
+    let _ = (cache_hits, files_hashed);
     Ok((new_cache, downloads_needed))
 }
 
@@ -2116,10 +2032,6 @@ fn count_missing_blackthorn_files(
         }
     }
 
-    log::info!(
-        "[Updater] Blackthorn presence preflight: {} missing files",
-        missing_files
-    );
     Ok(missing_files)
 }
 
@@ -2128,11 +2040,6 @@ async fn prepare_blackthorn_update(
     server_files_map: Arc<HashMap<String, FileHashInfo>>,
     delete_filter: &DeletePathFilter,
 ) -> Result<BlackthornUpdatePlan> {
-    log::info!(
-        "Successfully fetched and parsed {} file entries.",
-        server_files_map.len()
-    );
-
     fs::create_dir_all(game_path)?;
 
     let old_cache = load_hash_cache(game_path);
@@ -2176,7 +2083,7 @@ async fn execute_blackthorn_update(
     }
     let downloads_started = downloads.clone();
     let mut downloads_to_request = downloads;
-    for i in 0..=MAX_RETRIES {
+    for _ in 0..=MAX_RETRIES {
         if downloads_to_request.is_empty() {
             break;
         }
@@ -2194,21 +2101,11 @@ async fn execute_blackthorn_update(
         let remote_addr = addresses.next().unwrap();
         let connecting = match endpoint.connect(remote_addr, domain) {
             Ok(connection) => connection,
-            Err(error) => {
-                log::error!("[Installer] QUIC connect failed: {}", error);
-                break;
-            }
+            Err(_) => break,
         };
         let connection = match timeout(Duration::from_secs(8), connecting).await {
             Ok(Ok(connection)) => connection,
-            Ok(Err(error)) => {
-                log::error!("[Installer] QUIC handshake failed: {}", error);
-                break;
-            }
-            Err(_) => {
-                log::error!("[Installer] QUIC connection timed out");
-                break;
-            }
+            Ok(Err(_)) | Err(_) => break,
         };
 
         let paths_to_request: Vec<String> = downloads_to_request
@@ -2259,15 +2156,10 @@ async fn execute_blackthorn_update(
                         failed_downloads.push(file.clone());
                     }
                 }
-                Err(error) => log::error!("[Installer] download task failed: {}", error),
+                Err(_) => {}
             }
         }
         downloads_to_request = failed_downloads;
-        log::info!(
-            "[Installer] Blackthorn download attempt {} finished; {} remaining",
-            i + 1,
-            downloads_to_request.len()
-        );
     }
 
     if !downloads_to_request.is_empty() {
@@ -2291,7 +2183,7 @@ async fn execute_blackthorn_update(
     Ok(())
 }
 
-pub async fn start_game_install(
+pub(crate) async fn start_game_install(
     game_path: &Path,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<()> {
@@ -2309,13 +2201,6 @@ pub async fn start_game_install(
     let blackthorn_plan =
         prepare_blackthorn_update(game_path, server_files_map, &delete_filter).await?;
     let total = live_plan.downloads.len() + blackthorn_plan.downloads.len();
-    log::info!(
-        "[Installer] combined plan: {} live + {} Blackthorn = {} files",
-        live_plan.downloads.len(),
-        blackthorn_plan.downloads.len(),
-        total
-    );
-
     let live_progress = DownloadProgress {
         stage: LIVE_STAGE_NAME.to_string(),
         total,
@@ -2326,9 +2211,6 @@ pub async fn start_game_install(
         total,
         file_offset: live_plan.downloads.len(),
     };
-    log::info!(
-        "[Installer] starting live and Blackthorn downloads concurrently; their file sets are disjoint"
-    );
     let (live_result, blackthorn_result) = tokio::join!(
         execute_live_client_update(&client, game_path, live_plan, &live_progress, &on_event),
         execute_blackthorn_update(blackthorn_plan, &blackthorn_progress, on_event.clone()),
@@ -2342,7 +2224,7 @@ pub async fn start_game_install(
 ///
 /// The Blackthorn manifest is fetched once and shared with the live stage so
 /// Enter the Realm does not repeat the network request.
-pub async fn start_combined_client_update(
+pub(crate) async fn start_combined_client_update(
     state: State<'_, ConfigState>,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<()> {
@@ -2381,232 +2263,17 @@ pub async fn start_combined_client_update(
     execute_blackthorn_update(blackthorn_plan, &blackthorn_progress, on_event).await
 }
 
-pub async fn start_client_update(
-    state: State<'_, ConfigState>,
-    on_event: Channel<ClientFileDownloadEvent>,
-) -> Result<()> {
-    // Ignore error if already installed (e.g. user plays again in same session)
-    let _ = rustls::crypto::ring::default_provider().install_default();
-
-    let domain = "client.blackthorn-daoc.com";
-    let _ = on_event.send(ClientFileDownloadEvent::Stage {
-        stage: BLACKTHORN_STAGE_NAME.to_string(),
-    });
-    let client = update_http_client()?;
-    let server_files_map = Arc::new(fetch_blackthorn_manifest(&client).await?);
-    let conf = get_config(state.clone());
-    log::info!(
-        "Successfully fetched and parsed {} file entries.",
-        server_files_map.len()
-    );
-
-    fs::create_dir_all(conf.game_path.clone())?;
-    let game_path = PathBuf::from(&conf.game_path);
-
-    let delete_manifest = fetch_delete_manifest(&client, domain).await?;
-    apply_delete_manifest(&game_path, &delete_manifest)?;
-    let delete_filter = delete_manifest.filter();
-
-    let old_cache = load_hash_cache(&game_path);
-    // Rebuilt from scratch each run so entries for files no longer in the
-    // manifest (or deleted via delete.json) drop out automatically.
-    let verification_path = game_path.clone();
-    let server_files_for_scan = Arc::clone(&server_files_map);
-    let delete_filter_for_scan = delete_filter.clone();
-    let (mut new_cache, downloads_needed) = tokio::task::spawn_blocking(move || {
-        build_blackthorn_sync_plan(
-            &verification_path,
-            &server_files_for_scan,
-            &old_cache,
-            &delete_filter_for_scan,
-        )
-    })
-    .await
-    .map_err(|error| anyhow!("Blackthorn verification worker failed: {}", error))??;
-
-    // Persist what we verified so far — even if the download phase fails,
-    // the next run skips re-hashing everything that already checked out.
-    save_hash_cache(&game_path, &new_cache);
-
-    if downloads_needed.is_empty() {
-        log::info!("All files are up to date. Nothing to do.");
-        return Ok(());
-    }
-    let downloads_started: Vec<FileHashInfo> = downloads_needed.clone();
-
-    let mut downloads_to_request = downloads_needed;
-    for i in 0..=MAX_RETRIES {
-        if downloads_to_request.is_empty() {
-            break;
-        }
-        log::info!(
-            "Download attempt {}/{}: {} files to sync.",
-            i + 1,
-            MAX_RETRIES + 1,
-            downloads_to_request.len()
-        );
-
-        let root_store = RootCertStore {
-            roots: webpki_roots::TLS_SERVER_ROOTS.into(),
-        };
-        let mut crypto = rustls::ClientConfig::builder()
-            .with_root_certificates(root_store)
-            .with_no_client_auth();
-
-        crypto.alpn_protocols = vec![b"h3".to_vec()];
-
-        let client_config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(crypto)?));
-
-        let mut endpoint = quinn::Endpoint::client("[::]:0".parse()?)?;
-        endpoint.set_default_client_config(client_config);
-        let mut sockAddy = "client.blackthorn-daoc.com:443".to_socket_addrs().unwrap();
-        let remote_addr = sockAddy.next().unwrap();
-        let connecting = match endpoint.connect(remote_addr, domain) {
-            Ok(c) => c,
-            Err(e) => {
-                log::error!(
-                    "[Updater] QUIC connect error (attempt {}/{}): {}",
-                    i + 1,
-                    MAX_RETRIES + 1,
-                    e
-                );
-                break;
-            }
-        };
-        let connection = match timeout(std::time::Duration::from_secs(8), connecting).await {
-            Ok(Ok(conn)) => conn,
-            Ok(Err(e)) => {
-                log::error!(
-                    "[Updater] QUIC handshake failed (attempt {}/{}): {}",
-                    i + 1,
-                    MAX_RETRIES + 1,
-                    e
-                );
-                break;
-            }
-            Err(_) => {
-                log::error!(
-                    "[Updater] QUIC connection timed out after 8s (attempt {}/{})",
-                    i + 1,
-                    MAX_RETRIES + 1
-                );
-                break;
-            }
-        };
-        log::info!(
-            "QUIC connection established to {} via {}",
-            domain,
-            remote_addr,
-        );
-
-        // Send the list of needed files to the server.
-        let paths_to_request: Vec<String> = downloads_to_request
-            .iter()
-            .map(|f| f.path.clone())
-            .collect();
-        let request_body = serde_json::to_vec(&paths_to_request)?;
-        let (mut send, mut recv) = connection.open_bi().await?;
-        send.write_all(&request_body).await?;
-        send.finish()?;
-
-        let ack = recv.read_u8().await?;
-        if ack != 1 {
-            return Err(anyhow!("Server rejected file list."));
-        }
-
-        let mut download_futures = Vec::new();
-
-        for (file_number, requested_path) in paths_to_request.iter().enumerate() {
-            let dir = conf.game_path.clone();
-            let connection_clone = connection.clone();
-            let total_clone = paths_to_request.len();
-            let on_event_clone = on_event.clone();
-            let server_files_map_clone = server_files_map.clone();
-            let requested_path_clone = requested_path.clone();
-            let progress = DownloadProgress {
-                stage: BLACKTHORN_STAGE_NAME.to_string(),
-                total: total_clone,
-                file_offset: 0,
-            };
-            let future = tokio::spawn(async move {
-                let result = match connection_clone.accept_bi().await {
-                    Ok(stream) => receive_and_verify_file(
-                        stream,
-                        server_files_map_clone,
-                        dir,
-                        file_number + 1,
-                        progress,
-                        on_event_clone,
-                    )
-                    .await
-                    .map(|(_, success)| success),
-                    Err(e) => Err(e.into()),
-                };
-
-                (requested_path_clone, result)
-            });
-            download_futures.push(future);
-        }
-
-        let results = join_all(download_futures).await;
-        let mut failed_downloads = Vec::new();
-        for result in results {
-            match result {
-                Ok((_, Ok(true))) => {}
-                Ok((path, Ok(false))) => {
-                    failed_downloads.push(server_files_map.get(&path).unwrap().clone());
-                }
-                Ok((path, Err(e))) => {
-                    log::error!("A file download failed critically for '{}': {}", path, e);
-                    failed_downloads.push(server_files_map.get(&path).unwrap().clone());
-                }
-                Err(e) => {
-                    log::error!("A download task panicked: {}", e);
-                }
-            }
-        }
-        downloads_to_request = failed_downloads;
-    }
-
-    if !downloads_to_request.is_empty() {
-        log::error!(
-            "Failed to download {} files after {} retries.",
-            downloads_to_request.len(),
-            MAX_RETRIES
-        );
-        return Err(anyhow!("Sync failed."));
-    }
-
-    // Every download was hash-verified against the manifest on receipt, so the
-    // server hash is now the on-disk hash — cache it against the fresh stat.
-    for info in &downloads_started {
-        let local_path = game_path.join(&info.path);
-        if let Some((size, mtime_ms)) = file_stat_key(&local_path) {
-            new_cache.insert(
-                info.path.clone(),
-                HashCacheEntry {
-                    size,
-                    mtime_ms,
-                    hash: info.hash.clone(),
-                },
-            );
-        }
-    }
-    save_hash_cache(&game_path, &new_cache);
-
-    log::info!("All necessary files have been downloaded successfully.");
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
         build_blackthorn_sync_plan, build_live_sync_plan, count_missing_blackthorn_files,
         digest_from_hex, digest_to_hex, exclude_blackthorn_overlaps, hash_file, live_file_url,
-        live_timestamp_matches, mythic_file_hash, parse_live_file_manifest,
-        parse_live_package_manifest, parse_live_product_manifest, verify_live_digest,
-        DeleteManifest, DeletePathFilter, FileHashInfo, LiveFileInfo, LivePackage,
-        LIVE_SIGNATURE_ID,
+        live_timestamp_matches, load_auxiliary_hash_cache, load_hash_cache, mythic_file_hash,
+        parse_live_file_manifest, parse_live_package_manifest, parse_live_product_manifest,
+        save_auxiliary_hash_cache, save_hash_cache, verify_live_digest, AuxiliaryHashCacheEntry,
+        CombinedHashCache, DeleteManifest, DeletePathFilter, FileHashInfo, HashCacheEntry,
+        LiveFileInfo, LivePackage, HASH_CACHE_PATH, LEGACY_SECONDARY_HASH_CACHE_PATH,
+        LIVE_SIGNATURE_ID, SECONDARY_HASH_CACHE_VERSION,
     };
     use base64::Engine;
     use sha2::{Digest, Sha256};
@@ -2614,6 +2281,107 @@ mod tests {
     use std::fs;
     use tempfile::tempdir;
     use url::Url;
+
+    #[test]
+    fn hash_caches_are_stored_in_one_neutral_file() {
+        let directory = tempdir().unwrap();
+        let mut primary = HashMap::new();
+        primary.insert(
+            "custom.bin".to_string(),
+            HashCacheEntry {
+                size: 12,
+                mtime_ms: 34,
+                hash: "primary-hash".to_string(),
+            },
+        );
+        let mut secondary = HashMap::new();
+        secondary.insert(
+            "official.bin".to_string(),
+            AuxiliaryHashCacheEntry {
+                version: SECONDARY_HASH_CACHE_VERSION,
+                size: 56,
+                mtime_ms: 78,
+                uncompressed_size: 90,
+                compressed_size: 12,
+                timestamp: None,
+                sha256: "secondary-hash".to_string(),
+                signature_id: 30,
+                signature: "signature".to_string(),
+            },
+        );
+
+        save_hash_cache(directory.path(), &primary);
+        save_auxiliary_hash_cache(directory.path(), &secondary);
+
+        let raw_cache = fs::read_to_string(directory.path().join(HASH_CACHE_PATH)).unwrap();
+        assert!(!raw_cache.to_ascii_lowercase().contains("live"));
+        let combined: CombinedHashCache =
+            serde_json::from_slice(&fs::read(directory.path().join(HASH_CACHE_PATH)).unwrap())
+                .unwrap();
+        assert_eq!(combined.primary["custom.bin"].hash, "primary-hash");
+        assert_eq!(combined.secondary["official.bin"].sha256, "secondary-hash");
+        assert!(!directory
+            .path()
+            .join(LEGACY_SECONDARY_HASH_CACHE_PATH)
+            .exists());
+    }
+
+    #[test]
+    fn legacy_hash_caches_are_migrated_without_losing_entries() {
+        let directory = tempdir().unwrap();
+        let mut primary = HashMap::new();
+        primary.insert(
+            "custom.bin".to_string(),
+            HashCacheEntry {
+                size: 1,
+                mtime_ms: 2,
+                hash: "old-primary".to_string(),
+            },
+        );
+        let mut secondary = HashMap::new();
+        secondary.insert(
+            "official.bin".to_string(),
+            AuxiliaryHashCacheEntry {
+                version: SECONDARY_HASH_CACHE_VERSION,
+                size: 3,
+                mtime_ms: 4,
+                uncompressed_size: 5,
+                compressed_size: 6,
+                timestamp: None,
+                sha256: "old-secondary".to_string(),
+                signature_id: 30,
+                signature: "signature".to_string(),
+            },
+        );
+        fs::write(
+            directory.path().join(HASH_CACHE_PATH),
+            serde_json::to_vec(&primary).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            directory.path().join(LEGACY_SECONDARY_HASH_CACHE_PATH),
+            serde_json::to_vec(&secondary).unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            load_hash_cache(directory.path())["custom.bin"].hash,
+            "old-primary"
+        );
+        assert_eq!(
+            load_auxiliary_hash_cache(directory.path())["official.bin"].sha256,
+            "old-secondary"
+        );
+        assert!(!directory
+            .path()
+            .join(LEGACY_SECONDARY_HASH_CACHE_PATH)
+            .exists());
+        let combined: CombinedHashCache =
+            serde_json::from_slice(&fs::read(directory.path().join(HASH_CACHE_PATH)).unwrap())
+                .unwrap();
+        assert!(combined.primary.contains_key("custom.bin"));
+        assert!(combined.secondary.contains_key("official.bin"));
+    }
 
     #[test]
     fn mythic_hash_matches_the_live_game_dll_path() {

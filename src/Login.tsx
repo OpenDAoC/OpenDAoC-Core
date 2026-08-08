@@ -264,9 +264,7 @@ function Login() {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
         if (isTauri && result.config.gamePath) {
-          void checkLiveClient().catch((error) => {
-            console.warn("[LiveClient] preflight failed:", error);
-          });
+          void checkLiveClient().catch(() => undefined);
         }
         setState((current) =>
           current === "logged in" ? current : "ready to login",
@@ -283,13 +281,6 @@ function Login() {
       console.error("Initialization error:", error);
     });
   }, []);
-
-  useEffect(() => {
-    console.log("Switched to", state);
-    if (state === "patching") {
-      console.log("Trypatch");
-    }
-  }, [state]);
 
   // --- Handlers ---
   const minimize = () => {
@@ -310,9 +301,7 @@ function Login() {
   const handleOpenSetGamePath = async () => {
     const selectedPath = await openSetGamePath();
     if (selectedPath) {
-      void checkLiveClient().catch((error) => {
-        console.warn("[LiveClient] preflight failed:", error);
-      });
+      void checkLiveClient().catch(() => undefined);
     }
   };
 
@@ -323,7 +312,6 @@ function Login() {
     try {
       await checkForClientUpdates();
     } catch (error) {
-      console.error("[ClientUpdate] patch check failed, aborting play:", error);
       setError(
         typeof error === "string"
           ? error
@@ -341,7 +329,6 @@ function Login() {
       await installGame();
       markLiveClientReady();
     } catch (error) {
-      console.error("[InstallGame] install failed:", error);
       setError(
         typeof error === "string"
           ? error
@@ -355,7 +342,6 @@ function Login() {
       await checkForClientUpdates();
       markLiveClientReady();
     } catch (error) {
-      console.error("[PatchClient] launch failed:", error);
       setError(
         typeof error === "string"
           ? error

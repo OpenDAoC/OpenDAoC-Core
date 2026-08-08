@@ -218,10 +218,7 @@ fn launcher_log_directory(exe_dir: &Path) -> PathBuf {
 fn ensure_launcher_updater_exists() {
     let launcher_dir = match launcher_working_directory() {
         Ok(path) => path,
-        Err(err) => {
-            eprintln!("[Setup] Failed to resolve launcher directory: {err}");
-            return;
-        }
+        Err(_) => return,
     };
 
     let updater_path = launcher_dir.join("BTLauncherUpdater.exe");
@@ -229,45 +226,26 @@ fn ensure_launcher_updater_exists() {
         return;
     }
 
-    println!(
-        "[Setup] BTLauncherUpdater.exe is missing, downloading from {}",
-        LAUNCHER_UPDATER_URL
-    );
-
     let response = match reqwest::blocking::get(LAUNCHER_UPDATER_URL)
         .and_then(|response| response.error_for_status())
     {
         Ok(response) => response,
-        Err(err) => {
-            eprintln!("[Setup] Failed to download BTLauncherUpdater.exe: {err}");
-            return;
-        }
+        Err(_) => return,
     };
 
     let bytes = match response.bytes() {
         Ok(bytes) => bytes,
-        Err(err) => {
-            eprintln!("[Setup] Failed to read BTLauncherUpdater.exe download: {err}");
-            return;
-        }
+        Err(_) => return,
     };
 
     let temp_path = launcher_dir.join("BTLauncherUpdater.exe.download");
-    if let Err(err) = fs::write(&temp_path, bytes.as_ref()) {
-        eprintln!("[Setup] Failed to write BTLauncherUpdater.exe: {err}");
+    if fs::write(&temp_path, bytes.as_ref()).is_err() {
         return;
     }
 
-    if let Err(err) = fs::rename(&temp_path, &updater_path) {
+    if fs::rename(&temp_path, &updater_path).is_err() {
         let _ = fs::remove_file(&temp_path);
-        eprintln!("[Setup] Failed to finalize BTLauncherUpdater.exe: {err}");
-        return;
     }
-
-    println!(
-        "[Setup] Downloaded BTLauncherUpdater.exe to {}",
-        updater_path.display()
-    );
 }
 
 struct AppState {
@@ -935,33 +913,15 @@ pub fn run() {
     let exe = env::current_exe();
     match exe {
         Ok(e_path) => {
-            println!("CWD: {}", e_path.display());
             let parent = e_path.parent();
             match parent {
                 Some(par_path) => {
                     let config_path = launcher_config_path(par_path);
                     let log_path = launcher_log_directory(par_path);
                     if let Some(parent) = config_path.parent() {
-                        if let Err(err) = fs::create_dir_all(parent) {
-                            eprintln!(
-                                "[Setup] Failed to create config directory {}: {}",
-                                parent.display(),
-                                err
-                            );
-                        }
+                        let _ = fs::create_dir_all(parent);
                     }
-                    if let Err(err) = fs::create_dir_all(&log_path) {
-                        eprintln!(
-                            "[Setup] Failed to create log directory {}: {}",
-                            log_path.display(),
-                            err
-                        );
-                    } else {
-                        println!(
-                            "[Setup] Logging initialized: directory={} file={}.log",
-                            log_path.display(),
-                            launcher_log_file_name
-                        );
+                    if fs::create_dir_all(&log_path).is_ok() {
                         log_builder = log_builder.target(tauri_plugin_log::Target::new(
                             tauri_plugin_log::TargetKind::Folder {
                                 path: log_path,
@@ -969,37 +929,18 @@ pub fn run() {
                             },
                         ));
                     }
-                    let config_string = fs::read_to_string(&config_path);
-                    match config_string {
-                        Ok(conf) => {
-                            println!("config file read from {}: {}", config_path.display(), conf);
-
-                            let parsed = serde_json::from_str(&conf);
-                            match parsed {
-                                Ok(cnf) => {
-                                    println!("Got config parsed {:#?}", cnf);
-                                    config = cnf
-                                }
-                                Err(e) => println!("Config read error {}", e),
-                            }
-                        }
-                        Err(e) => {
-                            println!("No config file found");
+                    if let Ok(conf) = fs::read_to_string(&config_path) {
+                        if let Ok(cnf) = serde_json::from_str(&conf) {
+                            config = cnf;
                         }
                     }
                 }
                 None => {}
             }
         }
-        Err(e) => {
-            println!("Failed to get current working directory")
-        }
+        Err(_) => {}
     }
 
-    println!(
-        "[Setup] Setting app log level {}",
-        config.dev_options.log_level
-    );
     let level = LevelFilter::from_str(&config.dev_options.log_level).unwrap();
 
     log_builder = log_builder.level(level);
@@ -1234,7 +1175,6 @@ pub fn run() {
             get_token,
             set_token,
             set_launcher_account_name,
-            write_text_file,
             get_exe_path,
             run_command,
             run_command_async,
@@ -1281,9 +1221,6 @@ pub fn run() {
             reset_floating_ui_position,
             focus_launcher_window,
             set_runtime_hotkeys,
-            install_bundled_game,
-            is_camelot_exe_running,
-            patch_client,
             check_live_client,
             install_game,
             client_update,

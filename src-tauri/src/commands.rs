@@ -1,4 +1,5 @@
 use ::serde::Serialize;
+use anyhow::Error as AnyhowError;
 use pathdiff::diff_paths;
 use serde_json::json;
 #[cfg(windows)]
@@ -17,7 +18,7 @@ use std::{
         Mutex,
     },
     thread,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
@@ -30,10 +31,7 @@ use crate::updater::{
     check_live_client_status, start_combined_client_update, start_game_install,
     ClientFileDownloadEvent, LiveClientStatus,
 };
-use crate::win_help::windows_client_patcher::{
-    ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
-    patch_custom_ui_regions,
-};
+use crate::win_help::windows_client_patcher::patch_custom_ui_regions;
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
@@ -352,11 +350,6 @@ fn client_patching_disabled() -> bool {
         for key in ["VITE_SKIP_CLIENT_PATCHING"] {
             if let Some(disabled) = read_bool_from_env_file(&candidate, key) {
                 if disabled {
-                    log::info!(
-                        "[Commands] client patching disabled by {} in {}",
-                        key,
-                        candidate.display()
-                    );
                     return true;
                 }
             }
@@ -698,25 +691,17 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
     let exe_dir = crate::launcher_working_directory()
-        .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     #[cfg(target_os = "linux")]
     let updater = exe_dir.join("BTLauncherUpdater");
     #[cfg(windows)]
     let updater = exe_dir.join("BTLauncherUpdater.exe");
 
-    log::info!(
-        "[Commands] About to launch updater path={} cwd={}",
-        updater.display(),
-        exe_dir.display()
-    );
-
     Command::new(&updater)
         .current_dir(&exe_dir)
         .spawn()
-        .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
-
-    log::info!("[Commands] Updater process started successfully");
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     window
         .close()
@@ -749,8 +734,8 @@ pub async fn resolve_hostname_to_ipv4(host: String) -> Result<String, String> {
     Err(format!("no IPv4 address found for host `{host}`"))
 }
 
-#[tauri::command]
-pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
+#[cfg(any())]
+async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
     let app = window.app_handle();
     println!("game_path: {}", game_path);
     //let mut file = File::create(&file_path);
@@ -2620,6 +2605,7 @@ pub fn greet(name: &str) -> String {
 
 // HELPERS SECTION
 
+#[cfg(any())]
 async fn download_files_from_patchlist(
     app: &AppHandle,
     game_path: String,
@@ -2687,6 +2673,7 @@ async fn download_files_from_patchlist(
     Ok(())
 }
 
+#[cfg(any())]
 async fn download_file(
     url: String,
     path: PathBuf,
@@ -4643,106 +4630,142 @@ pub fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn install_bundled_game(app: tauri::AppHandle) -> Result<(), String> {
-    let config_state = app.state::<ConfigState>();
-    install_daoc_from_bundled_client(&app, config_state.clone())
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn is_camelot_exe_running() -> bool {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-    camelot_process_running(&sys)
-}
-
-#[tauri::command]
-pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
-    if client_patching_disabled() {
-        log::info!("[Commands] patch_client skipped because client patching is disabled");
-        return Ok(());
-    }
-
-    let config_state = app.state::<ConfigState>();
-    let conf = get_config(config_state.clone());
-    let target_path = PathBuf::from(conf.game_path.clone());
-    log::info!(
-        "[Commands] patch_client invoked for '{}'",
-        target_path.display()
-    );
-    ensure_embedded_client_files(&target_path).map_err(|e| e.to_string())?;
-    launch_camelot_exe(&target_path).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub async fn check_live_client(app: tauri::AppHandle) -> Result<LiveClientStatus, String> {
+pub(crate) async fn check_live_client(app: tauri::AppHandle) -> Result<LiveClientStatus, String> {
     let config_state = app.state::<ConfigState>();
     let game_path = PathBuf::from(get_config(config_state).game_path);
     if game_path.as_os_str().is_empty() {
         return Err("Game directory is not configured.".to_string());
     }
 
+    match check_live_client_status(&game_path).await {
+        Ok(status) => Ok(status),
+        Err(error) => {
+            log_update_failure("Verify", "preflight", &error);
+            Err("Client verification failed.".to_string())
+        }
+    }
+}
+
+fn update_log_timestamp() -> String {
+    chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S %:z")
+        .to_string()
+}
+
+fn log_update_started(operation: &str) -> Instant {
+    let started_at = Instant::now();
+    log::info!("Starting {} at {}", operation, update_log_timestamp());
+    started_at
+}
+
+fn log_update_finished(operation: &str, started_at: Instant) {
     log::info!(
-        "[Commands] Checking live-client installation in '{}'",
-        game_path.display()
+        "Successfully finishing {} at {}, took {:.2}s",
+        operation,
+        update_log_timestamp(),
+        started_at.elapsed().as_secs_f64()
     );
-    check_live_client_status(&game_path).await.map_err(|error| {
-        log::error!("[Commands] Live-client preflight failed: {}", error);
-        error.to_string()
-    })
+}
+
+fn log_update_failure(operation: &str, phase: &str, error: &AnyhowError) {
+    let message = error.to_string().to_ascii_lowercase();
+    let code = if message.contains("delete manifest") {
+        "delete_manifest"
+    } else if message.contains("sha-256")
+        || message.contains("signature")
+        || message.contains("hash mismatch")
+    {
+        "file_verification"
+    } else if message.contains("manifest")
+        && (message.contains("http")
+            || message.contains("status")
+            || message.contains("fetch")
+            || message.contains("returned"))
+    {
+        "manifest_fetch"
+    } else if message.contains("manifest") || message.contains("xml") || message.contains("json") {
+        "manifest_validation"
+    } else if message.contains("quic")
+        || message.contains("connection")
+        || message.contains("timed out")
+        || message.contains("server rejected")
+    {
+        "network_transport"
+    } else if message.contains("download") || message.contains("sync failed") {
+        "file_download"
+    } else if message.contains("permission denied")
+        || message.contains("no such file")
+        || message.contains("failed to create")
+        || message.contains("failed to write")
+    {
+        "filesystem"
+    } else if message.contains("custom ui") {
+        "custom_ui"
+    } else {
+        "unknown"
+    };
+
+    log::error!(
+        "Client update failed: operation={} phase={} code={}",
+        operation,
+        phase,
+        code
+    );
 }
 
 #[tauri::command]
-pub async fn install_game(
+pub(crate) async fn install_game(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
     if client_patching_disabled() {
-        log::info!("[Commands] install_game skipped because client patching is disabled");
         return Ok(());
     }
 
     let game_path = PathBuf::from(get_config(app.state::<ConfigState>()).game_path);
-    create_dir_all(&game_path).map_err(|e| e.to_string())?;
-    log::info!(
-        "[Commands] Installing live and Blackthorn client files in '{}'",
-        game_path.display()
-    );
-    start_game_install(&game_path, on_event)
-        .await
-        .map_err(|error| {
-            log::error!("[Commands] Game installation failed: {}", error);
-            error.to_string()
-        })?;
-    patch_custom_ui_regions(&game_path).map_err(|error| error.to_string())
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Install phase=prepare code=filesystem");
+        return Err("Game installation failed.".to_string());
+    }
+    let started_at = log_update_started("Install");
+    if let Err(error) = start_game_install(&game_path, on_event).await {
+        log_update_failure("Install", "download", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Install", "custom_ui", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    log_update_finished("Install", started_at);
+    Ok(())
 }
 
 #[tauri::command]
-pub async fn client_update(
+pub(crate) async fn client_update(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
     if client_patching_disabled() {
-        log::info!("[Commands] client_update skipped because client patching is disabled");
         return Ok(());
     }
 
     let config_state = app.state::<ConfigState>();
     let game_path = PathBuf::from(get_config(config_state.clone()).game_path);
-    create_dir_all(&game_path).map_err(|e| e.to_string())?;
-    log::info!(
-        "[Commands] Starting direct live-client verification in '{}'",
-        game_path.display()
-    );
-    start_combined_client_update(config_state.clone(), on_event)
-        .await
-        .map_err(|e| {
-            log::error!("[Commands] Client verification failed: {}", e);
-            e.to_string()
-        })?;
-    log::info!("[Commands] Client verification completed");
-    patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Patch phase=prepare code=filesystem");
+        return Err("Client patching failed.".to_string());
+    }
+    let started_at = log_update_started("Patch");
+    if let Err(error) = start_combined_client_update(config_state.clone(), on_event).await {
+        log_update_failure("Patch", "download", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Patch", "custom_ui", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    log_update_finished("Patch", started_at);
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

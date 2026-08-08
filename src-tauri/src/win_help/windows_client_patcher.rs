@@ -81,15 +81,9 @@ fn normalize_game_directory(target_path: &Path) -> Result<()> {
         .join("Electronic Arts")
         .join("Dark Age of Camelot");
     if ea_daoc_dir.join("camelot.exe").exists() {
-        log::info!(
-            "Found DAoC in EA subdirectory '{}'. Moving files to '{}'...",
-            ea_daoc_dir.display(),
-            target_path.display()
-        );
         move_dir_contents(&ea_daoc_dir, target_path)?;
         fs::remove_dir_all(target_path.join("Electronic Arts"))
             .map_err(|e| anyhow!("Failed to remove Electronic Arts directory: {}", e))?;
-        log::info!("Directory cleanup complete.");
     }
 
     Ok(())
@@ -341,10 +335,6 @@ fn sync_custom_ui_realmwar_files(target_path: &Path) -> Result<()> {
                 error
             )
         })?;
-        log::info!(
-            "[ClientPatcher] synchronized custom UI file '{}'",
-            destination_path.display()
-        );
     }
 
     Ok(())
@@ -365,8 +355,6 @@ fn sync_bobs_ui_realmwar_files(target_path: &Path) -> Result<()> {
             .get_file(file_name)
             .ok_or_else(|| anyhow!("Embedded Bobs UI file '{}' is missing", file_name))?;
         let destination_path = custom_ui_path.join(file_name);
-        let destination_exists = destination_path.is_file();
-
         fs::write(&destination_path, source_file.contents()).map_err(|error| {
             anyhow!(
                 "Failed to copy Bobs UI file '{}' to '{}': {}",
@@ -375,18 +363,6 @@ fn sync_bobs_ui_realmwar_files(target_path: &Path) -> Result<()> {
                 error
             )
         })?;
-
-        if destination_exists {
-            log::info!(
-                "[ClientPatcher] replaced existing Bobs UI file '{}' with bundled realmwar XML",
-                destination_path.display()
-            );
-        } else {
-            log::warn!(
-                "[ClientPatcher] Bobs UI file '{}' was not found; copied bundled realmwar XML anyway",
-                destination_path.display()
-            );
-        }
     }
 
     Ok(())
@@ -438,13 +414,8 @@ fn apply_regions_dat_patch(content: &mut Vec<u8>, patch: &RegionsDatPatch, endin
     true
 }
 
-fn patch_regions_dat_file(regions_path: &Path, ui_name: &str) -> Result<()> {
+fn patch_regions_dat_file(regions_path: &Path, _ui_name: &str) -> Result<()> {
     if !regions_path.is_file() {
-        log::warn!(
-            "[ClientPatcher] {} detected, but '{}' is missing; skipping custom UI regions patch",
-            ui_name,
-            regions_path.display()
-        );
         return Ok(());
     }
 
@@ -465,10 +436,6 @@ fn patch_regions_dat_file(regions_path: &Path, ui_name: &str) -> Result<()> {
     }
 
     if !changed {
-        log::info!(
-            "[ClientPatcher] custom UI regions are already up to date in '{}'",
-            regions_path.display()
-        );
         return Ok(());
     }
 
@@ -479,10 +446,6 @@ fn patch_regions_dat_file(regions_path: &Path, ui_name: &str) -> Result<()> {
             error
         )
     })?;
-    log::info!(
-        "[ClientPatcher] patched custom UI regions in '{}'",
-        regions_path.display()
-    );
     Ok(())
 }
 
@@ -542,11 +505,6 @@ fn replace_fallback_realmwar_file(target_path: &Path, path: &Path) -> Result<()>
 
     let source_path = target_path.join("ui").join("atlantis").join(file_name);
     if !source_path.is_file() {
-        log::warn!(
-            "[ClientPatcher] fallback realmwar source '{}' was not found; leaving '{}' unchanged",
-            source_path.display(),
-            path.display()
-        );
         return Ok(());
     }
 
@@ -573,11 +531,6 @@ fn replace_fallback_realmwar_file(target_path: &Path, path: &Path) -> Result<()>
             error
         )
     })?;
-    log::info!(
-        "[ClientPatcher] replaced fallback realmwar file '{}' from '{}'",
-        path.display(),
-        source_path.display()
-    );
     Ok(())
 }
 
@@ -807,7 +760,7 @@ fn is_camelot_patcher_process_name(value: &str) -> bool {
     value.eq_ignore_ascii_case("camelot.exe") || value.eq_ignore_ascii_case("camelot.bin")
 }
 
-pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
+fn launch_camelot_exe(target_path: &Path) -> Result<()> {
     let camelot = target_path.join("camelot.exe");
     if !camelot.exists() {
         return Err(anyhow!(
@@ -816,10 +769,6 @@ pub(crate) fn launch_camelot_exe(target_path: &Path) -> Result<()> {
         ));
     }
 
-    log::info!(
-        "Launching camelot.exe directly from '{}'.",
-        target_path.display()
-    );
     shell_launch_file(&camelot, Some(target_path), false, false).map_err(anyhow::Error::msg)
 }
 
@@ -906,13 +855,7 @@ fn terminate_processes(process_ids: &[u32]) {
                     let _ = TerminateProcess(handle, 0);
                     let _ = CloseHandle(handle);
                 }
-                Err(error) => {
-                    log::warn!(
-                        "[Installer] Failed to open camelot.exe for termination pid={} error={}",
-                        process_id,
-                        error
-                    );
-                }
+                Err(_) => {}
             }
         }
     }
@@ -978,10 +921,6 @@ fn spawn_camelot_patcher_monitor(app: tauri::AppHandle) {
                         }
 
                         if Instant::now() >= close_deadline {
-                            log::warn!(
-                            "[Installer] camelot.exe ignored WM_CLOSE; terminating remaining processes {:?}",
-                            remaining_process_ids
-                        );
                             let mut termination_targets = Vec::new();
                             if let Some(window_process_id) = patcher_window_process_id(hwnd) {
                                 termination_targets.push(window_process_id);
@@ -997,9 +936,6 @@ fn spawn_camelot_patcher_monitor(app: tauri::AppHandle) {
                             terminate_processes(&termination_targets);
                             thread::sleep(Duration::from_secs(1));
                             if find_camelot_patcher_window().is_some() {
-                                log::warn!(
-                                    "[Installer] Mythic Patcher window still visible after process termination fallback"
-                                );
                                 let _ = app.emit("install-game-status", "close_failed");
                             }
                             return;
@@ -1020,7 +956,7 @@ fn spawn_camelot_patcher_monitor(app: tauri::AppHandle) {
     });
 }
 
-pub(crate) fn ensure_embedded_client_files(target_path: &Path) -> Result<()> {
+fn ensure_embedded_client_files(target_path: &Path) -> Result<()> {
     if !target_path.exists() {
         fs::create_dir_all(target_path)
             .map_err(|e| anyhow!("Failed to create game directory: {}", e))?;
@@ -1030,14 +966,10 @@ pub(crate) fn ensure_embedded_client_files(target_path: &Path) -> Result<()> {
         return Ok(());
     }
 
-    log::info!(
-        "camelot.exe missing in '{}', extracting embedded client files from launcher binary.",
-        target_path.display()
-    );
     extract_embedded_dir(&EMBEDDED_CLIENT_INSTALLER, target_path)
 }
 
-pub async fn install_daoc_from_bundled_client(
+async fn install_daoc_from_bundled_client(
     app: &tauri::AppHandle,
     state: State<'_, ConfigState>,
 ) -> Result<()> {
@@ -1056,7 +988,7 @@ pub async fn install_daoc_from_bundled_client(
     Ok(())
 }
 
-pub async fn setup_daoc_base_client(
+async fn setup_daoc_base_client(
     _app: &tauri::AppHandle,
     state: State<'_, ConfigState>,
 ) -> Result<()> {
@@ -1069,10 +1001,6 @@ pub async fn setup_daoc_base_client(
     normalize_game_directory(&target_path)?;
 
     if has_camelot_exe(&target_path) {
-        log::info!(
-            "camelot.exe found in '{}'. Base client bootstrap is ready.",
-            conf.game_path
-        );
         return Ok(());
     }
 

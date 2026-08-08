@@ -175,7 +175,6 @@ export function useCheckForClientUpdates() {
     try {
       await invoke(command, { onEvent });
     } catch (e) {
-      console.error("[ClientUpdate] update failed:", e);
       throw e;
     } finally {
       setClientUpdateState({
