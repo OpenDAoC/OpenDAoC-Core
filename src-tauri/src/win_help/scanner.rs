@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use super::patcher;
+use std::collections::HashMap;
 
 /// Finds the base address and size of a specific module in the target process.
 use windows::Win32::System::Threading::{
@@ -126,7 +126,10 @@ pub fn scan(process_id: u32, signature: &Signature) -> Result<usize, ScannerErro
     let (handle, owns_handle) = if let Some(handle) = patcher::trusted_process_handle(process_id) {
         (handle, false)
     } else {
-        (unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? }, true)
+        (
+            unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? },
+            true,
+        )
     };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 
@@ -190,7 +193,10 @@ pub fn scan_for_function(process_id: u32, signature: &Signature) -> Result<usize
     let (handle, owns_handle) = if let Some(handle) = patcher::trusted_process_handle(process_id) {
         (handle, false)
     } else {
-        (unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? }, true)
+        (
+            unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? },
+            true,
+        )
     };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 

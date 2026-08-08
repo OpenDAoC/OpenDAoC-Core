@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
+export type LiveClientPreflight = {
+  needsInstall: boolean;
+  missingFiles: number;
+  blackthornMissingFiles: number;
+  presentFiles: number;
+  totalFiles: number;
+};
+
+export type LiveClientPreflightState = LiveClientPreflight & {
+  status: "idle" | "checking" | "ready" | "needs_install" | "error";
+};
+
 type ClientFileDownloadEvent =
   | {
       event: "stage";
@@ -41,6 +53,15 @@ export type ClientUpdateState = {
 };
 
 export function useCheckForClientUpdates() {
+  const [liveClientPreflight, setLiveClientPreflight] =
+    useState<LiveClientPreflightState>({
+      status: "idle",
+      needsInstall: false,
+      missingFiles: 0,
+      blackthornMissingFiles: 0,
+      presentFiles: 0,
+      totalFiles: 0,
+    });
   const [clientUpdateState, setClientUpdateState] = useState<ClientUpdateState>(
     {
       status: "idle",
@@ -52,7 +73,42 @@ export function useCheckForClientUpdates() {
     },
   );
 
-  const checkForClientUpdates = async (): Promise<void> => {
+  const checkLiveClient = async (): Promise<LiveClientPreflight> => {
+    setLiveClientPreflight({
+      status: "checking",
+      needsInstall: false,
+      missingFiles: 0,
+      blackthornMissingFiles: 0,
+      presentFiles: 0,
+      totalFiles: 0,
+    });
+
+    try {
+      const result = await invoke<LiveClientPreflight>("check_live_client");
+      setLiveClientPreflight({
+        ...result,
+        status: result.needsInstall ? "needs_install" : "ready",
+      });
+      return result;
+    } catch (error) {
+      setLiveClientPreflight((previous) => ({
+        ...previous,
+        status: "error",
+      }));
+      throw error;
+    }
+  };
+
+  const markLiveClientReady = () => {
+    setLiveClientPreflight((previous) => ({
+      ...previous,
+      status: "ready",
+      needsInstall: false,
+      missingFiles: 0,
+    }));
+  };
+
+  const runClientUpdate = async (command: "client_update" | "install_game") => {
     setClientUpdateState({
       status: "checking",
       stage: "",
@@ -66,6 +122,7 @@ export function useCheckForClientUpdates() {
     let completedFiles = 0;
     let totalFiles = 0;
     let activeStage = "";
+    const installMode = command === "install_game";
 
     onEvent.onmessage = (message) => {
       if (message.event === "stage") {
@@ -74,8 +131,11 @@ export function useCheckForClientUpdates() {
         totalFiles = 0;
         setClientUpdateState((prev) => ({
           ...prev,
+          // A stage event only means that manifest preparation or
+          // verification has started. Switch to the progress bar only after
+          // the backend reports the first actual file download.
           status: "checking",
-          stage: activeStage,
+          stage: "",
           percent: 0,
           currentFile: "",
           fileNumber: 0,
@@ -87,9 +147,10 @@ export function useCheckForClientUpdates() {
           completedFiles = 0;
         }
         totalFiles = message.data.total;
+        const displayStage = installMode ? "Installing" : "Patching";
         setClientUpdateState({
           status: "patching",
-          stage: activeStage,
+          stage: displayStage,
           percent:
             totalFiles > 0
               ? Math.floor((completedFiles / totalFiles) * 100)
@@ -102,7 +163,7 @@ export function useCheckForClientUpdates() {
         if (message.data.success) completedFiles++;
         setClientUpdateState((prev) => ({
           ...prev,
-          stage: activeStage,
+          stage: installMode ? "Installing" : "Patching",
           percent:
             totalFiles > 0
               ? Math.floor((completedFiles / totalFiles) * 100)
@@ -112,7 +173,7 @@ export function useCheckForClientUpdates() {
     };
 
     try {
-      await invoke("client_update", { onEvent });
+      await invoke(command, { onEvent });
     } catch (e) {
       console.error("[ClientUpdate] update failed:", e);
       throw e;
@@ -128,8 +189,20 @@ export function useCheckForClientUpdates() {
     }
   };
 
+  const checkForClientUpdates = async (): Promise<void> => {
+    await runClientUpdate("client_update");
+  };
+
+  const installGame = async (): Promise<void> => {
+    await runClientUpdate("install_game");
+  };
+
   return {
+    checkLiveClient,
+    liveClientPreflight,
+    markLiveClientReady,
     checkForClientUpdates,
+    installGame,
     clientUpdateState,
   };
 }

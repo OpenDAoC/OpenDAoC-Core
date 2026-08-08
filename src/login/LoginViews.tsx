@@ -1,5 +1,8 @@
 import React from "react";
-import { ClientUpdateState } from "./useCheckForClientUpdates";
+import {
+  ClientUpdateState,
+  LiveClientPreflightState,
+} from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -587,6 +590,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  liveClientPreflight: LiveClientPreflightState;
   queueState: LauncherQueueState;
   launcherError?: string;
   onPlayNow: () => void | Promise<void>;
@@ -625,51 +629,13 @@ interface LoggedInViewProps {
     loaded?: boolean;
   };
   gamePath: string;
-  dllGood: boolean;
-  installStatus?: string | null;
   onOpenSetGamePath: () => void;
-  onInstallGame: () => void;
+  onInstallGame: () => void | Promise<void>;
   onPatchClient: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   onMinimize: () => void;
   onClose: () => void;
-}
-
-function ClientUpdateIndicator({ state }: { state: ClientUpdateState }) {
-  const percent = Number.isFinite(state.percent)
-    ? Math.max(0, Math.min(100, state.percent))
-    : 0;
-  const fileCounter =
-    state.total > 0
-      ? ` (${Math.min(state.fileNumber, state.total)}/${state.total})`
-      : "";
-
-  if (state.status === "checking") {
-    return (
-      <button className="li-action-btn li-action-btn--checking">
-        {state.stage ? `Verifying ${state.stage}...` : "Verifying files..."}
-      </button>
-    );
-  }
-
-  if (state.status !== "patching") {
-    return null;
-  }
-
-  return (
-    <div className="li-patch-bar-wrap">
-      <div className="li-patch-bar-track">
-        <div className="li-patch-bar-fill" style={{ width: `${percent}%` }} />
-        <div className="li-patch-bar-label">
-          {state.stage || "Patching"} {percent}%{fileCounter}
-        </div>
-      </div>
-      <div className="li-patch-file-name">
-        {state.currentFile || "Preparing..."}
-      </div>
-    </div>
-  );
 }
 
 function formatRelativeTime(value?: string) {
@@ -1120,6 +1086,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  liveClientPreflight,
   queueState,
   launcherError,
   onPlayNow,
@@ -1136,10 +1103,8 @@ export function LoggedInView({
   serverStats,
   gamePath,
   onOpenSetGamePath,
-  onOpenSettings,
-  dllGood,
-  installStatus,
   onInstallGame,
+  onOpenSettings,
   onPatchClient,
   onLogout,
   onMinimize,
@@ -1162,6 +1127,9 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const clientUpdateInProgress =
+    (activeUpdateState != null && activeUpdateState.status !== "idle") ||
+    liveClientPreflight.status === "checking";
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1244,14 +1212,6 @@ export function LoggedInView({
           ? "Joining realm..."
           : "";
   const launcherFeedback = queueState.error || launcherError || "";
-  const installButtonLabel =
-    installStatus === "downloading"
-      ? "Downloading..."
-      : installStatus === "close_failed"
-        ? "Close Patcher Manually"
-        : installStatus
-          ? "Installing..."
-          : "Download Client";
 
   return (
     <div className="li-layout">
@@ -1359,11 +1319,13 @@ export function LoggedInView({
         <div data-tauri-drag-region className="li-topbar-drag" />
         <div className="li-topbar-right">
           <button
-            className={`li-wbtn${hasGamePath ? "" : " opacity-45"}`}
-            onClick={hasGamePath ? onPatchClient : undefined}
+            className={`li-wbtn${hasGamePath && !clientUpdateInProgress ? "" : " opacity-45"}`}
+            onClick={
+              hasGamePath && !clientUpdateInProgress ? onPatchClient : undefined
+            }
             aria-label="Patch Client"
             title="Patch Client"
-            disabled={!hasGamePath}
+            disabled={!hasGamePath || clientUpdateInProgress}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -1465,19 +1427,6 @@ export function LoggedInView({
                     Set Game Directory
                   </button>
                 </>
-              ) : isTauri && !dllGood ? (
-                <>
-                  {activeUpdateState?.status !== "idle" ? (
-                    <ClientUpdateIndicator state={activeUpdateState!} />
-                  ) : (
-                    <button
-                      className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
-                      onClick={installStatus ? undefined : onInstallGame}
-                    >
-                      {installButtonLabel}
-                    </button>
-                  )}
-                </>
               ) : isTauri ? (
                 <>
                   {showLinuxManualLaunchNotice && (
@@ -1532,6 +1481,17 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
+                    ) : liveClientPreflight.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking client files...
+                      </button>
+                    ) : liveClientPreflight.status === "needs_install" ||
+                      liveClientPreflight.status === "error" ? (
+                      <button className="li-action-btn" onClick={onInstallGame}>
+                        {liveClientPreflight.presentFiles > 0
+                          ? "Repair Game Files"
+                          : "Install Game"}
+                      </button>
                     ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">

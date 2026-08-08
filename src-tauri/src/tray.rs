@@ -105,10 +105,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             log::info!("[Tray] Hiding overlay windows (leaving launcher)");
 
             for (l, w) in open_windows {
-                if w.label() == "launcher"
-                    || l == "launcher"
-                    || l == "floatinguipositioneditor"
-                {
+                if w.label() == "launcher" || l == "launcher" || l == "floatinguipositioneditor" {
                     continue;
                 }
                 hide_overlay_window_for_restore(&mut restore_list, &l, &w);

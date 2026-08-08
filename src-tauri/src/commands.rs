@@ -26,7 +26,10 @@ use tauri::{
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::discord_rpc;
-use crate::updater::{start_client_update, start_live_client_update, ClientFileDownloadEvent};
+use crate::updater::{
+    check_live_client_status, start_combined_client_update, start_game_install,
+    ClientFileDownloadEvent, LiveClientStatus,
+};
 use crate::win_help::windows_client_patcher::{
     ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
     patch_custom_ui_regions,
@@ -2107,7 +2110,8 @@ pub async fn open_webview_window(
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
                 show_floating_ui_window(&app, &win).await;
-                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
+                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref())
+                {
                     let event_script = build_floating_ui_batch_script(payload);
                     let _ = win.eval(&event_script);
                 }
@@ -2175,9 +2179,7 @@ pub async fn open_webview_window(
 pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::UI::Input::KeyboardAndMouse::{
-            GetAsyncKeyState, VK_LBUTTON, VK_SHIFT,
-        };
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_SHIFT};
 
         let shift_held = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0;
         log::info!(
@@ -3393,8 +3395,7 @@ pub fn center_btui_window_x(app: AppHandle, label: String) -> Result<bool, Strin
 
     let monitor_position = monitor.position();
     let monitor_size = monitor.size();
-    let x = monitor_position.x
-        + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
+    let x = monitor_position.x + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
 
     window
         .set_position(tauri::PhysicalPosition::new(x, position.y))
@@ -3582,10 +3583,7 @@ pub fn set_current_window_clickthrough_hit_areas(
 
         let shift_held = unsafe { GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000 != 0 };
         let cursor_on_hit_area = rects.iter().any(|area| {
-            x >= area.x
-                && x <= area.x + area.width
-                && y >= area.y
-                && y <= area.y + area.height
+            x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height
         });
 
         let should_ignore_cursor = cursor_in_window && !shift_held && !cursor_on_hit_area;
@@ -4320,11 +4318,7 @@ pub fn set_window_geometry(
 }
 
 #[tauri::command]
-pub fn set_current_window_position(
-    window: WebviewWindow,
-    x: f64,
-    y: f64,
-) -> Result<(), String> {
+pub fn set_current_window_position(window: WebviewWindow, x: f64, y: f64) -> Result<(), String> {
     window
         .set_position(tauri::LogicalPosition::new(x, y))
         .map_err(|error| error.to_string())
@@ -4352,20 +4346,23 @@ pub fn save_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
-    let _ = window.app_handle().emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
+    let _ = window
+        .app_handle()
+        .emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
     let _ = window.hide();
     let _ = window.destroy();
     Ok(())
 }
 
 #[tauri::command]
-pub fn reset_floating_ui_position(
-    app: AppHandle,
-    state: State<ConfigState>,
-) -> Result<(), String> {
+pub fn reset_floating_ui_position(app: AppHandle, state: State<ConfigState>) -> Result<(), String> {
     let next_config = {
         let mut config = state.0.lock().unwrap();
         config.ui_options.floating_ui_position = None;
@@ -4381,8 +4378,12 @@ pub fn reset_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
     // Move an already-open overlay immediately. Future openings use the same
     // fallback because the saved position has been removed above.
@@ -4642,7 +4643,7 @@ pub fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn install_bundled_game(app: tauri::AppHandle) -> Result<(), String> {
     let config_state = app.state::<ConfigState>();
     install_daoc_from_bundled_client(&app, config_state.clone())
         .await
@@ -4675,6 +4676,49 @@ pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn check_live_client(app: tauri::AppHandle) -> Result<LiveClientStatus, String> {
+    let config_state = app.state::<ConfigState>();
+    let game_path = PathBuf::from(get_config(config_state).game_path);
+    if game_path.as_os_str().is_empty() {
+        return Err("Game directory is not configured.".to_string());
+    }
+
+    log::info!(
+        "[Commands] Checking live-client installation in '{}'",
+        game_path.display()
+    );
+    check_live_client_status(&game_path).await.map_err(|error| {
+        log::error!("[Commands] Live-client preflight failed: {}", error);
+        error.to_string()
+    })
+}
+
+#[tauri::command]
+pub async fn install_game(
+    app: tauri::AppHandle,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<(), String> {
+    if client_patching_disabled() {
+        log::info!("[Commands] install_game skipped because client patching is disabled");
+        return Ok(());
+    }
+
+    let game_path = PathBuf::from(get_config(app.state::<ConfigState>()).game_path);
+    create_dir_all(&game_path).map_err(|e| e.to_string())?;
+    log::info!(
+        "[Commands] Installing live and Blackthorn client files in '{}'",
+        game_path.display()
+    );
+    start_game_install(&game_path, on_event)
+        .await
+        .map_err(|error| {
+            log::error!("[Commands] Game installation failed: {}", error);
+            error.to_string()
+        })?;
+    patch_custom_ui_regions(&game_path).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 pub async fn client_update(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
@@ -4691,20 +4735,13 @@ pub async fn client_update(
         "[Commands] Starting direct live-client verification in '{}'",
         game_path.display()
     );
-    start_live_client_update(&game_path, on_event.clone())
+    start_combined_client_update(config_state.clone(), on_event)
         .await
         .map_err(|e| {
-            log::error!("[Commands] Live-client verification failed: {}", e);
+            log::error!("[Commands] Client verification failed: {}", e);
             e.to_string()
         })?;
-    log::info!("[Commands] Live-client verification completed");
-    start_client_update(config_state.clone(), on_event)
-        .await
-        .map_err(|e| {
-            log::error!("[Commands] Blackthorn-client verification failed: {}", e);
-            e.to_string()
-        })?;
-    log::info!("[Commands] Blackthorn-client verification completed");
+    log::info!("[Commands] Client verification completed");
     patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
 }
 

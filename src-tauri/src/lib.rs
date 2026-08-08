@@ -443,7 +443,10 @@ mod config_tests {
             original["uiOptions"]["btuiAutoOpenWindows"]
         );
         assert_eq!(round_tripped["uiOptions"]["btuiMenuScale"], 1.5);
-        assert_eq!(round_tripped["uiOptions"]["hideGameClientEffectIcons"], true);
+        assert_eq!(
+            round_tripped["uiOptions"]["hideGameClientEffectIcons"],
+            true
+        );
         assert_eq!(round_tripped["lastPatchVersion"], "1.2.3");
         assert_eq!(round_tripped["devOptions"]["skipClientPatcher"], true);
     }
@@ -638,9 +641,7 @@ fn daoc_chat_input_is_active(app: &AppHandle) -> bool {
 #[cfg(windows)]
 fn read_clipboard_text() -> std::result::Result<String, String> {
     use windows::Win32::Foundation::{HANDLE, HGLOBAL};
-    use windows::Win32::System::DataExchange::{
-        CloseClipboard, GetClipboardData, OpenClipboard,
-    };
+    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
     use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 
     const CF_TEXT: u32 = 1;
@@ -717,8 +718,8 @@ fn read_clipboard_text() -> std::result::Result<String, String> {
 #[cfg(windows)]
 fn send_clipboard_text_to_game(text: &str) -> std::result::Result<(), String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
-        KEYEVENTF_UNICODE, VIRTUAL_KEY,
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+        VIRTUAL_KEY,
     };
 
     // DAoC's chat input is single-line. Do not let pasted line breaks submit
@@ -1137,7 +1138,11 @@ pub fn run() {
                     let exe_name_matches = process
                         .exe()
                         .and_then(|path| path.file_name())
-                        .map(|file_name| file_name.to_string_lossy().eq_ignore_ascii_case("game1127.dll"))
+                        .map(|file_name| {
+                            file_name
+                                .to_string_lossy()
+                                .eq_ignore_ascii_case("game1127.dll")
+                        })
                         .unwrap_or(false);
                     if process_name.eq_ignore_ascii_case("game1127.dll") || exe_name_matches {
                         let p: u32 = pid.as_u32();
@@ -1276,9 +1281,11 @@ pub fn run() {
             reset_floating_ui_position,
             focus_launcher_window,
             set_runtime_hotkeys,
-            install_game,
+            install_bundled_game,
             is_camelot_exe_running,
             patch_client,
+            check_live_client,
+            install_game,
             client_update,
             apply_nameplate_distance_patch,
             get_chat_input_top_y,

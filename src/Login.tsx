@@ -5,7 +5,6 @@ import "./Login.css";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri, httpGet } from "./http/http";
-import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
 
 import { useLoginConfig } from "./login/useLoginConfig";
@@ -53,8 +52,6 @@ const BG_FADE_MS = 1200;
 function Login() {
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
-  const [dllGood, setDllGood] = useState(false);
-  const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
   const [patchData, setPatchData] = useState<PatchData>({
@@ -97,7 +94,6 @@ function Login() {
     saveConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   } = useLoginConfig();
 
   useLauncherHotkeys(keyBindings, state === "logged in");
@@ -147,8 +143,14 @@ function Login() {
     executableDirectory,
   });
 
-  const { clientUpdateState, checkForClientUpdates } =
-    useCheckForClientUpdates();
+  const {
+    clientUpdateState,
+    checkForClientUpdates,
+    installGame,
+    checkLiveClient,
+    liveClientPreflight,
+    markLiveClientReady,
+  } = useCheckForClientUpdates();
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -170,11 +172,6 @@ function Login() {
     clearBrowserBTToken();
     returnToLogin();
   };
-
-  // Listen for client state updates from websocket
-  useListen("install-game-status", (e: any) => {
-    setInstallStatus(e.payload as string);
-  });
 
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
@@ -266,7 +263,11 @@ function Login() {
       initialize().then((result) => {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
-        setDllGood(result.dllGood);
+        if (isTauri && result.config.gamePath) {
+          void checkLiveClient().catch((error) => {
+            console.warn("[LiveClient] preflight failed:", error);
+          });
+        }
         setState((current) =>
           current === "logged in" ? current : "ready to login",
         );
@@ -308,68 +309,51 @@ function Login() {
 
   const handleOpenSetGamePath = async () => {
     const selectedPath = await openSetGamePath();
-    if (!selectedPath) {
-      return;
+    if (selectedPath) {
+      void checkLiveClient().catch((error) => {
+        console.warn("[LiveClient] preflight failed:", error);
+      });
     }
-
-    const valid = await getExeExists(selectedPath);
-    setDllGood(valid);
   };
 
-  // Play with a pre-flight game path check. The client update runs directly
-  // against the live MFT/CDN and the Blackthorn manifest; camelot.exe is not
-  // part of this flow.
+  // Enter the Realm always verifies the live client first and then the
+  // Blackthorn override manifest before attempting to launch.
   const verifyAndPlay = async () => {
-    if (isTauri) {
-      const valid = await getExeExists(config.gamePath);
-      if (!valid) {
-        setDllGood(false);
-        setError("Download the client first so game1127.dll is available.");
-        return;
-      }
-    }
-
     setError("");
     try {
-      if (!CONFIG.SKIP_CLIENT_PATCHER) {
-        await checkForClientUpdates();
-      }
+      await checkForClientUpdates();
     } catch (error) {
       console.error("[ClientUpdate] patch check failed, aborting play:", error);
       setError(
         typeof error === "string"
           ? error
-          : "Client patching failed. Run Install Game or Patch Client and try again.",
+          : "Client verification failed. Check the game directory and try again.",
       );
       return;
     }
+    markLiveClientReady();
     await playNow();
   };
 
   const onInstallGame = async () => {
-    setInstallStatus("installing");
     setError("");
     try {
-      await checkForClientUpdates();
-      if (isTauri) {
-        const valid = await getExeExists(config.gamePath);
-        setDllGood(valid);
-      }
+      await installGame();
+      markLiveClientReady();
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
         typeof error === "string"
           ? error
-          : "Client download failed. Check the game path and try again.",
+          : "Client installation failed. Check the game directory and try again.",
       );
-    } finally {
-      setInstallStatus(null);
     }
   };
 
   const onPatchClient = async () => {
     try {
       await checkForClientUpdates();
+      markLiveClientReady();
     } catch (error) {
       console.error("[PatchClient] launch failed:", error);
       setError(
@@ -430,6 +414,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            liveClientPreflight={liveClientPreflight}
             queueState={queueState}
             launcherError={error}
             onPlayNow={verifyAndPlay}
@@ -448,8 +433,6 @@ function Login() {
             onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
-            dllGood={dllGood}
-            installStatus={installStatus}
             onOpenSetGamePath={handleOpenSetGamePath}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
@@ -471,6 +454,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              liveClientPreflight={liveClientPreflight}
               queueState={queueState}
               launcherError={error}
               onPlayNow={verifyAndPlay}
@@ -489,8 +473,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
@@ -529,6 +511,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              liveClientPreflight={liveClientPreflight}
               queueState={queueState}
               launcherError={error}
               onPlayNow={verifyAndPlay}
@@ -547,8 +530,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
