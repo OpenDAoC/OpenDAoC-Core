@@ -77,6 +77,7 @@ import {
   writeFloatingUiEnabled,
 } from "../floating-ui/settings";
 import {
+  canPersistLauncherConfig,
   commitConfigChange,
   readLauncherConfigFile,
 } from "../../launcherConfig";
@@ -121,7 +122,11 @@ const DEFAULT_CONFIG: Config = {
 };
 
 async function readConfig(): Promise<Config> {
-  if (!isTauri) return DEFAULT_CONFIG;
+  // In game this window is a CEF surface rather than a launcher window, and it
+  // reaches config.json over the relay like any other. Gating on `isTauri` left
+  // every panel showing the defaults there and, worse, showing a window as
+  // enabled that the player had turned off.
+  if (!canPersistLauncherConfig) return DEFAULT_CONFIG;
 
   const config = (await readLauncherConfigFile()) as Config;
 

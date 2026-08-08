@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { isTauri } from "../../http/http";
+import { isBTUIRuntime, isCefInGame, isTauri } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import {
@@ -107,7 +107,11 @@ const canUseMockData = () => {
   // testable in a browser where the dev default would otherwise mock it out.
   const mock = new URLSearchParams(window.location.search).get("mock");
   if (mock === "0") return false;
-  return mock === "1" || (!isTauri && import.meta.env.DEV);
+  // Any launcher host — Electron or the in-game CEF surface — has a real game
+  // behind it, so it always gets real data. An in-game surface has no
+  // `window.blackthorn`, so gating on `isTauri` alone left it on the mock
+  // snapshot whenever it was served by the dev build.
+  return mock === "1" || (!isBTUIRuntime && import.meta.env.DEV);
 };
 
 export interface TrackedStatusEffect extends StatusEffect {
@@ -651,6 +655,7 @@ export function useStatusEffects(polarity: "positive" | "negative") {
       polarity,
       isFollower,
       isTauri,
+      isCefInGame,
       usingMockData: canUseMockData(),
       path: window.location.pathname + window.location.search,
     });

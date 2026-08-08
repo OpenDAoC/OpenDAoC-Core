@@ -392,6 +392,24 @@
       "x": 840,
       "y": 160,
       "aliases": [{ "windowName": "FloatingUiPositionEditor", "toggle": true }]
+    },
+    {
+      "key": "positiveeffects",
+      "path": "/btui/positiveeffects",
+      "width": 542,
+      "height": 100,
+      "x": 360,
+      "y": 20,
+      "aliases": [{ "windowName": "PositiveEffects" }]
+    },
+    {
+      "key": "negativeeffects",
+      "path": "/btui/negativeeffects",
+      "width": 542,
+      "height": 100,
+      "x": 360,
+      "y": 128,
+      "aliases": [{ "windowName": "NegativeEffects" }]
     }
   ]
 }

@@ -194,3 +194,13 @@ export function deleteBTStoreState(key: string): void {
 export function getBTStoreState(): Readonly<BTStoreState> {
   return store.getState();
 }
+
+/** Watch the shared state outside React, for callers that are not components. */
+export function subscribeBTStore(
+  listener: (
+    state: Readonly<BTStoreState>,
+    previous: Readonly<BTStoreState>,
+  ) => void,
+): () => void {
+  return store.subscribe(listener);
+}

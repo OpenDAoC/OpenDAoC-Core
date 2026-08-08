@@ -19,7 +19,7 @@ import {
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import { WindowType, getItemImageUrl2, getItemConLevel } from "../../util";
-import { isTauri } from "../../http/http";
+import { isBTUIRuntime, isTauri } from "../../http/http";
 import "../shared.css";
 import "../components/tooltip.css";
 
@@ -257,9 +257,12 @@ const MOCK_DATA: LootRollWindowState = {
   ],
 };
 
+// A launcher host — Electron or an in-game CEF surface — is opened with real
+// window data behind it, so it never falls back to the mock. An in-game surface
+// has no `window.blackthorn`, so `isTauri` alone would mock it out.
 function canUseMockData() {
   const search = new URLSearchParams(window.location.search);
-  return search.get("mock") === "1" || (!isTauri && import.meta.env.DEV);
+  return search.get("mock") === "1" || (!isBTUIRuntime && import.meta.env.DEV);
 }
 
 function readWindowData(): LootRollWindowState {
