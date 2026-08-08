@@ -297,6 +297,8 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   const runtime = await installer.ensure();
   const hostExecutable = path.join(runtime, "btui_cef_host.exe");
   const staleRegistry = path.join(runtime, "btui-mvp.registry");
+  const runningGameSession = "12345678-abcd";
+  await writeFile(path.join(runtime, "active-session.txt"), runningGameSession);
   await writeFile(staleRegistry, "stale");
   let records: ProcessRecord[] = [
     {
@@ -380,7 +382,9 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
     },
   });
   const started = await lifecycle.start("token");
-  await assert.rejects(() => stat(staleRegistry), { code: "ENOENT" });
+  // Legacy runtime-root registries are no longer session registries and are
+  // left untouched; the bridge no longer discovers them implicitly.
+  assert.equal((await stat(staleRegistry)).isFile(), true);
   assert.deepEqual(terminated, [99]);
   assert.equal(started.running, true);
   assert.deepEqual(
@@ -420,6 +424,13 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   );
   assert.ok(calls.some((call) => call.includes("refresh")));
   assert.equal((await lifecycle.status()).bridgeReady, true);
+  const sessionRegistryArg = spawnedArgs.find((arg) =>
+    arg.startsWith("--registry="),
+  );
+  assert.equal(
+    sessionRegistryArg,
+    `--registry=${path.join(runtime, "sessions", runningGameSession, "btui-mvp.registry")}`,
+  );
   await lifecycle.control("map", "show");
   assert.ok(calls.some((call) => call.includes("show")));
   await lifecycle.shutdown();

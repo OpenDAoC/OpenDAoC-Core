@@ -71,6 +71,10 @@ int main()
         const btui::SurfaceState state = reader.GetState();
         passed &= Check(state.x == 25 && state.y == 40, "surface position round-trips");
         passed &= Check(state.keyboard_capture, "keyboard capture round-trips");
+        passed &= Check(state.host_heartbeat == 0U, "host heartbeat starts at zero");
+        writer.TickHeartbeat();
+        passed &= Check(reader.GetState().host_heartbeat == 1U,
+            "host heartbeat round-trips");
         passed &= Check(state.base_width == 8 && state.base_height == 4,
             "base view dimensions round-trip");
         passed &= Check(reader.RequestViewSize(6, 3), "view resize request publishes");

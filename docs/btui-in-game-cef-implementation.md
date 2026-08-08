@@ -80,7 +80,10 @@ surface independently contains:
 Keeping pixels in separate mappings prevents a large Map repaint or resize
 from overwriting Craft, Items, or another window. The bridge discovers registry
 changes on a background thread; the render hook never opens files or waits for
-the CEF host.
+the CEF host. Launcher-owned registries live in isolated per-launch session
+directories. The bridge requires the explicit inherited registry path and only
+renders a surface after its host heartbeat advances; abandoned disk mappings
+therefore cannot reappear after a reboot or a direct `connect.exe` launch.
 
 ## D3D9 composition contract
 

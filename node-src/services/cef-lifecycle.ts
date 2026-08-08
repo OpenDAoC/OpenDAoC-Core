@@ -588,14 +588,20 @@ export class CefLifecycle {
     this.controller = new AbortController();
     this.runtime = await this.options.installer.ensure(this.controller.signal);
     this.hostStarted = false;
+    const sessionId = await this.resolveSessionId(this.runtime);
     this.session = createCefSessionPaths({
       platform: this.options.platform ?? process.platform,
       runtime: this.runtime,
-      sessionId: randomUUID(),
+      sessionId,
       environment: this.options.environment,
       winePrefix: this.options.winePrefix,
     });
     await mkdir(this.session.nativeRoot, { recursive: true, mode: 0o700 });
+    await writeFile(
+      path.join(this.runtime, "active-session.txt"),
+      sessionId,
+      "utf8",
+    );
     this.options.logger?.info("[CEF lifecycle] runtime ready", {
       runtime: this.runtime,
       target: this.target(),
@@ -735,7 +741,13 @@ export class CefLifecycle {
       }
     }
     if (this.session?.ephemeral)
-      await rm(this.session.nativeRoot, { recursive: true, force: true });
+      await rm(this.session.nativeRoot, { recursive: true, force: true }).catch(
+        (error) =>
+          this.options.logger?.warn(
+            "[CEF lifecycle] could not remove ephemeral session",
+            { sessionRoot: this.session?.nativeRoot, error },
+          ),
+      );
     this.session = undefined;
   }
 
@@ -745,27 +757,10 @@ export class CefLifecycle {
     this.options.logger?.info("[CEF lifecycle] discovered hosts", {
       pids: hosts.map((host) => host.pid),
     });
+    // Every lifecycle owns an explicit isolated session registry (reused only
+    // when reconnecting to an already-running game). A host inherited from a
+    // previous launcher must be recreated with this launcher's relay state.
     if (hosts.length > 0) {
-      // Relay credentials are generated per launcher process and embedded in
-      // the preloaded page URLs, so an inherited host must be recreated.
-      if (this.options.realtimeRelay) {
-        for (const host of hosts) await this.options.terminate(host.pid);
-        await this.delay(250, signal);
-        hosts = [];
-      }
-    }
-    if (hosts.length > 0) {
-      const compatible = await this.run(
-        buildCefControlCommand({
-          runtime,
-          target: this.target(),
-          session: this.session,
-          key: "@auth",
-          action: "refresh",
-          token: this.token,
-        }),
-      );
-      if (compatible.exitCode === 0) return;
       for (const host of hosts) await this.options.terminate(host.pid);
       await this.delay(250, signal);
       hosts = [];
@@ -812,6 +807,29 @@ export class CefLifecycle {
         this.recordError(error),
       );
     });
+  }
+
+  private async resolveSessionId(runtime: string): Promise<string> {
+    const runningGame = Boolean(
+      findDaocProcess(await this.options.processes.list()),
+    );
+    if (runningGame) {
+      const previous = await readFile(
+        path.join(runtime, "active-session.txt"),
+        "utf8",
+      ).then(
+        (value) => value.trim(),
+        () => "",
+      );
+      if (/^[a-f\d-]{8,80}$/iu.test(previous)) {
+        this.options.logger?.info(
+          "[CEF lifecycle] reusing the running game's session",
+          { sessionId: previous },
+        );
+        return previous;
+      }
+    }
+    return randomUUID();
   }
 
   private attachHostStream(

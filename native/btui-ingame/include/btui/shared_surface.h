@@ -23,6 +23,7 @@ struct SurfaceState
     std::uint32_t input_write_sequence{};
     std::uint32_t input_read_sequence{};
     std::uint32_t dropped_input_events{};
+    std::uint32_t host_heartbeat{};
     std::uint32_t capacity_width{};
     std::uint32_t capacity_height{};
     std::uint32_t base_width{};

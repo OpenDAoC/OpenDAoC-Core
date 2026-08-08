@@ -484,6 +484,7 @@ SurfaceState SharedSurface::GetState() const
     state.input_write_sequence = LoadAcquire(header.input_write_sequence);
     state.input_read_sequence = LoadAcquire(header.input_read_sequence);
     state.dropped_input_events = LoadAcquire(header.dropped_input_events);
+    state.host_heartbeat = LoadAcquire(header.host_heartbeat);
     state.capacity_width = header.capacity_width;
     state.capacity_height = header.capacity_height;
     state.base_width = header.base_width;

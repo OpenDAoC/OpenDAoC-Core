@@ -433,9 +433,20 @@ test("CEF cache paths use native per-user data directories", () => {
   assert.throws(() => cefCacheRoot({}, "linux"), /XDG_DATA_HOME and HOME/);
 });
 
-test("CEF runtime selection and Linux session paths separate native and Wine names", () => {
+test("CEF runtime selection uses isolated ephemeral session paths", () => {
   assert.equal(cefRuntimeTarget("win32", "x64"), "windows-x86");
   assert.equal(cefRuntimeTarget("linux", "x64"), "linux-x64");
+  const windowsSession = createCefSessionPaths({
+    platform: "win32",
+    runtime: "C:\\runtime",
+    sessionId: "12345678-abcd",
+  });
+  assert.equal(
+    windowsSession.nativeRegistry,
+    path.join("C:\\runtime", "sessions", "12345678-abcd", "btui-mvp.registry"),
+  );
+  assert.equal(windowsSession.bridgeRegistry, windowsSession.nativeRegistry);
+  assert.equal(windowsSession.ephemeral, true);
   const session = createCefSessionPaths({
     platform: "linux",
     runtime: "/data/runtime",
@@ -454,6 +465,7 @@ test("CEF runtime selection and Linux session paths separate native and Wine nam
     session.bridgeRegistry,
     "C:\\users\\Public\\Blackthorn\\btui\\12345678-abcd\\btui-mvp.registry",
   );
+  assert.equal(session.ephemeral, true);
   const host = buildCefHostCommand({
     runtime: "/data/runtime",
     target: "linux-x64",

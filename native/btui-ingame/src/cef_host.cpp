@@ -857,6 +857,10 @@ public:
         const auto now = std::chrono::steady_clock::now();
         if (now >= next_host_state_poll_)
         {
+            // This is a liveness signal, not a paint counter. Chromium can
+            // stop painting a hidden or unchanged OSR browser while its host
+            // remains perfectly healthy.
+            surface_.TickHeartbeat();
             PollHostState(false);
             next_host_state_poll_ = now + std::chrono::milliseconds(100);
         }

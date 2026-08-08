@@ -98,7 +98,10 @@ struct WindowRenderState
     std::uint32_t base_height{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
-    bool registered{true};
+    std::uint32_t observed_host_heartbeat{};
+    ULONGLONG host_heartbeat_seen_at{};
+    bool host_confirmed{};
+    bool registered{};
 };
 
 std::unique_ptr<btui::SharedWindowRegistry> g_registry;
@@ -212,32 +215,10 @@ std::filesystem::path RegistryPath()
         std::filesystem::path(module_path).parent_path() / L"btui-mvp.registry";
     if (std::filesystem::exists(beside_module)) return beside_module;
 
-    // A permanently patched game loads a copy of the bridge from its own
-    // directory. Resolve the launcher's active, versioned CEF runtime so that
-    // the bridge still opens the registry published by the external host.
-    const DWORD local_app_data_required =
-        GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
-    if (local_app_data_required > 1)
-    {
-        std::wstring local_app_data(local_app_data_required, L'\0');
-        const DWORD local_app_data_written = GetEnvironmentVariableW(
-            L"LOCALAPPDATA", local_app_data.data(), local_app_data_required);
-        if (local_app_data_written > 0 &&
-            local_app_data_written < local_app_data_required)
-        {
-            local_app_data.resize(local_app_data_written);
-            const auto runtime_root = std::filesystem::path(local_app_data) /
-                L"Blackthorn" / L"btui-cef";
-            std::wifstream active_version(runtime_root / L"active-version.txt");
-            std::wstring version;
-            if (active_version >> version)
-            {
-                const auto active_registry =
-                    runtime_root / version / L"btui-mvp.registry";
-                if (std::filesystem::exists(active_registry)) return active_registry;
-            }
-        }
-    }
+    // Launcher-owned sessions are selected explicitly through the inherited
+    // environment variable. Never discover a registry through the persistent
+    // runtime cache: an ordinary connect.exe launch could otherwise reopen an
+    // abandoned registry and resurrect its last rendered frames.
     return beside_module;
 }
 
@@ -430,6 +411,8 @@ bool EnsureRegistry()
 
 void RefreshWindows()
 {
+    constexpr ULONGLONG kHostHeartbeatTimeoutMs = 2000U;
+    const ULONGLONG now = GetTickCount64();
     std::vector<btui::WindowDescriptor> descriptors;
     {
         std::scoped_lock lock(g_windows_mutex);
@@ -447,7 +430,13 @@ void RefreshWindows()
             if (existing != g_windows.end())
             {
                 existing->second->descriptor = descriptor;
-                existing->second->registered = true;
+                const btui::SurfaceState state = existing->second->surface.GetState();
+                if (state.host_heartbeat != existing->second->observed_host_heartbeat)
+                {
+                    existing->second->observed_host_heartbeat = state.host_heartbeat;
+                    existing->second->host_heartbeat_seen_at = now;
+                    existing->second->host_confirmed = true;
+                }
                 continue;
             }
         }
@@ -460,6 +449,8 @@ void RefreshWindows()
         window->descriptor = descriptor;
         window->surface = std::move(surface);
         window->state = window->surface.GetState();
+        window->observed_host_heartbeat = window->state.host_heartbeat;
+        window->host_heartbeat_seen_at = now;
         window->base_width = window->state.base_width != 0U
             ? window->state.base_width : window->state.width;
         window->base_height = window->state.base_height != 0U
@@ -499,7 +490,12 @@ void RefreshWindows()
     std::scoped_lock lock(g_windows_mutex);
     for (auto& [window_id, window] : g_windows)
     {
-        window->registered = active.contains(window_id);
+        // Do not render or accept input until the host heartbeat has advanced
+        // after this bridge opened the surface. Persisted registries/surfaces
+        // can otherwise resurrect dead, uncloseable windows after a reboot.
+        window->registered = active.contains(window_id) &&
+            window->host_confirmed &&
+            now - window->host_heartbeat_seen_at <= kHostHeartbeatTimeoutMs;
     }
 }
 

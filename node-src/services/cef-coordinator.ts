@@ -139,12 +139,17 @@ export function createCefSessionPaths(options: {
   if (!/^[a-f\d-]{8,80}$/i.test(options.sessionId))
     throw new Error("CEF session ID is invalid.");
   if (options.platform === "win32") {
+    const nativeRoot = path.join(
+      options.runtime,
+      "sessions",
+      options.sessionId,
+    );
     return {
-      nativeRoot: options.runtime,
-      nativeRegistry: path.join(options.runtime, "btui-mvp.registry"),
-      bridgeRoot: options.runtime,
-      bridgeRegistry: path.join(options.runtime, "btui-mvp.registry"),
-      ephemeral: false,
+      nativeRoot,
+      nativeRegistry: path.join(nativeRoot, "btui-mvp.registry"),
+      bridgeRoot: nativeRoot,
+      bridgeRegistry: path.join(nativeRoot, "btui-mvp.registry"),
+      ephemeral: true,
     };
   }
   if (options.platform !== "linux")
