@@ -175,8 +175,9 @@ int main(int argc, char* argv[])
         return 5;
     }
 
+    const btui::SurfaceState state = surface.GetState();
     const bool visible = action == "show" ||
-        (action == "toggle" && !surface.GetState().visible);
+        (action == "toggle" && !state.visible);
     if (action != "show" && action != "hide" && action != "toggle")
     {
         std::cerr << "Unknown action '" << action << "'.\n";
@@ -187,6 +188,14 @@ int main(int argc, char* argv[])
     if (visible)
     {
         registry.RaiseWindow(match->window_id);
+        // Visibility is polled by the CEF host. A character switch can hide
+        // and re-show a surface entirely between two polls, leaving the final
+        // visible bit unchanged and Chromium unaware that it needs a frame.
+        // Re-publish the current view size as a sequenced repaint request so
+        // every external show is observed even when that visibility race occurs.
+        surface.RequestViewSize(
+            state.requested_view_width,
+            state.requested_view_height);
     }
     else if (registry.FocusedWindowId() == match->window_id)
     {
