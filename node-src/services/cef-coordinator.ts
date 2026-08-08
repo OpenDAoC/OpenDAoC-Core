@@ -70,6 +70,10 @@ export interface CefWindowDefinition {
   x: number;
   y: number;
   aliases?: Array<{ windowName: string }>;
+  /** Whether this surface is sent the high-frequency map object stream. Off by
+   *  default: those messages arrive several times a second and only the
+   *  surfaces that actually plot markers have any use for them. */
+  mapObjects?: boolean;
 }
 export interface CefWindowManifest {
   version: number;

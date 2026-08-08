@@ -256,6 +256,18 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 256,
     title: "Floating UI Position Editor",
   },
+  EzCompass: {
+    route: "/btui/ezcompass",
+    label: "ezcompass",
+    width: 520,
+    height: 59,
+  },
+  Compass: {
+    route: "/btui/ezcompass",
+    label: "ezcompass",
+    width: 520,
+    height: 59,
+  },
 };
 
 const toggleNames = new Set([
@@ -266,6 +278,8 @@ const toggleNames = new Set([
   "Items",
   "Template",
   "MiniMenu",
+  "EzCompass",
+  "Compass",
 ]);
 const mouseEnabled = new Map<number, boolean>();
 let launcherAccountName = "";

@@ -28,6 +28,7 @@ const Chat = lazy(() => import("./btui/chat"));
 const CommandCenter = lazy(() => import("./btui/commandcenter"));
 const CraftContainer = lazy(() => import("./btui/craft/container"));
 const DelveWindow = lazy(() => import("./btui/delve-window"));
+const EzCompass = lazy(() => import("./btui/ezcompass"));
 const Feedback = lazy(() => import("./btui/feedback"));
 const FloatingUi = lazy(() => import("./btui/floating-ui"));
 const FloatingUiPositionEditor = lazy(
@@ -314,6 +315,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/negativeeffects",
     element: CAN_OPEN_BTUI_WEB_PREVIEW ? <NegativeEffects /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/ezcompass",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <EzCompass /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

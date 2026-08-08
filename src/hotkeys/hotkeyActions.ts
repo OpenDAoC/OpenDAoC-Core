@@ -10,7 +10,8 @@ export type HotkeyActionId =
   | "marketExplorer"
   | "itemDatabase"
   | "commandCenter"
-  | "miniMenu";
+  | "miniMenu"
+  | "ezCompass";
 
 export interface HotkeyActionDefinition {
   id: HotkeyActionId;
@@ -100,6 +101,15 @@ export const HOTKEY_ACTIONS: HotkeyActionDefinition[] = [
     description: "Open or hide the Blackthorn menu.",
     defaultBinding: "",
     windowName: "BTMenu",
+    globalSafe: true,
+  },
+  {
+    id: "ezCompass",
+    category: "Interface",
+    label: "Compass",
+    description: "Open or hide the marker compass.",
+    defaultBinding: "",
+    windowName: "EzCompass",
     globalSafe: true,
   },
 ];

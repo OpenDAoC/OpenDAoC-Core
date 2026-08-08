@@ -41,6 +41,12 @@ export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
     windowName: "NegativeEffects",
     defaultEnabled: true,
   },
+  {
+    id: "ezcompass",
+    label: "Compass",
+    windowName: "EzCompass",
+    defaultEnabled: false,
+  },
 ];
 
 /** The effect windows, which the Effect Windows settings tab offers alongside

@@ -4,6 +4,7 @@ import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { MapMarker, QuestProgressUpdate } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
+import { publishMapSnapshot } from "./sharedMapSnapshot";
 
 const isExpiredMapPing = (marker: MapMarker) =>
   marker.type === MapMarkerType.MapPing &&
@@ -214,6 +215,13 @@ export const useMapWebsocket = (
   );
 
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
+
+  // Hand what this window heard to the ones that are not on the receiving end
+  // of the stream. Throttled inside; publishing is a no-op until there is a
+  // player position worth sharing.
+  useEffect(() => {
+    publishMapSnapshot(stateMarkers);
+  }, [stateMarkers]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {

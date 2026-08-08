@@ -59,6 +59,8 @@ export class SignalRService {
   private connection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
   private openWindows = new Set<string>();
+  /** How many windows currently want each feed; see `setWindowOpen`. */
+  private openWindowHolders = new Map<string, number>();
   private windowStateSendChains = new Map<string, Promise<void>>();
   private token: string | undefined;
   private connectAttempt = 0;
@@ -251,10 +253,17 @@ export class SignalRService {
       connectionId: this.connection?.connectionId,
     });
 
-    if (isOpen) {
-      this.openWindows.add(windowName);
-    } else {
+    // Counted rather than a plain flag: several windows can want the same feed
+    // - the compass and BTMap both ask for map objects - and closing one of
+    // them must not tell the server the other one has gone away too.
+    const holders = this.openWindowHolders.get(windowName) ?? 0;
+    const nextHolders = isOpen ? holders + 1 : Math.max(0, holders - 1);
+    if (nextHolders === 0) {
+      this.openWindowHolders.delete(windowName);
       this.openWindows.delete(windowName);
+    } else {
+      this.openWindowHolders.set(windowName, nextHolders);
+      this.openWindows.add(windowName);
     }
 
     const previousSend = this.windowStateSendChains.get(windowName);

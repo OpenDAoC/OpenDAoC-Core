@@ -9,6 +9,7 @@
       "height": 641,
       "x": 20,
       "y": 20,
+      "mapObjects": true,
       "aliases": [
         { "windowName": "Map", "toggle": true },
         { "windowName": "Journal" },
@@ -369,6 +370,19 @@
       "x": 800,
       "y": 120,
       "aliases": [{ "windowName": "FloatingUI", "toggle": true }]
+    },
+    {
+      "key": "ezcompass",
+      "path": "/btui/ezcompass",
+      "width": 520,
+      "height": 59,
+      "x": 380,
+      "y": 20,
+      "mapObjects": true,
+      "aliases": [
+        { "windowName": "EzCompass", "toggle": true },
+        { "windowName": "Compass" }
+      ]
     },
     {
       "key": "floatinguipositioneditor",

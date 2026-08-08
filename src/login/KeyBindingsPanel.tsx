@@ -7,7 +7,7 @@ import {
   BTSearchField,
   BTTextButton,
 } from "../btui/design-system";
-import { isTauri } from "../http/http";
+import { isCefInGame, isTauri } from "../http/http";
 import { Config, KeyBindings } from "../models/config";
 import {
   DEFAULT_KEY_BINDINGS,
@@ -148,7 +148,9 @@ export default function KeyBindingsPanel({
   useEffect(() => {
     if (!captureKeyFor) return;
 
-    if (isTauri) {
+    if (isCefInGame) {
+      window.btuiHost?.setKeyboardCapture(true);
+    } else if (isTauri) {
       invoke("set_btui_input_focus", { focused: true }).catch((err) => {
         console.warn("[KeyBindingsPanel] Failed to enable key capture", err);
       });
@@ -205,7 +207,9 @@ export default function KeyBindingsPanel({
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
 
-      if (isTauri) {
+      if (isCefInGame) {
+        window.btuiHost?.setKeyboardCapture(false);
+      } else if (isTauri) {
         invoke("set_btui_input_focus", { focused: false }).catch((err) => {
           console.warn("[KeyBindingsPanel] Failed to disable key capture", err);
         });

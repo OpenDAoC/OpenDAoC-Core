@@ -6,6 +6,11 @@ import Tooltip from "rc-tooltip";
 import { MapZone } from "../../models/MapZone";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import { getMapMarkerDrawCoords } from "../map/mapCoordinates";
+import {
+  getKeepMarkerImage,
+  getRealmGlow,
+  getRelicTempleImage,
+} from "../map/markerArt";
 
 interface Props {
   children?: React.ReactElement;
@@ -297,29 +302,6 @@ export default function UIMapMarker({
     marker.mapAreaHeight,
     currentMap,
   ]);
-  const getKeepPathSrc = (marker: MapMarker) => {
-    if (marker.metadata?.isPortalKeep) {
-      switch (marker.metadata?.realm) {
-        case 1:
-          return `/client/maps/objects/keep_alb.webp`;
-        case 2:
-          return `/client/maps/objects/keep_mid.webp`;
-        case 3:
-          return `/client/maps/objects/keep_hib.webp`;
-      }
-    }
-    switch (marker.metadata?.realm) {
-      case 0:
-        return `/client/maps/objects/keep_none.webp`;
-      case 1:
-        return `/client/maps/objects/keep_alb.webp`;
-      case 2:
-        return `/client/maps/objects/keep_mid.webp`;
-      case 3:
-        return `/client/maps/objects/keep_hib.webp`;
-    }
-    return `/client/maps/objects/${marker.imagePath}`;
-  };
   const getKeepDropShadow = () =>
     "drop-shadow(0 0 1px rgba(255, 255, 255, 0.65)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9))";
   const stopMarkerEvent = (event: React.SyntheticEvent) => {
@@ -723,22 +705,8 @@ export default function UIMapMarker({
         );
       case MapMarkerType.RelicTemple: {
         const realm = Number(marker.metadata?.realm);
-        const templeImage =
-          realm === 1
-            ? "/client/maps/objects/albion_relic_temple.webp"
-            : realm === 2
-              ? "/client/maps/objects/midgard_relic_temple.webp"
-              : realm === 3
-                ? "/client/maps/objects/hibernia_relic_temple.webp"
-                : "/client/maps/objects/keep_none.webp";
-        const realmGlow =
-          realm === 1
-            ? "rgba(248,113,113,0.9)"
-            : realm === 2
-              ? "rgba(125,211,252,0.9)"
-              : realm === 3
-                ? "rgba(74,222,128,0.9)"
-                : "rgba(250,204,21,0.8)";
+        const templeImage = getRelicTempleImage(realm);
+        const realmGlow = getRealmGlow(realm);
 
         return (
           <button
@@ -862,7 +830,7 @@ export default function UIMapMarker({
               }}
             >
               <img
-                src={getKeepPathSrc(marker)}
+                src={getKeepMarkerImage(marker)}
                 alt={`Keep ${marker.name} ${marker.metadata?.realm}`}
                 style={{
                   width: "100%",

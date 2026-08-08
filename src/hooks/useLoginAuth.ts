@@ -4,7 +4,7 @@ import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
 import { httpGet, httpPost } from "../http/http";
 import { Config } from "../models/config";
-import { CONFIG } from "../config";
+import { CONFIG, getGameServerAddress } from "../config";
 import { setAuthToken } from "../util";
 import { websocketService } from "../services/websocketService";
 import { useClientStore } from "../store/clientStore";
@@ -160,7 +160,7 @@ export function useLoginAuth({
             (accessTokenParam ? data.username : undefined) ||
             stripLauncherDevSuffix(dets.username),
           otpOrPassword: data.otp ? data.otp.toString() : dets.password,
-          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+          serverAddress: getGameServerAddress(data.ip),
           createdCharacter: data.createdCharacter,
           createdCharacterRealm: data.createdCharacterRealm,
         });
@@ -205,8 +205,9 @@ export function useLoginAuth({
       try {
         const memEdits = await getMemEdits();
         const gamePath = await path.join(cfg.gamePath, "game1127.dll");
-        const serverHostOrIp =
-          pendingLaunch.serverAddress || CONFIG.SERVER_GAME_IP;
+        const serverHostOrIp = getGameServerAddress(
+          pendingLaunch.serverAddress,
+        );
         const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
           host: serverHostOrIp,
         });

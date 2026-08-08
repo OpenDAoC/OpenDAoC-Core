@@ -1240,7 +1240,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         std::uint32_t focused = 0;
         const bool capture = KeyboardCaptureActive(&focused);
         if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
-            w_param == VK_ESCAPE && focused != 0U)
+            w_param == VK_ESCAPE && focused != 0U && !capture)
         {
             SetFocusedWindow(0);
             return 0;

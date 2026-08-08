@@ -114,3 +114,82 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     await relay.stop();
   }
 });
+
+test("CEF realtime relay streams map objects to every surface that asked for them", async () => {
+  const relay = new CefRealtimeRelay(() => {}, undefined, {
+    version: 1,
+    windows: [
+      {
+        key: "map",
+        path: "/btui/map",
+        width: 976,
+        height: 641,
+        x: 20,
+        y: 20,
+        aliases: [{ windowName: "Map" }],
+        mapObjects: true,
+      },
+      {
+        key: "ezcompass",
+        path: "/btui/ezcompass",
+        width: 520,
+        height: 59,
+        x: 380,
+        y: 20,
+        aliases: [{ windowName: "EzCompass" }],
+        mapObjects: true,
+      },
+      {
+        key: "craft",
+        path: "/btui/craft",
+        width: 840,
+        height: 572,
+        x: 500,
+        y: 250,
+        aliases: [{ windowName: "Craft" }],
+      },
+    ],
+  });
+  const endpoint = await relay.start();
+  const decoder = new TextDecoder();
+
+  const openSurface = async (surface: string) => {
+    const response = await fetch(
+      `${endpoint.url}/events?token=${endpoint.token}&surface=${surface}`,
+    );
+    assert.equal(response.status, 200);
+    const reader = response.body!.getReader();
+    assert.match(decoder.decode((await reader.read()).value), /connected/);
+    return reader;
+  };
+
+  try {
+    const compassReader = await openSurface("ezcompass");
+    const mapReader = await openSurface("map");
+    const craftReader = await openSurface("craft");
+
+    // The player's own position, which is what the compass points from.
+    relay.publish({ Type: 12, Data: [{ id: "me", type: "MainPlayer" }] });
+
+    for (const [name, reader] of [
+      ["compass", compassReader],
+      ["map", mapReader],
+    ] as const) {
+      const frame = decoder.decode((await reader.read()).value);
+      assert.match(frame, /"Type":12/, `${name} surface missed map objects`);
+      assert.match(frame, /"MainPlayer"/);
+    }
+
+    // A surface that never plots markers is still spared the traffic.
+    relay.publish({ Type: 4, Data: { WindowName: "Craft" } });
+    const craftFrame = decoder.decode((await craftReader.read()).value);
+    assert.match(craftFrame, /"Type":4/);
+    assert.doesNotMatch(craftFrame, /"Type":12/);
+
+    await compassReader.cancel();
+    await mapReader.cancel();
+    await craftReader.cancel();
+  } finally {
+    await relay.stop();
+  }
+});

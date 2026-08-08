@@ -8,7 +8,7 @@ import {
 } from "../runtime/log";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
-import { CONFIG } from "../config";
+import { CONFIG, getGameServerAddress } from "../config";
 import { isLauncherCefMode, isTauri, httpGet, httpPost } from "../http/http";
 import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
@@ -662,7 +662,7 @@ export function useLoginActions({
         otpOrPassword: accessTokenParam
           ? data.otp?.toString() || details.password
           : details.password,
-        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        serverAddress: getGameServerAddress(data.ip),
         createdCharacter: data.createdCharacter,
         createdCharacterRealm: data.createdCharacterRealm,
         loginTime: Date.now(),
@@ -689,7 +689,7 @@ export function useLoginActions({
         otpOrPasswordLength: data.otp
           ? data.otp.toString().length
           : details.password.length,
-        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        serverAddress: getGameServerAddress(data.ip),
         createdCharacter: data.createdCharacter || "",
         createdCharacterRealm: data.createdCharacterRealm ?? null,
       });
@@ -778,7 +778,9 @@ export function useLoginActions({
                 launchInfo = {
                   ...pendingLaunch,
                   otpOrPassword: refreshed.otp.toString(),
-                  serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+                  serverAddress: getGameServerAddress(
+                    refreshed.ip || pendingLaunch.serverAddress,
+                  ),
                   loginTime: Date.now(),
                 };
                 setPendingLaunch(launchInfo);
@@ -805,8 +807,7 @@ export function useLoginActions({
 
           const memEdits = await getMemEdits();
           const gamePath = await path.join(config.gamePath, "game1127.dll");
-          const serverHostOrIp =
-            launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
+          const serverHostOrIp = getGameServerAddress(launchInfo.serverAddress);
           const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
             host: serverHostOrIp,
           });

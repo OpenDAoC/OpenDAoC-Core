@@ -13,7 +13,14 @@ export interface CefRealtimeRelayCommand {
   payload?: unknown;
 }
 
+/** AllMapObjects, UpdateMapObjects, EntityInfluences, RefetchExplorationPolygons.
+ *  These arrive several times a second, so they go only to the surfaces that
+ *  plot markers rather than to every open window. */
 const MAP_ONLY_MESSAGE_TYPES = new Set([11, 12, 14, 24]);
+
+/** Used when the manifest names no map-object surfaces at all, so an older
+ *  manifest still feeds the map rather than silently starving it. */
+const DEFAULT_MAP_OBJECT_SURFACES = ["map"];
 
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
@@ -28,6 +35,7 @@ export class CefRealtimeRelay {
   private lastHighFrequencyLogAt = 0;
   private readonly surfaceKeysByWindowName = new Map<string, string>();
   private readonly latestOpenWindowMessages = new Map<string, unknown>();
+  private readonly mapObjectSurfaces = new Set<string>();
 
   constructor(
     onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
@@ -44,6 +52,11 @@ export class CefRealtimeRelay {
           window.key,
         );
       }
+      if (window.mapObjects) this.mapObjectSurfaces.add(window.key);
+    }
+    if (this.mapObjectSurfaces.size === 0) {
+      for (const key of DEFAULT_MAP_OBJECT_SURFACES)
+        this.mapObjectSurfaces.add(key);
     }
   }
 
@@ -84,7 +97,8 @@ export class CefRealtimeRelay {
     }
     let recipients = 0;
     for (const [client, surface] of this.clients) {
-      if (mapOnly && surface !== "map") continue;
+      if (mapOnly && (!surface || !this.mapObjectSurfaces.has(surface)))
+        continue;
       client.write(frame);
       recipients += 1;
     }

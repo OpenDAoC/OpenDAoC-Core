@@ -92,6 +92,8 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Tips: { path: "/btui/tips" },
   PositiveEffects: { path: "/btui/positiveeffects" },
   NegativeEffects: { path: "/btui/negativeeffects" },
+  EzCompass: { path: "/btui/ezcompass" },
+  Compass: { path: "/btui/ezcompass" },
   FloatingUI: { path: "/btui/floating-ui" },
   FloatingUiPositionEditor: { path: "/btui/floating-ui-position-editor" },
 };
@@ -124,6 +126,34 @@ export function getCefWindowRoute(
 function getWebRoute(windowName: string): WindowRoute | undefined {
   return WINDOW_ROUTES[windowName];
 }
+
+/**
+ * Windows whose in-game command is a toggle: running it again puts the window
+ * away rather than raising it a second time.
+ *
+ * This needs its own list because the server stamps `Scale` on every OpenWindow
+ * it sends - it defaults to 100 and is always serialised - and the router turns
+ * that into `ExtraData.scale`. A window request therefore never arrives with an
+ * empty payload, which is what the show/toggle decision below would otherwise
+ * key on. Scale and forceShow are window chrome rather than something to show,
+ * so for these windows they do not count as a payload.
+ */
+const TOGGLE_ON_REPEAT_WINDOWS = new Set(["EzCompass", "Compass"]);
+
+const WINDOW_CHROME_KEYS = new Set(["scale", "forceShow"]);
+
+const isWindowChromeOnly = (extraData: unknown) =>
+  extraData != null &&
+  typeof extraData === "object" &&
+  !Array.isArray(extraData) &&
+  Object.keys(extraData as Record<string, unknown>).every((key) =>
+    WINDOW_CHROME_KEYS.has(key),
+  );
+
+/** Whether this request should put an already-visible window away again. */
+const isToggleRequest = (windowName: string, extraData: unknown) =>
+  extraData == null ||
+  (TOGGLE_ON_REPEAT_WINDOWS.has(windowName) && isWindowChromeOnly(extraData));
 
 function persistWebWindowData(route: WindowRoute, extraData?: any) {
   if (route.tab) {
@@ -180,7 +210,7 @@ function requestCefWindow(
     throw new Error("CEF BTUI host does not expose requestWindow");
   }
 
-  const isPlainToggle = extraData == null && toggle;
+  const isPlainToggle = isToggleRequest(windowName, extraData) && toggle;
   const routeUrl = new URL(route.path, window.location.origin);
   const currentUrl = new URL(window.location.href);
   for (const parameter of [
@@ -280,7 +310,8 @@ export const openWindow = async (
       );
       return;
     }
-    const isPlainToggle = extraData == null && cefWindow.toggle;
+    const isPlainToggle =
+      isToggleRequest(dto.WindowName, extraData) && cefWindow.toggle;
     await invoke("request_cef_window", {
       windowKey: cefWindow.definition.key,
       action: isPlainToggle ? "toggle" : "show",
@@ -309,8 +340,17 @@ export const openWindow = async (
   }
 
   try {
-    const rustExtraData =
-      extraData == null
+    // A toggle carries nothing at all, so the native side sees an empty request
+    // and puts an already-visible window away instead of raising it again. The
+    // scale it drops on the floor is the server's default, which these windows
+    // manage themselves anyway.
+    const isNativeToggle =
+      TOGGLE_ON_REPEAT_WINDOWS.has(dto.WindowName) &&
+      isWindowChromeOnly(extraData);
+
+    const rustExtraData = isNativeToggle
+      ? undefined
+      : extraData == null
         ? options.forceShow
           ? { forceShow: true }
           : undefined

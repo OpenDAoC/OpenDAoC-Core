@@ -61,6 +61,11 @@ export const getApiUrl = (path: string): string => {
 
 export const getLauncherHubUrl = (): string => getApiUrl("launcherhub");
 
+export const getGameServerAddress = (serverAddress?: string): string =>
+  CONFIG.ENVIRONMENT === "local"
+    ? CONFIG.SERVER_GAME_IP
+    : serverAddress || CONFIG.SERVER_GAME_IP;
+
 export const shouldSkipLauncherAutoUpdate = (): boolean => {
   return CONFIG.SKIP_LAUNCHER_AUTO_UPDATE;
 };
