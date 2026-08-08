@@ -1,7 +1,7 @@
 import { invoke } from "./runtime";
 import { readTextFile, writeTextFile } from "./runtime/fs";
 
-import { isTauri } from "./http/http";
+import { isBTUIRuntime } from "./http/http";
 import type { Config } from "./models/config";
 import { launcherConfigBaseDir } from "./storage";
 
@@ -26,12 +26,15 @@ export async function readLauncherConfigFile(): Promise<Partial<Config>> {
 }
 
 async function writeLauncherConfigFile(config: Config) {
+  console.info("[LauncherConfig] writing config.json");
   await writeTextFile(CONFIG_FILE, JSON.stringify(config), {
     baseDir: launcherConfigBaseDir(),
   });
+  console.info("[LauncherConfig] config.json written; updating runtime config");
   await invoke("set_config", { val: config }).catch((error) => {
     console.warn("[LauncherConfig] Failed to update runtime config", error);
   });
+  console.info("[LauncherConfig] runtime config updated");
 }
 
 /**
@@ -43,11 +46,12 @@ export function updateLauncherConfig(
   mutate: (current: Config) => Config,
   fallback: Config,
 ): Promise<Config> {
-  if (!isTauri) return Promise.resolve(mutate(fallback));
+  if (!isBTUIRuntime) return Promise.resolve(mutate(fallback));
 
   const save = writeQueue
     .catch(() => {})
     .then(async () => {
+      console.info("[LauncherConfig] save started; reading latest config.json");
       let current: Config;
       try {
         current = (await readLauncherConfigFile()) as Config;
@@ -61,6 +65,7 @@ export function updateLauncherConfig(
 
       const next = mutate(current);
       await writeLauncherConfigFile(next);
+      console.info("[LauncherConfig] save completed");
       return next;
     });
 

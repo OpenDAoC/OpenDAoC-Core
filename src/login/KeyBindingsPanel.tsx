@@ -26,7 +26,7 @@ interface KeyBindingsPanelProps {
   setError: (error: string) => void;
   onConfigChange: (config: Config) => void;
   onKeyBindingsChange: (bindings: KeyBindings) => void;
-  onSaveConfig: (config: Config) => void;
+  onSaveConfig: (config: Config) => void | Promise<void>;
   onBack: () => void;
   // Set when the panel is the whole content of a BTUIWindow: the window frame
   // supplies the close control, so the Back button and the modal dimmer that
@@ -127,8 +127,15 @@ export default function KeyBindingsPanel({
     onKeyBindingsChange(normalized);
     const newConfig = { ...config, keyBindings: normalized };
     onConfigChange(newConfig);
-    onSaveConfig(newConfig);
-    setStatus("Saved");
+    setStatus("Saving...");
+    void Promise.resolve(onSaveConfig(newConfig)).then(
+      () => setStatus("Saved"),
+      (err) => {
+        console.warn("[KeyBindingsPanel] Failed to save bindings", err);
+        setError("Could not save keybindings to config.json.");
+        setStatus("Save failed");
+      },
+    );
   };
 
   const conflictByBinding = useMemo(() => {

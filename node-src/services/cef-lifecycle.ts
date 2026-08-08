@@ -540,7 +540,7 @@ export class CefLifecycle {
     terminate(pid: number): Promise<void>;
     windows: CefWindowManifest;
     uiOrigin?: string;
-    realtimeRelay?: { url: string; token: string };
+    realtimeRelay?: { url: string; commandUrl: string; token: string };
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
@@ -560,7 +560,7 @@ export class CefLifecycle {
     terminate(pid: number): Promise<void>;
     windows: CefWindowManifest;
     uiOrigin?: string;
-    realtimeRelay?: { url: string; token: string };
+    realtimeRelay?: { url: string; commandUrl: string; token: string };
     logger?: Logger;
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;

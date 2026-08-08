@@ -28,9 +28,11 @@ export class CefRealtimeRelay {
   private readonly logger?: Logger;
   private readonly onCommand: (
     command: CefRealtimeRelayCommand,
-  ) => void | Promise<void>;
+  ) => unknown | Promise<unknown>;
   private server?: Server;
+  private commandServer?: Server;
   private url?: string;
+  private commandUrl?: string;
   private lastNoClientLogAt = 0;
   private lastHighFrequencyLogAt = 0;
   private readonly surfaceKeysByWindowName = new Map<string, string>();
@@ -38,7 +40,7 @@ export class CefRealtimeRelay {
   private readonly mapObjectSurfaces = new Set<string>();
 
   constructor(
-    onCommand: (command: CefRealtimeRelayCommand) => void | Promise<void>,
+    onCommand: (command: CefRealtimeRelayCommand) => unknown | Promise<unknown>,
     logger?: Logger,
     windows?: CefWindowManifest,
   ) {
@@ -60,23 +62,32 @@ export class CefRealtimeRelay {
     }
   }
 
-  async start(): Promise<{ url: string; token: string }> {
-    if (this.server && this.url) return { url: this.url, token: this.token };
+  async start(): Promise<{ url: string; commandUrl: string; token: string }> {
+    if (this.server && this.commandServer && this.url && this.commandUrl) {
+      return {
+        url: this.url,
+        commandUrl: this.commandUrl,
+        token: this.token,
+      };
+    }
 
     this.server = createServer((request, response) => {
       void this.handleRequest(request, response);
     });
-    await new Promise<void>((resolve, reject) => {
-      this.server?.once("error", reject);
-      this.server?.listen(0, "127.0.0.1", () => resolve());
+    this.commandServer = createServer((request, response) => {
+      void this.handleRequest(request, response);
     });
-    const address = this.server.address();
-    if (!address || typeof address === "string") {
-      throw new Error("CEF realtime relay did not bind a TCP port.");
-    }
-    this.url = `http://127.0.0.1:${address.port}`;
-    this.logger?.info("[CEF relay] started", { url: this.url });
-    return { url: this.url, token: this.token };
+    this.url = await this.listen(this.server, "event");
+    this.commandUrl = await this.listen(this.commandServer, "command");
+    this.logger?.info("[CEF relay] started", {
+      url: this.url,
+      commandUrl: this.commandUrl,
+    });
+    return {
+      url: this.url,
+      commandUrl: this.commandUrl,
+      token: this.token,
+    };
   }
 
   publish(message: unknown): void {
@@ -123,12 +134,33 @@ export class CefRealtimeRelay {
     for (const client of this.clients.keys()) client.end();
     this.clients.clear();
     const server = this.server;
+    const commandServer = this.commandServer;
     this.server = undefined;
+    this.commandServer = undefined;
     this.url = undefined;
-    if (!server) return;
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
+    this.commandUrl = undefined;
+    await Promise.all(
+      [server, commandServer]
+        .filter((value): value is Server => Boolean(value))
+        .map(
+          (value) =>
+            new Promise<void>((resolve, reject) =>
+              value.close((error) => (error ? reject(error) : resolve())),
+            ),
+        ),
     );
+  }
+
+  private async listen(server: Server, purpose: string): Promise<string> {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => resolve());
+    });
+    const address = server.address();
+    if (!address || typeof address === "string") {
+      throw new Error(`CEF realtime ${purpose} relay did not bind a TCP port.`);
+    }
+    return `http://127.0.0.1:${address.port}`;
   }
 
   private authorized(requestUrl: URL): boolean {
@@ -179,6 +211,8 @@ export class CefRealtimeRelay {
     }
 
     if (request.method === "POST" && requestUrl.pathname === "/commands") {
+      const startedAt = Date.now();
+      let commandName = "unknown";
       try {
         const chunks: Buffer[] = [];
         let size = 0;
@@ -194,12 +228,31 @@ export class CefRealtimeRelay {
         if (!value || typeof value.command !== "string") {
           throw new Error("Invalid command payload.");
         }
-        await this.onCommand(value);
-        this.logger?.info("[CEF relay] command received", {
-          command: value.command,
+        commandName = value.command;
+        this.logger?.info("[CEF relay] command started", {
+          command: commandName,
         });
-        response.writeHead(204, { "access-control-allow-origin": "*" }).end();
+        const result = await this.onCommand(value);
+        this.logger?.info("[CEF relay] command completed", {
+          command: commandName,
+          durationMs: Date.now() - startedAt,
+        });
+        if (result === undefined) {
+          response.writeHead(204, { "access-control-allow-origin": "*" }).end();
+        } else {
+          response
+            .writeHead(200, {
+              "access-control-allow-origin": "*",
+              "content-type": "application/json",
+            })
+            .end(JSON.stringify(result));
+        }
       } catch (error) {
+        this.logger?.warn("[CEF relay] command failed", {
+          command: commandName,
+          durationMs: Date.now() - startedAt,
+          error,
+        });
         response
           .writeHead(400, { "content-type": "text/plain" })
           .end(error instanceof Error ? error.message : String(error));

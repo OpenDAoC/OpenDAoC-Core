@@ -346,18 +346,43 @@ async function registerServiceCommands(): Promise<void> {
       embeddedRoot: embeddedCefRoot,
     });
     cefRealtimeRelay = new CefRealtimeRelay(
-      (command) => {
+      async (command) => {
+        if (command.command === "InvokeNative") {
+          const payload = command.payload;
+          if (!payload || typeof payload !== "object" || Array.isArray(payload))
+            throw new Error("Invalid native command payload.");
+          const nativeCommand = (payload as { command?: unknown }).command;
+          const args = (payload as { args?: unknown }).args;
+          const allowed = new Set([
+            "runtime_fs_read_text",
+            "runtime_fs_write_text",
+            "set_config",
+            "set_runtime_hotkeys",
+          ]);
+          if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
+            throw new Error("Native command is not available to CEF windows.");
+          const value = await invokeCommand(
+            nativeCommand,
+            args,
+            getWindow("launcher")?.webContents.id ?? 0,
+          );
+          return { nativeCommand, value: value ?? null };
+        }
         getWindow("launcher")?.webContents.send(
           IPC.eventDispatch,
           "cef-realtime-command",
           command,
         );
+        return undefined;
       },
       console,
       cefWindows,
     );
     const realtimeRelay = await cefRealtimeRelay.start();
-    console.info("[CEF relay] listening", { url: realtimeRelay.url });
+    console.info("[CEF relay] listening", {
+      url: realtimeRelay.url,
+      commandUrl: realtimeRelay.commandUrl,
+    });
     let cefUiOrigin =
       process.env.BTUI_CEF_UI_ORIGIN ?? process.env.ELECTRON_RENDERER_URL;
     if (!cefUiOrigin) {

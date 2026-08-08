@@ -248,7 +248,7 @@ export function buildCefHostCommand(options: {
   token: string;
   manifest: CefWindowManifest;
   uiOrigin?: string;
-  realtimeRelay?: { url: string; token: string };
+  realtimeRelay?: { url: string; commandUrl: string; token: string };
   preloadWindows?: boolean;
   preloadWindowKeys?: readonly string[];
 }): CommandSpec {
@@ -285,6 +285,10 @@ export function buildCefHostCommand(options: {
     url.searchParams.set("btuiSurfaceKey", window.key);
     if (options.realtimeRelay) {
       url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
+      url.searchParams.set(
+        "btuiRelayCommandUrl",
+        options.realtimeRelay.commandUrl,
+      );
       url.searchParams.set("btuiRelayToken", options.realtimeRelay.token);
     }
     return url.toString();
@@ -312,7 +316,7 @@ export function buildCefCreateCommand(options: {
   session?: CefSessionPaths;
   window: CefWindowDefinition;
   uiOrigin?: string;
-  realtimeRelay?: { url: string; token: string };
+  realtimeRelay?: { url: string; commandUrl: string; token: string };
 }): CommandSpec {
   const window = options.window;
   const origin = (options.uiOrigin ?? "http://localhost:1420").replace(
@@ -325,6 +329,10 @@ export function buildCefCreateCommand(options: {
   url.searchParams.set("btuiSurfaceKey", window.key);
   if (options.realtimeRelay) {
     url.searchParams.set("btuiRelayUrl", options.realtimeRelay.url);
+    url.searchParams.set(
+      "btuiRelayCommandUrl",
+      options.realtimeRelay.commandUrl,
+    );
     url.searchParams.set("btuiRelayToken", options.realtimeRelay.token);
   }
   const target = options.target ?? "windows-x86";

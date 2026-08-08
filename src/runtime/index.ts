@@ -5,6 +5,8 @@ import type {
   RuntimeWindow,
   UnlistenFn,
 } from "./types";
+import { isCefInGame } from "../http/http";
+import { relayCefNativeCommand } from "../services/cefRealtimeBridge";
 
 export type {
   BlackthornHostBridge,
@@ -24,6 +26,7 @@ export async function invoke<T = unknown>(
   if (window.blackthorn) {
     return window.blackthorn.invoke<T>(command, args);
   }
+  if (isCefInGame) return relayCefNativeCommand<T>(command, args);
   throw new Error(
     `Native command '${command}' is unavailable outside the launcher`,
   );

@@ -217,6 +217,7 @@ function requestCefWindow(
     "btuiHost",
     "btuiController",
     "btuiRelayUrl",
+    "btuiRelayCommandUrl",
     "btuiRelayToken",
   ]) {
     const value = currentUrl.searchParams.get(parameter);

@@ -3,7 +3,7 @@ import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import KeyBindingsPanel from "../../login/KeyBindingsPanel";
-import { isTauri } from "../../http/http";
+import { isBTUIRuntime, isTauri } from "../../http/http";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -46,7 +46,7 @@ const DEFAULT_CONFIG: Config = {
 };
 
 async function readConfig(): Promise<Config> {
-  if (!isTauri) return DEFAULT_CONFIG;
+  if (!isBTUIRuntime) return DEFAULT_CONFIG;
 
   const config = (await readLauncherConfigFile()) as Config;
 
@@ -87,19 +87,15 @@ function KeyBindingsWindow() {
   }, []);
 
   const updateRuntimeHotkeys = (bindings: Config["keyBindings"]) => {
-    if (!isTauri) return;
+    if (!isBTUIRuntime) return;
 
     const runtimeBindings = buildRuntimeHotkeyBindings(bindings);
 
-    invoke("set_runtime_hotkeys", { bindings: runtimeBindings }).catch(
-      (err) => {
-        console.warn("[KeyBindings] Failed to update runtime hotkeys", err);
-      },
-    );
+    return invoke("set_runtime_hotkeys", { bindings: runtimeBindings });
   };
 
-  const saveConfig = (nextConfig: Config) => {
-    if (!isTauri) return;
+  const saveConfig = async (nextConfig: Config) => {
+    if (!isBTUIRuntime) return;
 
     const normalizedConfig = {
       ...nextConfig,
@@ -107,11 +103,14 @@ function KeyBindingsWindow() {
     };
 
     const previous = savedConfig.current;
-    savedConfig.current = normalizedConfig;
-    void commitConfigChange(previous, normalizedConfig).catch((err) => {
-      console.warn("[KeyBindings] Failed to save config", err);
+    console.info("[KeyBindings] saving bindings", {
+      bindings: normalizedConfig.keyBindings,
     });
-    updateRuntimeHotkeys(normalizedConfig.keyBindings);
+    const saved = await commitConfigChange(previous, normalizedConfig);
+    savedConfig.current = saved;
+    console.info("[KeyBindings] config saved; updating runtime hotkeys");
+    await updateRuntimeHotkeys(normalizedConfig.keyBindings);
+    console.info("[KeyBindings] runtime hotkeys updated");
   };
 
   const closeWindow = () => {

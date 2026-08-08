@@ -27,7 +27,8 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
   const endpoint = await relay.start();
 
   try {
-    const unauthorized = await fetch(`${endpoint.url}/commands`, {
+    assert.notEqual(endpoint.commandUrl, endpoint.url);
+    const unauthorized = await fetch(`${endpoint.commandUrl}/commands`, {
       method: "POST",
       body: "{}",
     });
@@ -89,7 +90,7 @@ test("CEF realtime relay authenticates, streams messages and forwards commands",
     assert.match(reconnectedPatchNotes, /Latest notes/);
 
     const commandResponse = await fetch(
-      `${endpoint.url}/commands?token=${endpoint.token}`,
+      `${endpoint.commandUrl}/commands?token=${endpoint.token}`,
       {
         method: "POST",
         headers: { "content-type": "text/plain" },
@@ -189,6 +190,32 @@ test("CEF realtime relay streams map objects to every surface that asked for the
     await compassReader.cancel();
     await mapReader.cancel();
     await craftReader.cancel();
+  } finally {
+    await relay.stop();
+  }
+});
+
+test("CEF realtime relay returns command results to the calling surface", async () => {
+  const relay = new CefRealtimeRelay((command) => ({
+    command: command.command,
+    saved: true,
+  }));
+  const endpoint = await relay.start();
+
+  try {
+    const response = await fetch(
+      `${endpoint.commandUrl}/commands?token=${endpoint.token}`,
+      {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ command: "InvokeNative" }),
+      },
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      command: "InvokeNative",
+      saved: true,
+    });
   } finally {
     await relay.stop();
   }
