@@ -2349,9 +2349,11 @@ pub async fn run_command(
                 Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
             }
             match crate::win_help::siege_vehicle_patch::apply_siege_vehicle_patch(p) {
-                Ok(address) => log::info!(
-                    "[SiegeVehiclePatch] runtime vehicle-removal bypass active at 0x{:X}",
-                    address
+                Ok(result) => log::info!(
+                    "[SiegeVehiclePatch] runtime proximity adjustment active at module base 0x{:X} branch_restored={} sample_offsets_relaxed={}",
+                    result.module_base,
+                    result.branch_restored,
+                    result.sample_offsets_relaxed
                 ),
                 Err(err) => log::error!("[SiegeVehiclePatch] Failed to apply patch: {}", err),
             }
