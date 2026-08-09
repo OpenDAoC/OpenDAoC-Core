@@ -15,7 +15,7 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
-        Mutex,
+        Arc, Mutex,
     },
     thread,
     time::{Duration, Instant, SystemTime},
@@ -4755,8 +4755,21 @@ pub(crate) async fn client_update(
         log::error!("Client update failed: operation=Patch phase=prepare code=filesystem");
         return Err("Client patching failed.".to_string());
     }
-    let started_at = log_update_started("Patch");
-    if let Err(error) = start_combined_client_update(config_state.clone(), on_event).await {
+    let patch_started_at = Arc::new(Mutex::new(None::<Instant>));
+    let patch_start_hook = {
+        let patch_started_at = Arc::clone(&patch_started_at);
+        Arc::new(move || {
+            let mut started_at = patch_started_at
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if started_at.is_none() {
+                *started_at = Some(log_update_started("Patch"));
+            }
+        })
+    };
+    if let Err(error) =
+        start_combined_client_update(config_state.clone(), on_event, Some(patch_start_hook)).await
+    {
         log_update_failure("Patch", "download", &error);
         return Err("Client patching failed.".to_string());
     }
@@ -4764,7 +4777,13 @@ pub(crate) async fn client_update(
         log_update_failure("Patch", "custom_ui", &error);
         return Err("Client patching failed.".to_string());
     }
-    log_update_finished("Patch", started_at);
+    if let Some(started_at) = patch_started_at
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+    {
+        log_update_finished("Patch", started_at);
+    }
     Ok(())
 }
 

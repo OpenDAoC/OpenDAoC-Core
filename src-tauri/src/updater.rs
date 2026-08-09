@@ -1558,6 +1558,7 @@ async fn execute_live_client_update(
     plan: LiveUpdatePlan,
     progress: &DownloadProgress,
     on_event: &Channel<ClientFileDownloadEvent>,
+    patch_start_hook: Option<&Arc<dyn Fn() + Send + Sync>>,
 ) -> Result<()> {
     let LiveUpdatePlan {
         file_repo,
@@ -1569,6 +1570,10 @@ async fn execute_live_client_update(
     if downloads.is_empty() {
         save_auxiliary_hash_cache(game_path, &new_cache);
         return Ok(());
+    }
+
+    if let Some(patch_start_hook) = patch_start_hook {
+        patch_start_hook();
     }
 
     let worker_count = downloads.len().min(LIVE_DOWNLOAD_CONCURRENCY);
@@ -2068,6 +2073,7 @@ async fn execute_blackthorn_update(
     plan: BlackthornUpdatePlan,
     progress: &DownloadProgress,
     on_event: Channel<ClientFileDownloadEvent>,
+    patch_start_hook: Option<&Arc<dyn Fn() + Send + Sync>>,
 ) -> Result<()> {
     let domain = "client.blackthorn-daoc.com";
     let BlackthornUpdatePlan {
@@ -2080,6 +2086,9 @@ async fn execute_blackthorn_update(
 
     if downloads.is_empty() {
         return Ok(());
+    }
+    if let Some(patch_start_hook) = patch_start_hook {
+        patch_start_hook();
     }
     let downloads_started = downloads.clone();
     let mut downloads_to_request = downloads;
@@ -2212,8 +2221,20 @@ pub(crate) async fn start_game_install(
         file_offset: live_plan.downloads.len(),
     };
     let (live_result, blackthorn_result) = tokio::join!(
-        execute_live_client_update(&client, game_path, live_plan, &live_progress, &on_event),
-        execute_blackthorn_update(blackthorn_plan, &blackthorn_progress, on_event.clone()),
+        execute_live_client_update(
+            &client,
+            game_path,
+            live_plan,
+            &live_progress,
+            &on_event,
+            None,
+        ),
+        execute_blackthorn_update(
+            blackthorn_plan,
+            &blackthorn_progress,
+            on_event.clone(),
+            None
+        ),
     );
     live_result?;
     blackthorn_result
@@ -2227,6 +2248,7 @@ pub(crate) async fn start_game_install(
 pub(crate) async fn start_combined_client_update(
     state: State<'_, ConfigState>,
     on_event: Channel<ClientFileDownloadEvent>,
+    patch_start_hook: Option<Arc<dyn Fn() + Send + Sync>>,
 ) -> Result<()> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let config = get_config(state);
@@ -2248,7 +2270,15 @@ pub(crate) async fn start_combined_client_update(
         total: live_plan.downloads.len(),
         file_offset: 0,
     };
-    execute_live_client_update(&client, &game_path, live_plan, &live_progress, &on_event).await?;
+    execute_live_client_update(
+        &client,
+        &game_path,
+        live_plan,
+        &live_progress,
+        &on_event,
+        patch_start_hook.as_ref(),
+    )
+    .await?;
 
     let _ = on_event.send(ClientFileDownloadEvent::Stage {
         stage: BLACKTHORN_STAGE_NAME.to_string(),
@@ -2260,7 +2290,13 @@ pub(crate) async fn start_combined_client_update(
         total: blackthorn_plan.downloads.len(),
         file_offset: 0,
     };
-    execute_blackthorn_update(blackthorn_plan, &blackthorn_progress, on_event).await
+    execute_blackthorn_update(
+        blackthorn_plan,
+        &blackthorn_progress,
+        on_event,
+        patch_start_hook.as_ref(),
+    )
+    .await
 }
 
 #[cfg(test)]
