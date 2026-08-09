@@ -218,7 +218,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/tooltip-overlay",
-    element: isTauri ? <TooltipOverlayWindow /> : <Login />,
+    element: isBTUIRuntime ? <TooltipOverlayWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

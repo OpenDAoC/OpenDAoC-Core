@@ -1,5 +1,6 @@
 import { build } from "esbuild";
 import { rm } from "node:fs/promises";
+import { esmRequireBanner } from "./esbuild-shared.mjs";
 
 await rm("dist-electron", { recursive: true, force: true });
 
@@ -11,6 +12,7 @@ await Promise.all([
     platform: "node",
     target: "node22",
     format: "esm",
+    banner: esmRequireBanner,
     minify: true,
     legalComments: "none",
     // unzipper's aggregate entry point exposes optional S3 adapters that

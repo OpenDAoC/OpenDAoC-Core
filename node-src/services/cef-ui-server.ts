@@ -97,8 +97,10 @@ export class CefUiServer {
         "cache-control": file.endsWith("index.html")
           ? "no-cache"
           : "public, max-age=31536000, immutable",
+        // ws://127.0.0.1:* is the realtime relay: the surfaces take the server
+        // stream over a loopback WebSocket, which `wss:` alone does not cover.
         "content-security-policy":
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
       response.end(method === "HEAD" ? undefined : body);
     } catch (error) {

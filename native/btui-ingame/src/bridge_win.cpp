@@ -22,6 +22,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -360,6 +361,7 @@ void SaveWindowPosition(const WindowRenderState& window)
 }
 
 POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
+bool IsOverlayWindow(const WindowRenderState& window);
 
 void AppendU32(std::vector<std::uint8_t>& bytes, std::uint32_t value)
 {
@@ -843,24 +845,29 @@ void RefreshWindows()
             std::max(1.0f, std::round(window->base_width * scale)));
         window->display_height = static_cast<std::uint32_t>(
             std::max(1.0f, std::round(window->base_height * scale)));
-        if (const auto position = LoadWindowPosition(window->descriptor.key))
+        // An overlay covers the screen; the render pass pins it to the origin
+        // and sizes it to the viewport, which is not knowable from here.
+        if (!IsOverlayWindow(*window))
         {
-            window->surface.SetPosition(position->x, position->y);
-            window->state.x = position->x;
-            window->state.y = position->y;
+            if (const auto position = LoadWindowPosition(window->descriptor.key))
+            {
+                window->surface.SetPosition(position->x, position->y);
+                window->state.x = position->x;
+                window->state.y = position->y;
+            }
+            const POINT clamped = ClampWindowPosition(
+                {window->state.x, window->state.y},
+                window->display_width,
+                window->display_height);
+            if (clamped.x != window->state.x || clamped.y != window->state.y)
+            {
+                window->surface.SetPosition(clamped.x, clamped.y);
+                window->state.x = clamped.x;
+                window->state.y = clamped.y;
+                SaveWindowPosition(*window);
+            }
+            window->surface.RequestViewSize(window->display_width, window->display_height);
         }
-        const POINT clamped = ClampWindowPosition(
-            {window->state.x, window->state.y},
-            window->display_width,
-            window->display_height);
-        if (clamped.x != window->state.x || clamped.y != window->state.y)
-        {
-            window->surface.SetPosition(clamped.x, clamped.y);
-            window->state.x = clamped.x;
-            window->state.y = clamped.y;
-            SaveWindowPosition(*window);
-        }
-        window->surface.RequestViewSize(window->display_width, window->display_height);
         // Set before the window is published to the render thread, which would
         // otherwise erase it as absent between here and the pass below.
         window->present = true;
@@ -950,6 +957,23 @@ struct HitResult
 bool IsCloseButton(const HitResult& hit);
 bool IsMoveButton(const HitResult& hit);
 bool IsResizeGrip(const HitResult& hit);
+
+// A passive, screen-sized surface: it spans the viewport, sits above every
+// other BTUI window, and never takes the mouse. Tooltips live in one so they
+// can extend past the edge of the small window they were hovered in.
+//
+// Recognised by key rather than by a flag in the surface header, because the
+// header's remaining padding is scarce and the key is already published in the
+// registry entry the bridge reads anyway.
+bool IsOverlayKey(std::string_view key)
+{
+    return key.starts_with("overlay-");
+}
+
+bool IsOverlayWindow(const WindowRenderState& window)
+{
+    return IsOverlayKey(window.descriptor.key);
+}
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
 {
@@ -1063,7 +1087,11 @@ std::optional<HitResult> HitTest(POINT client)
     ordered.reserve(g_windows.size());
     for (auto& [_, window] : g_windows)
     {
-        if (window->registered) ordered.push_back(window.get());
+        // An overlay draws over everything and answers for nothing: the mouse
+        // passes through its opaque pixels to the window underneath, so a
+        // tooltip lying across the item that summoned it cannot swallow the
+        // click that dismisses it.
+        if (window->registered && !IsOverlayWindow(*window)) ordered.push_back(window.get());
     }
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
     {
@@ -1904,6 +1932,45 @@ void DrawSurfaces(IDirect3DDevice9* device)
         else
         {
             window.state = window.surface.GetState();
+            const SIZE viewport = GameViewportSize();
+            // Republished into every surface, not just the overlay's: the
+            // window a tooltip was hovered in is what decides which side of the
+            // cursor there is room on, and it reads the viewport from its own
+            // surface.
+            if (viewport.cx > 0 && viewport.cy > 0)
+            {
+                window.surface.SetGameViewportSize(
+                    static_cast<std::uint32_t>(viewport.cx),
+                    static_cast<std::uint32_t>(viewport.cy));
+            }
+
+            // An overlay is the screen, so there is no position to remember,
+            // clamp, or centre: it is pinned to the origin and asked to match
+            // the viewport whenever the game's resolution changes.
+            if (IsOverlayWindow(window))
+            {
+                if (window.state.x != 0 || window.state.y != 0)
+                {
+                    window.surface.SetPosition(0, 0);
+                    window.state.x = 0;
+                    window.state.y = 0;
+                }
+                if (viewport.cx > 0 && viewport.cy > 0)
+                {
+                    const auto width = static_cast<std::uint32_t>(viewport.cx);
+                    const auto height = static_cast<std::uint32_t>(viewport.cy);
+                    window.display_width = width;
+                    window.display_height = height;
+                    if (window.state.requested_view_width != width ||
+                        window.state.requested_view_height != height)
+                    {
+                        window.surface.RequestViewSize(width, height);
+                    }
+                }
+                ++iterator;
+                continue;
+            }
+
             if (window.state.base_width != 0U && window.state.base_height != 0U &&
                 (window.base_width != window.state.base_width ||
                     window.base_height != window.state.base_height))
@@ -1957,6 +2024,12 @@ void DrawSurfaces(IDirect3DDevice9* device)
     if (ordered.empty() || !EnsureOverlayVertexBuffer(device)) return;
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
     {
+        // Overlays draw last whatever their z-order. Clicking a window raises
+        // it above its siblings, and a tooltip that could be raised over would
+        // spend most of its life hidden behind the window it belongs to.
+        const bool left_overlay = IsOverlayWindow(*left);
+        const bool right_overlay = IsOverlayWindow(*right);
+        if (left_overlay != right_overlay) return right_overlay;
         if (left->descriptor.z_order != right->descriptor.z_order)
         {
             return left->descriptor.z_order < right->descriptor.z_order;

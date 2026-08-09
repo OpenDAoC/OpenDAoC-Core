@@ -369,6 +369,9 @@ public:
     void Register(HostClient* client);
     void Unregister(HostClient* client);
     void SetCreateHandler(CreateHandler handler);
+    // The game viewport as most recently published by the bridge into any
+    // surface, or {0, 0} before a bridge has been in touch.
+    [[nodiscard]] std::pair<std::uint32_t, std::uint32_t> ObservedViewportSize() const;
     void Request(
         std::string target,
         bool force_show,
@@ -480,6 +483,23 @@ public:
         {
             capacity_width = std::max(capacity_width, 1638u);
             capacity_height = std::max(capacity_height, 1134u);
+        }
+        if (IsOverlay())
+        {
+            // An overlay spans the game viewport, so it is created at the size
+            // the bridge has already published into a sibling surface. Before
+            // any bridge has reported one - a preloaded overlay, or a host
+            // started without the game - a common desktop resolution is
+            // reserved instead, which the surface can be resized down to but
+            // never up beyond.
+            const auto [viewport_width, viewport_height] =
+                coordinator_->ObservedViewportSize();
+            capacity_width = std::clamp(
+                viewport_width != 0U ? viewport_width : 1920u, 640u, 3840u);
+            capacity_height = std::clamp(
+                viewport_height != 0U ? viewport_height : 1080u, 480u, 2160u);
+            options_.width = capacity_width;
+            options_.height = capacity_height;
         }
         physical_width_ = options_.width;
         physical_height_ = options_.height;
@@ -883,6 +903,12 @@ public:
     const std::string& Key() const { return options_.key; }
     std::string RoutePath() const { return UrlPath(options_.url); }
     bool IsVisible() const { return surface_.GetState().visible; }
+    btui::SurfaceState SurfaceSnapshot() const { return surface_.GetState(); }
+
+    // A screen-sized, click-through surface drawn above every window. The
+    // bridge recognises the same key prefix and is what pins it to the origin
+    // and sizes it to the viewport.
+    bool IsOverlay() const { return options_.key.rfind("overlay-", 0) == 0; }
 
     void SetVisible(bool visible)
     {
@@ -967,24 +993,19 @@ private:
         }
 
         const btui::SurfaceState surface_state = surface_.GetState();
-        if (surface_state.requested_view_width != 0U &&
-            surface_state.requested_view_height != 0U &&
-            (force || surface_state.requested_view_sequence != resize_generation_))
-        {
-            physical_width_ = surface_state.requested_view_width;
-            physical_height_ = surface_state.requested_view_height;
-            const float width_scale = static_cast<float>(physical_width_) /
-                static_cast<float>(options_.width);
-            const float height_scale = static_cast<float>(physical_height_) /
-                static_cast<float>(options_.height);
-            device_scale_factor_ = std::min(width_scale, height_scale);
-            browser_->GetHost()->NotifyScreenInfoChanged();
-            browser_->GetHost()->WasResized();
-            browser_->GetHost()->Invalidate(PET_VIEW);
-            resize_generation_ = surface_state.requested_view_sequence;
-        }
 
+        // Visibility is settled before the view size, and a surface that has
+        // just come back is resized again whether or not its requested size
+        // changed. An external show arrives as one command that both sets the
+        // visible bit and republishes the view size, so both land in the same
+        // poll; Chromium defers a resize issued against a browser it still
+        // believes is hidden, and nothing re-applies it once the browser wakes.
+        // The window then draws from a renderer laid out at the previous view
+        // size while the scale factor input is divided by here has already
+        // moved on - a window that looks right but answers no click.
         const bool visible = surface_state.visible;
+        const bool became_visible =
+            visible && (!visibility_initialized_ || !observed_visible_);
         if (force || !visibility_initialized_ || visible != observed_visible_)
         {
             // window_control changes visibility through shared memory, so this
@@ -992,7 +1013,6 @@ private:
             // Without it, a surface shown on character login stays throttled
             // until mouse input happens to wake the OSR compositor.
             browser_->GetHost()->WasHidden(!visible);
-            if (visible) browser_->GetHost()->Invalidate(PET_VIEW);
             browser_->GetMainFrame()->ExecuteJavaScript(
                 visible
                     ? "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:true}}))"
@@ -1002,6 +1022,87 @@ private:
             observed_visible_ = visible;
             visibility_initialized_ = true;
         }
+
+        if (surface_state.requested_view_width != 0U &&
+            surface_state.requested_view_height != 0U &&
+            (force || became_visible ||
+                surface_state.requested_view_sequence != resize_generation_))
+        {
+            physical_width_ = surface_state.requested_view_width;
+            physical_height_ = surface_state.requested_view_height;
+            if (IsOverlay())
+            {
+                // An overlay is not a window scaled to fit a frame; it is the
+                // screen. Its CSS pixels are the game's pixels, so a tooltip
+                // placed at a viewport coordinate lands there exactly.
+                options_.width = physical_width_;
+                options_.height = physical_height_;
+                device_scale_factor_ = 1.0F;
+            }
+            else
+            {
+                const float width_scale = static_cast<float>(physical_width_) /
+                    static_cast<float>(options_.width);
+                const float height_scale = static_cast<float>(physical_height_) /
+                    static_cast<float>(options_.height);
+                device_scale_factor_ = std::min(width_scale, height_scale);
+            }
+            browser_->GetHost()->NotifyScreenInfoChanged();
+            browser_->GetHost()->WasResized();
+            browser_->GetHost()->Invalidate(PET_VIEW);
+            resize_generation_ = surface_state.requested_view_sequence;
+        }
+        else if (became_visible)
+        {
+            browser_->GetHost()->Invalidate(PET_VIEW);
+        }
+
+        PublishSurfaceGeometry(surface_state, force);
+    }
+
+    /**
+     * Tell the page where on the game screen it is being drawn.
+     *
+     * A CEF surface has no equivalent of a window's screen position: the page
+     * only ever sees client coordinates. Anything that has to be placed against
+     * the whole screen rather than against this window - a tooltip drawn in the
+     * overlay so it is not clipped by the frame it was hovered in - needs both
+     * this origin and the viewport to work in.
+     *
+     * Pushed on change rather than offered as a callable binding because a
+     * binding would have to answer synchronously from the renderer process,
+     * which cannot read the shared surface.
+     */
+    void PublishSurfaceGeometry(const btui::SurfaceState& state, bool force)
+    {
+        const bool changed = state.x != observed_geometry_.x ||
+            state.y != observed_geometry_.y ||
+            state.viewport_width != observed_geometry_.viewport_width ||
+            state.viewport_height != observed_geometry_.viewport_height ||
+            physical_width_ != observed_geometry_.width ||
+            physical_height_ != observed_geometry_.height;
+        if (!force && !changed) return;
+
+        observed_geometry_ = {
+            state.x,
+            state.y,
+            physical_width_,
+            physical_height_,
+            state.viewport_width,
+            state.viewport_height,
+        };
+        const std::string detail = "{x:" + std::to_string(observed_geometry_.x) +
+            ",y:" + std::to_string(observed_geometry_.y) +
+            ",width:" + std::to_string(observed_geometry_.width) +
+            ",height:" + std::to_string(observed_geometry_.height) +
+            ",viewportWidth:" + std::to_string(observed_geometry_.viewport_width) +
+            ",viewportHeight:" + std::to_string(observed_geometry_.viewport_height) + "}";
+        browser_->GetMainFrame()->ExecuteJavaScript(
+            "(()=>{const detail=" + detail +
+                ";window.__btuiSurfaceGeometry=detail;"
+                "window.dispatchEvent(new CustomEvent('btui-surface-geometry',{detail}))})()",
+            browser_->GetMainFrame()->GetURL(),
+            0);
     }
 
     void ApplyInput(const btui::protocol::InputEvent& event)
@@ -1096,6 +1197,16 @@ private:
     std::uint32_t resize_generation_{};
     std::uint32_t physical_width_{};
     std::uint32_t physical_height_{};
+    struct SurfaceGeometry
+    {
+        std::int32_t x{-1};
+        std::int32_t y{-1};
+        std::uint32_t width{};
+        std::uint32_t height{};
+        std::uint32_t viewport_width{};
+        std::uint32_t viewport_height{};
+    };
+    SurfaceGeometry observed_geometry_{};
     float device_scale_factor_{1.0F};
     std::string pending_extra_data_json_;
     std::chrono::steady_clock::time_point next_host_state_poll_{};
@@ -1119,6 +1230,21 @@ void HostWindowCoordinator::SetCreateHandler(CreateHandler handler)
 {
     CEF_REQUIRE_UI_THREAD();
     create_handler_ = std::move(handler);
+}
+
+std::pair<std::uint32_t, std::uint32_t> HostWindowCoordinator::ObservedViewportSize() const
+{
+    CEF_REQUIRE_UI_THREAD();
+    for (const HostClient* client : clients_)
+    {
+        if (client == nullptr) continue;
+        const btui::SurfaceState state = client->SurfaceSnapshot();
+        if (state.viewport_width != 0U && state.viewport_height != 0U)
+        {
+            return {state.viewport_width, state.viewport_height};
+        }
+    }
+    return {0U, 0U};
 }
 
 void HostWindowCoordinator::Request(

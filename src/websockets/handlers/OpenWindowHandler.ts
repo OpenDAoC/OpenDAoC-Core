@@ -2,6 +2,7 @@ import { invoke } from "../../runtime";
 import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
+import { isCefOverlayWindowKey } from "../../btui/runtime/cefOverlaySurfaces";
 import { writeWindowExtraData } from "../../btui/windowExtraData";
 
 type WindowRoute = {
@@ -421,34 +422,57 @@ export const setCefWindowVisibility = async (
 };
 
 /**
- * Put every BTUI surface away.
+ * Put every BTUI surface away, and answer with the keys that were up.
  *
  * BTUI belongs to a character in the world. The client keeps running between
  * characters, and a surface nobody hides simply stays up — over the character
- * select screen, which has no BTUI to speak of. Windows are addressed by
- * manifest key rather than by a list of names so a window added later is
- * covered by this without anyone remembering to add it.
+ * select screen, which has no BTUI to speak of.
  *
- * Hiding a window that was never opened is not an error worth reporting: the
- * point is the end state, and it is already in it.
+ * The host decides what was open rather than the launcher remembering what it
+ * once showed: a window can be closed from its own page, which never reaches
+ * the launcher, and guessing from here would resurrect windows the player had
+ * deliberately put away. Overlays are left alone; see the native command.
+ *
+ * The keys come back bottom of the stack first, which is the order
+ * `showCefWindows` wants.
  */
-export const hideAllCefWindows = async () => {
+export const hideAllCefWindows = async (): Promise<string[]> => {
+  if (!isLauncherCefMode) return [];
+
+  try {
+    const hidden = await invoke<string[]>("hide_all_cef_windows");
+    return Array.isArray(hidden) ? hidden : [];
+  } catch (error) {
+    console.warn("[WindowHandler] failed to hide CEF windows", error);
+    return [];
+  }
+};
+
+/**
+ * Raise a set of surfaces by manifest key, in the order given.
+ *
+ * Each show raises the window it names, so passing the keys bottom-first
+ * rebuilds the stack the player was looking at.
+ */
+export const showCefWindows = async (windowKeys: readonly string[]) => {
   if (!isLauncherCefMode) return;
 
-  const definitions = cefWindowManifest.windows as CefWindowDefinition[];
-  await Promise.all(
-    definitions.map((definition) =>
-      invoke("request_cef_window", {
-        windowKey: definition.key,
-        action: "hide",
-      }).catch((error) =>
-        console.warn("[WindowHandler] failed to hide CEF window", {
-          key: definition.key,
-          error,
-        }),
-      ),
-    ),
+  const known = new Set(
+    (cefWindowManifest.windows as CefWindowDefinition[])
+      .filter((definition) => !isCefOverlayWindowKey(definition.key))
+      .map((definition) => definition.key),
   );
+  for (const windowKey of windowKeys) {
+    if (!known.has(windowKey)) continue;
+    try {
+      await invoke("request_cef_window", { windowKey, action: "show" });
+    } catch (error) {
+      console.warn("[WindowHandler] failed to restore CEF window", {
+        key: windowKey,
+        error,
+      });
+    }
+  }
 };
 
 class Dto {

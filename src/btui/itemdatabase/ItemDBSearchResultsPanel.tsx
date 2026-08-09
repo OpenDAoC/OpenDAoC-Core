@@ -1,5 +1,5 @@
 import Tooltip from "rc-tooltip";
-import ItemCompareTooltip from "../components/ItemCompareTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 
@@ -133,20 +133,13 @@ export default function ItemDBSearchResultsPanel({
                   onMouseEnter={() => onItemHover?.(item)}
                   onMouseLeave={() => onItemHover?.(null)}
                 >
-                  <Tooltip
+                  <OverlayItemTooltip
                     key={key}
-                    overlayClassName="pop-in pointer-events-none"
-                    destroyTooltipOnHide={true}
                     placement="top"
-                    trigger={["hover"]}
-                    overlay={
-                      <ItemCompareTooltip
-                        playerLevel={playerLevel}
-                        showIcon={false}
-                        item={item}
-                        compareItems={getCompareItems?.(item)}
-                      />
-                    }
+                    playerLevel={playerLevel}
+                    showIcon={false}
+                    item={item}
+                    compareItems={getCompareItems?.(item)}
                   >
                     <div
                       style={{
@@ -158,7 +151,7 @@ export default function ItemDBSearchResultsPanel({
                       }}
                       className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
                     ></div>
-                  </Tooltip>
+                  </OverlayItemTooltip>
                   <div className="w-[238px] whitespace-nowrap overflow-hidden text-ellipsis">
                     {item.level === -1 ? (
                       <span className="text-purple-500">

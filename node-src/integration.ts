@@ -269,6 +269,11 @@ export function createLauncherServiceHandlers(
         throw new Error("CEF lifecycle is not configured.");
       return options.cefLifecycle.control(windowKey, action);
     },
+    hideAllCefWindows: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.hideAllWindows();
+    },
     shutdownCefLifecycle: () => options.cefLifecycle?.shutdown(),
     loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),
     getZoneBounds: (zoneId: number) => context.zones.get(zoneId),

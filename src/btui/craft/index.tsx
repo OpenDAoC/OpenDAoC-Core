@@ -27,7 +27,7 @@ import {
   getMyCraftOrders,
 } from "../api/craftOrders";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 import spellcraftModelLocations from "../../data/crafting/spellcraft_model_locations.json";
 
@@ -141,19 +141,11 @@ const CraftItemButton = React.memo(
           selected={selectedItem === item}
           className={`${difficultyClassName} min-w-0 flex-1 px-[6px] text-sm`}
         >
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none"
-            destroyTooltipOnHide={true}
+          <OverlayItemTooltip
             placement="right"
-            trigger={["hover"]}
-            getTooltipContainer={() => document.body}
-            overlay={
-              <ItemTooltip
-                playerLevel={playerInfo?.level || 1}
-                showIcon={false}
-                item={item.item}
-              />
-            }
+            playerLevel={playerInfo?.level || 1}
+            showIcon={false}
+            item={item.item}
           >
             <BTItemSlot
               background={getItemImageUrl2(
@@ -164,7 +156,7 @@ const CraftItemButton = React.memo(
               size={categoryName ? 24 : 32}
               surface="flat"
             />
-          </Tooltip>
+          </OverlayItemTooltip>
           <BTText
             as="div"
             size="text-sm"
@@ -2783,21 +2775,11 @@ function Craft({
                             >
                               {index + 1}.
                             </BTText>
-                            <Tooltip
-                              classNames={{
-                                root: "pop-in pointer-events-none",
-                              }}
-                              destroyTooltipOnHide={true}
-                              align={{ points: ["br", "bl"] }}
-                              trigger={["hover"]}
-                              getTooltipContainer={() => document.body}
-                              overlay={
-                                <ItemTooltip
-                                  playerLevel={playerInfo?.level || 1}
-                                  showIcon={false}
-                                  item={queueItem.item.item}
-                                />
-                              }
+                            <OverlayItemTooltip
+                              placement="left"
+                              playerLevel={playerInfo?.level || 1}
+                              showIcon={false}
+                              item={queueItem.item.item}
                             >
                               <div
                                 style={{
@@ -2809,7 +2791,7 @@ function Craft({
                                 }}
                                 className="h-[24px] w-[24px] cursor-pointer border-r border-neutral-900/95 bg-black/70"
                               ></div>
-                            </Tooltip>
+                            </OverlayItemTooltip>
                             <button
                               type="button"
                               onClick={() => removeFromQueue(index)}
@@ -2914,19 +2896,11 @@ function Craft({
                               {selectedItem.id_nb}
                             </BTText>
                           )}
-                          <Tooltip
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
+                          <OverlayItemTooltip
                             placement="top"
-                            trigger={["hover"]}
-                            getTooltipContainer={() => document.body}
-                            overlay={
-                              <ItemTooltip
-                                playerLevel={playerInfo?.level || 1}
-                                showIcon={false}
-                                item={selectedItem.item}
-                              />
-                            }
+                            playerLevel={playerInfo?.level || 1}
+                            showIcon={false}
+                            item={selectedItem.item}
                           >
                             <BTItemSlot
                               background={getItemImageUrl2(
@@ -2938,7 +2912,7 @@ function Craft({
                               surface="flat"
                               className="craft-recipe-main-slot shrink-0 bt-border bg-black"
                             />
-                          </Tooltip>
+                          </OverlayItemTooltip>
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-start justify-between gap-[12px]">
                               <div className="min-w-0">

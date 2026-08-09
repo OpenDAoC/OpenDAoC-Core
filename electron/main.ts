@@ -917,6 +917,12 @@ async function registerServiceCommands(): Promise<void> {
     await handlers.controlCefWindow(windowKey, action);
     console.info("[CEF] window command completed", { windowKey, action });
   });
+  registerCommand("hide_all_cef_windows", async () => {
+    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    const hidden = await handlers.hideAllCefWindows();
+    console.info("[CEF] hid all windows", { hidden });
+    return hidden;
+  });
 }
 
 async function migrateLegacyConfig(): Promise<void> {

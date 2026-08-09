@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import process from "node:process";
 import waitOn from "wait-on";
 import { context } from "esbuild";
+import { esmRequireBanner } from "../electron/esbuild-shared.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -35,6 +36,7 @@ const main = await context({
   entryPoints: ["electron/main.ts"],
   outfile: "dist-electron/main.js",
   format: "esm",
+  banner: esmRequireBanner,
   external: [
     "electron",
     "electron-updater",

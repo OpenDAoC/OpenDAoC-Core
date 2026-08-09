@@ -1,5 +1,4 @@
-import Tooltip from "rc-tooltip";
-import ItemCompareTooltip from "../components/ItemCompareTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { formatTimeAgo } from "../components/SellItemsTab";
 import { GetShortString, getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "./types";
@@ -63,20 +62,13 @@ export default function SearchResultsPanel({
             onContextMenu={(e) => onContextMenu(e, item)}
             onClick={() => setSelectedItem(item)}
           >
-            <Tooltip
+            <OverlayItemTooltip
               key={key}
-              overlayClassName="pop-in pointer-events-none"
-              destroyTooltipOnHide={true}
               placement="top"
-              trigger={["hover"]}
-              overlay={
-                <ItemCompareTooltip
-                  playerLevel={playerLevel}
-                  showIcon={false}
-                  item={item}
-                  compareItems={getCompareItems?.(item)}
-                />
-              }
+              playerLevel={playerLevel}
+              showIcon={false}
+              item={item}
+              compareItems={getCompareItems?.(item)}
             >
               <div
                 style={{
@@ -84,7 +76,7 @@ export default function SearchResultsPanel({
                 }}
                 className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
               ></div>
-            </Tooltip>
+            </OverlayItemTooltip>
             <div className="w-[268px]">
               {item.count > 1 ? item.count + " " + item.name : item.name}
             </div>
