@@ -195,6 +195,80 @@ test("CEF realtime relay streams map objects to every surface that asked for the
   }
 });
 
+/**
+ * Chromium allows six simultaneous HTTP connections per host across the whole
+ * request context the surfaces share, so held-open SSE streams starved every
+ * surface past the sixth — the effect and tooltip windows, which open last.
+ * More than six sockets have to be able to hold the stream at once.
+ */
+test("CEF realtime relay streams to more surfaces than the HTTP connection limit", async () => {
+  const relay = new CefRealtimeRelay(() => {});
+  const endpoint = await relay.start();
+  const surfaces = [
+    "map",
+    "craft",
+    "inventory",
+    "minimenu",
+    "btmenu",
+    "patchnotes",
+    "positiveeffects",
+    "negativeeffects",
+  ];
+
+  const open = (surface: string) =>
+    new Promise<{ socket: WebSocket; frames: string[] }>((resolve, reject) => {
+      const url = new URL(endpoint.url.replace(/^http/, "ws"));
+      url.pathname = "/events";
+      url.searchParams.set("token", endpoint.token);
+      url.searchParams.set("surface", surface);
+      const socket = new WebSocket(url);
+      const frames: string[] = [];
+      socket.addEventListener("message", (event) =>
+        frames.push(String(event.data)),
+      );
+      socket.addEventListener("error", reject);
+      socket.addEventListener("open", () => resolve({ socket, frames }));
+    });
+
+  try {
+    const clients = await Promise.all(surfaces.map(open));
+
+    relay.publish({ Type: "StatusEffectsChanged", Data: { Seq: 7 } });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    for (const [index, client] of clients.entries()) {
+      assert.deepEqual(
+        client.frames,
+        ['{"Type":"StatusEffectsChanged","Data":{"Seq":7}}'],
+        `${surfaces[index]} surface missed the push`,
+      );
+      client.socket.close();
+    }
+  } finally {
+    await relay.stop();
+  }
+});
+
+test("CEF realtime relay rejects an unauthenticated stream socket", async () => {
+  const relay = new CefRealtimeRelay(() => {});
+  const endpoint = await relay.start();
+
+  try {
+    const url = new URL(endpoint.url.replace(/^http/, "ws"));
+    url.pathname = "/events";
+    url.searchParams.set("token", "wrong");
+    const socket = new WebSocket(url);
+    await new Promise<void>((resolve, reject) => {
+      socket.addEventListener("open", () =>
+        reject(new Error("an unauthenticated socket was accepted")),
+      );
+      socket.addEventListener("error", () => resolve());
+    });
+  } finally {
+    await relay.stop();
+  }
+});
+
 test("CEF realtime relay returns command results to the calling surface", async () => {
   const relay = new CefRealtimeRelay((command) => ({
     command: command.command,
