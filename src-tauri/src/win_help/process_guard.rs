@@ -15,10 +15,12 @@ use std::time::Duration;
 use windows::core::Error;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, MODULEENTRY32W,
-    TH32CS_SNAPMODULE, TH32CS_SNAPMODULE32,
+    CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, MODULEENTRY32W, TH32CS_SNAPMODULE,
+    TH32CS_SNAPMODULE32,
 };
-use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE};
+use windows::Win32::System::Threading::{
+    OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+};
 
 const SECURITY_DESCRIPTOR_REVISION: u32 = 1;
 const SE_KERNEL_OBJECT: u32 = 6;
@@ -32,13 +34,7 @@ const DACL_SECURITY_INFORMATION: u32 = 0x0000_0004;
 const BLOCKED_PROCESS_RIGHTS: u32 = 0x007A;
 
 const SUSPICIOUS_MODULE_MARKERS: &[&str] = &[
-    "daochook",
-    "radar",
-    "windower",
-    "ashita",
-    "cheat",
-    "injector",
-    "hacktool",
+    "daochook", "radar", "windower", "ashita", "cheat", "injector", "hacktool",
 ];
 
 #[link(name = "advapi32")]
@@ -152,10 +148,9 @@ pub fn protect_process(process_handle: HANDLE) -> Result<(), String> {
 }
 
 fn module_names(process_id: u32) -> Result<Vec<String>, String> {
-    let snapshot = unsafe {
-        CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, process_id)
-    }
-    .map_err(|error| format!("module snapshot failed for PID {}: {}", process_id, error))?;
+    let snapshot =
+        unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, process_id) }
+            .map_err(|error| format!("module snapshot failed for PID {}: {}", process_id, error))?;
 
     let mut entry = MODULEENTRY32W::default();
     entry.dwSize = std::mem::size_of::<MODULEENTRY32W>() as u32;
@@ -199,7 +194,11 @@ pub fn start_monitor(process_id: u32) {
         } {
             Ok(handle) => handle,
             Err(error) => {
-                log::debug!("[ProcessGuard] Monitor could not open PID {}: {}", process_id, error);
+                log::debug!(
+                    "[ProcessGuard] Monitor could not open PID {}: {}",
+                    process_id,
+                    error
+                );
                 return;
             }
         };

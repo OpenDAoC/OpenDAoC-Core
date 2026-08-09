@@ -15,6 +15,7 @@ dependencies = [
  "dirs",
  "discord-rich-presence",
  "error-chain",
+ "flate2",
  "fs",
  "futures 0.3.31",
  "futures-util",
@@ -24,8 +25,10 @@ dependencies = [
  "log",
  "mslnk",
  "nix 0.31.3",
+ "num-bigint",
  "once_cell",
  "pathdiff",
+ "quick-xml 0.37.5",
  "quinn",
  "quinn-proto",
  "raw-window-handle",
@@ -34,6 +37,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha2",
  "sysinfo",
  "tauri",
  "tauri-build",
@@ -3486,10 +3490,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-bigint"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
 name = "num-conv"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "51d515d32fb182ee37cda2ccdcb92950d6a3c2893aa280e540671c2cd0f3b1d9"
+
+[[package]]
+name = "num-integer"
+version = "0.1.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "num-traits"

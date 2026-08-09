@@ -1,4 +1,5 @@
 use ::serde::Serialize;
+use anyhow::Error as AnyhowError;
 use pathdiff::diff_paths;
 use serde_json::json;
 #[cfg(windows)]
@@ -14,10 +15,10 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
-        Mutex,
+        Arc, Mutex,
     },
     thread,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
@@ -26,11 +27,11 @@ use tauri::{
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::discord_rpc;
-use crate::updater::{start_client_update, ClientFileDownloadEvent};
-use crate::win_help::windows_client_patcher::{
-    ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
-    patch_custom_ui_regions, setup_daoc_base_client,
+use crate::updater::{
+    check_live_client_status, start_combined_client_update, start_game_install,
+    ClientFileDownloadEvent, LiveClientStatus,
 };
+use crate::win_help::windows_client_patcher::patch_custom_ui_regions;
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
@@ -349,11 +350,6 @@ fn client_patching_disabled() -> bool {
         for key in ["VITE_SKIP_CLIENT_PATCHING"] {
             if let Some(disabled) = read_bool_from_env_file(&candidate, key) {
                 if disabled {
-                    log::info!(
-                        "[Commands] client patching disabled by {} in {}",
-                        key,
-                        candidate.display()
-                    );
                     return true;
                 }
             }
@@ -695,25 +691,17 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
     let exe_dir = crate::launcher_working_directory()
-        .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     #[cfg(target_os = "linux")]
     let updater = exe_dir.join("BTLauncherUpdater");
     #[cfg(windows)]
     let updater = exe_dir.join("BTLauncherUpdater.exe");
 
-    log::info!(
-        "[Commands] About to launch updater path={} cwd={}",
-        updater.display(),
-        exe_dir.display()
-    );
-
     Command::new(&updater)
         .current_dir(&exe_dir)
         .spawn()
-        .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
-
-    log::info!("[Commands] Updater process started successfully");
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     window
         .close()
@@ -746,8 +734,8 @@ pub async fn resolve_hostname_to_ipv4(host: String) -> Result<String, String> {
     Err(format!("no IPv4 address found for host `{host}`"))
 }
 
-#[tauri::command]
-pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
+#[cfg(any())]
+async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
     let app = window.app_handle();
     println!("game_path: {}", game_path);
     //let mut file = File::create(&file_path);
@@ -2107,7 +2095,8 @@ pub async fn open_webview_window(
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
                 show_floating_ui_window(&app, &win).await;
-                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
+                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref())
+                {
                     let event_script = build_floating_ui_batch_script(payload);
                     let _ = win.eval(&event_script);
                 }
@@ -2175,9 +2164,7 @@ pub async fn open_webview_window(
 pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::UI::Input::KeyboardAndMouse::{
-            GetAsyncKeyState, VK_LBUTTON, VK_SHIFT,
-        };
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_SHIFT};
 
         let shift_held = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0;
         log::info!(
@@ -2618,6 +2605,7 @@ pub fn greet(name: &str) -> String {
 
 // HELPERS SECTION
 
+#[cfg(any())]
 async fn download_files_from_patchlist(
     app: &AppHandle,
     game_path: String,
@@ -2685,6 +2673,7 @@ async fn download_files_from_patchlist(
     Ok(())
 }
 
+#[cfg(any())]
 async fn download_file(
     url: String,
     path: PathBuf,
@@ -3393,8 +3382,7 @@ pub fn center_btui_window_x(app: AppHandle, label: String) -> Result<bool, Strin
 
     let monitor_position = monitor.position();
     let monitor_size = monitor.size();
-    let x = monitor_position.x
-        + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
+    let x = monitor_position.x + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
 
     window
         .set_position(tauri::PhysicalPosition::new(x, position.y))
@@ -3582,10 +3570,7 @@ pub fn set_current_window_clickthrough_hit_areas(
 
         let shift_held = unsafe { GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000 != 0 };
         let cursor_on_hit_area = rects.iter().any(|area| {
-            x >= area.x
-                && x <= area.x + area.width
-                && y >= area.y
-                && y <= area.y + area.height
+            x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height
         });
 
         let should_ignore_cursor = cursor_in_window && !shift_held && !cursor_on_hit_area;
@@ -4320,11 +4305,7 @@ pub fn set_window_geometry(
 }
 
 #[tauri::command]
-pub fn set_current_window_position(
-    window: WebviewWindow,
-    x: f64,
-    y: f64,
-) -> Result<(), String> {
+pub fn set_current_window_position(window: WebviewWindow, x: f64, y: f64) -> Result<(), String> {
     window
         .set_position(tauri::LogicalPosition::new(x, y))
         .map_err(|error| error.to_string())
@@ -4352,20 +4333,23 @@ pub fn save_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
-    let _ = window.app_handle().emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
+    let _ = window
+        .app_handle()
+        .emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
     let _ = window.hide();
     let _ = window.destroy();
     Ok(())
 }
 
 #[tauri::command]
-pub fn reset_floating_ui_position(
-    app: AppHandle,
-    state: State<ConfigState>,
-) -> Result<(), String> {
+pub fn reset_floating_ui_position(app: AppHandle, state: State<ConfigState>) -> Result<(), String> {
     let next_config = {
         let mut config = state.0.lock().unwrap();
         config.ui_options.floating_ui_position = None;
@@ -4381,8 +4365,12 @@ pub fn reset_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
     // Move an already-open overlay immediately. Future openings use the same
     // fallback because the saved position has been removed above.
@@ -4642,57 +4630,161 @@ pub fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+pub(crate) async fn check_live_client(app: tauri::AppHandle) -> Result<LiveClientStatus, String> {
     let config_state = app.state::<ConfigState>();
-    install_daoc_from_bundled_client(&app, config_state.clone())
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn is_camelot_exe_running() -> bool {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-    camelot_process_running(&sys)
-}
-
-#[tauri::command]
-pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
-    if client_patching_disabled() {
-        log::info!("[Commands] patch_client skipped because client patching is disabled");
-        return Ok(());
+    let game_path = PathBuf::from(get_config(config_state).game_path);
+    if game_path.as_os_str().is_empty() {
+        return Err("Game directory is not configured.".to_string());
     }
 
-    let config_state = app.state::<ConfigState>();
-    let conf = get_config(config_state.clone());
-    let target_path = PathBuf::from(conf.game_path.clone());
+    match check_live_client_status(&game_path).await {
+        Ok(status) => Ok(status),
+        Err(error) => {
+            log_update_failure("Verify", "preflight", &error);
+            Err("Client verification failed.".to_string())
+        }
+    }
+}
+
+fn update_log_timestamp() -> String {
+    chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S %:z")
+        .to_string()
+}
+
+fn log_update_started(operation: &str) -> Instant {
+    let started_at = Instant::now();
+    log::info!("Starting {} at {}", operation, update_log_timestamp());
+    started_at
+}
+
+fn log_update_finished(operation: &str, started_at: Instant) {
     log::info!(
-        "[Commands] patch_client invoked for '{}'",
-        target_path.display()
+        "Successfully finishing {} at {}, took {:.2}s",
+        operation,
+        update_log_timestamp(),
+        started_at.elapsed().as_secs_f64()
     );
-    ensure_embedded_client_files(&target_path).map_err(|e| e.to_string())?;
-    launch_camelot_exe(&target_path).map_err(|e| e.to_string())
+}
+
+fn log_update_failure(operation: &str, phase: &str, error: &AnyhowError) {
+    let message = error.to_string().to_ascii_lowercase();
+    let code = if message.contains("delete manifest") {
+        "delete_manifest"
+    } else if message.contains("sha-256")
+        || message.contains("signature")
+        || message.contains("hash mismatch")
+    {
+        "file_verification"
+    } else if message.contains("manifest")
+        && (message.contains("http")
+            || message.contains("status")
+            || message.contains("fetch")
+            || message.contains("returned"))
+    {
+        "manifest_fetch"
+    } else if message.contains("manifest") || message.contains("xml") || message.contains("json") {
+        "manifest_validation"
+    } else if message.contains("quic")
+        || message.contains("connection")
+        || message.contains("timed out")
+        || message.contains("server rejected")
+    {
+        "network_transport"
+    } else if message.contains("download") || message.contains("sync failed") {
+        "file_download"
+    } else if message.contains("permission denied")
+        || message.contains("no such file")
+        || message.contains("failed to create")
+        || message.contains("failed to write")
+    {
+        "filesystem"
+    } else if message.contains("custom ui") {
+        "custom_ui"
+    } else {
+        "unknown"
+    };
+
+    log::error!(
+        "Client update failed: operation={} phase={} code={}",
+        operation,
+        phase,
+        code
+    );
 }
 
 #[tauri::command]
-pub async fn client_update(
+pub(crate) async fn install_game(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
     if client_patching_disabled() {
-        log::info!("[Commands] client_update skipped because client patching is disabled");
+        return Ok(());
+    }
+
+    let game_path = PathBuf::from(get_config(app.state::<ConfigState>()).game_path);
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Install phase=prepare code=filesystem");
+        return Err("Game installation failed.".to_string());
+    }
+    let started_at = log_update_started("Install");
+    if let Err(error) = start_game_install(&game_path, on_event).await {
+        log_update_failure("Install", "download", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Install", "custom_ui", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    log_update_finished("Install", started_at);
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) async fn client_update(
+    app: tauri::AppHandle,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<(), String> {
+    if client_patching_disabled() {
         return Ok(());
     }
 
     let config_state = app.state::<ConfigState>();
     let game_path = PathBuf::from(get_config(config_state.clone()).game_path);
-    setup_daoc_base_client(&app, config_state.clone())
-        .await
-        .map_err(|e| e.to_string())?;
-    start_client_update(config_state.clone(), on_event)
-        .await
-        .map_err(|e| e.to_string())?;
-    patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Patch phase=prepare code=filesystem");
+        return Err("Client patching failed.".to_string());
+    }
+    let patch_started_at = Arc::new(Mutex::new(None::<Instant>));
+    let patch_start_hook = {
+        let patch_started_at = Arc::clone(&patch_started_at);
+        Arc::new(move || {
+            let mut started_at = patch_started_at
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if started_at.is_none() {
+                *started_at = Some(log_update_started("Patch"));
+            }
+        })
+    };
+    if let Err(error) =
+        start_combined_client_update(config_state.clone(), on_event, Some(patch_start_hook)).await
+    {
+        log_update_failure("Patch", "download", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Patch", "custom_ui", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    if let Some(started_at) = patch_started_at
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+    {
+        log_update_finished("Patch", started_at);
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 import React from "react";
-import { ClientUpdateState } from "./useCheckForClientUpdates";
+import {
+  ClientUpdateState,
+  LiveClientPreflightState,
+} from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -587,6 +590,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  liveClientPreflight: LiveClientPreflightState;
   queueState: LauncherQueueState;
   launcherError?: string;
   onPlayNow: () => void | Promise<void>;
@@ -625,10 +629,8 @@ interface LoggedInViewProps {
     loaded?: boolean;
   };
   gamePath: string;
-  dllGood: boolean;
-  installStatus?: string | null;
   onOpenSetGamePath: () => void;
-  onInstallGame: () => void;
+  onInstallGame: () => void | Promise<void>;
   onPatchClient: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
@@ -1084,6 +1086,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  liveClientPreflight,
   queueState,
   launcherError,
   onPlayNow,
@@ -1100,10 +1103,8 @@ export function LoggedInView({
   serverStats,
   gamePath,
   onOpenSetGamePath,
-  onOpenSettings,
-  dllGood,
-  installStatus,
   onInstallGame,
+  onOpenSettings,
   onPatchClient,
   onLogout,
   onMinimize,
@@ -1126,6 +1127,9 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const clientUpdateInProgress =
+    (activeUpdateState != null && activeUpdateState.status !== "idle") ||
+    liveClientPreflight.status === "checking";
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1208,14 +1212,6 @@ export function LoggedInView({
           ? "Joining realm..."
           : "";
   const launcherFeedback = queueState.error || launcherError || "";
-  const installButtonLabel =
-    installStatus === "downloading"
-      ? "Downloading..."
-      : installStatus === "close_failed"
-        ? "Close Patcher Manually"
-        : installStatus
-          ? "Installing..."
-          : "Install Game";
 
   return (
     <div className="li-layout">
@@ -1323,11 +1319,13 @@ export function LoggedInView({
         <div data-tauri-drag-region className="li-topbar-drag" />
         <div className="li-topbar-right">
           <button
-            className={`li-wbtn${hasGamePath ? "" : " opacity-45"}`}
-            onClick={hasGamePath ? onPatchClient : undefined}
+            className={`li-wbtn${hasGamePath && !clientUpdateInProgress ? "" : " opacity-45"}`}
+            onClick={
+              hasGamePath && !clientUpdateInProgress ? onPatchClient : undefined
+            }
             aria-label="Patch Client"
             title="Patch Client"
-            disabled={!hasGamePath}
+            disabled={!hasGamePath || clientUpdateInProgress}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -1429,15 +1427,6 @@ export function LoggedInView({
                     Set Game Directory
                   </button>
                 </>
-              ) : isTauri && !dllGood ? (
-                <>
-                  <button
-                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
-                    onClick={installStatus ? undefined : onInstallGame}
-                  >
-                    {installButtonLabel}
-                  </button>
-                </>
               ) : isTauri ? (
                 <>
                   {showLinuxManualLaunchNotice && (
@@ -1467,7 +1456,9 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button className="li-action-btn li-action-btn--checking">
-                        Verifying files...
+                        {activeUpdateState.stage
+                          ? `Verifying ${activeUpdateState.stage}...`
+                          : "Verifying files..."}
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">
@@ -1479,7 +1470,7 @@ export function LoggedInView({
                             }}
                           />
                           <div className="li-patch-bar-label">
-                            Patching{" "}
+                            {activeUpdateState.stage || "Patching"}{" "}
                             {isNaN(activeUpdateState.percent)
                               ? 0
                               : activeUpdateState.percent}
@@ -1490,6 +1481,18 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
+                    ) : liveClientPreflight.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking client files...
+                      </button>
+                    ) : (liveClientPreflight.status === "needs_install" &&
+                        liveClientPreflight.missingFiles > 0) ||
+                      liveClientPreflight.status === "error" ? (
+                      <button className="li-action-btn" onClick={onInstallGame}>
+                        {liveClientPreflight.presentFiles > 0
+                          ? "Repair Game Files"
+                          : "Install Game"}
+                      </button>
                     ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">

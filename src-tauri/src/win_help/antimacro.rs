@@ -143,7 +143,9 @@ fn ensure_alert_worker() {
             let current_character = fetch_current_character_snapshot(&client);
 
             if current_bt_token().is_empty() {
-                log::warn!("[AntiMacro] Cannot send alert because no BT session token is available");
+                log::warn!(
+                    "[AntiMacro] Cannot send alert because no BT session token is available"
+                );
                 continue;
             }
 

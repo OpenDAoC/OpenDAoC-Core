@@ -217,7 +217,9 @@ pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usi
     }
     .is_err()
     {
-        if owns_handle { unsafe { CloseHandle(handle) }; }
+        if owns_handle {
+            unsafe { CloseHandle(handle) };
+        }
         return None;
     }
 
@@ -230,13 +232,17 @@ pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usi
         if name_len > 0 {
             let name = String::from_utf16_lossy(&name_buffer[..name_len as usize]);
             if name.eq_ignore_ascii_case(module_name) {
-                if owns_handle { unsafe { CloseHandle(handle) }; }
+                if owns_handle {
+                    unsafe { CloseHandle(handle) };
+                }
                 return Some(module.0 as usize);
             }
         }
     }
 
-    if owns_handle { unsafe { CloseHandle(handle) }; }
+    if owns_handle {
+        unsafe { CloseHandle(handle) };
+    }
     None
 }
 
@@ -266,7 +272,9 @@ pub fn read_memory(process_id: u32, address: usize, length: usize) -> Result<Vec
             Some(&mut bytes_read),
         )
     };
-    if owns_handle { unsafe { CloseHandle(handle) }; }
+    if owns_handle {
+        unsafe { CloseHandle(handle) };
+    }
 
     read_result.map_err(|e| format!("ReadProcessMemory failed: {}", e))?;
     if bytes_read != length {
@@ -302,7 +310,9 @@ pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result
     }
     .is_err()
     {
-        if owns_handle { unsafe { CloseHandle(handle) }; }
+        if owns_handle {
+            unsafe { CloseHandle(handle) };
+        }
         return Err("Failed to change memory protection".to_string());
     }
 
@@ -318,7 +328,9 @@ pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result
     }
     .is_err()
     {
-        if owns_handle { unsafe { CloseHandle(handle) }; }
+        if owns_handle {
+            unsafe { CloseHandle(handle) };
+        }
         return Err("Failed to write to process memory".to_string());
     }
 

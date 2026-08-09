@@ -35,49 +35,36 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
   const checkForUpdates = async (): Promise<void> => {
     if (!isTauri) return;
     if (skipRequested.current) {
-      console.log("[Updater] skipped by user request");
       return;
     }
     if (shouldSkipLauncherAutoUpdate()) {
-      console.log("[Updater] skipped launcher auto-update for local API");
       return;
     }
 
     try {
       const response = await fetch(LAUNCHER_MANIFEST_URL);
       if (!response.ok) {
-        console.warn(`[Updater] manifest fetch failed: ${response.status}`);
         return;
       }
 
       const manifest: LauncherManifest = await response.json();
       if (skipRequested.current) {
-        console.log("[Updater] skipped by user request");
         return;
       }
       const appVersion = await getVersion();
 
       if (!isUpdateAvailable(appVersion, manifest.newVersion)) {
-        console.log(`[Updater] up to date (${appVersion})`);
         return;
       }
-
-      console.log(
-        `[Updater] update available: ${appVersion} → ${manifest.newVersion}`,
-      );
 
       const currentPlatform = getPlatformKey(platform());
       const downloadUrl = manifest.platforms[currentPlatform]?.url;
       if (!downloadUrl) {
-        console.warn(
-          `[Updater] no download URL for platform: ${currentPlatform}`,
-        );
         return;
       }
 
       const exePath: string = await invoke("get_exe_path");
       if (skipRequested.current) {
-        console.log("[Updater] skipped by user request");
         return;
       }
       const exeDir = exePath.replace(/[\\/][^\\/]+$/, "");
@@ -97,7 +84,6 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
 
       if (skipRequested.current) {
         setUpdateProgress({ patching: false, percent: 0 });
-        console.log("[Updater] skipped by user request");
         return;
       }
 
@@ -105,15 +91,13 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
 
       if (skipRequested.current) {
         setUpdateProgress({ patching: false, percent: 0 });
-        console.log("[Updater] skipped by user request");
         return;
       }
 
       if (updaterInvoked.current) return;
       updaterInvoked.current = true;
       await invoke("run_updater");
-    } catch (error) {
-      console.error("[Updater] failed:", error);
+    } catch {
       setUpdateProgress({ patching: false, percent: 0 });
     }
   };
