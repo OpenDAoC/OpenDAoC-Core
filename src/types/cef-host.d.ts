@@ -4,6 +4,7 @@ declare global {
   interface Window {
     btuiHost?: {
       startDragging(): boolean;
+      centerWindowX(): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
       setWindowSize(width: number, height: number): boolean;

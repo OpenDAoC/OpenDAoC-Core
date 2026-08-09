@@ -117,6 +117,27 @@ struct SurfaceHeader
     std::uint32_t window_drag_request_sequence{};
 
     InputEvent input_events[kInputQueueCapacity]{};
+
+    // Appended after the input ring, deliberately.
+    //
+    // The CEF host and the in-game bridge reach a player through two different
+    // release channels — the host in the downloaded CEF runtime package, the
+    // bridge alongside the patched game client — so the two are routinely
+    // different ages. A field inserted anywhere above would move the input ring
+    // under whichever of them updated second, and the version check that
+    // catches that rejects the surface outright: no BTUI at all until both
+    // sides match. Added here, every existing offset stands, the older binary
+    // simply never reads this counter, and the feature is what degrades instead
+    // of the whole overlay.
+    //
+    // This fits inside the padding the pixel data was already aligned past, so
+    // it is mapped and zeroed even on a surface an older host created. The
+    // asserts below are what hold that true.
+    //
+    // Centring is the bridge's to work out, not the host's: only the bridge
+    // knows the game's viewport, and it is what clamps and persists positions.
+    // So the host asks rather than tells, the same way it asks for a drag.
+    std::uint32_t window_center_x_request_sequence{};
 };
 
 // Registry entries discover independent per-window surface mappings. `active`
@@ -181,7 +202,11 @@ static_assert(std::is_standard_layout_v<InputEvent>);
 static_assert(std::is_trivially_copyable_v<InputEvent>);
 static_assert(std::is_standard_layout_v<SurfaceHeader>);
 static_assert(sizeof(InputEvent) == 48, "Changing InputEvent breaks the shared ABI");
-static_assert(sizeof(SurfaceHeader) == 12396, "Changing SurfaceHeader breaks the shared ABI");
+static_assert(sizeof(SurfaceHeader) == 12400, "Changing SurfaceHeader breaks the shared ABI");
+// The input ring is the boundary an older binary reads up to. Move it and every
+// field after it lands somewhere else for whichever side has not updated yet.
+static_assert(offsetof(SurfaceHeader, input_events) == 108,
+    "Fields may only be appended after the input ring, never inserted before it");
 static_assert(std::is_standard_layout_v<WindowRegistryEntry>);
 static_assert(std::is_standard_layout_v<WindowCommand>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
@@ -200,6 +225,13 @@ constexpr std::size_t PixelOffset()
 {
     return AlignUp(sizeof(SurfaceHeader), 64U);
 }
+
+// Both sides validate this value, and it is where the pixels start. It has to
+// survive an append: a field that pushed the header into the next 64-byte block
+// would move the frame data and be rejected as a dimension mismatch by whichever
+// binary had not been rebuilt.
+static_assert(PixelOffset() == 12416,
+    "Appending to SurfaceHeader must not push the pixel data to a new offset");
 
 constexpr std::size_t MappingBytes(
     std::uint32_t capacity_width,

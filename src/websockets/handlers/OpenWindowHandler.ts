@@ -150,10 +150,24 @@ const isWindowChromeOnly = (extraData: unknown) =>
     WINDOW_CHROME_KEYS.has(key),
   );
 
-/** Whether this request should put an already-visible window away again. */
-const isToggleRequest = (windowName: string, extraData: unknown) =>
-  extraData == null ||
-  (TOGGLE_ON_REPEAT_WINDOWS.has(windowName) && isWindowChromeOnly(extraData));
+/**
+ * Whether this request means "toggle", rather than "put this on screen".
+ *
+ * A bare request with no payload is the player pressing the button again, and
+ * for the windows that opt into it that means close. A caller that knows it
+ * wants the window up says so with `forceShow` — auto-open on entering the
+ * world, for one, which otherwise arrives as a toggle and takes back down a
+ * window the server has just opened.
+ */
+const isToggleRequest = (
+  windowName: string,
+  extraData: unknown,
+  forceShow = false,
+) =>
+  !forceShow &&
+  (extraData == null ||
+    (TOGGLE_ON_REPEAT_WINDOWS.has(windowName) &&
+      isWindowChromeOnly(extraData)));
 
 function persistWebWindowData(route: WindowRoute, extraData?: any) {
   if (route.tab) {
@@ -204,13 +218,15 @@ function requestCefWindow(
   extraData?: unknown,
   toggle = false,
   definition?: CefWindowDefinition,
+  forceShow = false,
 ) {
   const host = window.btuiHost;
   if (!host?.requestWindow) {
     throw new Error("CEF BTUI host does not expose requestWindow");
   }
 
-  const isPlainToggle = isToggleRequest(windowName, extraData) && toggle;
+  const isPlainToggle =
+    isToggleRequest(windowName, extraData, forceShow) && toggle;
   const routeUrl = new URL(route.path, window.location.origin);
   const currentUrl = new URL(window.location.href);
   for (const parameter of [
@@ -290,6 +306,7 @@ export const openWindow = async (
         extraData,
         cefWindow.toggle,
         cefWindow.definition,
+        options.forceShow,
       );
     } catch (error) {
       const message = `Internal CEF host error opening ${dto.WindowName}: ${error}`;
@@ -312,7 +329,8 @@ export const openWindow = async (
       return;
     }
     const isPlainToggle =
-      isToggleRequest(dto.WindowName, extraData) && cefWindow.toggle;
+      isToggleRequest(dto.WindowName, extraData, options.forceShow) &&
+      cefWindow.toggle;
     await invoke("request_cef_window", {
       windowKey: cefWindow.definition.key,
       action: isPlainToggle ? "toggle" : "show",
@@ -403,6 +421,37 @@ export const setCefWindowVisibility = async (
     windowKey: cefWindow.definition.key,
     action: visible ? "show" : "hide",
   });
+};
+
+/**
+ * Put every BTUI surface away.
+ *
+ * BTUI belongs to a character in the world. The client keeps running between
+ * characters, and a surface nobody hides simply stays up — over the character
+ * select screen, which has no BTUI to speak of. Windows are addressed by
+ * manifest key rather than by a list of names so a window added later is
+ * covered by this without anyone remembering to add it.
+ *
+ * Hiding a window that was never opened is not an error worth reporting: the
+ * point is the end state, and it is already in it.
+ */
+export const hideAllCefWindows = async () => {
+  if (!isLauncherCefMode) return;
+
+  const definitions = cefWindowManifest.windows as CefWindowDefinition[];
+  await Promise.all(
+    definitions.map((definition) =>
+      invoke("request_cef_window", {
+        windowKey: definition.key,
+        action: "hide",
+      }).catch((error) =>
+        console.warn("[WindowHandler] failed to hide CEF window", {
+          key: definition.key,
+          error,
+        }),
+      ),
+    ),
+  );
 };
 
 class Dto {

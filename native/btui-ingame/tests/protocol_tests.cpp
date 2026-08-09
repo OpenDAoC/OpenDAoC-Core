@@ -99,6 +99,14 @@ int main()
         passed &= Check(reader.RequestWindowDrag(), "window drag request publishes");
         passed &= Check(writer.GetState().window_drag_request_sequence == 1,
             "window drag request round-trips");
+        passed &= Check(reader.RequestCenterX(), "centre request publishes");
+        passed &= Check(reader.RequestCenterX(), "centre request republishes");
+        // Counted rather than flagged: the bridge serves a centring by seeing a
+        // sequence it has not seen before, so asking twice has to ask twice.
+        passed &= Check(writer.GetState().window_center_x_request_sequence == 2,
+            "centre requests round-trip as a rising sequence");
+        passed &= Check(writer.GetState().window_drag_request_sequence == 1,
+            "centring does not disturb the drag request");
 
         btui::protocol::InputEvent outgoing{};
         outgoing.type = btui::protocol::InputEventType::Character;

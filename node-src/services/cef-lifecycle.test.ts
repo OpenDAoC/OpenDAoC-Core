@@ -435,3 +435,70 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   assert.ok(calls.some((call) => call.includes("show")));
   await lifecycle.shutdown();
 });
+
+/**
+ * A window is built the first time anyone asks for it, and the ask that builds
+ * it is the one that fails: the show runs before the surface exists, so the
+ * lifecycle falls through to a create. Until the show is repeated afterwards,
+ * a window's first open leaves it built but never raised — which the player
+ * sees as having to open everything twice.
+ */
+test("CEF lifecycle raises a surface it had to create first", async () => {
+  const runtime = await mkdtemp(path.join(os.tmpdir(), "btui-create-show-"));
+  const calls: string[][] = [];
+  const existing = new Set<string>();
+
+  const lifecycle = new CefLifecycle({
+    installer: {
+      async ensure() {
+        return runtime;
+      },
+    } as never,
+    processes: {
+      async list() {
+        return [];
+      },
+      async commandExists() {
+        return true;
+      },
+      async run(_command: string, args: string[]) {
+        calls.push([...args]);
+        const key = args[1] ?? "";
+        // The real control command fails until the host has picked the create
+        // command up off the registry queue and built the browser.
+        if (args.includes("@create")) {
+          existing.add(args[2] ?? "");
+          return { stdout: "", stderr: "", exitCode: 0 };
+        }
+        return existing.has(key)
+          ? { stdout: "", stderr: "", exitCode: 0 }
+          : { stdout: "", stderr: "", exitCode: 1 };
+      },
+      spawn() {
+        return new EventEmitter() as never;
+      },
+    } as unknown as ProcessAdapter,
+    windows,
+    terminate: async () => {},
+    delay: async () => {},
+    createShowRetryDelayMs: 0,
+  } as never);
+
+  // Skips start(), which would download and spawn a host this test has no use
+  // for. control() only needs to know where the runtime lives.
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  await lifecycle.control("map", "show");
+
+  const actions = calls.map((call) => call.join(" "));
+  const createIndex = actions.findIndex((call) => call.includes("@create"));
+  const showAfterCreate = actions.findIndex(
+    (call, index) => index > createIndex && call.includes("show"),
+  );
+
+  assert.ok(createIndex >= 0, "expected the missing surface to be created");
+  assert.ok(
+    showAfterCreate > createIndex,
+    "expected a show to follow the create so the window is actually raised",
+  );
+});

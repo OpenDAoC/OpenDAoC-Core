@@ -541,6 +541,20 @@ export function registerCompatibilityCommands(): void {
       false,
     ),
   );
+  // In game the bridge centres a surface on the D3D9 viewport it measures. A
+  // companion BTUI window is a real window on a real desktop, so here the
+  // display it is sitting on is the thing to centre it against.
+  registerCommand("center_btui_window_x", (args, context) => {
+    const label = stringArg(args, "label").toLowerCase();
+    const window = getWindow(label) ?? senderWindow(context.senderId);
+    const bounds = window.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    window.setPosition(
+      Math.round(area.x + (area.width - bounds.width) / 2),
+      bounds.y,
+      false,
+    );
+  });
   registerCommand("get_current_window_name", (_args, context) =>
     getWindowLabel(senderWindow(context.senderId)),
   );

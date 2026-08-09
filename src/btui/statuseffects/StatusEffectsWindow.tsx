@@ -15,7 +15,11 @@ import { BORDER_COLOR, WindowType } from "../../util";
 import { canCancelStatusEffect } from "../api/statusEffects";
 import { subscribeAutoOpenVisibility } from "../autoOpenWindows";
 import BTUIWindow from "../components/BTUIWindow";
-import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import {
+  centerCurrentBTUIWindowX,
+  hideCurrentBTUIWindow,
+  subscribeBTUIWindowCenterX,
+} from "../runtime/windowControl";
 import OverlayTooltip from "../components/OverlayTooltip";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { lookupEffectInfo } from "./effectInfo";
@@ -213,6 +217,23 @@ export default function StatusEffectsWindow({
         void hideCurrentBTUIWindow().then((hidden) => {
           if (!hidden) {
             console.warn("[StatusEffects] Failed to hide window", { polarity });
+          }
+        });
+      }),
+    [polarity],
+  );
+
+  // "Snap to X center" is pressed in the settings window, which cannot move a
+  // surface that is not its own, so the request arrives here as a broadcast
+  // too.
+  useEffect(
+    () =>
+      subscribeBTUIWindowCenterX(EFFECTS_WINDOW_LABEL[polarity], () => {
+        void centerCurrentBTUIWindowX().then((centered) => {
+          if (!centered) {
+            console.warn("[StatusEffects] Failed to centre window", {
+              polarity,
+            });
           }
         });
       }),

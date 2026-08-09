@@ -44,6 +44,7 @@ namespace
 {
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
 constexpr char kStartDraggingMessage[] = "btui.startDragging";
+constexpr char kCenterWindowXMessage[] = "btui.centerWindowX";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowResizeMessage[] = "btui.windowResize";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
@@ -794,6 +795,11 @@ public:
             surface_.RequestWindowDrag();
             return true;
         }
+        if (message->GetName() == kCenterWindowXMessage)
+        {
+            surface_.RequestCenterX();
+            return true;
+        }
         if (message->GetName() == kWindowVisibilityMessage)
         {
             SetVisible(message->GetArgumentList()->GetBool(0));
@@ -1257,6 +1263,38 @@ private:
     IMPLEMENT_REFCOUNTING(StartDraggingV8Handler);
 };
 
+class CenterWindowXV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "centerWindowX" || !arguments.empty())
+        {
+            exception = "centerWindowX expects no arguments";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        context->GetFrame()->SendProcessMessage(
+            PID_BROWSER, CefProcessMessage::Create(kCenterWindowXMessage));
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(CenterWindowXV8Handler);
+};
+
 class WindowRequestV8Handler final : public CefV8Handler
 {
 public:
@@ -1486,6 +1524,10 @@ public:
         host->SetValue(
             "startDragging",
             CefV8Value::CreateFunction("startDragging", new StartDraggingV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "centerWindowX",
+            CefV8Value::CreateFunction("centerWindowX", new CenterWindowXV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
             "setKeyboardCapture",

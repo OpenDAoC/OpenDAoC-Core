@@ -545,6 +545,8 @@ export class CefLifecycle {
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
     authRetryDelayMs?: number;
+    createShowAttempts?: number;
+    createShowRetryDelayMs?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
@@ -565,6 +567,8 @@ export class CefLifecycle {
     delay?: (ms: number) => Promise<void>;
     authAttempts?: number;
     authRetryDelayMs?: number;
+    createShowAttempts?: number;
+    createShowRetryDelayMs?: number;
     injectorPollMs?: number;
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
@@ -683,6 +687,46 @@ export class CefLifecycle {
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
       }),
+    );
+
+    await this.showAfterCreate(window.key);
+  }
+
+  /**
+   * Raise a surface that has just been created.
+   *
+   * Creating is a request, not an act: the command goes onto the registry queue
+   * and the host builds the browser when it next pumps it. The show above ran
+   * before any of that existed, which is exactly why it failed and why this
+   * path was reached — so on its own, a window's very first open leaves it
+   * built but never raised, and the player has to ask a second time.
+   *
+   * Always a show, never a toggle, even when the request that got here was a
+   * toggle: the player asking for a window that did not exist yet meant open.
+   */
+  private async showAfterCreate(key: string): Promise<void> {
+    const attempts = this.options.createShowAttempts ?? 40;
+    const delayMs = this.options.createShowRetryDelayMs ?? 50;
+    const signal = this.controller?.signal ?? new AbortController().signal;
+
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (signal.aborted) return;
+      const shown = await this.run(
+        buildCefControlCommand({
+          runtime: this.runtime!,
+          target: this.target(),
+          session: this.session,
+          key,
+          action: "show",
+        }),
+      );
+      if (shown.exitCode === 0) return;
+      await this.delay(delayMs, signal);
+    }
+
+    this.options.logger?.warn(
+      "[CEF lifecycle] newly created surface never accepted a show",
+      { key, attempts },
     );
   }
 

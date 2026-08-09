@@ -29,6 +29,7 @@ vi.mock("../btui/api/player", () => ({ getPlayerInfo: vi.fn() }));
 vi.mock("../websockets/handlers/OpenWindowHandler", () => ({
   openWindow: vi.fn(),
   setCefWindowVisibility: vi.fn(),
+  hideAllCefWindows: vi.fn(),
 }));
 vi.mock("../btui/floating-ui/settings", () => ({
   isFloatingUiEventEnabled: vi.fn(),
