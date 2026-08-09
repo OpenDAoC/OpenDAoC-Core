@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCurrentWebviewWindow, invoke } from "../../runtime";
+import { isCefInGame } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
+import { subscribeTooltip } from "../components/tooltipOverlayChannel";
 import {
   TOOLTIP_HIDE_EVENT,
   TOOLTIP_SHOW_EVENT,
@@ -14,9 +16,15 @@ import "../components/tooltip.css";
 const EDGE_MARGIN = 8;
 const ANCHOR_GAP = 6;
 
-// Transparent, click-through window spanning the primary monitor. It renders
-// item tooltips emitted by other BTUI windows at screen coordinates, so a
-// tooltip can extend past the edge of the small window it was hovered in.
+// Transparent, click-through surface spanning the screen. It renders item
+// tooltips emitted by other BTUI windows at screen coordinates, so a tooltip
+// can extend past the edge of the small window it was hovered in.
+//
+// In the Electron launcher this is a native window over the primary monitor. In
+// game it is a CEF surface the bridge pins to the game viewport, draws above
+// every other window, and never hit-tests, so the mouse passes through it. Its
+// CSS pixels are the game's pixels there, which is why nothing here converts
+// between the two.
 export default function TooltipOverlayWindow() {
   const [request, setRequest] = useState<TooltipShowPayload | null>(null);
   // This window's own screen origin, to map screen coords into client coords.
@@ -58,10 +66,61 @@ export default function TooltipOverlayWindow() {
     setPosition(null);
   });
 
-  // Measure the rendered tooltip, then place it beside the anchor: to the
-  // right (or below), flipping to the opposite side when it would run off the
-  // screen, and clamped to the monitor bounds. Runs before paint, so the
-  // hidden measuring pass never flashes.
+  // Whether the surface is currently composited.
+  //
+  // It stays visible for as long as it exists, drawing nothing between
+  // tooltips. Hiding an idle overlay looks like the cheaper thing to do and is
+  // not: hiding a CEF surface suspends its compositor, so the tooltip painted
+  // on the way back is liable to be dropped, and every window treats becoming
+  // visible as a reason to refetch the player — which turned a hover into an
+  // HTTP request. An always-visible transparent surface costs one composited
+  // quad and no texture upload, because an unchanged page publishes no frames.
+  //
+  // Nothing here hides it, but the launcher and the host both sweep surfaces
+  // away at times an overlay has no part in — leaving character select, and the
+  // start of a new injection. The surface is created once, by the first window
+  // that wants a tooltip, and nothing asks for it again on the way back into
+  // the world, so it has to notice and put itself back.
+  const cefVisibleRef = useRef(true);
+  useEffect(() => {
+    if (!isCefInGame) return;
+    const onVisibilityChanged = (event: Event) => {
+      cefVisibleRef.current = Boolean(
+        (event as CustomEvent<{ visible?: boolean }>).detail?.visible,
+      );
+    };
+    window.addEventListener(
+      "btui-window-visibility-changed",
+      onVisibilityChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        "btui-window-visibility-changed",
+        onVisibilityChanged,
+      );
+  }, []);
+
+  // In game the tooltip arrives over a BroadcastChannel instead: CEF surfaces
+  // are separate browsers with no shared event bus, and the surface is already
+  // where it needs to be, so there is no origin to look up and no z-order to
+  // reassert.
+  useEffect(() => {
+    if (!isCefInGame) return;
+    return subscribeTooltip((payload) => {
+      setPosition(null);
+      const next = payload?.content && payload.anchor ? payload : null;
+      if (next && !cefVisibleRef.current) {
+        cefVisibleRef.current = true;
+        window.btuiHost?.setVisible(true);
+      }
+      setRequest(next);
+    });
+  }, []);
+
+  // Measure the rendered tooltip, then place it beside the anchor on the
+  // requested side, flipping to the opposite side when it would run off the
+  // screen and clamped to the screen bounds. Runs before paint, so the hidden
+  // measuring pass never flashes.
   useLayoutEffect(() => {
     if (!request) {
       return;
@@ -81,20 +140,38 @@ export default function TooltipOverlayWindow() {
       height: request.anchor.height,
     };
 
-    let left: number;
-    let top: number;
-    if (request.placement === "bottom") {
-      left = anchor.x + anchor.width / 2 - width / 2;
+    // Vertical placements centre horizontally on the anchor and vice versa, so
+    // the tooltip reads as belonging to what was hovered. The flip is a plain
+    // "does the far edge fit"; nothing tries the perpendicular side, because a
+    // tooltip that jumped from above to beside a slot would be harder to
+    // follow than one that slid along the edge, which the clamp below does.
+    const vertical =
+      request.placement === "top" || request.placement === "bottom";
+    let left = vertical
+      ? anchor.x + anchor.width / 2 - width / 2
+      : request.placement === "left"
+        ? anchor.x - width - ANCHOR_GAP
+        : anchor.x + anchor.width + ANCHOR_GAP;
+    let top = vertical
+      ? request.placement === "top"
+        ? anchor.y - height - ANCHOR_GAP
+        : anchor.y + anchor.height + ANCHOR_GAP
+      : anchor.y + anchor.height / 2 - height / 2;
+
+    if (
+      request.placement === "bottom" &&
+      top + height > viewHeight - EDGE_MARGIN
+    ) {
+      top = anchor.y - height - ANCHOR_GAP;
+    } else if (request.placement === "top" && top < EDGE_MARGIN) {
       top = anchor.y + anchor.height + ANCHOR_GAP;
-      if (top + height > viewHeight - EDGE_MARGIN) {
-        top = anchor.y - height - ANCHOR_GAP;
-      }
-    } else {
+    } else if (
+      request.placement === "right" &&
+      left + width > viewWidth - EDGE_MARGIN
+    ) {
+      left = anchor.x - width - ANCHOR_GAP;
+    } else if (request.placement === "left" && left < EDGE_MARGIN) {
       left = anchor.x + anchor.width + ANCHOR_GAP;
-      top = anchor.y + anchor.height / 2 - height / 2;
-      if (left + width > viewWidth - EDGE_MARGIN) {
-        left = anchor.x - width - ANCHOR_GAP;
-      }
     }
 
     left = Math.max(

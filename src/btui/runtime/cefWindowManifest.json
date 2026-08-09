@@ -390,6 +390,15 @@
       "aliases": [{ "windowName": "PositiveEffects" }]
     },
     {
+      "key": "overlay-tooltip",
+      "path": "/btui/tooltip-overlay",
+      "width": 1920,
+      "height": 1080,
+      "x": 0,
+      "y": 0,
+      "aliases": []
+    },
+    {
       "key": "negativeeffects",
       "path": "/btui/negativeeffects",
       "width": 542,

@@ -34,7 +34,7 @@ import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { useListen } from "../../hooks/useListen";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
@@ -812,12 +812,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [hoveredDollSlot, setHoveredDollSlot] = useState<eInventorySlot | null>(
     null,
   );
-  const [hoveredDollTooltip, setHoveredDollTooltip] = useState<{
-    slot: eInventorySlot;
-    rect: DOMRect;
-    placement: "left" | "right" | "top";
-  } | null>(null);
-
   // Property hovered in the stat/resist panel — highlights per-slot contribution on the doll
   const [hoveredStatProperty, setHoveredStatProperty] =
     useState<eProperty | null>(null);
@@ -3061,18 +3055,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     );
 
     return item ? (
-      <Tooltip
+      <OverlayItemTooltip
         key={slot}
-        overlayClassName="pop-in"
-        destroyTooltipOnHide={true}
         placement={placement}
-        trigger={["hover"]}
-        overlay={
-          <ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />
-        }
+        item={item}
+        playerLevel={playerInfo?.level || 50}
       >
         {slotContent}
-      </Tooltip>
+      </OverlayItemTooltip>
     ) : (
       <div key={slot}>{slotContent}</div>
     );
@@ -3256,21 +3246,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           e.stopPropagation();
           setSlotContextMenu({ slot, x: e.clientX, y: e.clientY });
         }}
-        onMouseEnter={(e) => {
+        onMouseEnter={() => {
           if (active && !isDisabled) {
             setHoveredDollSlot(slot);
-            if (item) {
-              setHoveredDollTooltip({
-                slot,
-                rect: (e.currentTarget as HTMLElement).getBoundingClientRect(),
-                placement: tooltipPlacement,
-              });
-            }
           }
         }}
         onMouseLeave={() => {
           setHoveredDollSlot(null);
-          setHoveredDollTooltip(null);
         }}
         className={`group flex flex-col items-center justify-start pt-1 bg-neutral-950/80 border transition-all overflow-hidden ${
           !active
@@ -3381,7 +3363,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         </div>
       </button>
     );
-    return btn;
+
+    // The doll used to place this tooltip itself, from the slot's rectangle.
+    // The overlay does the same arithmetic against the whole screen instead, so
+    // a tooltip on an edge slot is no longer cut off by the window.
+    return item ? (
+      <OverlayItemTooltip
+        placement={tooltipPlacement}
+        item={item}
+        playerLevel={playerInfo?.level || 50}
+      >
+        {btn}
+      </OverlayItemTooltip>
+    ) : (
+      btn
+    );
   };
 
   const startNewTemplate = (classId: number, name: string) => {
@@ -6909,49 +6905,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           </div>
         </div>
       </div>
-
-      {/* ── Doll slot portal tooltip ── */}
-      {hoveredDollTooltip &&
-        (() => {
-          const { slot, rect, placement } = hoveredDollTooltip;
-          const item = items[slot];
-          if (!item) return null;
-          const GAP = 6;
-          const style: React.CSSProperties =
-            placement === "right"
-              ? {
-                  position: "fixed",
-                  top: rect.top + rect.height / 2,
-                  transform: "translateY(-50%)",
-                  left: rect.right + GAP,
-                  zIndex: 99999,
-                }
-              : placement === "top"
-                ? {
-                    position: "fixed",
-                    bottom: window.innerHeight - rect.top + GAP,
-                    left: rect.left + rect.width / 2,
-                    transform: "translateX(-50%)",
-                    zIndex: 99999,
-                  }
-                : {
-                    position: "fixed",
-                    top: rect.top + rect.height / 2,
-                    transform: "translateY(-50%)",
-                    right: window.innerWidth - rect.left + GAP,
-                    zIndex: 99999,
-                  };
-          return createPortal(
-            <div style={style} className="pop-in pointer-events-none">
-              <ItemTooltip
-                item={item ?? undefined}
-                playerLevel={playerInfo?.level || 50}
-                fallbackName={inventorySlotToName(slot)}
-              />
-            </div>,
-            document.body,
-          );
-        })()}
 
       {/* ── SC Gems modal for a single crafted slot ── */}
       {/* ── Craft Modal ─────────────────────────────────────────────────── */}

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import Tooltip from "rc-tooltip";
 import { ToastContainer, toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
 import DAoCGold from "../components/DAoCGold";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
@@ -154,24 +153,17 @@ function VendorItemCard({
       } ${item.canUse === false ? "opacity-45" : ""}`}
       onClick={onClick}
     >
-      <Tooltip
-        overlayClassName="pop-in"
-        destroyTooltipOnHide={true}
+      <OverlayItemTooltip
         placement="right"
-        trigger={["hover"]}
-        overlay={
-          <ItemTooltip
-            item={item}
-            showIcon={true}
-            playerLevel={playerInfo?.level || 1}
-          />
-        }
+        item={item}
+        showIcon={true}
+        playerLevel={playerInfo?.level || 1}
       >
         <div
           className="slot h-[46px] w-[46px] rounded-[5px] shadow-[0_0_0_1px_rgba(218,174,74,0.28),0_5px_12px_rgba(0,0,0,0.48)]"
           style={{ background: getItemImageUrl2(item.model, 1.43) }}
         ></div>
-      </Tooltip>
+      </OverlayItemTooltip>
       <div className="min-w-0">
         <div className="truncate text-[13px] leading-4 text-[#f3ead8]">
           {item.count > 1 ? `${item.name} x${item.count}` : item.name}
@@ -207,24 +199,17 @@ function SellItemCard({
       }`}
       onClick={onClick}
     >
-      <Tooltip
-        overlayClassName="pop-in"
-        destroyTooltipOnHide={true}
+      <OverlayItemTooltip
         placement="right"
-        trigger={["hover"]}
-        overlay={
-          <ItemTooltip
-            item={item}
-            showIcon={true}
-            playerLevel={playerInfo?.level || 1}
-          />
-        }
+        item={item}
+        showIcon={true}
+        playerLevel={playerInfo?.level || 1}
       >
         <div
           className="slot h-[46px] w-[46px] rounded-[5px] shadow-[0_0_0_1px_rgba(218,174,74,0.28),0_5px_12px_rgba(0,0,0,0.48)]"
           style={{ background: getItemImageUrl2(item.model, 1.43) }}
         ></div>
-      </Tooltip>
+      </OverlayItemTooltip>
       <div className="min-w-0">
         <div className="truncate text-[13px] leading-4 text-[#f3ead8]">
           {item.count > 1 ? `${item.name} x${item.count}` : item.name}

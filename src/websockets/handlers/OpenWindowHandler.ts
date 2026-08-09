@@ -2,6 +2,7 @@ import { invoke } from "../../runtime";
 import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
+import { isCefOverlayWindowKey } from "../../btui/runtime/cefOverlaySurfaces";
 import { writeWindowExtraData } from "../../btui/windowExtraData";
 
 type WindowRoute = {
@@ -431,11 +432,18 @@ export const setCefWindowVisibility = async (
  *
  * Hiding a window that was never opened is not an error worth reporting: the
  * point is the end state, and it is already in it.
+ *
+ * Overlay surfaces are excluded. They are not a character's UI and show nothing
+ * on their own, so there is nothing to put away — and hiding one strands it:
+ * each is created once, by the first window that needs it, and nothing on the
+ * way into the next world asks for it again.
  */
 export const hideAllCefWindows = async () => {
   if (!isLauncherCefMode) return;
 
-  const definitions = cefWindowManifest.windows as CefWindowDefinition[];
+  const definitions = (
+    cefWindowManifest.windows as CefWindowDefinition[]
+  ).filter((definition) => !isCefOverlayWindowKey(definition.key));
   await Promise.all(
     definitions.map((definition) =>
       invoke("request_cef_window", {

@@ -1,8 +1,8 @@
 import { useMemo, useRef } from "react";
 import { MapMarker } from "../../models/Quest";
-import ItemTooltip from "./ItemTooltip";
 import { getItemImageUrl2 } from "../../util";
 import Tooltip from "rc-tooltip";
+import OverlayItemTooltip from "./OverlayItemTooltip";
 import { MapZone } from "../../models/MapZone";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import { getMapMarkerDrawCoords } from "../map/mapCoordinates";
@@ -868,18 +868,11 @@ export default function UIMapMarker({
               transition: "all 0.2s ease",
             }}
           >
-            <Tooltip
-              overlayClassName="pop-in pointer-events-none"
-              destroyTooltipOnHide={true}
+            <OverlayItemTooltip
               placement="top"
-              trigger={["hover"]}
-              overlay={
-                <ItemTooltip
-                  playerLevel={playerInfo ? playerInfo.level : 12}
-                  showIcon={false}
-                  item={marker.metadata.item}
-                />
-              }
+              playerLevel={playerInfo ? playerInfo.level : 12}
+              showIcon={false}
+              item={marker.metadata.item}
             >
               <div className="flex justify-start items-center w-full h-full">
                 <div
@@ -889,7 +882,7 @@ export default function UIMapMarker({
                   className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
                 ></div>
               </div>
-            </Tooltip>
+            </OverlayItemTooltip>
           </div>
         );
 

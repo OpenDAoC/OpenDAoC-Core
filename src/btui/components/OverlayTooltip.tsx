@@ -2,19 +2,27 @@ import {
   cloneElement,
   useEffect,
   useRef,
+  useState,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
 import Tooltip from "rc-tooltip";
 import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isInExecutable } from "../../http/http";
+import { isCefInGame, isInExecutable } from "../../http/http";
+import {
+  getCefSurfaceGeometry,
+  subscribeCefSurfaceGeometry,
+} from "../runtime/cefSurfaceGeometry";
+import { publishTooltip } from "./tooltipOverlayChannel";
+import cefWindowManifest from "../runtime/cefWindowManifest.json";
+import { TOOLTIP_OVERLAY_KEY } from "../runtime/cefOverlaySurfaces";
 import type { EffectInfo } from "../statuseffects/effectInfo";
 import { InventoryItem } from "../auctionhouse";
 import ItemCompareTooltip from "./ItemCompareTooltip";
 import StatusEffectTooltip from "./StatusEffectTooltip";
 
-export type OverlayTooltipPlacement = "right" | "bottom";
+export type OverlayTooltipPlacement = "right" | "left" | "top" | "bottom";
 
 export const TOOLTIP_SHOW_EVENT = "bt-tooltip-show";
 export const TOOLTIP_HIDE_EVENT = "bt-tooltip-hide";
@@ -74,17 +82,74 @@ export function TooltipContentView({
   );
 }
 
-// BTUI windows are native windows sized exactly to their frame, so an
-// in-window tooltip clips at the window edge. In the executable, tooltips are
-// instead sent to the TooltipOverlay window — a transparent, click-through
-// overlay spanning the monitor — which renders them at screen coordinates,
-// free to extend past the source window. Created lazily on first use.
+// BTUI windows are sized exactly to their frame, so an in-window tooltip clips
+// at the window edge. Both native hosts instead draw tooltips in an overlay
+// spanning the whole screen — a transparent, click-through Electron window, or
+// a CEF surface the bridge pins to the game viewport and never hit-tests — so a
+// tooltip is free to extend past the window it was hovered in. Created lazily
+// on first use.
 let overlayRequested = false;
+
+// The CEF overlay surface is created on demand rather than preloaded with the
+// other windows: it is allocated at the size of the game viewport, which only
+// the injected bridge knows, and at host start nothing has been injected yet.
+function ensureCefOverlaySurface() {
+  const definition = (
+    cefWindowManifest.windows as {
+      key: string;
+      path: string;
+      width: number;
+      height: number;
+    }[]
+  ).find((window) => window.key === TOOLTIP_OVERLAY_KEY);
+  const host = window.btuiHost;
+  if (!definition || typeof host?.requestWindow !== "function") {
+    console.warn(
+      "[OverlayTooltip] the installed CEF runtime cannot open the tooltip overlay; tooltips stay inside their window",
+    );
+    return false;
+  }
+
+  // Carry this surface's relay parameters over, the same way a server window
+  // command does, so the overlay is a fully wired BTUI page.
+  const routeUrl = new URL(definition.path, window.location.origin);
+  const currentUrl = new URL(window.location.href);
+  for (const parameter of [
+    "btuiHost",
+    "btuiController",
+    "btuiRelayUrl",
+    "btuiRelayCommandUrl",
+    "btuiRelayToken",
+  ]) {
+    const value = currentUrl.searchParams.get(parameter);
+    if (value != null) routeUrl.searchParams.set(parameter, value);
+  }
+  routeUrl.searchParams.set("btuiSurfaceKey", TOOLTIP_OVERLAY_KEY);
+
+  return host.requestWindow(
+    routeUrl.toString(),
+    true,
+    JSON.stringify([TOOLTIP_OVERLAY_KEY, "show", null]),
+    TOOLTIP_OVERLAY_KEY,
+    definition.width,
+    definition.height,
+    0,
+    0,
+    "null",
+  );
+}
+
 function ensureOverlayWindow() {
   if (overlayRequested) {
     return;
   }
   overlayRequested = true;
+
+  if (isCefInGame) {
+    if (!ensureCefOverlaySurface()) overlayRequested = false;
+    return;
+  }
+
   invoke("open_webview_window", {
     dto: { WindowName: "TooltipOverlay" },
   }).catch((error) => {
@@ -113,7 +178,19 @@ export default function OverlayTooltip({
   placement = "right",
   children,
 }: Props) {
-  const useOverlay = isInExecutable() && extra == null;
+  // In game, the surface has to have heard from the host where on the screen it
+  // is being drawn before a tooltip can be placed against that screen. Until it
+  // has, the in-window tooltip is still the better of the two.
+  const [hasCefGeometry, setHasCefGeometry] = useState(
+    () => isCefInGame && getCefSurfaceGeometry() != null,
+  );
+  useEffect(() => {
+    if (!isCefInGame || hasCefGeometry) return;
+    return subscribeCefSurfaceGeometry(() => setHasCefGeometry(true));
+  }, [hasCefGeometry]);
+
+  const useOverlay =
+    (isInExecutable() || (isCefInGame && hasCefGeometry)) && extra == null;
   const activeRef = useRef(false);
 
   useEffect(() => {
@@ -128,6 +205,10 @@ export default function OverlayTooltip({
     }
     activeRef.current = false;
     hoverSequence++;
+    if (isCefInGame) {
+      publishTooltip(null);
+      return;
+    }
     void emit(TOOLTIP_HIDE_EVENT, {});
   };
 
@@ -135,6 +216,34 @@ export default function OverlayTooltip({
     const token = ++hoverSequence;
     activeRef.current = true;
     const rect = target.getBoundingClientRect();
+
+    if (isCefInGame) {
+      const geometry = getCefSurfaceGeometry();
+      if (!geometry) {
+        return;
+      }
+      // The page lays out in CSS pixels while the surface is composited into
+      // the game at its own physical size, so the trigger's rectangle is scaled
+      // into game pixels before this window's origin is added to it. The
+      // overlay draws at the game's own scale, so no scaling happens again on
+      // the other side.
+      const scaleX =
+        window.innerWidth > 0 ? geometry.width / window.innerWidth : 1;
+      const scaleY =
+        window.innerHeight > 0 ? geometry.height / window.innerHeight : 1;
+      publishTooltip({
+        anchor: {
+          x: geometry.x + rect.left * scaleX,
+          y: geometry.y + rect.top * scaleY,
+          width: rect.width * scaleX,
+          height: rect.height * scaleY,
+        },
+        placement,
+        content,
+      });
+      return;
+    }
+
     try {
       const currentWindow = getCurrentWebviewWindow();
       const [position, scaleFactor] = await Promise.all([
