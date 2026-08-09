@@ -191,7 +191,7 @@ namespace DOL.GS
             if (player == null)
                 return false;
 
-            List<GameStaticItem> nearbyItems = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, searchRadius, true);
+            List<GameStaticItem> nearbyItems = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, searchRadius);
 
             for (int i = 0; i < nearbyItems.Count; i++)
             {
