@@ -502,3 +502,54 @@ test("CEF lifecycle raises a surface it had to create first", async () => {
     "expected a show to follow the create so the window is actually raised",
   );
 });
+
+/**
+ * The sweep to character select is one command that reports what it put away,
+ * not one command per configured window. The caller relies on that report to
+ * raise the same stack again, so anything the host did not name — a window
+ * that was already down, or a key this build does not configure — must not
+ * come back on the way into the next world.
+ */
+test("CEF lifecycle hides every surface at once and reports what was up", async () => {
+  const runtime = await mkdtemp(path.join(os.tmpdir(), "btui-hide-all-"));
+  const calls: string[][] = [];
+
+  const lifecycle = new CefLifecycle({
+    installer: {
+      async ensure() {
+        return runtime;
+      },
+    } as never,
+    processes: {
+      async list() {
+        return [];
+      },
+      async commandExists() {
+        return true;
+      },
+      async run(_command: string, args: string[]) {
+        calls.push([...args]);
+        return {
+          stdout: "map\ncraft\nretired-window\n",
+          stderr: "",
+          exitCode: 0,
+        };
+      },
+      spawn() {
+        return new EventEmitter() as never;
+      },
+    } as unknown as ProcessAdapter,
+    windows,
+    terminate: async () => {},
+    delay: async () => {},
+  } as never);
+
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  const hidden = await lifecycle.hideAllWindows();
+
+  assert.deepEqual(hidden, ["map", "craft"]);
+  assert.equal(calls.length, 1, "expected a single sweep command");
+  assert.ok(calls[0]?.includes("@windows"));
+  assert.ok(calls[0]?.includes("hide_all"));
+});
