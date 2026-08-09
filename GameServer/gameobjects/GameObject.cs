@@ -1502,14 +1502,14 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck) where T : GameObject, IPooledList<T>
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck) where T : GameObject, IPooledList<T>
 		{
 			List<T> result = GameLoop.GetListForTick<T>();
 
 			if (CurrentRegion == null)
 				return result;
 
-			CurrentRegion.GetInRadius(this, objectType, radiusToCheck, result);
+			CurrentRegion.GetInRadius(this, objectType, (ushort) radiusToCheck, result);
 			return result;
 		}
 
@@ -1518,7 +1518,7 @@ namespace DOL.GS
 			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck);
 		}
 
-		public List<GameNPC> GetNPCsInRadius(ushort radiusToCheck)
+		public List<GameNPC> GetNPCsInRadius(int radiusToCheck)
 		{
 			return GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, radiusToCheck);
 		}
