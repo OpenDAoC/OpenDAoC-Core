@@ -42,7 +42,6 @@ const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
-const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
@@ -290,11 +289,6 @@ const router = createBrowserRouter([
   {
     path: "/btui/commandcenter",
     element: isBTUIRuntime ? <CommandCenter /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/keybindings",
-    element: isBTUIRuntime ? <KeyBindingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

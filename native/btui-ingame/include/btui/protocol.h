@@ -155,7 +155,14 @@ struct WindowRegistryEntry
     char native_surface_path[kSurfacePathBytes]{};
 };
 
-enum class WindowCommandType : std::uint32_t { Create = 1 };
+enum class WindowCommandType : std::uint32_t
+{
+    Create = 1,
+    // Published by the in-process game bridge after a native /keyboard action
+    // is pressed. The CEF host consumes this; the launcher never observes the
+    // physical key or its modifiers.
+    Toggle = 2,
+};
 
 struct WindowCommand
 {

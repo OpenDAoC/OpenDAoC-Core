@@ -197,19 +197,6 @@
       "aliases": [{ "windowName": "Chat", "toggle": true }]
     },
     {
-      "key": "keybindings",
-      "path": "/btui/keybindings",
-      "width": 900,
-      "height": 650,
-      "x": 200,
-      "y": 200,
-      "aliases": [
-        { "windowName": "KeyBindings", "toggle": true },
-        { "windowName": "Keybindings" },
-        { "windowName": "Keys" }
-      ]
-    },
-    {
       "key": "ingamesettings",
       "path": "/btui/ingamesettings",
       "width": 760,

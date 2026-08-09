@@ -198,6 +198,15 @@ int main()
         writer.SetFocusedWindow(craft_id);
         passed &= Check(reader.FocusedWindowId() == craft_id,
             "single focused-window ownership round-trips");
+        passed &= Check(writer.PublishToggleWindow("craft"),
+            "game bridge window toggle publishes");
+        btui::protocol::WindowCommand toggle{};
+        passed &= Check(reader.ConsumeCommand(toggle),
+            "game bridge window toggle is consumed");
+        passed &= Check(toggle.type == static_cast<std::uint32_t>(
+                btui::protocol::WindowCommandType::Toggle) &&
+            std::string(toggle.key) == "craft",
+            "game bridge window toggle retains its semantic target");
         passed &= Check(writer.UnregisterWindow(craft_id), "window unregisters");
         passed &= Check(reader.ListWindows().size() == 2,
             "unregistered window disappears from discovery");

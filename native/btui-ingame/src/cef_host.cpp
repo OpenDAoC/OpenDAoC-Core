@@ -1617,11 +1617,19 @@ private:
         btui::protocol::WindowCommand command{};
         while (registry_->ConsumeCommand(command))
         {
-            if (command.type != static_cast<std::uint32_t>(
-                    btui::protocol::WindowCommandType::Create))
+            if (command.type == static_cast<std::uint32_t>(
+                    btui::protocol::WindowCommandType::Toggle))
             {
+                const auto target = std::find_if(
+                    clients_.begin(), clients_.end(), [&](const auto& client) {
+                        return client->Key() == command.key;
+                    });
+                if (target != clients_.end())
+                    (*target)->SetVisible(!(*target)->IsVisible());
                 continue;
             }
+            if (command.type != static_cast<std::uint32_t>(
+                    btui::protocol::WindowCommandType::Create)) continue;
             WindowOptions window;
             window.key = command.key;
             window.url = WithCefCapability(command.url);

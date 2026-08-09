@@ -1,7 +1,6 @@
 import {
   app,
   BrowserWindow,
-  globalShortcut,
   ipcMain,
   Menu,
   net,
@@ -362,7 +361,6 @@ async function registerServiceCommands(): Promise<void> {
             "get_config",
             "set_config",
             "set_icon_version",
-            "set_runtime_hotkeys",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");
@@ -1091,7 +1089,6 @@ app.on("before-quit", (event) => {
   stopGameActivityMonitor?.();
   stopDiscordActivityListener?.();
   stopCefRecoveryListener?.();
-  globalShortcut.unregisterAll();
   if (shutdownComplete) return;
   event.preventDefault();
   shutdownPromise ??= Promise.all([

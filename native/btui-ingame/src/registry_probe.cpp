@@ -60,6 +60,7 @@ int main(int argc, char* argv[])
         : std::filesystem::current_path() / "btui-mvp.registry";
     const bool exercise_input = argc >= 5;
     const bool show_all = argc >= 3 && std::string_view(argv[2]) == "--show-all";
+    const bool state_only = argc >= 3 && std::string_view(argv[2]) == "--state-only";
     const std::string input_key = exercise_input ? argv[2] : "";
     const int input_x = exercise_input ? std::stoi(argv[3]) : 0;
     const int input_y = exercise_input ? std::stoi(argv[4]) : 0;
@@ -105,6 +106,24 @@ int main(int argc, char* argv[])
         return 0;
     }
 
+    if (state_only)
+    {
+        for (const btui::WindowDescriptor& descriptor : descriptors)
+        {
+            btui::SharedSurface surface =
+                btui::SharedSurface::Open(descriptor.surface_path, &error);
+            if (!surface.IsOpen()) continue;
+            const btui::SurfaceState state = surface.GetState();
+            std::cout << "window=" << descriptor.key
+                      << " id=" << descriptor.window_id
+                      << " visible=" << (state.visible ? "true" : "false")
+                      << " keyboardCapture="
+                      << (state.keyboard_capture ? "true" : "false") << '\n';
+        }
+        std::cout << "focusedWindowId=" << registry.FocusedWindowId() << '\n';
+        return 0;
+    }
+
     std::optional<btui::WindowDescriptor> target_descriptor;
     std::optional<btui::WindowDescriptor> transfer_descriptor;
     std::optional<btui::SharedSurface> target_surface;
@@ -137,6 +156,7 @@ int main(int argc, char* argv[])
                   << " position=" << state.x << ',' << state.y
                   << " size=" << snapshot.width << 'x' << snapshot.height
                   << " visible=" << (state.visible ? "true" : "false")
+                  << " keyboardCapture=" << (state.keyboard_capture ? "true" : "false")
                   << " requested=" << state.requested_view_width << 'x'
                   << state.requested_view_height
                   << " frameSequence=" << state.published_sequence
@@ -153,6 +173,7 @@ int main(int argc, char* argv[])
         }
     }
     std::cout << "windowCount=" << descriptors.size() << '\n';
+    std::cout << "focusedWindowId=" << registry.FocusedWindowId() << '\n';
     if (!frames_valid) return 3;
     if (!exercise_input) return 0;
     if (!target_descriptor || !target_surface || !transfer_descriptor)

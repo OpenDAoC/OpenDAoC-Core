@@ -352,7 +352,7 @@
   },
   {
     "Title": "BT Keybinds",
-    "Description": "Customize your Blackthorn keybindings from the launcher to open windows and trigger features with a keypress. Access via the options in the Launcher.",
+    "Description": "Type /keyboard in game to map the Craft and BTMap actions. These bindings are handled directly by the game bridge.",
     "ClassID": [0],
     "PlayerMinLevel": 3,
     "PlayerMaxLevel": 0,

@@ -18,12 +18,6 @@ import { useSearchParams } from "react-router-dom";
 import "./../shared.css";
 
 import { isTauri } from "../../http/http";
-import {
-  DEFAULT_KEY_BINDINGS,
-  normalizeHotkeyBinding,
-  normalizeKeyBindings,
-  type KeyBindings,
-} from "../../hotkeys/hotkeyActions";
 import { useListen } from "../../hooks/useListen";
 import type { Config } from "../../models/config";
 import { launcherConfigBaseDir } from "../../storage";
@@ -62,12 +56,10 @@ const CONTEXT_MENU_ITEM_HEIGHT = 31;
 const CONTEXT_MENU_BORDER = 2;
 
 type MenuSettings = {
-  keyBindings: KeyBindings;
   layout: BtuiMenuLayout;
 };
 
 const DEFAULT_MENU_SETTINGS: MenuSettings = {
-  keyBindings: DEFAULT_KEY_BINDINGS,
   layout: menuLayoutFromConfig(),
 };
 
@@ -80,7 +72,6 @@ async function readMenuSettings(): Promise<MenuSettings> {
     });
     const config = JSON.parse(contents) as Partial<Config>;
     return {
-      keyBindings: normalizeKeyBindings(config.keyBindings),
       layout: menuLayoutFromConfig(config.uiOptions),
     };
   } catch (error) {
@@ -94,7 +85,6 @@ function BTUIMenu() {
   const [settings, setSettings] = useState<MenuSettings>(DEFAULT_MENU_SETTINGS);
   const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
   const windowType = useBTIconVariant ? WindowType.BTMenu : WindowType.Menu;
-  const { keyBindings } = settings;
   const { itemGap, scale } = settings.layout;
   const renderedScale = scale * (useBTIconVariant ? BT_MENU_SCALE : 1);
   // The query param wins so the layout can be previewed outside the launcher.
@@ -277,9 +267,6 @@ function BTUIMenu() {
           onMouseDownCapture={startShiftDrag}
         >
           {menuItems.map((item) => {
-            const binding = item.hotkeyAction
-              ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
-              : "";
             const isCraft = item.id === CRAFT_ITEM_ID;
             const showReviewBadge = isCraft && hasBidsToReview;
             const showActiveBadge = isCraft && hasOrdersToCraft;
@@ -293,7 +280,7 @@ function BTUIMenu() {
                 key={item.id}
                 type="button"
                 title={item.label}
-                aria-label={`${item.label}${binding ? ` (${binding})` : ""}${
+                aria-label={`${item.label}${
                   badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
                 }`}
                 onClick={() => void activateMenuItem(item)}
@@ -313,15 +300,8 @@ function BTUIMenu() {
                     <span className="btui-badge-dot btui-badge-dot-active absolute left-[2px] top-[2px]" />
                   )}
                 </span>
-                <span
-                  className={`mt-[4px] inline-flex min-h-[16px] max-w-[54px] items-center justify-center truncate rounded-[3px] border px-[5px] text-[9px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${
-                    binding
-                      ? "border-[#8a8178] bg-[#292725] text-[#eee9df]"
-                      : "border-neutral-700/80 bg-black/55 text-neutral-500"
-                  }`}
-                >
-                  {binding ||
-                    (item.id === "keepReforge" ? "Reforge" : item.label)}
+                <span className="mt-[4px] inline-flex min-h-[16px] max-w-[54px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
+                  {item.id === "keepReforge" ? "Reforge" : item.label}
                 </span>
               </button>
             );

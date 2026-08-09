@@ -6,7 +6,6 @@ import { getCurrentWindow } from "../runtime";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
-  KeyBindings,
   LogFilter,
 } from "../models/config";
 import { isTauri } from "../http/http";
@@ -19,10 +18,6 @@ import {
   writeFloatingUiAppearanceSettings,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
-import {
-  DEFAULT_KEY_BINDINGS,
-  normalizeKeyBindings,
-} from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
 import { commitConfigChange } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
@@ -55,7 +50,7 @@ const DEFAULT_CONFIG: Config = {
       monsterRange: 1200,
     },
   },
-  keyBindings: DEFAULT_KEY_BINDINGS,
+  keyBindings: {},
 };
 
 function isUnsetGamePath(value: string | null | undefined): boolean {
@@ -81,9 +76,6 @@ function clampMonsterNameplateRange(value: number) {
 
 export function useLoginConfig() {
   const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
-  const [keyBindings, setKeyBindings] = useState<KeyBindings>({
-    ...DEFAULT_KEY_BINDINGS,
-  });
   const [version, setVersionState] = useState<string>(isTauri ? "" : "0.9.2");
   // Ref keeps the version current for closures (e.g. httpPost calls) without
   // waiting for a React re-render cycle.
@@ -138,7 +130,6 @@ export function useLoginConfig() {
       },
     };
     setConfig(nextConfig);
-    setKeyBindings(normalizeKeyBindings(nextConfig.keyBindings));
     void saveConfig(nextConfig);
   });
 
@@ -255,7 +246,7 @@ export function useLoginConfig() {
             monsterRange: 1200,
           },
         },
-        keyBindings: DEFAULT_KEY_BINDINGS,
+        keyBindings: {},
       });
     }
 
@@ -275,7 +266,8 @@ export function useLoginConfig() {
     if (migratedGamePath) {
       conf.gamePath = defaultGamePath();
     }
-    conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+    // Launcher-owned hotkeys were retired in favour of native /keyboard.
+    conf.keyBindings = {};
     conf.uiOptions = {
       ...conf.uiOptions,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
@@ -318,7 +310,7 @@ export function useLoginConfig() {
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+      conf.keyBindings = {};
       conf.uiOptions = {
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
@@ -344,7 +336,6 @@ export function useLoginConfig() {
     }
 
     setConfig(conf);
-    setKeyBindings(normalizeKeyBindings(conf.keyBindings));
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
     writeFloatingUiStaggerMs(
@@ -389,8 +380,6 @@ export function useLoginConfig() {
   return {
     config,
     setConfig,
-    keyBindings,
-    setKeyBindings,
     version,
     versionRef,
     cVersion,

@@ -12,8 +12,6 @@ import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import { signalRService } from "./services/signalRService";
 import { websocketService } from "./services/websocketService";
-import KeyBindingsPanel from "./login/KeyBindingsPanel";
-import { useLauncherHotkeys } from "./hotkeys/useLauncherHotkeys";
 import {
   ServerStatusBadge,
   UpdateProgressView,
@@ -124,8 +122,6 @@ function Login() {
   const {
     config,
     setConfig,
-    keyBindings,
-    setKeyBindings,
     version,
     versionRef,
     cVersion,
@@ -138,8 +134,6 @@ function Login() {
     initialize,
     getExeExists,
   } = useLoginConfig();
-
-  useLauncherHotkeys(keyBindings, state === "logged in");
 
   // --- Actions hook ---
   const {
@@ -517,7 +511,6 @@ function Login() {
             onLeaveQueue={() => {
               void leaveQueue();
             }}
-            onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
             onStartEmailVerification={startEmailVerification}
             onConfirmEmailVerification={confirmEmailVerification}
@@ -559,7 +552,6 @@ function Login() {
               onLeaveQueue={() => {
                 void leaveQueue();
               }}
-              onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}
               onConfirmEmailVerification={confirmEmailVerification}
@@ -595,7 +587,6 @@ function Login() {
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
-              onOpenKeybindings={() => setState("keybindings")}
             />
           </>
         );
@@ -618,7 +609,6 @@ function Login() {
               onLeaveQueue={() => {
                 void leaveQueue();
               }}
-              onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}
               onConfirmEmailVerification={confirmEmailVerification}
@@ -655,22 +645,8 @@ function Login() {
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
-              onOpenKeybindings={() => setState("keybindings")}
             />
           </>
-        );
-      case "keybindings":
-        return (
-          <KeyBindingsPanel
-            keyBindings={keyBindings}
-            config={config}
-            error={error}
-            setError={setError}
-            onConfigChange={setConfig}
-            onKeyBindingsChange={setKeyBindings}
-            onSaveConfig={saveConfig}
-            onBack={() => setState("logged in")}
-          />
         );
       case "patching":
         return (

@@ -1,7 +1,3 @@
-import type { KeyBindings } from "../hotkeys/hotkeyActions";
-
-export type { KeyBindings };
-
 export const FIXED_NAMEPLATE_PLAYER_RANGE = 1200;
 
 export enum LogFilter {
@@ -118,6 +114,8 @@ export interface Config {
   devOptions: DevOptions;
   loginOptions: LoginOptions;
   uiOptions: UiOptions;
-  keyBindings: KeyBindings;
+  /** Deprecated launcher-owned hotkeys. Retained only so older config files
+   * can be read during migration; physical bindings now live in DAoC. */
+  keyBindings?: Record<string, string>;
   autoLogin?: boolean;
 }

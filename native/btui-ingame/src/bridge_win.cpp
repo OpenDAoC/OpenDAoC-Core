@@ -41,6 +41,18 @@ constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
+constexpr std::uintptr_t kKeyboardActionLimitVa = 0x0052c448U;
+constexpr std::uintptr_t kKeyboardActionTableOperandVa = 0x0052c452U;
+constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
+constexpr std::uintptr_t kKeyboardActionDefaultVa = 0x0052c89bU;
+constexpr std::uintptr_t kKeyboardDisplayOrderVa = 0x00f82c78U;
+constexpr std::uintptr_t kKeyboardDisplayOrderInitTailVa = 0x0052c37cU;
+constexpr std::uintptr_t kGameStringManagerVa = 0x0104c0ecU;
+constexpr std::uintptr_t kBuildGameStringVa = 0x007303fbU;
+constexpr std::uintptr_t kNativeActionStateVa = 0x0040a9c9U;
+constexpr std::uintptr_t kNativeCurrentModifiersVa = 0x0040d5d6U;
+constexpr std::uintptr_t kNativeClearKeyVa = 0x0040d515U;
+constexpr std::uintptr_t kNativeClearKeyCallSiteVa = 0x0040a849U;
 constexpr std::uintptr_t kNameplateHookVa = 0x00488ea1U;
 constexpr std::uintptr_t kNameplateCaveVa = 0x005dfbaeU;
 constexpr std::uintptr_t kNameplatePlayerConstantVa = 0x005dfbe8U;
@@ -60,6 +72,9 @@ using DirectInputCreateExFn = HRESULT(WINAPI*)(
 using GetAsyncKeyStateFn = SHORT(WINAPI*)(int);
 using GetKeyStateFn = SHORT(WINAPI*)(int);
 using GetKeyboardStateFn = BOOL(WINAPI*)(PBYTE);
+using NativeActionStateFn = int(__cdecl*)(
+    std::uint32_t, std::uint32_t, std::uint32_t);
+using NativeCurrentModifiersFn = std::uint8_t(__cdecl*)();
 
 struct OverlayVertex
 {
@@ -81,6 +96,7 @@ void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
 GetDeviceDataFn g_get_device_data_original{};
+void* g_native_clear_key_original{};
 GetAsyncKeyStateFn g_get_async_key_state_original{};
 GetKeyStateFn g_get_key_state_original{};
 GetKeyboardStateFn g_get_keyboard_state_original{};
@@ -136,6 +152,32 @@ std::atomic_uint32_t g_overlay_height{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 HCURSOR g_game_cursor_before_btui{};
 bool g_btui_cursor_owned{};
+void* g_keyboard_label_stubs{};
+
+struct BridgeKeyboardAction
+{
+    std::uint32_t native_id;
+    const char* label;
+    const char* window_key;
+};
+
+// Ten IDs inside the stock label switch are unused, and the fixed binding
+// arrays contain three additional tail slots (87-89). We relocate and extend
+// the label switch table to expose two tail slots without enlarging any game
+// globals. That leaves twelve bridge-owned actions: two now and ten reserved.
+constexpr std::array<std::uint32_t, 12> kBridgeKeyboardSlots = {
+    73U, 74U, 75U, 76U, 77U, 56U, 55U, 17U, 16U, 15U, 87U, 88U,
+};
+constexpr std::array<BridgeKeyboardAction, 2> kBridgeKeyboardActions = {{
+    {73U, "Craft", "craft"},
+    {74U, "BTMap", "map"},
+}};
+std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
+bool g_keyboard_display_installed{};
+std::atomic_bool g_logged_native_before_key_clear{};
+
+bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr);
+bool IsKeyboardDevice(IDirectInputDevice7A* device);
 
 void SetBtuiCursor(LPCWSTR cursor_name)
 {
@@ -329,6 +371,236 @@ bool WriteGameMemory(void* address, const void* bytes, std::size_t size)
     VirtualProtect(address, size, old_protection, &ignored);
     FlushInstructionCache(GetCurrentProcess(), address, size);
     return true;
+}
+
+std::uintptr_t GameAddress(std::uintptr_t va)
+{
+    const HMODULE game = GetModuleHandleW(kGameModuleName);
+    return game == nullptr ? 0U :
+        reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+}
+
+bool InstallBridgeKeyboardLabels()
+{
+    if (g_keyboard_label_stubs != nullptr) return true;
+    const std::uintptr_t limit_address = GameAddress(kKeyboardActionLimitVa);
+    const std::uintptr_t table_operand_address =
+        GameAddress(kKeyboardActionTableOperandVa);
+    const std::uintptr_t table_address = GameAddress(kKeyboardActionTableVa);
+    const std::uintptr_t default_address = GameAddress(kKeyboardActionDefaultVa);
+    const std::uintptr_t display_order_address =
+        GameAddress(kKeyboardDisplayOrderVa);
+    const std::uintptr_t display_init_tail_address =
+        GameAddress(kKeyboardDisplayOrderInitTailVa);
+    const std::uintptr_t manager_address = GameAddress(kGameStringManagerVa);
+    const std::uintptr_t builder_address = GameAddress(kBuildGameStringVa);
+    if (limit_address == 0U || table_operand_address == 0U ||
+        table_address == 0U || default_address == 0U ||
+        display_order_address == 0U || display_init_tail_address == 0U ||
+        manager_address == 0U || builder_address == 0U) return false;
+
+    constexpr std::size_t kStockActionCount = 87U;
+    constexpr std::size_t kExtendedActionCount = 90U;
+    constexpr std::size_t kDisplayInitializerStubBytes = 40U;
+    static_assert(kBridgeKeyboardActions.size() == 2U,
+        "the stock /keyboard list has exactly two unused display rows");
+    const auto* stock_table = reinterpret_cast<const std::uint32_t*>(table_address);
+    constexpr std::array<std::uint8_t, 10> kExpectedDisplayInitTail = {
+        0xc7, 0x05, 0xdc, 0x2d, 0xf8, 0x00, 0x55, 0x00, 0x00, 0x00,
+    };
+    if (*reinterpret_cast<const std::uint8_t*>(limit_address) != 86U ||
+        *reinterpret_cast<const std::uint32_t*>(table_operand_address) !=
+            static_cast<std::uint32_t>(table_address) ||
+        std::memcmp(reinterpret_cast<const void*>(display_init_tail_address),
+            kExpectedDisplayInitTail.data(), kExpectedDisplayInitTail.size()) != 0)
+        return false;
+
+    for (const BridgeKeyboardAction& action : kBridgeKeyboardActions)
+    {
+        if (std::find(kBridgeKeyboardSlots.begin(), kBridgeKeyboardSlots.end(),
+                action.native_id) == kBridgeKeyboardSlots.end()) return false;
+        // Stock reserved IDs deliberately point at the empty/default case.
+        // Refuse an unknown client instead of redirecting a real action.
+        if (action.native_id < kStockActionCount &&
+            stock_table[action.native_id] !=
+                static_cast<std::uint32_t>(default_address)) return false;
+    }
+
+    constexpr std::size_t kStubBytes = 32U;
+    const std::size_t stubs_bytes = kStubBytes * kBridgeKeyboardActions.size();
+    const std::size_t allocation_bytes = stubs_bytes +
+        kDisplayInitializerStubBytes +
+        sizeof(std::uint32_t) * kExtendedActionCount;
+    auto* allocation = static_cast<std::uint8_t*>(VirtualAlloc(
+        nullptr, allocation_bytes,
+        MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (allocation == nullptr) return false;
+    auto* display_initializer_stub = allocation + stubs_bytes;
+    auto* extended_table = reinterpret_cast<std::uint32_t*>(
+        display_initializer_stub + kDisplayInitializerStubBytes);
+    std::memcpy(extended_table, stock_table,
+        sizeof(std::uint32_t) * kStockActionCount);
+    std::fill(extended_table + kStockActionCount,
+        extended_table + kExtendedActionCount,
+        static_cast<std::uint32_t>(default_address));
+
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+        std::vector<std::uint8_t> code;
+        code.insert(code.end(), {0x6a, 0x00, 0x68}); // push 0; push label
+        AppendU32(code, reinterpret_cast<std::uint32_t>(action.label));
+        code.push_back(0xa1); // mov eax, [game string manager]
+        AppendU32(code, static_cast<std::uint32_t>(manager_address));
+        code.insert(code.end(), {0x8b, 0xc8, 0xb8}); // mov ecx,eax; mov eax,builder
+        AppendU32(code, static_cast<std::uint32_t>(builder_address));
+        code.insert(code.end(), {0xff, 0xd0, 0xc3}); // call eax; ret
+        std::uint8_t* stub = allocation + index * kStubBytes;
+        std::memcpy(stub, code.data(), code.size());
+        extended_table[action.native_id] =
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
+    }
+
+    std::vector<std::uint8_t> display_initializer_code;
+    const auto append_display_row = [&](std::size_t row, std::uint32_t action_id) {
+        display_initializer_code.insert(
+            display_initializer_code.end(), {0xc7, 0x05}); // mov [row], id
+        AppendU32(display_initializer_code, static_cast<std::uint32_t>(
+            display_order_address + row * sizeof(std::int32_t)));
+        AppendU32(display_initializer_code, action_id);
+    };
+    append_display_row(89U, 85U); // preserve the stock instruction we replace
+    append_display_row(90U, kBridgeKeyboardActions[0].native_id);
+    append_display_row(91U, kBridgeKeyboardActions[1].native_id);
+    display_initializer_code.insert(
+        display_initializer_code.end(), {0x5f, 0xc3}); // pop edi; ret
+    std::memcpy(display_initializer_stub, display_initializer_code.data(),
+        display_initializer_code.size());
+    FlushInstructionCache(GetCurrentProcess(), allocation, allocation_bytes);
+
+    const std::uint32_t extended_table_address = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(extended_table));
+    if (!WriteGameMemory(reinterpret_cast<void*>(table_operand_address),
+            &extended_table_address, sizeof(extended_table_address)))
+    {
+        VirtualFree(allocation, 0, MEM_RELEASE);
+        return false;
+    }
+    constexpr std::uint8_t kExtendedLimit =
+        static_cast<std::uint8_t>(kExtendedActionCount - 1U);
+    if (!WriteGameMemory(reinterpret_cast<void*>(limit_address),
+            &kExtendedLimit, sizeof(kExtendedLimit)))
+    {
+        const std::uint32_t stock_table_address =
+            static_cast<std::uint32_t>(table_address);
+        if (WriteGameMemory(reinterpret_cast<void*>(table_operand_address),
+                &stock_table_address, sizeof(stock_table_address)))
+            VirtualFree(allocation, 0, MEM_RELEASE);
+        else
+            g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
+    std::vector<std::uint8_t> display_init_patch{0xe9};
+    const std::int32_t display_stub_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(display_initializer_stub) -
+        (display_init_tail_address + 5U));
+    AppendU32(display_init_patch, static_cast<std::uint32_t>(display_stub_delta));
+    display_init_patch.insert(display_init_patch.end(), 5U, 0x90);
+    if (!WriteGameMemory(reinterpret_cast<void*>(display_init_tail_address),
+            display_init_patch.data(), display_init_patch.size()))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
+    g_keyboard_label_stubs = allocation;
+    return true;
+}
+
+bool EnsureBridgeKeyboardDisplayOrder()
+{
+    if (g_keyboard_display_installed) return true;
+    constexpr std::size_t kDisplayActionCount = 92U;
+    static_assert(kBridgeKeyboardActions.size() <= 2U,
+        "game1127's stock /keyboard display has two unused rows");
+    const std::uintptr_t display_order_address =
+        GameAddress(kKeyboardDisplayOrderVa);
+    if (display_order_address == 0U) return false;
+    auto* display_order =
+        reinterpret_cast<std::int32_t*>(display_order_address);
+
+    // This table is initialized after the bridge thread starts. Retry from the
+    // normal DirectInput poll until its stock -1 tail rows become available.
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const std::size_t row = kDisplayActionCount - 2U + index;
+        const std::int32_t native_id = static_cast<std::int32_t>(
+            kBridgeKeyboardActions[index].native_id);
+        if (display_order[row] == native_id) continue;
+        if (display_order[row] != -1 ||
+            !WriteGameMemory(&display_order[row], &native_id, sizeof(native_id)))
+            return false;
+    }
+    g_keyboard_display_installed = true;
+    DebugMessage(L"Blackthorn /keyboard display entries installed.");
+    return true;
+}
+
+void ProcessBridgeNativeActions()
+{
+    if (!g_logged_native_before_key_clear.exchange(true))
+        DebugMessage(L"DAoC native pre-clear action hook reached.");
+    EnsureBridgeKeyboardDisplayOrder();
+    const auto action_state = reinterpret_cast<NativeActionStateFn>(
+        GameAddress(kNativeActionStateVa));
+    const auto current_modifiers = reinterpret_cast<NativeCurrentModifiersFn>(
+        GameAddress(kNativeCurrentModifiersVa));
+    if (action_state == nullptr || current_modifiers == nullptr) return;
+
+    // DAoC's evaluator owns binding lookup, modifier matching, focus/input
+    // availability, and its normal keyboard-state rules. The only additional
+    // suppression is for a CEF field, a state the original client cannot know.
+    const bool cef_capture = KeyboardCaptureActive();
+    const std::uint32_t modifiers = cef_capture ? 0U : current_modifiers();
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+        const bool down = !cef_capture &&
+            action_state(action.native_id, modifiers, 1U) > 0;
+        if (down && !g_bridge_action_down[index])
+        {
+            bool published = false;
+            std::scoped_lock lock(g_windows_mutex);
+            if (g_registry && g_registry->IsOpen())
+                published = g_registry->PublishToggleWindow(action.window_key);
+            std::wstringstream message;
+            message << L"Native binding '" << action.label
+                << L"' pressed; toggle target='" << action.window_key
+                << L"' published=" << (published ? 1 : 0);
+            DebugMessage(message.str().c_str());
+        }
+        g_bridge_action_down[index] = down;
+    }
+}
+
+// The cleanup function takes its scan code in EAX. Evaluate bridge actions on
+// the first cleanup iteration, preserve all live state, then tail-call DAoC's
+// original function so its caller's stack and loop remain completely intact.
+__declspec(naked) void NativeClearKeyHook()
+{
+    __asm
+    {
+        cmp eax, 1
+        jne clear_native_key
+        pushfd
+        pushad
+        call ProcessBridgeNativeActions
+        popad
+        popfd
+    clear_native_key:
+        jmp dword ptr [g_native_clear_key_original]
+    }
 }
 
 bool ApplyNameplateRange(std::uint32_t monster_range)
@@ -591,7 +863,7 @@ bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
         found->second->surface.PushInput(event);
 }
 
-bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr)
+bool KeyboardCaptureActive(std::uint32_t* focused_window)
 {
     if (g_local_game_input.load(std::memory_order_acquire)) return false;
     std::scoped_lock lock(g_windows_mutex);
@@ -1792,19 +2064,21 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
     LPDWORD event_count,
     DWORD flags)
 {
-    if (!KeyboardCaptureActive() || !IsKeyboardDevice(device))
+    const bool keyboard = IsKeyboardDevice(device);
+    const bool capture = KeyboardCaptureActive();
+    if (!keyboard)
     {
         return g_get_device_data_original(
             device, object_data_size, object_data, event_count, flags);
     }
 
-    // DAoC also consumes buffered keyboard events. Drain those events even if
-    // the caller requested a peek, then report an empty queue so keystrokes
-    // typed into CEF cannot be replayed by the game when capture is released.
     const HRESULT result = g_get_device_data_original(
-        device, object_data_size, object_data, event_count, flags & ~DIGDD_PEEK);
-    if (SUCCEEDED(result) && event_count != nullptr)
+        device, object_data_size, object_data, event_count,
+        capture ? flags & ~DIGDD_PEEK : flags);
+    if (SUCCEEDED(result) && capture && event_count != nullptr)
     {
+        // Drain captured events even if the caller requested a peek, then
+        // report an empty queue so typing cannot replay into DAoC afterward.
         *event_count = 0U;
         return DI_OK;
     }
@@ -1946,6 +2220,30 @@ bool InstallHooks()
         DebugMessage(L"Could not create D3D9 hooks.");
         return false;
     }
+    const std::uintptr_t native_clear_key = GameAddress(kNativeClearKeyVa);
+    const std::uintptr_t native_clear_key_call_site =
+        GameAddress(kNativeClearKeyCallSiteVa);
+    constexpr std::array<std::uint8_t, 5> kExpectedClearKeyCall = {
+        0xe8, 0xc7, 0x2c, 0x00, 0x00,
+    };
+    std::array<std::uint8_t, 5> clear_key_call_patch{0xe8};
+    const std::int32_t clear_key_call_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(&NativeClearKeyHook) -
+        (native_clear_key_call_site + clear_key_call_patch.size()));
+    std::memcpy(clear_key_call_patch.data() + 1U,
+        &clear_key_call_delta, sizeof(clear_key_call_delta));
+    g_native_clear_key_original = reinterpret_cast<void*>(native_clear_key);
+    if (native_clear_key == 0U || native_clear_key_call_site == 0U ||
+        std::memcmp(reinterpret_cast<const void*>(native_clear_key_call_site),
+            kExpectedClearKeyCall.data(), kExpectedClearKeyCall.size()) != 0 ||
+        !WriteGameMemory(reinterpret_cast<void*>(native_clear_key_call_site),
+            clear_key_call_patch.data(), clear_key_call_patch.size()))
+    {
+        DebugMessage(L"Could not install DAoC native pre-clear action hook.");
+        g_native_clear_key_original = nullptr;
+        return false;
+    }
+    DebugMessage(L"DAoC native action evaluation hook installed.");
     const HMODULE user32 = GetModuleHandleW(L"user32.dll");
     void* get_async_key_state = user32 != nullptr
         ? reinterpret_cast<void*>(GetProcAddress(user32, "GetAsyncKeyState"))
@@ -2027,6 +2325,10 @@ DWORD WINAPI InitializeBridge(void*)
         if (GetModuleHandleW(kGameModuleName) != nullptr &&
             GetModuleHandleW(L"d3d9.dll") != nullptr)
         {
+            if (!InstallBridgeKeyboardLabels())
+                DebugMessage(L"Could not install Blackthorn /keyboard labels.");
+            else
+                DebugMessage(L"Blackthorn /keyboard labels installed.");
             if (!InstallHooks()) return 1U;
 
             // Discovery and mapping opens stay off DAoC's render thread. The
@@ -2037,6 +2339,7 @@ DWORD WINAPI InitializeBridge(void*)
             }
             while (GetModuleHandleW(kGameModuleName) != nullptr)
             {
+                EnsureBridgeKeyboardDisplayOrder();
                 if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshNameplateRequest();
                 RefreshWindows();

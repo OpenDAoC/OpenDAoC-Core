@@ -71,7 +71,6 @@ import {
   type AutoOpenWindow,
 } from "../autoOpenWindows";
 import { toggleGameEffectIcons } from "../api/statusEffects";
-import { DEFAULT_KEY_BINDINGS } from "../../hotkeys/hotkeyActions";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
   writeFloatingUiEnabled,
@@ -119,7 +118,7 @@ const DEFAULT_CONFIG: Config = {
       monsterRange: MIN_MONSTER_NAMEPLATE_RANGE,
     },
   },
-  keyBindings: DEFAULT_KEY_BINDINGS,
+  keyBindings: {},
 };
 
 async function readConfig(): Promise<Config> {
@@ -614,15 +613,12 @@ function ControlsPanel() {
     <>
       <SectionLabel>Keyboard</SectionLabel>
       <SettingRow
-        title="Keybindings"
-        description="Configure the global hotkeys used to open Blackthorn UI windows in-game."
+        title="Blackthorn keybindings"
+        description="Type /keyboard in game and bind Craft or BTMap. The game bridge handles these keys directly."
         control={
-          <BTTextButton
-            className="w-[110px]"
-            onClick={() => void openWindow({ WindowName: "KeyBindings" })}
-          >
-            Open
-          </BTTextButton>
+          <BTText className="w-[110px] text-center" color="yellow">
+            /keyboard
+          </BTText>
         }
       />
     </>
@@ -1119,7 +1115,7 @@ export default function InGameSettings() {
 
   // The window is hidden rather than destroyed, so an open after the first one
   // does not remount it. Other windows write config.json in the meantime — the
-  // launcher's own settings, the keybindings window — and what is on disk is
+  // the launcher's own settings — and what is on disk is
   // what those settings actually are, so it is read again on the way back up.
   useListen("force_show", (event: any) => {
     if (event?.payload?.url !== window.location.pathname) return;

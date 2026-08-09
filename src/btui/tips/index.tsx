@@ -123,7 +123,7 @@ const openTipFeature = (tip: Tip) => {
       openWindow({ WindowName: "Bug" });
       break;
     case 28: // BT Keybinds
-      openWindow({ WindowName: "KeyBindings" });
+      openWindow({ WindowName: "InGameSettings" }, { category: "controls" });
       break;
     case 29: // BT UI Basics — BT Menu (/bto)
       openWindow({ WindowName: "MiniMenu" });
