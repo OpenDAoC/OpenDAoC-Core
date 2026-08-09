@@ -1529,7 +1529,7 @@ namespace DOL.GS
 
         public override byte GetDisplayLevel(GamePlayer viewer)
         {
-            if (viewer.Bolstered)
+            if (Bolstered)
             {
                 //Player lvltouse = 35, this level = 33
                 //diff is 2
@@ -1539,7 +1539,7 @@ namespace DOL.GS
                 */
 
                 if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
-                return Math.Min((byte)50, viewer.Level);
+                return Math.Min((byte)50, LevelToUse);
 
                 /*
                 return base.GetDisplayLevel(viewer);
