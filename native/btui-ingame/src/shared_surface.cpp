@@ -461,6 +461,16 @@ bool SharedSurface::RequestWindowDrag()
     return true;
 }
 
+bool SharedSurface::RequestCenterX()
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    StoreRelease(
+        header.window_center_x_request_sequence,
+        LoadAcquire(header.window_center_x_request_sequence) + 1U);
+    return true;
+}
+
 void SharedSurface::TickHeartbeat()
 {
     if (!IsOpen()) return;
@@ -494,6 +504,8 @@ SurfaceState SharedSurface::GetState() const
     state.requested_view_sequence = LoadAcquire(header.requested_view_sequence);
     state.window_drag_request_sequence = LoadAcquire(
         header.window_drag_request_sequence);
+    state.window_center_x_request_sequence = LoadAcquire(
+        header.window_center_x_request_sequence);
     return state;
 }
 

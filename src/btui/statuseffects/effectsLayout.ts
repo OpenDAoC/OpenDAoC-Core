@@ -1,31 +1,40 @@
-import { useCallback, useEffect, useState } from "react";
-import { emit as runtimeEmit } from "../../runtime";
-import { readTextFile } from "../../runtime/fs";
+import { useEffect } from "react";
 
-import { useListen } from "../../hooks/useListen";
-import { isTauri } from "../../http/http";
+import {
+  canPersistLauncherConfig,
+  readLauncherConfigFile,
+} from "../../launcherConfig";
 import type {
-  Config,
   StatusEffectsOrientation,
   StatusEffectsPolarity,
   UiOptions,
 } from "../../models/config";
-import { launcherConfigBaseDir } from "../../storage";
+import {
+  getBTStoreState,
+  setBTStoreState,
+  useBTStore,
+  type BTStoreValue,
+} from "../hooks/useBTStore";
 
 export type { StatusEffectsOrientation, StatusEffectsPolarity };
 
 /**
- * Broadcast when either effect window's layout changes so the already-open
- * window relays out immediately instead of waiting for its next config read.
- * The payload carries the polarity, since both windows hear every broadcast.
+ * Where both windows' layouts live while the game is running.
+ *
+ * The settings window and the two effect windows are three separate surfaces,
+ * and in CEF none of them can reach config.json — only the launcher process
+ * can. The shared BTUI store is the channel that does span them (localStorage
+ * plus a BroadcastChannel, the same one the floating UI settings use), so it,
+ * not the file, is what these windows read and write as they run.
  */
-export const BTUI_EFFECTS_LAYOUT_EVENT = "btuieffectslayoutchanged";
+export const EFFECTS_STORE_KEY = "statusEffectWindows";
 
 export const DEFAULT_EFFECTS_ORIENTATION: StatusEffectsOrientation =
   "horizontal";
 
-/** The native window label each polarity is opened under — Rust lowercases the
- *  window name — for commands that address a window other than their caller. */
+/** The key each polarity's window is known by outside itself: its CEF surface
+ *  key, its legacy overlay label, and its `AUTO_OPEN_WINDOWS` id are all this
+ *  same lowercased window name. */
 export const EFFECTS_WINDOW_LABEL: Record<StatusEffectsPolarity, string> = {
   positive: "positiveeffects",
   negative: "negativeeffects",
@@ -86,67 +95,75 @@ export const effectsLayoutFromConfig = (
 ): StatusEffectsLayout =>
   normalizeEffectsLayout(uiOptions?.statusEffectWindows?.[polarity]);
 
+type StoredEffectsLayouts = Partial<
+  Record<StatusEffectsPolarity, Partial<StatusEffectsLayout>>
+>;
+
+const readStoredLayouts = (state: {
+  [key: string]: BTStoreValue;
+}): StoredEffectsLayouts => {
+  const stored = state[EFFECTS_STORE_KEY];
+  return stored && typeof stored === "object" && !Array.isArray(stored)
+    ? (stored as StoredEffectsLayouts)
+    : {};
+};
+
+/** Publishes one window's layout to every surface that is showing it. */
 export function emitEffectsLayout(
   polarity: StatusEffectsPolarity,
   layout: StatusEffectsLayout,
 ): void {
-  const payload = { polarity, layout };
-  if (isTauri) {
-    void runtimeEmit(BTUI_EFFECTS_LAYOUT_EVENT, payload);
-  } else {
-    window.dispatchEvent(
-      new CustomEvent(BTUI_EFFECTS_LAYOUT_EVENT, { detail: payload }),
-    );
-  }
+  setBTStoreState((state) => ({
+    [EFFECTS_STORE_KEY]: {
+      ...readStoredLayouts(state),
+      [polarity]: layout,
+    } as unknown as BTStoreValue,
+  }));
 }
 
-async function readEffectsLayout(
+/**
+ * Carries a layout saved before these windows moved off config.json into the
+ * store, so an existing setup is not silently reset to the defaults. Only the
+ * launcher can read the file at all, and only the first read seeds: after that
+ * the store is the newer of the two and the file is just its last backup.
+ */
+async function seedEffectsLayoutFromConfig(
   polarity: StatusEffectsPolarity,
-): Promise<StatusEffectsLayout> {
-  if (!isTauri) return normalizeEffectsLayout(undefined);
+): Promise<void> {
+  if (
+    !canPersistLauncherConfig ||
+    readStoredLayouts(getBTStoreState())[polarity]
+  ) {
+    return;
+  }
 
   try {
-    const contents = await readTextFile("config.json", {
-      baseDir: launcherConfigBaseDir(),
-    });
-    const config = JSON.parse(contents) as Partial<Config>;
-    return effectsLayoutFromConfig(config.uiOptions, polarity);
+    const config = await readLauncherConfigFile();
+    if (
+      !config.uiOptions?.statusEffectWindows?.[polarity] ||
+      readStoredLayouts(getBTStoreState())[polarity]
+    ) {
+      return;
+    }
+
+    emitEffectsLayout(
+      polarity,
+      effectsLayoutFromConfig(config.uiOptions, polarity),
+    );
   } catch (error) {
-    console.warn("[StatusEffects] Failed to read window layout", error);
-    return normalizeEffectsLayout(undefined);
+    console.warn("[StatusEffects] Failed to read saved window layout", error);
   }
 }
 
-/** The window's own layout, kept current with the settings window: read from
- *  config.json on the way up and updated in place on every broadcast. */
+/** One window's layout, kept current with the settings window as it changes. */
 export function useEffectsLayout(
   polarity: StatusEffectsPolarity,
 ): StatusEffectsLayout {
-  const [layout, setLayout] = useState<StatusEffectsLayout>(() =>
-    normalizeEffectsLayout(undefined),
-  );
-
-  const refresh = useCallback(() => {
-    void readEffectsLayout(polarity).then(setLayout);
-  }, [polarity]);
+  const stored = useBTStore((state) => readStoredLayouts(state)[polarity]);
 
   useEffect(() => {
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [refresh]);
+    void seedEffectsLayoutFromConfig(polarity);
+  }, [polarity]);
 
-  useListen(BTUI_EFFECTS_LAYOUT_EVENT, (event: any) => {
-    if (event?.payload?.polarity !== polarity) return;
-    setLayout(normalizeEffectsLayout(event.payload.layout));
-  });
-
-  // Re-showing a hidden window doesn't remount it, so the layout is read again
-  // on the way back up rather than trusting that every broadcast was heard.
-  useListen("force_show", (event: any) => {
-    if (event?.payload?.url !== window.location.pathname) return;
-    refresh();
-  });
-
-  return layout;
+  return normalizeEffectsLayout(stored);
 }

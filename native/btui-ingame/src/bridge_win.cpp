@@ -20,6 +20,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -99,9 +100,21 @@ struct WindowRenderState
     std::uint32_t content_width{};
     std::uint32_t content_height{};
     std::uint32_t observed_host_heartbeat{};
+    std::uint32_t observed_center_x_sequence{};
     ULONGLONG host_heartbeat_seen_at{};
     bool host_confirmed{};
     bool registered{};
+    // Whether the registry still lists this window.
+    //
+    // Kept apart from `registered`, which answers a different question. A
+    // window is only drawable once the host has proved it is alive, and that
+    // takes a pass or two after discovery — but the render thread is what has
+    // to release the D3D texture, so it is also what erases dead windows. Given
+    // one flag for both, it deletes windows that have merely not been confirmed
+    // yet, and since discovery runs at 250ms against a 60fps render loop the
+    // window is gone long before its second pass. It is then rediscovered,
+    // deleted again, and never registers at all.
+    bool present{};
 };
 
 std::unique_ptr<btui::SharedWindowRegistry> g_registry;
@@ -405,7 +418,14 @@ bool EnsureRegistry()
     }
     g_registry = std::make_unique<btui::SharedWindowRegistry>(std::move(opened));
     g_registry_failure_logged = false;
-    DebugMessage(L"Connected to BTUI window registry.");
+    // Which file, not just that it worked. The host can be restarted onto a new
+    // session while the game keeps running, and a bridge left reading the old
+    // session's registry sees every window that already existed and none of the
+    // ones opened afterwards — which looks exactly like windows that refuse to
+    // appear.
+    DebugMessage(
+        (L"Connected to BTUI window registry at " + RegistryPath().wstring())
+            .c_str());
     return true;
 }
 
@@ -444,12 +464,36 @@ void RefreshWindows()
         std::string error;
         btui::SharedSurface surface = btui::SharedSurface::Open(
             descriptor.surface_path, &error);
-        if (!surface.IsOpen()) continue;
+        if (!surface.IsOpen())
+        {
+            // Retried every pass, so this is said once per window rather than
+            // four times a second: a surface the bridge cannot open is a window
+            // that silently never draws, which is indistinguishable from one
+            // that was never created at all.
+            static std::unordered_set<std::uint32_t> reported;
+            if (reported.insert(descriptor.window_id).second)
+            {
+                const std::wstring path = descriptor.surface_path.wstring();
+                std::wostringstream message;
+                message << L"window '" << std::wstring(
+                        descriptor.key.begin(), descriptor.key.end())
+                    << L"' id=" << descriptor.window_id
+                    << L" could not open surface '" << path << L"': "
+                    << std::wstring(error.begin(), error.end());
+                DebugMessage(message.str().c_str());
+            }
+            continue;
+        }
         auto window = std::make_unique<WindowRenderState>();
         window->descriptor = descriptor;
         window->surface = std::move(surface);
         window->state = window->surface.GetState();
         window->observed_host_heartbeat = window->state.host_heartbeat;
+        // Whatever the surface already carries has been served by whichever
+        // bridge was here before, so a re-injection does not re-centre a
+        // window the player has since moved.
+        window->observed_center_x_sequence =
+            window->state.window_center_x_request_sequence;
         window->host_heartbeat_seen_at = now;
         window->base_width = window->state.base_width != 0U
             ? window->state.base_width : window->state.width;
@@ -483,6 +527,9 @@ void RefreshWindows()
             SaveWindowPosition(*window);
         }
         window->surface.RequestViewSize(window->display_width, window->display_height);
+        // Set before the window is published to the render thread, which would
+        // otherwise erase it as absent between here and the pass below.
+        window->present = true;
         std::scoped_lock lock(g_windows_mutex);
         g_windows.emplace(descriptor.window_id, std::move(window));
     }
@@ -493,9 +540,26 @@ void RefreshWindows()
         // Do not render or accept input until the host heartbeat has advanced
         // after this bridge opened the surface. Persisted registries/surfaces
         // can otherwise resurrect dead, uncloseable windows after a reboot.
-        window->registered = active.contains(window_id) &&
+        const bool was_registered = window->registered;
+        window->present = active.contains(window_id);
+        window->registered = window->present &&
             window->host_confirmed &&
             now - window->host_heartbeat_seen_at <= kHostHeartbeatTimeoutMs;
+
+        // Logged on change rather than per pass: this runs continuously, and
+        // the interesting moment is a window that never becomes drawable.
+        if (window->registered != was_registered)
+        {
+            std::wostringstream message;
+            message << L"window '" << std::wstring(
+                    window->descriptor.key.begin(), window->descriptor.key.end())
+                << L"' id=" << window_id
+                << L" registered=" << (window->registered ? 1 : 0)
+                << L" active=" << (active.contains(window_id) ? 1 : 0)
+                << L" hostConfirmed=" << (window->host_confirmed ? 1 : 0)
+                << L" heartbeatAgeMs=" << (now - window->host_heartbeat_seen_at);
+            DebugMessage(message.str().c_str());
+        }
     }
 }
 
@@ -585,18 +649,28 @@ std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
         : display_height;
 }
 
-POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height)
+// Zero on either axis means the viewport is not knowable yet, which callers
+// read as "leave the window where it is".
+SIZE GameViewportSize()
 {
     LONG game_width = static_cast<LONG>(g_overlay_width.load(std::memory_order_acquire));
     LONG game_height = static_cast<LONG>(g_overlay_height.load(std::memory_order_acquire));
-    if (game_width <= 0 || game_height <= 0)
-    {
-        if (g_game_window == nullptr) return desired;
-        RECT game_client{};
-        if (!GetClientRect(g_game_window, &game_client)) return desired;
-        game_width = game_client.right - game_client.left;
-        game_height = game_client.bottom - game_client.top;
-    }
+    if (game_width > 0 && game_height > 0) return {game_width, game_height};
+    if (g_game_window == nullptr) return {};
+    RECT game_client{};
+    if (!GetClientRect(g_game_window, &game_client)) return {};
+    return {
+        game_client.right - game_client.left,
+        game_client.bottom - game_client.top,
+    };
+}
+
+POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height)
+{
+    const SIZE viewport = GameViewportSize();
+    if (viewport.cx <= 0 || viewport.cy <= 0) return desired;
+    const LONG game_width = viewport.cx;
+    const LONG game_height = viewport.cy;
     const LONG max_x = std::max<LONG>(0, game_width - static_cast<LONG>(width));
     const LONG max_y = std::max<LONG>(0, game_height - static_cast<LONG>(height));
     return {
@@ -1293,7 +1367,17 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     const std::uint32_t previous_sequence = window.snapshot.sequence;
     if (!window.surface.ReadLatest(window.snapshot, previous_sequence))
     {
-        return window.texture != nullptr;
+        if (window.texture != nullptr) return true;
+
+        // The texture is gone but the page has nothing new to say — which is
+        // what a device reset leaves behind, and entering or leaving the world
+        // is a device reset. Nothing new to publish is not the same as nothing
+        // to draw: the last frame is still held here, so it is uploaded again
+        // rather than dropping the window from this frame's draw list. Without
+        // this a window whose page has gone quiet — an effect grid that has not
+        // changed, a panel sitting still — stays invisible until something
+        // happens to make it repaint.
+        if (window.snapshot.sequence == 0U) return false;
     }
 
     std::uint32_t content_height = 0U;
@@ -1476,7 +1560,9 @@ void DrawSurfaces(IDirect3DDevice9* device)
     for (auto iterator = g_windows.begin(); iterator != g_windows.end();)
     {
         WindowRenderState& window = *iterator->second;
-        if (!window.registered)
+        // Only a window the registry has dropped. One that is still listed but
+        // not yet confirmed is on its way in and must be left alone.
+        if (!window.present)
         {
             if (window.texture != nullptr) window.texture->Release();
             iterator = g_windows.erase(iterator);
@@ -1493,11 +1579,27 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.display_width = window.state.requested_view_width;
                 window.display_height = window.state.requested_view_height;
             }
+            const std::uint32_t visible_width = VisibleDisplayWidth(window);
+            POINT desired{window.state.x, window.state.y};
+            // A window sized to its content is centred on what it actually
+            // draws, not on the surface it was allocated: the effect windows
+            // in particular shrink to the icons they are showing.
+            bool centred = false;
+            if (window.state.window_center_x_request_sequence !=
+                window.observed_center_x_sequence)
+            {
+                window.observed_center_x_sequence =
+                    window.state.window_center_x_request_sequence;
+                if (const SIZE viewport = GameViewportSize(); viewport.cx > 0)
+                {
+                    desired.x = (viewport.cx - static_cast<LONG>(visible_width)) / 2;
+                    centred = true;
+                }
+            }
+
             const POINT clamped = ClampWindowPosition(
-                {window.state.x, window.state.y},
-                VisibleDisplayWidth(window),
-                VisibleDisplayHeight(window));
-            if (clamped.x != window.state.x || clamped.y != window.state.y)
+                desired, visible_width, VisibleDisplayHeight(window));
+            if (centred || clamped.x != window.state.x || clamped.y != window.state.y)
             {
                 window.surface.SetPosition(clamped.x, clamped.y);
                 window.state.x = clamped.x;
@@ -1512,10 +1614,11 @@ void DrawSurfaces(IDirect3DDevice9* device)
     ordered.reserve(g_windows.size());
     for (auto& [_, window] : g_windows)
     {
-        if (window->state.visible && UpdateTexture(device, *window))
-        {
-            ordered.push_back(window.get());
-        }
+        // `registered` is what erasure used to stand in for: a window still
+        // waiting on the host's first heartbeat is kept, but not drawn.
+        const bool textured = window->registered && window->state.visible &&
+            UpdateTexture(device, *window);
+        if (textured) ordered.push_back(window.get());
     }
     if (ordered.empty() || !EnsureOverlayVertexBuffer(device)) return;
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)

@@ -8,6 +8,14 @@ import { launcherConfigBaseDir } from "./storage";
 const CONFIG_FILE = "config.json";
 
 /**
+ * Whether config.json is reachable from here at all. Both launcher hosts can
+ * read and write it directly, and an in-game CEF surface reaches it over the
+ * realtime relay, which allowlists exactly these file commands. A plain browser
+ * has no host behind it and never touches the file.
+ */
+export const canPersistLauncherConfig = isBTUIRuntime;
+
+/**
  * config.json is shared by every launcher and BTUI window, and each of them
  * holds its own copy in React state for as long as it is alive. Writing that
  * copy back wholesale reverts whatever another window changed in the meantime,

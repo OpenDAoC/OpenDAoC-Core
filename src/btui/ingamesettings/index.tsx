@@ -77,10 +77,12 @@ import {
   writeFloatingUiEnabled,
 } from "../floating-ui/settings";
 import {
+  canPersistLauncherConfig,
   commitConfigChange,
   readLauncherConfigFile,
 } from "../../launcherConfig";
 import { readWindowExtraData } from "../windowExtraData";
+import { requestBTUIWindowCenterX } from "../runtime/windowControl";
 import { WindowType } from "../../util";
 
 const SIZE = {
@@ -121,7 +123,11 @@ const DEFAULT_CONFIG: Config = {
 };
 
 async function readConfig(): Promise<Config> {
-  if (!isTauri) return DEFAULT_CONFIG;
+  // In game this window is a CEF surface rather than a launcher window, and it
+  // reaches config.json over the relay like any other. Gating on `isTauri` left
+  // every panel showing the defaults there and, worse, showing a window as
+  // enabled that the player had turned off.
+  if (!canPersistLauncherConfig) return DEFAULT_CONFIG;
 
   const config = (await readLauncherConfigFile()) as Config;
 
@@ -395,17 +401,11 @@ function EffectsWindowSettings({
     value: StatusEffectsLayout[K],
   ) => onChange({ ...layout, [key]: value });
 
-  // The window is another webview and is as wide as the player has made it, so
-  // the centring is worked out natively from the window's own size.
-  const snapToCenterX = () => {
-    if (!isTauri) return;
-
-    void invoke("center_btui_window_x", {
-      label: EFFECTS_WINDOW_LABEL[polarity],
-    }).catch((err) =>
-      console.warn("[InGameSettings] Failed to centre effect window", err),
-    );
-  };
+  // The window is a surface of its own and is as wide as the player has made
+  // it, so the centring is worked out where the window's size and the game's
+  // width are both known rather than here.
+  const snapToCenterX = () =>
+    requestBTUIWindowCenterX(EFFECTS_WINDOW_LABEL[polarity]);
 
   return (
     <div className="min-w-0">

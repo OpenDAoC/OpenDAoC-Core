@@ -785,6 +785,12 @@ async function registerServiceCommands(): Promise<void> {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
       cefRuntime = cefStatus.runtime;
       cefBridgeRegistryPath = cefStatus.bridgeRegistryPath;
+      // The native Windows launch inherits this process's environment block,
+      // which is how the self-loaded bridge finds the session registry. A game
+      // started without the launcher inherits nothing and stays dark.
+      if (cefBridgeRegistryPath)
+        process.env.BTUI_MVP_REGISTRY_PATH = cefBridgeRegistryPath;
+      else delete process.env.BTUI_MVP_REGISTRY_PATH;
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
     }
     if (

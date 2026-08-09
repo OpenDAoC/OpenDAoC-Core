@@ -1,10 +1,16 @@
 import { invoke } from "../runtime";
 import { readTextFile } from "../runtime/fs";
 
-import { isTauri } from "../http/http";
+import { isBTUIRuntime, isCefInGame, isTauri } from "../http/http";
 import type { Config } from "../models/config";
 import { launcherConfigBaseDir } from "../storage";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  setBTStoreState,
+  subscribeBTStore,
+  type BTStoreState,
+  type BTStoreValue,
+} from "./hooks/useBTStore";
 
 export type AutoOpenWindow = {
   /** Stable key for the toggle stored in config.json. */
@@ -82,6 +88,26 @@ const isEffectWindow = (entry: AutoOpenWindow) =>
   EFFECT_AUTO_OPEN_WINDOWS.some((effect) => effect.id === entry.id);
 
 /**
+ * Where a live on/off toggle is published so every open surface hears it.
+ *
+ * The settings window can reach into another window natively only while both
+ * are launcher windows. An in-game CEF surface is not one: nothing outside a
+ * surface can hide it, so the toggle travels over the shared BTUI store — the
+ * same localStorage/BroadcastChannel channel the effect layouts use — and the
+ * window that owns the pixels acts on it itself.
+ */
+export const AUTO_OPEN_STORE_KEY = "btuiAutoOpenVisibility";
+
+const readStoredVisibility = (
+  state: Readonly<BTStoreState>,
+): AutoOpenOverrides => {
+  const stored = state[AUTO_OPEN_STORE_KEY];
+  return stored && typeof stored === "object" && !Array.isArray(stored)
+    ? normalizeAutoOpenOverrides(stored)
+    : {};
+};
+
+/**
  * Apply a toggle to the running session for the windows that are meant to be up
  * the whole time you play — the effect windows, which have no close button of
  * their own. For those the toggle is the only way to put the window away, so
@@ -93,7 +119,14 @@ export function applyAutoOpenChange(
   entry: AutoOpenWindow,
   enabled: boolean,
 ): void {
-  if (!isTauri || !isEffectWindow(entry)) return;
+  if (!isBTUIRuntime || !isEffectWindow(entry)) return;
+
+  setBTStoreState((state) => ({
+    [AUTO_OPEN_STORE_KEY]: {
+      ...readStoredVisibility(state),
+      [entry.id]: enabled,
+    } as unknown as BTStoreValue,
+  }));
 
   if (enabled) {
     void openWindow({ WindowName: entry.windowName }, undefined, {
@@ -102,10 +135,36 @@ export function applyAutoOpenChange(
     return;
   }
 
-  // Rust lowercases the window name to get the native window label.
+  // A launcher window can be hidden from outside, and is: the broadcast only
+  // reaches surfaces sharing this one's origin, which the legacy overlay path
+  // cannot rely on. In game the surface has already hidden itself.
+  if (isCefInGame) return;
+
+  // The host lowercases the window name to get the native window label.
   void invoke("hide_btui_window", {
     label: entry.windowName.toLowerCase(),
   }).catch((error) => console.warn("[AutoOpen] Failed to hide window", error));
+}
+
+/**
+ * Hear the on/off toggle for one window, by its `AUTO_OPEN_WINDOWS` id.
+ *
+ * Only changes published while the listener is mounted are reported. The value
+ * standing in the store when a window opens is not: a window is opened either
+ * by the toggle that just turned it on or by the login path, which reads
+ * config.json, and neither wants the window closing itself as it comes up.
+ */
+export function subscribeAutoOpenVisibility(
+  id: string,
+  onChange: (enabled: boolean) => void,
+): () => void {
+  return subscribeBTStore((state, previous) => {
+    const next = readStoredVisibility(state)[id];
+    if (next === undefined || next === readStoredVisibility(previous)[id]) {
+      return;
+    }
+    onChange(next);
+  });
 }
 
 /**

@@ -16,8 +16,8 @@ import { getPlayerInfo } from "../btui/api/player";
 import { MessageType } from "../websockets/MessageType";
 import { MapMarker } from "../models/Quest";
 import {
+  hideAllCefWindows,
   openWindow,
-  setCefWindowVisibility,
 } from "../websockets/handlers/OpenWindowHandler";
 import {
   isFloatingUiEventEnabled,
@@ -368,40 +368,72 @@ export class SignalRService {
     );
   }
 
+  /**
+   * Window transitions run one after another, never overlapping.
+   *
+   * Showing and hiding a CEF surface each cost a round trip out to the host,
+   * and leaving the world hides every window while entering it opens several.
+   * Left to race, a hide issued on the way out lands after the next entry's
+   * opens and puts back down what was just raised — which reads as a window
+   * that flickers on and vanishes, or one that never appears until the player
+   * happens to zone again. Queuing makes the last transition the one that
+   * decides what is on screen.
+   */
+  private windowTransition: Promise<void> = Promise.resolve();
+
+  /**
+   * Whether a character is in the world, as last told by the server.
+   *
+   * The queue decides what order transitions run in; this decides whether one
+   * still applies by the time its turn comes. A show queued while entering the
+   * world is wrong if the player has left again before it runs, and the state
+   * is read at execution rather than captured when the work was queued so the
+   * answer is the current one.
+   */
+  private inWorld = false;
+
+  private queueWindowTransition(work: () => Promise<void>): void {
+    this.windowTransition = this.windowTransition
+      .catch(() => undefined)
+      .then(work)
+      .catch((error) =>
+        console.warn("[SignalR] window transition failed", error),
+      );
+  }
+
   /** Opens BTMenu and the AUTO_OPEN_WINDOWS entries for this session, once.
    *  Called both from the ClientStateUpdated(4) push and, for a client that
    *  connects while already in-game, from checkAlreadyInGame. */
-  private autoOpenForInGameState(): void {
+  private async autoOpenForInGameState(): Promise<void> {
+    // The player may have left again while this waited its turn behind a hide.
+    if (!this.inWorld) return;
+
     if (!this.btMenuAutoOpenedForSession) {
       this.btMenuAutoOpenedForSession = true;
-      void waitForBtuiMenuOnLoginEnabled()
-        .then((menuEnabled) => {
-          if (!menuEnabled) return;
-
-          return openWindow({ WindowName: "BTMenu" }, undefined, {
+      try {
+        if (await waitForBtuiMenuOnLoginEnabled()) {
+          await openWindow({ WindowName: "BTMenu" }, undefined, {
             forceShow: true,
           });
-        })
-        .catch((error) => {
-          this.btMenuAutoOpenedForSession = false;
-          console.warn("[SignalR] failed to auto-open BTMenu", error);
-        });
+        }
+      } catch (error) {
+        this.btMenuAutoOpenedForSession = false;
+        console.warn("[SignalR] failed to auto-open BTMenu", error);
+      }
     }
 
     if (!this.windowsAutoOpenedForSession) {
       this.windowsAutoOpenedForSession = true;
-      void readAutoOpenWindows()
-        .then(async (entries) => {
-          for (const entry of entries) {
-            await openWindow({ WindowName: entry.windowName }, undefined, {
-              forceShow: true,
-            });
-          }
-        })
-        .catch((error) => {
-          this.windowsAutoOpenedForSession = false;
-          console.warn("[SignalR] failed to auto-open windows", error);
-        });
+      try {
+        for (const entry of await readAutoOpenWindows()) {
+          await openWindow({ WindowName: entry.windowName }, undefined, {
+            forceShow: true,
+          });
+        }
+      } catch (error) {
+        this.windowsAutoOpenedForSession = false;
+        console.warn("[SignalR] failed to auto-open windows", error);
+      }
     }
   }
 
@@ -420,12 +452,24 @@ export class SignalRService {
 
     try {
       const info = await getPlayerInfo();
-      if (!info?.isValid) return;
+      // `isValid` only says the server knows this character, which it still
+      // does while the player sits on the character select screen — and the
+      // server pushes ClientStateUpdated on transitions only, so nothing ever
+      // arrives afterwards to take back windows opened on that basis. A zone
+      // is the part that means in the world.
+      if (!info?.isValid || (info.zoneId ?? 0) <= 0) {
+        console.info("[SignalR] not in world on connect; skipping auto-open", {
+          isValid: info?.isValid,
+          zoneId: info?.zoneId,
+        });
+        return;
+      }
 
       console.info(
         "[SignalR] character already in game on connect; running auto-open",
       );
-      this.autoOpenForInGameState();
+      this.inWorld = true;
+      this.queueWindowTransition(() => this.autoOpenForInGameState());
     } catch (error) {
       console.debug("[SignalR] player-info check for auto-open skipped", error);
     }
@@ -498,6 +542,7 @@ export class SignalRService {
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
       const clientState = Number(message.State);
+      this.inWorld = clientState === 4;
 
       if (clientState === 4) {
         if (isTauri) {
@@ -518,17 +563,15 @@ export class SignalRService {
           crit: false,
         });
 
-        this.autoOpenForInGameState();
+        this.queueWindowTransition(() => this.autoOpenForInGameState());
       } else {
         this.btMenuAutoOpenedForSession = false;
         this.windowsAutoOpenedForSession = false;
-        if (isLauncherCefMode) {
-          for (const windowName of ["BTMenu", "Menu", "MiniMenu"]) {
-            void setCefWindowVisibility(windowName, false).catch((error) => {
-              console.warn(`[SignalR] failed to hide ${windowName}`, error);
-            });
-          }
-        }
+        // Everything, not just the menus. BTUI is a character's UI, and the
+        // client sits on the select screen between characters with whatever
+        // was open still on top of it. The auto-open flags reset above are
+        // what bring the right ones back on the way into the next world.
+        this.queueWindowTransition(hideAllCefWindows);
         if (isTauri) {
           void invoke("hide_btui_window", { label: "btmenu" }).catch(
             (error) => {

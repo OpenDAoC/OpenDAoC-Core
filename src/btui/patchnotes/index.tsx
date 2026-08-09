@@ -3,7 +3,7 @@ import { CSSProperties, useEffect, useState } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { BTText } from "../design-system";
 import { WindowType } from "../../util";
-import { isTauri } from "../../http/http";
+import { isBTUIRuntime } from "../../http/http";
 import { readWindowExtraData } from "../windowExtraData";
 import "../shared.css";
 
@@ -25,9 +25,12 @@ const MOCK_NOTES = [
   "- Removed LFG postings from the world map.",
 ];
 
+// A launcher host — Electron or an in-game CEF surface — is opened with real
+// window data behind it, so it never falls back to the mock. An in-game surface
+// has no `window.blackthorn`, so `isTauri` alone would mock it out.
 function canUseMockData() {
   const search = new URLSearchParams(window.location.search);
-  return search.get("mock") === "1" || (!isTauri && import.meta.env.DEV);
+  return search.get("mock") === "1" || (!isBTUIRuntime && import.meta.env.DEV);
 }
 
 // Pulls the notes array out of a window extra-data payload of the shape
