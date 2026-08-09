@@ -11,6 +11,8 @@
     "generate:item-icon-map": "node ./scripts/generate-item-icon-map.mjs",
     "build": "tsc && vite build",
     "electron:dev": "node ./scripts/electron-dev.mjs",
+    "cef:build": "node ./scripts/cef-dev.mjs build",
+    "local:cef": "node ./scripts/cef-dev.mjs run",
     "electron:check": "tsc -p electron/tsconfig.json && tsc -p node-src/tsconfig.json",
     "electron:build": "npm run build && npm run electron:check && node ./electron/build.mjs",
     "electron:pack": "npm run electron:build && electron-builder --dir",

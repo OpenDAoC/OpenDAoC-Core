@@ -123,6 +123,22 @@ starts this host and the injector automatically, while `btui_window_control`
 applies launcher-owned show/toggle requests to the shared surfaces. Do not also
 start a separate Vite or CEF host process in that mode.
 
+When changing the native CEF host or bridge, use the self-contained development
+command instead:
+
+```powershell
+npm run local:cef
+```
+
+On its first run it downloads the pinned Windows x86 CEF SDK into the ignored
+`.cache/cef` directory. Every run incrementally rebuilds the host and bridge,
+installs the matching bridge into the configured game directory, starts the
+local launcher against those exact binaries, and disables client patching so
+the development bridge is not replaced. The original installed bridge is saved
+once as `btui_game_bridge.dll.pre-local-cef.bak`. Close DAoC before running the
+command so Windows can replace the loaded bridge. `npm run cef:build` performs
+the same setup/build without installing the bridge or starting the launcher.
+
 ### Adding a CEF BTUI window
 
 The CEF host is deliberately generic. Its surface definitions live in

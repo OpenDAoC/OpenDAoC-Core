@@ -151,6 +151,7 @@ export class CefRuntimeInstaller {
   private readonly dependencies: CefRuntimeInstallerDependencies;
   private readonly logger?: Logger;
   private readonly onProgress?: (progress: CefRuntimeInstallProgress) => void;
+  private readonly developmentRuntime?: string;
 
   constructor(
     cacheRoot: string,
@@ -160,6 +161,7 @@ export class CefRuntimeInstaller {
       target?: CefRuntimeTarget;
       logger?: Logger;
       onProgress?: (progress: CefRuntimeInstallProgress) => void;
+      developmentRuntime?: string;
     } = {},
   ) {
     this.cacheRoot = cacheRoot;
@@ -168,6 +170,7 @@ export class CefRuntimeInstaller {
     this.target = options.target ?? "windows-x86";
     this.logger = options.logger;
     this.onProgress = options.onProgress;
+    this.developmentRuntime = options.developmentRuntime;
   }
 
   static withSystemAdapters(options: {
@@ -179,6 +182,7 @@ export class CefRuntimeInstaller {
     logger?: Logger;
     onProgress?: (progress: CefRuntimeInstallProgress) => void;
     embeddedRoot?: string;
+    developmentRuntime?: string;
   }): CefRuntimeInstaller {
     const fetcher = options.fetch ?? globalThis.fetch;
     return new CefRuntimeInstaller(
@@ -287,6 +291,7 @@ export class CefRuntimeInstaller {
         target: options.target,
         logger: options.logger,
         onProgress: options.onProgress,
+        developmentRuntime: options.developmentRuntime,
       },
     );
   }
@@ -324,6 +329,19 @@ export class CefRuntimeInstaller {
 
   async ensure(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted();
+    if (this.developmentRuntime) {
+      const runtime = path.resolve(this.developmentRuntime);
+      const missing = await this.missingRuntimeRequirements(runtime);
+      if (missing.length > 0)
+        throw new Error(
+          `Local CEF runtime is incomplete (${missing.join(", ")}). Run npm run cef:build and try again.`,
+        );
+      this.logger?.info("[CEF installer] using local development runtime", {
+        runtime,
+      });
+      this.onProgress?.({ phase: "ready", percent: 100, version: "local" });
+      return runtime;
+    }
     this.onProgress?.({ phase: "checking", percent: 0 });
     const active = await this.activeRuntime();
     let manifest: CefRuntimeManifest;

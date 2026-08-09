@@ -7,6 +7,7 @@ const environments = {
   local: {
     VITE_LAUNCHER_ENVIRONMENT: "local",
     VITE_SKIP_LAUNCHER_AUTO_UPDATE: "true",
+    VITE_SKIP_CLIENT_PATCHING: process.env.VITE_SKIP_CLIENT_PATCHING ?? "false",
     VITE_SERVER_API_URL: "http://localhost:5000",
     VITE_SERVER_GAME_IP: "localhost",
     VITE_SERVER_WS_URL: "ws://localhost:5001",

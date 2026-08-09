@@ -154,7 +154,7 @@ export function createKoffiWin32Api(): Win32Api {
       "uintptr_t",
       "int32_t",
       "uint32_t",
-      "uintptr_t",
+      koffi.pointer("void"),
       "str16",
       koffi.inout(koffi.pointer(STARTUPINFO)),
       koffi.out(koffi.pointer(PROCESS_INFORMATION)),
@@ -444,7 +444,7 @@ export function createKoffiWin32Api(): Win32Api {
       if (address === 0n) throw failure("VirtualAllocEx");
       return address;
     },
-    createSuspendedProcess(executable, commandLine, cwd) {
+    createSuspendedProcess(executable, commandLine, cwd, environment) {
       const startup = {
         cb: koffi.sizeof(STARTUPINFO),
         lpReserved: 0,
@@ -467,6 +467,21 @@ export function createKoffiWin32Api(): Win32Api {
       };
       const info = { hProcess: 0, hThread: 0, dwProcessId: 0, dwThreadId: 0 };
       const mutableCommand = Buffer.from(`${commandLine}\0`, "utf16le");
+      const environmentBlock = environment
+        ? Buffer.from(
+            `${Object.entries(environment)
+              .filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === "string",
+              )
+              .sort(([left], [right]) =>
+                left.localeCompare(right, undefined, { sensitivity: "base" }),
+              )
+              .map(([key, value]) => `${key}=${value}`)
+              .join("\0")}\0\0`,
+            "utf16le",
+          )
+        : 0;
       if (
         !CreateProcessW(
           executable,
@@ -474,8 +489,8 @@ export function createKoffiWin32Api(): Win32Api {
           0,
           0,
           0,
-          0x00000004,
-          0,
+          0x00000004 | (environment ? 0x00000400 : 0),
+          environmentBlock,
           cwd,
           startup,
           info,

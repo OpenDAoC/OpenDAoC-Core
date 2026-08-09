@@ -26,6 +26,7 @@ export interface NativeGameLaunchRequest {
   monsterRange?: number;
   charSelectOffsets?: readonly unknown[];
   classButtonOffsets?: readonly unknown[];
+  btuiRegistryPath?: string;
 }
 
 export function quoteWindowsArgument(value: string): string {
@@ -123,6 +124,12 @@ export async function launchWindowsGameSuspended(
     request.gamePath,
     buildWindowsDaocCommandLine(request),
     path.dirname(request.gamePath),
+    request.btuiRegistryPath
+      ? {
+          ...globalThis.process.env,
+          BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath,
+        }
+      : undefined,
   );
   let resumed = false;
   try {

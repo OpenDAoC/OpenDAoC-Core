@@ -54,6 +54,7 @@ export interface Win32Api {
     executable: string,
     commandLine: string,
     cwd: string,
+    environment?: NodeJS.ProcessEnv,
   ): SuspendedProcess;
   resumeThread(thread: NativeHandle): void;
   pollProcessExit(process: NativeHandle): number | null;

@@ -344,6 +344,9 @@ async function registerServiceCommands(): Promise<void> {
         sendRuntimeEvent("cef-runtime-install-progress", progress, "launcher");
       },
       embeddedRoot: embeddedCefRoot,
+      developmentRuntime: app.isPackaged
+        ? undefined
+        : process.env.BTUI_CEF_DEV_RUNTIME,
     });
     cefRealtimeRelay = new CefRealtimeRelay(
       async (command) => {
@@ -821,6 +824,7 @@ async function registerServiceCommands(): Promise<void> {
           classButtonOffsets: Array.isArray(args.classButtons)
             ? args.classButtons
             : [],
+          btuiRegistryPath: cefBridgeRegistryPath,
         },
         (pid) =>
           antiMacro.start(
