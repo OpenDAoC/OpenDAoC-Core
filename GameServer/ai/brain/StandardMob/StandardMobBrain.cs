@@ -958,6 +958,13 @@ namespace DOL.AI.Brain
                 return;
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
+
+            // A harmful non-damaging spell can still pull an idle mob, but it should not add
+            // a new participant (or their group) to a fight that is already in progress.
+            // Explicit threat mechanics such as taunts add their aggro separately.
+            if (HasAggro && damage == 0 && ad.AttackType is AttackData.eAttackType.Spell && ad.SpellHandler?.Spell.Damage == 0)
+                return;
+
             GameLiving attacker = ad.Attacker;
 
             if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
