@@ -47,6 +47,8 @@ constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
 constexpr std::uintptr_t kKeyboardActionDefaultVa = 0x0052c89bU;
 constexpr std::uintptr_t kKeyboardDisplayOrderVa = 0x00f82c78U;
 constexpr std::uintptr_t kKeyboardDisplayOrderInitTailVa = 0x0052c37cU;
+constexpr std::uintptr_t kKeyboardGroupLabelVa = 0x0052c388U;
+constexpr std::uintptr_t kKeyboardGroupLabelCallSiteVa = 0x0052cf49U;
 constexpr std::uintptr_t kGameStringManagerVa = 0x0104c0ecU;
 constexpr std::uintptr_t kBuildGameStringVa = 0x007303fbU;
 constexpr std::uintptr_t kNativeActionStateVa = 0x0040a9c9U;
@@ -97,6 +99,8 @@ GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
 GetDeviceDataFn g_get_device_data_original{};
 void* g_native_clear_key_original{};
+void* g_keyboard_group_label_original{};
+void* g_keyboard_group_label_stub{};
 GetAsyncKeyStateFn g_get_async_key_state_original{};
 GetKeyStateFn g_get_key_state_original{};
 GetKeyboardStateFn g_get_keyboard_state_original{};
@@ -172,6 +176,17 @@ constexpr std::array<BridgeKeyboardAction, 2> kBridgeKeyboardActions = {{
     {73U, "Craft", "craft"},
     {74U, "BTMap", "map"},
 }};
+constexpr char kBlackthornKeyboardGroup[] = "Blackthorn";
+constexpr std::size_t kBridgeKeyboardDisplayFirstRow = 76U;
+constexpr std::size_t kBlackthornKeyboardGroupRow = 89U;
+constexpr std::array<std::int32_t, 16> kBridgeKeyboardDisplayTail = {
+    -2, 22, 19, 10, 58, 59, 60, 67, 79, 81, 82, 80, 85,
+    -2, 73, 74,
+};
+static_assert(kBridgeKeyboardDisplayFirstRow +
+        kBridgeKeyboardDisplayTail.size() == 92U);
+static_assert(kBridgeKeyboardDisplayTail[
+        kBlackthornKeyboardGroupRow - kBridgeKeyboardDisplayFirstRow] == -2);
 std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
 bool g_keyboard_display_installed{};
 std::atomic_bool g_logged_native_before_key_clear{};
@@ -380,6 +395,25 @@ std::uintptr_t GameAddress(std::uintptr_t va)
         reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
 }
 
+// Group labels are selected by display-row index. The removed spacer shifts
+// only the stock Misc heading from row 77 to 76; translate that index back for
+// DAoC and route row 89 to the bridge-owned Blackthorn label stub.
+__declspec(naked) void KeyboardGroupLabelHook()
+{
+    __asm
+    {
+        cmp eax, 89
+        je blackthorn_group
+        cmp eax, 76
+        jne native_group
+        mov eax, 77
+    native_group:
+        jmp dword ptr [g_keyboard_group_label_original]
+    blackthorn_group:
+        jmp dword ptr [g_keyboard_group_label_stub]
+    }
+}
+
 bool InstallBridgeKeyboardLabels()
 {
     if (g_keyboard_label_stubs != nullptr) return true;
@@ -392,16 +426,21 @@ bool InstallBridgeKeyboardLabels()
         GameAddress(kKeyboardDisplayOrderVa);
     const std::uintptr_t display_init_tail_address =
         GameAddress(kKeyboardDisplayOrderInitTailVa);
+    const std::uintptr_t group_label_address =
+        GameAddress(kKeyboardGroupLabelVa);
+    const std::uintptr_t group_label_call_site =
+        GameAddress(kKeyboardGroupLabelCallSiteVa);
     const std::uintptr_t manager_address = GameAddress(kGameStringManagerVa);
     const std::uintptr_t builder_address = GameAddress(kBuildGameStringVa);
     if (limit_address == 0U || table_operand_address == 0U ||
         table_address == 0U || default_address == 0U ||
         display_order_address == 0U || display_init_tail_address == 0U ||
+        group_label_address == 0U || group_label_call_site == 0U ||
         manager_address == 0U || builder_address == 0U) return false;
 
     constexpr std::size_t kStockActionCount = 87U;
     constexpr std::size_t kExtendedActionCount = 90U;
-    constexpr std::size_t kDisplayInitializerStubBytes = 40U;
+    constexpr std::size_t kDisplayInitializerStubBytes = 176U;
     static_assert(kBridgeKeyboardActions.size() == 2U,
         "the stock /keyboard list has exactly two unused display rows");
     const auto* stock_table = reinterpret_cast<const std::uint32_t*>(table_address);
@@ -427,7 +466,8 @@ bool InstallBridgeKeyboardLabels()
     }
 
     constexpr std::size_t kStubBytes = 32U;
-    const std::size_t stubs_bytes = kStubBytes * kBridgeKeyboardActions.size();
+    const std::size_t stubs_bytes =
+        kStubBytes * (kBridgeKeyboardActions.size() + 1U);
     const std::size_t allocation_bytes = stubs_bytes +
         kDisplayInitializerStubBytes +
         sizeof(std::uint32_t) * kExtendedActionCount;
@@ -444,22 +484,28 @@ bool InstallBridgeKeyboardLabels()
         extended_table + kExtendedActionCount,
         static_cast<std::uint32_t>(default_address));
 
-    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
-    {
-        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+    const auto write_label_stub = [&](std::uint8_t* stub, const char* label) {
         std::vector<std::uint8_t> code;
         code.insert(code.end(), {0x6a, 0x00, 0x68}); // push 0; push label
-        AppendU32(code, reinterpret_cast<std::uint32_t>(action.label));
+        AppendU32(code, reinterpret_cast<std::uint32_t>(label));
         code.push_back(0xa1); // mov eax, [game string manager]
         AppendU32(code, static_cast<std::uint32_t>(manager_address));
         code.insert(code.end(), {0x8b, 0xc8, 0xb8}); // mov ecx,eax; mov eax,builder
         AppendU32(code, static_cast<std::uint32_t>(builder_address));
         code.insert(code.end(), {0xff, 0xd0, 0xc3}); // call eax; ret
-        std::uint8_t* stub = allocation + index * kStubBytes;
         std::memcpy(stub, code.data(), code.size());
+    };
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+        std::uint8_t* stub = allocation + index * kStubBytes;
+        write_label_stub(stub, action.label);
         extended_table[action.native_id] =
             static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
     }
+    auto* group_label_stub =
+        allocation + kBridgeKeyboardActions.size() * kStubBytes;
+    write_label_stub(group_label_stub, kBlackthornKeyboardGroup);
 
     std::vector<std::uint8_t> display_initializer_code;
     const auto append_display_row = [&](std::size_t row, std::uint32_t action_id) {
@@ -469,9 +515,9 @@ bool InstallBridgeKeyboardLabels()
             display_order_address + row * sizeof(std::int32_t)));
         AppendU32(display_initializer_code, action_id);
     };
-    append_display_row(89U, 85U); // preserve the stock instruction we replace
-    append_display_row(90U, kBridgeKeyboardActions[0].native_id);
-    append_display_row(91U, kBridgeKeyboardActions[1].native_id);
+    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
+        append_display_row(kBridgeKeyboardDisplayFirstRow + index,
+            static_cast<std::uint32_t>(kBridgeKeyboardDisplayTail[index]));
     display_initializer_code.insert(
         display_initializer_code.end(), {0x5f, 0xc3}); // pop edi; ret
     std::memcpy(display_initializer_stub, display_initializer_code.data(),
@@ -514,6 +560,27 @@ bool InstallBridgeKeyboardLabels()
         return false;
     }
 
+    constexpr std::array<std::uint8_t, 5> kExpectedGroupLabelCall = {
+        0xe8, 0x3a, 0xf4, 0xff, 0xff,
+    };
+    std::array<std::uint8_t, 5> group_label_call_patch{0xe8};
+    const std::int32_t group_label_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(&KeyboardGroupLabelHook) -
+        (group_label_call_site + group_label_call_patch.size()));
+    std::memcpy(group_label_call_patch.data() + 1U,
+        &group_label_delta, sizeof(group_label_delta));
+    g_keyboard_group_label_original =
+        reinterpret_cast<void*>(group_label_address);
+    g_keyboard_group_label_stub = group_label_stub;
+    if (std::memcmp(reinterpret_cast<const void*>(group_label_call_site),
+            kExpectedGroupLabelCall.data(), kExpectedGroupLabelCall.size()) != 0 ||
+        !WriteGameMemory(reinterpret_cast<void*>(group_label_call_site),
+            group_label_call_patch.data(), group_label_call_patch.size()))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
     g_keyboard_label_stubs = allocation;
     return true;
 }
@@ -521,25 +588,20 @@ bool InstallBridgeKeyboardLabels()
 bool EnsureBridgeKeyboardDisplayOrder()
 {
     if (g_keyboard_display_installed) return true;
-    constexpr std::size_t kDisplayActionCount = 92U;
-    static_assert(kBridgeKeyboardActions.size() <= 2U,
-        "game1127's stock /keyboard display has two unused rows");
     const std::uintptr_t display_order_address =
         GameAddress(kKeyboardDisplayOrderVa);
     if (display_order_address == 0U) return false;
     auto* display_order =
         reinterpret_cast<std::int32_t*>(display_order_address);
 
-    // This table is initialized after the bridge thread starts. Retry from the
-    // normal DirectInput poll until its stock -1 tail rows become available.
-    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    // This table is initialized after the bridge thread starts. Mirror the
+    // initializer patch as a fallback for clients already past that startup.
+    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
     {
-        const std::size_t row = kDisplayActionCount - 2U + index;
-        const std::int32_t native_id = static_cast<std::int32_t>(
-            kBridgeKeyboardActions[index].native_id);
-        if (display_order[row] == native_id) continue;
-        if (display_order[row] != -1 ||
-            !WriteGameMemory(&display_order[row], &native_id, sizeof(native_id)))
+        const std::size_t row = kBridgeKeyboardDisplayFirstRow + index;
+        const std::int32_t value = kBridgeKeyboardDisplayTail[index];
+        if (display_order[row] == value) continue;
+        if (!WriteGameMemory(&display_order[row], &value, sizeof(value)))
             return false;
     }
     g_keyboard_display_installed = true;
