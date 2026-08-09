@@ -359,7 +359,9 @@ async function registerServiceCommands(): Promise<void> {
           const allowed = new Set([
             "runtime_fs_read_text",
             "runtime_fs_write_text",
+            "get_config",
             "set_config",
+            "set_icon_version",
             "set_runtime_hotkeys",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
