@@ -993,9 +993,40 @@ private:
         }
 
         const btui::SurfaceState surface_state = surface_.GetState();
+
+        // Visibility is settled before the view size, and a surface that has
+        // just come back is resized again whether or not its requested size
+        // changed. An external show arrives as one command that both sets the
+        // visible bit and republishes the view size, so both land in the same
+        // poll; Chromium defers a resize issued against a browser it still
+        // believes is hidden, and nothing re-applies it once the browser wakes.
+        // The window then draws from a renderer laid out at the previous view
+        // size while the scale factor input is divided by here has already
+        // moved on - a window that looks right but answers no click.
+        const bool visible = surface_state.visible;
+        const bool became_visible =
+            visible && (!visibility_initialized_ || !observed_visible_);
+        if (force || !visibility_initialized_ || visible != observed_visible_)
+        {
+            // window_control changes visibility through shared memory, so this
+            // polling path must wake/suspend Chromium just like SetVisible().
+            // Without it, a surface shown on character login stays throttled
+            // until mouse input happens to wake the OSR compositor.
+            browser_->GetHost()->WasHidden(!visible);
+            browser_->GetMainFrame()->ExecuteJavaScript(
+                visible
+                    ? "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:true}}))"
+                    : "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:false}}))",
+                browser_->GetMainFrame()->GetURL(),
+                0);
+            observed_visible_ = visible;
+            visibility_initialized_ = true;
+        }
+
         if (surface_state.requested_view_width != 0U &&
             surface_state.requested_view_height != 0U &&
-            (force || surface_state.requested_view_sequence != resize_generation_))
+            (force || became_visible ||
+                surface_state.requested_view_sequence != resize_generation_))
         {
             physical_width_ = surface_state.requested_view_width;
             physical_height_ = surface_state.requested_view_height;
@@ -1021,24 +1052,9 @@ private:
             browser_->GetHost()->Invalidate(PET_VIEW);
             resize_generation_ = surface_state.requested_view_sequence;
         }
-
-        const bool visible = surface_state.visible;
-        if (force || !visibility_initialized_ || visible != observed_visible_)
+        else if (became_visible)
         {
-            // window_control changes visibility through shared memory, so this
-            // polling path must wake/suspend Chromium just like SetVisible().
-            // Without it, a surface shown on character login stays throttled
-            // until mouse input happens to wake the OSR compositor.
-            browser_->GetHost()->WasHidden(!visible);
-            if (visible) browser_->GetHost()->Invalidate(PET_VIEW);
-            browser_->GetMainFrame()->ExecuteJavaScript(
-                visible
-                    ? "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:true}}))"
-                    : "window.dispatchEvent(new CustomEvent('btui-window-visibility-changed',{detail:{visible:false}}))",
-                browser_->GetMainFrame()->GetURL(),
-                0);
-            observed_visible_ = visible;
-            visibility_initialized_ = true;
+            browser_->GetHost()->Invalidate(PET_VIEW);
         }
 
         PublishSurfaceGeometry(surface_state, force);
