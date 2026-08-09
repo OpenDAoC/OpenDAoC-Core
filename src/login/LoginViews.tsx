@@ -2788,18 +2788,6 @@ export function SettingsPanel({
     onConfigChange(nextConfig);
     onSaveConfig(nextConfig);
   };
-  const setBtuiWindowMode = (mode: "companion" | "x11Overlay") => {
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode: mode,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
   const setLinuxGameLaunchMode = (mode: "manual" | "auto") => {
     const nextConfig = {
       ...config,
@@ -3468,44 +3456,8 @@ export function SettingsPanel({
                     </div>
                   )}
                   <div
-                    className="settings-section-label"
-                    style={{ marginTop: "0.65rem" }}
-                  >
-                    BTUI Mode
-                  </div>
-                  <div
-                    style={{ display: "flex", gap: "0.5rem", width: "100%" }}
-                  >
-                    {(
-                      [
-                        ["companion", "Companion"],
-                        ["x11Overlay", "X11 Overlay"],
-                      ] as const
-                    ).map(([mode, label]) => {
-                      const disabled =
-                        mode === "x11Overlay" &&
-                        !linuxRuntimeStatus.x11Available;
-                      return (
-                        <button
-                          key={mode}
-                          className="li-request-accept-btn"
-                          disabled={disabled}
-                          style={{
-                            flex: 1,
-                            fontSize: "11px",
-                            padding: "0.3rem 0",
-                            opacity: btuiWindowMode === mode ? 1 : 0.4,
-                          }}
-                          onClick={() => setBtuiWindowMode(mode)}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div
                     className="settings-feedback"
-                    style={{ marginTop: "0.4rem" }}
+                    style={{ marginTop: "0.65rem" }}
                   >
                     Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
                     wine:{" "}
