@@ -1485,7 +1485,8 @@ export function LoggedInView({
                       <button className="li-action-btn li-action-btn--checking">
                         Checking client files...
                       </button>
-                    ) : liveClientPreflight.status === "needs_install" ||
+                    ) : (liveClientPreflight.status === "needs_install" &&
+                        liveClientPreflight.missingFiles > 0) ||
                       liveClientPreflight.status === "error" ? (
                       <button className="li-action-btn" onClick={onInstallGame}>
                         {liveClientPreflight.presentFiles > 0
