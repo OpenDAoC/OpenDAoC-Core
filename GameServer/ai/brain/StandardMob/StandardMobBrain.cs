@@ -929,6 +929,12 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
+            // Once combat has started, intrinsically non-damaging spells should neither add
+            // threat nor refresh the combat timer. The AGGRO-state check also covers confusion,
+            // which temporarily replaces the visible aggro table while preserving the real one.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                ad.CausesCombat = false;
+
             if (ad.CausesCombat &&
                 ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
                 spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
@@ -958,6 +964,11 @@ namespace DOL.AI.Brain
                 return;
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
+
+            // Explicit threat mechanics such as taunts add their aggro separately.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                return;
+
             GameLiving attacker = ad.Attacker;
 
             if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
@@ -976,6 +987,18 @@ namespace DOL.AI.Brain
             AddToAggroList(attacker, damage);
             PropagateAggroToGroupMembers(attacker);
         }
+
+        public bool ShouldIgnoreNonDamagingSpellForCombat(ISpellHandler spellHandler, int damage)
+        {
+            bool isEngaged = HasAggro || FSM.GetCurrentState() == FSM.GetState(eFSMStateType.AGGRO);
+            return isEngaged &&
+                   damage <= 0 &&
+                   spellHandler?.Spell.Damage == 0;
+        }
+
+        private bool IsNonDamagingSpellAgainstEngagedMob(AttackData ad) =>
+            ad.AttackType is AttackData.eAttackType.Spell &&
+            ShouldIgnoreNonDamagingSpellForCombat(ad.SpellHandler, ad.Damage + ad.CriticalDamage);
 
         private void PropagateAggroToGroupMembers(GameLiving attacker)
         {
