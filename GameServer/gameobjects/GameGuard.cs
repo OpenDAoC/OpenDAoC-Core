@@ -51,19 +51,23 @@ namespace DOL.GS
             player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_PopupWindow);
         }
 
-        bool hasCraftMasters = false;
-        bool hasTrainers = false;
-        
+        private const int NearbyNpcSearchRadius = 15000;
+
+        private List<GameNPC> GetNearbyNPCs()
+        {
+            return GetNPCsInRadius(NearbyNpcSearchRadius)
+                .Where(npc => npc.ObjectState == eObjectState.Active && npc.IsAlive)
+                .OrderBy(npc => npc.Name)
+                .ToList();
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (base.Interact(player))
             {
-                if (m_NearCache == null)
-                {
-                    m_NearCache = WorldMgr.GetNPCsCloseToSpot(this.CurrentRegionID, this.X, this.Y, this.Z, 15000).OrderBy(a => a.Name).ToList();
-                    hasCraftMasters = m_NearCache.Where(A => A is CraftNPC).ToList().Count > 0;
-                    hasTrainers = m_NearCache.Where(A => A is GameTrainer).ToList().Count > 0;
-                }
+                List<GameNPC> nearbyNpcs = GetNearbyNPCs();
+                bool hasCraftMasters = nearbyNpcs.Any(npc => npc is CraftNPC);
+                bool hasTrainers = nearbyNpcs.Any(npc => npc is GameTrainer);
                 
                 string msg = $"Hello {player.Name}";
                 bool hasTask = KillTask.CheckAvailability(player, this) && KillTask.GetRandomMob(player) != null;
@@ -97,7 +101,7 @@ namespace DOL.GS
                 if (hasCraftMasters)
                 {
                     msg += "-Craft Masters-\n";
-                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.GuildName))
+                    foreach (GameNPC npc in nearbyNpcs.OrderBy(a => a.GuildName))
                     {
                         if (msg.Contains(npc.GuildName)) continue;
                         if (npc is CraftNPC == false) continue;
@@ -105,7 +109,7 @@ namespace DOL.GS
                     }
                 }
 
-                List<GameNPC> utilityNPCs = m_NearCache.Where(npc => 
+                List<GameNPC> utilityNPCs = nearbyNpcs.Where(npc =>
                     !msg.Contains(npc.GuildName)
                     && (
                     npc is Recharger
@@ -131,7 +135,7 @@ namespace DOL.GS
                 if (hasTrainers)
                 {
                     msg += "-Class Trainers-\n";
-                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.GuildName))
+                    foreach (GameNPC npc in nearbyNpcs.OrderBy(a => a.GuildName))
                     {
                         if (msg.Contains(npc.GuildName)) continue;
                         if (npc is GameTrainer == false) continue;
@@ -161,15 +165,11 @@ namespace DOL.GS
             return false;
         }
 
-        List<GameNPC> m_NearCache = null;
-        
         public override bool WhisperReceive(GameLiving source, string str)
         {
             if (!base.WhisperReceive(source, str)) return false;
-            if (!(source is GamePlayer player)) return false;           
+            if (!(source is GamePlayer player)) return false;
             TurnTo(player.X, player.Y, 10000);
-            
-            if (m_NearCache == null) return true;
 
             // Handle PvE skull exchange
             if (str.ToLower() == "exchange skulls")
@@ -191,10 +191,12 @@ namespace DOL.GS
                 return true;
             }
 
+            List<GameNPC> nearbyNpcs = GetNearbyNPCs();
+
             if (str == "Class Trainers")
             {
                 string msg = $"Which {str} are you interested in finding?\n";
-                foreach (GameNPC npc in m_NearCache)
+                foreach (GameNPC npc in nearbyNpcs)
                 {
                     if (msg.Contains(npc.GuildName)) continue;
                     if (npc is GameTrainer == false) continue;
@@ -205,7 +207,7 @@ namespace DOL.GS
             else if (str == "Craft Masters")
             {
                 string msg = $"Which {str} are you interested in finding?\n";
-                foreach (GameNPC npc in m_NearCache)
+                foreach (GameNPC npc in nearbyNpcs)
                 {
                     if (msg.Contains(npc.GuildName)) continue;
                     if (npc is CraftNPC == false) continue;
@@ -215,7 +217,7 @@ namespace DOL.GS
             }
             else
             {
-                foreach (GameNPC npc in m_NearCache)
+                foreach (GameNPC npc in nearbyNpcs)
                 {
                     if (npc.GuildName == str)
                     {
