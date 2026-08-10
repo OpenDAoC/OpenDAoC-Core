@@ -15,6 +15,16 @@ import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
 import type { SpawnOptions } from "node:child_process";
 
+const DEVELOPMENT_BRIDGE_PATH = "btui_game_bridge.dll";
+
+function withoutDevelopmentBridge<T extends { path: string }>(
+  entries: T[],
+): T[] {
+  return entries.filter(
+    (entry) => entry.path.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+  );
+}
+
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
   | ClientPatchProgress;
@@ -118,12 +128,23 @@ export class ClientOperations {
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    await applyDeleteManifest(gamePath, manifests.delete);
+    const developmentBridgeActive = Boolean(
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim(),
+    );
+    const deleteManifest = developmentBridgeActive
+      ? {
+          ...manifests.delete,
+          files: manifests.delete.files.filter(
+            (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+          ),
+        }
+      : manifests.delete;
+    await applyDeleteManifest(gamePath, deleteManifest);
     options.onProgress?.({ event: "stage", stage: "Installing" });
     const livePlan = await this.liveUpdater.prepare({
       gamePath,
       blackthornManifest: manifests.client,
-      deleteManifest: manifests.delete,
+      deleteManifest,
       signal: options.signal,
     });
     await this.liveUpdater.update(livePlan, {
@@ -134,8 +155,10 @@ export class ClientOperations {
     options.onProgress?.({ event: "stage", stage: "Patching" });
     return this.patcher.update({
       gamePath,
-      manifest: manifests.client,
-      deleteManifest: manifests.delete,
+      manifest: developmentBridgeActive
+        ? withoutDevelopmentBridge(manifests.client)
+        : manifests.client,
+      deleteManifest,
       signal: options.signal,
       onProgress: (progress) => options.onProgress?.(progress),
     });
@@ -151,11 +174,20 @@ export class ClientOperations {
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    await applyDeleteManifest(gamePath, manifests.delete);
+    const deleteManifest =
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
+        ? {
+            ...manifests.delete,
+            files: manifests.delete.files.filter(
+              (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+            ),
+          }
+        : manifests.delete;
+    await applyDeleteManifest(gamePath, deleteManifest);
     return this.liveUpdater.status({
       gamePath,
       blackthornManifest: manifests.client,
-      deleteManifest: manifests.delete,
+      deleteManifest,
       signal: options.signal,
     });
   }

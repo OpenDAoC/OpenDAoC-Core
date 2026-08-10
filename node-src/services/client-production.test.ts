@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -76,6 +76,9 @@ test("client operations compose bootstrap install, patch launch, update progress
   config.gamePath = game;
   const store = new ConfigStore(path.join(root, "config.json"));
   await store.save(config);
+  await mkdir(game, { recursive: true });
+  await writeFile(path.join(game, "btui_game_bridge.dll"), "development");
+  await writeFile(path.join(game, "obsolete.dat"), "obsolete");
   const spawns: string[] = [];
   const spawnOptions: Array<Parameters<ProcessAdapter["spawn"]>[2]> = [];
   const child = Object.assign(new EventEmitter(), {
@@ -110,7 +113,11 @@ test("client operations compose bootstrap install, patch launch, update progress
     },
   };
   let patchOptions:
-    | { signal?: AbortSignal; onProgress?: (progress: unknown) => void }
+    | {
+        signal?: AbortSignal;
+        onProgress?: (progress: unknown) => void;
+        manifest?: Array<{ path: string }>;
+      }
     | undefined;
   const patcher = {
     async update(options: typeof patchOptions & { gamePath: string }) {
@@ -132,7 +139,20 @@ test("client operations compose bootstrap install, patch launch, update progress
   } as unknown as ClientPatcher;
   const fetcher: typeof globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("client.json")) return Response.json([]);
+    if (url.endsWith("client.json"))
+      return Response.json([
+        {
+          path: "btui_game_bridge.dll",
+          hash: "a".repeat(64),
+          size: 123,
+        },
+        { path: "data/normal.dat", hash: "b".repeat(64), size: 456 },
+      ]);
+    if (url.endsWith("delete.json"))
+      return Response.json({
+        files: ["btui_game_bridge.dll", "obsolete.dat"],
+        folders: [],
+      });
     if (url.includes("daoc-live.prod"))
       return new Response(
         '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos></product></MythicMFT>',
@@ -147,6 +167,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     fetch: fetcher,
     bootstrapRetryDelayMs: 0,
     platform: "win32",
+    environment: { BTUI_CEF_DEV_RUNTIME: path.join(root, "cef-runtime") },
   });
   const events: ClientOperationProgress[] = [];
   const installed = await operations.installGame({
@@ -177,6 +198,17 @@ test("client operations compose bootstrap install, patch launch, update progress
     onProgress: (event) => updateEvents.push(event.event),
   });
   assert.equal(patchOptions?.signal, controller.signal);
+  assert.deepEqual(
+    patchOptions?.manifest?.map((entry) => entry.path),
+    ["data/normal.dat"],
+  );
+  assert.equal(
+    await readFile(path.join(game, "btui_game_bridge.dll"), "utf8"),
+    "development",
+  );
+  await assert.rejects(() => readFile(path.join(game, "obsolete.dat")), {
+    code: "ENOENT",
+  });
   assert.deepEqual(updateEvents, [
     "stage",
     "download-plan",
