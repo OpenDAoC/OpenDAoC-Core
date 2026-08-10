@@ -260,19 +260,9 @@ namespace DOL.GS.Quests
             get;
             set;
         }
-        private static readonly List<BTUIMapMarker> s_emptyMarkers = new List<BTUIMapMarker>(0);
-        private List<BTUIMapMarker> m_markers;
         private readonly object m_btuiQuestTemplateLock = new();
         private DOL.GS.BTUIQuest m_btuiQuestTemplate;
         private long m_btuiQuestTemplateVersion;
-
-        public List<BTUIMapMarker> Markers
-        {
-            get => m_markers ??= new List<BTUIMapMarker>();
-            set => m_markers = value;
-        }
-
-        internal IReadOnlyList<BTUIMapMarker> MarkersForRead => m_markers ?? s_emptyMarkers;
 
         internal DOL.GS.BTUIQuest GetOrBuildBTUIQuestTemplate()
         {
@@ -529,7 +519,6 @@ namespace DOL.GS.Quests
 
                 // Copy other properties
                 Zone = baseQuest.Zone;
-                Markers = baseQuest.m_markers == null ? null : new List<BTUIMapMarker>(baseQuest.m_markers);
                 Givers = new List<GameObject>(baseQuest.Givers);
 
 

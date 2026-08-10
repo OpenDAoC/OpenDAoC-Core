@@ -218,7 +218,9 @@ namespace DOL.GS.Quests
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            m_mapMarkers = sourceGoal.m_mapMarkers;
+            // Heatmap data belongs to the world-owned quest template. Player goals
+            // retain only progress and resolve marker metadata through that template.
+            m_mapMarkers = null;
         }
         
         public virtual string BTUIStepDescription

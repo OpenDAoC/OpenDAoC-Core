@@ -864,7 +864,13 @@ namespace DOL.GS
                 yield break;
             }
 
-            foreach (BTUIMapMarker marker in quest.MarkersForRead)
+            RewardQuestTemplate template = quest.QuestTemplate;
+            if (template == null)
+            {
+                yield break;
+            }
+
+            foreach (BTUIMapMarker marker in template.MarkersForRead)
             {
                 yield return marker;
             }
@@ -872,14 +878,20 @@ namespace DOL.GS
             bool addedActiveMarkers = false;
             if (quest.Goals != null)
             {
-                foreach (DQRQuestGoal goal in quest.Goals)
+                foreach (DQRQuestGoal progressGoal in quest.Goals)
                 {
-                    if (!IsGoalActiveForPolygonSummary(quest, goal) || goal.MapMarkers == null || goal.MapMarkers.Count == 0)
+                    if (!IsGoalActiveForPolygonSummary(quest, progressGoal))
                     {
                         continue;
                     }
 
-                    foreach (BTUIMapMarker marker in goal.MapMarkers)
+                    DQRQuestGoal templateGoal = template.GetGoalById(progressGoal.ID);
+                    if (templateGoal?.MapMarkers == null || templateGoal.MapMarkers.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    foreach (BTUIMapMarker marker in templateGoal.MapMarkers)
                     {
                         yield return marker;
                     }
@@ -888,9 +900,15 @@ namespace DOL.GS
                 }
             }
 
-            if (!addedActiveMarkers && quest.CurrentGoal?.MapMarkers != null)
+            if (!addedActiveMarkers && quest.CurrentGoal != null)
             {
-                foreach (BTUIMapMarker marker in quest.CurrentGoal.MapMarkers)
+                DQRQuestGoal templateGoal = template.GetGoalById(quest.CurrentGoal.ID);
+                if (templateGoal?.MapMarkers == null)
+                {
+                    yield break;
+                }
+
+                foreach (BTUIMapMarker marker in templateGoal.MapMarkers)
                 {
                     yield return marker;
                 }

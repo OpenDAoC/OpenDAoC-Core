@@ -11,6 +11,9 @@ namespace DOL.GS.Quests
     /// </summary>
     public sealed class RewardQuestTemplate : RewardQuestBase, IEquatable<RewardQuestTemplate>
     {
+        private static readonly IReadOnlyList<BTUIMapMarker> s_emptyMarkers = Array.Empty<BTUIMapMarker>();
+        private List<BTUIMapMarker> m_markers;
+
         internal RewardQuestTemplate(
             DBRewardQuest definition,
             List<DBRewardQuestStep> steps,
@@ -27,6 +30,29 @@ namespace DOL.GS.Quests
 
         /// <summary>The runtime type created after a player accepts this template.</summary>
         internal Type ProgressType { get; }
+
+        /// <summary>World-owned map metadata. Player progress objects never copy this collection.</summary>
+        public List<BTUIMapMarker> Markers
+        {
+            get => m_markers ??= new List<BTUIMapMarker>();
+            set => m_markers = value;
+        }
+
+        internal IReadOnlyList<BTUIMapMarker> MarkersForRead => m_markers ?? s_emptyMarkers;
+
+        internal DQRQuestGoal GetGoalById(int goalId)
+        {
+            for (int index = 0; index < Goals.Count; index++)
+            {
+                DQRQuestGoal goal = Goals[index];
+                if (goal != null && goal.ID == goalId)
+                {
+                    return goal;
+                }
+            }
+
+            return null;
+        }
 
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {

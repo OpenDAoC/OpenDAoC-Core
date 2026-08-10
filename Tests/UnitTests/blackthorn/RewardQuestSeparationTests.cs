@@ -1,6 +1,7 @@
 using DOL.GS;
 using DOL.GS.Quests;
 using DOL.Database;
+using Blackthorn.GS;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -44,6 +45,37 @@ public sealed class RewardQuestSeparationTests
         Assert.DoesNotContain(
             typeof(RewardQuestTemplate).GetProperties(flags),
             property => typeof(PlayerRewardQuestProgress).IsAssignableFrom(property.PropertyType));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void HeatmapMarkers_AreOwnedOnlyByTheTemplate()
+    {
+        Assert.NotNull(typeof(RewardQuestTemplate).GetProperty(nameof(RewardQuestTemplate.Markers)));
+        Assert.Null(typeof(PlayerRewardQuestProgress).GetProperty("Markers"));
+        Assert.Null(typeof(RewardQuestBase).GetProperty("Markers"));
+
+        var templateGoal = new DQRQuestGoal(
+            new DBRewardQuestStep { ID = 991_004, InteractInternalIDs = string.Empty },
+            quest: null,
+            description: "Defeat the monsters",
+            DQRQuestGoal.GoalType.Kill,
+            index: 1,
+            target: 1,
+            questItem: null,
+            targetobject: "Test monster");
+        typeof(DQRQuestGoal)
+            .GetMethod("AddMapMarkerGroup", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(templateGoal, new object[]
+            {
+                new BTUIMapMarker { id = "template-heatmap" },
+                new[] { new BTUIQuestMapPoint(100, 200, 0, 1, "test-monster") }
+            });
+
+        var progressGoal = new DQRQuestGoal(templateGoal, quest: null);
+
+        Assert.NotEmpty(templateGoal.MapMarkers);
+        Assert.Empty(progressGoal.MapMarkers);
     }
 
     [Fact]

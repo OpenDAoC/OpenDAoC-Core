@@ -1193,11 +1193,17 @@ namespace DOL.GS
         private static List<BTUIMapMarker> BuildQuestMarkers(PlayerRewardQuestProgress quest, bool isAreaQuest, ICollection<int> activeGoalIds)
         {
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-            AddMarkersForRead(markers, quest.MarkersForRead, isAreaQuest);
-            bool addedActiveMarkers = false;
-            if (quest.Goals != null)
+            RewardQuestTemplate template = quest.QuestTemplate;
+            if (template == null)
             {
-                foreach (DQRQuestGoal goal in quest.Goals)
+                return markers;
+            }
+
+            AddMarkersForRead(markers, template.MarkersForRead, isAreaQuest);
+            bool addedActiveMarkers = false;
+            if (template.Goals != null)
+            {
+                foreach (DQRQuestGoal goal in template.Goals)
                 {
                     if (!activeGoalIds.Contains(goal.ID))
                     {
@@ -1214,9 +1220,13 @@ namespace DOL.GS
                 }
             }
 
-            if (!addedActiveMarkers && quest.CurrentGoal?.MapMarkers != null)
+            if (!addedActiveMarkers && quest.CurrentGoal != null)
             {
-                AddMarkersForRead(markers, quest.CurrentGoal.MapMarkers, isAreaQuest);
+                DQRQuestGoal templateGoal = template.GetGoalById(quest.CurrentGoal.ID);
+                if (templateGoal?.MapMarkers != null)
+                {
+                    AddMarkersForRead(markers, templateGoal.MapMarkers, isAreaQuest);
+                }
             }
 
             return markers;
