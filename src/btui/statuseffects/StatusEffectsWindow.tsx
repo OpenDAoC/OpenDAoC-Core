@@ -8,7 +8,7 @@ import {
 
 import { invoke } from "../../runtime";
 
-import { isTauri } from "../../http/http";
+import { isCefInGame, isTauri } from "../../http/http";
 import { iconSprite } from "../../icons";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { BORDER_COLOR, WindowType } from "../../util";
@@ -61,12 +61,12 @@ const gridSize = (columns: number, rows: number) => ({
 });
 
 /**
- * The cells the icons actually reach, which is what the window is sized to.
+ * The cells the icons actually reach, which the legacy overlay is sized to.
  *
- * Every pixel of this window is a native surface that takes the mouse away from
- * the game, and it draws nothing but the icons themselves — so a window laid
- * out for sixteen columns while three effects are running would spend the other
- * thirteen swallowing clicks meant for whatever is behind it. Wrapping is
+ * There every pixel of the window is an OS window that takes the mouse away
+ * from the game, and it draws nothing but the icons themselves — so a window
+ * laid out for sixteen columns while three effects are running would spend the
+ * other thirteen swallowing clicks meant for whatever is behind it. Wrapping is
  * unchanged: a filled row is still `maxColumns` wide and a filled column still
  * `maxRows` deep, so the icons land in exactly the cells they always did.
  */
@@ -291,12 +291,27 @@ export default function StatusEffectsWindow({
     .filter((effect) => Boolean(effect.Pos) === isPositive)
     .slice(0, capacity);
 
-  // While the window is being placed it is drawn at its full extent — that is
-  // the whole point of showing its bounds — and otherwise only as far as the
-  // icons reach.
-  const extent = layout.showBounds
-    ? { columns: layout.maxColumns, rows: layout.maxRows }
-    : occupiedExtent(layout, shown.length);
+  // In game the window is always its full extent, however few icons are in it.
+  //
+  // The surface is a native frame, so sizing it to the icons meant resizing it
+  // every time an effect landed or ran out — and each of those is a round trip
+  // through CEF that repaints the page at a new resolution and re-clamps the
+  // frame against the screen edge as it grows. That is what made this window
+  // blink and walk away from where it was put, which is also why it sits still
+  // while its bounds are being shown: that is the one state whose size never
+  // changes.
+  //
+  // The cells no icon reaches cost nothing. The bridge hit-tests the published
+  // frame per pixel, so a fully transparent cell passes the click through to
+  // whatever is behind it exactly as if the window ended at the last icon. The
+  // legacy overlay has no such test — its window is an OS window that takes the
+  // mouse across its whole rectangle — so there the window is still cut down to
+  // the cells the icons reach, and is drawn at its full extent only while it is
+  // being placed.
+  const extent =
+    isCefInGame || layout.showBounds
+      ? { columns: layout.maxColumns, rows: layout.maxRows }
+      : occupiedExtent(layout, shown.length);
   const base = gridSize(extent.columns, extent.rows);
   // The window is a native frame sized exactly to its content, so every change
   // to that content has to resize it too — BTUIWindow does that whenever these

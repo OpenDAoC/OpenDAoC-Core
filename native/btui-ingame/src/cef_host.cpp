@@ -484,6 +484,22 @@ public:
             capacity_width = std::max(capacity_width, 1638u);
             capacity_height = std::max(capacity_height, 1134u);
         }
+        else if (options_.key == "positiveeffects" || options_.key == "negativeeffects")
+        {
+            // These two are the only windows the player resizes by describing
+            // them rather than by dragging them, and the settings go a long way
+            // past the manifest size: MAX_EFFECTS_EXTENT cells on each axis at
+            // MAX_EFFECTS_SCALE. That is 20 * 32px cells with 2px between them,
+            // doubled - 1356 square - against a manifest of 542x100, so
+            // anything above four rows used to ask for a view the surface could
+            // not hold. A refused resize leaves the page laid out for a size
+            // the surface never reaches, and the renderer then scales the whole
+            // window down to fit the view it actually has, which is what made
+            // the effect grid shrink as it was made taller. See
+            // src/btui/statuseffects/effectsLayout.ts for the limits.
+            capacity_width = std::max(capacity_width, 1356u);
+            capacity_height = std::max(capacity_height, 1356u);
+        }
         if (IsOverlay())
         {
             // An overlay spans the game viewport, so it is created at the size
@@ -642,6 +658,8 @@ public:
             static_cast<std::uint32_t>(width),
             static_cast<std::uint32_t>(height),
             static_cast<std::uint32_t>(width) * 4U);
+        last_paint_width_ = static_cast<std::uint32_t>(width);
+        last_paint_height_ = static_cast<std::uint32_t>(height);
         surface_.TickHeartbeat();
     }
 
@@ -881,6 +899,7 @@ public:
         CEF_REQUIRE_UI_THREAD();
         if (closing_ || browser_ == nullptr) return false;
         const auto now = std::chrono::steady_clock::now();
+        PumpResizeRepaint(now);
         if (now >= next_host_state_poll_)
         {
             // This is a liveness signal, not a paint counter. Chromium can
@@ -954,6 +973,7 @@ public:
             browser_->GetHost()->NotifyScreenInfoChanged();
             browser_->GetHost()->WasResized();
             browser_->GetHost()->Invalidate(PET_VIEW);
+            AwaitPaintAtViewSize();
         }
     }
 
@@ -965,6 +985,63 @@ public:
     }
 
 private:
+    /**
+     * Chase a resize until the page has actually painted at the new size.
+     *
+     * Chromium can take a resize without producing a frame for it. The
+     * invalidate issued alongside WasResized is applied to the view being
+     * replaced, and if nothing on the page has changed - an effect grid whose
+     * cells only moved, a panel that gained empty space - no damage follows the
+     * new view, so no OnPaint does either. The game bridge is then left holding
+     * a frame of the old size to stretch across the new rectangle, and it stays
+     * that way until something unrelated makes the page repaint. Toggling any
+     * visible setting used to be what fixed it.
+     *
+     * So the size that was asked for is remembered, and the resize re-issued
+     * until a frame of that size arrives. Attempts are bounded: a page that
+     * never paints at the requested size is a page with a problem this cannot
+     * solve, and it must not be nudged forever.
+     */
+    void PumpResizeRepaint(std::chrono::steady_clock::time_point now)
+    {
+        static constexpr auto kInterval = std::chrono::milliseconds(32);
+        static constexpr int kMaxAttempts = 16;
+
+        if (awaited_paint_width_ == 0U || browser_ == nullptr) return;
+        if (last_paint_width_ == awaited_paint_width_ &&
+            last_paint_height_ == awaited_paint_height_)
+        {
+            awaited_paint_width_ = 0U;
+            awaited_paint_height_ = 0U;
+            return;
+        }
+        // A hidden browser is not painting by design. Leave the resize
+        // outstanding: it is chased again when the surface comes back, which
+        // is also when a stale frame would start being drawn.
+        if (!observed_visible_) return;
+        if (now < next_resize_repaint_) return;
+        if (resize_repaint_attempts_ >= kMaxAttempts)
+        {
+            awaited_paint_width_ = 0U;
+            awaited_paint_height_ = 0U;
+            return;
+        }
+        ++resize_repaint_attempts_;
+        next_resize_repaint_ = now + kInterval;
+        browser_->GetHost()->WasResized();
+        browser_->GetHost()->Invalidate(PET_VIEW);
+    }
+
+    // Start waiting for a frame at the view size just requested.
+    void AwaitPaintAtViewSize()
+    {
+        awaited_paint_width_ = physical_width_;
+        awaited_paint_height_ = physical_height_;
+        resize_repaint_attempts_ = 0;
+        next_resize_repaint_ =
+            std::chrono::steady_clock::now() + std::chrono::milliseconds(32);
+    }
+
     void ApplyExtraData()
     {
         if (browser_ == nullptr || pending_extra_data_json_.empty()) return;
@@ -1050,6 +1127,7 @@ private:
             browser_->GetHost()->NotifyScreenInfoChanged();
             browser_->GetHost()->WasResized();
             browser_->GetHost()->Invalidate(PET_VIEW);
+            AwaitPaintAtViewSize();
             resize_generation_ = surface_state.requested_view_sequence;
         }
         else if (became_visible)
@@ -1210,6 +1288,14 @@ private:
     float device_scale_factor_{1.0F};
     std::string pending_extra_data_json_;
     std::chrono::steady_clock::time_point next_host_state_poll_{};
+    // The size of the last frame handed to the surface, and the size a resize
+    // is still waiting to see. See PumpResizeRepaint.
+    std::uint32_t last_paint_width_{};
+    std::uint32_t last_paint_height_{};
+    std::uint32_t awaited_paint_width_{};
+    std::uint32_t awaited_paint_height_{};
+    int resize_repaint_attempts_{};
+    std::chrono::steady_clock::time_point next_resize_repaint_{};
 
     IMPLEMENT_REFCOUNTING(HostClient);
 };

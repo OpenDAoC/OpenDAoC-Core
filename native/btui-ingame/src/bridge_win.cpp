@@ -123,6 +123,14 @@ struct WindowRenderState
     ULONGLONG pending_display_since{};
     std::uint32_t base_width{};
     std::uint32_t base_height{};
+    // Where the player put this window, which is not always where it is drawn:
+    // the render pass keeps it on screen against however much of it is
+    // currently opaque, and that is a smaller rectangle when an effect grid is
+    // nearly empty than when it is full. Kept apart from the drawn position so
+    // a window nudged in by a wide moment goes back afterwards instead of
+    // walking across the screen an effect at a time.
+    LONG desired_x{};
+    LONG desired_y{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
     std::uint32_t observed_host_heartbeat{};
@@ -355,6 +363,8 @@ std::optional<POINT> LoadWindowPosition(std::string_view key)
     return position;
 }
 
+// The position the player asked for, never the one the render pass clamped it
+// to: a clamp written back here is the position from then on.
 void SaveWindowPosition(const WindowRenderState& window)
 {
     const std::filesystem::path path = WindowPositionPath(window.descriptor.key);
@@ -362,11 +372,12 @@ void SaveWindowPosition(const WindowRenderState& window)
     std::filesystem::create_directories(path.parent_path(), error);
     if (error) return;
     std::ofstream output(path, std::ios::trunc);
-    if (output) output << window.state.x << ' ' << window.state.y;
+    if (output) output << window.desired_x << ' ' << window.desired_y;
 }
 
 POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
 bool IsOverlayWindow(const WindowRenderState& window);
+bool WindowOwnsItsScale(std::string_view key);
 
 void AppendU32(std::vector<std::uint8_t>& bytes, std::uint32_t value)
 {
@@ -843,7 +854,9 @@ void RefreshWindows()
         // The map owns a logical layout resize in React. Ignore any native
         // magnification saved by older bridge builds so upgraded clients do
         // not keep oversized text around a newly resizable map canvas.
-        const float scale = window->descriptor.key == "map"
+        const float scale =
+            window->descriptor.key == "map" ||
+                WindowOwnsItsScale(window->descriptor.key)
             ? 1.0f
             : LoadWindowScale(window->descriptor.key);
         window->display_width = static_cast<std::uint32_t>(
@@ -856,21 +869,18 @@ void RefreshWindows()
         {
             if (const auto position = LoadWindowPosition(window->descriptor.key))
             {
-                window->surface.SetPosition(position->x, position->y);
                 window->state.x = position->x;
                 window->state.y = position->y;
             }
+            window->desired_x = window->state.x;
+            window->desired_y = window->state.y;
             const POINT clamped = ClampWindowPosition(
-                {window->state.x, window->state.y},
+                {window->desired_x, window->desired_y},
                 window->display_width,
                 window->display_height);
-            if (clamped.x != window->state.x || clamped.y != window->state.y)
-            {
-                window->surface.SetPosition(clamped.x, clamped.y);
-                window->state.x = clamped.x;
-                window->state.y = clamped.y;
-                SaveWindowPosition(*window);
-            }
+            window->surface.SetPosition(clamped.x, clamped.y);
+            window->state.x = clamped.x;
+            window->state.y = clamped.y;
             window->surface.RequestViewSize(window->display_width, window->display_height);
         }
         // Set before the window is published to the render thread, which would
@@ -957,6 +967,7 @@ struct HitResult
     SIZE display_size{};
     SIZE content_size{};
     bool uses_logical_resize{};
+    bool owns_its_scale{};
 };
 
 bool IsCloseButton(const HitResult& hit);
@@ -978,6 +989,23 @@ bool IsOverlayKey(std::string_view key)
 bool IsOverlayWindow(const WindowRenderState& window)
 {
     return IsOverlayKey(window.descriptor.key);
+}
+
+/**
+ * A window whose size is described in its own settings rather than dragged.
+ *
+ * The effect grids are laid out by cell counts and a scale slider, and the
+ * bridge's magnification multiplies into whatever those produce: at their
+ * limits the two together ask for a view four times the area the settings alone
+ * can reach, which is backing store that would be reserved on every surface and
+ * never drawn into. The page already declines to draw a resize corner on these
+ * windows, so the only way to reach the native one was to drag the bottom-right
+ * of the last icon - a control with nothing to show it is there, fighting the
+ * numbers the player set. They keep their own scale and are left at 1.
+ */
+bool WindowOwnsItsScale(std::string_view key)
+{
+    return key == "positiveeffects" || key == "negativeeffects";
 }
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
@@ -1013,10 +1041,15 @@ std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
 }
 
 // How long a requested resize waits for CEF to paint at the new size before the
-// new rectangle is used regardless. Long enough for a page that repaints at
-// 30fps and has to lay out first, short enough that a window whose frame never
-// arrives is not left at the wrong size for good.
-constexpr ULONGLONG kDisplayResizeFrameWaitMs = 400U;
+// new rectangle is used regardless.
+//
+// This is the backstop, not the mechanism: producing that frame is the host's
+// job, and it re-issues the resize until one arrives. So this outlasts the
+// host's own attempts - expiring first would put the stretch back for the few
+// frames between the two, which is exactly what it exists to prevent - while
+// still keeping a window whose frame never comes from being the wrong size for
+// good.
+constexpr ULONGLONG kDisplayResizeFrameWaitMs = 750U;
 
 // A size the bridge itself chose - a corner drag, or a reset - which is shown
 // at once. The player is holding the mouse, and the stretch until CEF repaints
@@ -1137,6 +1170,7 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
             ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
         },
         window.descriptor.key == "map",
+        WindowOwnsItsScale(window.descriptor.key),
     };
 }
 
@@ -1250,6 +1284,10 @@ bool UpdateWindowDrag(POINT client)
     found->second->surface.SetPosition(position.x, position.y);
     found->second->state.x = position.x;
     found->second->state.y = position.y;
+    // Follow the pointer here too, or the render pass puts the window straight
+    // back where it was chosen last and the drag never gets anywhere.
+    found->second->desired_x = position.x;
+    found->second->desired_y = position.y;
     return true;
 }
 
@@ -1262,6 +1300,9 @@ void EndWindowDrag()
         if (found != g_windows.end() && found->second->registered)
         {
             found->second->state = found->second->surface.GetState();
+            // Where the drag left it is what the player chose, clamp and all.
+            found->second->desired_x = found->second->state.x;
+            found->second->desired_y = found->second->state.y;
             SaveWindowPosition(*found->second);
         }
     }
@@ -1276,12 +1317,19 @@ bool IsResizeGrip(const HitResult& hit)
         hit.display_relative.y < hit.content_size.cy;
 }
 
+// Whether this corner is a resize control at all. It is not on a window that is
+// sized from its own settings, where the corner is simply part of the page.
+bool HasResizeGrip(const HitResult& hit)
+{
+    return !hit.owns_its_scale && IsResizeGrip(hit);
+}
+
 bool IsNativeResizeGrip(const HitResult& hit)
 {
     // The map changes its logical layout as the corner moves so the map canvas
     // gains pixels without inflating the quest text. Let CEF deliver this grip
     // to BTUIWindow; the bridge keeps scale-resizing every other surface.
-    return !hit.uses_logical_resize && IsResizeGrip(hit);
+    return !hit.uses_logical_resize && HasResizeGrip(hit);
 }
 
 std::uint32_t WindowDragRequestSequence(std::uint32_t window_id)
@@ -1581,7 +1629,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         }
         if (hit)
         {
-            if (IsResizeGrip(*hit))
+            if (HasResizeGrip(*hit))
             {
                 SetBtuiCursor(IDC_SIZENWSE);
             }
@@ -2077,10 +2125,9 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.state.requested_view_width,
                 window.state.requested_view_height);
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
-            POINT desired{window.state.x, window.state.y};
             // A window sized to its content is centred on what it actually
             // draws, not on the surface it was allocated: the effect windows
-            // in particular shrink to the icons they are showing.
+            // in particular draw only the icons they are showing.
             bool centred = false;
             if (window.state.window_center_x_request_sequence !=
                 window.observed_center_x_sequence)
@@ -2089,20 +2136,29 @@ void DrawSurfaces(IDirect3DDevice9* device)
                     window.state.window_center_x_request_sequence;
                 if (const SIZE viewport = GameViewportSize(); viewport.cx > 0)
                 {
-                    desired.x = (viewport.cx - static_cast<LONG>(visible_width)) / 2;
+                    window.desired_x =
+                        (viewport.cx - static_cast<LONG>(visible_width)) / 2;
                     centred = true;
                 }
             }
 
+            // Clamped from what the player chose rather than from where the
+            // window currently is, so this stays a correction and never
+            // accumulates. Clamping the drawn position against a window whose
+            // opaque part grows - an effect grid filling up beside the right
+            // edge of the screen - used to push it along and save it there, so
+            // it never came back when the grid emptied again.
             const POINT clamped = ClampWindowPosition(
-                desired, visible_width, VisibleDisplayHeight(window));
-            if (centred || clamped.x != window.state.x || clamped.y != window.state.y)
+                {window.desired_x, window.desired_y},
+                visible_width,
+                VisibleDisplayHeight(window));
+            if (clamped.x != window.state.x || clamped.y != window.state.y)
             {
                 window.surface.SetPosition(clamped.x, clamped.y);
                 window.state.x = clamped.x;
                 window.state.y = clamped.y;
-                SaveWindowPosition(window);
             }
+            if (centred) SaveWindowPosition(window);
             ++iterator;
         }
     }

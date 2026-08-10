@@ -46,7 +46,7 @@ export const EFFECTS_WINDOW_LABEL: Record<StatusEffectsPolarity, string> = {
 export const DEFAULT_EFFECTS_MAX_COLUMNS = 16;
 export const DEFAULT_EFFECTS_MAX_ROWS = 3;
 export const MIN_EFFECTS_EXTENT = 1;
-export const MAX_EFFECTS_EXTENT = 20;
+export const MAX_EFFECTS_EXTENT = 16;
 
 export const DEFAULT_EFFECTS_SCALE = 1;
 export const MIN_EFFECTS_SCALE = 0.5;
