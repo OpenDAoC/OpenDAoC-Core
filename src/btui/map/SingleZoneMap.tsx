@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
-import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
 import { isCefInGame } from "../../http/http";
@@ -23,14 +22,11 @@ import { MAP_RENDER_SIZE } from "./mapCoordinates";
 import { isMarkerNameVisible } from "./markerSettings";
 import { TownCluster } from "./townClustering";
 import TownClusterBadge from "./TownClusterBadge";
-
-const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
-const formatZoneMapFileName = (zoneId: number) =>
-  `zone${zoneId.toString().padStart(3, "0")}_2048`;
-
-const PRELOADED_ZONE_MAP_URLS = Array.from(
-  new Set(zoneData.map((zone) => zone.ZoneID)),
-).map((zoneId) => `${MAP_BASE_URL}/${formatZoneMapFileName(zoneId)}.webp`);
+import {
+  addMapImagePrefetchLinks,
+  getAdjacentZoneMapUrls,
+  getZoneMapUrl,
+} from "./mapImageLoading";
 
 const isLauncherControlledCef =
   isCefInGame &&
@@ -124,6 +120,10 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   const zoomPercent = Math.round(mapTransform.scale * 100);
   const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
+  const adjacentZoneMapUrls = useMemo(
+    () => getAdjacentZoneMapUrls(connectedZones),
+    [connectedZones],
+  );
 
   useEffect(() => {
     if (
@@ -173,33 +173,26 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!mayPreloadZoneMaps) return;
+    if (!mayPreloadZoneMaps || adjacentZoneMapUrls.length === 0) return;
 
-    PRELOADED_ZONE_MAP_URLS.forEach((href) => {
-      const existingLink = document.head.querySelector<HTMLLinkElement>(
-        `link[rel="preload"][as="image"][href="${href}"]`,
+    const prefetchAdjacentMaps = () =>
+      addMapImagePrefetchLinks(adjacentZoneMapUrls);
+
+    const idleWindow = window as Window &
+      Partial<
+        Pick<Window, "requestIdleCallback" | "cancelIdleCallback">
+      >;
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      const idleCallbackId = idleWindow.requestIdleCallback(
+        prefetchAdjacentMaps,
+        { timeout: 1500 },
       );
-
-      if (existingLink) {
-        return;
-      }
-
-      const preloadLink = document.createElement("link");
-      preloadLink.rel = "preload";
-      preloadLink.as = "image";
-      preloadLink.type = "image/webp";
-      preloadLink.href = href;
-      document.head.appendChild(preloadLink);
-    });
-  }, [mayPreloadZoneMaps]);
-
-  const getCurrentMapFileName = () => {
-    if (!currentMap) {
-      console.error("[SingleZoneMap] No current map found");
-      return "";
+      return () => idleWindow.cancelIdleCallback?.(idleCallbackId);
     }
-    return formatZoneMapFileName(currentMap.ZoneID);
-  };
+
+    const timeoutId = globalThis.setTimeout(prefetchAdjacentMaps, 250);
+    return () => globalThis.clearTimeout(timeoutId);
+  }, [adjacentZoneMapUrls, mayPreloadZoneMaps]);
 
   const getMarkerWidth = (marker: MapMarker) => {
     if (marker.type === MapMarkerType.MainPlayer) {
@@ -305,7 +298,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
         style={{
-          backgroundImage: `url('${MAP_BASE_URL}/${getCurrentMapFileName()}.webp')`,
+          backgroundImage: currentMap
+            ? `url('${getZoneMapUrl(currentMap.ZoneID)}')`
+            : undefined,
           backgroundSize: "cover",
           transform: innerTransformRef
             ? undefined
