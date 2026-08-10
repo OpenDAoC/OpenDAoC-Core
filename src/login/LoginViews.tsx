@@ -53,7 +53,6 @@ import {
 } from "../btui/floating-ui/settings";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { open } from "../runtime/dialog";
-import SharedBTStoreCounter from "../btui/components/SharedBTStoreCounter";
 
 const FEATURED_PANELS = [
   {
@@ -1578,7 +1577,6 @@ export function LoggedInView({
                       </button>
                     )}
                   </div>
-                  <SharedBTStoreCounter className="mx-auto mt-3 w-fit" />
                   {launcherFeedback && (
                     <div
                       className="li-inline-feedback"

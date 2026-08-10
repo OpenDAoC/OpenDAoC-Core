@@ -2,7 +2,6 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { craftSkills, eCraftingSkill, WindowType } from "../../util";
 import IconVersionPicker from "../components/IconVersionPicker";
-import SharedBTStoreCounter from "../components/SharedBTStoreCounter";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 
@@ -317,10 +316,6 @@ function CraftContainer() {
       >
         <div className="relative h-full w-full overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-          <SharedBTStoreCounter
-            compact
-            className="absolute right-[12px] top-[58px] z-[60]"
-          />
           <div className="absolute inset-x-0 top-0 z-[2] px-[0px]   pr-[2px] text-left">
             <div className="flex items-center gap-[28px]">
               {/*<div className="flex min-w-0 items-center gap-[14px] pr-[6px]">
