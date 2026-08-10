@@ -118,8 +118,8 @@ namespace DOL.GS.GameEvents
             AddGuard(eRealm.Midgard, "Nottmoor Jarl", "Jarl.de.Nottmoor.Faste", 240, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (678699, 711544, 6521, 3946), (772135, 629024, 5904, 230), "RKGrallaNott", "RKMjolNott");
             AddGuard(eRealm.Midgard, "Bledmeer Jarl", "Jarl.de.Bledmeer.Faste", 240, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (678450, 711371, 6496, 49), (771622, 629683, 5904, 227), "RKGrallaBled", "RKMjolBled");
 
-            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
-            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
+            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
+            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
             AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (348168, 375341, 3592, 1817), (402081, 464410, 1752, 2238), "RKLamfNged", "RKDagdaNged");
             AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (348703, 374741, 3592, 1829), (402620, 464763, 1752, 2180), "RKLamfBolg", "RKDagdaBolg");
             AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (348180, 375044, 3592, 1779), (402341, 464270, 1752, 2182), "RKLamfBehnn", "RKDagdaBehnn");
@@ -167,10 +167,11 @@ namespace DOL.GS.GameEvents
                 }
                 guard.Spells.Add(SkillBase.GetSpellByID(9031));
                 guard.SortSpells();
-                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                // Keep ownership is mutable; the guard pair's realm is not.
                 if (keep != null)
                 {
-                    guard.Realm = keep.Realm;
+                    guard.Realm = realm;
+                    guard.ModelRealm = realm;
                 }
 
                 // Set custom name, translation, and path after template refresh to preserve them
@@ -230,10 +231,11 @@ namespace DOL.GS.GameEvents
                 // Refresh template to set stats, model, etc.
                 GuardTemplateMgr.RefreshTemplate(squadGuard);
 
-                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                // Keep ownership is mutable; inherit the leader's native realm.
                 if (keep != null)
                 {
-                    squadGuard.Realm = keep.Realm;
+                    squadGuard.Realm = relicGuard.Realm;
+                    squadGuard.ModelRealm = relicGuard.ModelRealm;
                 }
 
                 // Inherit movement speed from the relic knight leader
@@ -356,6 +358,28 @@ namespace DOL.GS.GameEvents
                 if (log.IsDebugEnabled)
                     log.Debug($"Processing {guardName} for Keep: {keep.Name} (ID: {keep.KeepID}) | Keep Realm: {keep.Realm}, Original Realm: {keep.OriginalRealm}");
 
+                void RefreshLeaderTemplate(GuardFighterRK guard)
+                {
+                    if (guard == null)
+                        return;
+
+                    string customName = guard.Name;
+                    string customTranslationId = guard.TranslationId;
+
+                    GuardTemplateMgr.RefreshTemplate(guard);
+
+                    guard.Name = customName;
+                    guard.TranslationId = customTranslationId;
+                    guard.Realm = guardPair.Realm;
+                    guard.ModelRealm = guardPair.Realm;
+
+                    if (guard.Spells == null)
+                        guard.Spells = new List<Spell>();
+
+                    guard.Spells.Add(SkillBase.GetSpellByID(9031));
+                    guard.SortSpells();
+                }
+
                 if (keep.Realm == keep.OriginalRealm)
                 {
                     if (IsGuardNotInWorld(guard1) && IsGuardNotInWorld(guard2))
@@ -387,6 +411,11 @@ namespace DOL.GS.GameEvents
                 {
                     if (guard != null && count < max)
                     {
+                        // Refresh before every new spawn so a guard that was last
+                        // templated while its keep was enemy-held cannot return
+                        // with stale realm/model/spell data.
+                        RefreshLeaderTemplate(guard);
+
                         // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                         if (!guard.AddToWorld())
                             return;
@@ -471,16 +500,9 @@ namespace DOL.GS.GameEvents
                     {
                         if (!guard.IsRespawning && guard.ObjectState is not GameObject.eObjectState.Active)
                         {
-                            // Save custom name before refreshing
-                            string customName = guard.Name;
-                            string customTranslationId = guard.TranslationId;
-
-                            // Refresh template to update realm/model/stats based on current keep owner
-                            GuardTemplateMgr.RefreshTemplate(guard);
-
-                            // Restore custom name after template refresh
-                            guard.Name = customName;
-                            guard.TranslationId = customTranslationId;
+                            // Refresh template and restore the guard's native realm
+                            // before adding it back to the world.
+                            RefreshLeaderTemplate(guard);
 
                             // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                             if (!guard.AddToWorld())
@@ -601,11 +623,9 @@ namespace DOL.GS.GameEvents
             if (e != KeepEvent.KeepTaken)
                 return;
 
-            KeepEventArgs keepEvent = args as KeepEventArgs;
-
-            if (keepEvent?.Keep?.CurrentZone == null || !keepEvent.Keep.CurrentZone.IsOF)
-                return;
-
+            // Init() already resolves and evaluates only the configured relic keeps.
+            // Do not gate this on Zone.IsOF: the keep event is the authoritative
+            // ownership change and custom/frontier zone mappings are not uniform.
             Init();
         }
 
