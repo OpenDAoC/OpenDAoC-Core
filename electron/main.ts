@@ -80,6 +80,36 @@ import { getLogFilePath, initializeLogging } from "./logging.js";
 
 initializeLogging();
 
+async function materializeEmbeddedGameIcon(): Promise<string> {
+  const bundledIconPath = path.join(
+    app.getAppPath(),
+    app.isPackaged ? "dist" : "public",
+    "icon_game.ico",
+  );
+  const temporaryIconPath = path.join(
+    app.getPath("temp"),
+    `blackthorn-game-icon-${process.pid}.ico`,
+  );
+  await writeFile(temporaryIconPath, await readFile(bundledIconPath));
+  return temporaryIconPath;
+}
+
+async function materializeEmbeddedLauncherIcon(): Promise<string> {
+  const iconName = process.platform === "win32" ? "icon.ico" : "icon.png";
+  const bundledIconPath = path.join(
+    app.getAppPath(),
+    "build",
+    "icons",
+    iconName,
+  );
+  const temporaryIconPath = path.join(
+    app.getPath("temp"),
+    `blackthorn-launcher-icon-${process.pid}.${process.platform === "win32" ? "ico" : "png"}`,
+  );
+  await writeFile(temporaryIconPath, await readFile(bundledIconPath));
+  return temporaryIconPath;
+}
+
 // Prefer the desktop portal for Linux file choosers, including older portal
 // implementations. Falling back to GTK can make an X11-hosted launcher abort
 // with BadShmSeg while GTK paints the directory chooser. Portal v1 implements
@@ -293,7 +323,10 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
-  await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
+  const regionsPath = app.isPackaged
+    ? path.join(app.getAppPath(), "resources", "regions.dat")
+    : path.join(resourceRoot, "regions.dat");
+  await context.zones.loadFile(regionsPath);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
   const cefEnabled =
@@ -307,15 +340,13 @@ async function registerServiceCommands(): Promise<void> {
   if (cefEnabled) {
     const cefTarget = cefRuntimeTarget(context.platform, process.arch);
     const initialConfig = await context.config.load();
-    const manifestPath = app.isPackaged
-      ? path.join(resourceRoot, "cefWindowManifest.json")
-      : path.join(
-          app.getAppPath(),
-          "src",
-          "btui",
-          "runtime",
-          "cefWindowManifest.json",
-        );
+    const manifestPath = path.join(
+      app.getAppPath(),
+      "src",
+      "btui",
+      "runtime",
+      "cefWindowManifest.json",
+    );
     const cefWindows = validateCefWindowManifest(
       JSON.parse(await readFile(manifestPath, "utf8")) as CefWindowManifest,
     );
@@ -825,9 +856,7 @@ async function registerServiceCommands(): Promise<void> {
         : "Waiting for manually launched DAoC";
     }
     if (nativeApi) {
-      const iconPath = app.isPackaged
-        ? path.join(process.resourcesPath, "icons", "icon.ico")
-        : path.join(app.getAppPath(), "build", "icons", "icon.ico");
+      const iconPath = await materializeEmbeddedGameIcon();
       const launch = await launchWindowsGameSuspended(
         nativeApi,
         {
@@ -1038,20 +1067,8 @@ function installCsp(): void {
   });
 }
 
-function createTray(): Tray {
-  const icon = app.isPackaged
-    ? path.join(
-        process.resourcesPath,
-        "icons",
-        process.platform === "win32" ? "icon.ico" : "icon.png",
-      )
-    : path.join(
-        app.getAppPath(),
-        "build",
-        "icons",
-        process.platform === "win32" ? "icon.ico" : "icon.png",
-      );
-  const tray = new Tray(icon);
+function createTray(iconPath: string): Tray {
+  const tray = new Tray(iconPath);
   tray.setToolTip("Blackthorn Launcher");
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -1091,8 +1108,9 @@ void app
     registerRuntimeCommands();
     registerCompatibilityCommands();
     await registerServiceCommands();
-    createInitialWindows();
-    tray = createTray();
+    const launcherIconPath = await materializeEmbeddedLauncherIcon();
+    createInitialWindows(launcherIconPath);
+    tray = createTray(launcherIconPath);
     initializeUpdater();
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
@@ -1146,5 +1164,10 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 app.on("activate", () => {
-  if (getAllWindows().length === 0) createInitialWindows();
+  if (getAllWindows().length === 0)
+    void materializeEmbeddedLauncherIcon()
+      .then((iconPath) => createInitialWindows(iconPath))
+      .catch((error) =>
+        console.error("Failed to restore launcher window", error),
+      );
 });

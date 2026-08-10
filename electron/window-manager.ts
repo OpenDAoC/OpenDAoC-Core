@@ -6,6 +6,7 @@ import { IPC, type WindowEventName } from "./contracts.js";
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(moduleDir, "preload.cjs");
 const windows = new Map<string, BrowserWindow>();
+let defaultIconPath: string | undefined;
 
 export interface LauncherWindowOptions {
   label: string;
@@ -19,6 +20,7 @@ export interface LauncherWindowOptions {
   transparent?: boolean;
   skipTaskbar?: boolean;
   title?: string;
+  iconPath?: string;
   x?: number;
   y?: number;
   alwaysOnTop?: boolean;
@@ -103,6 +105,7 @@ export function createLauncherWindow(
 
   const browserOptions: BrowserWindowConstructorOptions = {
     title: options.title ?? "Blackthorn Launcher",
+    icon: options.iconPath ?? defaultIconPath,
     x: options.x,
     y: options.y,
     width: options.width,
@@ -137,10 +140,11 @@ export function createLauncherWindow(
   return window;
 }
 
-export function createInitialWindows(): {
+export function createInitialWindows(iconPath: string): {
   launcher: BrowserWindow;
   splash: BrowserWindow;
 } {
+  defaultIconPath = iconPath;
   const splash = createLauncherWindow({
     label: "splashscreen",
     route: "/splashscreen.html",
@@ -150,6 +154,7 @@ export function createInitialWindows(): {
     transparent: true,
     skipTaskbar: true,
     show: true,
+    iconPath,
   });
   const launcher = createLauncherWindow({
     label: "launcher",
@@ -161,6 +166,7 @@ export function createInitialWindows(): {
     // window on Windows causes intermittent whole-window compositor flashes.
     transparent: false,
     show: false,
+    iconPath,
   });
   launcher.once("ready-to-show", () => launcher.show());
   return { launcher, splash };
