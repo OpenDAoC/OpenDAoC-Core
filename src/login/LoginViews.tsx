@@ -1,5 +1,8 @@
 import React from "react";
-import { ClientUpdateState } from "./useCheckForClientUpdates";
+import {
+  ClientUpdateState,
+  LiveClientPreflightState,
+} from "./useCheckForClientUpdates";
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
@@ -589,6 +592,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  liveClientPreflight: LiveClientPreflightState;
   cefRuntimeProgress?: {
     phase: "checking" | "downloading" | "extracting" | "ready";
     percent: number;
@@ -630,8 +634,6 @@ interface LoggedInViewProps {
     loaded?: boolean;
   };
   gamePath: string;
-  dllGood: boolean;
-  installStatus?: string | null;
   onOpenSetGamePath: () => void;
   onInstallGame: () => void;
   onPatchClient: () => void;
@@ -1089,6 +1091,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  liveClientPreflight,
   cefRuntimeProgress,
   queueState,
   launcherError,
@@ -1106,8 +1109,6 @@ export function LoggedInView({
   gamePath,
   onOpenSetGamePath,
   onOpenSettings,
-  dllGood,
-  installStatus,
   onInstallGame,
   onPatchClient,
   onLogout,
@@ -1131,6 +1132,9 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const clientUpdateInProgress =
+    (activeUpdateState != null && activeUpdateState.status !== "idle") ||
+    liveClientPreflight.status === "checking";
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1213,14 +1217,6 @@ export function LoggedInView({
           ? "Joining realm..."
           : "";
   const launcherFeedback = queueState.error || launcherError || "";
-  const installButtonLabel =
-    installStatus === "downloading"
-      ? "Downloading..."
-      : installStatus === "close_failed"
-        ? "Close Patcher Manually"
-        : installStatus
-          ? "Installing..."
-          : "Install Game";
 
   return (
     <div className="li-layout">
@@ -1328,11 +1324,13 @@ export function LoggedInView({
         <div data-tauri-drag-region className="li-topbar-drag" />
         <div className="li-topbar-right">
           <button
-            className={`li-wbtn${hasGamePath ? "" : " opacity-45"}`}
-            onClick={hasGamePath ? onPatchClient : undefined}
+            className={`li-wbtn${hasGamePath && !clientUpdateInProgress ? "" : " opacity-45"}`}
+            onClick={
+              hasGamePath && !clientUpdateInProgress ? onPatchClient : undefined
+            }
             aria-label="Patch Client"
             title="Patch Client"
-            disabled={!hasGamePath}
+            disabled={!hasGamePath || clientUpdateInProgress}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -1434,28 +1432,6 @@ export function LoggedInView({
                     Set Game Directory
                   </button>
                 </>
-              ) : isTauri && !dllGood ? (
-                <>
-                  <button
-                    className={`li-action-btn${installStatus ? " li-action-btn--checking" : ""}`}
-                    onClick={installStatus ? undefined : onInstallGame}
-                  >
-                    {installButtonLabel}
-                  </button>
-                  {launcherFeedback && (
-                    <div
-                      className="li-inline-feedback"
-                      style={{
-                        maxWidth: "440px",
-                        margin: "0.85rem auto 0",
-                        textAlign: "center",
-                        color: "#fca5a5",
-                      }}
-                    >
-                      {launcherFeedback}
-                    </div>
-                  )}
-                </>
               ) : isTauri ? (
                 <>
                   {showLinuxManualLaunchNotice && (
@@ -1500,7 +1476,7 @@ export function LoggedInView({
                           } as React.CSSProperties
                         }
                       >
-                        Verifying files {activeUpdateState.percent}%...
+                        Verifying files...
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
                       <div className="li-patch-bar-wrap">
@@ -1512,7 +1488,9 @@ export function LoggedInView({
                             }}
                           />
                           <div className="li-patch-bar-label">
-                            Patching{" "}
+                            {activeUpdateState.operation === "repairing"
+                              ? "Repairing"
+                              : "Patching"}{" "}
                             {isNaN(activeUpdateState.percent)
                               ? 0
                               : activeUpdateState.percent}
@@ -1523,6 +1501,25 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
+                    ) : liveClientPreflight.status === "checking" ? (
+                      <button className="li-action-btn li-action-btn--checking">
+                        Checking client files...
+                      </button>
+                    ) : liveClientPreflight.status === "error" ||
+                      (liveClientPreflight.status === "needs_install" &&
+                        liveClientPreflight.missingFiles > 0) ? (
+                      <button
+                        className="li-action-btn"
+                        onClick={
+                          liveClientPreflight.presentFiles > 0
+                            ? onPatchClient
+                            : onInstallGame
+                        }
+                      >
+                        {liveClientPreflight.presentFiles > 0
+                          ? "Repair Game Files"
+                          : "Install Game"}
+                      </button>
                     ) : cefRuntimeProgress &&
                       cefRuntimeProgress.phase !== "ready" ? (
                       <div className="li-patch-bar-wrap">

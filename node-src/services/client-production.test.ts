@@ -130,10 +130,15 @@ test("client operations compose bootstrap install, patch launch, update progress
       };
     },
   } as unknown as ClientPatcher;
-  const fetcher: typeof globalThis.fetch = async (input) =>
-    String(input).endsWith("client.json")
-      ? Response.json([])
-      : new Response("", { status: 404 });
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("client.json")) return Response.json([]);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos></product></MythicMFT>',
+      );
+    return new Response("", { status: 404 });
+  };
   const operations = new ClientOperations({
     config: store,
     bootstrap: new ClientBootstrapInstaller(resources),
@@ -172,7 +177,12 @@ test("client operations compose bootstrap install, patch launch, update progress
     onProgress: (event) => updateEvents.push(event.event),
   });
   assert.equal(patchOptions?.signal, controller.signal);
-  assert.deepEqual(updateEvents, ["complete"]);
+  assert.deepEqual(updateEvents, [
+    "stage",
+    "download-plan",
+    "stage",
+    "complete",
+  ]);
   controller.abort();
   await assert.rejects(
     () => operations.clientUpdate({ signal: controller.signal }),

@@ -559,6 +559,18 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("patch_client", () => handlers.patchClient());
+  registerCommand("check_live_client", (_args, sender) => {
+    const controller = new AbortController();
+    const senderWindow = senderWindowByWebContents(sender.senderId);
+    if (!senderWindow)
+      throw new Error("Live client check sender is unavailable");
+    const abort = () =>
+      controller.abort(new Error("Live client check window closed"));
+    senderWindow.webContents.once("destroyed", abort);
+    return handlers.checkLiveClient(controller.signal).finally(() => {
+      senderWindow.webContents.removeListener("destroyed", abort);
+    });
+  });
   registerCommand("client_update", async (args, sender) => {
     if (typeof args.channelId !== "string")
       throw new TypeError("channelId must be a string");
@@ -570,7 +582,12 @@ async function registerServiceCommands(): Promise<void> {
     senderWindow.webContents.once("destroyed", abort);
     try {
       return await handlers.clientUpdate((progress) => {
-        if (progress.event === "scanning") {
+        if (progress.event === "stage") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "stage",
+            data: { stage: progress.stage },
+          });
+        } else if (progress.event === "scanning") {
           dispatchProgressChannel(args.channelId as string, {
             event: "scanning",
             data: {
@@ -595,6 +612,7 @@ async function registerServiceCommands(): Promise<void> {
               fileNumber: progress.fileNumber,
               total: progress.total,
               contentLength: progress.contentLength,
+              stage: progress.stage,
             },
           });
         } else if (progress.event === "progress") {

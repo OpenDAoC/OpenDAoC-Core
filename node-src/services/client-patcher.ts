@@ -17,6 +17,7 @@ import type { ProcessAdapter } from "./types.ts";
 export const CLIENT_MANIFEST_PATH = "client.json";
 export const DELETE_MANIFEST_PATH = "delete.json";
 export const HASH_CACHE_PATH = ".bt_hash_cache.json";
+export const LEGACY_SECONDARY_HASH_CACHE_PATH = ".bt_live_hash_cache.json";
 
 export interface ClientFileManifestEntry {
   path: string;
@@ -34,7 +35,26 @@ export interface HashCacheEntry {
 }
 export type HashCache = Record<string, HashCacheEntry>;
 
+export interface SecondaryHashCacheEntry {
+  version: number;
+  size: number;
+  mtimeMs: number;
+  uncompressedSize: number;
+  compressedSize: number;
+  timestamp?: number;
+  sha256: string;
+  signatureId: number;
+  signature: string;
+}
+export type SecondaryHashCache = Record<string, SecondaryHashCacheEntry>;
+
+export interface CombinedHashCache {
+  primary: HashCache;
+  secondary: SecondaryHashCache;
+}
+
 export type ClientPatchProgress =
+  | { event: "stage"; stage: string }
   | { event: "scanning"; file: string; fileNumber: number; total: number }
   | { event: "download-plan"; files: number; totalBytes: number }
   | {
@@ -43,6 +63,7 @@ export type ClientPatchProgress =
       fileNumber: number;
       total: number;
       contentLength: number;
+      stage?: string;
     }
   | {
       event: "progress";
@@ -225,35 +246,123 @@ async function assertNoSymlinkPath(
 }
 
 export async function loadHashCache(gamePath: string): Promise<HashCache> {
-  try {
-    const value = JSON.parse(
-      await readFile(path.join(gamePath, HASH_CACHE_PATH), "utf8"),
-    );
-    const cache: HashCache = {};
-    for (const [key, candidate] of Object.entries(record(value))) {
-      const entry = record(candidate);
-      if (
-        typeof entry.size === "number" &&
-        typeof entry.mtimeMs === "number" &&
-        typeof entry.hash === "string"
-      )
-        cache[key] = entry as unknown as HashCacheEntry;
-    }
-    return cache;
-  } catch {
-    return {};
-  }
+  return (await loadCombinedHashCache(gamePath)).primary;
 }
 
-export async function saveHashCache(
+export async function loadSecondaryHashCache(
   gamePath: string,
-  cache: HashCache,
+): Promise<SecondaryHashCache> {
+  return (await loadCombinedHashCache(gamePath)).secondary;
+}
+
+async function loadCombinedHashCache(
+  gamePath: string,
+): Promise<CombinedHashCache> {
+  let primary: HashCache = {};
+  let secondary: SecondaryHashCache = {};
+
+  try {
+    const value = record(
+      JSON.parse(await readFile(path.join(gamePath, HASH_CACHE_PATH), "utf8")),
+    );
+    const primaryCandidate = value.primary;
+    const secondaryCandidate = value.secondary;
+    if (primaryCandidate && typeof primaryCandidate === "object") {
+      primary = parsePrimaryHashCache(primaryCandidate);
+      secondary = parseSecondaryHashCache(secondaryCandidate);
+    } else {
+      primary = parsePrimaryHashCache(value);
+    }
+  } catch {
+    // A missing or malformed cache is safe to rebuild from the manifests.
+  }
+
+  if (Object.keys(secondary).length === 0) {
+    try {
+      secondary = parseSecondaryHashCache(
+        JSON.parse(
+          await readFile(
+            path.join(gamePath, LEGACY_SECONDARY_HASH_CACHE_PATH),
+            "utf8",
+          ),
+        ),
+      );
+    } catch {
+      // The legacy cache is optional.
+    }
+  }
+
+  return { primary, secondary };
+}
+
+function parsePrimaryHashCache(value: unknown): HashCache {
+  const cache: HashCache = {};
+  for (const [key, candidate] of Object.entries(record(value))) {
+    const entry = record(candidate);
+    if (
+      typeof entry.size === "number" &&
+      typeof entry.mtimeMs === "number" &&
+      typeof entry.hash === "string"
+    )
+      cache[key] = entry as unknown as HashCacheEntry;
+  }
+  return cache;
+}
+
+function parseSecondaryHashCache(value: unknown): SecondaryHashCache {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const cache: SecondaryHashCache = {};
+  for (const [key, candidate] of Object.entries(value)) {
+    const entry = record(candidate);
+    if (
+      typeof entry.version === "number" &&
+      typeof entry.size === "number" &&
+      typeof entry.mtimeMs === "number" &&
+      typeof entry.uncompressedSize === "number" &&
+      typeof entry.compressedSize === "number" &&
+      typeof entry.sha256 === "string" &&
+      typeof entry.signatureId === "number" &&
+      typeof entry.signature === "string"
+    )
+      cache[key] = entry as unknown as SecondaryHashCacheEntry;
+  }
+  return cache;
+}
+
+async function saveCombinedHashCache(
+  gamePath: string,
+  cache: CombinedHashCache,
 ): Promise<void> {
   await mkdir(gamePath, { recursive: true });
   const destination = path.join(gamePath, HASH_CACHE_PATH);
   const temporary = `${destination}.${process.pid}.tmp`;
   await writeFile(temporary, JSON.stringify(cache), "utf8");
   await rename(temporary, destination);
+  await rm(path.join(gamePath, LEGACY_SECONDARY_HASH_CACHE_PATH), {
+    force: true,
+  });
+}
+
+export async function saveHashCache(
+  gamePath: string,
+  cache: HashCache,
+): Promise<void> {
+  const current = await loadCombinedHashCache(gamePath);
+  await saveCombinedHashCache(gamePath, {
+    primary: cache,
+    secondary: current.secondary,
+  });
+}
+
+export async function saveSecondaryHashCache(
+  gamePath: string,
+  cache: SecondaryHashCache,
+): Promise<void> {
+  const current = await loadCombinedHashCache(gamePath);
+  await saveCombinedHashCache(gamePath, {
+    primary: current.primary,
+    secondary: cache,
+  });
 }
 
 async function removeEmptyParents(root: string, start: string): Promise<void> {

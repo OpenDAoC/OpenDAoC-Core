@@ -63,7 +63,6 @@ function shouldUseDefaultGamePath(value: string | null | undefined): boolean {
 }
 
 export interface InitResult {
-  dllGood: boolean;
   config: Config;
   hwid: string;
   lastUsername: string;
@@ -133,18 +132,6 @@ export function useLoginConfig() {
     void saveConfig(nextConfig);
   });
 
-  const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for camelot.exe`);
-    let gameDllExists = false;
-    if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "camelot.exe");
-      console.debug("[Login] selected game path ", gamePath);
-      gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] camelot.exe exists ${gameDllExists}`);
-    }
-    return gameDllExists;
-  };
-
   const getClientVersion = async (selectedPath: string) => {
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
     setCVersion("0");
@@ -191,7 +178,6 @@ export function useLoginConfig() {
   const initialize = async (): Promise<InitResult> => {
     if (!isTauri) {
       return {
-        dllGood: false,
         config: DEFAULT_CONFIG,
         hwid: "",
         lastUsername: "",
@@ -294,17 +280,14 @@ export function useLoginConfig() {
         ),
       },
     };
-    const gamePath = conf.gamePath ? await path.join(conf.gamePath) : "";
-    // Parallelize: check DLL, get client version, and get HWID in parallel
-    const [dllGood, , hwid] = await Promise.all([
-      getExeExists(gamePath),
+    // Parallelize: get client version and HWID in parallel
+    const [, hwid] = await Promise.all([
       getClientVersion(conf.gamePath),
       invoke<string>("get_hwid", {
         key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
       }),
     ]);
 
-    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
     console.debug("[Login] HWID: ", hwid);
 
     if (!conf.devOptions) {
@@ -343,7 +326,7 @@ export function useLoginConfig() {
     );
     await saveConfig(conf);
 
-    return { dllGood, config: conf, hwid, lastUsername };
+    return { config: conf, hwid, lastUsername };
   };
 
   // Window resize on mount — disabled: window size is controlled by tauri.conf.json
@@ -390,6 +373,5 @@ export function useLoginConfig() {
     saveConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   };
 }

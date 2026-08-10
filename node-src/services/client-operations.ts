@@ -1,14 +1,15 @@
-import { stat } from "node:fs/promises";
 import path from "node:path";
 import { blake3File } from "./blake3.ts";
 import { ClientBootstrapInstaller } from "./client-bootstrap.ts";
 import {
+  applyDeleteManifest,
   ClientPatcher,
   fetchClientPatchManifests,
   HttpsClientFileSource,
   type ClientPatchProgress,
   type ClientPatchResult,
 } from "./client-patcher.ts";
+import { LiveClientUpdater, type LiveClientStatus } from "./live-client.ts";
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
@@ -20,6 +21,7 @@ export type ClientOperationProgress =
 
 export class ClientOperations {
   private readonly patcher: ClientPatcher;
+  private readonly liveUpdater: LiveClientUpdater;
   private readonly options: {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
@@ -53,6 +55,7 @@ export class ClientOperations {
           options.fetch,
         ),
       });
+    this.liveUpdater = new LiveClientUpdater(options.fetch);
   }
 
   async installGame(
@@ -109,28 +112,51 @@ export class ClientOperations {
   ): Promise<ClientPatchResult> {
     options.signal?.throwIfAborted();
     const gamePath = await this.gamePath();
-    if (
-      !(await stat(path.join(gamePath, "camelot.exe")).then(
-        (value) => value.isFile(),
-        () => false,
-      ))
-    ) {
-      throw new Error(
-        `camelot.exe was not found in '${gamePath}'. Click Install Game first.`,
-      );
-    }
     const manifests = await fetchClientPatchManifests({
       baseUrl:
         this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
       fetch: this.options.fetch,
       signal: options.signal,
     });
+    await applyDeleteManifest(gamePath, manifests.delete);
+    options.onProgress?.({ event: "stage", stage: "Installing" });
+    const livePlan = await this.liveUpdater.prepare({
+      gamePath,
+      blackthornManifest: manifests.client,
+      deleteManifest: manifests.delete,
+      signal: options.signal,
+    });
+    await this.liveUpdater.update(livePlan, {
+      gamePath,
+      signal: options.signal,
+      onProgress: options.onProgress,
+    });
+    options.onProgress?.({ event: "stage", stage: "Patching" });
     return this.patcher.update({
       gamePath,
       manifest: manifests.client,
       deleteManifest: manifests.delete,
       signal: options.signal,
-      onProgress: options.onProgress,
+      onProgress: (progress) => options.onProgress?.(progress),
+    });
+  }
+
+  async checkLiveClient(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<LiveClientStatus> {
+    const gamePath = await this.gamePath();
+    const manifests = await fetchClientPatchManifests({
+      baseUrl:
+        this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
+      fetch: this.options.fetch,
+      signal: options.signal,
+    });
+    await applyDeleteManifest(gamePath, manifests.delete);
+    return this.liveUpdater.status({
+      gamePath,
+      blackthornManifest: manifests.client,
+      deleteManifest: manifests.delete,
+      signal: options.signal,
     });
   }
 

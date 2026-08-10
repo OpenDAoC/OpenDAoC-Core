@@ -223,6 +223,11 @@ export function createLauncherServiceHandlers(
         throw new Error("Client operations are not configured.");
       return context.clientOperations.clientUpdate({ onProgress, signal });
     },
+    checkLiveClient: (signal?: AbortSignal) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.checkLiveClient({ signal });
+    },
     launchDaoc: async (
       request: DaocLaunchRequest,
     ): Promise<{ runner: ChildProcess; game: Promise<ProcessRecord> }> => {

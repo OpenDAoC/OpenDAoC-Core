@@ -2,22 +2,25 @@ import { useState } from "react";
 import { Channel } from "../runtime/progress";
 import { invoke } from "../runtime";
 
+export type LiveClientPreflight = {
+  needsInstall: boolean;
+  missingFiles: number;
+  blackthornMissingFiles: number;
+  presentFiles: number;
+  totalFiles: number;
+};
+
+export type LiveClientPreflightState = LiveClientPreflight & {
+  status: "idle" | "checking" | "ready" | "needs_install" | "error";
+};
+
 type ClientFileDownloadEvent =
+  | { event: "stage"; data: { stage: string } }
   | {
       event: "scanning";
-      data: {
-        file: string;
-        fileNumber: number;
-        total: number;
-      };
+      data: { file: string; fileNumber: number; total: number };
     }
-  | {
-      event: "download-plan";
-      data: {
-        files: number;
-        totalBytes: number;
-      };
-    }
+  | { event: "download-plan"; data: { files: number; totalBytes: number } }
   | {
       event: "started";
       data: {
@@ -25,49 +28,89 @@ type ClientFileDownloadEvent =
         fileNumber: number;
         total: number;
         contentLength: number;
+        stage?: string;
       };
     }
   | {
       event: "progress";
-      data: {
-        file: string;
-        downloaded: number;
-        contentLength: number;
-      };
+      data: { file: string; downloaded: number; contentLength: number };
     }
-  | {
-      event: "finished";
-      data: {
-        success: boolean;
-      };
-    };
+  | { event: "finished"; data: { success: boolean } };
 
 export type ClientUpdateState = {
   status: "idle" | "checking" | "patching";
+  operation: "patching" | "repairing";
+  stage: string;
   percent: number;
   currentFile: string;
   fileNumber: number;
   total: number;
 };
 
-export function useCheckForClientUpdates() {
-  const [clientUpdateState, setClientUpdateState] = useState<ClientUpdateState>(
-    {
-      status: "idle",
-      percent: 0,
-      currentFile: "",
-      fileNumber: 0,
-      total: 0,
-    },
-  );
+const idleUpdateState = (): ClientUpdateState => ({
+  status: "idle",
+  operation: "patching",
+  stage: "",
+  percent: 0,
+  currentFile: "",
+  fileNumber: 0,
+  total: 0,
+});
 
-  const checkForClientUpdates = async (): Promise<void> => {
-    setClientUpdateState({
+export function useCheckForClientUpdates() {
+  const [liveClientPreflight, setLiveClientPreflight] =
+    useState<LiveClientPreflightState>({
+      status: "idle",
+      needsInstall: false,
+      missingFiles: 0,
+      blackthornMissingFiles: 0,
+      presentFiles: 0,
+      totalFiles: 0,
+    });
+  const [clientUpdateState, setClientUpdateState] =
+    useState<ClientUpdateState>(idleUpdateState);
+
+  const checkLiveClient = async (): Promise<LiveClientPreflight> => {
+    setLiveClientPreflight((previous) => ({
+      ...previous,
       status: "checking",
-      percent: 0,
-      currentFile: "",
-      fileNumber: 0,
-      total: 0,
+    }));
+    try {
+      const result = await invoke<LiveClientPreflight>("check_live_client");
+      setLiveClientPreflight({
+        ...result,
+        status: result.needsInstall ? "needs_install" : "ready",
+      });
+      return result;
+    } catch (error) {
+      setLiveClientPreflight((previous) => ({
+        ...previous,
+        status: "error",
+      }));
+      throw error;
+    }
+  };
+
+  const markLiveClientReady = () => {
+    setLiveClientPreflight((previous) => ({
+      ...previous,
+      status: "ready",
+      needsInstall: false,
+      missingFiles: 0,
+      blackthornMissingFiles: 0,
+    }));
+  };
+
+  const checkForClientUpdates = async (
+    options: {
+      operation?: "patching" | "repairing";
+    } = {},
+  ): Promise<void> => {
+    const operation = options.operation ?? "patching";
+    setClientUpdateState({
+      ...idleUpdateState(),
+      operation,
+      status: "checking",
     });
 
     const onEvent = new Channel<ClientFileDownloadEvent>();
@@ -88,9 +131,26 @@ export function useCheckForClientUpdates() {
     };
 
     onEvent.onmessage = (message) => {
-      if (message.event === "scanning") {
+      if (message.event === "stage") {
+        completedFiles = 0;
+        completedBytes = 0;
+        totalFiles = 0;
+        totalBytes = 0;
+        setClientUpdateState((previous) => ({
+          ...previous,
+          status: "checking",
+          operation,
+          stage: message.data.stage,
+          percent: 0,
+          currentFile: "",
+          fileNumber: 0,
+          total: 0,
+        }));
+      } else if (message.event === "scanning") {
         setClientUpdateState({
           status: "checking",
+          operation,
+          stage: "Patching",
           percent:
             message.data.total > 0
               ? Math.floor((message.data.fileNumber / message.data.total) * 100)
@@ -107,14 +167,16 @@ export function useCheckForClientUpdates() {
         currentFileBytes = message.data.contentLength;
         setClientUpdateState({
           status: "patching",
+          operation,
+          stage: message.data.stage ?? "Patching",
           percent: patchPercent(),
           currentFile: message.data.file,
           fileNumber: message.data.fileNumber,
           total: message.data.total,
         });
       } else if (message.event === "progress") {
-        setClientUpdateState((prev) => ({
-          ...prev,
+        setClientUpdateState((previous) => ({
+          ...previous,
           percent: patchPercent(
             Math.min(message.data.downloaded, message.data.contentLength),
           ),
@@ -125,8 +187,8 @@ export function useCheckForClientUpdates() {
           completedFiles++;
           completedBytes += currentFileBytes;
         }
-        setClientUpdateState((prev) => ({
-          ...prev,
+        setClientUpdateState((previous) => ({
+          ...previous,
           percent: patchPercent(),
         }));
       }
@@ -135,23 +197,21 @@ export function useCheckForClientUpdates() {
     try {
       await onEvent.waitUntilReady();
       await invoke("client_update", { channelId: onEvent.id });
-    } catch (e) {
-      console.error("[ClientUpdate] update failed:", e);
-      throw e;
+      markLiveClientReady();
+    } catch (error) {
+      console.error("[ClientUpdate] update failed:", error);
+      throw error;
     } finally {
       onEvent.dispose();
-      setClientUpdateState({
-        status: "idle",
-        percent: 0,
-        currentFile: "",
-        fileNumber: 0,
-        total: 0,
-      });
+      setClientUpdateState(idleUpdateState());
     }
   };
 
   return {
     checkForClientUpdates,
+    checkLiveClient,
+    liveClientPreflight,
+    markLiveClientReady,
     clientUpdateState,
   };
 }

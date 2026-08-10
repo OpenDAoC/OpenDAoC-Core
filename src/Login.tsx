@@ -48,14 +48,10 @@ const BG_IMAGES = [
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
-const CAMELOT_PROCESS_POLL_MS = 1000;
-const CAMELOT_PROCESS_GRACE_POLLS = 20;
 
 function Login() {
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
-  const [dllGood, setDllGood] = useState(false);
-  const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [cefRuntimeProgress, setCefRuntimeProgress] = useState<{
     phase: "checking" | "downloading" | "extracting" | "ready";
     percent: number;
@@ -132,7 +128,6 @@ function Login() {
     saveConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   } = useLoginConfig();
 
   // --- Actions hook ---
@@ -180,8 +175,13 @@ function Login() {
     executableDirectory,
   });
 
-  const { clientUpdateState, checkForClientUpdates } =
-    useCheckForClientUpdates();
+  const {
+    clientUpdateState,
+    checkForClientUpdates,
+    checkLiveClient,
+    liveClientPreflight,
+    markLiveClientReady,
+  } = useCheckForClientUpdates();
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -203,11 +203,6 @@ function Login() {
     clearBrowserBTToken();
     returnToLogin();
   };
-
-  // Listen for client state updates from websocket
-  useListen("install-game-status", (e: any) => {
-    setInstallStatus(e.payload as string);
-  });
 
   useListen("cef-runtime-install-progress", (event: any) => {
     setCefRuntimeProgress(event.payload);
@@ -283,7 +278,11 @@ function Login() {
       initialize().then((result) => {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
-        setDllGood(result.dllGood);
+        if (isTauri && result.config.gamePath) {
+          void checkLiveClient().catch((error) => {
+            console.warn("[ClientUpdate] live client preflight failed:", error);
+          });
+        }
         if (
           isLinuxLauncher() &&
           !result.config.uiOptions?.linuxWinePrefixPrompted &&
@@ -336,8 +335,9 @@ function Login() {
       return;
     }
 
-    const valid = await getExeExists(selectedPath);
-    setDllGood(valid);
+    void checkLiveClient().catch((error) => {
+      console.warn("[ClientUpdate] live client preflight failed:", error);
+    });
   };
 
   const browseWinePrefix = async () => {
@@ -365,18 +365,7 @@ function Login() {
     setShowWinePrefixPrompt(false);
   };
 
-  // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
-  // the button switches back to "Install Game" reactively.
   const verifyAndPlay = async () => {
-    if (isTauri) {
-      const valid = await getExeExists(config.gamePath);
-      if (!valid) {
-        setDllGood(false);
-        setError("Install Game first so camelot.exe is added to your client.");
-        return;
-      }
-    }
-
     setError("");
     try {
       if (!CONFIG.SKIP_CLIENT_PATCHER) {
@@ -395,38 +384,10 @@ function Login() {
   };
 
   const onInstallGame = async () => {
-    setInstallStatus("installing");
     setError("");
     try {
-      await invoke("install_game");
-      if (isTauri) {
-        let sawCamelotProcess = false;
-        for (
-          let pollCount = 0;
-          pollCount < CAMELOT_PROCESS_GRACE_POLLS;
-          pollCount++
-        ) {
-          const running = await invoke<boolean>("is_camelot_exe_running");
-          if (running) {
-            sawCamelotProcess = true;
-            break;
-          }
-          await new Promise((resolve) =>
-            window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-          );
-        }
-
-        if (sawCamelotProcess) {
-          while (await invoke<boolean>("is_camelot_exe_running")) {
-            await new Promise((resolve) =>
-              window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-            );
-          }
-        }
-
-        const valid = await getExeExists(config.gamePath);
-        setDllGood(valid);
-      }
+      await checkForClientUpdates();
+      markLiveClientReady();
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
@@ -436,16 +397,15 @@ function Login() {
             ? error
             : "Install Game failed. Check the game path and try again.",
       );
-    } finally {
-      setInstallStatus(null);
     }
   };
 
   const onPatchClient = async () => {
     try {
-      await invoke("patch_client");
+      await checkForClientUpdates({ operation: "repairing" });
+      markLiveClientReady();
     } catch (error) {
-      console.error("[PatchClient] launch failed:", error);
+      console.error("[PatchClient] update failed:", error);
       setError(
         typeof error === "string"
           ? error
@@ -504,6 +464,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
             queueState={queueState}
             launcherError={error}
@@ -522,8 +483,6 @@ function Login() {
             onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
-            dllGood={dllGood}
-            installStatus={installStatus}
             onOpenSetGamePath={handleOpenSetGamePath}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
@@ -545,6 +504,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
@@ -563,8 +523,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
@@ -602,6 +560,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
@@ -620,8 +579,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
