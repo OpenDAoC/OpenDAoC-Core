@@ -402,6 +402,33 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
 });
 
+test("config normalization keeps renderer-owned settings the launcher never reads", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-config-ui-"));
+  const store = new ConfigStore(path.join(directory, "config.json"));
+  const statusEffectWindows = {
+    positive: { orientation: "vertical", maxColumns: 4, scale: 1.25 },
+  };
+  await store.save(
+    normalizeLauncherConfig({
+      uiOptions: {
+        iconVersion: "sideways",
+        statusEffectWindows,
+        btuiAutoOpenWindows: { map: false },
+        hideGameClientEffectIcons: true,
+      },
+      lastPatchVersion: "1.2.3",
+    }),
+  );
+
+  const reloaded = await store.load();
+  assert.deepEqual(reloaded.uiOptions.statusEffectWindows, statusEffectWindows);
+  assert.deepEqual(reloaded.uiOptions.btuiAutoOpenWindows, { map: false });
+  assert.equal(reloaded.uiOptions.hideGameClientEffectIcons, true);
+  assert.equal(reloaded.lastPatchVersion, "1.2.3");
+  // Fields the launcher does validate are still its own, however they arrived.
+  assert.equal(reloaded.uiOptions.iconVersion, undefined);
+});
+
 test("Linux config path preserves existing portable config before migrating to XDG", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-path-"));
   const executableDirectory = path.join(directory, "app");

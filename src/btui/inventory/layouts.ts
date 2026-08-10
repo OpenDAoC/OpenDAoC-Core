@@ -1,8 +1,5 @@
-export type InventoryLayoutMode =
-  | "compact"
-  | "twoColumn"
-  | "singleColumn"
-  | "tall";
+export type { InventoryLayoutMode } from "../../models/config";
+import type { InventoryLayoutMode } from "../../models/config";
 
 export interface InventoryLayoutConfig {
   label: string; // shown in the Layout submenu

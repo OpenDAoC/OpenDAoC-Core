@@ -1,5 +1,13 @@
 export const FIXED_NAMEPLATE_PLAYER_RANGE = 1200;
 
+/** Declared here rather than beside the layout table so config.json's shape
+ *  stays free of imports — node-src reads this file too. */
+export type InventoryLayoutMode =
+  | "compact"
+  | "twoColumn"
+  | "singleColumn"
+  | "tall";
+
 export enum LogFilter {
   /// A level lower than all log levels.
   Off = "OFF",
@@ -50,10 +58,42 @@ export interface StatusEffectsWindowOptions {
   showBounds?: boolean;
 }
 
-export interface UiOptions {
-  /** Spell and item icon set persisted in the launcher config. */
-  iconVersion?: "old" | "new";
-  keepBtuiVisibleOnBlur: boolean;
+/** The map window's toggles. Its own view state — which zone it is showing,
+ *  where it is scrolled, what is selected — is per-session and stays out. */
+export interface MapWindowSettings {
+  showAreaRegions?: boolean;
+  showAreaLabels?: boolean;
+  /** Per-marker-type visibility, keyed by `MapMarkerType`. */
+  markerVisibility?: Record<string, boolean>;
+  onlyShowMyQuests?: boolean;
+  showMonsterThreat?: boolean;
+  showTownNames?: boolean;
+  showKeepNames?: boolean;
+  showDungeonNames?: boolean;
+  /** Whether the quest panel is open, which also sets the window's width. */
+  showQuestsPanel?: boolean;
+}
+
+export interface InventoryWindowSettings {
+  showWeaponsTab?: boolean;
+  /** Compare a hovered item against the equipped one in its slot. */
+  compareTooltips?: boolean;
+  layout?: InventoryLayoutMode;
+}
+
+/**
+ * The UI options only the renderer ever reads. The launcher process stores them
+ * in config.json and hands them back untouched, so this interface is the one
+ * place they are declared — node-src imports it rather than restating it, and a
+ * setting added here survives a launcher save without any change over there.
+ */
+export interface BtuiRendererOptions {
+  mapSettings?: MapWindowSettings;
+  inventorySettings?: InventoryWindowSettings;
+  /** Per-window opacity, keyed by `WindowType` name. Position and scale are the
+   *  native bridge's to keep, in %LOCALAPPDATA%\Blackthorn\btui-cef-layout;
+   *  opacity is drawn by the renderer alone, so it is kept here. */
+  windowOpacity?: Record<string, number>;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
   btuiMenuOrientation?: BtuiMenuOrientation;
   /** Pixels of space between BTUI menu items. */
@@ -71,18 +111,9 @@ export interface UiOptions {
   /** Suppress the game client's own effect icons, which the BTUI windows
    *  replace. Covers both windows at once. Not wired up yet. */
   hideGameClientEffectIcons?: boolean;
-  btuiWindowMode: "companion" | "x11Overlay";
-  linuxGameLaunchMode: "manual" | "auto";
-  linuxGameLaunchModeConfigured?: boolean;
-  linuxGameCustomCommand: string;
-  linuxWineExecutable?: string;
-  linuxWinePrefix?: string;
-  linuxWinePrefixPrompted?: boolean;
   floatingUiEnabled?: boolean;
   floatingUiStaggerMs?: number;
-  floatingUiPosition?: FloatingUiPosition;
-  nameplateDistancePatch: NameplateDistancePatchOptions;
-  floatingUiAppearance: Record<
+  floatingUiAppearance?: Record<
     string,
     {
       enabled: boolean;
@@ -95,6 +126,21 @@ export interface UiOptions {
       bold?: boolean;
     }
   >;
+}
+
+export interface UiOptions extends BtuiRendererOptions {
+  /** Spell and item icon set persisted in the launcher config. */
+  iconVersion?: "old" | "new";
+  keepBtuiVisibleOnBlur: boolean;
+  btuiWindowMode: "companion" | "x11Overlay";
+  linuxGameLaunchMode: "manual" | "auto";
+  linuxGameLaunchModeConfigured?: boolean;
+  linuxGameCustomCommand: string;
+  linuxWineExecutable?: string;
+  linuxWinePrefix?: string;
+  linuxWinePrefixPrompted?: boolean;
+  floatingUiPosition?: FloatingUiPosition;
+  nameplateDistancePatch: NameplateDistancePatchOptions;
 }
 
 export interface FloatingUiPosition {

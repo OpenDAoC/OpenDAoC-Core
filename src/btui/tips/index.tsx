@@ -82,57 +82,64 @@ const focusLauncher = () => {
   );
 };
 
+// Raises a feature window without ever toggling it away: a bare open request is
+// a toggle for some windows, so a tip's button would put away a window the
+// player already had open. forceShow means "put this on screen" either way.
+const showWindow = (windowName: string, extraData?: any) => {
+  void openWindow({ WindowName: windowName }, extraData, { forceShow: true });
+};
+
 // Opens the feature window relevant to a tip. Keyed by TipID so new tips can be
 // wired up here without touching the rest of the component.
 const openTipFeature = (tip: Tip) => {
   switch (tip.TipID) {
     case 1: // Salvaging — salvage from your bag/inventory
-      openWindow({ WindowName: "Inventory" });
+      showWindow("Inventory");
       break;
     case 2: // Crafting
-      openWindow({ WindowName: "Craft" });
+      showWindow("Craft");
       break;
     case 3: // Enhancing
-      openWindow({ WindowName: "Enhance" });
+      showWindow("Enhance");
       break;
     case 4: // Looking for Group
-      openWindow({ WindowName: "LFG" });
+      showWindow("LFG");
       break;
     case 6: // Bags
-      openWindow({ WindowName: "Inventory" });
+      showWindow("Inventory");
       break;
     case 7: // Item Database
-      openWindow({ WindowName: "Items" });
+      showWindow("Items");
       break;
     case 8: // Map
     case 22: // Echo Camps — found on the map
     case 31: // Exploration Points — found on the map
     case 32: // Named Mobs — tracked on the map
-      openWindow({ WindowName: "Map" });
+      showWindow("Map");
       break;
     case 9: // Reforging
-      openWindow({ WindowName: "Reforge" });
+      showWindow("Reforge");
       break;
     case 11: // Realm Loyalty
-      openWindow({ WindowName: "Loyalty" });
+      showWindow("Loyalty");
       break;
     case 12: // Template Builder — a tab in the craft window
-      openWindow({ WindowName: "Template" });
+      showWindow("Template");
       break;
     case 13: // Bug Reports
-      openWindow({ WindowName: "Bug" });
+      showWindow("Bug");
       break;
     case 28: // BT Keybinds
-      openWindow({ WindowName: "InGameSettings" }, { category: "controls" });
+      showWindow("InGameSettings", { category: "controls" });
       break;
     case 29: // BT UI Basics — BT Menu (/bto)
-      openWindow({ WindowName: "MiniMenu" });
+      showWindow("MiniMenu");
       break;
     case 44: // Nameplates — in-game settings, Nameplates tab
-      openWindow({ WindowName: "InGameSettings" }, { category: "nameplates" });
+      showWindow("InGameSettings", { category: "nameplates" });
       break;
     case 68: // Loot Rolling
-      openWindow({ WindowName: "LootRoll" });
+      showWindow("LootRoll");
       break;
     case 69: // Floating Combat Text — configured in the launcher settings
       focusLauncher();

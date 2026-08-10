@@ -579,9 +579,12 @@ export function writeFloatingUiStaggerMs(value: number): number {
 }
 
 export function writeFloatingUiAppearanceSettings(
-  value: Partial<
-    Record<FloatingUiAppearanceKey, Partial<FloatingUiAppearanceSettings>>
-  >,
+  value:
+    | Partial<
+        Record<FloatingUiAppearanceKey, Partial<FloatingUiAppearanceSettings>>
+      >
+    | null
+    | undefined,
 ): FloatingUiAppearanceMap {
   const normalized = normalizeFloatingUiAppearanceMap(value);
 

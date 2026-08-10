@@ -30,7 +30,6 @@ import {
   TomeRedeemerInfo,
 } from "../api/player";
 import SelectedMapMarker from "../components/SelectedMapMarker";
-import { useLocalStorage } from "@uidotdev/usehooks";
 import {
   FULL_SIZE,
   ONLY_MAP_SIZE,
@@ -44,11 +43,12 @@ import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
 import { signalRService } from "../../services/signalRService";
 import {
-  MAP_MARKER_VISIBILITY_STORAGE_KEY,
   MarkerVisibilitySettings,
-  readMarkerVisibilitySettings,
+  normalizeMarkerVisibility,
   configurableMarkerTypes,
 } from "./markerSettings";
+import { DEFAULT_MAP_SETTINGS } from "./mapSettings";
+import { useWindowSettings } from "../hooks/useWindowSettings";
 import {
   getCachedExplorationPolygons,
   invalidateExplorationPolygonsCache,
@@ -72,9 +72,10 @@ interface SharedLocationPayload {
   z?: number;
 }
 
+// Where the map was left, as opposed to how it is configured. This is view
+// state for the session — the settings themselves live in config.json.
 interface PersistedMapView {
   showRealmOverview?: boolean;
-  showQuestsPanel?: boolean;
   overrideZoneId?: number;
   characterName?: string;
   selectedMarkerId?: string;
@@ -283,42 +284,26 @@ function Map() {
     window.addEventListener("fog-area-hover", handler);
     return () => window.removeEventListener("fog-area-hover", handler);
   }, []);
-  const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
-    "showAreaRegions",
-    true,
+  const [mapSettings, updateMapSettings] = useWindowSettings(
+    "mapSettings",
+    DEFAULT_MAP_SETTINGS,
   );
-  const [showAreaLabels, setShowAreaLabels] = useLocalStorage(
-    "showAreaLabels",
-    false,
+  const {
+    showAreaRegions,
+    showAreaLabels,
+    onlyShowMyQuests,
+    showMonsterThreat,
+    showTownNames,
+    showKeepNames,
+    showDungeonNames,
+    showQuestsPanel,
+  } = mapSettings;
+  const markerVisibility = useMemo<MarkerVisibilitySettings>(
+    () => normalizeMarkerVisibility(mapSettings.markerVisibility),
+    [mapSettings.markerVisibility],
   );
-  const [markerVisibility, setMarkerVisibility] =
-    useLocalStorage<MarkerVisibilitySettings>(
-      MAP_MARKER_VISIBILITY_STORAGE_KEY,
-      readMarkerVisibilitySettings(),
-    );
-  const [onlyShowMyQuests, setOnlyShowMyQuests] = useLocalStorage(
-    "btui-map-only-show-my-quests",
-    false,
-  );
-  const [showMonsterThreat, setShowMonsterThreat] = useLocalStorage(
-    "btui-map-show-monster-threat",
-    true,
-  );
-  const [showTownNames, setShowTownNames] = useLocalStorage(
-    "btui-map-show-town-names",
-    true,
-  );
-  const [showKeepNames, setShowKeepNames] = useLocalStorage(
-    "btui-map-show-keep-names",
-    true,
-  );
-  const [showDungeonNames, setShowDungeonNames] = useLocalStorage(
-    "btui-map-show-dungeon-names",
-    true,
-  );
-  const [showQuestsPanel, setShowQuestsPanel] = useState(
-    persistedMapView.showQuestsPanel ?? true,
-  );
+  const setMarkerVisibility = (value: MarkerVisibilitySettings) =>
+    updateMapSettings({ markerVisibility: value as Record<string, boolean> });
   const [parentSizes, setParentSizes] = useState(0);
   const allZones: MapZone[] = zoneData;
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(
@@ -955,7 +940,6 @@ function Map() {
 
     writePersistedMapView({
       showRealmOverview,
-      showQuestsPanel,
       overrideZoneId: overrideMapZone?.ZoneID,
       characterName: playerInfo?.isValid ? playerInfo.name : undefined,
       selectedMarkerId: selectedMarker?.id,
@@ -971,7 +955,6 @@ function Map() {
     playerInfo?.name,
     selectedMarker?.id,
     showRealmOverview,
-    showQuestsPanel,
   ]);
 
   const onSelectMap = (map: MapZone) => {
@@ -1203,23 +1186,39 @@ function Map() {
                   playerInfo={playerInfo}
                   currentMap={currentMap}
                   showQuestsPanel={showQuestsPanel}
-                  setShowQuestsPanel={setShowQuestsPanel}
+                  setShowQuestsPanel={(value) =>
+                    updateMapSettings({ showQuestsPanel: value })
+                  }
                   onlyShowMyQuests={onlyShowMyQuests}
-                  setOnlyShowMyQuests={setOnlyShowMyQuests}
+                  setOnlyShowMyQuests={(value) =>
+                    updateMapSettings({ onlyShowMyQuests: value })
+                  }
                   showAllQuests={showAllQuests}
                   setShowAllQuests={setShowAllQuests}
-                  showMonsterThreat={showMonsterThreat as boolean}
-                  setShowMonsterThreat={setShowMonsterThreat}
+                  showMonsterThreat={showMonsterThreat}
+                  setShowMonsterThreat={(value) =>
+                    updateMapSettings({ showMonsterThreat: value })
+                  }
                   showAreaRegions={showAreaRegions}
-                  setShowAreaRegions={setShowAreaRegions}
+                  setShowAreaRegions={(value) =>
+                    updateMapSettings({ showAreaRegions: value })
+                  }
                   showAreaLabels={showAreaLabels}
-                  setShowAreaLabels={setShowAreaLabels}
-                  showTownNames={showTownNames as boolean}
-                  setShowTownNames={setShowTownNames}
-                  showKeepNames={showKeepNames as boolean}
-                  setShowKeepNames={setShowKeepNames}
-                  showDungeonNames={showDungeonNames as boolean}
-                  setShowDungeonNames={setShowDungeonNames}
+                  setShowAreaLabels={(value) =>
+                    updateMapSettings({ showAreaLabels: value })
+                  }
+                  showTownNames={showTownNames}
+                  setShowTownNames={(value) =>
+                    updateMapSettings({ showTownNames: value })
+                  }
+                  showKeepNames={showKeepNames}
+                  setShowKeepNames={(value) =>
+                    updateMapSettings({ showKeepNames: value })
+                  }
+                  showDungeonNames={showDungeonNames}
+                  setShowDungeonNames={(value) =>
+                    updateMapSettings({ showDungeonNames: value })
+                  }
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1301,9 +1300,9 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
-                          showTownNames={showTownNames as boolean}
-                          showKeepNames={showKeepNames as boolean}
-                          showDungeonNames={showDungeonNames as boolean}
+                          showTownNames={showTownNames}
+                          showKeepNames={showKeepNames}
+                          showDungeonNames={showDungeonNames}
                           heatmapMarkers={heatmapMarkers}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}

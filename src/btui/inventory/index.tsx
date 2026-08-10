@@ -58,6 +58,8 @@ import DAoCGold from "../components/DAoCGold";
 import InventoryItemList from "./InventoryItemList";
 import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 import { useInventoryLayout } from "../hooks/useInventoryLayout";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import { DEFAULT_INVENTORY_SETTINGS } from "./inventorySettings";
 import { INVENTORY_LAYOUTS, INVENTORY_LAYOUT_ORDER } from "./layouts";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
@@ -129,8 +131,6 @@ const isTargetedVaultType = (type: string) =>
 // icon-button row above the Items/Enc line rather than stacking on top of it,
 // so only the difference between the two counts.
 const WEAPONS_TAB_HEIGHT = 32;
-const WEAPONS_TAB_KEY = "bt_inventory_show_weapons";
-const COMPARE_TOOLTIPS_KEY = "bt_inventory_compare_tooltips";
 
 // The four weapon slots shown in the tab, with the grayscale placeholder icon
 // used while a slot is empty (matching the template builder's weapon row).
@@ -277,21 +277,17 @@ function InventoryWindow() {
   } | null>(null);
   const unequipDraggedRef = useRef(false);
   const [vaultMode, setVaultMode] = useState(false);
-  const [showWeaponsTab, setShowWeaponsTabState] = useState(
-    () => localStorage.getItem(WEAPONS_TAB_KEY) === "1",
+  const [inventorySettings, updateInventorySettings] = useWindowSettings(
+    "inventorySettings",
+    DEFAULT_INVENTORY_SETTINGS,
   );
-  const setShowWeaponsTab = (on: boolean) => {
-    localStorage.setItem(WEAPONS_TAB_KEY, on ? "1" : "0");
-    setShowWeaponsTabState(on);
-  };
+  const { showWeaponsTab } = inventorySettings;
+  const setShowWeaponsTab = (on: boolean) =>
+    updateInventorySettings({ showWeaponsTab: on });
   // Tooltip comparison against equipped gear; on by default.
-  const [compareTooltips, setCompareTooltipsState] = useState(
-    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
-  );
-  const setCompareTooltips = (on: boolean) => {
-    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
-    setCompareTooltipsState(on);
-  };
+  const { compareTooltips } = inventorySettings;
+  const setCompareTooltips = (on: boolean) =>
+    updateInventorySettings({ compareTooltips: on });
   const { gear, refetchGear } = useEquippedGear(
     showWeaponsTab || compareTooltips,
   );

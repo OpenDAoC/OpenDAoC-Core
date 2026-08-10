@@ -2,7 +2,13 @@ import { renderHook, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { replaceBTStoreState } from "../hooks/useBTStore";
-import { emitEffectsLayout, useEffectsLayout } from "./effectsLayout";
+import {
+  emitEffectsLayout,
+  MAX_EFFECTS_EXTENT,
+  MAX_EFFECTS_SCALE,
+  MIN_EFFECTS_EXTENT,
+  useEffectsLayout,
+} from "./effectsLayout";
 
 describe("effects window layout", () => {
   beforeEach(() => {
@@ -76,8 +82,8 @@ describe("effects window layout", () => {
       });
     });
 
-    expect(result.current.maxColumns).toBe(20);
-    expect(result.current.maxRows).toBe(1);
-    expect(result.current.scale).toBe(2);
+    expect(result.current.maxColumns).toBe(MAX_EFFECTS_EXTENT);
+    expect(result.current.maxRows).toBe(MIN_EFFECTS_EXTENT);
+    expect(result.current.scale).toBe(MAX_EFFECTS_SCALE);
   });
 });
