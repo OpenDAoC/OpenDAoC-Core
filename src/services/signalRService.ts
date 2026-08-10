@@ -12,7 +12,10 @@ import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
-import { getPlayerInfo } from "../btui/api/player";
+import {
+  fetchSharedPlayerInfo,
+  refreshPlayerInfoForSurfaces,
+} from "./playerInfoSource";
 import { MessageType } from "../websockets/MessageType";
 import { MapMarker } from "../models/Quest";
 import {
@@ -344,6 +347,11 @@ export class SignalRService {
       }
       case "NotifyMiniMenuToggleHidden":
         await this.notifyMiniMenuToggleHidden();
+        return;
+      case "RefreshPlayerInfo":
+        // The answer goes back to every surface as a PlayerInfo message, so
+        // one window asking refreshes them all.
+        await refreshPlayerInfoForSurfaces();
     }
   }
 
@@ -497,7 +505,7 @@ export class SignalRService {
     }
 
     try {
-      const info = await getPlayerInfo();
+      const info = await fetchSharedPlayerInfo();
       // `isValid` only says the server knows this character, which it still
       // does while the player sits on the character select screen — and the
       // server pushes ClientStateUpdated on transitions only, so nothing ever

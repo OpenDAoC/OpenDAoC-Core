@@ -23,6 +23,11 @@ const MAP_ONLY_MESSAGE_TYPES = new Set([11, 12, 14, 24]);
  *  manifest still feeds the map rather than silently starving it. */
 const DEFAULT_MAP_OBJECT_SURFACES = ["map"];
 
+/** MessageType.PlayerInfo. One character is described to every surface by the
+ *  same payload, so the last one is kept and handed to each surface as it
+ *  connects — otherwise every window has to ask the server for itself. */
+const PLAYER_INFO_MESSAGE_TYPE = 13;
+
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
   private readonly clients = new Map<ServerResponse, string | undefined>();
@@ -53,6 +58,7 @@ export class CefRealtimeRelay {
   private lastHighFrequencyLogAt = 0;
   private readonly surfaceKeysByWindowName = new Map<string, string>();
   private readonly latestOpenWindowMessages = new Map<string, unknown>();
+  private latestPlayerInfoMessage?: unknown;
   private readonly mapObjectSurfaces = new Set<string>();
 
   constructor(
@@ -101,6 +107,8 @@ export class CefRealtimeRelay {
       this.sockets?.handleUpgrade(request, socket, head, (client) => {
         const surface = requestUrl.searchParams.get("surface") ?? undefined;
         this.socketClients.set(client, surface);
+        const snapshot = this.playerInfoFrame();
+        if (snapshot !== undefined) client.send(snapshot);
         const pending = this.pendingOpenWindowFrame(surface);
         if (pending !== undefined) client.send(pending);
         this.logger?.info("[CEF relay] surface connected", {
@@ -146,6 +154,8 @@ export class CefRealtimeRelay {
         ? Number((message as { Type?: unknown }).Type)
         : undefined;
     const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
+    if (type === PLAYER_INFO_MESSAGE_TYPE)
+      this.latestPlayerInfoMessage = message;
     if (type === 4) {
       const windowName = this.openWindowName(message);
       const surfaceKey = windowName
@@ -251,6 +261,8 @@ export class CefRealtimeRelay {
       response.write(": connected\n\n");
       const surface = requestUrl.searchParams.get("surface") ?? undefined;
       this.clients.set(response, surface);
+      const snapshot = this.playerInfoFrame();
+      if (snapshot !== undefined) response.write(`data: ${snapshot}\n\n`);
       const pending = this.pendingOpenWindowFrame(surface);
       if (pending !== undefined) response.write(`data: ${pending}\n\n`);
       this.logger?.info("[CEF relay] surface connected", {
@@ -328,6 +340,14 @@ export class CefRealtimeRelay {
       ? this.latestOpenWindowMessages.get(surface)
       : undefined;
     return message === undefined ? undefined : JSON.stringify(message);
+  }
+
+  /** The character the launcher last described, so a surface that opens later
+   *  paints from what is already known instead of asking the server itself. */
+  private playerInfoFrame() {
+    return this.latestPlayerInfoMessage === undefined
+      ? undefined
+      : JSON.stringify(this.latestPlayerInfoMessage);
   }
 
   private openWindowName(message: unknown): string | undefined {

@@ -249,6 +249,54 @@ test("CEF realtime relay streams to more surfaces than the HTTP connection limit
   }
 });
 
+/**
+ * One character, one payload: a surface that opens after the launcher has
+ * already described the player takes what is known rather than asking the
+ * server for a copy of its own.
+ */
+test("CEF realtime relay replays the last player info to a surface that connects later", async () => {
+  const relay = new CefRealtimeRelay(() => {});
+  const endpoint = await relay.start();
+  const decoder = new TextDecoder();
+
+  try {
+    relay.publish({ Type: 13, Data: { name: "Telchar", isValid: true } });
+
+    const stream = await fetch(
+      `${endpoint.url}/events?token=${endpoint.token}&surface=craft`,
+    );
+    const reader = stream.body!.getReader();
+    const firstFrames = decoder.decode((await reader.read()).value);
+    assert.match(firstFrames, /"Type":13/);
+    assert.match(firstFrames, /Telchar/);
+
+    // The replay is the latest snapshot, not the first one seen.
+    relay.publish({ Type: 13, Data: { name: "Loriel", isValid: true } });
+    const socketUrl = new URL(endpoint.url.replace(/^http/, "ws"));
+    socketUrl.pathname = "/events";
+    socketUrl.searchParams.set("token", endpoint.token);
+    socketUrl.searchParams.set("surface", "inventory");
+    const frames: string[] = [];
+    const socket = new WebSocket(socketUrl);
+    socket.addEventListener("message", (event) =>
+      frames.push(String(event.data)),
+    );
+    await new Promise((resolve, reject) => {
+      socket.addEventListener("open", resolve);
+      socket.addEventListener("error", reject);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.deepEqual(frames, [
+      '{"Type":13,"Data":{"name":"Loriel","isValid":true}}',
+    ]);
+    socket.close();
+    await reader.cancel();
+  } finally {
+    await relay.stop();
+  }
+});
+
 test("CEF realtime relay rejects an unauthenticated stream socket", async () => {
   const relay = new CefRealtimeRelay(() => {});
   const endpoint = await relay.start();

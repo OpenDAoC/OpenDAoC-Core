@@ -10,6 +10,7 @@ import { writeWindowExtraData } from "../btui/windowExtraData";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
+import { setSharedPlayerInfo } from "./playerInfoSource";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -347,6 +348,9 @@ export function handleServerMessage(
       // Cache the login preference for the auto-open paths, which run outside
       // React and so cannot reach the PlayerInfo context.
       setBtuiMenuOnLoginEnabled(message.Data?.isBtuiMenuEnabled);
+      // A pushed payload is as good as a fetched one, so it becomes the
+      // snapshot a surface asking to refresh is answered from.
+      setSharedPlayerInfo(message.Data);
       emit("btwebsocketmessage", message);
       break;
     default:

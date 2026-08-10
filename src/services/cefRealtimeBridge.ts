@@ -6,7 +6,8 @@ export type CefRealtimeCommandName =
   | "SendCommandCenterCommand"
   | "SendMapPing"
   | "SetWindowOpen"
-  | "NotifyMiniMenuToggleHidden";
+  | "NotifyMiniMenuToggleHidden"
+  | "RefreshPlayerInfo";
 
 const CEF_NATIVE_COMMAND = "InvokeNative";
 
