@@ -116,6 +116,11 @@ struct WindowRenderState
     std::uint32_t texture_height{};
     std::uint32_t display_width{};
     std::uint32_t display_height{};
+    // A display size asked for but not shown yet, because the frame it belongs
+    // to has not been painted. See RequestDisplaySize.
+    std::uint32_t pending_display_width{};
+    std::uint32_t pending_display_height{};
+    ULONGLONG pending_display_since{};
     std::uint32_t base_width{};
     std::uint32_t base_height{};
     std::uint32_t content_width{};
@@ -1007,6 +1012,72 @@ std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
         : display_height;
 }
 
+// How long a requested resize waits for CEF to paint at the new size before the
+// new rectangle is used regardless. Long enough for a page that repaints at
+// 30fps and has to lay out first, short enough that a window whose frame never
+// arrives is not left at the wrong size for good.
+constexpr ULONGLONG kDisplayResizeFrameWaitMs = 400U;
+
+// A size the bridge itself chose - a corner drag, or a reset - which is shown
+// at once. The player is holding the mouse, and the stretch until CEF repaints
+// is the feedback they are dragging against.
+void SetDisplaySizeNow(
+    WindowRenderState& window,
+    std::uint32_t width,
+    std::uint32_t height)
+{
+    window.display_width = width;
+    window.display_height = height;
+    window.pending_display_width = 0U;
+    window.pending_display_height = 0U;
+}
+
+/**
+ * Ask for a display rectangle, to take effect when the picture does.
+ *
+ * The texture is whatever CEF painted last and it is stretched across whatever
+ * rectangle the window is drawn at, so moving that rectangle the moment a
+ * resize is requested stretches the *previous* frame into it. That is what
+ * makes a window visibly warp for the few frames a resize takes - an effect
+ * grid gaining an icon, an inventory changing layout - and what leaves it
+ * warped for good if the frame it was waiting for never arrives. So the
+ * rectangle lags until UpdateTexture has a frame that is no longer the size the
+ * current one was cut for, with a deadline so a page that goes quiet cannot pin
+ * the window to a stale rectangle.
+ */
+void RequestDisplaySize(
+    WindowRenderState& window,
+    std::uint32_t width,
+    std::uint32_t height)
+{
+    if (width == 0U || height == 0U) return;
+    if (window.display_width == width && window.display_height == height)
+    {
+        window.pending_display_width = 0U;
+        window.pending_display_height = 0U;
+        return;
+    }
+    // Nothing has been drawn yet, so there is no frame to stretch.
+    if (window.display_width == 0U || window.display_height == 0U ||
+        window.snapshot.sequence == 0U)
+    {
+        SetDisplaySizeNow(window, width, height);
+        return;
+    }
+    if (window.pending_display_width != width ||
+        window.pending_display_height != height)
+    {
+        window.pending_display_width = width;
+        window.pending_display_height = height;
+        window.pending_display_since = GetTickCount64();
+        return;
+    }
+    if (GetTickCount64() - window.pending_display_since >= kDisplayResizeFrameWaitMs)
+    {
+        SetDisplaySizeNow(window, width, height);
+    }
+}
+
 // Zero on either axis means the viewport is not knowable yet, which callers
 // read as "leave the window where it is".
 SIZE GameViewportSize()
@@ -1288,10 +1359,12 @@ bool UpdateWindowResize(POINT client)
             static_cast<float>(g_window_resize->source_width),
         kMinimumWindowScale,
         kMaximumWindowScale);
-    found->second->display_width = static_cast<std::uint32_t>(
-        std::max(1.0f, std::round(g_window_resize->source_width * scale)));
-    found->second->display_height = static_cast<std::uint32_t>(
-        std::max(1.0f, std::round(g_window_resize->source_height * scale)));
+    SetDisplaySizeNow(
+        *found->second,
+        static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(g_window_resize->source_width * scale))),
+        static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(g_window_resize->source_height * scale))));
     found->second->surface.RequestViewSize(
         found->second->display_width,
         found->second->display_height);
@@ -1331,8 +1404,8 @@ bool ResetWindowSize(std::uint32_t window_id)
     std::scoped_lock lock(g_windows_mutex);
     const auto found = g_windows.find(window_id);
     if (found == g_windows.end() || !found->second->registered) return false;
-    found->second->display_width = found->second->base_width;
-    found->second->display_height = found->second->base_height;
+    SetDisplaySizeNow(
+        *found->second, found->second->base_width, found->second->base_height);
     found->second->surface.RequestViewSize(
         found->second->display_width,
         found->second->display_height);
@@ -1779,6 +1852,21 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         window.content_height = content_height;
     }
 
+    // The frame is no longer the size the current rectangle was cut for, so a
+    // resize held back to keep from stretching that frame can be shown now.
+    // Any size other than the current one is enough: CEF rounds a logical
+    // layout through its own device scale factor and can land a pixel off what
+    // was asked for, and waiting for an exact match would wait forever.
+    if (window.pending_display_width != 0U && window.pending_display_height != 0U &&
+        (window.snapshot.width != window.display_width ||
+            window.snapshot.height != window.display_height))
+    {
+        window.display_width = window.pending_display_width;
+        window.display_height = window.pending_display_height;
+        window.pending_display_width = 0U;
+        window.pending_display_height = 0U;
+    }
+
     if (window.texture == nullptr || window.texture_width != window.snapshot.width ||
         window.texture_height != window.snapshot.height)
     {
@@ -1959,8 +2047,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 {
                     const auto width = static_cast<std::uint32_t>(viewport.cx);
                     const auto height = static_cast<std::uint32_t>(viewport.cy);
-                    window.display_width = width;
-                    window.display_height = height;
+                    RequestDisplaySize(window, width, height);
                     if (window.state.requested_view_width != width ||
                         window.state.requested_view_height != height)
                     {
@@ -1971,15 +2058,24 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 continue;
             }
 
-            if (window.state.base_width != 0U && window.state.base_height != 0U &&
-                (window.base_width != window.state.base_width ||
-                    window.base_height != window.state.base_height))
+            if (window.state.base_width != 0U && window.state.base_height != 0U)
             {
                 window.base_width = window.state.base_width;
                 window.base_height = window.state.base_height;
-                window.display_width = window.state.requested_view_width;
-                window.display_height = window.state.requested_view_height;
             }
+            // Whichever side wants a different size writes the requested view
+            // size - the host when the page's layout changes, the bridge when
+            // the player drags a corner - so it is simply the size this window
+            // is drawn at, and it is re-read every pass rather than only when
+            // the base size changes alongside it. Read once per change, a pass
+            // that catches the host midway through writing the two pairs the
+            // new base size with the previous view size and then never looks
+            // again, which left a resized window stretched until the next
+            // resize.
+            RequestDisplaySize(
+                window,
+                window.state.requested_view_width,
+                window.state.requested_view_height);
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
             POINT desired{window.state.x, window.state.y};
             // A window sized to its content is centred on what it actually
