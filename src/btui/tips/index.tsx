@@ -331,11 +331,9 @@ function TipsWindow() {
 
   const onViewWiki = () => {
     if (!currentTip?.WikiURL) return;
-    if (isTauri) {
-      openShell(currentTip.WikiURL);
-    } else {
-      window.open(currentTip.WikiURL, "_blank");
-    }
+    void openShell(currentTip.WikiURL).catch((err) =>
+      console.warn("[Tips] Failed to open the wiki link", err),
+    );
   };
 
   return (
