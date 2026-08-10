@@ -223,9 +223,11 @@ function Login() {
     console.log("Client state update:", wspayload);
     const clientState = Number(wspayload.payload?.payload ?? wspayload.payload);
     setIsPlayerInGame(clientState === 4);
-    if (clientState === 5 || clientState === 6) {
-      returnToLogin();
-    }
+    // Client state 5/6 means that the game left the world or closed. It does
+    // not mean that the launcher account logged out. Keep the launcher
+    // session and realtime connection alive so the player can start the game
+    // again without signing in a second time. Explicit launcher logout still
+    // goes through logoutToLogin above and clears the saved token.
   });
 
   // --- Server stats ---
