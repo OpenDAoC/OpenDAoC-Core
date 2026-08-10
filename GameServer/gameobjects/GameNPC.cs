@@ -5851,7 +5851,7 @@ namespace DOL.GS
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
 				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
-				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, conLevel);
+				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 				}
