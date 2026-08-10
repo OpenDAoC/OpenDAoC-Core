@@ -2243,7 +2243,7 @@ namespace DOL.GS
 			}
 			measure?.End("player.EnemyKilled");
 
-			foreach (var q in DataQuestList)
+			foreach (var q in RewardQuestTemplates)
 				q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
 			attackComponent.AttackerTracker.Clear();
@@ -3457,7 +3457,7 @@ namespace DOL.GS
 				
 				player.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
 
-				foreach (var q in DataQuestList)
+				foreach (var q in RewardQuestTemplates)
 				{
 					q.Notify(GamePlayerEvent.WhisperReceive, this, new WhisperReceiveEventArgs(player, this, str));
 				}

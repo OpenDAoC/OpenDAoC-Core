@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Quests;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using System;
@@ -38,12 +39,9 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // Load from database (on initial server load, player doesn't exist)
-        public TaskmasterQuest(DBRewardQuest dataQuest) : base(dataQuest)
-        {
-        }
 
-        // Player is getting the quest from the taskmaster
-        public TaskmasterQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+// Player is getting the quest from the taskmaster
+        public TaskmasterQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
         }
@@ -185,8 +183,7 @@ namespace Blackthorn.GS
                 GameServer.Database.AddObject(dbStep);
 
                 // Add to cache
-                var questInstance = new TaskmasterQuest(dbQuest);
-                GameObject.AddDataQuestToCache(questInstance);
+                GameObject.AddDataQuestToCache(dbQuest, typeof(TaskmasterQuest));
 
                 log.Info("TaskmasterQuest initialized in database");
             }
@@ -459,7 +456,7 @@ namespace Blackthorn.GS
 
 
             btPlayer.Out.SendQuestListUpdate();
-            btPlayer.OnProgressQuestStep(this.Quest, this);
+            btPlayer.OnProgressQuestStep((PlayerRewardQuestProgress)this.Quest, this);
         }
 
         public bool IncrementKillCount(TaskKillType killType, int threshold, int pointsToAward, string messageTemplate)

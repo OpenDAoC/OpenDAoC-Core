@@ -474,7 +474,7 @@ namespace DOL.GS
                 {
                     AbstractQuest quest = questEntry.Key;
 
-                    if (quest is DQRewardQ dqQuest && dqQuest.CurrentGoal != null)
+                    if (quest is PlayerRewardQuestProgress dqQuest && dqQuest.CurrentGoal != null)
                     {
                         if (dqQuest.CurrentGoal.ShowQuestInteractIcon(this, player))
                         {

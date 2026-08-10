@@ -39,8 +39,8 @@ namespace Blackthorn.GS
         private static Dictionary<string, LadyNimue> questNimues = new Dictionary<string, LadyNimue>();
 
         // TW - Arc of Ages
-        public Quest_TW_ArcOfAges(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
+
+public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
         [ScriptLoadedEvent]
         public static void CreateSpecialAreas(DOLEvent e, object sender, EventArgs args)
@@ -166,7 +166,7 @@ namespace Blackthorn.GS
             bool hasCompletedLegionePerso = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Legione Perso (Epic 6)" || (q is DQRewardQ dq && dq.ID == 8008))
+                if (q.Name == "Legione Perso (Epic 6)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8008))
                 {
                     hasCompletedLegionePerso = true;
                     break;

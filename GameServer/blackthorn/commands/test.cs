@@ -107,7 +107,7 @@ namespace DOL.GS.Commands
                     foreach (var quest in player.QuestList.Keys)
                     {
 
-                        if (quest is DQRewardQ dataQuest)
+                        if (quest is PlayerRewardQuestProgress dataQuest)
                         {
                             string tetext = quest.Name += "\n";
                             foreach (var goal in dataQuest.Goals)
@@ -605,7 +605,7 @@ namespace DOL.GS.Commands
                     int maxRadius = 80000;
                     for (int i = 5; i >= 1; i--)
                     {
-                        regionPotentialGiversNPCs = player.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQ_ActiveCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                        regionPotentialGiversNPCs = player.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.ActiveRewardQuestTemplateCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
                         if (regionPotentialGiversNPCs.Count > 1) break;
                     }
                     if (regionPotentialGiversNPCs.Count ==0)

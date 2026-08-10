@@ -35,7 +35,7 @@ namespace DOL.GS.Commands
     {
         private sealed class ZoneQuestEntry
         {
-            public DQRewardQ Quest { get; set; }
+            public RewardQuestTemplate Quest { get; set; }
             public GameObject Giver { get; set; }
         }
 
@@ -74,12 +74,12 @@ namespace DOL.GS.Commands
             HashSet<string> addedNames = new HashSet<string>();
             foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID))
             {
-                if (npc.QuestsPartOf.Count > 0 && !addedNames.Contains(npc.Name))
+                if (npc.QuestTemplatesTargetingNpc.Count > 0 && !addedNames.Contains(npc.Name))
                 {
                     addedNames.Add(npc.Name);
                     zoneQuests.Add(new ZoneQuestEntry()
                     {
-                        Quest = npc.QuestsPartOf.FirstOrDefault(),
+                        Quest = npc.QuestTemplatesTargetingNpc.FirstOrDefault(),
                         Giver = npc
                     });
                     if (zoneQuests.Count > 10) break;

@@ -1,4 +1,4 @@
-﻿using Discord;
+using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -31,12 +31,8 @@ namespace Blackthorn.GS
         private static SummoningCircleSalisbury summoningCircle = null;
 
         //Traveler's Way -- Animare II Morti
-        public Quest_TW_AnimareIIMorti(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_AnimareIIMorti(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_AnimareIIMorti(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -94,7 +90,7 @@ namespace Blackthorn.GS
             bool hasCompletedLaMortiParla = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "La Morti Parla (Epic 4)" || (q is DQRewardQ dq && dq.ID == 8006))
+                if (q.Name == "La Morti Parla (Epic 4)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8006))
                 {
                     hasCompletedLaMortiParla = true;
                     break;

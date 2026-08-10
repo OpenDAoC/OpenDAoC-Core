@@ -1,4 +1,4 @@
-﻿using Discord;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -27,12 +27,8 @@ namespace Blackthorn.GS
     public class Quest_TW_StonesOfPower : BlackthornQuest
     {
         //Traveler's Way -- Stones of Power
-        public Quest_TW_StonesOfPower(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_StonesOfPower(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_StonesOfPower(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 

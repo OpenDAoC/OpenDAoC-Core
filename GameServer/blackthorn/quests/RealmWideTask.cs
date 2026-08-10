@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Quests;
 using DOL.GS.API;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -168,12 +169,9 @@ namespace Blackthorn.GS
         }
 
         // Load from database (on initial server load, player doesn't exist)
-        public RealmWideTask(DBRewardQuest dataQuest) : base(dataQuest)
-        {
-        }
 
-        // Player is getting the quest
-        public RealmWideTask(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+// Player is getting the quest
+        public RealmWideTask(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
             if (questingPlayer != null)
@@ -303,8 +301,7 @@ namespace Blackthorn.GS
                 };
 
                 // Add to cache
-                var questInstance = new RealmWideTask(dbQuest);
-                GameObject.AddDataQuestToCache(questInstance);
+                GameObject.AddDataQuestToCache(dbQuest, typeof(RealmWideTask));
 
                 log.Info("RealmWideTask initialized in database");
             }

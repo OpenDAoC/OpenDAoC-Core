@@ -31,7 +31,7 @@ namespace DOL.GS.Commands
             }
 
             var completableQuest = client.Player.QuestList.Keys
-                .OfType<DQRewardQ>()
+                .OfType<PlayerRewardQuestProgress>()
                 .Where(IsCompletableButtonQuest)
                 .OrderBy(q => q.ID)
                 .FirstOrDefault();
@@ -54,7 +54,7 @@ namespace DOL.GS.Commands
             client.Player.Out.SendQuestRewardWindow(questGiver, client.Player, completableQuest);
         }
 
-        private static bool IsCompletableButtonQuest(DQRewardQ quest)
+        private static bool IsCompletableButtonQuest(PlayerRewardQuestProgress quest)
         {
             return quest != null
                    && quest.CurrentGoal != null
@@ -64,7 +64,7 @@ namespace DOL.GS.Commands
                    && quest.CharDataQuest.Step != 0;
         }
 
-        private static GameObject ResolveQuestGiver(DQRewardQ quest)
+        private static GameObject ResolveQuestGiver(PlayerRewardQuestProgress quest)
         {
             if (quest?.FinisherInternalIDs == null)
             {

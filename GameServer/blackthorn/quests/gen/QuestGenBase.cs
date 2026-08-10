@@ -1282,7 +1282,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                newDbStep.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                newDbStep.TriggersJson = PlayerRewardQuestProgress.SerializeStepTriggers(
                     newDbStep.ID,
                     step.DBTriggerXResults.Select(triggerData => (triggerData.Trigger, (IEnumerable<DBTriggerResult>)triggerData.Results)));
                 GameServer.Database.SaveObject(newDbStep);

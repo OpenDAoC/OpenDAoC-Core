@@ -101,8 +101,8 @@ public class Blacksmith : GameNPC
         if (player == null || item == null)
             return false;
 
-        if (DataQuestList.Count > 0)
-            foreach (var quest in DataQuestList)
+        if (RewardQuestTemplates.Count > 0)
+            foreach (var quest in RewardQuestTemplates)
                 quest.Notify(GameObjectEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 
         if (item.Count != 1)

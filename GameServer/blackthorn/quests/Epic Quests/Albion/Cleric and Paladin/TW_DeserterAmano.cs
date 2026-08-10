@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -29,8 +29,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public Quest_TW_DeserterAmano(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_TW_DeserterAmano(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
+public Quest_TW_DeserterAmano(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
         public override string Story
         {
@@ -99,7 +98,7 @@ namespace Blackthorn.GS
                 {
                     log.Info($"{uuid} already exists in database.");
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_DeserterAmano));
                     return;
                 }
 
@@ -141,7 +140,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_DeserterAmano));
 
                 log.Info($"{uuid} initialized in database.");
             }
@@ -482,7 +481,7 @@ namespace Blackthorn.GS
                 if (existingQuest != null)
                 {
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_DeserterAmano.uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_DeserterAmano));
                     return;
                 }
 
@@ -524,7 +523,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_DeserterAmano(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_DeserterAmano));
             }
             catch (Exception ex)
             {

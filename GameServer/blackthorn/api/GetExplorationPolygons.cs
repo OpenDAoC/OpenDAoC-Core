@@ -787,7 +787,7 @@ namespace DOL.GS
             return monsterSummaries;
         }
 
-        private static int[][] BuildPlayerQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<DQRewardQ> playerQuests)
+        private static int[][] BuildPlayerQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<PlayerRewardQuestProgress> playerQuests)
         {
             List<int>[] playerQuestIdsByPolygon = CreateQuestIdBuckets(zoneCache.Polygons.Length);
 
@@ -796,7 +796,7 @@ namespace DOL.GS
                 return CompactQuestIdBuckets(playerQuestIdsByPolygon);
             }
 
-            foreach (DQRewardQ quest in playerQuests)
+            foreach (PlayerRewardQuestProgress quest in playerQuests)
             {
                 if (quest == null || string.Equals(quest.Category, "ingameonly", StringComparison.OrdinalIgnoreCase))
                 {
@@ -809,7 +809,7 @@ namespace DOL.GS
             return CompactQuestIdBuckets(playerQuestIdsByPolygon);
         }
 
-        private static int[][] BuildPlayerAreaQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<DQRewardQ> playerQuests)
+        private static int[][] BuildPlayerAreaQuestIdsByPolygon(ExplorationZonePolygonCacheEntry zoneCache, IEnumerable<PlayerRewardQuestProgress> playerQuests)
         {
             List<int>[] playerAreaQuestIdsByPolygon = CreateQuestIdBuckets(zoneCache.Polygons.Length);
 
@@ -818,7 +818,7 @@ namespace DOL.GS
                 return CompactQuestIdBuckets(playerAreaQuestIdsByPolygon);
             }
 
-            foreach (DQRewardQ quest in playerQuests)
+            foreach (PlayerRewardQuestProgress quest in playerQuests)
             {
                 if (quest == null || !GetQuests.IsAreaQuest(quest))
                 {
@@ -834,7 +834,7 @@ namespace DOL.GS
         private static void AddQuestMarkersByPolygon(
             ExplorationZonePolygonCacheEntry zoneCache,
             List<int>[] questIdsByPolygon,
-            DQRewardQ quest,
+            PlayerRewardQuestProgress quest,
             bool includeOnlyAreaQuests)
         {
             if (includeOnlyAreaQuests && !GetQuests.IsAreaQuest(quest))
@@ -857,7 +857,7 @@ namespace DOL.GS
             }
         }
 
-        private static IEnumerable<BTUIMapMarker> EnumerateQuestMarkersForPolygonSummary(DQRewardQ quest)
+        private static IEnumerable<BTUIMapMarker> EnumerateQuestMarkersForPolygonSummary(PlayerRewardQuestProgress quest)
         {
             if (quest == null)
             {
@@ -897,7 +897,7 @@ namespace DOL.GS
             }
         }
 
-        private static bool IsGoalActiveForPolygonSummary(DQRewardQ quest, DQRQuestGoal goal)
+        private static bool IsGoalActiveForPolygonSummary(PlayerRewardQuestProgress quest, DQRQuestGoal goal)
         {
             if (quest == null || goal == null)
             {
@@ -940,7 +940,7 @@ namespace DOL.GS
         private static int[][] BuildFinishedAreaQuestIdsByPolygon(
             ExplorationZonePolygonCacheEntry zoneCache,
             byte playerLevel,
-            IEnumerable<DQRewardQ> finishedRewardQuests)
+            IEnumerable<PlayerRewardQuestProgress> finishedRewardQuests)
         {
             List<int>[] finishedAreaQuestIdsByPolygon = CreateQuestIdBuckets(zoneCache.Polygons.Length);
 
@@ -949,7 +949,7 @@ namespace DOL.GS
                 return CompactQuestIdBuckets(finishedAreaQuestIdsByPolygon);
             }
 
-            foreach (DQRewardQ finishedRewardQuest in finishedRewardQuests)
+            foreach (PlayerRewardQuestProgress finishedRewardQuest in finishedRewardQuests)
             {
                 if (finishedRewardQuest == null
                     || !GetQuests.IsAreaQuest(finishedRewardQuest)
@@ -1128,14 +1128,14 @@ namespace DOL.GS
             long namedRosterVersion)
         {
             ExplorationPolygonLevelCacheEntry levelCache = GetOrBuildLevelCache(zoneCache, playerRealm, playerLevel);
-            List<DQRewardQ> playerQuests = new List<DQRewardQ>();
-            List<DQRewardQ> finishedRewardQuests = new List<DQRewardQ>();
+            List<PlayerRewardQuestProgress> playerQuests = new List<PlayerRewardQuestProgress>();
+            List<PlayerRewardQuestProgress> finishedRewardQuests = new List<PlayerRewardQuestProgress>();
 
             if (player != null)
             {
                 foreach (AbstractQuest quest in player.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rewardQuest && IsQuestInLevelRange(rewardQuest.DBDataQuest?.RecommendedLevel ?? 0, playerLevel))
+                    if (quest is PlayerRewardQuestProgress rewardQuest && IsQuestInLevelRange(rewardQuest.DBDataQuest?.RecommendedLevel ?? 0, playerLevel))
                     {
                         playerQuests.Add(rewardQuest);
                     }
@@ -1143,7 +1143,7 @@ namespace DOL.GS
 
                 foreach (AbstractQuest finishedQuest in player.GetFinishedQuests())
                 {
-                    if (finishedQuest is DQRewardQ rewardQuest)
+                    if (finishedQuest is PlayerRewardQuestProgress rewardQuest)
                     {
                         finishedRewardQuests.Add(rewardQuest);
                     }
@@ -1157,7 +1157,7 @@ namespace DOL.GS
             if (finishedRewardQuests.Count > 0)
             {
                 finishedQuestIds = new HashSet<int>();
-                foreach (DQRewardQ finishedRewardQuest in finishedRewardQuests)
+                foreach (PlayerRewardQuestProgress finishedRewardQuest in finishedRewardQuests)
                 {
                     finishedQuestIds.Add(finishedRewardQuest.ID);
                 }

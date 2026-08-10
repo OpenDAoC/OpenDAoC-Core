@@ -31,8 +31,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public Quest_TW_ChainsOfDeath(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_TW_ChainsOfDeath(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
+public Quest_TW_ChainsOfDeath(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
         public override string Story
         {
@@ -128,7 +127,7 @@ namespace Blackthorn.GS
                 {
                     log.Info($"{uuid} already exists in database.");
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_ChainsOfDeath));
                     return;
                 }
 
@@ -170,7 +169,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_ChainsOfDeath));
 
                 log.Info($"{uuid} initialized in database.");
             }
@@ -810,7 +809,7 @@ namespace Blackthorn.GS
                 if (existingQuest != null)
                 {
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_ChainsOfDeath.uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_ChainsOfDeath));
                     return;
                 }
 
@@ -852,7 +851,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_ChainsOfDeath(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_ChainsOfDeath));
             }
             catch (Exception ex)
             {

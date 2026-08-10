@@ -62,10 +62,10 @@ namespace DOL.GS
                   
                 });
             */
-            List<DQRewardQ> rewardQuests = new List<DQRewardQ>(player.QuestList.Keys.Count);
+            List<PlayerRewardQuestProgress> rewardQuests = new List<PlayerRewardQuestProgress>(player.QuestList.Keys.Count);
             foreach (AbstractQuest quest in player.QuestList.Keys)
             {
-                if (quest is DQRewardQ rewardQuest)
+                if (quest is PlayerRewardQuestProgress rewardQuest)
                 {
                     rewardQuests.Add(rewardQuest);
                 }
@@ -74,7 +74,7 @@ namespace DOL.GS
             rewardQuests.Sort((left, right) => string.Compare(left?.Name, right?.Name, StringComparison.Ordinal));
 
             List<BTUIQuest> btQuests = new List<BTUIQuest>(rewardQuests.Count + 1);
-            foreach (DQRewardQ dataQuest in rewardQuests)
+            foreach (PlayerRewardQuestProgress dataQuest in rewardQuests)
             {
                 if (dataQuest == null) continue;
                 //if (dataQuest is MobTypeQuest) continue;
@@ -115,7 +115,7 @@ namespace DOL.GS
             List<BTUIQuest> btFinishedQuests = new List<BTUIQuest>();
             foreach (AbstractQuest quest in player.GetFinishedQuests())
             {
-                if (quest is not DQRewardQ rewardQuest)
+                if (quest is not PlayerRewardQuestProgress rewardQuest)
                 {
                     continue;
                 }
@@ -219,8 +219,9 @@ namespace DOL.GS
             var markers = new List<QuestMapMarkerSummary>();
             HashSet<ushort> validRegionIds = GetValidRegionIds(realm);
 
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
+                RewardQuestTemplate quest = questTemplate;
                 int stage = 0;
                 try
                 {
@@ -294,7 +295,7 @@ namespace DOL.GS
 
         private static IReadOnlyList<AvailableQuestCatalogEntry> BuildAvailableQuestCatalogEntries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
         {
-            IEnumerable<DQRewardQ> validQuests = GameObject.DataQuestCache;
+            IEnumerable<RewardQuestTemplate> validQuests = GameObject.DataQuestCache;
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
             List<AvailableQuestCatalogEntry> availableQuests = new List<AvailableQuestCatalogEntry>();
             HashSet<ushort> validRegionIds = GetValidRegionIds(realm);
@@ -517,7 +518,7 @@ namespace DOL.GS
             return markerList;
         }
 
-        private static List<BTUIQuestStep> BuildAvailableQuestStartSteps(DQRewardQ quest, bool isAreaQuest, out bool skipQuest)
+        private static List<BTUIQuestStep> BuildAvailableQuestStartSteps(RewardQuestBase quest, bool isAreaQuest, out bool skipQuest)
         {
             skipQuest = false;
             if (quest.Givers.Count > 0)
@@ -636,12 +637,12 @@ namespace DOL.GS
             return validRegionIds;
         }
 
-        internal static bool IsAreaQuest(DQRewardQ quest)
+        internal static bool IsAreaQuest(RewardQuestBase quest)
         {
             return quest is AreaQuest || string.Equals(quest?.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
         }
 
-        private static void EnsureQuestGiversResolved(DQRewardQ quest)
+        private static void EnsureQuestGiversResolved(RewardQuestBase quest)
         {
             quest.Givers ??= new List<GameObject>();
             if (quest.Givers.Count > 0 || quest.StartCriteria == null || quest.StartCriteria.Count != 1)
@@ -679,9 +680,9 @@ namespace DOL.GS
                 {
                     quest.Givers.Add(npc);
                 }
-                if (!npc.DQRewardQList.Contains(quest))
+                if (!npc.RewardQuestTemplates.Contains(quest.Template))
                 {
-                    npc.DQRewardQList.Add(quest);
+                    npc.AddRewardQuestTemplate(quest.Template);
                 }
             }
         }
@@ -755,7 +756,7 @@ namespace DOL.GS
             HashSet<int> finishedQuestIds = new HashSet<int>();
             foreach (AbstractQuest quest in player.GetFinishedQuests())
             {
-                if (quest is DQRewardQ rewardQuest)
+                if (quest is PlayerRewardQuestProgress rewardQuest)
                 {
                     finishedQuestIds.Add(rewardQuest.ID);
                 }
@@ -908,7 +909,7 @@ namespace DOL.GS
 
         }
 
-        internal static BTUIQuest CreateCatalogTemplate(DQRewardQ quest)
+        internal static BTUIQuest CreateCatalogTemplate(RewardQuestBase quest)
         {
             DBRewardQuest dbQuest = quest.DBDataQuest;
             bool isAreaQuest = GetQuests.IsAreaQuest(quest);
@@ -1030,7 +1031,7 @@ namespace DOL.GS
             };
         }
 
-        public BTUIQuest(DQRewardQ quest, GamePlayer player, bool refreshActiveGoals = true) {
+        public BTUIQuest(PlayerRewardQuestProgress quest, GamePlayer player, bool refreshActiveGoals = true) {
             if (refreshActiveGoals)
             {
                 quest.RefreshActiveGoals();
@@ -1149,7 +1150,7 @@ namespace DOL.GS
         /// map markers of every currently active goal. Shared by the quest fetch and the realtime quest
         /// progress push so advancing a step yields the same markers over either path.
         /// </summary>
-        internal static List<BTUIMapMarker> BuildQuestMarkers(DQRewardQ quest)
+        internal static List<BTUIMapMarker> BuildQuestMarkers(PlayerRewardQuestProgress quest)
         {
             List<BTUIMapMarker> markers = BuildQuestMarkers(quest, GetQuests.IsAreaQuest(quest), GetActiveGoalIdsForRead(quest));
             AddQuestGiverFinishMarkers(markers, quest);
@@ -1161,7 +1162,7 @@ namespace DOL.GS
         /// markers; the quest fetch and the realtime progress push must both include them so either path
         /// yields the same marker set.
         /// </summary>
-        internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, DQRewardQ quest)
+        internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, PlayerRewardQuestProgress quest)
         {
             if (target == null || quest.Givers == null)
             {
@@ -1189,7 +1190,7 @@ namespace DOL.GS
             }
         }
 
-        private static List<BTUIMapMarker> BuildQuestMarkers(DQRewardQ quest, bool isAreaQuest, ICollection<int> activeGoalIds)
+        private static List<BTUIMapMarker> BuildQuestMarkers(PlayerRewardQuestProgress quest, bool isAreaQuest, ICollection<int> activeGoalIds)
         {
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
             AddMarkersForRead(markers, quest.MarkersForRead, isAreaQuest);
@@ -1251,7 +1252,7 @@ namespace DOL.GS
             return marker.CloneWithMetadata(AreaQuestMarkerMetadata);
         }
 
-        private static IReadOnlyList<AppQuestRewardItemDto> GetCachedQuestRewardItems(DQRewardQ quest, bool optional)
+        private static IReadOnlyList<AppQuestRewardItemDto> GetCachedQuestRewardItems(RewardQuestBase quest, bool optional)
         {
             List<DbItemTemplate> source = optional ? quest.OptionalRewards : quest.FinalRewards;
             if (source == null || source.Count == 0)
@@ -1294,7 +1295,7 @@ namespace DOL.GS
             return rewards.Count == 0 ? Array.Empty<AppQuestRewardItemDto>() : rewards.ToArray();
         }
 
-        private static HashSet<int> GetActiveGoalIdsForRead(DQRewardQ quest)
+        private static HashSet<int> GetActiveGoalIdsForRead(PlayerRewardQuestProgress quest)
         {
             if (quest.Goals == null || quest.Goals.Count == 0)
             {

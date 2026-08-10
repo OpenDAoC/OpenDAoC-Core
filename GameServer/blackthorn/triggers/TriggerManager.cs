@@ -117,12 +117,12 @@ namespace Blackthorn.GS
                 }
             }
 
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
-                AddQuestTriggers(quest, uniqueTriggers);
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
+                AddQuestTriggers(questTemplate, uniqueTriggers);
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
-                foreach (DQRewardQ quest in player.GetActiveQuests<DQRewardQ>())
+                foreach (PlayerRewardQuestProgress quest in player.GetActiveQuests<PlayerRewardQuestProgress>())
                     AddQuestTriggers(quest, uniqueTriggers);
             }
 
@@ -182,7 +182,7 @@ namespace Blackthorn.GS
                 estimatedSourceBytes);
         }
 
-        private static void AddQuestTriggers(DQRewardQ quest, HashSet<Trigger> destination)
+        private static void AddQuestTriggers(RewardQuestBase quest, HashSet<Trigger> destination)
         {
             if (quest?.Goals == null)
                 return;

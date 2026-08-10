@@ -1874,11 +1874,11 @@ namespace DOL.GS
 
 			lock (_dataQuestsLock)
 			{
-				foreach (DQRewardQ quest in RewardQuestList)
+				foreach (RewardQuestTemplate questTemplate in RewardQuestTemplates)
 				{
-					if (quest == null) return false;
-					if (quest is AreaQuest) return false;
-					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+					if (questTemplate == null) return false;
+					if (typeof(AreaQuest).IsAssignableFrom(questTemplate.ProgressType)) return false;
+					if (HasQuestTemplateTarget(questTemplate)) return false;
 
 					return true;
 				}
@@ -1887,7 +1887,7 @@ namespace DOL.GS
 			return false;
 		}
 
-		private static bool UsesLoreQuestIndicator(DQRewardQ quest)
+		private static bool UsesLoreQuestIndicator(RewardQuestBase quest)
 		{
 			return string.Equals(quest?.Category, "Introduction", StringComparison.OrdinalIgnoreCase);
 		}
@@ -1910,11 +1910,12 @@ namespace DOL.GS
 			bool hasLoreQuest = false;
             lock (_dataQuestsLock)
             {
-                foreach (DQRewardQ quest in RewardQuestList)
-                { 
+                foreach (RewardQuestTemplate questTemplate in RewardQuestTemplates)
+                {
+					RewardQuestTemplate quest = questTemplate;
 					if (quest == null) return eQuestIndicator.None;
 					if (quest is AreaQuest) return eQuestIndicator.None;
-					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return eQuestIndicator.None;
+					if (HasQuestTemplateTarget(quest)) return eQuestIndicator.None;
 					
                     if (quest.CheckQuestQualification(this, player))
                     {
@@ -2947,9 +2948,11 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
-			if (QuestsPartOf.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
+			if (QuestTemplatesTargetingNpc.Count > 0 && player.GetConLevel(this) > (int)ConColor.Grey)
             {
-                var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive && a.CheckQuestQualification(this, player)).ToArray();
+				var activeQuests = QuestTemplatesTargetingNpc
+					.Where(template => typeof(AreaQuest).IsAssignableFrom(template.ProgressType) && template.IsActive && template.CheckQuestQualification(this, player))
+					.ToArray();
                 if (activeQuests.Length == 1)
                 {
                     list.Add($"Target of the quest: {activeQuests.FirstOrDefault().Name}");
@@ -3104,11 +3107,11 @@ namespace DOL.GS
 					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM)
 					{
 						string txt = $"[GM DEBUG] Here are my quests:\n";
-						if (DQRewardQList.Count == 0)
+						if (RewardQuestTemplates.Count == 0)
 						{
 							txt = $"I have no quests to offer :(";
 						}
-						foreach (var quest in this.DQRewardQList)
+						foreach (var quest in RewardQuestTemplates)
 						{
 							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
 						}
@@ -3466,7 +3469,7 @@ namespace DOL.GS
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 
 
-            foreach (var quest in RewardQuestList)
+            foreach (var quest in RewardQuestTemplates)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
@@ -5881,10 +5884,10 @@ namespace DOL.GS
 
             foreach (AbstractQuest q in dqs)
             {
-                DQRewardQ dqrQuest = null;
-                if (q is DQRewardQ)
+                PlayerRewardQuestProgress dqrQuest = null;
+                if (q is PlayerRewardQuestProgress)
                 {
-                    dqrQuest = (DQRewardQ)q;
+                    dqrQuest = (PlayerRewardQuestProgress)q;
 
                     if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this, player))
                     {
@@ -6006,17 +6009,27 @@ namespace DOL.GS
 		}
 
         //[bt]
-        private readonly ConcurrentDictionary<DQRewardQ, byte> _questsPartOf = new();
+        private readonly ConcurrentDictionary<RewardQuestTemplate, byte> _questTemplatesTargetingNpc = new();
 
         /// <summary>
-        /// Quests this NPC is part of.
-        /// Thread-safe for concurrent add/read/enumeration.
+        /// Shared quest templates whose objectives target this NPC. This is world
+        /// metadata, not a collection of quests currently held by players.
+        /// Player-owned quest instances are rejected so this index cannot retain
+        /// players after logout.
         /// </summary>
-        public ICollection<DQRewardQ> QuestsPartOf => _questsPartOf.Keys;
+        public ICollection<RewardQuestTemplate> QuestTemplatesTargetingNpc => _questTemplatesTargetingNpc.Keys;
 
-        public bool AddQuestPartOf(DQRewardQ quest) => _questsPartOf.TryAdd(quest, 0);
+        public bool AddQuestTemplateTarget(RewardQuestTemplate questTemplate)
+        {
+            ArgumentNullException.ThrowIfNull(questTemplate);
+            return _questTemplatesTargetingNpc.TryAdd(questTemplate, 0);
+        }
 
-        public bool RemoveQuestPartOf(DQRewardQ quest) => _questsPartOf.TryRemove(quest, out _);
+        public bool HasQuestTemplateTarget(RewardQuestTemplate questTemplate) =>
+            questTemplate != null && _questTemplatesTargetingNpc.ContainsKey(questTemplate);
+
+        public bool RemoveQuestTemplateTarget(RewardQuestTemplate questTemplate) =>
+            questTemplate != null && _questTemplatesTargetingNpc.TryRemove(questTemplate, out _);
     }
 
 }
