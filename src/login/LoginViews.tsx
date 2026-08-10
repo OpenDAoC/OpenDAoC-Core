@@ -116,7 +116,12 @@ export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
 // --- Update Progress View ---
 
 interface UpdateProgressViewProps {
-  updateProgress: { patching: boolean; percent: number };
+  updateProgress: {
+    patching: boolean;
+    percent: number;
+    phase: "downloading" | "restarting";
+    countdown: number | null;
+  };
   onSkip: () => void;
 }
 
@@ -124,34 +129,57 @@ export function UpdateProgressView({
   updateProgress,
   onSkip,
 }: UpdateProgressViewProps) {
+  const restarting = updateProgress.phase === "restarting";
+  const percent = Math.min(
+    Math.max(Math.floor(updateProgress.percent), 0),
+    100,
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-      <div className="glass-panel flex w-full max-w-[480px] flex-col items-center rounded-2xl p-10 text-white shadow-2xl">
-        <div className="mb-2 text-xl font-semibold">Updating Launcher</div>
-        <div className="mb-6 text-sm text-neutral-300">
-          Downloading update, please wait…
-        </div>
-        <div className="glass-panel-soft relative h-4 w-full overflow-hidden rounded-full">
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
-            style={{ width: `${Math.min(updateProgress.percent, 100)}%` }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-6 backdrop-blur-[2px]">
+      <section
+        className="glass-panel flex w-full max-w-[520px] flex-col items-center rounded-[28px] p-8 text-white"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex w-full items-center gap-4">
+          <img
+            src="/icon.png"
+            alt="Blackthorn Launcher"
+            className="h-10 w-10 shrink-0 rounded-xl object-contain"
           />
+          <div className="min-w-0 text-left">
+            <div className="launcher-kicker">Blackthorn Launcher</div>
+            <h2 className="mt-1 text-lg leading-none text-white">
+              Updating launcher
+            </h2>
+          </div>
         </div>
-        <div className="mt-3 text-sm text-neutral-400">
-          {updateProgress.percent >= 100
-            ? "Complete — launching updater…"
-            : `${updateProgress.percent}%`}
+
+        <div className="li-patch-bar-wrap mt-5">
+          <div className="li-patch-bar-track">
+            <div
+              className="li-patch-bar-fill"
+              style={{ width: `${percent}%` }}
+            />
+            <div className="li-patch-bar-label">
+              {restarting
+                ? `Restarting in ${updateProgress.countdown ?? 0}`
+                : `Downloading ${percent}%`}
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onSkip}
-          disabled={updateProgress.percent >= 100}
-          aria-label="Skip launcher update"
-          className="mt-5 rounded border border-neutral-500/70 bg-neutral-800/60 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-neutral-300 transition-colors hover:border-neutral-300 hover:text-white disabled:cursor-default disabled:opacity-40 disabled:hover:border-neutral-500/70 disabled:hover:text-neutral-300"
-        >
-          Skip
-        </button>
-      </div>
+
+        {restarting ? null : (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="mt-5 text-xs text-gray-200 transition hover:text-white"
+          >
+            Continue without updating
+          </button>
+        )}
+      </section>
     </div>
   );
 }
@@ -1461,20 +1489,9 @@ export function LoggedInView({
                   >
                     {activeUpdateState?.status === "checking" ? (
                       <button
-                        className="li-action-btn li-action-btn--checking"
-                        style={
-                          {
-                            "--checking-progress": `${Math.max(
-                              0,
-                              Math.min(
-                                100,
-                                isNaN(activeUpdateState.percent)
-                                  ? 0
-                                  : activeUpdateState.percent,
-                              ),
-                            )}%`,
-                          } as React.CSSProperties
-                        }
+                        type="button"
+                        disabled
+                        className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
                       >
                         Verifying files...
                       </button>
@@ -1502,7 +1519,11 @@ export function LoggedInView({
                         </div>
                       </div>
                     ) : liveClientPreflight.status === "checking" ? (
-                      <button className="li-action-btn li-action-btn--checking">
+                      <button
+                        type="button"
+                        disabled
+                        className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
+                      >
                         Checking client files...
                       </button>
                     ) : liveClientPreflight.status === "error" ||

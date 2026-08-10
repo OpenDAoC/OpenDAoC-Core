@@ -293,3 +293,16 @@ export async function downloadUpdate(): Promise<UpdaterState> {
     throw error;
   }
 }
+
+export function installUpdate(): void {
+  if (state.phase !== "downloaded") {
+    console.warn("[Updater] install rejected", { phase: state.phase });
+    throw new Error("The launcher update has not finished downloading");
+  }
+
+  console.info("[Updater] installing downloaded update and restarting");
+  // Use the silent installer so the user sees the launcher's own restart
+  // state rather than another native Windows dialog. The second argument
+  // makes the updated launcher start again after installation.
+  autoUpdater.quitAndInstall(true, true);
+}

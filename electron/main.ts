@@ -74,6 +74,7 @@ import {
   downloadUpdate,
   getUpdaterState,
   initializeUpdater,
+  installUpdate,
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
@@ -284,6 +285,7 @@ function installIpc(): void {
     subscribeToUpdater(event.sender);
     if (action === "check") return checkForUpdates();
     if (action === "download") return downloadUpdate();
+    if (action === "install") return installUpdate();
     if (action === "getState") return getUpdaterState();
     throw new Error("Unsupported updater action");
   });

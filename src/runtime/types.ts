@@ -31,6 +31,7 @@ export interface UpdateState {
 export interface RuntimeUpdater {
   check(): Promise<UpdateState>;
   download(): Promise<UpdateState>;
+  install(): Promise<void>;
   getState(): Promise<UpdateState>;
   onEvent(handler: (state: UpdateState) => void): UnlistenFn;
 }

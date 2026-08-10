@@ -171,6 +171,9 @@ const bridge = {
         )) as UpdaterState,
       );
     },
+    install(): Promise<void> {
+      return ipcRenderer.invoke(IPC.updaterAction, "install") as Promise<void>;
+    },
     async getState(): Promise<UpdateState> {
       return publicUpdateState(
         (await ipcRenderer.invoke(
