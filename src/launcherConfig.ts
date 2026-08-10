@@ -2,7 +2,7 @@ import { invoke } from "./runtime";
 import { readTextFile, writeTextFile } from "./runtime/fs";
 
 import { isBTUIRuntime } from "./http/http";
-import type { Config } from "./models/config";
+import type { Config, UiOptions } from "./models/config";
 import { launcherConfigBaseDir } from "./storage";
 
 const CONFIG_FILE = "config.json";
@@ -75,6 +75,45 @@ export function updateLauncherConfig(
       await writeLauncherConfigFile(next);
       console.info("[LauncherConfig] save completed");
       return next;
+    });
+
+  writeQueue = save;
+  return save;
+}
+
+/**
+ * Writes one `uiOptions` key to config.json as it stands on disk.
+ *
+ * `commitConfigChange` is for a window holding a snapshot of the whole config
+ * and diffing it. A window that owns a single settings block has no such
+ * snapshot and should not invent one, so this reads, replaces the one key, and
+ * writes. An unreadable file means the save is skipped rather than a
+ * default-shaped config being written over whatever is really there.
+ */
+export function persistUiOption<K extends keyof UiOptions>(
+  key: K,
+  value: UiOptions[K],
+): Promise<void> {
+  if (!isBTUIRuntime) return Promise.resolve();
+
+  const save = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      let current: Config;
+      try {
+        current = (await readLauncherConfigFile()) as Config;
+      } catch (error) {
+        console.warn(
+          "[LauncherConfig] Skipped saving a UI option; config is unreadable",
+          error,
+        );
+        return;
+      }
+
+      await writeLauncherConfigFile({
+        ...current,
+        uiOptions: { ...current.uiOptions, [key]: value },
+      });
     });
 
   writeQueue = save;

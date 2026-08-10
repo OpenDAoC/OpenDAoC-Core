@@ -24,6 +24,7 @@ import { Config } from "../../models/config";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
+import { useWindowSettings } from "../hooks/useWindowSettings";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
@@ -38,13 +39,12 @@ const MAX_SCALE = 1.5;
 const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
-const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
 const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
 const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
 const WEB_WINDOW_VERTICAL_MARGIN = 136;
-const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
-  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
+const USE_NATIVE_WEBVIEW_CONTEXT_MENU = false;
+//  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
@@ -87,8 +87,12 @@ const getWindowResizeDeltaStorageKey = (type: WindowType) =>
 const clampWindowOpacity = (opacity: number) =>
   Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
 
-const getWindowOpacityStorageKey = (type: WindowType) =>
-  `${WINDOW_OPACITY_STORAGE_PREFIX}:${WindowType[type]}`;
+/** Opacity is saved per window in config.json, so it reads back the same in the
+ *  launcher and in game — an in-game surface's own storage is thrown away with
+ *  its session. */
+const EMPTY_WINDOW_OPACITY: Record<string, number> = {};
+
+const getWindowOpacityKey = (type: WindowType) => WindowType[type];
 
 const readWindowScaleFromQuery = () => {
   try {
@@ -176,28 +180,6 @@ const readStoredWindowResizeDelta = (type: WindowType) => {
   }
 };
 
-const readStoredWindowOpacity = (type: WindowType) => {
-  if (!isTauri) {
-    return null;
-  }
-
-  try {
-    const storedValue = localStorage.getItem(getWindowOpacityStorageKey(type));
-    if (!storedValue) {
-      return null;
-    }
-
-    const parsedValue = Number(storedValue);
-    if (!Number.isFinite(parsedValue)) {
-      return null;
-    }
-
-    return clampWindowOpacity(parsedValue);
-  } catch (_error) {
-    return null;
-  }
-};
-
 const resolveInitialWindowScale = (
   type: WindowType,
   width?: number,
@@ -210,9 +192,6 @@ const resolveInitialWindowScale = (
 
   return Math.min(initialScale, getMaxWebWindowScale(width, height));
 };
-
-const resolveInitialWindowOpacity = (type: WindowType) =>
-  readStoredWindowOpacity(type) ?? 1;
 
 interface BTUIWindowUniformDeltaResizeConfig {
   mode: "uniform-delta";
@@ -307,19 +286,6 @@ const persistWindowScale = (type: WindowType, scale: number) => {
 const persistWindowResizeDelta = (type: WindowType, delta: number) => {
   try {
     localStorage.setItem(getWindowResizeDeltaStorageKey(type), String(delta));
-  } catch (_error) {}
-};
-
-const persistWindowOpacity = (type: WindowType, opacity: number) => {
-  if (!isTauri) {
-    return;
-  }
-
-  try {
-    localStorage.setItem(
-      getWindowOpacityStorageKey(type),
-      String(clampWindowOpacity(opacity)),
-    );
   } catch (_error) {}
 };
 
@@ -440,8 +406,12 @@ export default function BTUIWindow({
           height,
         ),
   );
-  const [windowOpacity, setWindowOpacity] = useState<number>(() =>
-    resolveInitialWindowOpacity(type),
+  const [savedWindowOpacity, updateWindowOpacity] = useWindowSettings(
+    "windowOpacity",
+    EMPTY_WINDOW_OPACITY,
+  );
+  const windowOpacity = clampWindowOpacity(
+    savedWindowOpacity[getWindowOpacityKey(type)] ?? 1,
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const hasSentInitialCefSizeRef = useRef(false);
@@ -490,10 +460,6 @@ export default function BTUIWindow({
     windowScaleRef.current = nextScale;
     lastWindowScale.current = nextScale;
     persistWindowScale(type, nextScale);
-
-    const nextOpacity = resolveInitialWindowOpacity(type);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
   }, [height, isUniformDeltaResize, type, width]);
 
   useEffect(() => {
@@ -512,10 +478,6 @@ export default function BTUIWindow({
       persistWindowResizeDelta(type, nextDelta);
       return nextDelta;
     });
-
-    const nextOpacity = resolveInitialWindowOpacity(type);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
   }, [height, type, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
@@ -995,10 +957,6 @@ export default function BTUIWindow({
     persistWindowResizeDelta(type, windowResizeDelta);
   }, [isUniformDeltaResize, type, windowResizeDelta]);
 
-  useEffect(() => {
-    persistWindowOpacity(type, windowOpacity);
-  }, [type, windowOpacity]);
-
   const persistWindowGeometry = useCallback(
     async (
       nextScale = windowScaleRef.current,
@@ -1060,9 +1018,9 @@ export default function BTUIWindow({
   );
 
   const changeOpacity = (opacity: number) => {
-    const nextOpacity = clampWindowOpacity(opacity);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
+    updateWindowOpacity({
+      [getWindowOpacityKey(type)]: clampWindowOpacity(opacity),
+    });
   };
 
   // Resize handlers using refs for stable references
