@@ -123,7 +123,7 @@ namespace DOL.GS.GameEvents
             AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (348168, 375341, 3592, 1817), (402081, 464410, 1752, 2238), "RKLamfNged", "RKDagdaNged");
             AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (348703, 374741, 3592, 1829), (402620, 464763, 1752, 2180), "RKLamfBolg", "RKDagdaBolg");
             AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (348180, 375044, 3592, 1779), (402341, 464270, 1752, 2182), "RKLamfBehnn", "RKDagdaBehnn");
-            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain", 241, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (402849, 464593, 1752, 2278), (401538, 462818, 1739, 2278), "RKLamfCrim", "RKDagdaCrim");
+            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain", 241, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (348166, 375341, 3593, 2278), (401538, 462818, 1739, 2278), "RKLamfCrim", "RKDagdaCrim");
             AddGuard(eRealm.Hibernia, "Crauchon Sentinel", "Sentinelle.de.Dun.Crauchon", 241, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (348755, 375298, 3592, 1820), (402612, 464132, 1752, 2237), "RKLamfCrauch", "RKDagdaCrauch");
 
             log.Info($"Created {_guards[eRealm.Albion].Count} Albion guards, {_guards[eRealm.Midgard].Count} Midgard guards, {_guards[eRealm.Hibernia].Count} Hibernia guards");
