@@ -12,6 +12,7 @@ export type CefRealtimeCommandName =
 const CEF_NATIVE_COMMAND = "InvokeNative";
 
 type ServerMessageListener = (message: unknown) => void;
+type BTStoreMessageListener = (message: unknown) => void;
 
 const relayUrl = isCefInGame
   ? new URLSearchParams(window.location.search).get("btuiRelayUrl")
@@ -26,6 +27,14 @@ const surfaceKey = isCefInGame
   ? new URLSearchParams(window.location.search).get("btuiSurfaceKey")
   : null;
 const serverMessageListeners = new Set<ServerMessageListener>();
+const btStoreMessageListeners = new Set<BTStoreMessageListener>();
+
+const isBTStoreMessage = (message: unknown): boolean =>
+  Boolean(
+    message &&
+      typeof message === "object" &&
+      (message as { kind?: unknown }).kind === "bt-store-update",
+  );
 
 export const shouldProxyCefRealtime = isCefInGame;
 
@@ -72,6 +81,10 @@ function connectRelayStream(): void {
   stream.addEventListener("message", (event: MessageEvent<string>) => {
     try {
       const message: unknown = JSON.parse(event.data);
+      if (isBTStoreMessage(message)) {
+        for (const listener of btStoreMessageListeners) listener(message);
+        return;
+      }
       for (const listener of serverMessageListeners) listener(message);
     } catch (error) {
       console.error("[CEF Realtime] Invalid relay message", error);
@@ -102,6 +115,14 @@ export function subscribeCefServerMessages(
   serverMessageListeners.add(listener);
   connectRelayStream();
   return () => serverMessageListeners.delete(listener);
+}
+
+export function subscribeCefBTStoreMessages(
+  listener: BTStoreMessageListener,
+): () => void {
+  btStoreMessageListeners.add(listener);
+  connectRelayStream();
+  return () => btStoreMessageListeners.delete(listener);
 }
 
 async function postCefRelayCommand<T>(

@@ -77,6 +77,7 @@ import {
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
+import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
 
 initializeLogging();
 
@@ -119,6 +120,10 @@ let stopCefRecoveryListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
+subscribeBTStoreUpdates((update) => {
+  sendRuntimeEvent("bt-store-update", update);
+  cefRealtimeRelay?.publish(update);
+});
 
 function trustedSender(
   event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent,
@@ -361,6 +366,8 @@ async function registerServiceCommands(): Promise<void> {
             "get_config",
             "set_config",
             "set_icon_version",
+            "bt_store_get",
+            "bt_store_apply",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");
@@ -491,6 +498,8 @@ async function registerServiceCommands(): Promise<void> {
     handlers.getLauncherConfigPath(),
   );
   registerCommand("get_config", () => handlers.getConfig());
+  registerCommand("bt_store_get", () => btStore.getSnapshot());
+  registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", (args) =>
     handlers.setConfig(args.val as never),
   );
