@@ -1008,6 +1008,12 @@ namespace DOL.GS.ServerProperties
 		public static double MONEY_DROP;
 		
 		/// <summary>
+		/// Additional money drop modifier for named monsters
+		/// </summary>
+		[ServerProperty("rates", "named_mob_money_drop_multiplier", "Additional money multiplier applied when a named monster is killed", 10.0)]
+		public static double NAMED_MOB_MONEY_DROP_MULTIPLIER;
+		
+		/// <summary>
 		/// The small chest drop chance
 		/// </summary>
 		[ServerProperty("rates", "base_smallchest_chance", "Percentage chance that a mob will drop a small chest of money", 10)]
