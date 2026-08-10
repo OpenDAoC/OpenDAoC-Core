@@ -55,6 +55,7 @@ import {
 } from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell } from "../design-system";
+import SharedBTStoreCounter from "../components/SharedBTStoreCounter";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -1549,6 +1550,10 @@ function Map() {
       showCornerIcons
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
+      <SharedBTStoreCounter
+        compact
+        className="absolute left-1/2 top-[8px] z-[80] -translate-x-1/2"
+      />
       {renderMapWindowContent()}
     </BTWindowShell>
   );
