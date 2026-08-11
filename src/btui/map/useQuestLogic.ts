@@ -400,6 +400,24 @@ export const useQuestLogic = ({
     return markers;
   }, [heatmapQuestIds, questMarkersByQuestId, quests]);
 
+  // Heatmaps only belong to quests the player is currently on, so a quest that
+  // has since been handed in - by claiming a reward or by finishing on its own
+  // - drops its heatmap. Quests missing from the list entirely are left alone,
+  // since that only means the lists haven't loaded yet.
+  useEffect(() => {
+    if (!quests?.length || heatmapQuestIds.length === 0) {
+      return;
+    }
+
+    setHeatmapQuestIds((prev) => {
+      const next = prev.filter((questId) => {
+        const quest = quests.find((a) => a.id === questId);
+        return !quest || (!!quest.playerHas && !quest.isFinished);
+      });
+      return next.length === prev.length ? prev : next;
+    });
+  }, [heatmapQuestIds, quests]);
+
   const toggleQuestHeatmap = (quest: Quest) => {
     setHeatmapQuestIds((prev) =>
       prev.includes(quest.id)
