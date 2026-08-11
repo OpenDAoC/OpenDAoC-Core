@@ -44,9 +44,24 @@ const item = (overrides) => ({
 });
 
 const ingredients = [
-  { id_nb: "asterite_metal_bars", name: "asterite metal bars", model: 519, price: 22680 },
-  { id_nb: "ebonwood_wooden_boards", name: "ebonwood wooden boards", model: 520, price: 9720 },
-  { id_nb: "runed_leather_squares", name: "runed leather square", model: 521, price: 9720 },
+  {
+    id_nb: "asterite_metal_bars",
+    name: "asterite metal bars",
+    model: 519,
+    price: 22680,
+  },
+  {
+    id_nb: "ebonwood_wooden_boards",
+    name: "ebonwood wooden boards",
+    model: 520,
+    price: 9720,
+  },
+  {
+    id_nb: "runed_leather_squares",
+    name: "runed leather square",
+    model: 521,
+    price: 9720,
+  },
 ];
 
 const recipes = [
@@ -224,7 +239,12 @@ const startServer = () => {
   return spawn(
     process.platform === "win32" ? "cmd.exe" : "npx",
     process.platform === "win32"
-      ? ["/d", "/s", "/c", `npx vite --host 127.0.0.1 --port ${port} --strictPort`]
+      ? [
+          "/d",
+          "/s",
+          "/c",
+          `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
+        ]
       : ["vite", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
     {
       cwd: launcherRoot,
@@ -287,7 +307,10 @@ const setupApiMocks = async (page) => {
         await fulfillJson(route, { success: true });
         return;
       }
-      if (url.pathname.endsWith("/craft-item") || url.pathname.endsWith("/craft-queue")) {
+      if (
+        url.pathname.endsWith("/craft-item") ||
+        url.pathname.endsWith("/craft-queue")
+      ) {
         await fulfillJson(route, { success: true });
         return;
       }
@@ -330,7 +353,9 @@ const run = async () => {
       console.log(`[pageerror] ${error.message}`);
     });
     page.on("requestfailed", (request) => {
-      console.log(`[requestfailed] ${request.method()} ${request.url()} ${request.failure()?.errorText}`);
+      console.log(
+        `[requestfailed] ${request.method()} ${request.url()} ${request.failure()?.errorText}`,
+      );
     });
     await setupApiMocks(page);
 
@@ -344,15 +369,30 @@ const run = async () => {
         path: path.join(outputDir, "debug-no-window.png"),
         fullPage: true,
       });
-      const bodyText = await page.locator("body").innerText().catch(() => "");
-      const rootHtml = await page.locator("#root").evaluate((node) => node.innerHTML).catch(() => "");
+      const bodyText = await page
+        .locator("body")
+        .innerText()
+        .catch(() => "");
+      const rootHtml = await page
+        .locator("#root")
+        .evaluate((node) => node.innerHTML)
+        .catch(() => "");
       console.log(`[debug no window body]\n${bodyText.slice(0, 2000)}`);
       console.log(`[debug no window root]\n${rootHtml.slice(0, 2000)}`);
-      await writeFile(path.join(outputDir, "debug-no-window-root.html"), rootHtml, "utf8");
+      await writeFile(
+        path.join(outputDir, "debug-no-window-root.html"),
+        rootHtml,
+        "utf8",
+      );
       throw error;
     }
     await page.waitForTimeout(500);
-    if (await page.getByRole("button", { name: "Classic" }).isVisible().catch(() => false)) {
+    if (
+      await page
+        .getByRole("button", { name: "Classic" })
+        .isVisible()
+        .catch(() => false)
+    ) {
       await page.getByRole("button", { name: "Classic" }).click();
       await page.waitForTimeout(250);
     }
@@ -376,11 +416,21 @@ const run = async () => {
         path: path.join(outputDir, "debug-page-timeout.png"),
         fullPage: true,
       });
-      const bodyText = await page.locator("body").innerText().catch(() => "");
+      const bodyText = await page
+        .locator("body")
+        .innerText()
+        .catch(() => "");
       console.log(`[debug body]\n${bodyText.slice(0, 2000)}`);
-      const rootHtml = await page.locator("#root").evaluate((node) => node.innerHTML).catch(() => "");
+      const rootHtml = await page
+        .locator("#root")
+        .evaluate((node) => node.innerHTML)
+        .catch(() => "");
       console.log(`[debug root html]\n${rootHtml.slice(0, 2000)}`);
-      await writeFile(path.join(outputDir, "debug-root.html"), rootHtml, "utf8");
+      await writeFile(
+        path.join(outputDir, "debug-root.html"),
+        rootHtml,
+        "utf8",
+      );
       throw error;
     }
     await page.waitForTimeout(350);
@@ -398,7 +448,12 @@ const run = async () => {
     }
     await captureWindow(page, "03-queue");
 
-    if (await page.getByRole("button", { name: "Clear Queue" }).isVisible().catch(() => false)) {
+    if (
+      await page
+        .getByRole("button", { name: "Clear Queue" })
+        .isVisible()
+        .catch(() => false)
+    ) {
       await page.getByRole("button", { name: "Clear Queue" }).click();
     }
     await page.waitForTimeout(150);

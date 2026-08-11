@@ -7,7 +7,13 @@ import { chromium } from "playwright";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const launcherRoot = path.resolve(__dirname, "..");
 const blackthornRoot = path.resolve(launcherRoot, "..");
-const outputRoot = path.join(blackthornRoot, "videogen", "public", "screenshots", "gear-lfg");
+const outputRoot = path.join(
+  blackthornRoot,
+  "videogen",
+  "public",
+  "screenshots",
+  "gear-lfg",
+);
 const port = Number(process.env.BTUI_CAPTURE_PORT ?? 5189);
 const baseUrl = `http://127.0.0.1:${port}`;
 
@@ -31,7 +37,12 @@ const startServer = () => {
   return spawn(
     process.platform === "win32" ? "cmd.exe" : "npx",
     process.platform === "win32"
-      ? ["/d", "/s", "/c", `npx vite --host 127.0.0.1 --port ${port} --strictPort`]
+      ? [
+          "/d",
+          "/s",
+          "/c",
+          `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
+        ]
       : ["vite", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
     {
       cwd: launcherRoot,
@@ -44,7 +55,9 @@ const startServer = () => {
 const stopServer = (server) => {
   if (!server.pid) return;
   if (process.platform === "win32") {
-    spawn("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });
+    spawn("taskkill", ["/pid", String(server.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
     return;
   }
   server.kill("SIGTERM");
@@ -53,7 +66,8 @@ const stopServer = (server) => {
 const waitForServer = async () => {
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
-    if (serverStartFailed) throw new Error(`Vite failed to start on port ${port}`);
+    if (serverStartFailed)
+      throw new Error(`Vite failed to start on port ${port}`);
     try {
       const response = await fetch(baseUrl);
       if (response.ok) return;
@@ -111,11 +125,48 @@ const playerInfo = {
 };
 
 const itemResults = [
-  item({ id_nb: "hillcats_wrath", objectId: "hillcats_wrath", name: "Hillcat's Wrath", utility: 13 }),
-  item({ id_nb: "hillclaws_shatterer", objectId: "hillclaws_shatterer", name: "Hillclaw's Shatterer", level: 10, utility: 11, object_type: 12 }),
-  item({ id_nb: "groveclaw_wraps", objectId: "groveclaw_wraps", name: "Groveclaw Wraps", level: 11, quality: 99, utility: 10, object_type: 33, item_type: 22 }),
-  item({ id_nb: "whiskerweave_shoes", objectId: "whiskerweave_shoes", name: "Whiskerweave Shoes", level: 7, utility: 10, object_type: 32, item_type: 23 }),
-  item({ id_nb: "crawlers_clogs", objectId: "crawlers_clogs", name: "Crawlers Clogs", level: 5, utility: 10, object_type: 32, item_type: 23 }),
+  item({
+    id_nb: "hillcats_wrath",
+    objectId: "hillcats_wrath",
+    name: "Hillcat's Wrath",
+    utility: 13,
+  }),
+  item({
+    id_nb: "hillclaws_shatterer",
+    objectId: "hillclaws_shatterer",
+    name: "Hillclaw's Shatterer",
+    level: 10,
+    utility: 11,
+    object_type: 12,
+  }),
+  item({
+    id_nb: "groveclaw_wraps",
+    objectId: "groveclaw_wraps",
+    name: "Groveclaw Wraps",
+    level: 11,
+    quality: 99,
+    utility: 10,
+    object_type: 33,
+    item_type: 22,
+  }),
+  item({
+    id_nb: "whiskerweave_shoes",
+    objectId: "whiskerweave_shoes",
+    name: "Whiskerweave Shoes",
+    level: 7,
+    utility: 10,
+    object_type: 32,
+    item_type: 23,
+  }),
+  item({
+    id_nb: "crawlers_clogs",
+    objectId: "crawlers_clogs",
+    name: "Crawlers Clogs",
+    level: 5,
+    utility: 10,
+    object_type: 32,
+    item_type: 23,
+  }),
   item({
     id_nb: "moonlit_iron_band",
     objectId: "moonlit_iron_band",
@@ -135,7 +186,10 @@ const itemResults = [
 const fulfillJson = async (route, data) => {
   await route.fulfill({
     status: 200,
-    headers: { ...corsHeaders, "content-type": "application/json; charset=utf-8" },
+    headers: {
+      ...corsHeaders,
+      "content-type": "application/json; charset=utf-8",
+    },
     body: JSON.stringify(data),
   });
 };
@@ -168,7 +222,12 @@ const setupApiMocks = async (page) => {
         return;
       }
       if (url.pathname.endsWith("/lfg/active-postings")) {
-        await fulfillJson(route, { success: true, count: 0, realm: 1, postings: [] });
+        await fulfillJson(route, {
+          success: true,
+          count: 0,
+          realm: 1,
+          postings: [],
+        });
         return;
       }
       if (url.pathname.endsWith("/templates/save")) {
@@ -184,7 +243,10 @@ const setupApiMocks = async (page) => {
         return;
       }
       if (url.pathname.endsWith("/craft/recipes")) {
-        await fulfillJson(route, { success: true, recipes: { recipes: [], ingredients: [] } });
+        await fulfillJson(route, {
+          success: true,
+          recipes: { recipes: [], ingredients: [] },
+        });
         return;
       }
       if (url.pathname.endsWith("/delveItem")) {
@@ -198,15 +260,24 @@ const setupApiMocks = async (page) => {
 };
 
 const capture = async (page, selector, name) => {
-  await page.locator(selector).first().screenshot({ path: path.join(outputRoot, `${name}.png`) });
+  await page
+    .locator(selector)
+    .first()
+    .screenshot({ path: path.join(outputRoot, `${name}.png`) });
 };
 
 const scrollLfgDetailPane = async (page, top) => {
   await page.evaluate((scrollTop) => {
-    const pane = Array.from(document.querySelectorAll("div")).find((element) => {
-      const classes = element.classList;
-      return classes.contains("h-full") && classes.contains("p-5") && classes.contains("overflow-y-auto");
-    });
+    const pane = Array.from(document.querySelectorAll("div")).find(
+      (element) => {
+        const classes = element.classList;
+        return (
+          classes.contains("h-full") &&
+          classes.contains("p-5") &&
+          classes.contains("overflow-y-auto")
+        );
+      },
+    );
     if (pane) pane.scrollTop = scrollTop;
   }, top);
 };
@@ -217,28 +288,40 @@ const run = async () => {
   server.stdout.on("data", (chunk) => process.stdout.write(chunk));
   server.stderr.on("data", (chunk) => {
     const text = chunk.toString();
-    if (text.includes("Port") && text.includes("is already in use")) serverStartFailed = true;
+    if (text.includes("Port") && text.includes("is already in use"))
+      serverStartFailed = true;
     process.stderr.write(chunk);
   });
 
   try {
     await waitForServer();
     const browser = await chromium.launch();
-    const page = await browser.newPage({ viewport: { width: 1120, height: 820 }, deviceScaleFactor: 2 });
-    page.on("pageerror", (error) => console.log(`[pageerror] ${error.message}`));
+    const page = await browser.newPage({
+      viewport: { width: 1120, height: 820 },
+      deviceScaleFactor: 2,
+    });
+    page.on("pageerror", (error) =>
+      console.log(`[pageerror] ${error.message}`),
+    );
     await setupApiMocks(page);
 
-    await page.goto(`${baseUrl}/btui/templateshot`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/btui/templateshot`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.waitForSelector(".bg_152p", { timeout: 15000 });
     await page.waitForTimeout(500);
     await capture(page, ".bg_152p", "template-01-landing");
     await page.getByText("Create Template").click();
-    await page.getByPlaceholder(/My Cabalist Build/i).fill("Runemaster RvR Template");
+    await page
+      .getByPlaceholder(/My Cabalist Build/i)
+      .fill("Runemaster RvR Template");
     await page.getByRole("button", { name: "Runemaster" }).click();
     await page.waitForTimeout(1200);
     await capture(page, ".bg_152p", "template-02-builder");
 
-    await page.goto(`${baseUrl}/btui/itemdbshot`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/btui/itemdbshot`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.waitForSelector(".bg_152p", { timeout: 15000 });
     await page.waitForTimeout(600);
     await capture(page, ".bg_152p", "itemdb-01-filters");
@@ -251,7 +334,9 @@ const run = async () => {
     await page.waitForTimeout(250);
     await capture(page, ".bg_152p", "itemdb-03-selected");
 
-    await page.goto(`${baseUrl}/btui/lfgshot`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/btui/lfgshot`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.waitForSelector(".bg_craft_enhance", { timeout: 15000 });
     await page.getByText("Aldric's Group").waitFor({ timeout: 12000 });
     await page.waitForTimeout(400);
@@ -268,7 +353,9 @@ const run = async () => {
     await scrollLfgDetailPane(page, 420);
     await page.waitForTimeout(250);
     await capture(page, ".bg_craft_enhance", "lfg-04-pending-request");
-    await page.goto(`${baseUrl}/btui/lfgshot`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/btui/lfgshot`, {
+      waitUntil: "domcontentloaded",
+    });
     await page.waitForSelector(".bg_craft_enhance", { timeout: 15000 });
     await page.getByText("Aldric's Group").waitFor({ timeout: 12000 });
     await page.waitForTimeout(250);
@@ -290,7 +377,9 @@ const run = async () => {
     await capture(page, ".bg_craft_enhance", "lfg-flow-02-plan");
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForTimeout(250);
-    await page.getByRole("button", { name: /Specific Roles Required/i }).click();
+    await page
+      .getByRole("button", { name: /Specific Roles Required/i })
+      .click();
     await page.waitForTimeout(250);
     await capture(page, ".bg_craft_enhance", "lfg-flow-03-grouping");
     await page.getByRole("button", { name: "Continue" }).click();

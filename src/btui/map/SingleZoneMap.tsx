@@ -179,9 +179,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       addMapImagePrefetchLinks(adjacentZoneMapUrls);
 
     const idleWindow = window as Window &
-      Partial<
-        Pick<Window, "requestIdleCallback" | "cancelIdleCallback">
-      >;
+      Partial<Pick<Window, "requestIdleCallback" | "cancelIdleCallback">>;
     if (typeof idleWindow.requestIdleCallback === "function") {
       const idleCallbackId = idleWindow.requestIdleCallback(
         prefetchAdjacentMaps,

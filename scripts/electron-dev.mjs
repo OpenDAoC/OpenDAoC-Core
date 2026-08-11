@@ -109,15 +109,23 @@ await Promise.all([main.watch(), preload.watch()]);
 
 const npmCli = process.env.npm_execpath;
 const vite = npmCli
-  ? spawn(process.execPath, [npmCli, "run", "dev", "--", "--host", "127.0.0.1"], {
-      stdio: "inherit",
-      env: developmentEnv,
-    })
-  : spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "dev", "--", "--host", "127.0.0.1"], {
-      stdio: "inherit",
-      shell: process.platform === "win32",
-      env: developmentEnv,
-    });
+  ? spawn(
+      process.execPath,
+      [npmCli, "run", "dev", "--", "--host", "127.0.0.1"],
+      {
+        stdio: "inherit",
+        env: developmentEnv,
+      },
+    )
+  : spawn(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      ["run", "dev", "--", "--host", "127.0.0.1"],
+      {
+        stdio: "inherit",
+        shell: process.platform === "win32",
+        env: developmentEnv,
+      },
+    );
 children.add(vite);
 vite.once("error", (error) => {
   console.error("Failed to start the Vite renderer:", error);
@@ -125,17 +133,13 @@ vite.once("error", (error) => {
 });
 await waitOn({ resources: ["http-get://127.0.0.1:1420"], timeout: 60_000 });
 
-const electron = spawn(
-  require("electron"),
-  ["."],
-  {
-    stdio: "inherit",
-    env: {
-      ...developmentEnv,
-      ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
-    },
+const electron = spawn(require("electron"), ["."], {
+  stdio: "inherit",
+  env: {
+    ...developmentEnv,
+    ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
   },
-);
+});
 children.add(electron);
 electron.once("error", (error) => {
   console.error("Failed to start Electron:", error);
