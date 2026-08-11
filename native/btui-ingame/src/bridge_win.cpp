@@ -1002,10 +1002,15 @@ bool IsOverlayWindow(const WindowRenderState& window)
  * windows, so the only way to reach the native one was to drag the bottom-right
  * of the last icon - a control with nothing to show it is there, fighting the
  * numbers the player set. They keep their own scale and are left at 1.
+ *
+ * The menu bars are the same case: their size comes from the item list, the
+ * spacing and the scale slider, and the bar is sized exactly to its icons, so
+ * the native grip sat on top of the last one.
  */
 bool WindowOwnsItsScale(std::string_view key)
 {
-    return key == "positiveeffects" || key == "negativeeffects";
+    return key == "positiveeffects" || key == "negativeeffects" ||
+        key == "menu" || key == "btmenu";
 }
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
