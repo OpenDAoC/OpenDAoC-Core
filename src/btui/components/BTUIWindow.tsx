@@ -28,7 +28,13 @@ import { useWindowSettings } from "../hooks/useWindowSettings";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
-import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import {
+  hideCurrentBTUIWindow,
+  setCurrentBTUIWindowAnchor,
+  WINDOW_ANCHOR_LABELS,
+  WINDOW_CORNER_ANCHORS,
+} from "../runtime/windowControl";
+import type { WindowAnchor } from "../../models/config";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -43,8 +49,8 @@ const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
 const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
 const WEB_WINDOW_VERTICAL_MARGIN = 136;
-const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
-  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
+const USE_NATIVE_WEBVIEW_CONTEXT_MENU = false;
+//import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
@@ -98,12 +104,14 @@ const getWindowResizeDeltaStorageKey = (type: WindowType) =>
 const clampWindowOpacity = (opacity: number) =>
   Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
 
-/** Opacity is saved per window in config.json, so it reads back the same in the
- *  launcher and in game — an in-game surface's own storage is thrown away with
- *  its session. */
+/** Opacity and the anchored corner are saved per window in config.json, so they
+ *  read back the same in the launcher and in game — an in-game surface's own
+ *  storage is thrown away with its session. */
 const EMPTY_WINDOW_OPACITY: Record<string, number> = {};
 
-const getWindowOpacityKey = (type: WindowType) => WindowType[type];
+const EMPTY_WINDOW_ANCHORS: Record<string, WindowAnchor> = {};
+
+const getWindowSettingsKey = (type: WindowType) => WindowType[type];
 
 const readWindowScaleFromQuery = () => {
   try {
@@ -430,8 +438,14 @@ export default function BTUIWindow({
     EMPTY_WINDOW_OPACITY,
   );
   const windowOpacity = clampWindowOpacity(
-    savedWindowOpacity[getWindowOpacityKey(type)] ?? 1,
+    savedWindowOpacity[getWindowSettingsKey(type)] ?? 1,
   );
+  const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
+    "windowAnchors",
+    EMPTY_WINDOW_ANCHORS,
+  );
+  const windowAnchor: WindowAnchor =
+    savedWindowAnchors[getWindowSettingsKey(type)] ?? "none";
   const containerRef = useRef<HTMLDivElement>(null);
   const hasSentInitialCefSizeRef = useRef(false);
   const windowScaleRef = useRef(windowScale);
@@ -450,6 +464,13 @@ export default function BTUIWindow({
   // itself to stay the same on-screen size as them.
   const resizeHandleSize =
     CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
+
+  // Declared ahead of the resize effect so the corner is already published when
+  // a window that mounts with a saved anchor sends its first size: the bridge
+  // measures the gap it is to keep against the position the window loaded at.
+  useEffect(() => {
+    setCurrentBTUIWindowAnchor(windowAnchor);
+  }, [windowAnchor]);
 
   useEffect(() => {
     if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
@@ -1050,9 +1071,20 @@ export default function BTUIWindow({
 
   const changeOpacity = (opacity: number) => {
     updateWindowOpacity({
-      [getWindowOpacityKey(type)]: clampWindowOpacity(opacity),
+      [getWindowSettingsKey(type)]: clampWindowOpacity(opacity),
     });
   };
+
+  const changeAnchor = (anchor: WindowAnchor) => {
+    updateWindowAnchors({ [getWindowSettingsKey(type)]: anchor });
+  };
+
+  const anchorButtonClass = (anchor: WindowAnchor) =>
+    `h-[24px] border px-1 text-[10px] transition-colors ${
+      windowAnchor === anchor
+        ? "border-btgold/60 bg-[#4a4540]/40 text-white"
+        : "border-neutral-700/70 text-neutral-300 hover:bg-[#4a4540]/20 hover:text-white"
+    }`;
 
   // Resize handlers using refs for stable references
   const handleResizeMove = useCallback(
@@ -1463,7 +1495,9 @@ export default function BTUIWindow({
       {contextMenu &&
         (() => {
           const menuW = 154;
-          const menuH = 164;
+          // Header, opacity, the anchor block (a labelled 2×2 of corners over a
+          // Center X and an Off row), then Reload / Reset Size / Reset Opacity.
+          const menuH = 306;
           const x =
             contextMenu.x + menuW > window.innerWidth
               ? contextMenu.x - menuW
@@ -1516,6 +1550,38 @@ export default function BTUIWindow({
                     changeOpacity(Number(event.currentTarget.value))
                   }
                 />
+              </div>
+              <div className="border-b border-neutral-800/80 px-3 py-2">
+                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
+                  <span>Anchor</span>
+                  <span className="text-btgold">
+                    {WINDOW_ANCHOR_LABELS[windowAnchor]}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {WINDOW_CORNER_ANCHORS.map((anchor) => (
+                    <button
+                      key={anchor}
+                      className={anchorButtonClass(anchor)}
+                      onClick={() => changeAnchor(anchor)}
+                    >
+                      {WINDOW_ANCHOR_LABELS[anchor]}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className={`mt-1 w-full ${anchorButtonClass("centerX")}`}
+                  onClick={() => changeAnchor("centerX")}
+                >
+                  {WINDOW_ANCHOR_LABELS.centerX}
+                </button>
+                <button
+                  className="mt-1 h-[24px] w-full border border-neutral-700/70 px-1 text-[10px] text-neutral-300 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:border-neutral-800/70 disabled:text-neutral-600"
+                  onClick={() => changeAnchor("none")}
+                  disabled={windowAnchor === "none"}
+                >
+                  No Anchor
+                </button>
               </div>
               <button
                 className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"

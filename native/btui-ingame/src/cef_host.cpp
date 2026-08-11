@@ -45,6 +45,7 @@ namespace
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
 constexpr char kStartDraggingMessage[] = "btui.startDragging";
 constexpr char kCenterWindowXMessage[] = "btui.centerWindowX";
+constexpr char kWindowAnchorMessage[] = "btui.windowAnchor";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowResizeMessage[] = "btui.windowResize";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
@@ -838,6 +839,16 @@ public:
             surface_.RequestCenterX();
             return true;
         }
+        if (message->GetName() == kWindowAnchorMessage)
+        {
+            const auto anchor = static_cast<std::uint32_t>(
+                message->GetArgumentList()->GetInt(0));
+            surface_.SetWindowAnchor(
+                btui::protocol::IsWindowAnchor(anchor)
+                    ? static_cast<btui::protocol::WindowAnchor>(anchor)
+                    : btui::protocol::WindowAnchor::None);
+            return true;
+        }
         if (message->GetName() == kWindowVisibilityMessage)
         {
             SetVisible(message->GetArgumentList()->GetBool(0));
@@ -1507,6 +1518,39 @@ private:
     IMPLEMENT_REFCOUNTING(CenterWindowXV8Handler);
 };
 
+class WindowAnchorV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "setWindowAnchor" || arguments.size() != 1 || !arguments[0]->IsInt())
+        {
+            exception = "setWindowAnchor expects one integer anchor";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kWindowAnchorMessage);
+        message->GetArgumentList()->SetInt(0, arguments[0]->GetIntValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowAnchorV8Handler);
+};
+
 class WindowRequestV8Handler final : public CefV8Handler
 {
 public:
@@ -1740,6 +1784,10 @@ public:
         host->SetValue(
             "centerWindowX",
             CefV8Value::CreateFunction("centerWindowX", new CenterWindowXV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "setWindowAnchor",
+            CefV8Value::CreateFunction("setWindowAnchor", new WindowAnchorV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
             "setKeyboardCapture",

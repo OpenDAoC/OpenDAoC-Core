@@ -33,6 +33,7 @@ struct SurfaceState
     std::uint32_t requested_view_sequence{};
     std::uint32_t window_drag_request_sequence{};
     std::uint32_t window_center_x_request_sequence{};
+    protocol::WindowAnchor window_anchor{protocol::WindowAnchor::None};
     // Zero until a bridge has published the game's viewport into this surface.
     std::uint32_t viewport_width{};
     std::uint32_t viewport_height{};
@@ -92,6 +93,7 @@ public:
     bool RequestViewSize(std::uint32_t width, std::uint32_t height);
     bool RequestWindowDrag();
     bool RequestCenterX();
+    bool SetWindowAnchor(protocol::WindowAnchor anchor);
     void SetGameViewportSize(std::uint32_t width, std::uint32_t height);
     void TickHeartbeat();
     [[nodiscard]] SurfaceState GetState() const;

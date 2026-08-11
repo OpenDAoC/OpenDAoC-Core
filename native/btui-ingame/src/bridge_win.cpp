@@ -135,6 +135,19 @@ struct WindowRenderState
     std::uint32_t content_height{};
     std::uint32_t observed_host_heartbeat{};
     std::uint32_t observed_center_x_sequence{};
+    // The anchor last acted on, and the gap it keeps between the window's
+    // visible edges and the two screen edges it is anchored to. See
+    // ApplyWindowAnchor: the gap is taken from wherever the player left the
+    // window rather than configured anywhere, so it needs no storage of its own.
+    btui::protocol::WindowAnchor observed_anchor{btui::protocol::WindowAnchor::None};
+    LONG anchor_offset_x{};
+    LONG anchor_offset_y{};
+    // The visible size and viewport the offsets above were taken against. A pass
+    // that finds either changed is the pass that spends them.
+    std::uint32_t anchored_width{};
+    std::uint32_t anchored_height{};
+    LONG anchored_viewport_width{};
+    LONG anchored_viewport_height{};
     ULONGLONG host_heartbeat_seen_at{};
     bool host_confirmed{};
     bool registered{};
@@ -1146,6 +1159,103 @@ POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t heig
     };
 }
 
+/**
+ * Hold an anchored window against the screen when the ground moves under it.
+ *
+ * On the axes it is anchored by an edge, the gap the window keeps from that edge
+ * is taken from wherever the player last left it rather than configured, so an
+ * anchored window still drags anywhere on screen and simply stops drifting:
+ * while its visible size and the game's viewport are what they were, the gap is
+ * re-taken every pass and derives back to the position it came from. It only
+ * bites on the pass that finds one of them changed — an inventory switching
+ * layout, an effect grid filling up, the game changing resolution — which is the
+ * moment a bottom-right window would otherwise grow down and to the right, off
+ * the screen. Choosing such an anchor therefore never moves the window.
+ *
+ * The horizontal centre is the exception, because there is no gap to keep: a
+ * centred window is centred, so it is put there as soon as the anchor is chosen
+ * and returns there after any drag. Its vertical position is still the
+ * player's, kept the way a top anchor keeps it.
+ *
+ * Nothing is persisted for any of this beyond the position file every window
+ * already has, since the gaps are measured back out of that position on load.
+ *
+ * Returns whether the window's desired position was changed.
+ */
+bool ApplyWindowAnchor(
+    WindowRenderState& window,
+    std::uint32_t visible_width,
+    std::uint32_t visible_height,
+    SIZE viewport,
+    bool dragging)
+{
+    using btui::protocol::WindowAnchor;
+
+    const WindowAnchor anchor = window.state.window_anchor;
+    if (anchor == WindowAnchor::None || viewport.cx <= 0 || viewport.cy <= 0)
+    {
+        window.observed_anchor = anchor;
+        return false;
+    }
+
+    const bool to_right = btui::protocol::AnchorsToRight(anchor);
+    const bool to_bottom = btui::protocol::AnchorsToBottom(anchor);
+    const bool centred_x = btui::protocol::CentersHorizontally(anchor);
+    const auto measure = [&] {
+        window.anchor_offset_x = to_right
+            ? viewport.cx - (window.desired_x + static_cast<LONG>(visible_width))
+            : window.desired_x;
+        window.anchor_offset_y = to_bottom
+            ? viewport.cy - (window.desired_y + static_cast<LONG>(visible_height))
+            : window.desired_y;
+        window.anchored_width = visible_width;
+        window.anchored_height = visible_height;
+        window.anchored_viewport_width = viewport.cx;
+        window.anchored_viewport_height = viewport.cy;
+        window.observed_anchor = anchor;
+    };
+
+    // The player is holding the window. Follow the pointer and take the gaps
+    // from wherever it is let go; a centred window snaps back on the pass after
+    // the drag ends rather than fighting the mouse for every frame of it.
+    if (dragging)
+    {
+        measure();
+        return false;
+    }
+
+    // Either the anchor was only just chosen, or nothing has moved under the
+    // window since the gaps were measured. Both mean measuring again — which for
+    // every anchor but the centre derives straight back to where it already is.
+    const bool settled = window.observed_anchor == anchor &&
+        window.anchored_width == visible_width &&
+        window.anchored_height == visible_height &&
+        window.anchored_viewport_width == viewport.cx &&
+        window.anchored_viewport_height == viewport.cy;
+    if (settled || window.observed_anchor != anchor)
+    {
+        measure();
+        if (!centred_x) return false;
+    }
+
+    const LONG x = centred_x
+        ? (viewport.cx - static_cast<LONG>(visible_width)) / 2
+        : to_right
+            ? viewport.cx - static_cast<LONG>(visible_width) - window.anchor_offset_x
+            : window.anchor_offset_x;
+    const LONG y = to_bottom
+        ? viewport.cy - static_cast<LONG>(visible_height) - window.anchor_offset_y
+        : window.anchor_offset_y;
+    window.anchored_width = visible_width;
+    window.anchored_height = visible_height;
+    window.anchored_viewport_width = viewport.cx;
+    window.anchored_viewport_height = viewport.cy;
+    const bool moved = x != window.desired_x || y != window.desired_y;
+    window.desired_x = x;
+    window.desired_y = y;
+    return moved;
+}
+
 LONG ScaleCoordinate(LONG coordinate, std::uint32_t source, std::uint32_t destination)
 {
     if (source == 0U || destination == 0U) return coordinate;
@@ -2130,6 +2240,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.state.requested_view_width,
                 window.state.requested_view_height);
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
+            const std::uint32_t visible_height = VisibleDisplayHeight(window);
             // A window sized to its content is centred on what it actually
             // draws, not on the surface it was allocated: the effect windows
             // in particular draw only the icons they are showing.
@@ -2139,13 +2250,22 @@ void DrawSurfaces(IDirect3DDevice9* device)
             {
                 window.observed_center_x_sequence =
                     window.state.window_center_x_request_sequence;
-                if (const SIZE viewport = GameViewportSize(); viewport.cx > 0)
+                if (viewport.cx > 0)
                 {
                     window.desired_x =
                         (viewport.cx - static_cast<LONG>(visible_width)) / 2;
                     centred = true;
                 }
             }
+            // After centring, so a centre request is a position the player chose
+            // and the anchor measures itself against it rather than undoing it.
+            const bool anchored = ApplyWindowAnchor(
+                window,
+                visible_width,
+                visible_height,
+                viewport,
+                g_window_drag &&
+                    g_window_drag->window_id == window.descriptor.window_id);
 
             // Clamped from what the player chose rather than from where the
             // window currently is, so this stays a correction and never
@@ -2156,14 +2276,14 @@ void DrawSurfaces(IDirect3DDevice9* device)
             const POINT clamped = ClampWindowPosition(
                 {window.desired_x, window.desired_y},
                 visible_width,
-                VisibleDisplayHeight(window));
+                visible_height);
             if (clamped.x != window.state.x || clamped.y != window.state.y)
             {
                 window.surface.SetPosition(clamped.x, clamped.y);
                 window.state.x = clamped.x;
                 window.state.y = clamped.y;
             }
-            if (centred) SaveWindowPosition(window);
+            if (centred || anchored) SaveWindowPosition(window);
             ++iterator;
         }
     }

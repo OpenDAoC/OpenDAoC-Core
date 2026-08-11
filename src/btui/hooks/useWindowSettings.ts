@@ -30,7 +30,11 @@ import {
  */
 
 /** The `uiOptions` keys that hold one window's settings. */
-type WindowSettingsKey = "mapSettings" | "inventorySettings" | "windowOpacity";
+type WindowSettingsKey =
+  | "mapSettings"
+  | "inventorySettings"
+  | "windowOpacity"
+  | "windowAnchors";
 
 type SettingsOf<K extends WindowSettingsKey> = NonNullable<UiOptions[K]>;
 

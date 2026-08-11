@@ -1,17 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { replaceBTStoreState } from "../hooks/useBTStore";
 import {
   requestBTUIWindowCenterX,
+  setCurrentBTUIWindowAnchor,
   subscribeBTUIWindowCenterX,
+  WINDOW_CORNER_ANCHORS,
 } from "./windowControl";
 
 // The store only carries the request between surfaces; `isBTUIRuntime` is what
 // decides whether there is a window on the other end to hear it at all.
-vi.mock("../../http/http", () => ({
+const hostFlags = vi.hoisted(() => ({
   isBTUIRuntime: true,
   isCefInGame: false,
   isTauri: false,
+}));
+vi.mock("../../http/http", () => ({
+  get isBTUIRuntime() {
+    return hostFlags.isBTUIRuntime;
+  },
+  get isCefInGame() {
+    return hostFlags.isCefInGame;
+  },
+  get isTauri() {
+    return hostFlags.isTauri;
+  },
 }));
 
 describe("centring another BTUI window", () => {
@@ -68,5 +81,67 @@ describe("centring another BTUI window", () => {
     requestBTUIWindowCenterX("positiveeffects");
 
     expect(onRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("anchoring this BTUI window", () => {
+  const setWindowAnchor = vi.fn(() => true);
+
+  beforeEach(() => {
+    setWindowAnchor.mockClear();
+    hostFlags.isCefInGame = true;
+    (window as { btuiHost?: unknown }).btuiHost = { setWindowAnchor };
+  });
+
+  afterEach(() => {
+    hostFlags.isCefInGame = false;
+    delete (window as { btuiHost?: unknown }).btuiHost;
+  });
+
+  // The numbers are the contract with a native bridge that ships separately, so
+  // they are pinned rather than derived from the order of the corner list.
+  it.each([
+    ["none", 0],
+    ["topLeft", 1],
+    ["topRight", 2],
+    ["bottomLeft", 3],
+    ["bottomRight", 4],
+    ["centerX", 5],
+  ] as const)("sends %s to the host as %i", (anchor, wireValue) => {
+    expect(setCurrentBTUIWindowAnchor(anchor)).toBe(true);
+    expect(setWindowAnchor).toHaveBeenCalledWith(wireValue);
+  });
+
+  // The grid is corners only; the horizontal centre and the off state are their
+  // own rows, since neither is a corner to put in a 2×2.
+  it("lists the four corners for the grid alone", () => {
+    expect(WINDOW_CORNER_ANCHORS).toHaveLength(4);
+    expect(WINDOW_CORNER_ANCHORS).not.toContain("none");
+    expect(WINDOW_CORNER_ANCHORS).not.toContain("centerX");
+  });
+
+  // Only the bridge can move an in-game surface. Everywhere else the window is
+  // a real OS window and there is nothing to tell.
+  it("does nothing outside the game", () => {
+    hostFlags.isCefInGame = false;
+
+    expect(setCurrentBTUIWindowAnchor("bottomRight")).toBe(false);
+    expect(setWindowAnchor).not.toHaveBeenCalled();
+  });
+
+  // The renderer and the CEF runtime are different builds on different release
+  // cadences, so the binding may simply not be there yet.
+  it("survives a runtime that has no anchor binding", () => {
+    (window as { btuiHost?: unknown }).btuiHost = {};
+
+    expect(setCurrentBTUIWindowAnchor("bottomRight")).toBe(false);
+  });
+
+  it("survives a host that rejects the anchor", () => {
+    setWindowAnchor.mockImplementation(() => {
+      throw new Error("no frame");
+    });
+
+    expect(setCurrentBTUIWindowAnchor("bottomRight")).toBe(false);
   });
 });

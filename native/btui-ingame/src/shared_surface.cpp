@@ -471,6 +471,16 @@ bool SharedSurface::RequestCenterX()
     return true;
 }
 
+bool SharedSurface::SetWindowAnchor(protocol::WindowAnchor anchor)
+{
+    if (!IsOpen()) return false;
+    const auto value = static_cast<std::uint32_t>(anchor);
+    if (!protocol::IsWindowAnchor(value)) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    StoreRelease(header.window_anchor, value);
+    return true;
+}
+
 void SharedSurface::SetGameViewportSize(std::uint32_t width, std::uint32_t height)
 {
     if (!IsOpen()) return;
@@ -515,6 +525,13 @@ SurfaceState SharedSurface::GetState() const
         header.window_drag_request_sequence);
     state.window_center_x_request_sequence = LoadAcquire(
         header.window_center_x_request_sequence);
+    const std::uint32_t anchor = LoadAcquire(header.window_anchor);
+    // A value this build has no name for is read as no anchor rather than as
+    // some other corner, so a newer host cannot make an older bridge park a
+    // window somewhere arbitrary.
+    state.window_anchor = protocol::IsWindowAnchor(anchor)
+        ? static_cast<protocol::WindowAnchor>(anchor)
+        : protocol::WindowAnchor::None;
     const std::uint32_t viewport = LoadAcquire(header.game_viewport_size);
     state.viewport_width = protocol::ViewportWidth(viewport);
     state.viewport_height = protocol::ViewportHeight(viewport);

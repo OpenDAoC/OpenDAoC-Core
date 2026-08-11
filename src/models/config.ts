@@ -38,6 +38,17 @@ export interface LoginOptions {
 
 export type BtuiMenuOrientation = "horizontal" | "vertical";
 
+/** Where a window is held when its size or layout changes: against a screen
+ *  corner, or on the screen's horizontal centre. "none" is the default and
+ *  leaves the window wherever it was dragged. */
+export type WindowAnchor =
+  | "none"
+  | "topLeft"
+  | "topRight"
+  | "bottomLeft"
+  | "bottomRight"
+  | "centerX";
+
 export type StatusEffectsOrientation = "horizontal" | "vertical";
 
 export type StatusEffectsPolarity = "positive" | "negative";
@@ -94,6 +105,10 @@ export interface BtuiRendererOptions {
    *  native bridge's to keep, in %LOCALAPPDATA%\Blackthorn\btui-cef-layout;
    *  opacity is drawn by the renderer alone, so it is kept here. */
   windowOpacity?: Record<string, number>;
+  /** Per-window anchor, keyed by `WindowType` name. The corner itself is kept
+   *  here rather than beside the position because it is a preference the player
+   *  sets, while the position it produces stays the native bridge's to own. */
+  windowAnchors?: Record<string, WindowAnchor>;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
   btuiMenuOrientation?: BtuiMenuOrientation;
   /** Pixels of space between BTUI menu items. */
