@@ -4026,7 +4026,7 @@ namespace DOL.GS
 
 		private bool CanUseTownNpcCraftedSupply(GamePlayer player)
 		{
-			if (!SupportsTownNpcCraftedSupply || player == null || this is GameKeepGuard)
+			if (!GuardSupplyService.IsEnabled || !SupportsTownNpcCraftedSupply || player == null || this is GameKeepGuard)
 				return false;
 
 			if (Realm != eRealm.None && player.Realm != Realm)
