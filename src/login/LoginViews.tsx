@@ -620,6 +620,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  gameRunning: boolean;
   liveClientPreflight: LiveClientPreflightState;
   cefRuntimeProgress?: {
     phase: "checking" | "downloading" | "extracting" | "ready";
@@ -1119,6 +1120,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  gameRunning,
   liveClientPreflight,
   cefRuntimeProgress,
   queueState,
@@ -1494,7 +1496,14 @@ export function LoggedInView({
                           : "hidden",
                     }}
                   >
-                    {verificationInProgress ? (
+                    {gameRunning ? (
+                      <div
+                        className="li-action-btn li-action-btn--checking mx-auto text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]"
+                        aria-live="polite"
+                      >
+                        Playing...
+                      </div>
+                    ) : verificationInProgress ? (
                       <button
                         type="button"
                         disabled

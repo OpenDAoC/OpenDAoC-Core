@@ -126,6 +126,11 @@ if (process.platform === "linux")
 if (process.platform === "linux" && process.env.BT_LAUNCHER_ENABLE_GPU !== "1")
   app.disableHardwareAcceleration();
 
+// Keep Windows taskbar/application grouping tied to the packaged Blackthorn
+// identity instead of the generic Electron application identity.
+if (process.platform === "win32")
+  app.setAppUserModelId("com.blackthorn.daoc.launcher");
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "blackthorn",
@@ -810,6 +815,7 @@ async function registerServiceCommands(): Promise<void> {
         config.uiOptions.linuxGameLaunchMode === "manual"
       )
     ) {
+      setGameActivity("running");
       if (cefEnabled) {
         const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
         console.info("[CEF] lifecycle attached to running game", cefStatus);
@@ -904,6 +910,7 @@ async function registerServiceCommands(): Promise<void> {
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
+      setGameActivity("running");
       senderWindowByWebContents(sender.senderId)?.minimize();
       void launch.exit.finally(() => antiMacro.stop());
       return "Game started";
@@ -935,6 +942,7 @@ async function registerServiceCommands(): Promise<void> {
       btuiRegistryPath: cefBridgeRegistryPath,
     });
     senderWindowByWebContents(sender.senderId)?.minimize();
+    setGameActivity("running");
     void result.game.then(
       () => setGameActivity("running"),
       (error) => {
@@ -1113,6 +1121,7 @@ function createTray(iconPath: string): Tray {
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
+let stopRendererGameActivityListener: (() => void) | undefined;
 void app
   .whenReady()
   .then(async () => {
@@ -1128,6 +1137,9 @@ void app
     createInitialWindows(launcherIconPath);
     tray = createTray(launcherIconPath);
     initializeUpdater();
+    stopRendererGameActivityListener = onGameActivityChanged((activity) => {
+      sendRuntimeEvent("game-activity", activity, "launcher");
+    });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
       else if (activity === "stopped") void discordPresence.clear();
@@ -1146,6 +1158,7 @@ void app
 app.on("before-quit", (event) => {
   stopGameActivityMonitor?.();
   stopDiscordActivityListener?.();
+  stopRendererGameActivityListener?.();
   stopCefRecoveryListener?.();
   if (shutdownComplete) return;
   event.preventDefault();

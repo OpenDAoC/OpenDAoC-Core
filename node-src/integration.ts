@@ -4,6 +4,7 @@ import {
   cefWindowCommandForRoute,
   ConfigStore,
   createSystemProcessAdapter,
+  findDaocProcess,
   GameLauncher,
   getLinuxRuntimeStatus,
   checkLinuxWineSetup,
@@ -182,8 +183,10 @@ export function createLauncherServiceHandlers(
     setActiveWindows: (value: string[]) => {
       context.state.activeWindows = [...new Set(value)];
     },
-    isCamelotExeRunning: async () =>
-      isCamelotRunning(await context.processes.list()),
+    isCamelotExeRunning: async () => {
+      const processes = await context.processes.list();
+      return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+    },
     ensureClientBootstrap: (targetPath: string, signal?: AbortSignal) => {
       if (!context.clientBootstrap)
         throw new Error("Launcher resources path is not configured.");

@@ -56,6 +56,7 @@ function Login() {
     phase: "checking" | "downloading" | "extracting" | "ready";
     percent: number;
   } | null>(null);
+  const [isGameRunning, setIsGameRunning] = useState(false);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
   const [linuxLaunchFailure, setLinuxLaunchFailure] = useState<{
@@ -207,6 +208,32 @@ function Login() {
   useListen("cef-runtime-install-progress", (event: any) => {
     setCefRuntimeProgress(event.payload);
   });
+
+  useListen("game-activity", (event: { payload?: string }) => {
+    setIsGameRunning(event.payload === "running");
+  });
+
+  useEffect(() => {
+    if (!isTauri) return;
+    let cancelled = false;
+    const refreshGameActivity = () => {
+      void invoke<boolean>("is_daoc_active")
+        .then((active) => {
+          if (!cancelled) setIsGameRunning(active);
+        })
+        .catch(() => undefined);
+    };
+
+    // The launch event can happen before React subscribes. Reconcile with the
+    // real process as well so Playing... is correct after launch and after the
+    // game closes.
+    refreshGameActivity();
+    const timer = window.setInterval(refreshGameActivity, 1_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useListen(
     "game-launch-failed",
@@ -475,6 +502,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            gameRunning={isGameRunning}
             liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
             queueState={queueState}
@@ -515,6 +543,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
@@ -571,6 +600,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
