@@ -60,3 +60,45 @@ export function subscribeCefSurfaceGeometry(
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/**
+ * How to turn this page's client coordinates into game screen ones.
+ *
+ * The page lays out in CSS pixels while the surface is composited into the game
+ * at its own physical size, so a client rectangle is scaled into game pixels
+ * before this surface's origin is added to it. Null before the host has said
+ * where the surface is, which is the point at which nothing can be placed
+ * against the screen yet.
+ */
+export interface GameScreenProjection {
+  originX: number;
+  originY: number;
+  scaleX: number;
+  scaleY: number;
+}
+
+export function getGameScreenProjection(): GameScreenProjection | null {
+  const geometry = current;
+  if (!geometry) return null;
+
+  return {
+    originX: geometry.x,
+    originY: geometry.y,
+    scaleX: window.innerWidth > 0 ? geometry.width / window.innerWidth : 1,
+    scaleY: window.innerHeight > 0 ? geometry.height / window.innerHeight : 1,
+  };
+}
+
+/** A point in this page's client coordinates, on the game screen. */
+export function toGameScreenPoint(
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } | null {
+  const projection = getGameScreenProjection();
+  if (!projection) return null;
+
+  return {
+    x: Math.round(projection.originX + clientX * projection.scaleX),
+    y: Math.round(projection.originY + clientY * projection.scaleY),
+  };
+}

@@ -66,6 +66,7 @@ export class PlayerInfo {
   isVeteran?: boolean;
   isTipsEnabled?: boolean;
   isBtuiMenuEnabled?: boolean;
+  isHidingClientEffects?: boolean;
   playerMoney?: number;
   inventoryWeight?: number;
   inventoryWeightMax?: number;

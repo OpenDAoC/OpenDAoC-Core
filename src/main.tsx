@@ -66,6 +66,7 @@ const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
 const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
+const WindowSettingsWindow = lazy(() => import("./btui/window-settings"));
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
@@ -219,6 +220,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/tooltip-overlay",
     element: isBTUIRuntime ? <TooltipOverlayWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/window-settings",
+    element: isBTUIRuntime ? <WindowSettingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

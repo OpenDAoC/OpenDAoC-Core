@@ -81,7 +81,7 @@ import {
   readLauncherConfigFile,
 } from "../../launcherConfig";
 import { readWindowExtraData } from "../windowExtraData";
-import { requestBTUIWindowCenterX } from "../runtime/windowControl";
+import { requestBTUIWindowAction } from "../runtime/windowControl";
 import { WindowType } from "../../util";
 
 const SIZE = {
@@ -405,7 +405,7 @@ function EffectsWindowSettings({
   // it, so the centring is worked out where the window's size and the game's
   // width are both known rather than here.
   const snapToCenterX = () =>
-    requestBTUIWindowCenterX(EFFECTS_WINDOW_LABEL[polarity]);
+    requestBTUIWindowAction(EFFECTS_WINDOW_LABEL[polarity], "centerX");
 
   return (
     <div className="min-w-0">
@@ -722,6 +722,17 @@ function InterfacePanel({
           />
         }
       />
+      <SettingRow
+        title="Hide BTUI menu labels"
+        description="Show the icons on their own, without the name under each one."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={menuLayout.hideLabels}
+            onChange={(next) => setMenuLayoutOption("btuiMenuHideLabels", next)}
+          />
+        }
+      />
       <SettingSlider
         title="BTUI menu size"
         valueLabel={`${Math.round(menuLayout.scale * 100)}%`}
@@ -810,16 +821,36 @@ function EffectsPanel({
     applyAutoOpenChange(entry, enabled);
   };
 
+  // Persisted per character on the game server rather than in config.json: the
+  // client is told to hide its icons on login, so the server's value is the one
+  // the checkbox has to show.
+  const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const [hideGameIcons, setHideGameIcons] = useState(
+    () => playerInfo?.isHidingClientEffects ?? false,
+  );
+  useEffect(() => {
+    if (playerInfo?.isHidingClientEffects !== undefined) {
+      setHideGameIcons(playerInfo.isHidingClientEffects);
+    }
+  }, [playerInfo?.isHidingClientEffects]);
+
+  const applyHideGameIcons = (hidden: boolean) => {
+    setHideGameIcons(hidden);
+    if (playerInfo) {
+      setPlayerInfo({ ...playerInfo, isHidingClientEffects: hidden });
+    }
+  };
+
   // The game draws its own effect icons; hiding them is the server's call, so
   // the toggle asks and keeps whatever answer comes back.
   const onToggleGameClientIcons = (next: boolean) => {
-    setUiOption("hideGameClientEffectIcons", next);
+    applyHideGameIcons(next);
     void toggleGameEffectIcons(next)
       .then((response) => {
         // The server has the last word on what the client is actually doing,
         // so a refused toggle puts the checkbox back rather than lying.
         if (response && response.hidden !== next) {
-          setUiOption("hideGameClientEffectIcons", response.hidden);
+          applyHideGameIcons(response.hidden);
         }
       })
       .catch((err) =>
@@ -845,7 +876,7 @@ function EffectsPanel({
         description="Hide the effect icons the game client draws itself, which these windows replace."
         control={
           <SettingToggle
-            checked={Boolean(config.uiOptions.hideGameClientEffectIcons)}
+            checked={hideGameIcons}
             onChange={onToggleGameClientIcons}
           />
         }

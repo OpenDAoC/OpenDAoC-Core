@@ -129,6 +129,7 @@ export enum WindowType {
   PositiveEffects,
   NegativeEffects,
   EzCompass,
+  WindowSettings,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

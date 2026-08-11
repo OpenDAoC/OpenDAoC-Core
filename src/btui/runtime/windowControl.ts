@@ -1,5 +1,6 @@
 import { getCurrentWebviewWindow, invoke } from "../../runtime";
 import { isBTUIRuntime, isCefInGame, isTauri } from "../../http/http";
+import type { WindowAnchor } from "../../models/config";
 import {
   getBTStoreState,
   setBTStoreState,
@@ -77,54 +78,153 @@ export async function centerCurrentBTUIWindowX(): Promise<boolean> {
   }
 }
 
-/**
- * Where a request to centre some *other* window is published.
- *
- * Nothing outside a CEF surface can move it, so the settings window cannot
- * centre an effect window directly the way it could a launcher window. The ask
- * travels over the shared BTUI store instead and the window centres itself.
- * It is a count rather than a flag because pressing the button twice — after
- * dragging the window in between — has to mean two separate requests.
- */
-const CENTER_X_STORE_KEY = "btuiWindowCenterXRequests";
-
-const readCenterRequests = (
-  state: Readonly<BTStoreState>,
-): Record<string, number> => {
-  const stored = state[CENTER_X_STORE_KEY];
-  return stored && typeof stored === "object" && !Array.isArray(stored)
-    ? (stored as Record<string, number>)
-    : {};
+/** The wire values of `btui::protocol::WindowAnchor`. The two sides ship on
+ *  different release cadences, so this mapping is the contract between them and
+ *  a corner may only ever be appended to it. */
+const ANCHOR_WIRE_VALUES: Record<WindowAnchor, number> = {
+  none: 0,
+  topLeft: 1,
+  topRight: 2,
+  bottomLeft: 3,
+  bottomRight: 4,
+  centerX: 5,
 };
 
-const requestCount = (state: Readonly<BTStoreState>, id: string): number => {
-  const count = readCenterRequests(state)[id];
+/** The four corners, laid out for a 2×2 grid. */
+export const WINDOW_CORNER_ANCHORS = [
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+] as const satisfies readonly WindowAnchor[];
+
+export const WINDOW_ANCHOR_LABELS: Record<WindowAnchor, string> = {
+  none: "Off",
+  topLeft: "Top Left",
+  topRight: "Top Right",
+  bottomLeft: "Bottom Left",
+  bottomRight: "Bottom Right",
+  centerX: "Center X",
+};
+
+/**
+ * Pin this window's chosen corner against the game screen.
+ *
+ * Only the bridge can move an in-game window — it alone knows the game's
+ * viewport and how much of the surface the page is actually drawing — so this
+ * publishes the corner and the bridge holds it, the same division of labour
+ * centring uses. It is desired state rather than a command: the bridge re-reads
+ * it on every frame and acts when the window's size changes under it, so calling
+ * this with an unchanged corner costs nothing.
+ *
+ * Anchoring is an in-game concept. Elsewhere the window is a real OS window the
+ * player's own window manager places, so this is a no-op there.
+ */
+export function setCurrentBTUIWindowAnchor(anchor: WindowAnchor): boolean {
+  if (!isCefInGame) return false;
+
+  // The renderer is served live by Vite in development while the host is
+  // whatever runtime package was last downloaded, so a binding this page wants
+  // may simply not exist yet. An unanchored window is the old behaviour, so
+  // there is nothing to warn about until a corner is actually asked for.
+  if (typeof window.btuiHost?.setWindowAnchor !== "function") {
+    if (anchor !== "none") {
+      console.warn(
+        "[BTUIWindow] The installed CEF runtime has no setWindowAnchor binding; rebuild or update the CEF runtime package",
+      );
+    }
+    return false;
+  }
+
+  try {
+    return window.btuiHost.setWindowAnchor(ANCHOR_WIRE_VALUES[anchor]) === true;
+  } catch (error) {
+    console.warn(
+      "[BTUIWindow] setWindowAnchor was rejected by the host",
+      error,
+    );
+    return false;
+  }
+}
+
+/**
+ * Something one BTUI window asks another to do to itself.
+ *
+ * Each of these is an act only the window itself can carry out — it reloads its
+ * own page, resets its own scale, asks the bridge to centre the surface it is
+ * drawn in — so a settings panel in another surface cannot simply do it. Unlike
+ * opacity and anchors, which are configuration any surface can write and the
+ * target picks up, these have no state to change: they happen once and leave
+ * nothing behind.
+ */
+export type BTUIWindowAction = "centerX" | "reload" | "resetSize";
+
+/**
+ * Where those asks are published.
+ *
+ * The shared BTUI store spans every surface, so it is the one channel that
+ * reaches a window this page has no other handle on. Counts rather than flags,
+ * because pressing a button twice — after dragging the window in between — has
+ * to mean two separate requests.
+ */
+const ACTION_STORE_KEY = "btuiWindowActionRequests";
+
+// Nested id -> action -> count. Values are plain numbers rather than an
+// optional record so the whole thing stays a legal `BTStoreValue`; a key that
+// has never been asked for is simply absent, which the reader treats as zero.
+type WindowActionCounts = Record<string, Record<string, number>>;
+
+const readActionRequests = (
+  state: Readonly<BTStoreState>,
+): WindowActionCounts =>
+  state[ACTION_STORE_KEY] &&
+  typeof state[ACTION_STORE_KEY] === "object" &&
+  !Array.isArray(state[ACTION_STORE_KEY])
+    ? (state[ACTION_STORE_KEY] as WindowActionCounts)
+    : {};
+
+const requestCount = (
+  state: Readonly<BTStoreState>,
+  id: string,
+  action: BTUIWindowAction,
+): number => {
+  const count = readActionRequests(state)[id]?.[action] as number | undefined;
   return typeof count === "number" ? count : 0;
 };
 
-/** Ask the window known by `id` to centre itself. */
-export function requestBTUIWindowCenterX(id: string): void {
+/** Ask the window known by `id` to do `action` to itself. */
+export function requestBTUIWindowAction(
+  id: string,
+  action: BTUIWindowAction,
+): void {
   if (!isBTUIRuntime) return;
 
-  setBTStoreState((state) => ({
-    [CENTER_X_STORE_KEY]: {
-      ...readCenterRequests(state),
-      [id]: requestCount(state, id) + 1,
-    },
-  }));
+  setBTStoreState((state) => {
+    const requests = readActionRequests(state);
+    return {
+      [ACTION_STORE_KEY]: {
+        ...requests,
+        [id]: {
+          ...requests[id],
+          [action]: requestCount(state, id, action) + 1,
+        },
+      },
+    };
+  });
 }
 
-/** Hear centring requests aimed at `id`, for the window that answers to it. */
-export function subscribeBTUIWindowCenterX(
+/** Hear `action` requests aimed at `id`, for the window that answers to it. */
+export function subscribeBTUIWindowAction(
   id: string,
+  action: BTUIWindowAction,
   onRequest: () => void,
 ): () => void {
   // Only what is asked from here on. A count left in the store by an earlier
   // session is a request that was already served.
-  let served = requestCount(getBTStoreState(), id);
+  let served = requestCount(getBTStoreState(), id, action);
 
   return subscribeBTStore((state) => {
-    const count = requestCount(state, id);
+    const count = requestCount(state, id, action);
     if (count <= served) return;
     served = count;
     onRequest();

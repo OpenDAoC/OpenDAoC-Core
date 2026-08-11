@@ -5,6 +5,7 @@ declare global {
     btuiHost?: {
       startDragging(): boolean;
       centerWindowX(): boolean;
+      setWindowAnchor(anchor: number): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
       setWindowSize(width: number, height: number): boolean;
