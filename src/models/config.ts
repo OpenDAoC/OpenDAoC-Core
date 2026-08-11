@@ -125,9 +125,6 @@ export interface BtuiRendererOptions {
   statusEffectWindows?: Partial<
     Record<StatusEffectsPolarity, StatusEffectsWindowOptions>
   >;
-  /** Suppress the game client's own effect icons, which the BTUI windows
-   *  replace. Covers both windows at once. Not wired up yet. */
-  hideGameClientEffectIcons?: boolean;
   floatingUiEnabled?: boolean;
   floatingUiStaggerMs?: number;
   floatingUiAppearance?: Record<

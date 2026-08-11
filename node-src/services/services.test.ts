@@ -414,7 +414,6 @@ test("config normalization keeps renderer-owned settings the launcher never read
         iconVersion: "sideways",
         statusEffectWindows,
         btuiAutoOpenWindows: { map: false },
-        hideGameClientEffectIcons: true,
       },
       lastPatchVersion: "1.2.3",
     }),
@@ -423,7 +422,6 @@ test("config normalization keeps renderer-owned settings the launcher never read
   const reloaded = await store.load();
   assert.deepEqual(reloaded.uiOptions.statusEffectWindows, statusEffectWindows);
   assert.deepEqual(reloaded.uiOptions.btuiAutoOpenWindows, { map: false });
-  assert.equal(reloaded.uiOptions.hideGameClientEffectIcons, true);
   assert.equal(reloaded.lastPatchVersion, "1.2.3");
   // Fields the launcher does validate are still its own, however they arrived.
   assert.equal(reloaded.uiOptions.iconVersion, undefined);
