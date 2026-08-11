@@ -12,10 +12,11 @@ import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
 import { isCefInGame, isInExecutable } from "../../http/http";
 import {
   getCefSurfaceGeometry,
+  getGameScreenProjection,
   subscribeCefSurfaceGeometry,
 } from "../runtime/cefSurfaceGeometry";
 import { publishTooltip } from "./tooltipOverlayChannel";
-import cefWindowManifest from "../runtime/cefWindowManifest.json";
+import { requestCefWindow } from "../runtime/cefWindowRequest";
 import { TOOLTIP_OVERLAY_KEY } from "../runtime/cefOverlaySurfaces";
 import type { EffectInfo } from "../statuseffects/effectInfo";
 import { InventoryItem } from "../auctionhouse";
@@ -94,49 +95,13 @@ let overlayRequested = false;
 // other windows: it is allocated at the size of the game viewport, which only
 // the injected bridge knows, and at host start nothing has been injected yet.
 function ensureCefOverlaySurface() {
-  const definition = (
-    cefWindowManifest.windows as {
-      key: string;
-      path: string;
-      width: number;
-      height: number;
-    }[]
-  ).find((window) => window.key === TOOLTIP_OVERLAY_KEY);
-  const host = window.btuiHost;
-  if (!definition || typeof host?.requestWindow !== "function") {
+  const opened = requestCefWindow({ key: TOOLTIP_OVERLAY_KEY });
+  if (!opened) {
     console.warn(
       "[OverlayTooltip] the installed CEF runtime cannot open the tooltip overlay; tooltips stay inside their window",
     );
-    return false;
   }
-
-  // Carry this surface's relay parameters over, the same way a server window
-  // command does, so the overlay is a fully wired BTUI page.
-  const routeUrl = new URL(definition.path, window.location.origin);
-  const currentUrl = new URL(window.location.href);
-  for (const parameter of [
-    "btuiHost",
-    "btuiController",
-    "btuiRelayUrl",
-    "btuiRelayCommandUrl",
-    "btuiRelayToken",
-  ]) {
-    const value = currentUrl.searchParams.get(parameter);
-    if (value != null) routeUrl.searchParams.set(parameter, value);
-  }
-  routeUrl.searchParams.set("btuiSurfaceKey", TOOLTIP_OVERLAY_KEY);
-
-  return host.requestWindow(
-    routeUrl.toString(),
-    true,
-    JSON.stringify([TOOLTIP_OVERLAY_KEY, "show", null]),
-    TOOLTIP_OVERLAY_KEY,
-    definition.width,
-    definition.height,
-    0,
-    0,
-    "null",
-  );
+  return opened;
 }
 
 function ensureOverlayWindow() {
@@ -218,25 +183,19 @@ export default function OverlayTooltip({
     const rect = target.getBoundingClientRect();
 
     if (isCefInGame) {
-      const geometry = getCefSurfaceGeometry();
-      if (!geometry) {
+      // The overlay draws at the game's own scale, so the trigger's rectangle
+      // is projected onto the screen here and nothing scales it again on the
+      // other side.
+      const projection = getGameScreenProjection();
+      if (!projection) {
         return;
       }
-      // The page lays out in CSS pixels while the surface is composited into
-      // the game at its own physical size, so the trigger's rectangle is scaled
-      // into game pixels before this window's origin is added to it. The
-      // overlay draws at the game's own scale, so no scaling happens again on
-      // the other side.
-      const scaleX =
-        window.innerWidth > 0 ? geometry.width / window.innerWidth : 1;
-      const scaleY =
-        window.innerHeight > 0 ? geometry.height / window.innerHeight : 1;
       publishTooltip({
         anchor: {
-          x: geometry.x + rect.left * scaleX,
-          y: geometry.y + rect.top * scaleY,
-          width: rect.width * scaleX,
-          height: rect.height * scaleY,
+          x: projection.originX + rect.left * projection.scaleX,
+          y: projection.originY + rect.top * projection.scaleY,
+          width: rect.width * projection.scaleX,
+          height: rect.height * projection.scaleY,
         },
         placement,
         content,

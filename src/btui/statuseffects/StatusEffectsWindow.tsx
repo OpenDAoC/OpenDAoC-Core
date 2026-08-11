@@ -18,8 +18,12 @@ import BTUIWindow from "../components/BTUIWindow";
 import {
   centerCurrentBTUIWindowX,
   hideCurrentBTUIWindow,
-  subscribeBTUIWindowCenterX,
+  subscribeBTUIWindowAction,
 } from "../runtime/windowControl";
+import {
+  openWindowSettingsSurface,
+  type WindowSettingsLink,
+} from "../runtime/windowSettingsSurface";
 import OverlayTooltip from "../components/OverlayTooltip";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { lookupEffectInfo } from "./effectInfo";
@@ -44,9 +48,20 @@ import "../shared.css";
 const CELL = 32;
 const CELL_GAP = 2;
 
-// The right-click menu, which holds one item.
+// The fallback right-click menu, which holds one item. Only reached where the
+// settings panel cannot be opened — outside the game, where these windows are
+// real OS windows rather than surfaces.
 const MENU_WIDTH = 120;
 const MENU_HEIGHT = 26;
+
+// How the icons are laid out is configured in the in-game settings, and a
+// right-click here used to be the way to reach them. The settings panel answers
+// that right-click now, so it carries the way on rather than replacing it.
+const EFFECTS_SETTINGS_LINK: WindowSettingsLink = {
+  label: "Effects Settings",
+  windowName: "InGameSettings",
+  extraData: { category: "effects" },
+};
 
 // Laid over the sprite as a background layer of its own, which is why it is a
 // gradient rather than a colour: a flat colour can only be the last layer.
@@ -228,22 +243,36 @@ export default function StatusEffectsWindow({
   // too.
   useEffect(
     () =>
-      subscribeBTUIWindowCenterX(EFFECTS_WINDOW_LABEL[polarity], () => {
-        void centerCurrentBTUIWindowX().then((centered) => {
-          if (!centered) {
-            console.warn("[StatusEffects] Failed to centre window", {
-              polarity,
-            });
-          }
-        });
-      }),
+      subscribeBTUIWindowAction(
+        EFFECTS_WINDOW_LABEL[polarity],
+        "centerX",
+        () => {
+          void centerCurrentBTUIWindowX().then((centered) => {
+            if (!centered) {
+              console.warn("[StatusEffects] Failed to centre window", {
+                polarity,
+              });
+            }
+          });
+        },
+      ),
     [polarity],
   );
 
-  // Shift-right-click cancels an effect; a plain right-click opens this
-  // window's own menu instead. A shift-right-click on something the player
-  // can't cancel is left to fall through to the same menu rather than doing
-  // nothing at all.
+  const windowType =
+    polarity === "positive"
+      ? WindowType.PositiveEffects
+      : WindowType.NegativeEffects;
+
+  // Shift-right-click cancels an effect; a plain right-click opens this window's
+  // settings instead. A shift-right-click on something the player can't cancel
+  // is left to fall through to the same settings rather than doing nothing at
+  // all.
+  //
+  // The icons are what a right-click can land on — every other pixel of this
+  // window is transparent and passes the click through — so this is where the
+  // window's own menu is summoned from, rather than BTUIWindow's handler, which
+  // the icons' `stopPropagation` never reaches.
   const onEffectContextMenu = (
     event: MouseEvent<HTMLDivElement>,
     effect: TrackedStatusEffect,
@@ -253,6 +282,20 @@ export default function StatusEffectsWindow({
 
     if (event.shiftKey && canCancelStatusEffect(effect)) {
       void cancelEffect(effect);
+      return;
+    }
+
+    // A window one icon wide has nowhere to draw a menu, which is the whole
+    // reason the panel is a surface of its own. Where there is no panel to open
+    // — outside the game — the window still grows to hold the small menu below.
+    if (
+      openWindowSettingsSurface(
+        windowType,
+        EFFECTS_SETTINGS_LINK,
+        event.clientX,
+        event.clientY,
+      )
+    ) {
       return;
     }
 
@@ -358,9 +401,8 @@ export default function StatusEffectsWindow({
     <BTUIWindow
       width={windowSize.Width}
       height={windowSize.Height}
-      type={
-        isPositive ? WindowType.PositiveEffects : WindowType.NegativeEffects
-      }
+      type={windowType}
+      settingsLink={EFFECTS_SETTINGS_LINK}
       // Every corner control BTUIWindow offers lands on top of an icon here:
       // the grid starts at 0,0, where a framed window would have had 8px of
       // border for them to sit in. The drag handle turned the first icon into

@@ -81,7 +81,7 @@ import {
   readLauncherConfigFile,
 } from "../../launcherConfig";
 import { readWindowExtraData } from "../windowExtraData";
-import { requestBTUIWindowCenterX } from "../runtime/windowControl";
+import { requestBTUIWindowAction } from "../runtime/windowControl";
 import { WindowType } from "../../util";
 
 const SIZE = {
@@ -404,7 +404,7 @@ function EffectsWindowSettings({
   // it, so the centring is worked out where the window's size and the game's
   // width are both known rather than here.
   const snapToCenterX = () =>
-    requestBTUIWindowCenterX(EFFECTS_WINDOW_LABEL[polarity]);
+    requestBTUIWindowAction(EFFECTS_WINDOW_LABEL[polarity], "centerX");
 
   return (
     <div className="min-w-0">

@@ -31,9 +31,17 @@ import { launcherDataBaseDir } from "../../storage";
 import {
   hideCurrentBTUIWindow,
   setCurrentBTUIWindowAnchor,
-  WINDOW_ANCHOR_LABELS,
-  WINDOW_CORNER_ANCHORS,
+  subscribeBTUIWindowAction,
 } from "../runtime/windowControl";
+import {
+  openWindowSettingsSurface,
+  windowSettingsKey,
+  type WindowSettingsLink,
+} from "../runtime/windowSettingsSurface";
+import {
+  WindowAnchorPicker,
+  WindowOpacitySlider,
+} from "./windowSettingsControls";
 import type { WindowAnchor } from "../../models/config";
 
 // Size of the move / close / resize corner hit areas
@@ -110,8 +118,6 @@ const clampWindowOpacity = (opacity: number) =>
 const EMPTY_WINDOW_OPACITY: Record<string, number> = {};
 
 const EMPTY_WINDOW_ANCHORS: Record<string, WindowAnchor> = {};
-
-const getWindowSettingsKey = (type: WindowType) => WindowType[type];
 
 const readWindowScaleFromQuery = () => {
   try {
@@ -333,6 +339,9 @@ interface Props {
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
   showCornerIcons?: boolean;
+  /** Offered by the settings panel as the way on to this window's own richer
+   *  settings, for the windows that have some. */
+  settingsLink?: WindowSettingsLink;
 }
 
 interface ActiveWindowState {
@@ -360,6 +369,7 @@ export default function BTUIWindow({
   showDefaultCloseButton = true,
   showResizeHandle = true,
   showCornerIcons = false,
+  settingsLink,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -438,14 +448,14 @@ export default function BTUIWindow({
     EMPTY_WINDOW_OPACITY,
   );
   const windowOpacity = clampWindowOpacity(
-    savedWindowOpacity[getWindowSettingsKey(type)] ?? 1,
+    savedWindowOpacity[windowSettingsKey(type)] ?? 1,
   );
   const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
     "windowAnchors",
     EMPTY_WINDOW_ANCHORS,
   );
   const windowAnchor: WindowAnchor =
-    savedWindowAnchors[getWindowSettingsKey(type)] ?? "none";
+    savedWindowAnchors[windowSettingsKey(type)] ?? "none";
   const containerRef = useRef<HTMLDivElement>(null);
   const hasSentInitialCefSizeRef = useRef(false);
   const windowScaleRef = useRef(windowScale);
@@ -985,6 +995,18 @@ export default function BTUIWindow({
     }
 
     e.preventDefault();
+    // In game the menu below is drawn inside this surface, and a surface is
+    // exactly the size of its window — so on the small ones there is nowhere
+    // for it to go and it is simply cut off. The settings panel is a surface of
+    // its own with room for the same controls. The panel itself is the one
+    // window that cannot use it, since it would only re-point itself.
+    if (
+      type !== WindowType.WindowSettings &&
+      openWindowSettingsSurface(type, settingsLink, e.clientX, e.clientY)
+    ) {
+      return;
+    }
+
     setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
@@ -1069,22 +1091,47 @@ export default function BTUIWindow({
     [height, persistWindowGeometry, type, uniformDeltaResizeConfig, width],
   );
 
+  const resetWindowSize = useCallback(() => {
+    if (isUniformDeltaResize) {
+      void changeUniformResizeDelta(defaultUniformResizeDelta);
+    } else {
+      void changeScale(
+        Math.min(1, getMaxWebWindowScale(width, height, sizedByLayout)),
+      );
+    }
+  }, [
+    changeScale,
+    changeUniformResizeDelta,
+    defaultUniformResizeDelta,
+    height,
+    isUniformDeltaResize,
+    sizedByLayout,
+    width,
+  ]);
+
+  // Reloading and resetting the size are things only this window can do to
+  // itself, so the settings panel — which lives in another surface — asks for
+  // them rather than doing them.
+  useEffect(() => {
+    const windowKey = windowSettingsKey(type);
+    const unsubscribes = [
+      subscribeBTUIWindowAction(windowKey, "reload", () =>
+        window.location.reload(),
+      ),
+      subscribeBTUIWindowAction(windowKey, "resetSize", resetWindowSize),
+    ];
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+  }, [resetWindowSize, type]);
+
   const changeOpacity = (opacity: number) => {
     updateWindowOpacity({
-      [getWindowSettingsKey(type)]: clampWindowOpacity(opacity),
+      [windowSettingsKey(type)]: clampWindowOpacity(opacity),
     });
   };
 
   const changeAnchor = (anchor: WindowAnchor) => {
-    updateWindowAnchors({ [getWindowSettingsKey(type)]: anchor });
+    updateWindowAnchors({ [windowSettingsKey(type)]: anchor });
   };
-
-  const anchorButtonClass = (anchor: WindowAnchor) =>
-    `h-[24px] border px-1 text-[10px] transition-colors ${
-      windowAnchor === anchor
-        ? "border-btgold/60 bg-[#4a4540]/40 text-white"
-        : "border-neutral-700/70 text-neutral-300 hover:bg-[#4a4540]/20 hover:text-white"
-    }`;
 
   // Resize handlers using refs for stable references
   const handleResizeMove = useCallback(
@@ -1532,56 +1579,16 @@ export default function BTUIWindow({
                 </span>
               </div>
               <div className="border-b border-neutral-800/80 px-3 py-2">
-                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-                  <span>Opacity</span>
-                  <span className="text-btgold">
-                    {Math.round(windowOpacity * 100)}%
-                  </span>
-                </div>
-                <input
-                  aria-label="Window opacity"
-                  className="btui-roleplay-slider"
-                  type="range"
-                  min={MIN_OPACITY}
-                  max={MAX_OPACITY}
-                  step={0.05}
-                  value={windowOpacity}
-                  onChange={(event) =>
-                    changeOpacity(Number(event.currentTarget.value))
-                  }
+                <WindowOpacitySlider
+                  opacity={windowOpacity}
+                  onChange={changeOpacity}
                 />
               </div>
               <div className="border-b border-neutral-800/80 px-3 py-2">
-                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-                  <span>Anchor</span>
-                  <span className="text-btgold">
-                    {WINDOW_ANCHOR_LABELS[windowAnchor]}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-1">
-                  {WINDOW_CORNER_ANCHORS.map((anchor) => (
-                    <button
-                      key={anchor}
-                      className={anchorButtonClass(anchor)}
-                      onClick={() => changeAnchor(anchor)}
-                    >
-                      {WINDOW_ANCHOR_LABELS[anchor]}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className={`mt-1 w-full ${anchorButtonClass("centerX")}`}
-                  onClick={() => changeAnchor("centerX")}
-                >
-                  {WINDOW_ANCHOR_LABELS.centerX}
-                </button>
-                <button
-                  className="mt-1 h-[24px] w-full border border-neutral-700/70 px-1 text-[10px] text-neutral-300 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:border-neutral-800/70 disabled:text-neutral-600"
-                  onClick={() => changeAnchor("none")}
-                  disabled={windowAnchor === "none"}
-                >
-                  No Anchor
-                </button>
+                <WindowAnchorPicker
+                  anchor={windowAnchor}
+                  onChange={changeAnchor}
+                />
               </div>
               <button
                 className="block h-[31px] w-full px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
@@ -1596,11 +1603,7 @@ export default function BTUIWindow({
                 className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
-                  if (isUniformDeltaResize) {
-                    void changeUniformResizeDelta(defaultUniformResizeDelta);
-                  } else {
-                    void changeScale(1.0);
-                  }
+                  resetWindowSize();
                 }}
                 disabled={
                   isUniformDeltaResize
@@ -1628,13 +1631,7 @@ export default function BTUIWindow({
           {/* Resize handle in bottom-right corner */}
           <div
             onMouseDown={handleResizeStart}
-            onDoubleClick={() => {
-              if (isUniformDeltaResize) {
-                void changeUniformResizeDelta(defaultUniformResizeDelta);
-              } else {
-                void changeScale(Math.min(1, webMaxWindowScale));
-              }
-            }}
+            onDoubleClick={resetWindowSize}
             aria-label="Resize window"
             className="group flex items-end justify-end"
             role="button"

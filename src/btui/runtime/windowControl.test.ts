@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { replaceBTStoreState } from "../hooks/useBTStore";
 import {
-  requestBTUIWindowCenterX,
+  requestBTUIWindowAction,
   setCurrentBTUIWindowAnchor,
-  subscribeBTUIWindowCenterX,
+  subscribeBTUIWindowAction,
   WINDOW_CORNER_ANCHORS,
 } from "./windowControl";
 
@@ -27,25 +27,25 @@ vi.mock("../../http/http", () => ({
   },
 }));
 
-describe("centring another BTUI window", () => {
+describe("asking another BTUI window to act on itself", () => {
   beforeEach(() => {
     replaceBTStoreState({});
   });
 
   it("reaches the window it names", () => {
     const onRequest = vi.fn();
-    subscribeBTUIWindowCenterX("positiveeffects", onRequest);
+    subscribeBTUIWindowAction("positiveeffects", "centerX", onRequest);
 
-    requestBTUIWindowCenterX("positiveeffects");
+    requestBTUIWindowAction("positiveeffects", "centerX");
 
     expect(onRequest).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the other window alone", () => {
     const onRequest = vi.fn();
-    subscribeBTUIWindowCenterX("positiveeffects", onRequest);
+    subscribeBTUIWindowAction("positiveeffects", "centerX", onRequest);
 
-    requestBTUIWindowCenterX("negativeeffects");
+    requestBTUIWindowAction("negativeeffects", "centerX");
 
     expect(onRequest).not.toHaveBeenCalled();
   });
@@ -54,11 +54,11 @@ describe("centring another BTUI window", () => {
   // a repeatable command rather than a state that settles.
   it("asks again every time the button is pressed", () => {
     const onRequest = vi.fn();
-    subscribeBTUIWindowCenterX("positiveeffects", onRequest);
+    subscribeBTUIWindowAction("positiveeffects", "centerX", onRequest);
 
-    requestBTUIWindowCenterX("positiveeffects");
-    requestBTUIWindowCenterX("positiveeffects");
-    requestBTUIWindowCenterX("positiveeffects");
+    requestBTUIWindowAction("positiveeffects", "centerX");
+    requestBTUIWindowAction("positiveeffects", "centerX");
+    requestBTUIWindowAction("positiveeffects", "centerX");
 
     expect(onRequest).toHaveBeenCalledTimes(3);
   });
@@ -66,21 +66,49 @@ describe("centring another BTUI window", () => {
   // localStorage outlives the game, and a request served last session must not
   // yank the window back the moment it reopens.
   it("ignores a count left over from an earlier session", () => {
-    requestBTUIWindowCenterX("positiveeffects");
+    requestBTUIWindowAction("positiveeffects", "centerX");
 
     const onRequest = vi.fn();
-    subscribeBTUIWindowCenterX("positiveeffects", onRequest);
+    subscribeBTUIWindowAction("positiveeffects", "centerX", onRequest);
 
     expect(onRequest).not.toHaveBeenCalled();
   });
 
   it("stops asking once the window is gone", () => {
     const onRequest = vi.fn();
-    subscribeBTUIWindowCenterX("positiveeffects", onRequest)();
+    subscribeBTUIWindowAction("positiveeffects", "centerX", onRequest)();
 
-    requestBTUIWindowCenterX("positiveeffects");
+    requestBTUIWindowAction("positiveeffects", "centerX");
 
     expect(onRequest).not.toHaveBeenCalled();
+  });
+
+  // One window listens for several of these at once, so they have to be counted
+  // apart: a reload must not also reset the window's size.
+  it("keeps one window's actions apart from each other", () => {
+    const onReload = vi.fn();
+    const onResetSize = vi.fn();
+    subscribeBTUIWindowAction("inventory", "reload", onReload);
+    subscribeBTUIWindowAction("inventory", "resetSize", onResetSize);
+
+    requestBTUIWindowAction("inventory", "reload");
+
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(onResetSize).not.toHaveBeenCalled();
+  });
+
+  it("leaves an earlier action's count standing when another is asked for", () => {
+    const onReload = vi.fn();
+    requestBTUIWindowAction("inventory", "reload");
+    subscribeBTUIWindowAction("inventory", "reload", onReload);
+
+    requestBTUIWindowAction("inventory", "resetSize");
+
+    expect(onReload).not.toHaveBeenCalled();
+
+    requestBTUIWindowAction("inventory", "reload");
+
+    expect(onReload).toHaveBeenCalledTimes(1);
   });
 });
 

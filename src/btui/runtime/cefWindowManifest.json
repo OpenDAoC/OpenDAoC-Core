@@ -399,6 +399,15 @@
       "aliases": []
     },
     {
+      "key": "window-settings",
+      "path": "/btui/window-settings",
+      "width": 260,
+      "height": 408,
+      "x": 40,
+      "y": 40,
+      "aliases": []
+    },
+    {
       "key": "negativeeffects",
       "path": "/btui/negativeeffects",
       "width": 542,
