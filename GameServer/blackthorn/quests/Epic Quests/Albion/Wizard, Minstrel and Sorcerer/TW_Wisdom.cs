@@ -1,4 +1,4 @@
-﻿using Discord;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -27,12 +27,8 @@ namespace Blackthorn.GS
     public class Quest_TW_Wisdom : BlackthornQuest
     {
         //Traveler's Way -- Wisdom
-        public Quest_TW_Wisdom(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_Wisdom(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_Wisdom(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -82,7 +78,7 @@ namespace Blackthorn.GS
             bool hasCompletedStonesOfPower = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Traveler\'s Way - Stones of Power (Epic 1)" || (q is DQRewardQ dq && dq.ID == 8002))
+                if (q.Name == "Traveler\'s Way - Stones of Power (Epic 1)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8002))
                 {
                     hasCompletedStonesOfPower = true;
                     return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;

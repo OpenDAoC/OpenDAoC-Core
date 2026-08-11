@@ -120,7 +120,7 @@ namespace DOL.GS
 
         private static string GetHighCraftReferralMessage(GamePlayer player, eCraftingSkill? selectedCraftSkill)
         {
-            if (player == null || !selectedCraftSkill.HasValue)
+            if (!GuardSupplyService.IsEnabled || player == null || !selectedCraftSkill.HasValue)
                 return null;
 
             if (player.GetCraftingSkillValue(selectedCraftSkill.Value) < GuardSupplyService.KeepCraftRequirement)

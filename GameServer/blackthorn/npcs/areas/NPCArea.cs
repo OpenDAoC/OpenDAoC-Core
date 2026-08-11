@@ -4,6 +4,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.Language;
 using DOL.Logging;
 using System;
@@ -144,7 +145,7 @@ namespace Blackthorn.GS
             {
                 return;
             }
-            foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange))
+            foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange, true))
             {
                 try
                 {
@@ -165,9 +166,9 @@ namespace Blackthorn.GS
 
                     if (this.Body is NPCArea area)
                     {
-                        foreach (var quest in player.CurrentQuests)
+                        foreach (PlayerRewardQuestProgress progress in player.CurrentRewardQuestProgress)
                         {
-                            foreach (var step in quest.Goals)
+                            foreach (var step in progress.Goals)
                             {
                                 if (step is BlackthornQuestStep bts)
                                 {

@@ -146,7 +146,7 @@ namespace DOL.GS
                     }
                 case "quest":
                     {
-                        DQRewardQ quest = player.QuestList.Keys.FirstOrDefault(A => A is DQRewardQ dqr && dqr.ID == dto.questId) as DQRewardQ;
+                        PlayerRewardQuestProgress quest = player.QuestList.Keys.FirstOrDefault(A => A is PlayerRewardQuestProgress dqr && dqr.ID == dto.questId) as PlayerRewardQuestProgress;
                         if (quest == null)
                         {
                             await c.Response.WriteAsJsonAsync(new

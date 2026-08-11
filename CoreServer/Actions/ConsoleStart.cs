@@ -9,6 +9,7 @@ using DOL.Database;
 using DOL.GameServerConsole;
 using DOL.GS;
 using DOL.GS.ServerProperties;
+using DOL.GS.Versioning;
 
 namespace DOL.DOLServer.Actions
 {
@@ -99,10 +100,20 @@ namespace DOL.DOLServer.Actions
             using var s = conn;
             try
             {
-                using var reader = new StreamReader(new NetworkStream(s));
+                using var network = new NetworkStream(s);
+                using var reader = new StreamReader(network, leaveOpen: true);
                 string line;
                 while ((line = await reader.ReadLineAsync()) != null)
                 {
+                    if (VersionProtocol.IsRequest(line))
+                    {
+                        // Internal protocol: exactly one newline-delimited request and one
+                        // newline-delimited JSON response, followed by connection close.
+                        using var writer = new StreamWriter(network, leaveOpen: true) { AutoFlush = true };
+                        await writer.WriteAsync(VersionProtocol.CreateResponse(ApplicationVersion.Value));
+                        return;
+                    }
+
                     if (line.Length > 0)
                         ProcessCommand(line);
                 }

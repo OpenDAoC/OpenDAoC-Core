@@ -27,8 +27,8 @@ namespace Blackthorn.GS
     public class Quest_TW_SymbolOfTheBroken : BlackthornQuest
     {
         // TW - Symbol of the Broken
-        public Quest_TW_SymbolOfTheBroken(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_TW_SymbolOfTheBroken(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) 
+
+public Quest_TW_SymbolOfTheBroken(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest) { }
 
         public override string Story
@@ -81,7 +81,7 @@ namespace Blackthorn.GS
             bool hasCompletedArcOfAges = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Arc of Ages (Epic 7)" || (q is DQRewardQ dq && dq.ID == 8009))
+                if (q.Name == "Arc of Ages (Epic 7)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8009))
                 {
                     hasCompletedArcOfAges = true;
                     break;

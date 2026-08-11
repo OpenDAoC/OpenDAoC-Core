@@ -93,7 +93,7 @@ namespace DOL.GS
             if (!int.TryParse(ownerId, out int questStepId))
                 return;
 
-            foreach (DQRewardQ quest in player.QuestList.Keys.OfType<DQRewardQ>().ToList())
+            foreach (PlayerRewardQuestProgress quest in player.QuestList.Keys.OfType<PlayerRewardQuestProgress>().ToList())
             {
                 if (quest.CurrentGoal?.ID == questStepId)
                     quest.AdvanceQuestStep(null);

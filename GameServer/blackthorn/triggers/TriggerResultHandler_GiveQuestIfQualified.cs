@@ -13,12 +13,12 @@ namespace DOL.GS
                 return;
             }
 
-            if (player.HasCompletedDQuest(questId) || player.QuestList.Keys.OfType<DQRewardQ>().Any(q => q.ID == questId))
+            if (player.HasCompletedDQuest(questId) || player.QuestList.Keys.OfType<PlayerRewardQuestProgress>().Any(q => q.ID == questId))
             {
                 return;
             }
 
-            DQRewardQ questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.ID == questId);
+            RewardQuestTemplate questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.ID == questId);
             if (questTemplate == null || !questTemplate.CheckQuestQualification(null, player))
             {
                 return;

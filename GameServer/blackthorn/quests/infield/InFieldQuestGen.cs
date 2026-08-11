@@ -40,7 +40,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public async Task<DQRewardQ> GenerateQuestForNPC(GameNPC npc)
+        public async Task<RewardQuestTemplate> GenerateQuestForNPC(GameNPC npc)
         {
             return null;
             string logContext = $"GenerateQuestForNPC";
@@ -97,7 +97,7 @@ namespace Blackthorn.GS
 
                         npc.LoadDataQuests(null);
                         log.Info($"InFieldQuestGen created quest {questId} ({draft.Name}) for {npc.Name} using {candidate.Name}");
-                        return npc.DQRewardQList.FirstOrDefault(a => a.ID == questId);;
+                        return npc.RewardQuestTemplates.FirstOrDefault(a => a.ID == questId);
                     } else
                     {
                         log.Info($"Failed to persist quest for {npc.Name}");
@@ -127,7 +127,7 @@ namespace Blackthorn.GS
 
                         npc.LoadDataQuests(null);
                         log.Info($"InFieldQuestGen created fallback repeated quest {questId} ({repeatFallbackDraft.Name}) for {npc.Name} using {repeatFallbackName}");
-                        return npc.DQRewardQList.FirstOrDefault(a => a.ID == questId); ;
+                        return npc.RewardQuestTemplates.FirstOrDefault(a => a.ID == questId);
                     }
                 }
                 catch (Exception ex)
@@ -406,7 +406,7 @@ namespace Blackthorn.GS
             List<GameNPC> preferred = new List<GameNPC>();
             foreach (GameNPC target in candidateList)
             {
-                if (target.QuestsPartOf.Count == 0)
+                if (target.QuestTemplatesTargetingNpc.Count == 0)
                 {
                     preferred.Add(target);
                 }
@@ -1383,7 +1383,7 @@ namespace Blackthorn.GS
 
             foreach (var stepDraft in draft.Steps)
             {
-                stepDraft.Step.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                stepDraft.Step.TriggersJson = PlayerRewardQuestProgress.SerializeStepTriggers(
                     stepDraft.Step.ID,
                     stepDraft.Triggers.Select(triggerDraft => (triggerDraft.Trigger, (IEnumerable<DBTriggerResult>)triggerDraft.Results)));
                 GameServer.Database.SaveObject(stepDraft.Step);
@@ -1633,8 +1633,9 @@ namespace Blackthorn.GS
         private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
         {
             HashSet<int> levels = new();
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
+                RewardQuestTemplate quest = questTemplate;
                 if (quest == null)
                 {
                     continue;
@@ -1660,7 +1661,7 @@ namespace Blackthorn.GS
             return levels;
         }
 
-        private static bool IsQuestInZone(DQRewardQ quest, ushort zoneId)
+        private static bool IsQuestInZone(RewardQuestTemplate quest, ushort zoneId)
         {
             if (quest == null)
             {
@@ -1685,7 +1686,7 @@ namespace Blackthorn.GS
             return false;
         }
 
-        private static bool TryGetQuestZoneIdFromMetadata(DQRewardQ quest, out ushort zoneId)
+        private static bool TryGetQuestZoneIdFromMetadata(RewardQuestBase quest, out ushort zoneId)
         {
             zoneId = 0;
             if (quest?.DBDataQuest?.Metadata == null)
@@ -1869,7 +1870,7 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-            if (npc.QuestsPartOf.Count > 0) return false;
+            if (npc.QuestTemplatesTargetingNpc.Count > 0) return false;
            
             return true;
         }

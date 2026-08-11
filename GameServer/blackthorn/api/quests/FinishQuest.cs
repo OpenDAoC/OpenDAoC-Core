@@ -47,7 +47,7 @@ namespace DOL.GS
             }
 
             FinishQuestDto dto = JsonConvert.DeserializeObject<FinishQuestDto>(body);
-            DQRewardQ quest = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Where(a => a.ID == dto.questId).FirstOrDefault();
+            PlayerRewardQuestProgress quest = player.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).Select(a => a as PlayerRewardQuestProgress).Where(a => a.ID == dto.questId).FirstOrDefault();
             if (quest == null)
             {
 

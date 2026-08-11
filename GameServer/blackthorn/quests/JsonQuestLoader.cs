@@ -600,7 +600,7 @@ namespace Blackthorn.GS
 				AllowAdd = true,
 			};
 
-			step.TriggersJson = DQRewardQ.SerializeStepTriggers(
+			step.TriggersJson = PlayerRewardQuestProgress.SerializeStepTriggers(
 				step.ID,
 				triggerDefinitions.Select(definition => (definition.Trigger, (IEnumerable<DBTriggerResult>)definition.Results)).ToArray());
 
@@ -2088,7 +2088,7 @@ namespace Blackthorn.GS
 
 		private static int GetMaxUsableQuestId()
 		{
-			return ushort.MaxValue - DQRewardQ.DQREWARDQ_CLIENTOFFSET;
+			return ushort.MaxValue - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET;
 		}
 
 		private static bool IsUsableQuestId(int questId)

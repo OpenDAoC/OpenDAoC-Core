@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Quests;
@@ -18,18 +18,11 @@ namespace Blackthorn.GS.Quests
     {
         string startInternalID = "";
 
-        //Load from database (on initial server load, player doesnt exist)
-        public EchoesZoneQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        { 
-            if (StartObject != null && StartObject.ContainsKey("InternalID"))
-            {
-                startInternalID = StartObject["InternalID"].ToString();
-            }
-        }
-        public EchoesZoneQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+        public EchoesZoneQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
+            if (StartObject != null && StartObject.ContainsKey("InternalID"))
+                startInternalID = StartObject["InternalID"].ToString();
         }
         public override string Story 
         {
