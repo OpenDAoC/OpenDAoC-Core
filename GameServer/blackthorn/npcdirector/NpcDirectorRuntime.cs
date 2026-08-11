@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using DOL.AI.Brain;
+using DOL.GS;
+using DOL.GS.PacketHandler;
+using DOL.GS.Movement;
+
+namespace Blackthorn.GS.NpcDirector;
+
+public sealed class NpcDirectorRuntime
+{
+    private NpcDirectorDefinition _definition;
+    private readonly GameNPC _body;
+    private readonly StandardMobBrain _brain;
+    private readonly Dictionary<string, string> _state = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GameLiving> _entities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _timers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _nextCueTicks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _completedCombatCues = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<ScheduledAction> _scheduled = new();
+    private bool _spawned;
+    private bool _wasInCombat;
+
+    public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain)
+    {
+        _definition = definition;
+        _body = body;
+        _brain = brain;
+        foreach (KeyValuePair<string, string> entry in definition.InitialState)
+            _state[entry.Key] = entry.Value;
+    }
+
+    public void Reload(NpcDirectorDefinition definition)
+    {
+        _definition = definition;
+        Dispatch(NpcDirectorEventType.Reload, null);
+    }
+
+    public void Tick()
+    {
+        long now = GameLoop.GameLoopTime;
+        if (!_spawned)
+        {
+            _spawned = true;
+            Dispatch(NpcDirectorEventType.Spawn, null);
+        }
+
+        bool inCombat = _brain.HasAggro || _body.TargetObject != null;
+        if (inCombat && !_wasInCombat)
+            Dispatch(NpcDirectorEventType.Aggro, null);
+        else if (!inCombat && _wasInCombat)
+        {
+            Dispatch(NpcDirectorEventType.CombatEnd, null);
+            ResetCombatState();
+        }
+        _wasInCombat = inCombat;
+
+        ExecuteScheduled(now);
+        IReadOnlyList<NpcDirectorCueDefinition> cues = _definition.Cues;
+        for (int i = 0; i < cues.Count; i++)
+        {
+            NpcDirectorCueDefinition cue = cues[i];
+            if (cue.OncePerCombat && _completedCombatCues.Contains(cue.Id))
+                continue;
+            if (_nextCueTicks.TryGetValue(cue.Id, out long next) && now < next)
+                continue;
+            if (!EvaluateAll(cue.Conditions, null))
+                continue;
+
+            Execute(cue.Actions, null);
+            if (cue.OncePerCombat)
+                _completedCombatCues.Add(cue.Id);
+            if (cue.MaximumIntervalMs > 0)
+                _nextCueTicks[cue.Id] = now + Util.Random(cue.MinimumIntervalMs, cue.MaximumIntervalMs);
+            else
+                _nextCueTicks[cue.Id] = now + _definition.ThinkInterval;
+        }
+    }
+
+    public void OnInteract(GamePlayer player) => Dispatch(NpcDirectorEventType.Interact, player);
+
+    public void OnWhisper(GamePlayer player, string phrase)
+    {
+        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
+        for (int i = 0; i < events.Count; i++)
+        {
+            NpcDirectorEventDefinition evt = events[i];
+            if (evt.Type != NpcDirectorEventType.Whisper || !string.Equals(evt.Phrase, phrase, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (EvaluateAll(evt.Conditions, player))
+                Execute(evt.Actions, player);
+        }
+    }
+
+    public void OnReset()
+    {
+        Dispatch(NpcDirectorEventType.Reset, null);
+        ResetCombatState();
+    }
+
+    public void OnDeath() => Dispatch(NpcDirectorEventType.Death, null);
+
+    private void Dispatch(NpcDirectorEventType type, GamePlayer eventPlayer)
+    {
+        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
+        for (int i = 0; i < events.Count; i++)
+        {
+            NpcDirectorEventDefinition evt = events[i];
+            if (evt.Type == type && EvaluateAll(evt.Conditions, eventPlayer))
+                Execute(evt.Actions, eventPlayer);
+        }
+    }
+
+    private bool EvaluateAll(IReadOnlyList<NpcDirectorConditionDefinition> conditions, GamePlayer eventPlayer)
+    {
+        for (int i = 0; i < conditions.Count; i++)
+        {
+            NpcDirectorConditionDefinition condition = conditions[i];
+            bool result = condition.Type switch
+            {
+                NpcDirectorConditionType.InCombat => _brain.HasAggro || _body.TargetObject != null,
+                NpcDirectorConditionType.NotInCombat => !_brain.HasAggro && _body.TargetObject == null,
+                NpcDirectorConditionType.HealthAtOrBelow => _body.HealthPercent <= condition.Number,
+                NpcDirectorConditionType.HealthAbove => _body.HealthPercent > condition.Number,
+                NpcDirectorConditionType.HasTarget => _body.TargetObject != null,
+                NpcDirectorConditionType.StateIs => _state.TryGetValue(condition.Name, out string stateValue) && string.Equals(stateValue, condition.Value, StringComparison.OrdinalIgnoreCase),
+                NpcDirectorConditionType.ChallengerIsEventPlayer => eventPlayer != null && ResolveEntity("challenger", eventPlayer) == eventPlayer,
+                NpcDirectorConditionType.EventPlayerWithin => eventPlayer != null && eventPlayer.IsWithinRadius(_body, condition.Number),
+                NpcDirectorConditionType.DbPathExists => MovementMgr.LoadPath(condition.Value) != null,
+                NpcDirectorConditionType.TimerRunning => _timers.TryGetValue(condition.Name, out long timerEnd) && timerEnd > GameLoop.GameLoopTime,
+                NpcDirectorConditionType.TimerElapsed => _timers.TryGetValue(condition.Name, out long elapsedEnd) && elapsedEnd <= GameLoop.GameLoopTime,
+                _ => false
+            };
+            if (!result)
+                return false;
+        }
+        return true;
+    }
+
+    private void Execute(IReadOnlyList<NpcDirectorActionDefinition> actions, GamePlayer eventPlayer)
+    {
+        for (int i = 0; i < actions.Count; i++)
+        {
+            NpcDirectorActionDefinition action = actions[i];
+            if (action.DelayMs > 0)
+            {
+                _scheduled.Add(new ScheduledAction(GameLoop.GameLoopTime + action.DelayMs, action, eventPlayer));
+                continue;
+            }
+            ExecuteNow(action, eventPlayer);
+        }
+    }
+
+    private void ExecuteScheduled(long now)
+    {
+        for (int i = _scheduled.Count - 1; i >= 0; i--)
+        {
+            ScheduledAction scheduled = _scheduled[i];
+            if (scheduled.DueTick > now)
+                continue;
+            _scheduled.RemoveAt(i);
+            ExecuteNow(scheduled.Action, scheduled.EventPlayer);
+        }
+    }
+
+    private void ExecuteNow(NpcDirectorActionDefinition action, GamePlayer eventPlayer)
+    {
+        GameLiving target = ResolveEntity(action.Target, eventPlayer);
+        switch (action.Type)
+        {
+            case NpcDirectorActionType.Say:
+                _body.Say(Render(action.Text, eventPlayer, target));
+                break;
+            case NpcDirectorActionType.SayToPlayer:
+                if (target is GamePlayer player)
+                    _body.SayTo(player, Render(action.Text, eventPlayer, target));
+                break;
+            case NpcDirectorActionType.SayRandomToPlayer:
+                if (target is GamePlayer randomPlayer && action.TextOptions.Count > 0)
+                {
+                    string selected = action.TextOptions[Util.Random(action.TextOptions.Count - 1)];
+                    _body.SayTo(randomPlayer, Render(selected, eventPlayer, target));
+                }
+                break;
+            case NpcDirectorActionType.Broadcast:
+                Message.MessageToArea(_body, Render(action.Text, eventPlayer, target), eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, (ushort)action.Number);
+                break;
+            case NpcDirectorActionType.SetState:
+                _state[action.Target] = action.Value;
+                break;
+            case NpcDirectorActionType.ClearState:
+                _state.Remove(action.Target);
+                _entities.Remove(action.Target);
+                break;
+            case NpcDirectorActionType.RememberEventPlayer:
+                if (eventPlayer != null)
+                    _entities[action.Target] = eventPlayer;
+                break;
+            case NpcDirectorActionType.StartAttack:
+                if (target != null && target.IsAlive)
+                {
+                    _body.TargetObject = target;
+                    _body.attackComponent.RequestStartAttack(target);
+                }
+                break;
+            case NpcDirectorActionType.StopAttack:
+                _body.StopAttack();
+                break;
+            case NpcDirectorActionType.Cast:
+                if (target != null && int.TryParse(action.Value, out int spellId))
+                {
+                    Spell spell = SkillBase.GetSpellByID(spellId);
+                    if (spell != null)
+                    {
+                        GameObject previous = _body.TargetObject;
+                        _body.TargetObject = target;
+                        _body.CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                        _body.TargetObject = previous;
+                    }
+                }
+                break;
+            case NpcDirectorActionType.StartTimer:
+                _timers[action.Target] = GameLoop.GameLoopTime + action.Number;
+                break;
+            case NpcDirectorActionType.CancelTimer:
+                _timers.Remove(action.Target);
+                break;
+            case NpcDirectorActionType.FollowDbPath:
+                PathPoint path = MovementMgr.LoadPath(action.Value);
+                if (path != null)
+                {
+                    _body.PathID = action.Value;
+                    _body.CurrentPathPoint = path;
+                    _body.MoveOnPath(action.Number > 0 ? (short)action.Number : path.MaxSpeed);
+                }
+                break;
+            case NpcDirectorActionType.ReturnToSpawn:
+                _body.ReturnToSpawnPoint(action.Number > 0 ? (short)action.Number : _body.MaxSpeed);
+                break;
+            case NpcDirectorActionType.RestoreHealth:
+                _body.Health = Math.Min(_body.MaxHealth, _body.MaxHealth * action.Number / 100);
+                break;
+            case NpcDirectorActionType.Emote:
+                if (Enum.TryParse(action.Value, true, out eEmote emote))
+                    _body.Emote(emote);
+                break;
+            case NpcDirectorActionType.ResetEncounter:
+                OnReset();
+                _body.StopAttack();
+                _body.ReturnToSpawnPoint(_body.MaxSpeed);
+                _body.Health = _body.MaxHealth;
+                break;
+        }
+    }
+
+    private GameLiving ResolveEntity(string selector, GamePlayer eventPlayer)
+    {
+        if (string.IsNullOrWhiteSpace(selector) || selector.Equals("current-target", StringComparison.OrdinalIgnoreCase))
+            return _body.TargetObject as GameLiving;
+        if (selector.Equals("self", StringComparison.OrdinalIgnoreCase)) return _body;
+        if (selector.Equals("event-player", StringComparison.OrdinalIgnoreCase)) return eventPlayer;
+        return _entities.TryGetValue(selector, out GameLiving entity) && entity?.ObjectState == GameObject.eObjectState.Active ? entity : null;
+    }
+
+    private string Render(string text, GamePlayer eventPlayer, GameLiving target)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        string rendered = text.Replace("{self.name}", _body.Name, StringComparison.OrdinalIgnoreCase);
+        rendered = rendered.Replace("{player.name}", eventPlayer?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        rendered = rendered.Replace("{target.name}", target?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        if (_entities.TryGetValue("challenger", out GameLiving challenger))
+            rendered = rendered.Replace("{challenger.name}", challenger?.Name ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        return rendered;
+    }
+
+    private void ResetCombatState()
+    {
+        _completedCombatCues.Clear();
+        _nextCueTicks.Clear();
+        _scheduled.Clear();
+        _timers.Clear();
+    }
+
+    private readonly record struct ScheduledAction(long DueTick, NpcDirectorActionDefinition Action, GamePlayer EventPlayer);
+}

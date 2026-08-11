@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="cotswold-chatterbox" version="2" name="Old Rowan" model="61" level="35" size="50" realm="1" speed="180" guild="Acting Envoy to the Sheep" thinkInterval="500">
+  <!-- Production-grounded Cotswold spawn; fixed and fully script-owned. -->
+  <spawn regionId="239" x="560368" y="511740" z="2280" heading="80" />
+  <behaviors><passive /></behaviors>
+  <state><string name="routine" initial="idle" /></state>
+  <on-interact>
+    <conditions><state-is name="routine" value="idle" /></conditions>
+    <actions><say-to-player target="event-player">The flock has appointed me Acting Envoy. Whisper [baa] and I shall translate your concerns.</say-to-player></actions>
+  </on-interact>
+  <on-whisper phrase="baa">
+    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
+    <actions><set-state name="routine" value="waiting" /><start-timer id="translation" duration="3s" /><emote name="PlayerListen" /></actions>
+  </on-whisper>
+  <cue id="sheep-reply">
+    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="translation" /></conditions>
+    <actions><say>The sheep reply: 'Baa.' Diplomatic relations have never been warmer.</say><emote name="Bow" /><set-state name="routine" value="idle" /></actions>
+  </cue>
+</npc>

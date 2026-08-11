@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Xml;
+using System.Xml.Linq;
+using DOL.GS.PacketHandler;
+
+namespace Blackthorn.GS.NpcDirector;
+
+public sealed class NpcDirectorLoadException : Exception
+{
+    public string SourcePath { get; }
+    public int Line { get; }
+    public int Column { get; }
+
+    public NpcDirectorLoadException(string sourcePath, XObject node, string message)
+        : base(Format(sourcePath, node, message))
+    {
+        SourcePath = sourcePath;
+        if (node is IXmlLineInfo info && info.HasLineInfo())
+        {
+            Line = info.LineNumber;
+            Column = info.LinePosition;
+        }
+    }
+
+    private static string Format(string sourcePath, XObject node, string message)
+    {
+        if (node is IXmlLineInfo info && info.HasLineInfo())
+            return $"{sourcePath}({info.LineNumber},{info.LinePosition}): {message}";
+        return $"{sourcePath}: {message}";
+    }
+}
+
+public static class NpcDirectorXmlLoader
+{
+    private static readonly HashSet<string> ForbiddenCoordinateAttributes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "x", "y", "z", "region", "regionId", "heading", "destinationX", "destinationY", "destinationZ"
+    };
+
+    public static NpcDirectorDefinition LoadFile(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        XDocument document = XDocument.Load(stream, LoadOptions.SetLineInfo);
+        return Parse(document, path);
+    }
+
+    public static NpcDirectorDefinition Parse(string xml, string sourcePath = "<memory>")
+    {
+        XDocument document = XDocument.Parse(xml, LoadOptions.SetLineInfo);
+        return Parse(document, sourcePath);
+    }
+
+    private static NpcDirectorDefinition Parse(XDocument document, string sourcePath)
+    {
+        XElement root = document.Root ?? throw new NpcDirectorLoadException(sourcePath, document, "Missing <npc> root element.");
+        if (root.Name.LocalName != "npc")
+            throw Error(sourcePath, root, "Root element must be <npc>.");
+
+        RejectRawMovementCoordinates(root, sourcePath);
+
+        string id = Required(root, "id", sourcePath);
+        int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
+        string name = Required(root, "name", sourcePath);
+        ushort model = (ushort)RequiredInt(root, "model", sourcePath, 1, ushort.MaxValue);
+        byte level = (byte)RequiredInt(root, "level", sourcePath, 1, byte.MaxValue);
+        byte size = (byte)OptionalInt(root, "size", 50, sourcePath, 1, byte.MaxValue);
+        byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
+        short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
+        string guildName = Optional(root, "guild", string.Empty);
+        NpcDirectorSpawnDefinition spawn = ParseSpawn(root.Element("spawn"), sourcePath);
+        int thinkInterval = OptionalInt(root, "thinkInterval", 500, sourcePath, 100, 60000);
+
+        List<NpcDirectorEventDefinition> events = new();
+        List<NpcDirectorCueDefinition> cues = new();
+        Dictionary<string, string> initialState = ParseInitialState(root.Element("state"), sourcePath);
+        foreach (XElement child in root.Elements())
+        {
+            switch (child.Name.LocalName)
+            {
+                case "spawn":
+                case "state":
+                case "behaviors":
+                    break;
+                case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
+                case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
+                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
+                case "on-aggro": events.Add(ParseEvent(child, NpcDirectorEventType.Aggro, sourcePath)); break;
+                case "on-combat-end": events.Add(ParseEvent(child, NpcDirectorEventType.CombatEnd, sourcePath)); break;
+                case "on-reset": events.Add(ParseEvent(child, NpcDirectorEventType.Reset, sourcePath)); break;
+                case "on-death": events.Add(ParseEvent(child, NpcDirectorEventType.Death, sourcePath)); break;
+                case "on-reload": events.Add(ParseEvent(child, NpcDirectorEventType.Reload, sourcePath)); break;
+                case "cue": cues.Add(ParseCue(child, sourcePath)); break;
+                default: throw Error(sourcePath, child, $"Unknown NPC Director element <{child.Name.LocalName}>.");
+            }
+        }
+
+        bool passive = false;
+        XElement behaviors = root.Element("behaviors");
+        if (behaviors != null)
+        {
+            foreach (XElement behavior in behaviors.Elements())
+            {
+                if (behavior.Name.LocalName == "passive")
+                    passive = true;
+                else
+                    throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+            }
+        }
+
+        return new NpcDirectorDefinition
+        {
+            Id = id,
+            Version = version,
+            Name = name,
+            Model = model,
+            Level = level,
+            Size = size,
+            Realm = realm,
+            Speed = speed,
+            GuildName = guildName,
+            Spawn = spawn,
+            ThinkInterval = thinkInterval,
+            Passive = passive,
+            InitialState = initialState,
+            Events = events,
+            Cues = cues
+        };
+    }
+
+    private static NpcDirectorSpawnDefinition ParseSpawn(XElement element, string sourcePath)
+    {
+        if (element == null)
+            return null;
+        return new NpcDirectorSpawnDefinition
+        {
+            RegionId = (ushort)RequiredInt(element, "regionId", sourcePath, 1, ushort.MaxValue),
+            X = RequiredInt(element, "x", sourcePath, 0, int.MaxValue),
+            Y = RequiredInt(element, "y", sourcePath, 0, int.MaxValue),
+            Z = RequiredInt(element, "z", sourcePath, int.MinValue, int.MaxValue),
+            Heading = (ushort)OptionalInt(element, "heading", 0, sourcePath, 0, 4095)
+        };
+    }
+
+    private static Dictionary<string, string> ParseInitialState(XElement parent, string sourcePath)
+    {
+        Dictionary<string, string> result = new(StringComparer.OrdinalIgnoreCase);
+        if (parent == null)
+            return result;
+
+        foreach (XElement element in parent.Elements())
+        {
+            if (element.Name.LocalName is not ("boolean" or "integer" or "decimal" or "string" or "duration" or "entity"))
+                throw Error(sourcePath, element, $"Unknown state type <{element.Name.LocalName}>.");
+            string name = Required(element, "name", sourcePath);
+            string initial = (string)element.Attribute("initial") ?? string.Empty;
+            if (!result.TryAdd(name, initial))
+                throw Error(sourcePath, element, $"State '{name}' is declared more than once.");
+        }
+        return result;
+    }
+
+    private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath)
+    {
+        return new NpcDirectorEventDefinition
+        {
+            Type = type,
+            Phrase = type == NpcDirectorEventType.Whisper ? Required(element, "phrase", sourcePath) : null,
+            Conditions = ParseConditions(element.Element("conditions"), sourcePath),
+            Actions = ParseActions(element.Element("actions") ?? element, sourcePath)
+        };
+    }
+
+    private static NpcDirectorCueDefinition ParseCue(XElement element, string sourcePath)
+    {
+        string id = Required(element, "id", sourcePath);
+        XElement repeat = element.Element("repeat");
+        XElement actionsParent = repeat ?? element.Element("actions") ?? throw Error(sourcePath, element, "A cue requires <actions> or <repeat>.");
+        int minimum = 0;
+        int maximum = 0;
+        if (repeat != null)
+        {
+            string every = (string)repeat.Attribute("every");
+            if (!string.IsNullOrWhiteSpace(every))
+                minimum = maximum = ParseDuration(every, repeat, sourcePath);
+            else
+            {
+                minimum = ParseDuration(Required(repeat, "minimum", sourcePath), repeat, sourcePath);
+                maximum = ParseDuration(Required(repeat, "maximum", sourcePath), repeat, sourcePath);
+                if (maximum < minimum)
+                    throw Error(sourcePath, repeat, "repeat maximum must be greater than or equal to minimum.");
+            }
+        }
+
+        return new NpcDirectorCueDefinition
+        {
+            Id = id,
+            OncePerCombat = OptionalBool(element, "oncePerCombat", false, sourcePath),
+            MinimumIntervalMs = minimum,
+            MaximumIntervalMs = maximum,
+            Conditions = ParseConditions(element.Element("conditions"), sourcePath),
+            Actions = ParseActions(actionsParent, sourcePath)
+        };
+    }
+
+    private static IReadOnlyList<NpcDirectorConditionDefinition> ParseConditions(XElement parent, string sourcePath)
+    {
+        if (parent == null)
+            return Array.Empty<NpcDirectorConditionDefinition>();
+
+        List<NpcDirectorConditionDefinition> result = new();
+        foreach (XElement element in parent.Elements())
+        {
+            NpcDirectorConditionDefinition condition = element.Name.LocalName switch
+            {
+                "in-combat" => new() { Type = NpcDirectorConditionType.InCombat },
+                "not-in-combat" => new() { Type = NpcDirectorConditionType.NotInCombat },
+                "has-target" => new() { Type = NpcDirectorConditionType.HasTarget },
+                "health-at-or-below" => new() { Type = NpcDirectorConditionType.HealthAtOrBelow, Number = RequiredInt(element, "percent", sourcePath, 0, 100) },
+                "health-above" => new() { Type = NpcDirectorConditionType.HealthAbove, Number = RequiredInt(element, "percent", sourcePath, 0, 100) },
+                "state-is" => new() { Type = NpcDirectorConditionType.StateIs, Name = Required(element, "name", sourcePath), Value = Required(element, "value", sourcePath) },
+                "challenger-is-event-player" => new() { Type = NpcDirectorConditionType.ChallengerIsEventPlayer },
+                "event-player-within" => new() { Type = NpcDirectorConditionType.EventPlayerWithin, Number = RequiredInt(element, "radius", sourcePath, 1, 65535) },
+                "db-path-exists" => new() { Type = NpcDirectorConditionType.DbPathExists, Value = Required(element, "pathId", sourcePath) },
+                "timer-running" => new() { Type = NpcDirectorConditionType.TimerRunning, Name = Required(element, "id", sourcePath) },
+                "timer-elapsed" => new() { Type = NpcDirectorConditionType.TimerElapsed, Name = Required(element, "id", sourcePath) },
+                _ => throw Error(sourcePath, element, $"Unknown condition <{element.Name.LocalName}>.")
+            };
+            result.Add(condition);
+        }
+        return result;
+    }
+
+    private static IReadOnlyList<NpcDirectorActionDefinition> ParseActions(XElement parent, string sourcePath)
+    {
+        List<NpcDirectorActionDefinition> result = new();
+        foreach (XElement element in parent.Elements())
+        {
+            if (element.Name.LocalName is "conditions" or "repeat")
+                continue;
+
+            NpcDirectorActionDefinition action = element.Name.LocalName switch
+            {
+                "say" => new() { Type = NpcDirectorActionType.Say, Text = Text(element) },
+                "say-to-player" => new() { Type = NpcDirectorActionType.SayToPlayer, Target = Optional(element, "target", "event-player"), Text = Text(element) },
+                "say-random-to-player" => new() { Type = NpcDirectorActionType.SayRandomToPlayer, Target = Optional(element, "target", "event-player"), TextOptions = ParseRandomLines(element, sourcePath) },
+                "broadcast" => new() { Type = NpcDirectorActionType.Broadcast, Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535), Text = Text(element) },
+                "set-state" => new() { Type = NpcDirectorActionType.SetState, Target = Required(element, "name", sourcePath), Value = Required(element, "value", sourcePath) },
+                "clear-state" => new() { Type = NpcDirectorActionType.ClearState, Target = Required(element, "name", sourcePath) },
+                "remember-event-player" => new() { Type = NpcDirectorActionType.RememberEventPlayer, Target = Required(element, "as", sourcePath) },
+                "start-attack" => new() { Type = NpcDirectorActionType.StartAttack, Target = Optional(element, "target", "event-player"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
+                "stop-attack" => new() { Type = NpcDirectorActionType.StopAttack },
+                "cast" => new() { Type = NpcDirectorActionType.Cast, Value = Required(element, "spellId", sourcePath), Target = Optional(element, "target", "current-target"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
+                "start-timer" => new() { Type = NpcDirectorActionType.StartTimer, Target = Required(element, "id", sourcePath), Number = ParseDuration(Required(element, "duration", sourcePath), element, sourcePath) },
+                "cancel-timer" => new() { Type = NpcDirectorActionType.CancelTimer, Target = Required(element, "id", sourcePath) },
+                "follow-db-path" => new() { Type = NpcDirectorActionType.FollowDbPath, Value = Required(element, "pathId", sourcePath), Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },
+                "return-to-spawn" => new() { Type = NpcDirectorActionType.ReturnToSpawn, Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },
+                "restore-health" => new() { Type = NpcDirectorActionType.RestoreHealth, Number = OptionalInt(element, "percent", 100, sourcePath, 1, 100) },
+                "emote" => new() { Type = NpcDirectorActionType.Emote, Value = ParseEmote(element, sourcePath) },
+                "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
+                _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
+            };
+            result.Add(action);
+        }
+        return result;
+    }
+
+    private static string ParseEmote(XElement element, string sourcePath)
+    {
+        string value = Required(element, "name", sourcePath);
+        if (!Enum.TryParse(value, true, out eEmote parsed) || !Enum.IsDefined(parsed))
+            throw Error(sourcePath, element, $"Unknown emote '{value}'.");
+        return parsed.ToString();
+    }
+
+    private static IReadOnlyList<string> ParseRandomLines(XElement element, string sourcePath)
+    {
+        List<string> lines = new();
+        foreach (XElement child in element.Elements())
+        {
+            if (child.Name.LocalName != "line")
+                throw Error(sourcePath, child, "<say-random-to-player> only accepts <line> children.");
+            string text = Text(child);
+            if (string.IsNullOrWhiteSpace(text))
+                throw Error(sourcePath, child, "Random dialogue lines cannot be empty.");
+            lines.Add(text);
+        }
+        if (lines.Count == 0)
+            throw Error(sourcePath, element, "<say-random-to-player> requires at least one <line>.");
+        return lines;
+    }
+
+    private static void RejectRawMovementCoordinates(XElement root, string sourcePath)
+    {
+        foreach (XElement element in root.DescendantsAndSelf())
+        {
+            if (element.Name.LocalName == "spawn")
+                continue;
+            foreach (XAttribute attribute in element.Attributes())
+            {
+                if (ForbiddenCoordinateAttributes.Contains(attribute.Name.LocalName))
+                    throw Error(sourcePath, attribute, $"Raw coordinate attribute '{attribute.Name.LocalName}' is forbidden. Use a database path or an entity-relative action.");
+            }
+
+            if (element.Name.LocalName is "move-to" or "walk-to" or "path-to")
+                throw Error(sourcePath, element, $"<{element.Name.LocalName}> is forbidden. Fixed world movement must use <follow-db-path pathId=\"...\"/>.");
+        }
+    }
+
+    private static int OptionalDuration(XElement element, string name, int fallback, string sourcePath)
+    {
+        string value = (string)element.Attribute(name);
+        return string.IsNullOrWhiteSpace(value) ? fallback : ParseDuration(value, element, sourcePath);
+    }
+
+    internal static int ParseDuration(string value, XObject node, string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw Error(sourcePath, node, "Duration cannot be empty.");
+        string text = value.Trim().ToLowerInvariant();
+        double multiplier = 1;
+        if (text.EndsWith("ms", StringComparison.Ordinal)) { text = text[..^2]; multiplier = 1; }
+        else if (text.EndsWith("s", StringComparison.Ordinal)) { text = text[..^1]; multiplier = 1000; }
+        else if (text.EndsWith("m", StringComparison.Ordinal)) { text = text[..^1]; multiplier = 60000; }
+        else if (text.EndsWith("h", StringComparison.Ordinal)) { text = text[..^1]; multiplier = 3600000; }
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || number < 0)
+            throw Error(sourcePath, node, $"Invalid duration '{value}'. Use ms, s, m, or h.");
+        double milliseconds = number * multiplier;
+        if (milliseconds > int.MaxValue)
+            throw Error(sourcePath, node, $"Duration '{value}' is too large.");
+        return (int)milliseconds;
+    }
+
+    private static string Text(XElement element) => element.Value.Trim();
+    private static string Optional(XElement element, string name, string fallback) => (string)element.Attribute(name) ?? fallback;
+    private static string Required(XElement element, string name, string sourcePath) =>
+        string.IsNullOrWhiteSpace((string)element.Attribute(name))
+            ? throw Error(sourcePath, element, $"<{element.Name.LocalName}> requires attribute '{name}'.")
+            : ((string)element.Attribute(name)).Trim();
+    private static int RequiredInt(XElement element, string name, string sourcePath, int min, int max) => ParseInt(Required(element, name, sourcePath), element, name, sourcePath, min, max);
+    private static int OptionalInt(XElement element, string name, int fallback, string sourcePath, int min, int max)
+    {
+        string value = (string)element.Attribute(name);
+        return string.IsNullOrWhiteSpace(value) ? fallback : ParseInt(value, element, name, sourcePath, min, max);
+    }
+    private static int ParseInt(string value, XElement element, string name, string sourcePath, int min, int max)
+    {
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) || parsed < min || parsed > max)
+            throw Error(sourcePath, element, $"Attribute '{name}' must be an integer from {min} to {max}.");
+        return parsed;
+    }
+    private static bool OptionalBool(XElement element, string name, bool fallback, string sourcePath)
+    {
+        string value = (string)element.Attribute(name);
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        if (!bool.TryParse(value, out bool parsed)) throw Error(sourcePath, element, $"Attribute '{name}' must be true or false.");
+        return parsed;
+    }
+    private static NpcDirectorLoadException Error(string sourcePath, XObject node, string message) => new(sourcePath, node, message);
+}

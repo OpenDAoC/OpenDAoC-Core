@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="haggerfel-mitten-duelist" version="1" name="Freydis Warmhands" model="168" level="20" realm="2" guild="Undefeated Mitten Champion" thinkInterval="500">
+  <spawn regionId="240" x="805731" y="701535" z="4960" heading="1200" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><emote name="Victory" /><say-random-to-player target="event-player"><line>I have defeated every mitten in Haggerfel. None can grip a sword.</line><line>Gloves are my true rivals. They have fingers and ambition.</line></say-random-to-player></actions></on-interact>
+</npc>

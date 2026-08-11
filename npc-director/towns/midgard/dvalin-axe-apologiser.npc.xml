@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="dvalin-axe-apologiser" version="1" name="Bersi Softvoice" model="202" level="20" size="50" realm="2" speed="180" guild="Polite Axeman" thinkInterval="500">
+  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+  <spawn regionId="240" x="725166" y="789948" z="4600" heading="3827" />
+  <behaviors><passive /></behaviors>
+  <on-interact>
+    <actions>
+      <emote name="Bow" />
+      <say-random-to-player target="event-player">
+        <line>Pardon my axe. It leans into conversations.</line>
+        <line>I sharpened it to say thank you. Apparently axes cannot pronounce vowels.</line>
+      </say-random-to-player>
+    </actions>
+  </on-interact>
+</npc>
