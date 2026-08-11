@@ -51,8 +51,14 @@
         <TranslationFiles Include="..\GameServer\language\**\*.txt" />
     </ItemGroup>
     <ItemGroup>
+      <!-- Each of these is a project of its own, so its sources must not also be
+           compiled into this one. Benchmarks in particular keeps its obj folder
+           inside its own directory rather than under ..\build, so leaving it in
+           the glob pulls in a second generated TargetFrameworkAttribute and the
+           build fails with CS0579 as soon as that project has been built once. -->
       <Compile Remove="IntegrationTests\**" />
       <Compile Remove="UnitTests\**" />
+      <Compile Remove="Benchmarks\**" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">
         <Copy SourceFiles="@(ScriptFiles)" DestinationFiles="@(ScriptFiles->'$(MSBuildProjectDirectory)\$(OutputPath)\..\scripts\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />

@@ -10,6 +10,10 @@ export function hasAllowedRole(userRoles: readonly string[] | undefined): boolea
   return allowed.size === 0 || Boolean(userRoles?.some((role) => allowed.has(role)));
 }
 
+export function isAllowedDiscordLocation(guildId: string | undefined, channelId: string | undefined): boolean {
+  return Boolean(guildId && channelId && ids("DISCORD_ALLOWED_GUILD_IDS").has(guildId) && ids("DISCORD_ALLOWED_CHANNEL_IDS").has(channelId));
+}
+
 export function isAdministrator(userRoles: readonly string[] | undefined): boolean {
   const admins = ids("DISCORD_ADMIN_ROLE_IDS");
   return admins.size > 0 && Boolean(userRoles?.some((role) => admins.has(role)));

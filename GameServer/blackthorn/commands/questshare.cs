@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -63,7 +63,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var playerQuests = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Where(a => a.Step == 1).ToList();
+            var playerQuests = player.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).Select(a => a as PlayerRewardQuestProgress).Where(a => a.Step == 1).ToList();
             if (playerQuests.Count == 0)
             {
                 player.Out.SendMessage($"You have no shareable quests! You can only share quests which are on the first step.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
@@ -75,7 +75,7 @@ namespace DOL.GS.Commands
             {
                 foreach (var quest in playerQuests)
                 {
-                    var existingQuest = btPlayer.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Where(a => a.ID == quest.ID).FirstOrDefault();
+                    var existingQuest = btPlayer.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).Select(a => a as PlayerRewardQuestProgress).Where(a => a.ID == quest.ID).FirstOrDefault();
                     if (existingQuest != null)
                     {
                         continue; // Skip players who already have the quest
@@ -92,7 +92,7 @@ namespace DOL.GS.Commands
                                 (p, response) =>
                                 {
                                     BTPlayer btp = p as BTPlayer;
-                                    var existingQuest = btp.QuestList.Keys.FirstOrDefault(a => a is DQRewardQ rq && rq.ID == quest.ID);
+                                    var existingQuest = btp.QuestList.Keys.FirstOrDefault(a => a is PlayerRewardQuestProgress rq && rq.ID == quest.ID);
                                     if (existingQuest != null)
                                     {
 
@@ -107,7 +107,7 @@ namespace DOL.GS.Commands
                                         btp.GiveQuest(quest.ID, false, false);
 
                                         // Set progress to 0 for the first goal
-                                        var newQuest = p.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Where(a => a.ID == quest.ID).FirstOrDefault();
+                                        var newQuest = p.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).Select(a => a as PlayerRewardQuestProgress).Where(a => a.ID == quest.ID).FirstOrDefault();
                                         if (newQuest != null && newQuest.CurrentGoal != null)
                                         {
                                             newQuest.CurrentGoal.Current = 0;

@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Keeps;
@@ -273,21 +273,21 @@ namespace Blackthorn.GS
         /// </summary>
         private sealed class ZoneQuestIndexEntry
         {
-            public static readonly ZoneQuestIndexEntry Empty = new(Array.Empty<DQRewardQ>(), Array.Empty<DQRewardQ>());
+            public static readonly ZoneQuestIndexEntry Empty = new(Array.Empty<RewardQuestTemplate>(), Array.Empty<RewardQuestTemplate>());
 
-            public ZoneQuestIndexEntry(DQRewardQ[] areaQuests, DQRewardQ[] npcQuests)
+            public ZoneQuestIndexEntry(RewardQuestTemplate[] areaQuests, RewardQuestTemplate[] npcQuests)
             {
-                AreaQuests = areaQuests ?? Array.Empty<DQRewardQ>();
-                NpcQuests = npcQuests ?? Array.Empty<DQRewardQ>();
+                AreaQuests = areaQuests ?? Array.Empty<RewardQuestTemplate>();
+                NpcQuests = npcQuests ?? Array.Empty<RewardQuestTemplate>();
 
-                All = new DQRewardQ[AreaQuests.Length + NpcQuests.Length];
+                All = new RewardQuestTemplate[AreaQuests.Length + NpcQuests.Length];
                 Array.Copy(AreaQuests, All, AreaQuests.Length);
                 Array.Copy(NpcQuests, 0, All, AreaQuests.Length, NpcQuests.Length);
             }
 
-            public DQRewardQ[] AreaQuests { get; }
-            public DQRewardQ[] NpcQuests { get; }
-            public DQRewardQ[] All { get; }
+            public RewardQuestTemplate[] AreaQuests { get; }
+            public RewardQuestTemplate[] NpcQuests { get; }
+            public RewardQuestTemplate[] All { get; }
 
             public int AreaQuestCount => AreaQuests.Length;
             public int NpcQuestCount => NpcQuests.Length;
@@ -306,10 +306,10 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            public ZoneQuestIndexEntry Add(DQRewardQ quest, bool isAreaQuest)
+            public ZoneQuestIndexEntry Add(RewardQuestTemplate quest, bool isAreaQuest)
             {
-                DQRewardQ[] bucket = isAreaQuest ? AreaQuests : NpcQuests;
-                DQRewardQ[] updated = new DQRewardQ[bucket.Length + 1];
+                RewardQuestTemplate[] bucket = isAreaQuest ? AreaQuests : NpcQuests;
+                RewardQuestTemplate[] updated = new RewardQuestTemplate[bucket.Length + 1];
                 Array.Copy(bucket, updated, bucket.Length);
                 updated[bucket.Length] = quest;
 
@@ -337,17 +337,18 @@ namespace Blackthorn.GS
             return areaQuests ? entry.AreaQuestCount : entry.NpcQuestCount;
         }
 
-        public static DQRewardQ[] GetActiveGeneratedZoneQuests(ushort zoneId)
+        public static RewardQuestTemplate[] GetActiveGeneratedZoneQuests(ushort zoneId)
         {
             return GetZoneQuestIndexEntry(zoneId).All;
         }
 
         private static void ReconcileZoneQuestIndex()
         {
-            Dictionary<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> activeQuestsByZone = new();
+            Dictionary<ushort, (List<RewardQuestTemplate> Area, List<RewardQuestTemplate> Npc)> activeQuestsByZone = new();
             HashSet<string> assignedQuestGiverInternalIds = new(StringComparer.OrdinalIgnoreCase);
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
+                RewardQuestTemplate quest = questTemplate;
                 AddAssignedQuestGivers(quest, assignedQuestGiverInternalIds);
 
                 if (!IsActiveGeneratedZoneQuest(quest))
@@ -362,7 +363,7 @@ namespace Blackthorn.GS
 
                 if (!activeQuestsByZone.TryGetValue(zoneId, out var zoneQuests))
                 {
-                    zoneQuests = (new List<DQRewardQ>(), new List<DQRewardQ>());
+                    zoneQuests = (new List<RewardQuestTemplate>(), new List<RewardQuestTemplate>());
                     activeQuestsByZone[zoneId] = zoneQuests;
                 }
                 if (GetQuests.IsAreaQuest(quest))
@@ -375,7 +376,7 @@ namespace Blackthorn.GS
                 }
             }
 
-            foreach (KeyValuePair<ushort, (List<DQRewardQ> Area, List<DQRewardQ> Npc)> pair in activeQuestsByZone)
+            foreach (KeyValuePair<ushort, (List<RewardQuestTemplate> Area, List<RewardQuestTemplate> Npc)> pair in activeQuestsByZone)
             {
                 _questsByZone[pair.Key] = new ZoneQuestIndexEntry(pair.Value.Area.ToArray(), pair.Value.Npc.ToArray());
             }
@@ -391,7 +392,7 @@ namespace Blackthorn.GS
             _assignedQuestGiverInternalIds = assignedQuestGiverInternalIds;
         }
 
-        private static void AddAssignedQuestGivers(DQRewardQ quest, HashSet<string> assignedInternalIds)
+        private static void AddAssignedQuestGivers(RewardQuestTemplate quest, HashSet<string> assignedInternalIds)
         {
             if (quest == null || !quest.IsActive || assignedInternalIds == null)
             {
@@ -450,7 +451,7 @@ namespace Blackthorn.GS
             }
         }
 
-        private static void AddQuestToZoneCache(ushort zoneId, DQRewardQ quest)
+        private static void AddQuestToZoneCache(ushort zoneId, RewardQuestTemplate quest)
         {
             if (!IsActiveGeneratedZoneQuest(quest))
             {
@@ -473,7 +474,7 @@ namespace Blackthorn.GS
                 });
         }
 
-        private static bool IsActiveGeneratedZoneQuest(DQRewardQ quest)
+        private static bool IsActiveGeneratedZoneQuest(RewardQuestTemplate quest)
         {
             if (quest == null || quest.DBDataQuest == null || !quest.IsActive)
             {
@@ -498,12 +499,12 @@ namespace Blackthorn.GS
         private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId, bool areaQuests)
         {
             ZoneQuestIndexEntry entry = GetZoneQuestIndexEntry(zoneId);
-            DQRewardQ[] quests = areaQuests ? entry.AreaQuests : entry.NpcQuests;
+            RewardQuestTemplate[] quests = areaQuests ? entry.AreaQuests : entry.NpcQuests;
             HashSet<int> levels = new();
 
             for (int i = 0; i < quests.Length; i++)
             {
-                DQRewardQ quest = quests[i];
+                RewardQuestTemplate quest = quests[i];
                 if (quest?.DBDataQuest != null && quest.DBDataQuest.RecommendedLevel > 0)
                 {
                     levels.Add(quest.DBDataQuest.RecommendedLevel);
@@ -527,7 +528,7 @@ namespace Blackthorn.GS
             return true;
         }
 
-        private static bool TryGetQuestZoneId(DQRewardQ quest, out ushort zoneId)
+        private static bool TryGetQuestZoneId(RewardQuestTemplate quest, out ushort zoneId)
         {
             zoneId = 0;
             if (!TryGetQuestMetadata(quest, out QuestMetadata metadata))
@@ -551,7 +552,7 @@ namespace Blackthorn.GS
             return zoneId >= ushort.MinValue && zoneId <= ushort.MaxValue;
         }
 
-        private static bool TryGetQuestMetadata(DQRewardQ quest, out QuestMetadata metadata)
+        private static bool TryGetQuestMetadata(RewardQuestTemplate quest, out QuestMetadata metadata)
         {
             metadata = null;
             if (quest?.DBDataQuest?.Metadata == null)
@@ -590,7 +591,11 @@ namespace Blackthorn.GS
 
         private static bool IsValidTargetMob(GameNPC npc)
         {
-            if (npc == null || npc.CurrentZone == null || npc.CurrentZone.ID == 0 || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
+            if (npc == null || npc.CurrentZone == null || !IsValidZoneId(npc.CurrentZone.ID) || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
+            {
+                return false;
+            }
+            if (!string.Equals(npc.ClassType, typeof(GameNPC).FullName, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -606,7 +611,7 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-            foreach (var qq in npc.QuestsPartOf)
+            foreach (var qq in npc.QuestTemplatesTargetingNpc)
             {
                 if (qq.IsActive) return false;
             }
@@ -1120,7 +1125,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc.DQRewardQ_ActiveCount > 0)
+            if (npc.ActiveRewardQuestTemplateCount > 0)
             {
                 return false;
             }
@@ -1628,7 +1633,7 @@ namespace Blackthorn.GS
                 };
                 triggerResults.Add(result);
 
-                step.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                step.TriggersJson = RewardQuestTemplate.SerializeStepTriggers(
                     step.ID,
                     new[] { (trigger, (IEnumerable<DBTriggerResult>)triggerResults) });
                 step.Dirty = true;
@@ -1646,7 +1651,9 @@ namespace Blackthorn.GS
             log.Info($"ZoneTaskGen persisted '{dbQuest.Name}' ({stages.Count} stage{(stages.Count == 1 ? "" : "s")}, recLevel {recommendedLevel}) in zone {questZoneId}: " +
                 $"{string.Join(" -> ", stages.Select(s => s.IsNamed ? s.DisplayName : $"{s.KillCount}x {s.DisplayName}"))}");
 
-            DQRewardQ loadedQuest = GameObject.DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == dbQuest.ID);
+            RewardQuestTemplate loadedQuest = GameObject.DataQuestCache
+				.FirstOrDefault(quest => quest != null && quest.ID == dbQuest.ID)
+				;
             AddQuestToZoneCache(questZoneId, loadedQuest);
             _assignedQuestGiverInternalIds.Add(questGiver.InternalID);
 
@@ -1881,7 +1888,7 @@ namespace Blackthorn.GS
                 || npc.Brain is not StandardMobBrain
                 || npc.CurrentZone == null
                 || npc.CurrentZone.ID != zoneId
-                || npc.QuestsPartOf.Count == 0)
+                || npc.QuestTemplatesTargetingNpc.Count == 0)
             {
                 return false;
             }
@@ -1892,16 +1899,16 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            DQRewardQ[] playerRewardQuests = null;
-            foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+            PlayerRewardQuestProgress[] playerRewardQuests = null;
+            foreach (RewardQuestTemplate questTemplate in npc.QuestTemplatesTargetingNpc)
             {
-                if (questTemplate == null || !questTemplate.IsActive || questTemplate is not AreaQuest)
+                if (questTemplate == null || !questTemplate.IsActive || !typeof(AreaQuest).IsAssignableFrom(questTemplate.ProgressType))
                 {
                     continue;
                 }
 
                 playerRewardQuests ??= GetPlayerRewardQuestSnapshot(player);
-                DQRewardQ existingQuest = FindPlayerQuestByIdentity(playerRewardQuests, questTemplate);
+                PlayerRewardQuestProgress existingQuest = FindPlayerQuestByIdentity(playerRewardQuests, questTemplate);
                 if (existingQuest is AreaQuest)
                 {
                     continue;
@@ -1921,21 +1928,21 @@ namespace Blackthorn.GS
             return false;
         }
 
-        private static DQRewardQ[] GetPlayerRewardQuestSnapshot(BTPlayer player)
+        private static PlayerRewardQuestProgress[] GetPlayerRewardQuestSnapshot(BTPlayer player)
         {
-            return player.QuestList.Keys.OfType<DQRewardQ>().ToArray();
+            return player.QuestList.Keys.OfType<PlayerRewardQuestProgress>().ToArray();
         }
 
-        private static DQRewardQ FindPlayerQuestByIdentity(DQRewardQ[] playerRewardQuests, DQRewardQ questTemplate)
+        private static PlayerRewardQuestProgress FindPlayerQuestByIdentity(PlayerRewardQuestProgress[] playerRewardQuests, RewardQuestTemplate questTemplate)
         {
             if (playerRewardQuests == null || playerRewardQuests.Length == 0)
             {
                 return null;
             }
 
-            foreach (DQRewardQ rewardQuest in playerRewardQuests)
+            foreach (PlayerRewardQuestProgress rewardQuest in playerRewardQuests)
             {
-                if (DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                if (PlayerRewardQuestProgress.IsSameQuestIdentity(rewardQuest, questTemplate))
                 {
                     return rewardQuest;
                 }
@@ -1974,7 +1981,7 @@ namespace Blackthorn.GS
             }
 
             ushort zoneId = player.CurrentZone.ID;
-            DQRewardQ[] activeQuests = GetActiveGeneratedZoneQuests(zoneId);
+            RewardQuestTemplate[] activeQuests = GetActiveGeneratedZoneQuests(zoneId);
             if (activeQuests.Length == 0)
             {
                 return false;
@@ -1983,12 +1990,12 @@ namespace Blackthorn.GS
             return TrySayNpcRumor(npc, player, activeQuests, zoneId);
         }
 
-        private static bool TrySayNpcRumor(GameNPC npc, BTPlayer player, DQRewardQ[] activeQuests, ushort zoneId)
+        private static bool TrySayNpcRumor(GameNPC npc, BTPlayer player, RewardQuestTemplate[] activeQuests, ushort zoneId)
         {
             for (int i = 0; i < activeQuests.Length; i++)
             {
-                DQRewardQ quest = activeQuests[i];
-                if (quest == null || !quest.IsActive || quest is not AreaQuest)
+                RewardQuestTemplate quest = activeQuests[i];
+                if (quest == null || !quest.IsActive || !GetQuests.IsAreaQuest(quest))
                 {
                     continue;
                 }
@@ -2029,7 +2036,7 @@ namespace Blackthorn.GS
             return false;
         }
 
-        private static GameNPC FindQuestObjectiveForZone(DQRewardQ quest, ushort zoneId)
+        private static GameNPC FindQuestObjectiveForZone(RewardQuestTemplate quest, ushort zoneId)
         {
             GameNPC fallback = null;
             foreach (GameNPC questNpc in quest.NPCsPartOf)

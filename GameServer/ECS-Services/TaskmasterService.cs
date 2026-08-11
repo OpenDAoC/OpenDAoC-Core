@@ -481,6 +481,13 @@ namespace DOL.GS
             log.Info($"Giving taskmaster quest to {player.Name}");
             // Give the taskmaster quest
             player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, false);
+            TaskmasterQuest task = GetPlayerTask(player);
+            if (task != null)
+            {
+                task.ResetForNewAssignment();
+                player.OnQuestsChanged();
+                player.Out.SendQuestListUpdate();
+            }
         }
 
         public static TaskmasterQuest GetPlayerTask(GamePlayer player)
@@ -498,6 +505,14 @@ namespace DOL.GS
 
             var task = GetPlayerTask(player);
             if (task == null || task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS) return;
+
+            // Finish the quest before paying the dynamic reward. If finishing fails,
+            // leave the task available for a retry without paying anything.
+            if (!task.FinishQuest(npc))
+            {
+                log.Warn($"Could not finish taskmaster quest for {player.Name}; reward was not granted.");
+                return;
+            }
 
             // Main reward: XP equivalent to killing yellow con mobs (same level as player)
             long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT * 30 / 100;
@@ -544,9 +559,6 @@ namespace DOL.GS
 
             // Add current player to the list of completed players (reset to 0 participation count)
             _completedTaskPlayers[player] = 0;
-
-            // Complete the quest
-            task.FinishQuest();
         }
         
         public static void CancelPlayerTask(BTPlayer player)

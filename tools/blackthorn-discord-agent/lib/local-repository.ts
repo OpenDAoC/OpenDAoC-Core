@@ -16,6 +16,7 @@ export type RepositoryConfig = {
 type ResolvedRepository = RepositoryConfig & { root: string; commit: string };
 
 let repositoryCache: Promise<ResolvedRepository[]> | undefined;
+let repositoryCacheExpiresAt = 0;
 
 function legacyConfig(): RepositoryConfig[] {
   const repositoryPath = process.env.BLACKTHORN_REPOSITORY_PATH?.trim();
@@ -57,13 +58,20 @@ async function resolveRepository(config: RepositoryConfig): Promise<ResolvedRepo
 }
 
 export async function listRepositories(): Promise<Array<{ name: string; path: string; githubUrl: string; commit: string }>> {
-  repositoryCache ??= Promise.all(configuredRepositories().map(resolveRepository));
-  return (await repositoryCache).map(({ name, root: repositoryPath, githubUrl, commit }) => ({ name, path: repositoryPath, githubUrl, commit }));
+  return (await resolvedRepositories()).map(({ name, root: repositoryPath, githubUrl, commit }) => ({ name, path: repositoryPath, githubUrl, commit }));
+}
+
+async function resolvedRepositories(): Promise<ResolvedRepository[]> {
+  if (!repositoryCache || Date.now() >= repositoryCacheExpiresAt) {
+    repositoryCache = Promise.all(configuredRepositories().map(resolveRepository));
+    repositoryCacheExpiresAt = Date.now() + Math.max(5_000, Number(process.env.BLACKTHORN_REPOSITORY_STATE_CACHE_MS ?? "30000"));
+    repositoryCache.catch(() => { repositoryCache = undefined; repositoryCacheExpiresAt = 0; });
+  }
+  return repositoryCache;
 }
 
 async function repositories(): Promise<ResolvedRepository[]> {
-  repositoryCache ??= Promise.all(configuredRepositories().map(resolveRepository));
-  const result = await repositoryCache;
+  const result = await resolvedRepositories();
   if (!result.length) throw new Error("No Blackthorn repositories are configured.");
   return result;
 }
@@ -126,8 +134,11 @@ async function searchOne(repo: ResolvedRepository, query: string) {
 
 export async function searchRepository(query: string, repositoryName?: string) {
   const targets = repositoryName ? [await repository(repositoryName)] : await repositories();
-  const results = (await Promise.all(targets.map((repo) => searchOne(repo, query)))).flat().slice(0, 30);
-  return { results, truncated: results.length >= 30, repositoriesSearched: targets.map((repo) => repo.name) };
+  const settled = await Promise.allSettled(targets.map((repo) => searchOne(repo, query)));
+  const results = settled.flatMap((result) => result.status === "fulfilled" ? result.value : []).slice(0, 30);
+  const warnings = settled.flatMap((result, index) => result.status === "rejected" ? [`${targets[index].name}: ${result.reason instanceof Error ? result.reason.message : "search failed"}`] : []);
+  if (repositoryName && warnings.length) throw new Error(warnings[0]);
+  return { results, truncated: results.length >= 30, repositoriesSearched: targets.map((repo) => repo.name), warnings };
 }
 
 export async function readRepositoryFile(relativePath: string, startLine: number, endLine: number, repositoryName?: string) {

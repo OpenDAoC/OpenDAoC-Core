@@ -186,7 +186,7 @@ namespace DOL.GS.Commands
                 }
 
                 string colorName = desiredColor.ToString().ToLowerInvariant();
-                ConColor currentColor = CharacterConLevelGrid.GetConColor(GameObject.GetConLevel(player.Level, targetNpc.LevelToUse));
+                ConColor currentColor = CharacterConLevelGrid.GetConColor(player.GetConLevel(targetNpc));
 
                 if (currentColor == desiredColor)
                 {

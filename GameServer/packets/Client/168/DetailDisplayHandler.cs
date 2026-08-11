@@ -387,20 +387,20 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
 							
-							if (questID <= DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+							if (questID <= PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
 							{
 								log.Error($"Quest ID below offset... bad! {questID}");
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-							//	DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+							//	PlayerRewardQuestProgress dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET);
 								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
-                                    if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+                                    if (d.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
                                     {
                                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-                                        dqrq = new DQRewardQ(d, steps);
+                                        dqrq = new RewardQuestTemplate(d, steps);
                                         break;
                                     }
                                 }*/
@@ -515,16 +515,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 client.Out.SendMessage($"You need to target the quest giver", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                                 return;
                             }
-							if (questIndex >= questGiver.DQRewardQList.Count)
+							if (questIndex >= questGiver.RewardQuestTemplates.Count)
 							{
 								log.Info($"Player unable to delve quest item - {questIndex} - {questGiver.Name}");
 								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								return;
 							} 
-							DQRewardQ dqrq = questGiver.DQRewardQList[questIndex];
+							RewardQuestTemplate dqrq = questGiver.RewardQuestTemplates[questIndex];
 							*/
 
-                            DQRewardQ dqrq = client.Player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                            PlayerRewardQuestProgress progress = client.Player.TempProperties.GetProperty<PlayerRewardQuestProgress>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestTemplate template = client.Player.TempProperties.GetProperty<RewardQuestTemplate>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestBase dqrq = progress ?? (RewardQuestBase)template;
                             int rewardIndex = objectId % 16;
 //
                         //    ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
@@ -962,33 +964,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				case 24://SpellsNew
 					if (client.CanSendTooltip(24, objectId))
 					{
-						Spell spell = FindPlayerSpellForTooltip(client.Player, objectId, snapSkills, snapLists);
-
-						if (spell == null)
-						{
-							// Workaround for dynamically created spell that couldn't be retrieved from SkillBase.
-							// Either because AddScriptedSpell wasn't called, or the spell was missing values to be handled by it.
-							// This is the case for most (if not all) spells spawned by RAs.
-							// The only way to retrieve the spell is by iterating the player's effect list.
-
-							// To further complicate things, those spells don't define InternalID, but Icon.
-							// This means that we have to compare objectId against ECSGameSpellEffect.Icon first,
-							// but then reply to the client with the correct value and update Spell.InternalId
-
-							// Note: DbSpell.TooltipId becomes Spell.InternalId when created.
-
-							foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
-							{
-								if (spellEffect.Icon == objectId)
-								{
-									spell = spellEffect.SpellHandler.Spell;
-									spell.InternalID = objectId;
-									client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
-									break;
-								}
-							}
-						}
-
+						Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
 						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 					}
 					break;
@@ -1000,11 +976,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						if (client.CanSendTooltip(26, objectId))
 						{
-							Spell song = FindPlayerSpellForTooltip(client.Player, objectId, snapSkills, snapLists);
-							client.Out.SendDelveInfo(DelveSong(client, song), "hmmsongsnew");
+							Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
+							client.Out.SendDelveInfo(DelveSong(client, spell), "hmmsongsnew");
+							client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
 						}
-						Spell spell = FindPlayerSpellForTooltip(client.Player, objectId, snapSkills, snapLists);
-						client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
 					}
 					break;
 				case 27://RANew
@@ -1074,17 +1049,36 @@ namespace DOL.GS.PacketHandler.Client.v168
 				log.Warn($"DetailDisplayHandler no info for objectID {objectId} of type {objectType}. Item: {item?.Id_nb ?? (invItem?.Id_nb ?? "null")}, client: {client}");
 		}
 
-		private static Spell FindPlayerSpellForTooltip(
-			GamePlayer player,
+		private static Spell FindSpellForTooltip(
+			GameClient client,
 			ushort tooltipId,
 			List<(Skill, Skill)> usableSkills,
 			List<(SpellLine, List<Skill>)> usableSpellLists)
 		{
-			if (player is BTPlayer btPlayer)
+			if (client.Player is BTPlayer btPlayer)
 			{
 				Spell doublebindSpell = btPlayer.castingComponent.FindVisibleDoublebindSpellByInternalId(tooltipId);
 				if (doublebindSpell != null)
 					return doublebindSpell;
+			}
+
+			foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
+			{
+				Spell spell = spellEffect.SpellHandler.Spell;
+
+				if (spell.InternalID > 0)
+				{
+					if (spell.InternalID == tooltipId)
+						return spell;
+
+					continue;
+				}
+
+				if (spellEffect.Icon == tooltipId)
+				{
+					spell.InternalID = tooltipId;
+					return spell;
+				}
 			}
 
 			foreach ((SpellLine _, List<Skill> skills) in usableSpellLists)

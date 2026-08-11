@@ -70,7 +70,7 @@ npm run index
 npm run index:embeddings
 ```
 
-Optional `DISCORD_ALLOWED_ROLE_IDS` restricts access further. `DISCORD_ADMIN_ROLE_IDS` controls redacted operational failure access. Per-user limits use `DISCORD_RATE_LIMIT_PER_MINUTE` and `DISCORD_MAX_CONCURRENT_PER_USER`.
+Guild and channel IDs are the access boundary: every user in an allowed channel can invoke the agent and its guarded read-only SQL tool. Role IDs tune answer depth only; `DISCORD_ADMIN_ROLE_IDS` still controls redacted operational failure access. Per-user limits use `DISCORD_RATE_LIMIT_PER_MINUTE` and `DISCORD_MAX_CONCURRENT_PER_USER`.
 
 ## Operational capabilities
 

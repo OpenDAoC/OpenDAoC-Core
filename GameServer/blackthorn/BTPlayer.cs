@@ -12,6 +12,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.Styles;
 using Newtonsoft.Json;
 using System;
@@ -604,6 +605,8 @@ namespace DOL.GS
         // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
         BTUIMapMarker playerMarker = null;
+        private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
+
         public void HandlePlayerPositionChange()
         {
             bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
@@ -660,7 +663,8 @@ namespace DOL.GS
                     }
                 }
 
-                WebSocket.SendUpdateMapObjects(markers);
+                if (_mapMarkerPositionTracker.HasChanged(markers))
+                    WebSocket.SendUpdateMapObjects(markers);
 
             }
             
@@ -841,7 +845,7 @@ namespace DOL.GS
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
         public HashSet<int> CurrentQuestStepIDs { get; set; } = new();
-        public List<DQRewardQ> CurrentQuests { get; set; } = new();
+        public List<PlayerRewardQuestProgress> CurrentRewardQuestProgress { get; set; } = new();
 
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
@@ -858,8 +862,9 @@ namespace DOL.GS
             {
                 measure?.Start($"StaticFunctionsAndQuests");
                 TriggerManager.TryStaticFunctions(action, this, eventArgs);
-                foreach (var quest in CurrentQuests)
+                foreach (PlayerRewardQuestProgress progress in CurrentRewardQuestProgress)
                 {
+                    PlayerRewardQuestProgress quest = progress;
                     if (quest is BlackthornQuest btQuest)
                     {
                         foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
@@ -914,13 +919,14 @@ namespace DOL.GS
                     {
                         MobTypeTaskHandler.OnMobKilled(this, npc);
 
-                        foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+                        foreach (RewardQuestTemplate questTemplate in npc.QuestTemplatesTargetingNpc)
                         {
+							RewardQuestTemplate questDefinition = questTemplate;
 
                             if (!questTemplate.IsActive) continue;
-                            if (!(questTemplate is AreaQuest)) continue;
+                            if (!GetQuests.IsAreaQuest(questDefinition)) continue;
 
-                            DQRewardQ existingQuest = FindQuestByIdentity(questTemplate);
+                            PlayerRewardQuestProgress existingQuest = FindQuestByIdentity(questDefinition);
 
                             if (existingQuest is AreaQuest existingAreaQuest)
                             {
@@ -934,7 +940,7 @@ namespace DOL.GS
 
                             this.GiveQuest(questTemplate, isSilent: true);
 
-                            DQRewardQ grantedQuest = FindQuestByIdentity(questTemplate);
+                            PlayerRewardQuestProgress grantedQuest = FindQuestByIdentity(questDefinition);
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
@@ -965,7 +971,7 @@ namespace DOL.GS
 
                 foreach (var bq in QuestList.Keys)
                 {
-                    if (bq is DQRewardQ quest)
+                    if (bq is PlayerRewardQuestProgress quest)
                     {
                         quest.RefreshActiveGoals();
                         foreach (var goal in quest.Goals)
@@ -1153,7 +1159,7 @@ namespace DOL.GS
                 HashSet<int> doneOrInProgressDbQuestIds = new();
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rewardQuest && rewardQuest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
                     }
@@ -1161,7 +1167,7 @@ namespace DOL.GS
 
                 foreach (var quest in this.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rquest && rquest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rquest && rquest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
                     }
@@ -1191,7 +1197,7 @@ namespace DOL.GS
             }
         }
 
-        private DQRewardQ FindQuestByIdentity(DQRewardQ questTemplate)
+        private PlayerRewardQuestProgress FindQuestByIdentity(RewardQuestBase questTemplate)
         {
             if (questTemplate == null)
             {
@@ -1200,7 +1206,7 @@ namespace DOL.GS
 
             foreach (AbstractQuest quest in QuestList.Keys)
             {
-                if (quest is DQRewardQ rewardQuest && DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                if (quest is PlayerRewardQuestProgress rewardQuest && PlayerRewardQuestProgress.IsSameQuestIdentity(rewardQuest, questTemplate))
                 {
                     return rewardQuest;
                 }
@@ -1209,13 +1215,13 @@ namespace DOL.GS
             return null;
         }
 
-        private static DQRewardQ FindDataQuestById(int questId)
+        private static RewardQuestTemplate FindDataQuestById(int questId)
         {
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
-                if (quest != null && quest.ID == questId)
+                if (questTemplate != null && questTemplate.ID == questId)
                 {
-                    return quest;
+                    return questTemplate;
                 }
             }
 
@@ -1224,29 +1230,30 @@ namespace DOL.GS
 
         public void GiveQuest(int questId, bool isSilent = false, bool isRepeatable = false)
         {
-            DQRewardQ baseQuest = FindDataQuestById(questId);
-            if (baseQuest == null)
+            RewardQuestTemplate questTemplate = FindDataQuestById(questId);
+            if (questTemplate == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
                 return;
             }
-            if (baseQuest.DBDataQuest == null)
+            if (questTemplate.DBDataQuest == null)
             {
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
-            GiveQuest(baseQuest, isSilent, isRepeatable);
+            GiveQuest(questTemplate, isSilent, isRepeatable);
         }
-        public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
+        public void GiveQuest(RewardQuestTemplate questTemplate, bool isSilent = false, bool isRepeatable = false)
         {
+            RewardQuestTemplate baseQuest = questTemplate;
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+            DbCharacterXRewardQuest charQuest = isRepeatable ? PlayerRewardQuestProgress.CreateNewCharacterQuest(this, baseQuest, true) : PlayerRewardQuestProgress.GetCharacterQuest(this, baseQuest, true);
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
 
-            // DQRewardQ dq = new DQRewardQ(this, charQuest, baseQuest);
-            DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
+            PlayerRewardQuestProgress progress = QuestManager.CreatePlayerRewardQuest(this, questTemplate, questTemplate.ProgressType.FullName, charQuest);
+            PlayerRewardQuestProgress dq = progress;
             dq.Step = 1;
             this.AddQuest(dq);
             dq.RefreshActiveGoals();
@@ -1268,22 +1275,24 @@ namespace DOL.GS
         {
             foreach (int questId in questIds)
             {
-                DQRewardQ baseQuest = FindDataQuestById(questId);
-                if (baseQuest == null)
+                RewardQuestTemplate questTemplate = FindDataQuestById(questId);
+                if (questTemplate == null)
                 {
                     log.Error($"Dynamic quests can't find questId: {questId}");
                     return;
                 }
-                if (baseQuest.DBDataQuest == null)
+                if (questTemplate.DBDataQuest == null)
                 {
                     log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                     return;
                 }
 
-                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+                RewardQuestTemplate baseQuest = questTemplate;
+                DbCharacterXRewardQuest charQuest = isRepeatable ? PlayerRewardQuestProgress.CreateNewCharacterQuest(this, baseQuest, true) : PlayerRewardQuestProgress.GetCharacterQuest(this, baseQuest, true);
 
                
-                DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
+                PlayerRewardQuestProgress progress = QuestManager.CreatePlayerRewardQuest(this, questTemplate, questTemplate.ProgressType.FullName, charQuest);
+                PlayerRewardQuestProgress dq = progress;
 
                 dq.Step = 1;
                 this.AddQuest(dq);
@@ -1340,12 +1349,12 @@ namespace DOL.GS
         private void RefreshQuestState(bool notifyLauncher)
         {
             Interlocked.Increment(ref _questStateVersion);
-           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
+           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).SelectMany(a => (a as PlayerRewardQuestProgress).Goals.Select(a => a.DBStepID)).ToList();
             HashSet<int> currentQuestStepIds = new();
-            List<DQRewardQ> currentQuests = new();
+            List<PlayerRewardQuestProgress> currentQuests = new();
             foreach (AbstractQuest quest in QuestList.Keys)
             {
-                if (quest is not DQRewardQ rewardQuest)
+                if (quest is not PlayerRewardQuestProgress rewardQuest)
                 {
                     continue;
                 }
@@ -1358,7 +1367,7 @@ namespace DOL.GS
             }
 
             CurrentQuestStepIDs = currentQuestStepIds;
-            CurrentQuests = currentQuests;
+            CurrentRewardQuestProgress = currentQuests;
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             if (notifyLauncher)
@@ -1525,23 +1534,32 @@ namespace DOL.GS
 
         public override byte GetDisplayLevel(GamePlayer viewer)
         {
-            if (viewer.Bolstered)
-            {
-                //Player lvltouse = 35, this level = 33
-                //diff is 2
-                /*
-                int diff = (int)viewer.LevelToUse - (int)this.Level;
-                int ret = (int)viewer.Level - diff;
-                */
-
-                if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
-                return Math.Min((byte)50, viewer.Level);
-
-                /*
+            if (ReferenceEquals(this, viewer))
                 return base.GetDisplayLevel(viewer);
-                return (byte)ret;*/
-            }
-            return base.GetDisplayLevel(viewer);
+
+            bool isEnemyRealmPlayer = viewer.Realm != eRealm.None
+                && Realm != eRealm.None
+                && Realm != viewer.Realm;
+            bool hasEffectiveLevelOverride = BolsterType != EBolsterType.None;
+            bool forceYellow = isEnemyRealmPlayer
+                && IsAlive
+                && LevelToUse >= 36
+                && LevelToUse < viewer.LevelToUse;
+
+            // Unadjusted dead players show their actual level. Adjusted players
+            // must continue using their effective level for the client con.
+            if (!IsAlive && !hasEffectiveLevelOverride)
+                return base.GetDisplayLevel(viewer);
+
+            if (!viewer.Bolstered && !hasEffectiveLevelOverride && !forceYellow)
+                return base.GetDisplayLevel(viewer);
+
+            int conLevel = GameObject.GetConLevel(viewer.LevelToUse, LevelToUse);
+            if (forceYellow)
+                conLevel = (int)ConColor.Yellow;
+
+            int viewerDisplayLevel = viewer.GetDisplayLevel(viewer);
+            return (byte)CharacterConLevelGrid.GetLevelFromCharacterConLevel(viewerDisplayLevel, conLevel);
         }
 
         private ECSGameTimer m_LootObjectTimer;
@@ -1569,21 +1587,21 @@ namespace DOL.GS
             if (HasCompletedDQuest(id)) return false;
             foreach (var quest in this.QuestList.Keys)
             {
-                if (quest is DQRewardQ rquest && rquest.ID == id) return false;
+                if (quest is PlayerRewardQuestProgress rquest && rquest.ID == id) return false;
             }
             return true;
         }
-        public bool HasCompletedDQuest(DQRewardQ quest)
+        public bool HasCompletedDQuest(RewardQuestTemplate questTemplate)
         {
-            return HasCompletedDQuest(quest.ID);
+            return HasCompletedDQuest(questTemplate.ID);
         }
         public bool HasCompletedDQuest(int questId)
         {
             foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ dq && (q as DQRewardQ).ID == questId)
+                if (q is PlayerRewardQuestProgress dq && (q as PlayerRewardQuestProgress).ID == questId)
                 {
-                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= dq.MaxQuestCount)
+                    if (q.IsDoingQuest() || (q as PlayerRewardQuestProgress).Count >= dq.MaxQuestCount)
                     {
                         return true; // player has done this quest the max number of times
                     }
@@ -1917,6 +1935,9 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
 
+            AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                AuditLogService.SnapshotPlayerProgression(this));
+
             ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
             if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
             {
@@ -2022,10 +2043,21 @@ namespace DOL.GS
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
 
+                //[BT] client patch gate
+                bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
+
+                if (CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+                {
+                    RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                    MoveToBind();
+                    return true;
+                }
+
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
                 if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&
                     CurrentZone?.IsRvR == true &&
+                    !inBorderKeepSafeArea &&
                     !RealmSwitchingTimer.CanAccessRvR(this))
                 {
                     // Player is logging in to an RvR zone but has an active realm switching timer
@@ -2072,7 +2104,7 @@ namespace DOL.GS
                 HashSet<int> doneOrInProgressDbQuestIds = new();
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rewardQuest && rewardQuest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
                     }
@@ -2080,7 +2112,7 @@ namespace DOL.GS
 
                 foreach (var quest in this.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rquest)
+                    if (quest is PlayerRewardQuestProgress rquest)
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.ID);
                     }
@@ -2269,6 +2301,9 @@ namespace DOL.GS
                 case eXPSource.Crafting:
                     Settings.CraftExpThisLevel += arguments.ExpTotal;
                     break;
+                case eXPSource.KeepReforge:
+                    Settings.KeepReforgeExpThisLevel += arguments.ExpTotal;
+                    break;
                 case eXPSource.Exploration:
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
@@ -2436,6 +2471,7 @@ namespace DOL.GS
                 eXPSource.Keep => "keep",
                 eXPSource.FirstKill => "firstKill",
                 eXPSource.BtTask => "bttask",
+                eXPSource.KeepReforge => "keepReforge",
                 _ => "other"
             };
         }
@@ -2569,6 +2605,7 @@ namespace DOL.GS
             {
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
+                settings.KeepReforgeExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExperienceSourceDataThisLevel = "{}";
                 settings.DownlevelExperienceThisLevel = 0;
@@ -2764,7 +2801,16 @@ namespace DOL.GS
             // Death + release clears group size memory immediately.
             ResetGroupSizeCache();
 
+            bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
+            int jailX = X;
+            int jailY = Y;
+            int jailZ = Z;
+            ushort jailHeading = Heading;
+
             base.Release(releaseCommand, forced);
+
+            if (inJail)
+                MoveTo(497, jailX, jailY, jailZ, jailHeading);
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
@@ -3200,6 +3246,9 @@ namespace DOL.GS
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 
+            if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
+                return;
+
             if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
                 return;
 
@@ -3303,7 +3352,7 @@ namespace DOL.GS
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
 
-        public override void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step)
+        public override void OnProgressQuestStep(PlayerRewardQuestProgress quest, DQRQuestGoal step)
         {
             base.OnProgressQuestStep(quest, step);
             OnQuestProgressChanged();

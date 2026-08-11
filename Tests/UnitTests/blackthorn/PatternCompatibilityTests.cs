@@ -190,6 +190,76 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SkinPattern_RequiresMatchingArmorObjectType()
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.TorsoArmor,
+            Object_Type = (int)eObjectType.Leather
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TorsoArmor;
+        target.Object_Type = (int)eObjectType.Scale;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.False(canApply);
+        Assert.Contains("This skin pattern is for Leather and cannot be applied to", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPattern_UsesConcreteOrGenericTwoHandedObjectType()
+    {
+        eObjectType[] concreteTypes =
+        [
+            eObjectType.Staff,
+            eObjectType.CelticSpear,
+            eObjectType.PolearmWeapon,
+            eObjectType.LargeWeapons,
+            eObjectType.MaulerStaff
+        ];
+
+        foreach (eObjectType targetType in concreteTypes)
+        {
+            var target = CreateEquippableItem();
+            target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+            target.Object_Type = (int)targetType;
+
+            var matchingPattern = new BlackthornPattern_Skin
+            {
+                Item_Type = (int)eInventorySlot.TwoHandWeapon,
+                Object_Type = (int)targetType
+            };
+            var genericPattern = new BlackthornPattern_Skin
+            {
+                Item_Type = (int)eInventorySlot.TwoHandWeapon,
+                Object_Type = (int)eObjectType.TwoHandedWeapon
+            };
+
+            Assert.True(matchingPattern.CanApplyToItem(target, out _), $"Matching {targetType} pattern should apply.");
+            Assert.True(genericPattern.CanApplyToItem(target, out _), $"Generic two-handed pattern should apply to {targetType}.");
+
+            foreach (eObjectType otherType in concreteTypes)
+            {
+                if (otherType == targetType)
+                    continue;
+
+                var mismatchedPattern = new BlackthornPattern_Skin
+                {
+                    Item_Type = (int)eInventorySlot.TwoHandWeapon,
+                    Object_Type = (int)otherType
+                };
+
+                Assert.False(
+                    mismatchedPattern.CanApplyToItem(target, out _),
+                    $"{otherType} pattern must not apply to {targetType}.");
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void SkinPattern_AllowsItemWithSpeedPatternFlag()
     {
         var pattern = new BlackthornPattern_Skin
@@ -273,20 +343,13 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void SkinPreviewOptions_UseConcreteOneHandedWeaponObjectType()
     {
-        var pattern = new BlackthornPattern_Skin
-        {
-            Item_Type = (int)eInventorySlot.RightHandWeapon,
-            Object_Type = (int)eObjectType.SlashingWeapon,
-            Type_Damage = (int)eDamageType.Slash
-        };
         var target = CreateEquippableItem();
         target.Object_Type = (int)eObjectType.Sword;
         target.Type_Damage = (int)eDamageType.Slash;
         var swordOption = CreateSkinVendorItem((int)eObjectType.Sword);
 
-        bool matches = InvokeSkinOptionMatchesPatternTarget(
+        bool matches = InvokeSkinOptionMatchesTarget(
             swordOption,
-            pattern,
             target);
 
         Assert.True(matches);
@@ -296,21 +359,14 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void SkinPreviewOptions_UseConcreteTwoHandedWeaponObjectType()
     {
-        var pattern = new BlackthornPattern_Skin
-        {
-            Item_Type = (int)eInventorySlot.TwoHandWeapon,
-            Object_Type = (int)eObjectType.TwoHandedWeapon,
-            Type_Damage = (int)eDamageType.Crush
-        };
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
         target.Object_Type = (int)eObjectType.Hammer;
         target.Type_Damage = (int)eDamageType.Crush;
         var hammerOption = CreateSkinVendorItem((int)eObjectType.Hammer);
 
-        bool matches = InvokeSkinOptionMatchesPatternTarget(
+        bool matches = InvokeSkinOptionMatchesTarget(
             hammerOption,
-            pattern,
             target);
 
         Assert.True(matches);
@@ -318,24 +374,67 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_UseTargetObjectTypeForCelticSpears()
+    {
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+        target.Object_Type = (int)eObjectType.CelticSpear;
+        var celticSpearOption = CreateSkinVendorItem((int)eObjectType.CelticSpear);
+        var staffOption = CreateSkinVendorItem((int)eObjectType.Staff);
+
+        bool celticSpearMatches = InvokeSkinOptionMatchesTarget(celticSpearOption, target);
+        bool staffMatches = InvokeSkinOptionMatchesTarget(staffOption, target);
+
+        Assert.True(celticSpearMatches);
+        Assert.False(staffMatches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SkinPreviewOptions_RejectArmorSkinForDifferentTargetType()
+    {
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TorsoArmor;
+        target.Object_Type = (int)eObjectType.Scale;
+        var leatherOption = CreateSkinVendorItem((int)eObjectType.Leather);
+
+        bool matches = InvokeSkinOptionMatchesTarget(leatherOption, target);
+
+        Assert.False(matches);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void SkinPreviewOptions_UseConcreteShieldObjectType()
     {
-        var pattern = new BlackthornPattern_Skin
-        {
-            Item_Type = (int)eInventorySlot.LeftHandWeapon,
-            Object_Type = (int)eObjectType.GenericItem
-        };
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.LeftHandWeapon;
         target.Object_Type = (int)eObjectType.Shield;
         var shieldOption = CreateSkinVendorItem((int)eObjectType.Shield);
 
-        bool matches = InvokeSkinOptionMatchesPatternTarget(
+        bool matches = InvokeSkinOptionMatchesTarget(
             shieldOption,
-            pattern,
             target);
 
         Assert.True(matches);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eObjectType.Longbow, true)]
+    [InlineData(eObjectType.RecurveBow, true)]
+    [InlineData(eObjectType.CompositeBow, true)]
+    [InlineData(eObjectType.Crossbow, false)]
+    public void SkinPreviewOptions_ShortbowsUseBowSkinCatalog(eObjectType optionObjectType, bool expected)
+    {
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.DistanceWeapon;
+        target.Object_Type = (int)eObjectType.Fired;
+        var option = CreateSkinVendorItem((int)optionObjectType);
+
+        bool matches = InvokeSkinOptionMatchesTarget(option, target);
+
+        Assert.Equal(expected, matches);
     }
 
     [Fact]
@@ -759,17 +858,14 @@ public sealed class PatternCompatibilityTests
             1);
     }
 
-    private static bool InvokeSkinOptionMatchesPatternTarget(
-        DbSkinVendorItem option,
-        BlackthornPattern_Skin pattern,
-        DbInventoryItem target)
+    private static bool InvokeSkinOptionMatchesTarget(DbSkinVendorItem option, DbInventoryItem target)
     {
         MethodInfo method = typeof(PatternPreviewRoute).GetMethod(
-            "SkinOptionMatchesPatternTarget",
+            "SkinOptionMatchesTarget",
             BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new MissingMethodException(nameof(PatternPreviewRoute), "SkinOptionMatchesPatternTarget");
+            ?? throw new MissingMethodException(nameof(PatternPreviewRoute), "SkinOptionMatchesTarget");
 
-        object result = method.Invoke(null, new object[] { option, pattern, target })
+        object result = method.Invoke(null, new object[] { option, target })
             ?? throw new InvalidOperationException("Skin option match helper returned null.");
         return Assert.IsType<bool>(result);
     }

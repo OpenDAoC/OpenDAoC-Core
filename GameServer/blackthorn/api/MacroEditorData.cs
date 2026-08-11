@@ -49,6 +49,7 @@ namespace DOL.GS
                     id = spell.ID,
                     name = spell.Name,
                     icon = spell.Icon,
+                    iconKind = IconKind.Spell,
                     level = spell.Level,
                     lineKey = tuple.Item1.KeyName,
                     lineName = tuple.Item1.Name,
@@ -65,6 +66,7 @@ namespace DOL.GS
                     id = t.spell.ID,
                     name = t.spell.Name,
                     icon = t.spell.Icon,
+                    iconKind = IconKind.Spell,
                     level = t.spell.Level,
                     lineKey = t.line.KeyName,
                     lineName = t.line.Name,
@@ -88,6 +90,7 @@ namespace DOL.GS
                     id = ability.ID,
                     name = ability.Name,
                     icon = ability.Icon,
+                    iconKind = IconKind.ForAbility(ability.Icon),
                     level = ability.Level,
                     lineKey = ability.KeyName,
                     category = ability.Spec
@@ -105,6 +108,7 @@ namespace DOL.GS
                     id = style.ID,
                     name = style.Name,
                     icon = style.Icon,
+                    iconKind = IconKind.Style,
                     level = style.SpecLevelRequirement,
                     category = style.Spec
                 })
@@ -132,7 +136,8 @@ namespace DOL.GS
                                 itemId = item.Id_nb,
                                 chargeIndex = 1,
                                 spellName = spell.Name,
-                                icon = (int)spell.Icon
+                                icon = (int)spell.Icon,
+                                iconKind = IconKind.Spell
                             });
                     }
                     if (item.SpellID1 > 0)
@@ -144,7 +149,8 @@ namespace DOL.GS
                                 itemId = item.Id_nb,
                                 chargeIndex = 2,
                                 spellName = spell.Name,
-                                icon = (int)spell.Icon
+                                icon = (int)spell.Icon,
+                                iconKind = IconKind.Spell
                             });
                     }
                 }
@@ -156,7 +162,8 @@ namespace DOL.GS
                 {
                     id = item.Id_nb,
                     name = item.Name,
-                    icon = item.Model
+                    icon = item.Model,
+                    iconKind = IconKind.Item
                 })
                 .ToList();
 
@@ -171,6 +178,7 @@ namespace DOL.GS
                         objectId = macro.ObjectId,
                         name = macro.Name,
                         icon = macro.Icon,
+                        iconKind = IconKind.Spell,
                         command = macro.Command,
                         dirty = macro.Dirty
                     })
@@ -189,6 +197,7 @@ namespace DOL.GS
         public int id { get; set; }
         public string name { get; set; }
         public int icon { get; set; }
+        public string iconKind { get; set; }    // Which table `icon` is a row in; see IconKind.
         public int level { get; set; }
         public string lineKey { get; set; }
         public string lineName { get; set; }
@@ -200,6 +209,7 @@ namespace DOL.GS
         public string objectId { get; set; }
         public string name { get; set; }
         public int icon { get; set; }
+        public string iconKind { get; set; }
         public string command { get; set; }
         public bool dirty { get; set; }
     }
@@ -210,6 +220,7 @@ namespace DOL.GS
         public int chargeIndex { get; set; }
         public string spellName { get; set; }
         public int icon { get; set; }
+        public string iconKind { get; set; }
     }
 
     internal class MacroEditorItemDto
@@ -217,5 +228,6 @@ namespace DOL.GS
         public string id { get; set; }
         public string name { get; set; }
         public int icon { get; set; }
+        public string iconKind { get; set; }
     }
 }

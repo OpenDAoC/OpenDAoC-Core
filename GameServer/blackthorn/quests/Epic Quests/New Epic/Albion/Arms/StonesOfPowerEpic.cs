@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
@@ -24,12 +24,8 @@ namespace Blackthorn.GS
     public class Quest_StonesOfPower : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
-        public Quest_StonesOfPower(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-            
-        }
-        public Quest_StonesOfPower(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+
+public Quest_StonesOfPower(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 

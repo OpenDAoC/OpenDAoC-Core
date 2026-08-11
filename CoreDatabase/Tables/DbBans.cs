@@ -14,6 +14,7 @@ namespace DOL.Database
 		private string	m_ip;
 		private string	m_account;
 		private DateTime m_dateban;
+		private int		m_durationDays;
 		private string	m_reason;
 
 		/// <summary>
@@ -93,6 +94,43 @@ namespace DOL.Database
 			set
 			{
 				m_dateban = value;
+			}
+		}
+
+		/// <summary>
+		/// Duration of the ban in days. Zero means the ban is permanent.
+		/// </summary>
+		[DataElement(AllowDbNull=false)]
+		public int DurationDays
+		{
+			get
+			{
+				return m_durationDays;
+			}
+			set
+			{
+				m_durationDays = value;
+			}
+		}
+
+		/// <summary>
+		/// Returns whether this ban is active at the supplied local time.
+		/// Legacy rows and zero/negative durations are permanent.
+		/// </summary>
+		public bool IsActiveAt(DateTime now)
+		{
+			if (DurationDays <= 0)
+				return true;
+
+			try
+			{
+				return now < DateBan.AddDays(DurationDays);
+			}
+			catch (ArgumentOutOfRangeException)
+			{
+				// An unrepresentable expiry is safer as an active ban than as an
+				// accidental expiry caused by malformed or extreme database data.
+				return true;
 			}
 		}
 

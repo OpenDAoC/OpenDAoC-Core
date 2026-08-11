@@ -1,13 +1,14 @@
 import { openai } from "@ai-sdk/openai";
 import { defineAgent } from "eve";
 import { wrapLanguageModel, type LanguageModelMiddleware } from "ai";
-import { recordModelUsage } from "../lib/observability.js";
+import { recordModelUsage, repriceUnpricedModelUsage } from "../lib/observability.js";
 import { startRepositoryIndexMonitor } from "../lib/repository-index.js";
 import { startOperationalAlertMonitor, startScheduledDigest } from "../lib/scheduled-digest.js";
 
 startRepositoryIndexMonitor();
 startScheduledDigest();
 startOperationalAlertMonitor();
+repriceUnpricedModelUsage();
 
 const contextWindow = Number(process.env.OPENAI_MODEL_CONTEXT_WINDOW ?? "1050000");
 const modelName = process.env.OPENAI_MODEL ?? "gpt-5.6-luna";

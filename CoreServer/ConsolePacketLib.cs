@@ -123,8 +123,8 @@ namespace DOL.GameServerConsole
         public void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage) { }
-        public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest) { }
-        public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest) { }
+        public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, RewardQuestTemplate quest) { }
+        public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, PlayerRewardQuestProgress quest) { }
         public void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage) { }
         public void SendGroupWindowUpdate() { }
         public void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings) { }

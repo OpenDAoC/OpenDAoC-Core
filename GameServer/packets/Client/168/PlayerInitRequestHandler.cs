@@ -99,12 +99,19 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             //[BT]
-            // Check realm switching timer for RvR zone access
-            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
-            {
+            // Check the client patch gate independently of the realm switching timer.
+            bool inBorderKeepSafeArea = player.CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(player.CurrentZone.ID, player.Y);
 
+            if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(player))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(player);
+                player.MoveToBind();
+            }
+            // Check realm switching timer for RvR zone access
+            else if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+            {
                 // Check if player is logging into an RvR zone with active timer
-                if (player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.CanAccessRvR(player))
                 {
                     double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
                     string message = string.Format(ServerProperties.Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));

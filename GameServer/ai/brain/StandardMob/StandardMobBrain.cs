@@ -929,6 +929,12 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
+            // Once combat has started, intrinsically non-damaging spells should neither add
+            // threat nor refresh the combat timer. The AGGRO-state check also covers confusion,
+            // which temporarily replaces the visible aggro table while preserving the real one.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                ad.CausesCombat = false;
+
             if (ad.CausesCombat &&
                 ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
                 spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
@@ -958,6 +964,11 @@ namespace DOL.AI.Brain
                 return;
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
+
+            // Explicit threat mechanics such as taunts add their aggro separately.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                return;
+
             GameLiving attacker = ad.Attacker;
 
             if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
@@ -976,6 +987,18 @@ namespace DOL.AI.Brain
             AddToAggroList(attacker, damage);
             PropagateAggroToGroupMembers(attacker);
         }
+
+        public bool ShouldIgnoreNonDamagingSpellForCombat(ISpellHandler spellHandler, int damage)
+        {
+            bool isEngaged = HasAggro || FSM.GetCurrentState() == FSM.GetState(eFSMStateType.AGGRO);
+            return isEngaged &&
+                   damage <= 0 &&
+                   spellHandler?.Spell.Damage == 0;
+        }
+
+        private bool IsNonDamagingSpellAgainstEngagedMob(AttackData ad) =>
+            ad.AttackType is AttackData.eAttackType.Spell &&
+            ShouldIgnoreNonDamagingSpellForCombat(ad.SpellHandler, ad.Damage + ad.CriticalDamage);
 
         private void PropagateAggroToGroupMembers(GameLiving attacker)
         {
@@ -1138,6 +1161,17 @@ namespace DOL.AI.Brain
 
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
 
+            // Area DoT pulls deliberately put nearby lower-level players at risk. Keep this
+            // separate from ordinary BAF targeting so direct AoE and normal pulls retain
+            // their existing group / battlegroup behavior.
+            if (_wasPulledByAoEDot)
+            {
+                List<GamePlayer> lowerLevelTargets = GetNearbyLowerLevelTargets(playerPuller);
+
+                if (lowerLevelTargets.Count > 0)
+                    otherTargets = lowerLevelTargets;
+            }
+
             // Calls always recruit at least one friend.
             if (isCallForHelp)
                 maxAdds = Math.Max(1, maxAdds);
@@ -1165,12 +1199,34 @@ namespace DOL.AI.Brain
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
-                if (otherTargets != null && otherTargets.Count > 1)
+                if (otherTargets != null && otherTargets.Count > 0)
                     target = otherTargets[Util.Random(0, otherTargets.Count - 1)];
                 else
                     target = puller;
 
                 brain.AddToAggroList(target);
+            }
+
+            List<GamePlayer> GetNearbyLowerLevelTargets(GamePlayer puller)
+            {
+                List<GamePlayer> targets = GameLoop.GetListForTick<GamePlayer>();
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    if (nearbyPlayer == puller ||
+                        !nearbyPlayer.IsAlive ||
+                        nearbyPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        puller.LevelToUse - nearbyPlayer.LevelToUse <= 10 ||
+                        nearbyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) ||
+                        !GameServer.ServerRules.IsAllowedToAttack(Body, nearbyPlayer, true))
+                    {
+                        continue;
+                    }
+
+                    targets.Add(nearbyPlayer);
+                }
+
+                return targets;
             }
 
             static int GetMaxAddsCountFromBaf(GamePlayer puller, out List<GamePlayer> otherTargets, out int attackersCount)

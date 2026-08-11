@@ -693,9 +693,9 @@ namespace DOL.GS
 			if (t == null || item == null)
 				return false;
 			
-			if (DataQuestList.Count > 0)
+			if (RewardQuestTemplates.Count > 0)
 			{
-				foreach (var quest in DataQuestList)
+				foreach (var quest in RewardQuestTemplates)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(t, this, item));
 					return true;

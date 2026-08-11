@@ -1008,6 +1008,12 @@ namespace DOL.GS.ServerProperties
 		public static double MONEY_DROP;
 		
 		/// <summary>
+		/// Additional money drop modifier for named monsters
+		/// </summary>
+		[ServerProperty("rates", "named_mob_money_drop_multiplier", "Additional money multiplier applied when a named monster is killed", 10.0)]
+		public static double NAMED_MOB_MONEY_DROP_MULTIPLIER;
+		
+		/// <summary>
 		/// The small chest drop chance
 		/// </summary>
 		[ServerProperty("rates", "base_smallchest_chance", "Percentage chance that a mob will drop a small chest of money", 10)]
@@ -3277,6 +3283,13 @@ namespace DOL.GS.ServerProperties
         public static string LAUNCHER_ERROR;
         [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
         public static string GAME_IP;
+
+        /// <summary>
+        /// Minimum Blackthorn client patch version allowed to enter RvR zones.
+        /// Set to 0 to disable the client-version gate.
+        /// </summary>
+        [ServerProperty("blackthorn", "minimum_btclient_rvr_version", "Minimum Blackthorn client patch version required to enter RvR. Set to 0 to disable the gate.", 3)]
+        public static int MINIMUM_BTCLIENT_RVR_VERSION;
 
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;

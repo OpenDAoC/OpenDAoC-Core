@@ -26,16 +26,16 @@ GMCommands.Area.AreaCreated:				Area created - Description: {0}, X={1}, Y={2}, Z
 
 ## /ban
 GMCommands.Ban.Description:					Usage of /ban command: 
-GMCommands.Ban.Usage.IP:					'/ban ip <account or player name> <reason>' - Ban the specified IP address.
-GMCommands.Ban.Usage.Account:				'/ban account <player name> <reason>' - Ban the specified account.
-GMCommands.Ban.Usage.Both:					'/ban both <player name> <reason>' - Ban the specified account and its associated IP address.
+GMCommands.Ban.Usage.IP:					'/ban ip <account or player name> <reason> [days]' - Ban the specified IP address; omit days for a permanent ban.
+GMCommands.Ban.Usage.Account:				'/ban account <player name> <reason> [days]' - Ban the specified account; omit days for a permanent ban.
+GMCommands.Ban.Usage.Both:					'/ban both <player name> <reason> [days]' - Ban the specified account and its associated IP address; omit days for a permanent ban.
 GMCommands.Ban.UnableToFindPlayer:			Unable to find the specified player!
 GMCommands.Ban.AAlreadyBanned:				This account has already been banned.
-GMCommands.Ban.ABanned:						Account {0} has been banned!
+GMCommands.Ban.ABanned:						Account {0} has been banned{1}!
 GMCommands.Ban.IAlreadyBanned:				This IP has already been banned.
-GMCommands.Ban.IBanned:						IP {0} has been banned!
+GMCommands.Ban.IBanned:						IP {0} has been banned{1}!
 GMCommands.Ban.BAlreadyBanned:				This account and IP address have already been banned.
-GMCommands.Ban.BBanned:						Account {0} and IP {1} have been banned!
+GMCommands.Ban.BBanned:						Account {0} and IP {1} have been banned{2}!
 
 ## /cast
 GMCommands.Cast.Description:            Cast a spell/effect/sound

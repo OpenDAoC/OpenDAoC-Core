@@ -286,7 +286,8 @@ namespace DOL.GS.Services
                 return comments;
 
             var storedComments = GameServer.Database.SelectObjects<DBTicketComment>(
-                DB.Column("TicketID").IsEqualTo(ticketId));
+                DB.Column("TicketID").IsEqualTo(ticketId)
+                    .And(DB.Column("IsInternal").IsEqualTo(false)));
 
             foreach (DBTicketComment comment in storedComments.OrderByDescending(comment => comment.CreatedAt))
             {

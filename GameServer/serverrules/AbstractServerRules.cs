@@ -62,6 +62,18 @@ namespace DOL.GS.ServerRules
             return Properties.GROUP_MAX_MEMBER;
         }
 
+        private static bool HasActiveBan(IEnumerable<DbBans> bans)
+        {
+            DateTime now = DateTime.Now;
+            foreach (DbBans ban in bans)
+            {
+                if (ban.IsActiveAt(now))
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Allows or denies a client from connecting to the server ...
         /// NOTE: The client has not been fully initialized when this method is called.
@@ -81,7 +93,7 @@ namespace DOL.GS.ServerRules
             // Ban account
             IList<DbBans> objs;
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("A").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Account").IsEqualTo(username)));
-            if (objs.Count > 0)
+            if (HasActiveBan(objs))
             {
                 client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
@@ -94,7 +106,7 @@ namespace DOL.GS.ServerRules
             // Ban IP Address or range (example: 5.5.5.%)
             string accip = client.TcpEndpointAddress;
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("I").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Ip").IsLike(accip)));
-            if (objs.Count > 0)
+            if (HasActiveBan(objs))
             {
                 client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
@@ -379,7 +391,9 @@ namespace DOL.GS.ServerRules
                 playerAttacker = attackerBrain.GetPlayerOwner();
 
             // [BT]
-            if (npcDefender != null && npcDefender.IsImmuneWalkingBack)
+            if (npcDefender != null &&
+                npcDefender.IsImmuneWalkingBack &&
+                (npcDefender is not RelicTempleLord templeLord || templeLord.IsWalkingBackImmunityActive))
             {
                 if (quiet == false)
                     MessageToLiving(attacker, $"{defender.Name} is immune while walking back!");
@@ -2083,6 +2097,32 @@ namespace DOL.GS.ServerRules
             long stolenBountyDividend,
             out int playerRealmPointsEarned)
         {
+            EntityCountTotalDamagePair entityStats;
+
+            if (playerToAward.Group != null)
+                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityStats);
+            else
+                playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
+
+            if (entityStats == null)
+            {
+                isWorthAnything = false;
+                playerRealmPointsEarned = 0;
+                return;
+            }
+
+            PlayerKillRewardProcessor processor = new(
+                playerToAward,
+                killer,
+                killedPlayer,
+                entityStats,
+                playerTotalDamageReceived,
+                groupCountAndDamage,
+                playerCountAndDamage,
+                stolenBountyDividend);
+
+            processor.ProcessRewards(out isWorthAnything, out playerRealmPointsEarned);
+            /* Legacy inline implementation retained in merge history; reward behavior now lives in PlayerKillRewardProcessor.
             playerRealmPointsEarned = 0;
 
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
@@ -2360,6 +2400,7 @@ namespace DOL.GS.ServerRules
                     }
                 }
             }
+            */
         }
 
         internal static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)

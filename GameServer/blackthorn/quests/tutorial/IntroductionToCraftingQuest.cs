@@ -16,13 +16,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public IntroductionToCraftingQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-            log.Info($"Intro quest {dataQuest.ID}- --- {dataQuest.ObjectId}");
-        }
-
-        public IntroductionToCraftingQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+        public IntroductionToCraftingQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
         }
@@ -81,7 +75,7 @@ namespace Blackthorn.GS
                 {
                     log.Info($"Exists");
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == uuid) == false)
-                        GameObject.AddDataQuestToCache(new IntroductionToCraftingQuest(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(IntroductionToCraftingQuest));
 
                     return;
                 }
@@ -126,7 +120,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new IntroductionToCraftingQuest(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(IntroductionToCraftingQuest));
             }
             catch (Exception ex)
             {
@@ -279,7 +273,7 @@ namespace Blackthorn.GS
                 log.Info($"Player {player.Name} already has a primary craft");
                 return;
             }
-            DQRewardQ questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.DBDataQuest?.UUID == IntroductionToCraftingQuest.uuid);
+            RewardQuestTemplate questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.DBDataQuest?.UUID == IntroductionToCraftingQuest.uuid);
             if (questTemplate == null)
             {
                 log.Error($"Missing quest template for IntroductionToCraftingQuest {GameObject.DataQuestCache.Count} quests");

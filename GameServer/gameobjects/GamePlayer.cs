@@ -3149,16 +3149,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets/Sets amount of DOL respecs
-        /// (delegate to PlayerCharacter)
-        /// </summary>
-        public virtual int RespecAmountDOL
-        {
-            get { return DBCharacter != null ? DBCharacter.RespecAmountDOL : 0; }
-            set { if (DBCharacter != null) DBCharacter.RespecAmountDOL = value; }
-        }
-
-        /// <summary>
         /// Gets/Sets level respec usage flag
         /// (delegate to PlayerCharacter)
         /// </summary>
@@ -3374,7 +3364,7 @@ namespace DOL.GS
             Level = 1;
             Experience = 0;
             RespecAllLines(true);
-            RespecRealm();
+            RespecRealm(false);
 
             if (Level < originalLevel && originalLevel > 5)
             {
@@ -3408,17 +3398,6 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
-                return true;
-            }
-
-            return false;
-        }
-
-        public virtual bool RespecDOL()
-        {
-            if(RespecAllLines()) // Wipe skills and styles.
-            {
-                RespecAmountDOL--; // Decriment players respecs available.
                 return true;
             }
 
@@ -4160,7 +4139,8 @@ namespace DOL.GS
 
             if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            
+
+            // [BT]
             if (sendMessage && bonusRP > 0)
             {
                 Out.SendMessage($"You receive an additional {bonusRP:N0} realm points from your rested bonus!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -4170,7 +4150,7 @@ namespace DOL.GS
                 }
             }
 
-            while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < ( REALMPOINTS_FOR_LEVEL.Length - 1 ) )
+            while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
                 if (RealmLevel >= 41)
                 {
@@ -4190,6 +4170,7 @@ namespace DOL.GS
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                 if (RealmLevel % 10 == 0)
                 {
                     Out.SendUpdatePlayerSkills(true);
@@ -4197,16 +4178,45 @@ namespace DOL.GS
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.ReachedRank", (RealmLevel / 10) + 1), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.NewRealmTitle", RealmRankTitle(Client.Account.Language)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainBonus", RealmLevel / 10), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                     foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         plr.Out.SendLivingDataUpdate(this, true);
+
                     Notify(GamePlayerEvent.RRLevelUp, this);
                 }
                 else
                     Notify(GamePlayerEvent.RLLevelUp, this);
+
                 if (GameServer.ServerRules.CanGenerateNews(this) && ((RealmLevel >= 40 && RealmLevel % 10 == 0) || RealmLevel >= 60))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.ReachedRankNews", Name, RealmLevel + 10, LastPositionUpdateZone.Description);
-                    NewsMgr.CreateNews(newsmessage, this.Realm, eNewsType.RvRLocal, true);
+                    NewsMgr.CreateNews(newsmessage, Realm, eNewsType.RvRLocal, true);
+                }
+            }
+
+            if (amount < 0)
+            {
+                int newLevel = CalculateRealmLevelFromRPs(RealmPoints);
+
+                if (newLevel < RealmLevel)
+                {
+                    RealmLevel = newLevel;
+                    RespecRealm(false);
+                    Out.SendUpdatePlayer();
+                    Out.SendUpdatePlayerSkills(true);
+                }
+            }
+
+            if (amount < 0)
+            {
+                int newLevel = CalculateRealmLevelFromRPs(RealmPoints);
+
+                if (newLevel < RealmLevel)
+                {
+                    RealmLevel = newLevel;
+                    RespecRealm(false);
+                    Out.SendUpdatePlayer();
+                    Out.SendUpdatePlayerSkills(true);
                 }
             }
 
@@ -7593,7 +7603,7 @@ namespace DOL.GS
                                 }
                                 else
                                 {
-                                    rangeAttackComponent.AutoFireTarget = TargetObject;
+                                    rangeAttackComponent.AutoFireTarget = TargetObject as GameLiving;
                                     rangeAttackComponent.RangedAttackState = eRangedAttackState.AimFire;
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.AutoReleaseShot"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 }
@@ -9159,8 +9169,15 @@ namespace DOL.GS
             if (rgn == null || !GameServer.ServerRules.IsAllowedToZone(this, rgn))
                 return false;
 
-            if (rgn.GetZone(x, y) == null)
+            Zone targetZone = rgn.GetZone(x, y);
+            if (targetZone == null)
                 return false;
+
+            if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                return false;
+            }
 
             UpdateWaterBreathState(eWaterBreath.None);
             SiegeWeapon?.ReleaseControl();
@@ -11843,7 +11860,7 @@ namespace DOL.GS
             }
 
             // [BT] Rewritten
-            async Task<DQRewardQ[]> LoadDataQuestsAsync()
+            async Task<PlayerRewardQuestProgress[]> LoadDataQuestsAsync()
             {
                 Stopwatch totalLoadWatch = Stopwatch.StartNew();
                 Stopwatch databaseLoadWatch = Stopwatch.StartNew();
@@ -11854,7 +11871,7 @@ namespace DOL.GS
                 var characterDataQuests = loadedDataQuests.ToList();
                 RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
                 RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
-                DQRewardQ[] dataQuests = characterDataQuests
+                PlayerRewardQuestProgress[] dataQuests = characterDataQuests
                     .Select(characterQuest =>
                     {
                         var baseQuest = FindBaseRewardQuest(characterQuest);
@@ -11863,7 +11880,7 @@ namespace DOL.GS
                             return null;
                         }
 
-                        return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
+                        return QuestManager.CreatePlayerRewardQuest(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
                     })
                     .Where(quest => quest != null)
                     .ToArray();
@@ -11873,11 +11890,11 @@ namespace DOL.GS
                 return dataQuests;
             }
 
-            DQRewardQ FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)
+            RewardQuestTemplate FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)
             {
                 if (!string.IsNullOrWhiteSpace(characterQuest.DataQuestCode))
                 {
-                    DQRewardQ questByCode = DataQuestCache.FirstOrDefault(quest =>
+                    RewardQuestTemplate questByCode = DataQuestCache.FirstOrDefault(quest =>
                         quest?.DBDataQuest != null &&
                         string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal));
 
@@ -11890,11 +11907,11 @@ namespace DOL.GS
                 return DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
             }
 
-            string GetRewardQuestRowIdentity(DbCharacterXRewardQuest characterQuest, DQRewardQ baseQuest)
+            string GetRewardQuestRowIdentity(DbCharacterXRewardQuest characterQuest, RewardQuestTemplate baseQuest)
             {
                 string questCode = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
                     ? characterQuest.DataQuestCode.Trim()
-                    : DQRewardQ.GetQuestIdentityCode(baseQuest);
+                    : PlayerRewardQuestProgress.GetQuestIdentityCode(baseQuest);
 
                 return !string.IsNullOrWhiteSpace(questCode)
                     ? $"code:{questCode}"
@@ -12354,12 +12371,14 @@ namespace DOL.GS
                 SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
             }
 
-        void HandleQuests(IList<DbQuest> scriptedQuests, DQRewardQ[] dataQuests)
+        void HandleQuests(IList<DbQuest> scriptedQuests, PlayerRewardQuestProgress[] dataQuests)
             {
                 ClearActiveQuests();
                 lock (_questListFinishedLock)
                 {
                     _questListFinished.Clear();
+                    _finishedRewardQuestsById.Clear();
+                    _finishedRewardQuestsByIdentity.Clear();
                 }
 
                 int activeQuestCount = 0;
@@ -12432,7 +12451,7 @@ namespace DOL.GS
                     }
                 }
 
-                foreach (DQRewardQ dataQuest in dataQuests)
+                foreach (PlayerRewardQuestProgress dataQuest in dataQuests)
                 {
                     if (dataQuest == null) continue;
                     if (dataQuest.Step > 0)
@@ -12693,7 +12712,7 @@ namespace DOL.GS
 
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest)
+                    if (quest is PlayerRewardQuestProgress rewardQuest)
                         rewardQuest.SaveIntoDatabase();
                 }
 
@@ -13436,11 +13455,13 @@ namespace DOL.GS
         }
 
         private readonly Dictionary<AbstractQuest, byte> _questList = new(); // Value is the index to send to clients.
-        private readonly Dictionary<int, DQRewardQ> _activeRewardQuestsById = new();
-        private readonly Dictionary<string, DQRewardQ> _activeRewardQuestsByIdentity = new(StringComparer.Ordinal);
+        private readonly Dictionary<int, PlayerRewardQuestProgress> _activeRewardQuestsById = new();
+        private readonly Dictionary<string, PlayerRewardQuestProgress> _activeRewardQuestsByIdentity = new(StringComparer.Ordinal);
         private readonly Dictionary<Type, AbstractQuest> _activeQuestsByType = new();
         private readonly Lock _questListLock = new();
         private List<AbstractQuest> _questListFinished = new();
+        private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
@@ -13530,7 +13551,7 @@ namespace DOL.GS
         {
             lock (_questListLock)
             {
-                return _activeRewardQuestsById.TryGetValue(id, out DQRewardQ dataQuest) && dataQuest.Step == step;
+                return _activeRewardQuestsById.TryGetValue(id, out PlayerRewardQuestProgress progress) && progress.Step == step;
             }
         }
 
@@ -13538,7 +13559,7 @@ namespace DOL.GS
         {
             lock (_questListLock)
             {
-                foreach (DQRewardQ quest in _questList.Keys.OfType<DQRewardQ>())
+                foreach (PlayerRewardQuestProgress quest in _questList.Keys.OfType<PlayerRewardQuestProgress>())
                 {
                     if (quest.CurrentGoal == null || quest is AreaQuest)
                         continue;
@@ -13643,12 +13664,16 @@ namespace DOL.GS
 
         private AbstractQuest IsDoingQuestUnsafe(AbstractQuest quest)
         {
-            if (quest is DQRewardQ rewardQuest)
+            if (quest is RewardQuestBase rewardQuest)
             {
-                string key = GetRewardQuestIdentityKey(rewardQuest);
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+                PlayerRewardQuestProgress progress;
 
-                if (_activeRewardQuestsByIdentity.TryGetValue(key, out DQRewardQ activeRewardQuest) && activeRewardQuest.IsDoingQuest())
-                    return activeRewardQuest;
+                if ((!string.IsNullOrEmpty(identityCode)
+                        ? _activeRewardQuestsByIdentity.TryGetValue(identityCode, out progress)
+                        : _activeRewardQuestsById.TryGetValue(rewardQuest.ID, out progress))
+                    && progress.IsDoingQuest())
+                    return progress;
             }
             else if (_activeQuestsByType.TryGetValue(quest.GetType(), out AbstractQuest activeQuest) && activeQuest.IsDoingQuest())
                 return activeQuest;
@@ -13669,10 +13694,13 @@ namespace DOL.GS
 
         private void AddActiveQuestIndexesUnsafe(AbstractQuest quest)
         {
-            if (quest is DQRewardQ rewardQuest)
+            if (quest is PlayerRewardQuestProgress rewardQuest)
             {
                 _activeRewardQuestsById[rewardQuest.ID] = rewardQuest;
-                _activeRewardQuestsByIdentity[GetRewardQuestIdentityKey(rewardQuest)] = rewardQuest;
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+
+                if (!string.IsNullOrEmpty(identityCode))
+                    _activeRewardQuestsByIdentity[identityCode] = rewardQuest;
             }
             else
                 _activeQuestsByType[quest.GetType()] = quest;
@@ -13680,15 +13708,17 @@ namespace DOL.GS
 
         private void RemoveActiveQuestIndexesUnsafe(AbstractQuest quest)
         {
-            if (quest is DQRewardQ rewardQuest)
+            if (quest is PlayerRewardQuestProgress rewardQuest)
             {
-                if (_activeRewardQuestsById.TryGetValue(rewardQuest.ID, out DQRewardQ activeQuestById) && ReferenceEquals(activeQuestById, rewardQuest))
+                if (_activeRewardQuestsById.TryGetValue(rewardQuest.ID, out PlayerRewardQuestProgress progressById) && ReferenceEquals(progressById, rewardQuest))
                     _activeRewardQuestsById.Remove(rewardQuest.ID);
 
-                string key = GetRewardQuestIdentityKey(rewardQuest);
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
 
-                if (_activeRewardQuestsByIdentity.TryGetValue(key, out DQRewardQ activeQuestByIdentity) && ReferenceEquals(activeQuestByIdentity, rewardQuest))
-                    _activeRewardQuestsByIdentity.Remove(key);
+                if (!string.IsNullOrEmpty(identityCode)
+                    && _activeRewardQuestsByIdentity.TryGetValue(identityCode, out PlayerRewardQuestProgress progressByIdentity)
+                    && ReferenceEquals(progressByIdentity, rewardQuest))
+                    _activeRewardQuestsByIdentity.Remove(identityCode);
             }
             else
             {
@@ -13697,12 +13727,6 @@ namespace DOL.GS
                 if (_activeQuestsByType.TryGetValue(questType, out AbstractQuest activeQuest) && ReferenceEquals(activeQuest, quest))
                     _activeQuestsByType.Remove(questType);
             }
-        }
-
-        private static string GetRewardQuestIdentityKey(DQRewardQ quest)
-        {
-            string identityCode = DQRewardQ.GetQuestIdentityCode(quest);
-            return string.IsNullOrWhiteSpace(identityCode) ? $"id:{quest.ID}" : $"code:{identityCode}";
         }
 
         private AbstractQuest[] RentActiveQuestSnapshot(out int count)
@@ -13755,7 +13779,7 @@ namespace DOL.GS
                     if (quest is Quests.AtlasQuest aq)
                         aq.SaveQuestParameters();
 
-                    if (quest is DQRewardQ rewardQuest)
+                    if (quest is PlayerRewardQuestProgress rewardQuest)
                         rewardQuest.SaveIntoDatabase();
                 }
             }
@@ -13839,6 +13863,7 @@ namespace DOL.GS
             lock (_questListFinishedLock)
             {
                 _questListFinished.Add(quest);
+                AddFinishedRewardQuestIndexesUnsafe(quest);
             }
         }
 
@@ -13846,7 +13871,8 @@ namespace DOL.GS
         {
             lock (_questListFinishedLock)
             {
-                _questListFinished.Remove(quest);
+                if (_questListFinished.Remove(quest))
+                    RemoveFinishedRewardQuestIndexesUnsafe(quest);
             }
         }
 
@@ -13861,6 +13887,7 @@ namespace DOL.GS
                     if (match(quest))
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                     }
                 }
@@ -13878,6 +13905,7 @@ namespace DOL.GS
                     if (match(quest, state))
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                     }
                 }
@@ -13904,6 +13932,7 @@ namespace DOL.GS
                     if (quest.GetType().Equals(questType) && quest.Step == -1)
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                         return true;
                     }
@@ -13911,6 +13940,95 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        internal bool HasFinishedRewardQuestAtLimit(RewardQuestBase quest, int maxQuestCount)
+        {
+            if (quest == null)
+                return false;
+
+            lock (_questListFinishedLock)
+            {
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(quest);
+                List<PlayerRewardQuestProgress> finishedQuests;
+
+                if (!string.IsNullOrEmpty(identityCode))
+                {
+                    if (!_finishedRewardQuestsByIdentity.TryGetValue(identityCode, out finishedQuests))
+                        return false;
+                }
+                else if (!_finishedRewardQuestsById.TryGetValue(quest.ID, out finishedQuests))
+                {
+                    return false;
+                }
+
+                foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
+                {
+                    if (finishedQuest.IsDoingQuest() || finishedQuest.Count >= maxQuestCount)
+                        return true;
+                }
+
+                return false;
+            }
+        }
+
+        internal bool HasFinishedRewardQuest(int questId)
+        {
+            lock (_questListFinishedLock)
+            {
+                return _finishedRewardQuestsById.ContainsKey(questId);
+            }
+        }
+
+        private void AddFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is not PlayerRewardQuestProgress rewardQuest)
+                return;
+
+            AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsById, rewardQuest.ID, rewardQuest);
+
+            string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+            if (!string.IsNullOrEmpty(identityCode))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+        }
+
+        private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is not PlayerRewardQuestProgress rewardQuest)
+                return;
+
+            RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsById, rewardQuest.ID, rewardQuest);
+
+            string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+            if (!string.IsNullOrEmpty(identityCode))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+        }
+
+        private static void AddFinishedRewardQuestIndexEntry<TKey>(
+            Dictionary<TKey, List<PlayerRewardQuestProgress>> index,
+            TKey key,
+            PlayerRewardQuestProgress quest) where TKey : notnull
+        {
+            if (!index.TryGetValue(key, out List<PlayerRewardQuestProgress> quests))
+            {
+                quests = new List<PlayerRewardQuestProgress>(1);
+                index[key] = quests;
+            }
+
+            quests.Add(quest);
+        }
+
+        private static void RemoveFinishedRewardQuestIndexEntry<TKey>(
+            Dictionary<TKey, List<PlayerRewardQuestProgress>> index,
+            TKey key,
+            PlayerRewardQuestProgress quest) where TKey : notnull
+        {
+            if (!index.TryGetValue(key, out List<PlayerRewardQuestProgress> quests))
+                return;
+
+            quests.Remove(quest);
+            if (quests.Count == 0)
+                index.Remove(key);
         }
 
         public bool RemoveQuest(AbstractQuest quest, bool notifyPlayer)
@@ -13934,7 +14052,7 @@ namespace DOL.GS
 
             if (notifyPlayer)
             {
-                if (quest is DQRewardQ)
+                if (quest is PlayerRewardQuestProgress)
                     Out.SendQuestListUpdate();
                 else
                     Out.SendQuestRemove(index);
@@ -13965,7 +14083,7 @@ namespace DOL.GS
                     return false;
 
                 log.Info($"Attempting to refresh quest goals");
-                if (quest is DQRewardQ dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
+                if (quest is PlayerRewardQuestProgress dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
                 {
                     dq.RefreshActiveGoals();
                     log.Info($"Refreshed active goals for quest");
@@ -14026,14 +14144,13 @@ namespace DOL.GS
             {
                 /*
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
-                foreach (DQRewardQ quest in GameObject.DataQuestCache)
+                foreach (PlayerRewardQuestProgress quest in GameObject.DataQuestCache)
                 {
-                    if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
+                    if (quest.Autocomplete && (quest.ID + PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {
 
-                        DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
+                        DbCharacterXRewardQuest charQuest = PlayerRewardQuestProgress.GetCharacterQuest(this, quest.ID, true);
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        var dq = new DQRewardQ(this, steps, null, quest, charQuest);
                         dq.Step = 1;
                         this.AddQuest(dq);
                 
@@ -16784,7 +16901,7 @@ namespace DOL.GS
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
 
-        public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
+        public virtual void OnProgressQuestStep(PlayerRewardQuestProgress quest, DQRQuestGoal step) {  }
 
         public void CheckBadges()
         {

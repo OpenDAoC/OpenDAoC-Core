@@ -256,44 +256,22 @@ namespace DOL.GS
                 && item.Object_Type != (int)eObjectType.Instrument;
         }
 
-        private static bool IsOneHandedWeaponSkinTarget(DbInventoryItem item)
+        private static bool SkinOptionMatchesTarget(DbSkinVendorItem option, DbInventoryItem targetItem)
         {
-            if (item == null)
+            if (option == null || targetItem == null)
                 return false;
 
-            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
-            bool isTwoHanded = item.Item_Type == (int)eInventorySlot.TwoHandWeapon && item.Object_Type != (int)eObjectType.Staff;
-            bool isRanged = item.Item_Type == (int)eInventorySlot.DistanceWeapon;
-            bool isShield = item.Object_Type == (int)eObjectType.Shield;
-            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
+            // Shortbows have no eObjectType.Fired entries in the skin catalog. Use the
+            // realm-specific bow entries, matching the fallback used by the reskin vendor.
+            if (targetItem.Item_Type == (int)eInventorySlot.DistanceWeapon
+                && targetItem.Object_Type == (int)eObjectType.Fired)
+            {
+                return option.ObjectType is (int)eObjectType.Longbow
+                    or (int)eObjectType.RecurveBow
+                    or (int)eObjectType.CompositeBow;
+            }
 
-            return isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
-        }
-
-        private static bool IsTwoHandedWeaponSkinTarget(DbInventoryItem item)
-        {
-            if (item == null)
-                return false;
-
-            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
-            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
-
-            return isWeapon
-                && !isStaff
-                && item.Item_Type == (int)eInventorySlot.TwoHandWeapon;
-        }
-
-        private static bool IsShieldSkinTarget(DbInventoryItem item)
-        {
-            return item?.Object_Type == (int)eObjectType.Shield;
-        }
-
-        private static bool SkinOptionMatchesPatternTarget(DbSkinVendorItem option, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
-        {
-            if (IsOneHandedWeaponSkinTarget(targetItem) || IsTwoHandedWeaponSkinTarget(targetItem) || IsShieldSkinTarget(targetItem))
-                return option.ObjectType == targetItem.Object_Type;
-
-            return option.ObjectType == pattern.Object_Type;
+            return option.ObjectType == targetItem.Object_Type;
         }
 
         internal static List<DbSkinVendorItem> GetSkinOptions(GamePlayer player, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
@@ -317,7 +295,7 @@ namespace DOL.GS
                 .createVendorItems()
                 .Where(option => option.Price != 2500 && option.Price != 7)
                 .Where(option => IsAllowedSkinRarity(pattern.Name, option.Price))
-                .Where(option => SkinOptionMatchesPatternTarget(option, pattern, targetItem))
+                .Where(option => SkinOptionMatchesTarget(option, targetItem))
                 .Where(option => targetItem.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND
                     ? option.ItemType == targetItem.Item_Type || option.ItemType == Slot.RIGHTHAND
                     : option.ItemType == targetItem.Item_Type)

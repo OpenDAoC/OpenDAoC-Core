@@ -14,28 +14,140 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        private static readonly List<string> hibLocationsToCheck = new List<string>
+        private static readonly IReadOnlyList<string> _freeAlbionLocations = new[]
         {
-            "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell", "Connla", "Howth", "Ardee",
-            "Shannon Estuary", "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost",
-            "Cursed Forest Encampment", "Siopa", "Housing"
+            "Castle Sauvage", "Snowdonia Fortress", "Camelot"
         };
 
-        private static readonly List<string> albLocationsToCheck = new List<string>
+        private static readonly IReadOnlyList<string> _freeMidgardLocations = new[]
         {
-            "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village",
+            "Svasud Faste", "Vindsaul Faste", "Jordheim"
+        };
+
+        private static readonly IReadOnlyList<string> _freeHiberniaLocations = new[]
+        {
+            "Druim Ligen", "Druim Cain", "Tir na Nog"
+        };
+
+        private static readonly IReadOnlyList<string> _unlockableAlbionLocations = new[]
+        {
+            "Avalon Marsh", "Cotswold Village", "Ludlow Village",
             "Humberton", "Prydwen Keep", "West Downs", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin",
-            "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"
+            "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment"
         };
 
-        private static readonly List<string> midLocationsToCheck = new List<string>
+        private static readonly IReadOnlyList<string> _unlockableMidgardLocations = new[]
         {
-            "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
-            "Audliten", "Huginfel", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
+            "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
+            "Audliten", "Huginfel", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment"
         };
+
+        private static readonly IReadOnlyList<string> _unlockableHiberniaLocations = new[]
+        {
+            "Shannon Estuary",
+            "Mag Mell", "Ardee", "Howth", "Connla",
+            "Mardagh", "Ardagh", "Tir na mBeo", "Basar",
+            "Brynach", "Cursed Forest Encampment", "Innis Carthaig", "Culraid", "Tir Urphost",
+            "Siopa"
+        };
+
+        private static readonly List<string> albLocationsToCheck = _freeAlbionLocations.Concat(_unlockableAlbionLocations).Append("Housing").ToList();
+        private static readonly List<string> midLocationsToCheck = _freeMidgardLocations.Concat(_unlockableMidgardLocations).Append("Housing").ToList();
+        private static readonly List<string> hibLocationsToCheck = _freeHiberniaLocations.Concat(_unlockableHiberniaLocations).Append("Housing").ToList();
 
         private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
             = new();
+
+        public static IReadOnlyList<string> GetFreeLocations(eRealm realm) => realm switch
+        {
+            eRealm.Albion => _freeAlbionLocations,
+            eRealm.Midgard => _freeMidgardLocations,
+            eRealm.Hibernia => _freeHiberniaLocations,
+            _ => Array.Empty<string>()
+        };
+
+        public static IReadOnlyList<string> GetUnlockableLocations(eRealm realm) => realm switch
+        {
+            eRealm.Albion => _unlockableAlbionLocations,
+            eRealm.Midgard => _unlockableMidgardLocations,
+            eRealm.Hibernia => _unlockableHiberniaLocations,
+            _ => Array.Empty<string>()
+        };
+
+        public static bool IsLocationUnlockedByLevel(GamePlayer player, string locationName)
+        {
+            switch (locationName.ToLower())
+            {
+                case "prydwen keep":
+                case "cotswold village":
+                case "humberton":
+                case "adribard's retreat":
+                case "ludlow village":
+                case "campacorentin station":
+                case "mag mell":
+                case "ardee":
+                case "howth":
+                case "connla":
+                case "mularn":
+                case "vasudheim":
+                case "fort atla":
+                case "haggerfel":
+                case "galplen":
+                    return player.Level >= 1;
+
+                case "west downs":
+                case "caer ulfwych":
+                case "caer witrin":
+                case "swanton keep":
+                case "mardagh":
+                case "ardagh":
+                case "tir na mbeo":
+                case "basar":
+                case "fort veldon":
+                case "audliten":
+                case "gna faste":
+                case "huginfel":
+                    return player.Level >= 10;
+
+                case "yarley's farm":
+                case "cornwall station":
+                case "llyn barfog encampment":
+                case "brynach":
+                case "cursed forest encampment":
+                case "innis carthaig":
+                case "culraid":
+                case "tir urphost":
+                case "west skona":
+                case "vanern swamp encampment":
+                case "raumarik encampment":
+                    return player.Level >= 20;
+
+                case "siopa":
+                    return player.Level >= 25;
+
+                default:
+                    return true;
+            }
+        }
+
+        public static List<string> GetUnlockedLocations(GamePlayer player, eRealm realm)
+        {
+            var free = GetFreeLocations(realm);
+            var unlockable = GetUnlockableLocations(realm);
+            var result = new List<string>(free);
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                result.AddRange(unlockable.Where(loc => IsLocationUnlockedByLevel(player, loc)));
+            }
+            else if (player is BTPlayer btPlayer)
+            {
+                result.AddRange(unlockable.Where(loc => IsLocationUnlockedForPlayer(btPlayer, loc)));
+            }
+
+            result.Add("Housing");
+            return result;
+        }
 
         /// <summary>
         /// The type of teleporter; this is used in order to be able to handle

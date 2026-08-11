@@ -28,12 +28,8 @@ namespace Blackthorn.GS
     public class Quest_TW_SymbolOfTheBrokenIII : BlackthornQuest
     {
         //Traveler's Way -- Symbol of the Broken III
-        public Quest_TW_SymbolOfTheBrokenIII(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_SymbolOfTheBrokenIII(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_SymbolOfTheBrokenIII(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -46,7 +42,7 @@ namespace Blackthorn.GS
                 return "Your class trainer at the Camelot Academy has uncovered a dire threat to Albion's borders. " +
                        "A powerful drake named Cirfans terrorizes the borderlands between Cornwall and Lyonesse, " +
                        "preying on travelers and merchants. You must hunt this beast and bring its heart to your trainer. " +
-                       "But this is only the beginning—deep within Stonehenge Barrows, the King's Wight has awakened, " +
+                       "But this is only the beginningï¿½deep within Stonehenge Barrows, the King's Wight has awakened, " +
                        "and its cursed skull holds the key to a greater mystery. Your journey will take you to the tower " +
                        "guarding Adribard's Retreat, and ultimately to Esmond at the Cornwall Station, who holds knowledge " +
                        "that can only be shared with those who have proven themselves worthy by reaching the 50th season of their training.";
@@ -90,7 +86,7 @@ namespace Blackthorn.GS
             bool hasCompletedSymbolOTBII = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Symbol of the Broken II (Epic 9)" || (q is DQRewardQ dq && dq.ID == 8011))
+                if (q.Name == "Symbol of the Broken II (Epic 9)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8011))
                 {
                     hasCompletedSymbolOTBII = true;
                     return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;

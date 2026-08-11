@@ -91,7 +91,9 @@ namespace DOL.GS.Commands
 				$"Active players: {status.ActiveClients}",
 				$"People in launcher queue: {status.QueuedPlayers}",
 				$"People ready to login: {status.ReadyPlayers}",
-				$"People currently logging in: {status.LoggingInPlayers}"
+				$"People currently logging in: {status.LoggingInPlayers}",
+				$"Reserved login slots: {status.ReservedPlayerSlots}",
+				$"Internal wait-list nodes: {status.WaitListNodes}"
 			};
 
 			client.Out.SendCustomTextWindow("Launcher Queue Status", lines);

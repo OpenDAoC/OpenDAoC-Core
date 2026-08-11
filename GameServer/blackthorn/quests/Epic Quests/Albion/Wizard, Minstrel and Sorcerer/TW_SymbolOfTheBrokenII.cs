@@ -25,12 +25,8 @@ namespace Blackthorn.GS
     public class Quest_TW_SymbolOfTheBrokenII : BlackthornQuest
     {
         //Traveler's Way -- Symbol of the Broken II
-        public Quest_TW_SymbolOfTheBrokenII(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_SymbolOfTheBrokenII(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_SymbolOfTheBrokenII(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -84,7 +80,7 @@ namespace Blackthorn.GS
             bool hasCompletedSymbolOTB = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Symbol of the Broken (Epic 8)" || (q is DQRewardQ dq && dq.ID == 8010))
+                if (q.Name == "Symbol of the Broken (Epic 8)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8010))
                 {
                     hasCompletedSymbolOTB = true;
                     return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;

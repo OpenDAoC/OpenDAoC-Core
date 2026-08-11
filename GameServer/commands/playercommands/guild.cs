@@ -284,6 +284,12 @@ namespace DOL.GS.Commands
 							return;
 						}
 
+						if (client.Player.Guild.IsStartingGuild)
+						{
+							client.Out.SendMessage("You cannot invite players to a starting guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
 						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Invite))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2361,6 +2367,12 @@ namespace DOL.GS.Commands
 						if (sourceGuild == null)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteGuildNotFound"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (sourceGuild.IsStartingGuild)
+						{
+							client.Out.SendMessage("You cannot invite players to a starting guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 

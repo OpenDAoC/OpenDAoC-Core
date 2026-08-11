@@ -16,40 +16,85 @@ namespace DOL.GS.GameEvents
         private static int _midAddedGuardsCount = 0;
         private static int _hibAddedGuardsCount = 0;
         private static bool _firstRun = true;
+        private static bool _initInProgress;
         private static Dictionary<eRealm, List<GuardPair>> _guards = new()
         {
             { eRealm.Albion, new() },
             { eRealm.Midgard, new() },
             { eRealm.Hibernia, new() }
         };
+        private static readonly DOLEventHandler KeepTakenHandler = Notify;
+        private static readonly DOLEventHandler RelicMountedHandler = NotifyRelic;
+        private static readonly DOLEventHandler RelicStolenHandler = NotifyRelic;
+        private static readonly Type[] SquadGuardTypes =
+        {
+            typeof(GuardFighter),
+            typeof(GuardFighter),
+            typeof(GuardArcher),
+            typeof(GuardFighter),
+            typeof(GuardArcher),
+            typeof(GuardCaster),
+        };
 
         [GameServerStartedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs arguments)
         {
+            ClearGuards();
             CreateGuards();
             Init();
-            GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(Notify));
-            GameEventMgr.AddHandler(RelicPadEvent.RelicMounted, new DOLEventHandler(NotifyRelic));
-            GameEventMgr.AddHandler(RelicPadEvent.RelicStolen, new DOLEventHandler(NotifyRelic));
+            GameEventMgr.AddHandlerUnique(KeepEvent.KeepTaken, KeepTakenHandler);
+            GameEventMgr.AddHandlerUnique(RelicPadEvent.RelicMounted, RelicMountedHandler);
+            GameEventMgr.AddHandlerUnique(RelicPadEvent.RelicStolen, RelicStolenHandler);
             log.Info("Relic Guards System initialized");
         }
 
         [ScriptUnloadedEvent]
         public static void OnScriptUnload(DOLEvent e, object sender, EventArgs args)
         {
-            foreach (List<GuardPair> realmGuards in _guards.Values)
+            GameEventMgr.RemoveHandler(KeepEvent.KeepTaken, KeepTakenHandler);
+            GameEventMgr.RemoveHandler(RelicPadEvent.RelicMounted, RelicMountedHandler);
+            GameEventMgr.RemoveHandler(RelicPadEvent.RelicStolen, RelicStolenHandler);
+            ClearGuards();
+        }
+
+        private static void ClearGuards()
+        {
+            lock (_lock)
             {
-                foreach (GuardPair guardPair in realmGuards)
+                foreach (List<GuardPair> realmGuards in _guards.Values)
                 {
-                    guardPair.Guard1?.Delete();
-                    guardPair.Guard2?.Delete();
+                    foreach (GuardPair guardPair in realmGuards)
+                    {
+                        DeleteGuard(guardPair.Guard1);
+                        DeleteGuard(guardPair.Guard2);
 
-                    foreach (GameKeepGuard squadGuard in guardPair.Squad1)
-                        squadGuard?.Delete();
+                        foreach (GameKeepGuard squadGuard in guardPair.Squad1)
+                            DeleteGuard(squadGuard);
 
-                    foreach (GameKeepGuard squadGuard in guardPair.Squad2)
-                        squadGuard?.Delete();
+                        foreach (GameKeepGuard squadGuard in guardPair.Squad2)
+                            DeleteGuard(squadGuard);
+                    }
+
+                    realmGuards.Clear();
                 }
+
+                _albAddedGuardsCount = 0;
+                _midAddedGuardsCount = 0;
+                _hibAddedGuardsCount = 0;
+                _firstRun = true;
+                _initInProgress = false;
+            }
+
+            static void DeleteGuard(GameKeepGuard guard)
+            {
+                if (guard == null)
+                    return;
+
+                if (guard.IsRespawning)
+                    guard.StopRespawn();
+
+                if (guard.ObjectState is GameObject.eObjectState.Active)
+                    guard.Delete();
             }
         }
 
@@ -57,41 +102,43 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Creating Relic Guards...");
             // pathId1 = near first relic keep (Excal/Gralla/Lamf), pathId2 = near second relic keep (Myrd/Mjol/Dagda)
-            AddGuard(eRealm.Albion, "Renaris Knight", "Chevalier.de.Caer.Renaris", 239, 56, (601210, 428824, 4536, 2012), null, "RKExcalRen", null);
-            AddGuard(eRealm.Albion, "Hurbury Knight", "Chevalier.de.Caer.Hurbury", 239, 55, null, (507165, 310067, 6832, 3531), null, "RKMyrdHurb");
-            AddGuard(eRealm.Albion, "Berkstaed Knight", "Chevalier.de.Caer.Berkstead", 239, 51, (601768, 428823, 4536, 2012), (508254, 310833, 6832, 3505), "RKExcalBerk", "RKMyrdBerk");
-            AddGuard(eRealm.Albion, "Sursbrooke Knight", "Chevalier.de.Caer.Sursbrooke", 239, 54, (601204, 428520, 4536, 2062), (508330, 310440, 6832, 3505), "RKExcalSurs", "RKMyrdSurs");
-            AddGuard(eRealm.Albion, "Boldiam Knight", "Chevalier.de.Caer.Boldiam", 239, 53, (601762, 428506, 4536, 2029), (508259, 311175, 6832, 3575), "RKExcalBold", "RKMyrdBold");
-            AddGuard(eRealm.Albion, "Erasleigh Knight", "Chevalier.de.Caer.Erasleigh", 239, 52, (601738, 428213, 4536, 2035), (508336, 311471, 6832, 3475), "RKExcalEras", "RKMyrdEras");
-            AddGuard(eRealm.Albion, "Benowyc Knight", "Chevalier.de.Caer.Benowyc", 239, 50, (601204, 428235, 4536, 2029), (507418, 309765, 6832, 3551), "RKExcalBeno", "RKMyrdBeno");
+            AddGuard(eRealm.Albion, "Renaris Knight", "Chevalier.de.Caer.Renaris", 239, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, (601210, 428824, 4536, 2012), null, "RKExcalRen", null);
+            AddGuard(eRealm.Albion, "Hurbury Knight", "Chevalier.de.Caer.Hurbury", 239, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, null, (507165, 310067, 6832, 3531), null, "RKMyrdHurb");
+            AddGuard(eRealm.Albion, "Berkstaed Knight", "Chevalier.de.Caer.Berkstead", 239, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (601768, 428823, 4536, 2012), (508254, 310833, 6832, 3505), "RKExcalBerk", "RKMyrdBerk");
+            AddGuard(eRealm.Albion, "Sursbrooke Knight", "Chevalier.de.Caer.Sursbrooke", 239, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (601204, 428520, 4536, 2062), (508330, 310440, 6832, 3505), "RKExcalSurs", "RKMyrdSurs");
+            AddGuard(eRealm.Albion, "Boldiam Knight", "Chevalier.de.Caer.Boldiam", 239, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (601762, 428506, 4536, 2029), (508259, 311175, 6832, 3575), "RKExcalBold", "RKMyrdBold");
+            AddGuard(eRealm.Albion, "Erasleigh Knight", "Chevalier.de.Caer.Erasleigh", 239, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (601738, 428213, 4536, 2035), (508336, 311471, 6832, 3475), "RKExcalEras", "RKMyrdEras");
+            AddGuard(eRealm.Albion, "Benowyc Knight", "Chevalier.de.Caer.Benowyc", 239, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (601204, 428235, 4536, 2029), (507418, 309765, 6832, 3551), "RKExcalBeno", "RKMyrdBeno");
 
-            AddGuard(eRealm.Midgard, "Fensalir Jarl", "Jarl.de.Fensalir.Faste", 240, 80, null, (771619, 628425, 5904, 328), null, "RKMjolFens");
-            AddGuard(eRealm.Midgard, "Arvakr Jarl", "Jarl.de.Arvakr.Faste", 240, 81, (677911, 711652, 6496, 4093), null, "RKGrallaArv", null);
-            AddGuard(eRealm.Midgard, "Glenlock Jarl", "Jarl.de.Glenlock.Faste", 240, 79, (678434, 711971, 6521, 3977), (772152, 628425, 5904, 283), "RKGrallaGlen", "RKMjolGlen");
-            AddGuard(eRealm.Midgard, "Blendrake Jarl", "Jarl.de.Blendrake.Faste", 240, 78, (678169, 711810, 6520, 12), (772135, 629025, 5904, 160), "RKGrallaBlend", "RKMjolBlend");
-            AddGuard(eRealm.Midgard, "Hlidskialf Jarl", "Jarl.de.Hlidskialf.Faste", 240, 77, (678197, 711201, 6496, 40), (771617, 628731, 5904, 248), "RKGrallaHlid", "RKMjolHlid");
-            AddGuard(eRealm.Midgard, "Nottmoor Jarl", "Jarl.de.Nottmoor.Faste", 240, 76, (678699, 711544, 6521, 3946), (772135, 629024, 5904, 230), "RKGrallaNott", "RKMjolNott");
-            AddGuard(eRealm.Midgard, "Bledmeer Jarl", "Jarl.de.Bledmeer.Faste", 240, 75, (678450, 711371, 6496, 49), (771622, 629683, 5904, 227), "RKGrallaBled", "RKMjolBled");
+            AddGuard(eRealm.Midgard, "Fensalir Jarl", "Jarl.de.Fensalir.Faste", 240, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, null, (771619, 628425, 5904, 328), null, "RKMjolFens");
+            AddGuard(eRealm.Midgard, "Arvakr Jarl", "Jarl.de.Arvakr.Faste", 240, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, (677911, 711652, 6496, 4093), null, "RKGrallaArv", null);
+            AddGuard(eRealm.Midgard, "Glenlock Jarl", "Jarl.de.Glenlock.Faste", 240, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (678434, 711971, 6521, 3977), (772152, 628425, 5904, 283), "RKGrallaGlen", "RKMjolGlen");
+            AddGuard(eRealm.Midgard, "Blendrake Jarl", "Jarl.de.Blendrake.Faste", 240, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (678169, 711810, 6520, 12), (772135, 629025, 5904, 160), "RKGrallaBlend", "RKMjolBlend");
+            AddGuard(eRealm.Midgard, "Hlidskialf Jarl", "Jarl.de.Hlidskialf.Faste", 240, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (678197, 711201, 6496, 40), (771617, 628731, 5904, 248), "RKGrallaHlid", "RKMjolHlid");
+            AddGuard(eRealm.Midgard, "Nottmoor Jarl", "Jarl.de.Nottmoor.Faste", 240, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (678699, 711544, 6521, 3946), (772135, 629024, 5904, 230), "RKGrallaNott", "RKMjolNott");
+            AddGuard(eRealm.Midgard, "Bledmeer Jarl", "Jarl.de.Bledmeer.Faste", 240, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (678450, 711371, 6496, 49), (771622, 629683, 5904, 227), "RKGrallaBled", "RKMjolBled");
 
-            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, 113, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
-            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, 112, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
-            AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, 110, (348168, 375341, 3592, 1817), (402081, 464410, 1752, 2238), "RKLamfNged", "RKDagdaNged");
-            AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, 109, (348703, 374741, 3592, 1829), (402620, 464763, 1752, 2180), "RKLamfBolg", "RKDagdaBolg");
-            AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, 104, (348180, 375044, 3592, 1779), (402341, 464270, 1752, 2182), "RKLamfBehnn", "RKDagdaBehnn");
-            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain", 241, 101, (402849, 464593, 1752, 2278), (401538, 462818, 1739, 2278), "RKLamfCrim", "RKDagdaCrim");
-            AddGuard(eRealm.Hibernia, "Crauchon Sentinel", "Sentinelle.de.Dun.Crauchon", 241, 100, (348755, 375298, 3592, 1820), (402612, 464132, 1752, 2237), "RKLamfCrauch", "RKDagdaCrauch");
+            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
+            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
+            AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (348168, 375341, 3592, 1817), (402081, 464410, 1752, 2238), "RKLamfNged", "RKDagdaNged");
+            AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (348703, 374741, 3592, 1829), (402620, 464763, 1752, 2180), "RKLamfBolg", "RKDagdaBolg");
+            AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (348180, 375044, 3592, 1779), (402341, 464270, 1752, 2182), "RKLamfBehnn", "RKDagdaBehnn");
+            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain", 241, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (348166, 375341, 3593, 2278), (401538, 462818, 1739, 2278), "RKLamfCrim", "RKDagdaCrim");
+            AddGuard(eRealm.Hibernia, "Crauchon Sentinel", "Sentinelle.de.Dun.Crauchon", 241, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (348755, 375298, 3592, 1820), (402612, 464132, 1752, 2237), "RKLamfCrauch", "RKDagdaCrauch");
 
             log.Info($"Created {_guards[eRealm.Albion].Count} Albion guards, {_guards[eRealm.Midgard].Count} Midgard guards, {_guards[eRealm.Hibernia].Count} Hibernia guards");
         }
 
-        private static void AddGuard(eRealm realm, string name, string translationId, ushort regionId, int keepId, (int x, int y, int z, ushort heading)? position1, (int x, int y, int z, ushort heading)? position2, string? pathId1, string? pathId2)
+        private static void AddGuard(eRealm realm, string name, string translationId, ushort regionId, AbstractGameKeep.eKeepType keepType, (int x, int y, int z, ushort heading)? position1, (int x, int y, int z, ushort heading)? position2, string? pathId1, string? pathId2)
         {
-            // Get the keep reference directly using the keepId we already have
-            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
+            AbstractGameKeep keep = RelicGateMgr.ResolveKeep(realm, keepType);
+
+            if (keep == null && log.IsWarnEnabled)
+                log.Warn($"No keep found for {name} using realm {realm} and keep type {keepType}");
 
             GuardFighterRK guard1 = position1.HasValue ? CreateGuard(position1.Value, keep, pathId1) : null;
             GuardFighterRK guard2 = position2.HasValue ? CreateGuard(position2.Value, keep, pathId2) : null;
-            _guards[realm].Add(new(keepId, guard1, guard2, name));
+            _guards[realm].Add(new(realm, keepType, guard1, guard2, name));
 
             GuardFighterRK CreateGuard(in (int x, int y, int z, ushort heading) position, AbstractGameKeep keep, string? pathId)
             {
@@ -112,12 +159,6 @@ namespace DOL.GS.GameEvents
                         Keep = keep
                     };
                 }
-                else
-                {
-                    if (log.IsWarnEnabled)
-                        log.Warn($"Keep ID {keepId} not found for {name}");
-                }
-
                 // Refresh template sets up stats, model, level, etc. but will overwrite name
                 GuardTemplateMgr.RefreshTemplate(guard);
                 if (guard.Spells == null)
@@ -126,10 +167,11 @@ namespace DOL.GS.GameEvents
                 }
                 guard.Spells.Add(SkillBase.GetSpellByID(9031));
                 guard.SortSpells();
-                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                // Keep ownership is mutable; the guard pair's realm is not.
                 if (keep != null)
                 {
-                    guard.Realm = keep.Realm;
+                    guard.Realm = realm;
+                    guard.ModelRealm = realm;
                 }
 
                 // Set custom name, translation, and path after template refresh to preserve them
@@ -162,16 +204,6 @@ namespace DOL.GS.GameEvents
             double angleStep = (2 * Math.PI) / squadSize;
 
             // Mix of guard types: 3 fighters, 2 archers, 1 caster
-            Type[] guardTypes = new Type[]
-            {
-                typeof(GuardFighter),  // 0
-                typeof(GuardFighter),  // 60
-                typeof(GuardArcher),   // 120
-                typeof(GuardFighter),  // 180
-                typeof(GuardArcher),   // 240
-                typeof(GuardCaster)    // 300
-            };
-
             for (int i = 0; i < squadSize; i++)
             {
                 double angle = i * angleStep;
@@ -185,7 +217,7 @@ namespace DOL.GS.GameEvents
                 ushort guardHeading = (ushort)((angle * 180 / Math.PI + 180) % 360 * 4096 / 360); // Face outward
 
                 // Create guard of appropriate type
-                GameKeepGuard squadGuard = (GameKeepGuard)Activator.CreateInstance(guardTypes[i]);
+                GameKeepGuard squadGuard = (GameKeepGuard)Activator.CreateInstance(SquadGuardTypes[i]);
                 squadGuard.X = guardX;
                 squadGuard.Y = guardY;
                 squadGuard.Z = guardZ;
@@ -199,10 +231,11 @@ namespace DOL.GS.GameEvents
                 // Refresh template to set stats, model, etc.
                 GuardTemplateMgr.RefreshTemplate(squadGuard);
 
-                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                // Keep ownership is mutable; inherit the leader's native realm.
                 if (keep != null)
                 {
-                    squadGuard.Realm = keep.Realm;
+                    squadGuard.Realm = relicGuard.Realm;
+                    squadGuard.ModelRealm = relicGuard.ModelRealm;
                 }
 
                 // Inherit movement speed from the relic knight leader
@@ -218,21 +251,26 @@ namespace DOL.GS.GameEvents
 
         public static void Init()
         {
-            log.Info("Initializing Relic Guard spawning...");
-            int albRelicCount = 0;
-            int midRelicCount = 0;
-            int hibRelicCount = 0;
-            int albGuardPercentRelic = 100;
-            int midGuardPercentRelic = 100;
-            int hibGuardPercentRelic = 100;
-            int albMaxGuards = 12;
-            int midMaxGuards = 12;
-            int hibMaxGuards = 12;
-
             lock (_lock)
             {
+                if (_initInProgress)
+                    return;
+
+                _initInProgress = true;
+
                 try
                 {
+                    log.Info("Initializing Relic Guard spawning...");
+                    int albRelicCount = 0;
+                    int midRelicCount = 0;
+                    int hibRelicCount = 0;
+                    int albGuardPercentRelic = 100;
+                    int midGuardPercentRelic = 100;
+                    int hibGuardPercentRelic = 100;
+                    int albMaxGuards = 12;
+                    int midMaxGuards = 12;
+                    int hibMaxGuards = 12;
+
                     foreach (GameRelic relic in RelicMgr.GetRelics())
                     {
                         switch (relic.Realm)
@@ -276,35 +314,40 @@ namespace DOL.GS.GameEvents
                     hibMaxGuards = hibMaxGuards * hibGuardPercentRelic / 100;
 
                     log.Info($"Max guards allowed - Albion: {albMaxGuards}, Midgard: {midMaxGuards}, Hibernia: {hibMaxGuards}");
+                    ICollection<AbstractGameKeep> frontierKeeps = GameServer.KeepManager.GetFrontierKeeps();
+
+                    foreach (GuardPair guardPair in _guards[eRealm.Albion])
+                        HandleGuardPair(guardPair, ref _albAddedGuardsCount, albMaxGuards, frontierKeeps);
+
+                    foreach (GuardPair guardPair in _guards[eRealm.Midgard])
+                        HandleGuardPair(guardPair, ref _midAddedGuardsCount, midMaxGuards, frontierKeeps);
+
+                    foreach (GuardPair guardPair in _guards[eRealm.Hibernia])
+                        HandleGuardPair(guardPair, ref _hibAddedGuardsCount, hibMaxGuards, frontierKeeps);
+
+                    log.Info($"Relic Guard spawn complete - Albion: {_albAddedGuardsCount}/{albMaxGuards}, Midgard: {_midAddedGuardsCount}/{midMaxGuards}, Hibernia: {_hibAddedGuardsCount}/{hibMaxGuards}");
+
+                    _firstRun = false;
                 }
                 catch (Exception e)
                 {
                     if (log.IsErrorEnabled)
                         log.Error(e);
                 }
+                finally
+                {
+                    _initInProgress = false;
+                }
             }
 
-            foreach (GuardPair guardPair in _guards[eRealm.Albion])
-                HandleGuardPair(guardPair, ref _albAddedGuardsCount, albMaxGuards);
-
-            foreach (GuardPair guardPair in _guards[eRealm.Midgard])
-                HandleGuardPair(guardPair, ref _midAddedGuardsCount, midMaxGuards);
-
-            foreach (GuardPair guardPair in _guards[eRealm.Hibernia])
-                HandleGuardPair(guardPair, ref _hibAddedGuardsCount, hibMaxGuards);
-
-            log.Info($"Relic Guard spawn complete - Albion: {_albAddedGuardsCount}/{albMaxGuards}, Midgard: {_midAddedGuardsCount}/{midMaxGuards}, Hibernia: {_hibAddedGuardsCount}/{hibMaxGuards}");
-
-            _firstRun = false;
-
-            static void HandleGuardPair(GuardPair guardPair, ref int addedGuardsCount, int maxGuards)
+            static void HandleGuardPair(GuardPair guardPair, ref int addedGuardsCount, int maxGuards, ICollection<AbstractGameKeep> frontierKeeps)
             {
-                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(guardPair.KeepId);
+                AbstractGameKeep keep = RelicGateMgr.ResolveKeep(frontierKeeps, guardPair.Realm, guardPair.KeepType);
 
                 if (keep == null)
                 {
                     if (log.IsWarnEnabled)
-                        log.Warn($"Keep ID {guardPair.KeepId} not found for {guardPair.Name}");
+                        log.Warn($"No keep found for {guardPair.Name} using realm {guardPair.Realm} and keep type {guardPair.KeepType}");
                     return;
                 }
 
@@ -314,6 +357,28 @@ namespace DOL.GS.GameEvents
 
                 if (log.IsDebugEnabled)
                     log.Debug($"Processing {guardName} for Keep: {keep.Name} (ID: {keep.KeepID}) | Keep Realm: {keep.Realm}, Original Realm: {keep.OriginalRealm}");
+
+                void RefreshLeaderTemplate(GuardFighterRK guard)
+                {
+                    if (guard == null)
+                        return;
+
+                    string customName = guard.Name;
+                    string customTranslationId = guard.TranslationId;
+
+                    GuardTemplateMgr.RefreshTemplate(guard);
+
+                    guard.Name = customName;
+                    guard.TranslationId = customTranslationId;
+                    guard.Realm = guardPair.Realm;
+                    guard.ModelRealm = guardPair.Realm;
+
+                    if (guard.Spells == null)
+                        guard.Spells = new List<Spell>();
+
+                    guard.Spells.Add(SkillBase.GetSpellByID(9031));
+                    guard.SortSpells();
+                }
 
                 if (keep.Realm == keep.OriginalRealm)
                 {
@@ -346,8 +411,14 @@ namespace DOL.GS.GameEvents
                 {
                     if (guard != null && count < max)
                     {
+                        // Refresh before every new spawn so a guard that was last
+                        // templated while its keep was enemy-held cannot return
+                        // with stale realm/model/spell data.
+                        RefreshLeaderTemplate(guard);
+
                         // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
-                        guard.AddToWorld();
+                        if (!guard.AddToWorld())
+                            return;
 
                         count++;
 
@@ -373,7 +444,8 @@ namespace DOL.GS.GameEvents
                             GameKeepGuard squadGuard = squad[i];
                             if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
                             {
-                                squadGuard.AddToWorld();
+                                if (!squadGuard.AddToWorld())
+                                    continue;
 
                                 // Remove the default brain from list, then set our custom brain
                                 // Calculate formation offset for this squad guard
@@ -407,45 +479,34 @@ namespace DOL.GS.GameEvents
 
                     if (count > max)
                     {
-                        if ((guard.IsAlive && guard.ObjectState is GameObject.eObjectState.Active) || guard.IsRespawning)
+                        bool removeLeader = guard.ObjectState is GameObject.eObjectState.Active || guard.IsRespawning;
+                        bool removedSquad = RemoveSquadGuards(squad);
+                        if (removeLeader)
                         {
                             if (guard.IsRespawning)
                                 guard.StopRespawn();
                             else
                                 guard.Delete();
 
-                            // Remove squad guards
-                            foreach (GameKeepGuard squadGuard in squad)
-                            {
-                                if (squadGuard.IsRespawning)
-                                    squadGuard.StopRespawn();
-                                else if (squadGuard.ObjectState is GameObject.eObjectState.Active)
-                                    squadGuard.Delete();
-                            }
-
-                            count--;
+                            count = Math.Max(0, count - 1);
 
                             if (log.IsInfoEnabled)
                                 log.Info($"{name} removed with squad");
                         }
+                        else if (removedSquad && log.IsInfoEnabled)
+                            log.Info($"{name} squad removed");
                     }
                     else if (count < max)
                     {
                         if (!guard.IsRespawning && guard.ObjectState is not GameObject.eObjectState.Active)
                         {
-                            // Save custom name before refreshing
-                            string customName = guard.Name;
-                            string customTranslationId = guard.TranslationId;
-
-                            // Refresh template to update realm/model/stats based on current keep owner
-                            GuardTemplateMgr.RefreshTemplate(guard);
-
-                            // Restore custom name after template refresh
-                            guard.Name = customName;
-                            guard.TranslationId = customTranslationId;
+                            // Refresh template and restore the guard's native realm
+                            // before adding it back to the world.
+                            RefreshLeaderTemplate(guard);
 
                             // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
-                            guard.AddToWorld();
+                            if (!guard.AddToWorld())
+                                return;
 
                             count++;
 
@@ -471,7 +532,8 @@ namespace DOL.GS.GameEvents
                                 GameKeepGuard squadGuard = squad[i];
                                 if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
                                 {
-                                    squadGuard.AddToWorld();
+                                    if (!squadGuard.AddToWorld())
+                                        continue;
 
                                     // Remove the default brain from list, then set our custom brain
                                     double angle = i * ((2 * Math.PI) / squad.Count);
@@ -500,26 +562,50 @@ namespace DOL.GS.GameEvents
 
                 void RemoveGuardFromWorld(GuardFighterRK guard, List<GameKeepGuard> squad, ref int count, string name)
                 {
-                    if (guard != null && ((guard.IsAlive && guard.ObjectState is GameObject.eObjectState.Active) || guard.IsRespawning))
+                    bool removeLeader = guard != null && (guard.ObjectState is GameObject.eObjectState.Active || guard.IsRespawning);
+                    bool removedSquad = RemoveSquadGuards(squad);
+
+                    if (removeLeader)
                     {
                         if (guard.IsRespawning)
                             guard.StopRespawn();
                         else
                             guard.Delete();
 
-                        // Remove squad guards
-                        foreach (GameKeepGuard squadGuard in squad)
-                        {
-                            if (squadGuard.IsRespawning)
-                                squadGuard.StopRespawn();
-                            else if (squadGuard.ObjectState is GameObject.eObjectState.Active)
-                                squadGuard.Delete();
-                        }
-
-                        count--;
+                        count = Math.Max(0, count - 1);
                         if (log.IsInfoEnabled)
                             log.Info($"{name} removed with squad");
                     }
+                    else if (removedSquad && log.IsInfoEnabled)
+                        log.Info($"{name} squad removed");
+                }
+
+                bool RemoveSquadGuards(List<GameKeepGuard> squad)
+                {
+                    bool removed = false;
+
+                    foreach (GameKeepGuard squadGuard in squad)
+                    {
+                        if (squadGuard == null)
+                            continue;
+
+                        if (squadGuard.IsRespawning)
+                        {
+                            squadGuard.StopRespawn();
+                            removed = true;
+                        }
+
+                        if (squadGuard.ObjectState is GameObject.eObjectState.Active)
+                        {
+                            squadGuard.Delete();
+                            removed = true;
+                        }
+                    }
+
+                    if (removed)
+                        squad.Clear();
+
+                    return removed;
                 }
             }
         }
@@ -537,11 +623,9 @@ namespace DOL.GS.GameEvents
             if (e != KeepEvent.KeepTaken)
                 return;
 
-            KeepEventArgs keepEvent = args as KeepEventArgs;
-
-            if (keepEvent.Keep.CurrentZone.IsOF == false)
-                return;
-
+            // Init() already resolves and evaluates only the configured relic keeps.
+            // Do not gate this on Zone.IsOF: the keep event is the authoritative
+            // ownership change and custom/frontier zone mappings are not uniform.
             Init();
         }
 
@@ -549,16 +633,18 @@ namespace DOL.GS.GameEvents
 
         private class GuardPair
         {
-            public int KeepId { get; }
+            public eRealm Realm { get; }
+            public AbstractGameKeep.eKeepType KeepType { get; }
             public GuardFighterRK Guard1 { get; }
             public GuardFighterRK Guard2 { get; }
             public List<GameKeepGuard> Squad1 { get; }
             public List<GameKeepGuard> Squad2 { get; }
             public string Name { get; }
 
-            public GuardPair(int keepId, GuardFighterRK guard1, GuardFighterRK guard2, string name)
+            public GuardPair(eRealm realm, AbstractGameKeep.eKeepType keepType, GuardFighterRK guard1, GuardFighterRK guard2, string name)
             {
-                KeepId = keepId;
+                Realm = realm;
+                KeepType = keepType;
                 Guard1 = guard1;
                 Guard2 = guard2;
                 Squad1 = new List<GameKeepGuard>();

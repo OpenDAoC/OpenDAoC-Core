@@ -19,6 +19,7 @@
 
 using Blackthorn.GS;
 using BlackthornLauncher;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
@@ -33,6 +34,7 @@ using DOL.GS.Quests;
 using DOL.GS.Scripts;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
+using DOL.GS.Spells;
 using Newtonsoft.Json;
 using OpenDAoC.Pathing;
 using System;
@@ -68,6 +70,10 @@ namespace DOL.GS.Commands
 
             switch (args[1])
             {
+                case "aggro":
+                    ShowAggroDiagnostics(player);
+                    break;
+
                 /*
                 case "priceupdate":
                     {
@@ -101,7 +107,7 @@ namespace DOL.GS.Commands
                     foreach (var quest in player.QuestList.Keys)
                     {
 
-                        if (quest is DQRewardQ dataQuest)
+                        if (quest is PlayerRewardQuestProgress dataQuest)
                         {
                             string tetext = quest.Name += "\n";
                             foreach (var goal in dataQuest.Goals)
@@ -599,7 +605,7 @@ namespace DOL.GS.Commands
                     int maxRadius = 80000;
                     for (int i = 5; i >= 1; i--)
                     {
-                        regionPotentialGiversNPCs = player.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQ_ActiveCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                        regionPotentialGiversNPCs = player.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.ActiveRewardQuestTemplateCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
                         if (regionPotentialGiversNPCs.Count > 1) break;
                     }
                     if (regionPotentialGiversNPCs.Count ==0)
@@ -714,5 +720,75 @@ namespace DOL.GS.Commands
             var namedProgress = ExplorationProgressService.GetNamedProgress(player, player.CurrentZone.ID);
             player.Out.SendMessage($"Teleported to unkilled named: {named.Name}. Named Tome progress in {player.CurrentZone.Description}: {namedProgress.current}/{namedProgress.max}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
+
+        private static void ShowAggroDiagnostics(BTPlayer player)
+        {
+            if (player.TargetObject is not GameNPC npc)
+            {
+                player.Out.SendMessage("Target a monster first.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            long now = GameLoop.GameLoopTime;
+            List<string> text = new()
+            {
+                $"Now: {now}",
+                $"NPC: {npc.Name} (OID {npc.ObjectID}, ID {npc.InternalID})",
+                $"Brain: {npc.Brain?.GetType().Name ?? "none"}",
+                $"FSM: {npc.Brain?.FSM?.GetCurrentState()?.GetType().Name ?? "none"}",
+                $"Alive: {npc.IsAlive}  Active: {npc.ObjectState == GameObject.eObjectState.Active}",
+                $"Moving: {npc.IsMoving}  MovingOnPath: {npc.IsMovingOnPath}",
+                $"AttackState: {npc.attackComponent.AttackState}  IsAttacking: {npc.IsAttacking}",
+                $"Target: {DescribeLivingTarget(npc, npc.TargetObject)}",
+                "",
+                "Combat timers:",
+                $"LastAttack PvE: {FormatTick(now, npc.LastAttackTickPvE)}",
+                $"LastAttacked PvE: {FormatTick(now, npc.LastAttackedByEnemyTickPvE)}",
+                $"LastAttack PvP: {FormatTick(now, npc.LastAttackTickPvP)}",
+                $"LastAttacked PvP: {FormatTick(now, npc.LastAttackedByEnemyTickPvP)}",
+                $"LastCombat PvE: {FormatTick(now, npc.LastCombatTickPvE)}",
+                $"LastCombat PvP: {FormatTick(now, npc.LastCombatTickPvP)}",
+                $"InCombat: {npc.InCombat}  InCombatLast25s: {npc.InCombatInLast(25000)}",
+                $"CrowdControlled: {npc.IsCrowdControlled}  Confused: {npc.IsConfused}"
+            };
+
+            ECSGameEffect movementSpeedDebuff = EffectListService.GetEffectOnTarget(npc, eEffect.MovementSpeedDebuff);
+            ISpellHandler speedDebuffHandler = (movementSpeedDebuff as ECSGameSpellEffect)?.SpellHandler;
+            text.Add($"SpeedDebuff: {(movementSpeedDebuff == null ? "none" : $"{speedDebuffHandler?.Spell.Name} (value {speedDebuffHandler?.Spell.Value})")}");
+
+            if (npc.Brain is StandardMobBrain brain)
+            {
+                text.Add("");
+                text.Add($"HasAggro: {brain.HasAggro}  PendingLOS: {brain.PendingAggroLosCheckCount}");
+                text.Add("Aggro list:");
+
+                List<(GameLiving, long)> aggroList = brain.GetAggroListDebug();
+                if (aggroList.Count == 0)
+                    text.Add("  (empty)");
+                else
+                {
+                    foreach ((GameLiving living, long amount) in aggroList)
+                        text.Add($"  {living.Name} (OID {living.ObjectID}): threat {amount}, alive {living.IsAlive}, distance {npc.GetDistanceTo(living)}");
+                }
+            }
+
+            text.Add("");
+            text.Add($"Attacker tracker ({npc.attackComponent.AttackerTracker.Count}):");
+            if (npc.attackComponent.AttackerTracker.Count == 0)
+                text.Add("  (empty)");
+            else
+            {
+                foreach (GameLiving attacker in npc.attackComponent.AttackerTracker.Attackers)
+                    text.Add($"  {attacker.Name} (OID {attacker.ObjectID}), distance {npc.GetDistanceTo(attacker)}");
+            }
+
+            player.Out.SendCustomTextWindow("Aggro Diagnostics", text);
+        }
+
+        private static string FormatTick(long now, long tick) =>
+            tick <= 0 ? "never" : $"{tick} ({Math.Max(0, now - tick)} ms ago)";
+
+        private static string DescribeLivingTarget(GameNPC npc, GameObject target) =>
+            target == null ? "none" : $"{target.Name} (OID {target.ObjectID}), distance {npc.GetDistanceTo(target)}";
     } 
 }

@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acquireRequest, hasAllowedRole, isAdministrator } from "../lib/access-control.js";
+import { acquireRequest, hasAllowedRole, isAdministrator, isAllowedDiscordLocation } from "../lib/access-control.js";
+
+test("uses guild and channel allowlists as the request boundary", () => {
+  const oldGuilds = process.env.DISCORD_ALLOWED_GUILD_IDS, oldChannels = process.env.DISCORD_ALLOWED_CHANNEL_IDS;
+  process.env.DISCORD_ALLOWED_GUILD_IDS = "guild"; process.env.DISCORD_ALLOWED_CHANNEL_IDS = "channel";
+  try {
+    assert.equal(isAllowedDiscordLocation("guild", "channel"), true);
+    assert.equal(isAllowedDiscordLocation("guild", "other"), false);
+  } finally {
+    if (oldGuilds === undefined) delete process.env.DISCORD_ALLOWED_GUILD_IDS; else process.env.DISCORD_ALLOWED_GUILD_IDS = oldGuilds;
+    if (oldChannels === undefined) delete process.env.DISCORD_ALLOWED_CHANNEL_IDS; else process.env.DISCORD_ALLOWED_CHANNEL_IDS = oldChannels;
+  }
+});
 
 test("enforces optional allowed and administrator roles", () => {
   const oldAllowed = process.env.DISCORD_ALLOWED_ROLE_IDS, oldAdmins = process.env.DISCORD_ADMIN_ROLE_IDS;

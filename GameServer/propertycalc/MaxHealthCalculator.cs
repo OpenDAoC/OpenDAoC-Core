@@ -111,7 +111,7 @@ namespace DOL.GS.PropertyCalc
                 int maxHealth = CalculateNpcMaxHealth(npc, 11, 0.6, npc.GetBaseStat(eStat.CON), 25, 1.8, npc.BaseBuffBonusCategory[property]);
 
                 // [BT]
-                if (npc is GameKeepGuard guard)
+                if (GuardSupplyService.IsEnabled && npc is GameKeepGuard guard)
                      maxHealth += GuardSupplyService.GetHealthBonus(guard);
 
                 return maxHealth;

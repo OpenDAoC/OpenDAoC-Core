@@ -61,6 +61,7 @@ namespace DOL.GS
 
             var comments = GameServer.Database.SelectObjects<DBTicketComment>(
                 DB.Column("TicketID").IsIn(tickets.Select(t => t.ID).ToArray())
+                    .And(DB.Column("IsInternal").IsEqualTo(false))
             );
 
             var commentsByTicket = comments
@@ -533,6 +534,7 @@ namespace DOL.GS
                 OwnerName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account),
                 OwnerType = "website",
                 Text = text,
+                IsInternal = false,
                 CreatedAt = DateTime.UtcNow
             };
 

@@ -5,6 +5,19 @@ using System.Linq;
 
 namespace DOL.GS
 {
+	public readonly record struct NpcMgrMemoryStats(
+		int TrackedNpcCount,
+		int ActiveNpcCount,
+		int InactiveNpcCount,
+		int DeletedNpcCount,
+		int FrontierNpcCount,
+		int InternalIdEntryCount,
+		int NameBucketCount,
+		long NameMembershipCount,
+		int ZoneBucketCount,
+		long ZoneMembershipCount,
+		int ZoneReverseEntryCount);
+
 	//As of 2nd August 2025, this is used to store every GameNPC in the game, and then save their updated LastKillTime to the database if dirty
 	public static class NpcMgr
     {
@@ -16,6 +29,7 @@ namespace DOL.GS
         static readonly ConcurrentDictionary<GameNPC, byte> m_npcs = new();
         static readonly ConcurrentDictionary<string, GameNPC> m_internalIdXNpcs = new();
         static readonly ConcurrentDictionary<string, ConcurrentDictionary<GameNPC, byte>> m_nameXNpcs = new();
+        static readonly ConcurrentDictionary<GameNPC, ushort> m_npcXZone = new();
 
 		static readonly ConcurrentDictionary<ushort, ConcurrentDictionary<GameNPC, byte>> zoneXNPCs = new();
 
@@ -40,7 +54,7 @@ namespace DOL.GS
                 if (npc.CurrentZone != null)
                 {
                     //log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
-                    GetNPCsForZone(npc.CurrentZone.ID).TryAdd(npc, Present);
+                    AddToZoneIndex(npc, npc.CurrentZone);
 
                     if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
                         m_frontiersNPCs.TryAdd(npc, Present);
@@ -72,8 +86,7 @@ namespace DOL.GS
                 if (!string.IsNullOrWhiteSpace(npc.InternalID))
                     m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
 
-                if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<GameNPC, byte> npcs))
-                    npcs.TryRemove(npc, out _);
+                RemoveFromZoneIndex(npc);
             }
         }
 
@@ -96,8 +109,7 @@ namespace DOL.GS
                 if (!string.IsNullOrWhiteSpace(npc.InternalID))
                     m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
 
-                if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out ConcurrentDictionary<GameNPC, byte> npcs))
-                    npcs.TryRemove(npc, out _);
+                RemoveFromZoneIndex(npc);
             }
         }
 
@@ -116,6 +128,54 @@ namespace DOL.GS
 
                 if (!string.IsNullOrWhiteSpace(newInternalId))
                     m_internalIdXNpcs[newInternalId] = npc;
+            }
+        }
+
+        public static void UpdateNPCName(GameNPC npc, string oldName, string newName)
+        {
+            if (npc == null || string.Equals(oldName, newName, System.StringComparison.Ordinal))
+                return;
+
+            lock (m_updateLock)
+            {
+                if (!m_npcs.ContainsKey(npc))
+                    return;
+
+                RemoveFromNameIndex(npc, oldName);
+                AddToNameIndex(npc);
+            }
+        }
+
+        public static void UpdateNPCZone(GameNPC npc, Zone newZone)
+        {
+            if (npc == null)
+                return;
+
+            lock (m_updateLock)
+            {
+                if (!m_npcs.ContainsKey(npc))
+                    return;
+
+                if (newZone != null
+                    && m_npcXZone.TryGetValue(npc, out ushort indexedZoneId)
+                    && indexedZoneId == newZone.ID)
+                    return;
+
+                RemoveFromZoneIndex(npc);
+
+                if (newZone != null)
+                {
+                    AddToZoneIndex(npc, newZone);
+
+                    if (newZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+                        m_frontiersNPCs.TryAdd(npc, Present);
+                    else
+                        m_frontiersNPCs.TryRemove(npc, out _);
+                }
+                else
+                {
+                    m_frontiersNPCs.TryRemove(npc, out _);
+                }
             }
         }
 
@@ -182,6 +242,50 @@ namespace DOL.GS
             return m_npcs.Keys.Where(npc => npc.CurrentRegionID == region && npc.Realm == realm && type.IsInstanceOfType(npc)).ToList();
         }
 
+        public static NpcMgrMemoryStats GetMemoryStats()
+        {
+            int activeNpcCount = 0;
+            int inactiveNpcCount = 0;
+            int deletedNpcCount = 0;
+
+            foreach (GameNPC npc in m_npcs.Keys)
+            {
+                switch (npc.ObjectState)
+                {
+                    case GameObject.eObjectState.Active:
+                        activeNpcCount++;
+                        break;
+                    case GameObject.eObjectState.Inactive:
+                        inactiveNpcCount++;
+                        break;
+                    case GameObject.eObjectState.Deleted:
+                        deletedNpcCount++;
+                        break;
+                }
+            }
+
+            long nameMembershipCount = 0;
+            foreach (ConcurrentDictionary<GameNPC, byte> npcs in m_nameXNpcs.Values)
+                nameMembershipCount += npcs.Count;
+
+            long zoneMembershipCount = 0;
+            foreach (ConcurrentDictionary<GameNPC, byte> npcs in zoneXNPCs.Values)
+                zoneMembershipCount += npcs.Count;
+
+            return new NpcMgrMemoryStats(
+                m_npcs.Count,
+                activeNpcCount,
+                inactiveNpcCount,
+                deletedNpcCount,
+                m_frontiersNPCs.Count,
+                m_internalIdXNpcs.Count,
+                m_nameXNpcs.Count,
+                nameMembershipCount,
+                zoneXNPCs.Count,
+                zoneMembershipCount,
+                m_npcXZone.Count);
+        }
+
         private static void AddToNameIndex(GameNPC npc)
         {
             if (string.IsNullOrWhiteSpace(npc.Name))
@@ -192,16 +296,51 @@ namespace DOL.GS
 
         private static void RemoveFromNameIndex(GameNPC npc)
         {
-            if (string.IsNullOrWhiteSpace(npc.Name))
+            RemoveFromNameIndex(npc, npc.Name);
+        }
+
+        private static void RemoveFromNameIndex(GameNPC npc, string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
                 return;
 
-            if (m_nameXNpcs.TryGetValue(npc.Name, out ConcurrentDictionary<GameNPC, byte> npcs))
+            if (m_nameXNpcs.TryGetValue(name, out ConcurrentDictionary<GameNPC, byte> npcs))
+            {
                 npcs.TryRemove(npc, out _);
+
+                // Avoid retaining one empty nested dictionary for every name that has ever existed.
+                if (npcs.IsEmpty)
+                    m_nameXNpcs.TryRemove(new KeyValuePair<string, ConcurrentDictionary<GameNPC, byte>>(name, npcs));
+            }
         }
 
         private static ConcurrentDictionary<GameNPC, byte> GetNPCsForZone(ushort zoneId)
         {
             return zoneXNPCs.GetOrAdd(zoneId, _ => new ConcurrentDictionary<GameNPC, byte>());
+        }
+
+        private static void AddToZoneIndex(GameNPC npc, Zone zone)
+        {
+            if (zone == null)
+                return;
+
+            if (m_npcXZone.TryGetValue(npc, out ushort oldZoneId) && oldZoneId != zone.ID)
+                RemoveFromZoneIndex(npc);
+
+            GetNPCsForZone(zone.ID).TryAdd(npc, Present);
+            m_npcXZone[npc] = zone.ID;
+        }
+
+        private static void RemoveFromZoneIndex(GameNPC npc)
+        {
+            if (!m_npcXZone.TryRemove(npc, out ushort zoneId)
+                || !zoneXNPCs.TryGetValue(zoneId, out ConcurrentDictionary<GameNPC, byte> npcs))
+                return;
+
+            npcs.TryRemove(npc, out _);
+
+            if (npcs.IsEmpty)
+                zoneXNPCs.TryRemove(new KeyValuePair<ushort, ConcurrentDictionary<GameNPC, byte>>(zoneId, npcs));
         }
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025

@@ -1647,7 +1647,7 @@ namespace DOL.GS.Commands
 
 		private void questinfo(GameClient client, GameNPC targetMob, string[] args)
 		{
-			if (targetMob.QuestListToGive.Count == 0 && targetMob.DQRewardQList.Count == 0)
+			if (targetMob.QuestListToGive.Count == 0 && targetMob.RewardQuestTemplates.Count == 0)
 			{
 				client.Out.SendMessage("Mob does not have any quests.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
@@ -1660,7 +1660,7 @@ namespace DOL.GS.Commands
 
 				client.Out.SendMessage("Data Quests: ----------------------------", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
-				foreach (var dq in targetMob.DQRewardQList)
+				foreach (var dq in targetMob.RewardQuestTemplates)
 					client.Out.SendMessage("Quest Name: [" + dq.Name + "] : ", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
 			}
@@ -1683,9 +1683,9 @@ namespace DOL.GS.Commands
                     player.Out.SendNPCsQuestEffect(targetMob, indicator);
                 }
 
-                client.Out.SendMessage(targetMob.DQRewardQList.Count + " DQRewardsQs loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage(targetMob.RewardQuestTemplates.Count + " reward quest templates loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				string questsStr = "";
-				foreach (var quest in targetMob.DQRewardQList)
+				foreach (var quest in targetMob.RewardQuestTemplates)
 				{
 					questsStr += $"({quest.Level}-{quest.MaxLevel}) {quest.Name}\n";
 

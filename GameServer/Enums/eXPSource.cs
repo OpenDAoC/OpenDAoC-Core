@@ -22,6 +22,7 @@ namespace DOL.GS
         Keep,
         FirstKill,
         BtTask,
-        Other
+        Other,
+        KeepReforge
     }
 }

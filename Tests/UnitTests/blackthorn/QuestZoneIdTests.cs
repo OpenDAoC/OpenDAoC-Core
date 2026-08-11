@@ -6,7 +6,7 @@ public sealed class QuestZoneIdTests
 {
     [Fact]
     [Trait("Category", "Unit")]
-    public void CamelotHillsZoneIdIsValid()
+    public void CamelotHillsZoneIdIsValidForGeneratedQuestTargets()
     {
         Assert.True(ZoneTaskGen.IsValidZoneId(0));
     }

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import mysql from "mysql2/promise";
 import { auditDatabaseQuery } from "./observability.js";
+import { rankRelatedBugTickets, type BugTicketForComparison } from "./ticket-triage.js";
 
 type Entity = "mob" | "item" | "zone" | "area";
 
@@ -200,5 +201,63 @@ export async function lookupPlayerCharacters(characterName: string) {
       url: `https://legion.blackthorn-daoc.com/players/${encodeURIComponent(String(row.Name))}`,
     }));
     return toJsonSafe({ found: rows.length > 0, requestedCharacter: characterName, characters: rows });
+  } finally { await connection.end(); }
+}
+
+export async function lookupPendingBugTickets(limit: number, triageOwnerId = "agent-markjacobs-root-cause") {
+  const connection = await connect();
+  try {
+    const boundedLimit = Math.max(1, Math.min(10, Math.floor(limit)));
+    const [ticketResult] = await connection.execute(
+      `SELECT t.ID, t.Title, t.Description, t.Status, t.Category, t.Priority, t.Votes, t.CreatedAt, t.Metadata
+       FROM ticket t
+       WHERE t.Type = 1
+         AND LOWER(COALESCE(t.Status, '')) IN ('confirmed', 'in_progress')
+         AND COALESCE(t.DevNotes, '') NOT LIKE ?
+       ORDER BY t.Priority DESC, t.Votes DESC, t.CreatedAt ASC
+       LIMIT ?`,
+      [`%[agent:${triageOwnerId}]%`, boundedLimit],
+    );
+    const tickets = ticketResult as Array<Record<string, unknown>>;
+    if (!tickets.length) return [];
+    const ids = tickets.map((ticket) => String(ticket.ID));
+    const placeholders = ids.map(() => "?").join(",");
+    const [commentResult] = await connection.execute(
+      `SELECT TicketID, OwnerName, OwnerType, Text, CreatedAt
+       FROM ticketcomment
+       WHERE TicketID IN (${placeholders})
+       ORDER BY CreatedAt ASC`,
+      ids,
+    );
+    const commentsByTicket = new Map<string, Array<Record<string, unknown>>>();
+    for (const comment of commentResult as Array<Record<string, unknown>>) {
+      const ticketId = String(comment.TicketID);
+      const comments = commentsByTicket.get(ticketId) ?? [];
+      comments.push({ ownerName: comment.OwnerName, ownerType: comment.OwnerType, text: comment.Text, createdAt: comment.CreatedAt });
+      commentsByTicket.set(ticketId, comments);
+    }
+    return toJsonSafe(tickets.map((ticket) => {
+      let metadata: unknown = null;
+      try { metadata = ticket.Metadata ? JSON.parse(String(ticket.Metadata)) : null; } catch { metadata = null; }
+      return {
+        id: String(ticket.ID), title: String(ticket.Title), description: String(ticket.Description), status: ticket.Status,
+        category: ticket.Category, priority: ticket.Priority, votes: ticket.Votes, createdAt: ticket.CreatedAt,
+        metadata, comments: commentsByTicket.get(String(ticket.ID)) ?? [],
+      };
+    }));
+  } finally { await connection.end(); }
+}
+
+export async function lookupRelatedBugTickets(ticketId: string, limit: number, rootCauseSummary?: string) {
+  const connection = await connect();
+  try {
+    const [result] = await connection.execute(
+      `SELECT ID, Title, Description, Status, CreatedAt, DevNotes
+       FROM ticket
+       WHERE Type = 1
+       ORDER BY CreatedAt DESC
+       LIMIT 2000`,
+    );
+    return toJsonSafe(rankRelatedBugTickets(result as BugTicketForComparison[], ticketId, limit, rootCauseSummary));
   } finally { await connection.end(); }
 }
