@@ -542,6 +542,7 @@ namespace DOL.GS
                 isVeteran = Client.Account.TipsVeteran,
                 isTipsEnabled = !HideTips,
                 isBtuiMenuEnabled = !HideBtuiMenu,
+                isHidingClientEffects = HideGameEffectIcons,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
