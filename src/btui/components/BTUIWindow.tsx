@@ -49,7 +49,11 @@ const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
-const getMaxWebWindowScale = (width?: number, height?: number) => {
+const getMaxWebWindowScale = (
+  width?: number,
+  height?: number,
+  sizedByLayout = false,
+) => {
   if (isTauri || !width || !height) {
     return MAX_SCALE;
   }
@@ -59,6 +63,13 @@ const getMaxWebWindowScale = (width?: number, height?: number) => {
   // rendering at their base size and are simply clipped by the smaller native
   // surface.
   if (isCefInGame) {
+    // Unless the surface is the layout's own shape, in which case there is
+    // nothing to fit into and the viewport read here is the size the window is
+    // on its way out of: a menu turned from a row into a column would measure
+    // its new height against the old row's viewport, shrink to the minimum
+    // scale to "fit", and stay there.
+    if (sizedByLayout) return 1;
+
     return clampWindowScale(
       Math.min(window.innerWidth / width, window.innerHeight / height),
     );
@@ -184,13 +195,17 @@ const resolveInitialWindowScale = (
   type: WindowType,
   width?: number,
   height?: number,
+  sizedByLayout = false,
 ) => {
   const initialScale =
     readWindowScaleFromQuery() ??
     readStoredWindowScale(type) ??
     (isTauri || isCefInGame ? 1 : DEFAULT_WEB_WINDOW_SCALE);
 
-  return Math.min(initialScale, getMaxWebWindowScale(width, height));
+  return Math.min(
+    initialScale,
+    getMaxWebWindowScale(width, height, sizedByLayout),
+  );
 };
 
 interface BTUIWindowUniformDeltaResizeConfig {
@@ -301,6 +316,9 @@ interface Props {
   width?: number;
   height?: number;
   resizeConfig?: BTUIWindowResizeConfig;
+  /** The native surface is sized from `width`/`height` alone — the window has
+   *  no dimensions of its own to preserve or fit into. */
+  sizedByLayout?: boolean;
   stickyInputFocus?: boolean;
   alwaysShowContent?: boolean;
   showDragHandle?: boolean;
@@ -322,6 +340,7 @@ export default function BTUIWindow({
   width,
   height,
   resizeConfig,
+  sizedByLayout = false,
   style,
   containerClassName,
   type,
@@ -383,7 +402,7 @@ export default function BTUIWindow({
     y: number;
   } | null>(null);
   const lastWindowScale = useRef<number>(1);
-  const webMaxWindowScale = getMaxWebWindowScale(width, height);
+  const webMaxWindowScale = getMaxWebWindowScale(width, height, sizedByLayout);
   const defaultUniformResizeDelta =
     uniformDeltaResizeConfig == null
       ? 0
@@ -394,7 +413,7 @@ export default function BTUIWindow({
           height,
         );
   const [windowScale, setWindowScale] = useState<number>(() =>
-    resolveInitialWindowScale(type, width, height),
+    resolveInitialWindowScale(type, width, height, sizedByLayout),
   );
   const [windowResizeDelta, setWindowResizeDelta] = useState<number>(() =>
     uniformDeltaResizeConfig == null
@@ -438,7 +457,14 @@ export default function BTUIWindow({
     // Do not reset them to the React layout's base size when the route mounts.
     // Subsequent base-size changes (for example toggling Map's quest panel)
     // still need to update the native surface.
-    if (!isUniformDeltaResize && !hasSentInitialCefSizeRef.current) {
+    // A layout-sized surface has none: its size is the layout's, so it is sent
+    // on the first render too, and a layout changed while the game was closed
+    // is not left in a surface cut to the old one.
+    if (
+      !isUniformDeltaResize &&
+      !sizedByLayout &&
+      !hasSentInitialCefSizeRef.current
+    ) {
       hasSentInitialCefSizeRef.current = true;
       return;
     }
@@ -448,19 +474,24 @@ export default function BTUIWindow({
       Math.max(1, Math.floor(logicalWidth)),
       Math.max(1, Math.floor(logicalHeight)),
     );
-  }, [isUniformDeltaResize, logicalHeight, logicalWidth]);
+  }, [isUniformDeltaResize, logicalHeight, logicalWidth, sizedByLayout]);
 
   useEffect(() => {
     if (isUniformDeltaResize) {
       return;
     }
 
-    const nextScale = resolveInitialWindowScale(type, width, height);
+    const nextScale = resolveInitialWindowScale(
+      type,
+      width,
+      height,
+      sizedByLayout,
+    );
     setWindowScale(nextScale);
     windowScaleRef.current = nextScale;
     lastWindowScale.current = nextScale;
     persistWindowScale(type, nextScale);
-  }, [height, isUniformDeltaResize, type, width]);
+  }, [height, isUniformDeltaResize, sizedByLayout, type, width]);
 
   useEffect(() => {
     if (!uniformDeltaResizeConfig) {
@@ -500,7 +531,7 @@ export default function BTUIWindow({
         return;
       }
 
-      const nextMaxScale = getMaxWebWindowScale(width, height);
+      const nextMaxScale = getMaxWebWindowScale(width, height, sizedByLayout);
       setWindowScale((currentScale) => {
         const nextScale = isCefInGame
           ? nextMaxScale
@@ -517,7 +548,7 @@ export default function BTUIWindow({
     return () => {
       window.removeEventListener("resize", syncSizeToViewport);
     };
-  }, [height, uniformDeltaResizeConfig, width]);
+  }, [height, sizedByLayout, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
     if (isTauri && authStatus === AuthStatus.InValid) {
@@ -987,14 +1018,14 @@ export default function BTUIWindow({
     async (scale: number) => {
       const nextScale = Math.min(
         clampWindowScale(scale),
-        getMaxWebWindowScale(width, height),
+        getMaxWebWindowScale(width, height, sizedByLayout),
       );
       setWindowScale(nextScale);
       windowScaleRef.current = nextScale;
       persistWindowScale(type, nextScale);
       await persistWindowGeometry(nextScale);
     },
-    [height, persistWindowGeometry, type, width],
+    [height, persistWindowGeometry, sizedByLayout, type, width],
   );
 
   const changeUniformResizeDelta = useCallback(
@@ -1044,7 +1075,7 @@ export default function BTUIWindow({
         : Math.max(
             MIN_SCALE,
             Math.min(
-              getMaxWebWindowScale(width, height),
+              getMaxWebWindowScale(width, height, sizedByLayout),
               resizeStartRef.current.scale + delta / width,
             ),
           );
@@ -1066,7 +1097,13 @@ export default function BTUIWindow({
         });
       }
     },
-    [height, isUniformDeltaResize, uniformDeltaResizeConfig, width],
+    [
+      height,
+      isUniformDeltaResize,
+      sizedByLayout,
+      uniformDeltaResizeConfig,
+      width,
+    ],
   );
 
   const handleResizeEnd = useCallback(() => {

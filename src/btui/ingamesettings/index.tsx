@@ -721,6 +721,17 @@ function InterfacePanel({
           />
         }
       />
+      <SettingRow
+        title="Hide BTUI menu labels"
+        description="Show the icons on their own, without the name under each one."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={menuLayout.hideLabels}
+            onChange={(next) => setMenuLayoutOption("btuiMenuHideLabels", next)}
+          />
+        }
+      />
       <SettingSlider
         title="BTUI menu size"
         valueLabel={`${Math.round(menuLayout.scale * 100)}%`}

@@ -100,6 +100,8 @@ export interface BtuiRendererOptions {
   btuiMenuItemGap?: number;
   /** Size multiplier for the whole BTUI menu, 1 being its natural size. */
   btuiMenuScale?: number;
+  /** Hide the name chips under the BTUI menu icons. */
+  btuiMenuHideLabels?: boolean;
   /** Per-item BTUI menu toggles, keyed by menu item id. */
   btuiMenuItems?: Record<string, boolean>;
   /** BTUI windows opened automatically on login, keyed by window id. */
