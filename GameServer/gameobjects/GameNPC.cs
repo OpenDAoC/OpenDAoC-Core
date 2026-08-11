@@ -5853,14 +5853,12 @@ namespace DOL.GS
         {
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
-				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
-				// Downlevel keeps the player's real level in the client packet, so its
-				// effective con must be translated back to a level relative to that real
-				// level. Other bolster modes intentionally use the effective level here.
-				int displayLevelLookup = player.BolsterType == EBolsterType.DownLevel
-					? player.Level
-					: player.LevelToUse;
-				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(displayLevelLookup, conLevel);
+				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.LevelToUse);
+				// The client compares this mob's packet level with the player's displayed
+				// level, while con is calculated from the temporary effective level.
+				// Translate that con back into the level range the client is using.
+				int playerDisplayLevel = player.GetDisplayLevel(player);
+				double doo = CharacterConLevelGrid.GetLevelFromCharacterConLevel(playerDisplayLevel, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 				}

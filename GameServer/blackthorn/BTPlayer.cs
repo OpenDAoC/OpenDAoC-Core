@@ -1534,23 +1534,32 @@ namespace DOL.GS
 
         public override byte GetDisplayLevel(GamePlayer viewer)
         {
-            if (viewer.Bolstered)
-            {
-                //Player lvltouse = 35, this level = 33
-                //diff is 2
-                /*
-                int diff = (int)viewer.LevelToUse - (int)this.Level;
-                int ret = (int)viewer.Level - diff;
-                */
-
-                if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
-                return Math.Min((byte)50, viewer.Level);
-
-                /*
+            if (ReferenceEquals(this, viewer))
                 return base.GetDisplayLevel(viewer);
-                return (byte)ret;*/
-            }
-            return base.GetDisplayLevel(viewer);
+
+            bool isEnemyRealmPlayer = viewer.Realm != eRealm.None
+                && Realm != eRealm.None
+                && Realm != viewer.Realm;
+            bool hasEffectiveLevelOverride = BolsterType != EBolsterType.None;
+            bool forceYellow = isEnemyRealmPlayer
+                && IsAlive
+                && LevelToUse >= 36
+                && LevelToUse < viewer.LevelToUse;
+
+            // Unadjusted dead players show their actual level. Adjusted players
+            // must continue using their effective level for the client con.
+            if (!IsAlive && !hasEffectiveLevelOverride)
+                return base.GetDisplayLevel(viewer);
+
+            if (!viewer.Bolstered && !hasEffectiveLevelOverride && !forceYellow)
+                return base.GetDisplayLevel(viewer);
+
+            int conLevel = GameObject.GetConLevel(viewer.LevelToUse, LevelToUse);
+            if (forceYellow)
+                conLevel = (int)ConColor.Yellow;
+
+            int viewerDisplayLevel = viewer.GetDisplayLevel(viewer);
+            return (byte)CharacterConLevelGrid.GetLevelFromCharacterConLevel(viewerDisplayLevel, conLevel);
         }
 
         private ECSGameTimer m_LootObjectTimer;
