@@ -341,6 +341,8 @@ namespace DOL.GS
                     ApplyResistBonuses();
                     OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Resists);
                     OwnerPlayer.Out.SendCharResistsUpdate();
+                    if (OwnerPlayer is BTPlayer bolsterOwnerAtCap)
+                        bolsterOwnerAtCap.RefreshPlayerDisplayLevelForNearbyPlayers();
                     return;
                 }
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
@@ -366,6 +368,9 @@ namespace DOL.GS
                 //SendUpdatePlayerSkills MUST BE CALLED before SendUpdatePlayer, otherwise quickbars will be broken
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
                 OwnerPlayer.Out.SendUpdatePlayer();
+
+                if (OwnerPlayer is BTPlayer bolsterOwner)
+                    bolsterOwner.RefreshPlayerDisplayLevelForNearbyPlayers();
             }
         }
 
@@ -414,6 +419,9 @@ namespace DOL.GS
                 // otherwise the client can persist broken quickbar indices.
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
                 OwnerPlayer.Out.SendUpdatePlayer();
+
+                if (OwnerPlayer is BTPlayer bolsterOwner)
+                    bolsterOwner.RefreshPlayerDisplayLevelForNearbyPlayers();
             }
             OwnerPlayer.PlayerObjectCache.Clear();
 

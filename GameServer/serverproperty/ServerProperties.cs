@@ -3669,9 +3669,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;
 
-        // Realmlevel / 10 + 1, so realmlevel 20 = RR3L0
-        [ServerProperty("blackthorn", "old_thid_max_realm_level", "The maximum realm level for the Battleground Old Thidranki.", 20)]
-        public static int Old_Thid_MaxRealmLevel;
         // Number of milliseconds between power regen ticks, out of combat, standing
         [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
         public static ushort POWER_REGEN_TIMER;
