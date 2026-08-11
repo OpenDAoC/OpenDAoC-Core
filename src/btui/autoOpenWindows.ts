@@ -39,13 +39,13 @@ export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
     id: "positiveeffects",
     label: "Buffs",
     windowName: "PositiveEffects",
-    defaultEnabled: true,
+    defaultEnabled: false,
   },
   {
     id: "negativeeffects",
     label: "Debuffs",
     windowName: "NegativeEffects",
-    defaultEnabled: true,
+    defaultEnabled: false,
   },
   {
     id: "ezcompass",
