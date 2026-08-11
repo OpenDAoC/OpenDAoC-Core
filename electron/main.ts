@@ -962,6 +962,11 @@ async function registerServiceCommands(): Promise<void> {
     );
     return "Game started";
   });
+  registerCommand("prepare_cef_runtime", async () => {
+    if (!cefEnabled || !cefLifecycle) return { enabled: false };
+    const runtime = await handlers.prepareCefRuntime();
+    return { enabled: true, runtime };
+  });
   registerCommand("request_cef_window", async (args) => {
     const windowKey = typeof args.windowKey === "string" ? args.windowKey : "";
     const action =

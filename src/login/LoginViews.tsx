@@ -1160,9 +1160,16 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const cefRuntimeCheckInProgress =
+    cefRuntimeProgress != null && cefRuntimeProgress.phase !== "ready";
+  const verificationInProgress =
+    activeUpdateState?.status === "checking" ||
+    (activeUpdateState?.status !== "patching" &&
+      (liveClientPreflight.status === "checking" || cefRuntimeCheckInProgress));
   const clientUpdateInProgress =
     (activeUpdateState != null && activeUpdateState.status !== "idle") ||
-    liveClientPreflight.status === "checking";
+    liveClientPreflight.status === "checking" ||
+    cefRuntimeCheckInProgress;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1487,7 +1494,7 @@ export function LoggedInView({
                           : "hidden",
                     }}
                   >
-                    {activeUpdateState?.status === "checking" ? (
+                    {verificationInProgress ? (
                       <button
                         type="button"
                         disabled
@@ -1507,7 +1514,9 @@ export function LoggedInView({
                           <div className="li-patch-bar-label">
                             {activeUpdateState.operation === "repairing"
                               ? "Repairing"
-                              : "Patching"}{" "}
+                              : activeUpdateState.stage === "Installing"
+                                ? "Installing"
+                                : "Patching"}{" "}
                             {isNaN(activeUpdateState.percent)
                               ? 0
                               : activeUpdateState.percent}
@@ -1518,17 +1527,9 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
-                    ) : liveClientPreflight.status === "checking" ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
-                      >
-                        Checking client files...
-                      </button>
                     ) : liveClientPreflight.status === "error" ||
                       (liveClientPreflight.status === "needs_install" &&
-                        liveClientPreflight.missingFiles > 0) ? (
+                        liveClientPreflight.needsInstall) ? (
                       <button
                         className="li-action-btn"
                         onClick={
@@ -1541,33 +1542,6 @@ export function LoggedInView({
                           ? "Repair Game Files"
                           : "Install Game"}
                       </button>
-                    ) : cefRuntimeProgress &&
-                      cefRuntimeProgress.phase !== "ready" ? (
-                      <div className="li-patch-bar-wrap">
-                        <div className="li-patch-bar-track">
-                          <div
-                            className="li-patch-bar-fill"
-                            style={{
-                              width: `${Math.max(0, Math.min(100, cefRuntimeProgress.percent))}%`,
-                            }}
-                          />
-                          <div className="li-patch-bar-label">
-                            {cefRuntimeProgress.phase === "extracting"
-                              ? "Installing in-game UI"
-                              : cefRuntimeProgress.phase === "downloading"
-                                ? "Downloading in-game UI"
-                                : "Checking in-game UI"}{" "}
-                            {cefRuntimeProgress.percent}%
-                          </div>
-                        </div>
-                        <div className="li-patch-file-name">
-                          {cefRuntimeProgress.phase === "extracting"
-                            ? "Unpacking CEF runtime..."
-                            : cefRuntimeProgress.phase === "downloading"
-                              ? "Downloading CEF runtime..."
-                              : "Checking installed CEF runtime..."}
-                        </div>
-                      </div>
                     ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">

@@ -119,6 +119,7 @@ export function useCheckForClientUpdates() {
     let completedBytes = 0;
     let totalBytes = 0;
     let currentFileBytes = 0;
+    let plannedFiles = 0;
 
     const patchPercent = (downloadedBytes = 0): number => {
       if (totalBytes > 0) {
@@ -136,6 +137,7 @@ export function useCheckForClientUpdates() {
         completedBytes = 0;
         totalFiles = 0;
         totalBytes = 0;
+        plannedFiles = 0;
         setClientUpdateState((previous) => ({
           ...previous,
           status: "checking",
@@ -160,9 +162,14 @@ export function useCheckForClientUpdates() {
           total: message.data.total,
         });
       } else if (message.event === "download-plan") {
+        plannedFiles = message.data.files;
         totalFiles = message.data.files;
         totalBytes = message.data.totalBytes;
       } else if (message.event === "started") {
+        // A patching progress bar represents an actual download, never just
+        // manifest scanning. Both the live updater and Blackthorn patcher
+        // emit a download-plan before they can emit started.
+        if (plannedFiles === 0) return;
         totalFiles = message.data.total;
         currentFileBytes = message.data.contentLength;
         setClientUpdateState({

@@ -370,15 +370,24 @@ function Login() {
   const verifyAndPlay = async () => {
     setError("");
     try {
-      if (!CONFIG.SKIP_CLIENT_PATCHER) {
-        await checkForClientUpdates();
-      }
+      // Enter the Realm always performs the authoritative live + Blackthorn
+      // validation. The startup preflight is only an early warning and does
+      // not replace this check.
+      await Promise.all([
+        CONFIG.SKIP_CLIENT_PATCHER
+          ? Promise.resolve()
+          : checkForClientUpdates(),
+        isTauri ? invoke("prepare_cef_runtime") : Promise.resolve(),
+      ]);
     } catch (error) {
-      console.error("[ClientUpdate] patch check failed, aborting play:", error);
+      console.error(
+        "[ClientPreflight] verification failed, aborting play:",
+        error,
+      );
       setError(
         typeof error === "string"
           ? error
-          : "Client patching failed. Run Install Game or Patch Client and try again.",
+          : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
       );
       return;
     }

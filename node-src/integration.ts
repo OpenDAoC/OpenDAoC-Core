@@ -261,6 +261,11 @@ export function createLauncherServiceHandlers(
         throw new Error("CEF lifecycle is not configured.");
       return options.cefLifecycle.start(token);
     },
+    prepareCefRuntime: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.prepareRuntime();
+    },
     getCefLifecycleStatus: () => {
       if (!options.cefLifecycle)
         throw new Error("CEF lifecycle is not configured.");

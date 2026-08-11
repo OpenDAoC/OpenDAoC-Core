@@ -546,6 +546,7 @@ export class CefLifecycle {
   private controller?: AbortController;
   private managedHost?: ChildProcess;
   private runtime?: string;
+  private preparedRuntime?: string;
   private token = "";
   private injecting = false;
   private bridgeReady = false;
@@ -600,6 +601,12 @@ export class CefLifecycle {
     validateCefWindowManifest(options.windows);
   }
 
+  async prepareRuntime(): Promise<string> {
+    const runtime = await this.options.installer.ensure();
+    this.preparedRuntime = runtime;
+    return runtime;
+  }
+
   async start(token: string): Promise<CefLifecycleStatus> {
     this.options.logger?.info("[CEF lifecycle] starting", {
       tokenPresent: Boolean(token),
@@ -609,7 +616,10 @@ export class CefLifecycle {
     this.reportedCrashSignatures.clear();
     this.token = token;
     this.controller = new AbortController();
-    this.runtime = await this.options.installer.ensure(this.controller.signal);
+    this.runtime =
+      this.preparedRuntime ??
+      (await this.options.installer.ensure(this.controller.signal));
+    this.preparedRuntime = undefined;
     this.hostStarted = false;
     const sessionId = await this.resolveSessionId(this.runtime);
     this.session = createCefSessionPaths({
