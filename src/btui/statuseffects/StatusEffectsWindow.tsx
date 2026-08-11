@@ -182,8 +182,13 @@ function EffectIcon({
           } as CSSProperties
         }
       />
+      {/* Held a pixel in from the corner, with digits of one fixed width: on
+          the last icon of a row the right edge is the window's own, and a
+          countdown that grew or shrank there — glyph widths differ, and the
+          outline reaches a pixel further still — was clipped against it and
+          read as the window itself changing size. */}
       {seconds != null && seconds > 0 && (
-        <span className="btui-effect-timer absolute bottom-0 right-0 px-[1px] text-[11px] font-bold leading-[12px] text-white">
+        <span className="btui-effect-timer absolute bottom-[1px] right-[2px] text-[11px] font-bold leading-[12px] tabular-nums text-white">
           {countdownLabel(seconds)}
         </span>
       )}
