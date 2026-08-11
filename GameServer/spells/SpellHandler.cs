@@ -420,7 +420,7 @@ namespace DOL.GS.Spells
 			}
 			else if (Caster is GamePlayer playerCaster)
 			{
-				playerCaster.LastInterruptMessage = $"{attacker.GetName(0, true)} attacks you and your spell is interrupted!";
+				playerCaster.LastInterruptMessage = GetSpellInterruptedMessage(attacker);
 				MessageToLiving(playerCaster, playerCaster.LastInterruptMessage, eChatType.CT_SpellResisted);
 			}
 
@@ -431,6 +431,15 @@ namespace DOL.GS.Spells
 				(necromancerPet.Brain as NecromancerPetBrain).CheckAttackSpellQueue();
 
 			return true;
+		}
+
+		/// <summary>
+		/// The message shown to a GamePlayer caster when their cast is interrupted by an attacker.
+		/// Overridable so non-generic casts (e.g. the hybrid archery spells) can use different wording.
+		/// </summary>
+		protected virtual string GetSpellInterruptedMessage(GameLiving attacker)
+		{
+			return $"{attacker.GetName(0, true)} attacks you and your spell is interrupted!";
 		}
 
 		/// <summary>

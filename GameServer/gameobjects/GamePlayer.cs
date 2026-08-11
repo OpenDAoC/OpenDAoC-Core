@@ -3884,6 +3884,9 @@ namespace DOL.GS
                 }
             }
 
+            // Grants the hybrid Longshot/Volley spells once the matching realm ability is owned; hidden otherwise.
+            DOL.GS.Spells.HybridArcherySpellLineSync.Sync(this);
+
             return newAbilities;
         }
 

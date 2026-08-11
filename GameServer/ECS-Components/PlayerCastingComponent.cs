@@ -1,4 +1,5 @@
 ﻿using DOL.GS.PacketHandler;
+using DOL.GS.Spells;
 using DOL.Language;
 
 namespace DOL.GS
@@ -77,7 +78,13 @@ namespace DOL.GS
                     _playerOwner.Out.SendMessage("You lose your focus on your spell.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
             }
             else if (moving)
-                _playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(_playerOwner.Client, "SpellHandler.CasterMove"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            {
+                // "...interrupt your spellcast!" -> "...interrupt your shot!" for the archery-flavored casts.
+                string message = SpellHandler is HybridArcheryShotSpellHandler
+                    ? "You move and interrupt your shot!"
+                    : LanguageMgr.GetTranslation(_playerOwner.Client, "SpellHandler.CasterMove");
+                _playerOwner.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
         }
     }
 }
