@@ -4,6 +4,7 @@ import { invoke } from "../runtime";
 
 export type LiveClientPreflight = {
   needsInstall: boolean;
+  needsLiveRepair: boolean;
   missingFiles: number;
   blackthornMissingFiles: number;
   presentFiles: number;
@@ -62,6 +63,7 @@ export function useCheckForClientUpdates() {
     useState<LiveClientPreflightState>({
       status: "idle",
       needsInstall: false,
+      needsLiveRepair: false,
       missingFiles: 0,
       blackthornMissingFiles: 0,
       presentFiles: 0,
@@ -96,6 +98,7 @@ export function useCheckForClientUpdates() {
       ...previous,
       status: "ready",
       needsInstall: false,
+      needsLiveRepair: false,
       missingFiles: 0,
       blackthornMissingFiles: 0,
     }));
@@ -107,10 +110,15 @@ export function useCheckForClientUpdates() {
     } = {},
   ): Promise<void> => {
     const operation = options.operation ?? "patching";
+    // Repair Game Files is already gated by the live-client preflight. Keep
+    // its UI in the repair/progress state while the backend prepares and
+    // scans its manifests instead of flashing "Verifying files..." between
+    // the live and Blackthorn stages.
+    const progressStatus = operation === "repairing" ? "patching" : "checking";
     setClientUpdateState({
       ...idleUpdateState(),
       operation,
-      status: "checking",
+      status: progressStatus,
     });
 
     const onEvent = new Channel<ClientFileDownloadEvent>();
@@ -120,6 +128,7 @@ export function useCheckForClientUpdates() {
     let totalBytes = 0;
     let currentFileBytes = 0;
     let plannedFiles = 0;
+    let activeStage: "installing" | "patching" = "installing";
 
     const patchPercent = (downloadedBytes = 0): number => {
       if (totalBytes > 0) {
@@ -131,8 +140,18 @@ export function useCheckForClientUpdates() {
         : 0;
     };
 
+    // The combined updater has two download stages. Treat them as one
+    // monotonic repair operation so the second stage starts at 50% instead
+    // of resetting the visible progress bar to 0%.
+    const overallPercent = (stagePercent = patchPercent()): number =>
+      activeStage === "patching"
+        ? 50 + Math.floor(stagePercent / 2)
+        : Math.floor(stagePercent / 2);
+
     onEvent.onmessage = (message) => {
       if (message.event === "stage") {
+        activeStage =
+          message.data.stage === "Patching" ? "patching" : "installing";
         completedFiles = 0;
         completedBytes = 0;
         totalFiles = 0;
@@ -140,23 +159,21 @@ export function useCheckForClientUpdates() {
         plannedFiles = 0;
         setClientUpdateState((previous) => ({
           ...previous,
-          status: "checking",
+          status: progressStatus,
           operation,
           stage: message.data.stage,
-          percent: 0,
+          percent: activeStage === "patching" ? 50 : 0,
           currentFile: "",
           fileNumber: 0,
           total: 0,
         }));
       } else if (message.event === "scanning") {
+        activeStage = "patching";
         setClientUpdateState({
-          status: "checking",
+          status: progressStatus,
           operation,
           stage: "Patching",
-          percent:
-            message.data.total > 0
-              ? Math.floor((message.data.fileNumber / message.data.total) * 100)
-              : 0,
+          percent: 50,
           currentFile: message.data.file,
           fileNumber: message.data.fileNumber,
           total: message.data.total,
@@ -165,10 +182,16 @@ export function useCheckForClientUpdates() {
         plannedFiles = message.data.files;
         totalFiles = message.data.files;
         totalBytes = message.data.totalBytes;
+        if (activeStage === "patching" && message.data.files === 0) {
+          setClientUpdateState((previous) => ({
+            ...previous,
+            percent: 100,
+            currentFile: "",
+          }));
+        }
       } else if (message.event === "started") {
-        // A patching progress bar represents an actual download, never just
-        // manifest scanning. Both the live updater and Blackthorn patcher
-        // emit a download-plan before they can emit started.
+        // Both the live updater and Blackthorn patcher emit a download-plan
+        // before they can emit started.
         if (plannedFiles === 0) return;
         totalFiles = message.data.total;
         currentFileBytes = message.data.contentLength;
@@ -176,7 +199,7 @@ export function useCheckForClientUpdates() {
           status: "patching",
           operation,
           stage: message.data.stage ?? "Patching",
-          percent: patchPercent(),
+          percent: overallPercent(),
           currentFile: message.data.file,
           fileNumber: message.data.fileNumber,
           total: message.data.total,
@@ -184,8 +207,10 @@ export function useCheckForClientUpdates() {
       } else if (message.event === "progress") {
         setClientUpdateState((previous) => ({
           ...previous,
-          percent: patchPercent(
-            Math.min(message.data.downloaded, message.data.contentLength),
+          percent: overallPercent(
+            patchPercent(
+              Math.min(message.data.downloaded, message.data.contentLength),
+            ),
           ),
           currentFile: message.data.file,
         }));
@@ -196,7 +221,7 @@ export function useCheckForClientUpdates() {
         }
         setClientUpdateState((previous) => ({
           ...previous,
-          percent: patchPercent(),
+          percent: overallPercent(),
         }));
       }
     };

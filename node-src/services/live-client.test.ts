@@ -143,6 +143,44 @@ test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
   );
 });
 
+test("live status does not request live repair for Blackthorn-only missing files", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "bt-live-blackthorn-only-"),
+  );
+  await writeFile(path.join(root, "live.dll"), "x".repeat(10));
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="live.dll" ul="a"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const status = await new LiveClientUpdater(fetcher).status({
+    gamePath: root,
+    blackthornManifest: [
+      { path: "blackthorn.dll", hash: "0".repeat(64), size: 10 },
+    ],
+    deleteManifest: { files: [], folders: [] },
+  });
+
+  assert.equal(status.missingFiles, 0);
+  assert.equal(status.blackthornMissingFiles, 1);
+  assert.equal(status.needsInstall, false);
+  assert.equal(status.needsLiveRepair, false);
+});
+
 test("live preflight excludes files and folders listed by delete.json", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-delete-filter-"));
   const signature = Buffer.concat([

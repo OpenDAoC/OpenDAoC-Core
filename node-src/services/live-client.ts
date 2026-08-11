@@ -35,6 +35,8 @@ const LIVE_RSA_MODULUS = BigInt(
 
 export interface LiveClientStatus {
   needsInstall: boolean;
+  /** True only when an official live-client file needs to be downloaded. */
+  needsLiveRepair: boolean;
   missingFiles: number;
   blackthornMissingFiles: number;
   presentFiles: number;
@@ -1103,10 +1105,11 @@ export class LiveClientUpdater {
   }): Promise<LiveClientStatus> {
     await mkdir(options.gamePath, { recursive: true });
     const plan = await this.prepare(options);
+    const needsLiveRepair = plan.downloads.length > 0;
     await saveSecondaryHashCache(options.gamePath, plan.newCache);
     return {
-      needsInstall:
-        plan.downloads.length > 0 || plan.blackthornMissingFiles > 0,
+      needsInstall: needsLiveRepair,
+      needsLiveRepair,
       missingFiles: plan.downloads.length,
       blackthornMissingFiles: plan.blackthornMissingFiles,
       presentFiles: plan.presentFiles,

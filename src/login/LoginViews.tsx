@@ -1536,9 +1536,7 @@ export function LoggedInView({
                           {activeUpdateState.currentFile || "Preparing…"}
                         </div>
                       </div>
-                    ) : liveClientPreflight.status === "error" ||
-                      (liveClientPreflight.status === "needs_install" &&
-                        liveClientPreflight.needsInstall) ? (
+                    ) : liveClientPreflight.needsLiveRepair ? (
                       <button
                         className="li-action-btn"
                         onClick={
