@@ -2648,6 +2648,7 @@ export function SettingsPanel({
   };
   const keepBtuiVisibleOnBlur =
     config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
+  const disableMapPatching = config.uiOptions?.disableMapPatching ?? false;
   const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "auto";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
@@ -2778,6 +2779,17 @@ export function SettingsPanel({
       uiOptions: {
         ...config.uiOptions,
         keepBtuiVisibleOnBlur: enabled,
+      },
+    };
+    onConfigChange(nextConfig);
+    onSaveConfig(nextConfig);
+  };
+  const setDisableMapPatching = (disabled: boolean) => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        disableMapPatching: disabled,
       },
     };
     onConfigChange(nextConfig);
@@ -3176,6 +3188,27 @@ export function SettingsPanel({
                   <span>{launcherConfigPath}</span>
                 </div>
               )}
+
+              <div className="settings-section-label">File Patching</div>
+              <button
+                className="settings-toggle-row"
+                onClick={() => setDisableMapPatching(!disableMapPatching)}
+              >
+                <span className="settings-toggle-copy">
+                  <span className="settings-toggle-title">
+                    Disable patching maps
+                  </span>
+                  <span className="settings-toggle-desc">
+                    Leave gamepath/ui/maps unchanged during installation,
+                    repair, and patching.
+                  </span>
+                </span>
+                <span
+                  className={`settings-toggle ${disableMapPatching ? "settings-toggle-on" : ""}`}
+                >
+                  <span className="settings-toggle-knob" />
+                </span>
+              </button>
 
               {accountHome && (
                 <>

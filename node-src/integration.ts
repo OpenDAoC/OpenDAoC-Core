@@ -187,10 +187,13 @@ export function createLauncherServiceHandlers(
       const processes = await context.processes.list();
       return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
     },
-    ensureClientBootstrap: (targetPath: string, signal?: AbortSignal) => {
+    ensureClientBootstrap: async (targetPath: string, signal?: AbortSignal) => {
       if (!context.clientBootstrap)
         throw new Error("Launcher resources path is not configured.");
-      return context.clientBootstrap.ensure(targetPath, signal);
+      const config = await context.config.load();
+      return context.clientBootstrap.ensure(targetPath, signal, {
+        disableMapPatching: config.uiOptions.disableMapPatching,
+      });
     },
     getCamelotBootstrapCommand: (targetPath: string) => {
       if (!context.clientBootstrap)

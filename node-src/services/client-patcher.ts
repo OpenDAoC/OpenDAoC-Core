@@ -18,6 +18,7 @@ export const CLIENT_MANIFEST_PATH = "client.json";
 export const DELETE_MANIFEST_PATH = "delete.json";
 export const HASH_CACHE_PATH = ".bt_hash_cache.json";
 export const LEGACY_SECONDARY_HASH_CACHE_PATH = ".bt_live_hash_cache.json";
+export const MAPS_DIRECTORY = "ui/maps";
 
 export interface ClientFileManifestEntry {
   path: string;
@@ -174,6 +175,41 @@ export function safeManifestPath(value: string): string {
       `Manifest path '${value}' contains unsupported path components.`,
     );
   return parts.join("/");
+}
+
+/** True for ui/maps itself and every path below it. */
+export function isMapPath(value: string): boolean {
+  const normalized = safeManifestPath(value).toLowerCase();
+  return (
+    normalized === MAPS_DIRECTORY || normalized.startsWith(`${MAPS_DIRECTORY}/`)
+  );
+}
+
+export function filterClientManifest(
+  entries: ClientFileManifestEntry[],
+  disableMapPatching = false,
+): ClientFileManifestEntry[] {
+  return disableMapPatching
+    ? entries.filter((entry) => !isMapPath(entry.path))
+    : entries;
+}
+
+export function filterDeleteManifest(
+  manifest: DeleteManifest,
+  disableMapPatching = false,
+): DeleteManifest {
+  if (!disableMapPatching) return manifest;
+  return {
+    files: manifest.files.filter((relative) => !isMapPath(relative)),
+    folders: manifest.folders.filter((relative) => {
+      const normalized = safeManifestPath(relative).toLowerCase();
+      return !(
+        normalized === MAPS_DIRECTORY ||
+        normalized.startsWith(`${MAPS_DIRECTORY}/`) ||
+        MAPS_DIRECTORY.startsWith(`${normalized}/`)
+      );
+    }),
+  };
 }
 
 export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
@@ -380,9 +416,16 @@ async function removeEmptyParents(root: string, start: string): Promise<void> {
 export async function applyDeleteManifest(
   gamePath: string,
   manifest: DeleteManifest,
+  options: { disableMapPatching?: boolean } = {},
 ): Promise<string[]> {
   const deleted: string[] = [];
-  for (const relative of manifest.files) {
+  const filteredManifest = filterDeleteManifest(
+    manifest,
+    options.disableMapPatching,
+  );
+  const files = filteredManifest.files;
+  const folders = filteredManifest.folders;
+  for (const relative of files) {
     await assertNoSymlinkPath(gamePath, relative);
     const target = targetPath(gamePath, relative);
     try {
@@ -396,7 +439,7 @@ export async function applyDeleteManifest(
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
   }
-  for (const relative of manifest.folders) {
+  for (const relative of folders) {
     await assertNoSymlinkPath(gamePath, relative);
     const target = targetPath(gamePath, relative);
     try {
@@ -434,6 +477,7 @@ export class ClientPatcher {
     gamePath: string;
     manifest: ClientFileManifestEntry[];
     deleteManifest?: DeleteManifest;
+    disableMapPatching?: boolean;
     signal?: AbortSignal;
     onProgress?: (progress: ClientPatchProgress) => void;
   }): Promise<ClientPatchResult> {
@@ -441,11 +485,15 @@ export class ClientPatcher {
     const onProgress = options.onProgress ?? (() => {});
     signal?.throwIfAborted();
     await mkdir(options.gamePath, { recursive: true });
-    const entries = parseClientManifest(options.manifest);
+    const entries = filterClientManifest(
+      parseClientManifest(options.manifest),
+      options.disableMapPatching,
+    );
     const deleted = options.deleteManifest
       ? await applyDeleteManifest(
           options.gamePath,
           parseDeleteManifest(options.deleteManifest),
+          { disableMapPatching: options.disableMapPatching },
         )
       : [];
     const oldCache = await loadHashCache(options.gamePath);
@@ -598,6 +646,7 @@ export async function installClientArchive(options: {
   processes: Pick<ProcessAdapter, "run">;
   platform?: NodeJS.Platform;
   signal?: AbortSignal;
+  disableMapPatching?: boolean;
 }): Promise<void> {
   options.signal?.throwIfAborted();
   await extractZipSecurely(
@@ -605,6 +654,16 @@ export async function installClientArchive(options: {
     options.targetPath,
     options.processes,
     options.platform,
+    undefined,
+    options.disableMapPatching
+      ? (entryPath) => {
+          const normalized = entryPath.replace(/\/+$/, "").toLowerCase();
+          const parts = normalized.split("/");
+          return !parts.some(
+            (part, index) => part === "ui" && parts[index + 1] === "maps",
+          );
+        }
+      : undefined,
   );
   options.signal?.throwIfAborted();
   const nested = path.join(

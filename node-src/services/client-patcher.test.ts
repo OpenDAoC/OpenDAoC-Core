@@ -151,6 +151,54 @@ test("client patch cancellation stops before network or mutation", async () => {
   assert.equal(called, false);
 });
 
+test("client patcher skips map files and map deletions when disabled", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-patch-maps-"));
+  await mkdir(path.join(root, "ui", "maps"), { recursive: true });
+  await writeFile(path.join(root, "ui", "maps", "keep.map"), "keep");
+  await writeFile(path.join(root, "ui", "maps", "delete.map"), "keep");
+  await writeFile(path.join(root, "old.dat"), "old");
+  const downloaded: string[] = [];
+  const patcher = new ClientPatcher({
+    hashFile: sha256File,
+    source: {
+      async download({ entry, destination }) {
+        downloaded.push(entry.path);
+        await writeFile(destination, "fresh");
+      },
+    },
+  });
+  const manifest = parseClientManifest([
+    { path: "ui/maps/new.map", hash: sha256Text("new"), size: 3 },
+    { path: "data/new.dat", hash: sha256Text("fresh"), size: 5 },
+  ]);
+
+  const result = await patcher.update({
+    gamePath: root,
+    manifest,
+    deleteManifest: {
+      files: ["ui/maps/delete.map", "old.dat"],
+      folders: ["ui"],
+    },
+    disableMapPatching: true,
+  });
+
+  assert.deepEqual(downloaded, ["data/new.dat"]);
+  assert.deepEqual(result.downloaded, ["data/new.dat"]);
+  assert.deepEqual(result.deleted, ["old.dat"]);
+  assert.equal(
+    await readFile(path.join(root, "ui", "maps", "keep.map"), "utf8"),
+    "keep",
+  );
+  assert.equal(
+    await readFile(path.join(root, "ui", "maps", "delete.map"), "utf8"),
+    "keep",
+  );
+  assert.equal(
+    await readFile(path.join(root, "data", "new.dat"), "utf8"),
+    "fresh",
+  );
+});
+
 test("installer extraction normalizes the legacy Electronic Arts directory", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-install-"));
   const archive = path.join(root, "client.zip");

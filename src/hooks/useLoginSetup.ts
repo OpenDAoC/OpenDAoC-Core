@@ -37,6 +37,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
     uiOptions: {
+      disableMapPatching: false,
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
@@ -188,6 +189,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
+          disableMapPatching: false,
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
@@ -210,6 +212,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     const conf: Config = JSON.parse(contents);
     conf.uiOptions = {
       ...conf.uiOptions,
+      disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",

@@ -42,3 +42,32 @@ test("client bootstrap normalizes an existing Electronic Arts nested install", a
     "existing",
   );
 });
+
+test("client bootstrap preserves ui/maps when map patching is disabled", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-bootstrap-maps-"));
+  const resources = path.join(root, "resources", "client-installer");
+  const target = path.join(root, "game");
+  await mkdir(path.join(resources, "ui", "maps"), { recursive: true });
+  await mkdir(path.join(target, "ui", "maps"), { recursive: true });
+  await writeFile(path.join(resources, "camelot.exe"), "bootstrap");
+  await writeFile(path.join(resources, "ui", "maps", "remote.map"), "new");
+  await writeFile(path.join(target, "ui", "maps", "local.map"), "keep");
+
+  await new ClientBootstrapInstaller(path.join(root, "resources")).ensure(
+    target,
+    undefined,
+    { disableMapPatching: true },
+  );
+
+  assert.equal(
+    await readFile(path.join(target, "camelot.exe"), "utf8"),
+    "bootstrap",
+  );
+  assert.equal(
+    await readFile(path.join(target, "ui", "maps", "local.map"), "utf8"),
+    "keep",
+  );
+  await assert.rejects(() =>
+    readFile(path.join(target, "ui", "maps", "remote.map")),
+  );
+});

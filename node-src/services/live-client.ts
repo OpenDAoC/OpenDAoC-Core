@@ -7,9 +7,12 @@ import { pipeline } from "node:stream/promises";
 import { createInflate, inflateSync } from "node:zlib";
 import {
   applyDeleteManifest,
+  filterClientManifest,
+  filterDeleteManifest,
   loadSecondaryHashCache,
   saveSecondaryHashCache,
   safeManifestPath,
+  isMapPath,
   type ClientFileManifestEntry,
   type ClientPatchProgress,
   type DeleteManifest,
@@ -973,6 +976,7 @@ export class LiveClientUpdater {
     gamePath: string;
     blackthornManifest: ClientFileManifestEntry[];
     deleteManifest: DeleteManifest;
+    disableMapPatching?: boolean;
     signal?: AbortSignal;
   }): Promise<LiveClientUpdatePlan> {
     options.signal?.throwIfAborted();
@@ -983,12 +987,21 @@ export class LiveClientUpdater {
     );
     const product = parseLiveProductManifest(productBytes);
     const allFiles = await loadLiveFiles(this.fetcher, product, options.signal);
-    const blackthornPaths = new Set(
-      options.blackthornManifest.map((entry) => normalizedPath(entry.path)),
+    const blackthornManifest = filterClientManifest(
+      options.blackthornManifest,
+      options.disableMapPatching,
     );
-    const deleteFilter = normalizeDeleteManifest(options.deleteManifest);
+    const deleteManifest = filterDeleteManifest(
+      options.deleteManifest,
+      options.disableMapPatching,
+    );
+    const blackthornPaths = new Set(
+      blackthornManifest.map((entry) => normalizedPath(entry.path)),
+    );
+    const deleteFilter = normalizeDeleteManifest(deleteManifest);
     const liveFiles = [...allFiles.values()].filter(
       (file) =>
+        (!options.disableMapPatching || !isMapPath(file.path)) &&
         !blackthornPaths.has(normalizedPath(file.path)) &&
         !isDeletedPath(file.path, deleteFilter),
     );
@@ -1004,7 +1017,7 @@ export class LiveClientUpdater {
         options.signal,
       ),
       mapWithConcurrency(
-        options.blackthornManifest,
+        blackthornManifest,
         LIVE_VERIFY_CONCURRENCY,
         async (entry) => {
           const entryPath = normalizedPath(entry.path);
@@ -1101,6 +1114,7 @@ export class LiveClientUpdater {
     gamePath: string;
     blackthornManifest: ClientFileManifestEntry[];
     deleteManifest: DeleteManifest;
+    disableMapPatching?: boolean;
     signal?: AbortSignal;
   }): Promise<LiveClientStatus> {
     await mkdir(options.gamePath, { recursive: true });

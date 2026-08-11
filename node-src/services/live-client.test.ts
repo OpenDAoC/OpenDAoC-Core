@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -141,6 +141,54 @@ test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
     plan.downloads.map((file) => file.path),
     ["live.dll"],
   );
+});
+
+test("live repair skips ui/maps while still repairing other files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-maps-"));
+  await mkdir(path.join(root, "ui", "maps"), { recursive: true });
+  await writeFile(path.join(root, "ui", "maps", "keep.map"), "keep");
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="ui/maps/new.map" ul="3"><sig id="30" v="${signature}" /></f><f n="live.dll" ul="4"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) return new Response("live");
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const updater = new LiveClientUpdater(fetcher);
+  const plan = await updater.prepare({
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+    disableMapPatching: true,
+  });
+  assert.equal(plan.totalFiles, 1);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["live.dll"],
+  );
+  await updater.update(plan, { gamePath: root });
+
+  assert.equal(
+    await readFile(path.join(root, "ui", "maps", "keep.map"), "utf8"),
+    "keep",
+  );
+  await assert.rejects(() =>
+    readFile(path.join(root, "ui", "maps", "new.map")),
+  );
+  assert.equal(await readFile(path.join(root, "live.dll"), "utf8"), "live");
 });
 
 test("live status does not request live repair for Blackthorn-only missing files", async () => {

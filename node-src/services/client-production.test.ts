@@ -74,6 +74,7 @@ test("client operations compose bootstrap install, patch launch, update progress
   );
   const config = structuredClone(defaultLauncherConfig);
   config.gamePath = game;
+  config.uiOptions.disableMapPatching = true;
   const store = new ConfigStore(path.join(root, "config.json"));
   await store.save(config);
   await mkdir(game, { recursive: true });
@@ -117,6 +118,7 @@ test("client operations compose bootstrap install, patch launch, update progress
         signal?: AbortSignal;
         onProgress?: (progress: unknown) => void;
         manifest?: Array<{ path: string }>;
+        disableMapPatching?: boolean;
       }
     | undefined;
   const patcher = {
@@ -145,6 +147,11 @@ test("client operations compose bootstrap install, patch launch, update progress
           path: "btui_game_bridge.dll",
           hash: "a".repeat(64),
           size: 123,
+        },
+        {
+          path: "ui/maps/custom.map",
+          hash: "c".repeat(64),
+          size: 789,
         },
         { path: "data/normal.dat", hash: "b".repeat(64), size: 456 },
       ]);
@@ -198,6 +205,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     onProgress: (event) => updateEvents.push(event.event),
   });
   assert.equal(patchOptions?.signal, controller.signal);
+  assert.equal(patchOptions?.disableMapPatching, true);
   assert.deepEqual(
     patchOptions?.manifest?.map((entry) => entry.path),
     ["data/normal.dat"],

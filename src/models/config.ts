@@ -131,6 +131,8 @@ export interface BtuiRendererOptions {
 export interface UiOptions extends BtuiRendererOptions {
   /** Spell and item icon set persisted in the launcher config. */
   iconVersion?: "old" | "new";
+  /** Keep installer, repair, and patch operations from changing ui/maps. */
+  disableMapPatching?: boolean;
   keepBtuiVisibleOnBlur: boolean;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";

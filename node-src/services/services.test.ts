@@ -393,6 +393,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     uiOptions: { iconVersion: "new" },
   });
   assert.equal(config.uiOptions.iconVersion, "new");
+  assert.equal(config.uiOptions.disableMapPatching, false);
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);

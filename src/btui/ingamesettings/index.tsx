@@ -103,6 +103,7 @@ const DEFAULT_CONFIG: Config = {
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
   uiOptions: {
+    disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
     btuiMenuOrientation: "horizontal",
     btuiMenuItemGap: DEFAULT_MENU_ITEM_GAP,
