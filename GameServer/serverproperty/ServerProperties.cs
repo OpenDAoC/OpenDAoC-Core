@@ -3604,7 +3604,20 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
         public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
 
- 
+        // Wiki Links for Discord !wiki Command
+        [ServerProperty("blackthorn", "blackthorn_ui_wiki_link", "Blackthorn UI & Features Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/blackthorn-ui")]
+        public static string BLACKTHORN_UI_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_realm_loyalty_wiki_link", "Realm Loyalty System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-loyalty")]
+        public static string BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_crafting_wiki_link", "Crafting & Enhancing Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/crafting-enhancing")]
+        public static string BLACKTHORN_CRAFTING_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_rvr_wiki_link", "RvR Systems & Keep Reforging Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/keep-reforging-resource-collection")]
+        public static string BLACKTHORN_RVR_WIKI_LINK;
+
+
         [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
         public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
 

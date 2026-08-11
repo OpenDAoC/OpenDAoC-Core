@@ -628,12 +628,34 @@ namespace DOL.GS
                 if (content.Equals("!wiki", StringComparison.OrdinalIgnoreCase))
                 {
                     string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
+                    string uiWikiLink = Properties.BLACKTHORN_UI_WIKI_LINK;
+                    string loyaltyWikiLink = Properties.BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+                    string craftingWikiLink = Properties.BLACKTHORN_CRAFTING_WIKI_LINK;
+                    string rvrWikiLink = Properties.BLACKTHORN_RVR_WIKI_LINK;
+
                     var embed = new EmbedBuilder()
-                        .WithTitle("Blackthorn Wiki")
+                        .WithTitle("Blackthorn Wiki – Your Guide to Everything")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                        .WithColor(Color.LightOrange)
-                        .AddField("\u200B", "A modern twist on classic DAoC: customized pre‑ToA rules, revamped Old Frontiers & realm abilities, dynamic RvR, crafting, level‑bolstering.", false)
-                        .AddField("Discover detailed info on classes, features, and more.", $"{wikiLink}", false)
+                        .WithColor(Color.DarkBlue)
+                        .AddField("**Blackthorn UI & Features**", 
+                            $"[Explore the BT Map & UI]({uiWikiLink})\n" +
+                            "Learn about the custom interface and map features unique to Blackthorn.", 
+                            false)
+                        .AddField("**Realm Loyalty System**", 
+                            $"[Swear Your Allegiance]({loyaltyWikiLink})\n" +
+                            "Discover rewards for staying loyal to your chosen realm.", 
+                            false)
+                        .AddField("**Crafting & Enhancing**", 
+                            $"[Master Your Skills]({craftingWikiLink})\n" +
+                            "Learn advanced crafting and enhancement mechanics.", 
+                            false)
+                        .AddField("**RvR Systems**", 
+                            $"[Keep Reforging & More]({rvrWikiLink})\n" +
+                            "Discover participation systems, predator mechanics, realm porting, relics, scouts & more.", 
+                            false)
+                        .AddField("\u200B", 
+                            $"Need more help? [Check the full wiki]({wikiLink}) or ask in #support!", 
+                            false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
