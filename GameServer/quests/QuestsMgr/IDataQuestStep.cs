@@ -16,6 +16,6 @@ namespace DOL.GS.Quests
 
 	public interface IDataQuestStep
 	{
-		bool Execute(DQRewardQ dataQuest, GamePlayer player, int step, eStepCheckType stepCheckType);
+		bool Execute(PlayerRewardQuestProgress dataQuest, GamePlayer player, int step, eStepCheckType stepCheckType);
 	}
 }

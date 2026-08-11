@@ -137,7 +137,7 @@ namespace DOL.GS.Commands
                     }
 
 
-                 //   GameObject.FillDQRewardQCache();
+                 //   GameObject.FillRewardQuestCache();
                     chest.LoadDataQuests(client.Player);
                 }
             }

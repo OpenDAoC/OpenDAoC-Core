@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DOL.AI.Brain;
@@ -248,7 +248,7 @@ namespace DOL.GS
         /// both dual weapons hit animation
         /// </summary>
         public int BothDualWeaponHit { get { return 0; } }
-        public void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest) { }
-        public void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest) { }
+        public void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest) { }
+        public void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest) { }
     }
 }

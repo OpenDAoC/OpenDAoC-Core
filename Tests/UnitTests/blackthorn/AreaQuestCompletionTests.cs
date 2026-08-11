@@ -20,11 +20,11 @@ public sealed class AreaQuestCompletionTests
     public void RewardQuest_FinishQuestGuardsAgainstDuplicatePayout()
     {
         string repoRoot = FindRepoRoot();
-        string rewardQuestPath = Path.Combine(repoRoot, "GameServer", "quests", "QuestsMgr", "rewardquests", "DataQuestRewardQuest.cs");
+        string rewardQuestPath = Path.Combine(repoRoot, "GameServer", "quests", "QuestsMgr", "rewardquests", "RewardQuestBase.cs");
         string source = File.ReadAllText(rewardQuestPath);
 
         Assert.Contains(
-            "if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.QuestList.ContainsKey(this)) return false;",
+            "if (isFinished || m_charQuest.Step == 0 || !m_questPlayer.IsQuestActive(this)) return false;",
             source);
         Assert.Contains("isFinished = true;", source);
     }

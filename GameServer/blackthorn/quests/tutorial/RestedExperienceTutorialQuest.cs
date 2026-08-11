@@ -18,12 +18,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public RestedExperienceTutorialQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-        }
-
-        public RestedExperienceTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public RestedExperienceTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
         }
@@ -94,7 +89,7 @@ namespace Blackthorn.GS
                 if (existingQuest != null)
                 {
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == QuestUuid) == false)
-                        GameObject.AddDataQuestToCache(new RestedExperienceTutorialQuest(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(RestedExperienceTutorialQuest));
 
                     return;
                 }
@@ -137,7 +132,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new RestedExperienceTutorialQuest(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(RestedExperienceTutorialQuest));
             }
             catch (Exception ex)
             {

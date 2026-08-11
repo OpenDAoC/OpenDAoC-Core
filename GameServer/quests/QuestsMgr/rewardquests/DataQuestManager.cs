@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -11,8 +11,8 @@ namespace DOL.GS.Quests
     public class DataQuestManager
     {
         /*
-        protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
-        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+        protected static Dictionary<string, List<DBRewardQuest>> m_rewardQuestCache = null;
+        protected static List<DBRewardQuestStep> m_rewardQuestStepsCache = null;
 
 
         /// <summary>
@@ -20,34 +20,34 @@ namespace DOL.GS.Quests
         /// </summary>
         public static IList<DBRewardQuest> DQRewardCache
         {
-            get { return m_dqRewardQCache.Values.SelectMany(A => A).ToList(); }
+            get { return m_rewardQuestCache.Values.SelectMany(A => A).ToList(); }
         }
         public static IList<DBRewardQuestStep> DQRewardStepsCache
         {
-            get { return m_dqRewardQStepsCache; }
+            get { return m_rewardQuestStepsCache; }
         }
         */
 
 
         /*
-        public List<DQRewardQ> AllRewardQuests
+        public List<PlayerRewardQuestProgress> AllRewardQuests
         {
             get;
             set;
         }
 
-        public static void FillDQRewardQCache()
+        public static void FillRewardQuestCache()
         { 
 
-            var m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>().GroupBy(a => a.StartObjectID).ToDictionary(a => a.Key, a => a.ToList());
+            var m_rewardQuestCache = GameServer.Database.SelectAllObjects<DBRewardQuest>().GroupBy(a => a.StartObjectID).ToDictionary(a => a.Key, a => a.ToList());
 
-            var m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+            var m_rewardQuestStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
         }*/
 
-        public static ConcurrentDictionary<int, DQRewardQ> Quests
+        public static ConcurrentDictionary<int, PlayerRewardQuestProgress> Quests
         {
             get;
             set;
-        } = new ConcurrentDictionary<int, DQRewardQ>();
+        } = new ConcurrentDictionary<int, PlayerRewardQuestProgress>();
     }
 }

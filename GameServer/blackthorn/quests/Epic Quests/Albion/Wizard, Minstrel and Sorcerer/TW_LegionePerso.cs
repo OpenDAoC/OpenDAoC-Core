@@ -31,12 +31,8 @@ namespace Blackthorn.GS
         private static MonasteryArea monasteryArea = null;
 
         //Traveler's Way -- Legione Perso
-        public Quest_TW_LegionePerso(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_LegionePerso(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_LegionePerso(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -95,7 +91,7 @@ namespace Blackthorn.GS
             bool hasCompletedAnimareIIMorti = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Animare II Morti (Epic 5)" || (q is DQRewardQ dq && dq.ID == 8007))
+                if (q.Name == "Animare II Morti (Epic 5)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8007))
                 {
                     hasCompletedAnimareIIMorti = true;
                     break;

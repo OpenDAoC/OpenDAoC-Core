@@ -26,12 +26,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public IntroductionToThidrankiQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-        }
-
-        public IntroductionToThidrankiQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public IntroductionToThidrankiQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
         }
@@ -160,7 +155,7 @@ namespace Blackthorn.GS
                 if (existingQuest != null)
                 {
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == QuestUuid) == false)
-                        GameObject.AddDataQuestToCache(new IntroductionToThidrankiQuest(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(IntroductionToThidrankiQuest));
 
                     return;
                 }
@@ -204,7 +199,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new IntroductionToThidrankiQuest(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(IntroductionToThidrankiQuest));
             }
             catch (Exception ex)
             {

@@ -138,9 +138,9 @@ namespace DOL.GS
                 GamePlayer.GetExperienceAmountForLevel(level - 1);
         }
 
-        private static DQRewardQ CreateQuest(long rewardXp, string creator, byte minLevel = 1, double rewardForLevelXp = 0, byte recommendedLevel = 0)
+        private static RewardQuestTemplate CreateQuest(long rewardXp, string creator, byte minLevel = 1, double rewardForLevelXp = 0, byte recommendedLevel = 0)
         {
-            return new DQRewardQ(new DBRewardQuest
+            return new RewardQuestTemplate(new DBRewardQuest
             {
                 ID = 1,
                 Name = "Test Quest",

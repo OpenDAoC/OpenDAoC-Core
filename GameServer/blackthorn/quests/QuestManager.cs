@@ -245,24 +245,26 @@ namespace Blackthorn.GS
             }
         }
 
-        public static DQRewardQ GetDQRewardQ(BTPlayer player, DQRewardQ baseQuest, string classType, DbCharacterXRewardQuest characterQuestInfo)
+        public static PlayerRewardQuestProgress CreatePlayerRewardQuest(
+            BTPlayer player,
+            RewardQuestTemplate questTemplate,
+            string classType,
+            DbCharacterXRewardQuest characterQuestInfo)
         {
-            if (string.IsNullOrEmpty(classType))
+            Type questType = questTemplate.ProgressType;
+            if (questType == typeof(PlayerRewardQuestProgress))
             {
-                return new DQRewardQ(player, characterQuestInfo, baseQuest);
+                return new PlayerRewardQuestProgress(player, characterQuestInfo, questTemplate);
             }
-            else
-            {
 
-                Type questType = Type.GetType(classType);
-                if (questType != null)
-                {
-                    var questInstance = Activator.CreateInstance(questType, player, characterQuestInfo, baseQuest) as DQRewardQ;
-                    return questInstance;
-                }
-                log.Error($"Failed to load {classType}");
-                return null;
-            }
+            PlayerRewardQuestProgress quest = Activator.CreateInstance(
+                questType,
+                player,
+                characterQuestInfo,
+                questTemplate) as PlayerRewardQuestProgress;
+            if (quest == null)
+                log.Error($"Failed to create player quest progress type {questType.FullName}");
+            return quest;
         }
     }
-} 
+}

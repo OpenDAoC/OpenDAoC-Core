@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -514,24 +514,27 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
         {
             SendQuestWindow(questGiver, player, quest, false);
         }
 
-        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
         {
             SendQuestWindow(questGiver, player, quest, true);
         }
 
 
-        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
         {
             using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
             {
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
-				ushort clientQuestId = 1;// (ushort)(questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID));
-				player.TempProperties.SetProperty(DQRewardQ.QUEST_ID_PROPERTY_KEY, quest);
+				ushort clientQuestId = 1;
+				if (offer)
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, (RewardQuestTemplate)quest);
+				else
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, quest);
                 pak.WriteShort(clientQuestId);
                 pak.WriteShort((ushort)questGiver.ObjectID);
                 pak.WriteByte(0x00); // unknown
@@ -618,7 +621,12 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte((byte)quest.FinalRewards.Count);
                 int rewardLoc = 0;
                 int optionalRewardLoc = 7;
-				int questIndex = questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID);
+				int questIndex = questGiver.RewardQuestTemplates
+					.Select((questTemplate, index) => (questTemplate, index))
+					.Where(entry => entry.questTemplate.ID == quest.ID)
+					.Select(entry => entry.index)
+					.DefaultIfEmpty(-1)
+					.First();
                 foreach (DbItemTemplate reward in quest.FinalRewards)
                 {
                     //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + rewardLoc));
@@ -838,9 +846,9 @@ namespace DOL.GS.PacketHandler
 					return;
 				}
 			}
-            else if (quest is DQRewardQ)
+            else if (quest is PlayerRewardQuestProgress)
             {
-                DQRewardQ rquest = quest as DQRewardQ;
+                PlayerRewardQuestProgress rquest = quest as PlayerRewardQuestProgress;
 				if (rquest.HideFromJournal) return;
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
                 {

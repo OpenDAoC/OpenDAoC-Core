@@ -485,7 +485,7 @@ namespace DOL.GS
                 }
             });
         }
-        public void  SendUpdateQuestProgress(DQRewardQ quest)
+        public void  SendUpdateQuestProgress(PlayerRewardQuestProgress quest)
         {
             Task.Run( () =>
             {

@@ -25,7 +25,7 @@ namespace Blackthorn.GS
 
 
 
-        static ConcurrentDictionary<ushort, List<DQRewardQ>> questsByZone = null;
+        static ConcurrentDictionary<ushort, List<RewardQuestTemplate>> questsByZone = null;
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -42,9 +42,9 @@ namespace Blackthorn.GS
             if (args is QuestEventArgs qargs && qargs.Source is InvisibleQuestStarterNPC npc)
             {
                 var quest = GameObject.DataQuestCache.FirstOrDefault(a => a.ID == qargs.QuestID);
-                if (quest != null && quest is DQRewardQ dq)
+                if (quest != null)
                 {
-                    npc.OnQuestAccepted(qargs.Player, dq);
+                    npc.OnQuestAccepted(qargs.Player, quest);
                 }
             }
         }
@@ -60,7 +60,7 @@ namespace Blackthorn.GS
             if ((questsByZone == null && GameObject.DataQuestCache.Count > 0) || false)
             {
                 log.Info($"RoamingQuests: Filling questsByZone");
-                questsByZone = new ConcurrentDictionary<ushort, List<DQRewardQ>>();
+                questsByZone = new ConcurrentDictionary<ushort, List<RewardQuestTemplate>>();
                 foreach (var quest in GameObject.DataQuestCache)
                 {
                     if (!quest.IsInFieldQuest) continue;
@@ -69,7 +69,7 @@ namespace Blackthorn.GS
                         if (giver.CurrentZone == null) continue;
                         if (!questsByZone.ContainsKey(giver.CurrentZone.ID))
                         {
-                            questsByZone[giver.CurrentZone.ID] = new List<DQRewardQ>();
+                            questsByZone[giver.CurrentZone.ID] = new List<RewardQuestTemplate>();
                         }
                         questsByZone[giver.CurrentZone.ID].Add(quest);
                     }
@@ -297,7 +297,7 @@ namespace Blackthorn.GS
                 return zoneEntries.Count;
             }
             */
-            if (questsByZone != null && questsByZone.TryGetValue(zoneId, out List<DQRewardQ> quests))
+            if (questsByZone != null && questsByZone.TryGetValue(zoneId, out List<RewardQuestTemplate> quests))
             {
                 int count = 0;
                 foreach (var qq in quests)
@@ -376,7 +376,7 @@ namespace Blackthorn.GS
             return byZone;
         }
 
-        private static bool TryGetQuestStartInternalId(DQRewardQ quest, out string internalId)
+        private static bool TryGetQuestStartInternalId(RewardQuestTemplate quest, out string internalId)
         {
             internalId = null;
             if (quest?.StartCriteria == null || quest.StartCriteria.Count == 0)
@@ -413,7 +413,7 @@ namespace Blackthorn.GS
             return true;
         }
 
-        private static bool TryResolveQuestZoneId(DQRewardQ quest, string internalId, out ushort zoneId)
+        private static bool TryResolveQuestZoneId(RewardQuestTemplate quest, string internalId, out ushort zoneId)
         {
             zoneId = 0;
 
@@ -471,7 +471,7 @@ namespace Blackthorn.GS
             Stopwatch watch = Stopwatch.StartNew();
             try
             { 
-                DQRewardQ generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(npc);
+                RewardQuestTemplate generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(npc);
                 if (generated == null)
                 {
                     watch.Stop();
@@ -484,10 +484,10 @@ namespace Blackthorn.GS
                 log.Info($"Attached in-field quest to NPC {npc.Name} ({npc.InternalID}) in zone {npc.CurrentZone?.Description}");
                 questsByZone?.AddOrUpdate(
                     npc.CurrentZone.ID,
-                    _ => new List<DQRewardQ>() { generated },
+                    _ => new List<RewardQuestTemplate>() { generated.Template },
                     (_, existing) =>
                     {
-                        existing.Add(generated);
+                        existing.Add(generated.Template);
                         return existing;
                     });
                 watch.Stop();

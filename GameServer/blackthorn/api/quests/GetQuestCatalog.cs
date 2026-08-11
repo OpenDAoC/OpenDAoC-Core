@@ -41,7 +41,7 @@ namespace DOL.GS
             HashSet<int> finishedQuestIds = new();
             foreach (AbstractQuest quest in player.GetFinishedQuests())
             {
-                if (quest is DQRewardQ rewardQuest)
+                if (quest is PlayerRewardQuestProgress rewardQuest)
                 {
                     finishedQuestIds.Add(rewardQuest.ID);
                 }
