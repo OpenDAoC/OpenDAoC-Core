@@ -214,7 +214,7 @@ namespace DOL.AI.Brain
 			ad.Target = target;
 			ad.DamageType = eDamageType.Heat;
 			ad.IsSpellResisted = false;
-			ad.Damage = Util.Random(100,250);
+			ad.Damage = Util.Random(25,150);
 			ad.CausesCombat = true;
 
 			foreach (GamePlayer p in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
