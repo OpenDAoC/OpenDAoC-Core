@@ -3,8 +3,10 @@ import { isCefInGame, isTauri } from "../http/http";
 import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import {
+  extractWindowPayload,
   getCefWindowRoute,
   openWindow,
+  withRouteTab,
 } from "../websockets/handlers/OpenWindowHandler";
 import { writeWindowExtraData } from "../btui/windowExtraData";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
@@ -140,8 +142,14 @@ function applyTargetedCefWindowExtraData(message: any): void {
   // A payload-less OpenWindow is a visibility/toggle request. Keep the
   // surface's existing state; clearing it makes persistent windows such as
   // PatchNotes flash their content and then fall back to an empty state.
-  if (message.ExtraData == null) return;
-  const payload = message.ExtraData;
+  // A tab hint is the exception: the launcher drives this surface with a bare
+  // show command, so the alias' tab (Enhance, say) only reaches the window that
+  // has to act on it through the relayed message.
+  if (message.ExtraData == null && !target.route.tab) return;
+  const payload = withRouteTab(
+    extractWindowPayload(message.ExtraData),
+    target.route.tab,
+  );
   writeWindowExtraData(payload);
   window.dispatchEvent(
     new CustomEvent("btui-window-extra-data", { detail: payload }),

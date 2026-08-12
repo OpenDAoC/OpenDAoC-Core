@@ -68,6 +68,20 @@ const Enhance = lazy(() => import("../enhance"));
 const TemplateBuilder = lazy(() => import("../templatebuilder"));
 const KeepReforge = lazy(() => import("../keepreforge/KeepReforgePanel"));
 
+const CRAFT_TABS: CraftTab[] = [
+  "CraftRecipes",
+  "CraftOrders",
+  "Enhance",
+  "Template",
+  "KeepReforge",
+];
+
+// Server aliases name the recipe list "Craft"; everything else matches a tab.
+const normaliseTab = (tab: unknown): CraftTab | null => {
+  if (tab === "Craft") return "CraftRecipes";
+  return CRAFT_TABS.includes(tab as CraftTab) ? (tab as CraftTab) : null;
+};
+
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
   if (!rawTab) {
@@ -75,19 +89,7 @@ const readSelectedTab = (): CraftTab => {
   }
 
   try {
-    const parsed = JSON.parse(rawTab);
-    if (
-      parsed?.tab === "CraftRecipes" ||
-      parsed?.tab === "CraftOrders" ||
-      parsed?.tab === "Enhance" ||
-      parsed?.tab === "Template" ||
-      parsed?.tab === "KeepReforge"
-    ) {
-      return parsed.tab;
-    }
-    if (parsed?.tab === "Craft") {
-      return "CraftRecipes";
-    }
+    return normaliseTab(JSON.parse(rawTab)?.tab) ?? "CraftRecipes";
   } catch (error) {
     console.warn("[Craft Cont] Failed to parse Tab localStorage", error);
   }
@@ -190,6 +192,15 @@ function CraftContainer() {
       window.removeEventListener("btui-window-extra-data", syncWindowExtraData);
     };
   }, []);
+
+  // An in-game window is its own browser, so a request that names a tab (the
+  // server's Enhance window is this window on its Enhance tab) carries it in the
+  // payload rather than in the shared Tab key.
+  useEffect(() => {
+    const tab = normaliseTab(windowExtraData?.tab);
+    if (!tab) return;
+    setSelectedTab(tab);
+  }, [windowExtraData]);
 
   // An in-game open can ask for a specific builder view (e.g. "my_orders").
   useEffect(() => {

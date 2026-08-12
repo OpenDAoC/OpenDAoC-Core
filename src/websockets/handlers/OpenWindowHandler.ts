@@ -167,6 +167,42 @@ const isToggleRequest = (
     (TOGGLE_ON_REPEAT_WINDOWS.has(windowName) &&
       isWindowChromeOnly(extraData)));
 
+/**
+ * The window's own payload, unwrapped from the envelope the request arrived in.
+ *
+ * Scale is window chrome the shell applies itself, and an already-wrapped
+ * request carries the payload one level down.
+ */
+export function extractWindowPayload(extraData: unknown): unknown {
+  if (extraData == null) return null;
+  const record = extraData as Record<string, unknown>;
+  if ("payload" in record) return record.payload;
+  if ("scale" in record) {
+    return Object.fromEntries(
+      Object.entries(record).filter(([key]) => key !== "scale"),
+    );
+  }
+  return extraData;
+}
+
+/**
+ * Carry the alias' tab hint in the payload the target window receives.
+ *
+ * `persistWebWindowData` writes the tab into localStorage of whichever page
+ * handled the server message — the target window only in the web shell. Every
+ * other host puts the window in a browser of its own, so a request for e.g.
+ * Enhance has to bring the tab along in the payload that reaches that window.
+ */
+export function withRouteTab(payload: unknown, tab?: string): unknown {
+  if (!tab) return payload;
+  if (
+    payload != null &&
+    (typeof payload !== "object" || Array.isArray(payload))
+  )
+    return payload;
+  return { ...((payload as Record<string, unknown>) ?? {}), tab };
+}
+
 function persistWebWindowData(route: WindowRoute, extraData?: any) {
   if (route.tab) {
     localStorage.setItem("Tab", JSON.stringify({ tab: route.tab }));
@@ -179,16 +215,7 @@ function persistWebWindowData(route: WindowRoute, extraData?: any) {
     localStorage.setItem(key, JSON.stringify(value));
   });
 
-  const payload =
-    extraData == null
-      ? undefined
-      : "payload" in extraData
-        ? extraData.payload
-        : "scale" in extraData
-          ? Object.fromEntries(
-              Object.entries(extraData).filter(([key]) => key !== "scale"),
-            )
-          : extraData;
+  const payload = extractWindowPayload(extraData);
 
   if (payload == null) {
     writeWindowExtraData(null);
@@ -245,18 +272,7 @@ function requestCefWindow(
     isPlainToggle ? "toggle" : "show",
     extraData ?? null,
   ]);
-  const payload =
-    extraData == null
-      ? null
-      : "payload" in (extraData as Record<string, unknown>)
-        ? (extraData as { payload: unknown }).payload
-        : "scale" in (extraData as Record<string, unknown>)
-          ? Object.fromEntries(
-              Object.entries(extraData as Record<string, unknown>).filter(
-                ([key]) => key !== "scale",
-              ),
-            )
-          : extraData;
+  const payload = extractWindowPayload(extraData);
 
   host.requestWindow(
     routePath,
@@ -267,7 +283,7 @@ function requestCefWindow(
     definition?.height,
     definition?.x,
     definition?.y,
-    JSON.stringify(payload),
+    JSON.stringify(withRouteTab(payload, route.tab)),
   );
 }
 

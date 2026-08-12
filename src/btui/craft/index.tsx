@@ -214,6 +214,8 @@ interface Props {
 }
 
 export interface CraftWindowExtraData {
+  /** Craft window tab the opening request asked for (e.g. "Enhance"). */
+  tab?: string;
   ordersTab?: string;
   targetNpcId?: string;
   npcId?: string;
