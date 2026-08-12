@@ -79,6 +79,7 @@ import {
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
 import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
+import embeddedRegionsDat from "../src/data/regions.dat";
 
 initializeLogging();
 
@@ -326,6 +327,8 @@ function registerCoreCommands(): void {
 async function registerServiceCommands(): Promise<void> {
   const electronFetch: typeof globalThis.fetch = (input, init) =>
     net.fetch(input instanceof URL ? input.toString() : input, init);
+  // regions.dat is embedded into the Electron main bundle at build time. Keep
+  // resourceRoot external because it still contains writable/bootstrap assets.
   const resourceRoot = app.isPackaged
     ? path.join(process.resourcesPath, "resources")
     : path.join(app.getAppPath(), "resources");
@@ -335,7 +338,7 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
-  await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
+  await context.zones.loadText(embeddedRegionsDat);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
   const cefEnabled =

@@ -15,6 +15,9 @@ await Promise.all([
     banner: esmRequireBanner,
     minify: true,
     legalComments: "none",
+    loader: {
+      ".dat": "text",
+    },
     // unzipper's aggregate entry point exposes optional S3 adapters that
     // reference @aws-sdk/client-s3. Keep the production dependency external
     // so esbuild does not traverse adapters the launcher never calls.
