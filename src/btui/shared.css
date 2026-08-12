@@ -2204,9 +2204,26 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 4px;
-  padding-top: 30px;
+  padding: 4px 0 2px;
+}
+
+/* Paired notes share the row so a single note stays centred and two notes sit
+   side by side instead of stacking into the buttons. */
+.enhance-detail-notes {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.enhance-detail-notes > div {
+  max-width: 340px;
 }
 
 .enhance-detail-buttons {

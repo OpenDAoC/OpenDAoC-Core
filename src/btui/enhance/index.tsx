@@ -1116,7 +1116,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     if (!preview?.procValues) return <></>;
 
     return (
-      <div className="grid w-full grid-cols-2 gap-1.5">
+      <div className="grid max-h-[156px] w-full grid-cols-2 gap-1.5 overflow-y-auto">
         {Object.keys(preview.procValues).map((key) => renderProc(preview, key))}
       </div>
     );
@@ -1202,9 +1202,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 expPercentage={selectedOption.preview?.expPercentage || 0}
               />
             )}
-            <div className="text-center text-[26px] leading-none text-white">
-              +1 proc
-            </div>
             {renderProcs(selectedOption.preview)}
           </>
         );
@@ -1372,7 +1369,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         </div>
       </div>
       <section
-        className="h-[503px] overflow-hidden border border-neutral-600 shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
+        className="h-[483px] overflow-hidden border border-neutral-600 shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), linear-gradient(180deg, rgba(22,22,22,0.98), rgba(11,11,11,0.96))",
@@ -1765,8 +1762,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             <div
               className={`grid min-h-0 flex-1 border border-neutral-700 bg-[rgba(12,12,12,0.78)] px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] enhance-detail ${
                 selectedOption
-                  ? "grid-rows-[72px_minmax(0,1fr)_88px]"
-                  : "grid-rows-[72px_minmax(0,1fr)]"
+                  ? "grid-rows-[60px_minmax(0,1fr)_auto]"
+                  : "grid-rows-[60px_minmax(0,1fr)]"
               }`}
             >
               <div className="relative grid grid-cols-[54px_minmax(0,1fr)_auto] items-center gap-3">
@@ -1804,7 +1801,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               </div>
 
               <div
-                className={`relative z-10 min-h-0 bg-[rgba(14,14,14,0.62)] px-3 py-2 text-[16px] leading-relaxed text-neutral-300 ${
+                className={`relative z-10 min-h-0 bg-[rgba(14,14,14,0.62)] px-3 py-1 text-[16px] leading-relaxed text-neutral-300 ${
                   selectedOption ? "overflow-visible" : "overflow-hidden"
                 }`}
               >
@@ -1905,8 +1902,13 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                     </div>
                   </div>
                 ) : (
-                  <div className="grid h-full min-h-0 grid-rows-[48px_minmax(0,1fr)] gap-2">
+                  <div className="grid h-full min-h-0 grid-rows-[40px_minmax(0,1fr)] gap-1">
                     <div className="relative -top-[25px] pb-1 text-center">
+                      {selectedOption.skill === eCraftingSkill.Alchemy && (
+                        <div className="mb-0.5 text-[20px] leading-none text-white">
+                          +1 Proc
+                        </div>
+                      )}
                       <div className="text-[13px] uppercase text-yellow-200">
                         {getEnhancementChoiceTitle(selectedOption)}
                       </div>
@@ -1928,12 +1930,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         {isDarknessFallsOption(selectedOption) ? (
                           renderDarknessFallsRite()
                         ) : (
-                          <div className="flex min-h-[116px] flex-col justify-center border border-neutral-700 bg-[rgba(11,11,11,0.72)] px-5 py-2 text-center">
+                          <div className="flex min-h-[116px] flex-col justify-center border border-neutral-700 bg-[rgba(11,11,11,0.72)] px-5 py-1 text-center">
                             {renderItemGains()}
                           </div>
                         )}
 
-                        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-[14px]">
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[14px]">
                           <div className="bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200">
                             {isDarknessFallsOption(selectedOption)
                               ? `Cost: ${getSealCostText(selectedOption)}`
@@ -1990,12 +1992,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                 : "s"}
                             </div>
                           )}
-                        {getEnhancerQaSkillReward(selectedOption) > 0 && (
-                          <div className="mt-1 text-center text-[14px] text-neutral-400">
-                            Skill points are earned as quality assessment
-                            advances.
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -2004,8 +2000,13 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
               {selectedOption && (
                 <div className="enhance-detail-actions">
-                  <div className="text-center text-[16px] leading-snug text-neutral-500">
-                    {getEnhancementMaterialGuidance(selectedOption)}
+                  <div className="enhance-detail-notes">
+                    <div>{getEnhancementMaterialGuidance(selectedOption)}</div>
+                    {getEnhancerQaSkillReward(selectedOption) > 0 && (
+                      <div>
+                        Skill points are earned as quality assessment advances.
+                      </div>
+                    )}
                   </div>
                   <div className="enhance-detail-buttons">
                     <BTTextButton
