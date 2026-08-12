@@ -48,6 +48,19 @@ struct FrameSnapshot
     std::vector<std::uint8_t> pixels;
 };
 
+// A short-lived view of the latest published frame. The view is valid until
+// ReleaseLatest is called. It avoids copying the complete frame into another
+// vector before the in-game bridge uploads it to the D3D texture.
+struct FrameView
+{
+    std::uint32_t sequence{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::uint32_t stride{};
+    const std::uint8_t* pixels{};
+    std::uint32_t slot{protocol::kNoFrameReader};
+};
+
 class SharedSurface
 {
 public:
@@ -81,6 +94,8 @@ public:
         std::uint32_t stride);
 
     bool ReadLatest(FrameSnapshot& snapshot, std::uint32_t after_sequence = 0) const;
+    bool AcquireLatest(FrameView& frame, std::uint32_t after_sequence = 0) const;
+    void ReleaseLatest(FrameView& frame) const;
 
     void SetPosition(std::int32_t x, std::int32_t y);
     bool SetBaseSize(

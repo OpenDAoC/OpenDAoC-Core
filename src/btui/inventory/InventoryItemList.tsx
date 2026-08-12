@@ -447,7 +447,7 @@ export default function InventoryItemList({
           key={item.objectId}
           data-item-index={itemIndex}
           data-slot={item.slot}
-          className={`block w-full break-inside-avoid snap-start rounded ${rowPaddingClassName} ${rowSpacingClassName} border ${
+          className={`block w-full break-inside-avoid rounded ${rowPaddingClassName} ${rowSpacingClassName} border ${
             isDropTarget ? "border-yellow-400/70" : "border-transparent"
           }`}
         >
@@ -491,7 +491,7 @@ export default function InventoryItemList({
         }}
         onContextMenu={(event) => onRowContextMenu?.(event, item)}
         disabled={disabled}
-        className={`relative block w-full break-inside-avoid snap-start text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none ring-0 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
+        className={`relative block w-full break-inside-avoid text-left rounded ${rowPaddingClassName} ${rowSpacingClassName} transition border outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-transparent focus-visible:border-transparent ${
           disabled
             ? "border-amber-400/70 bg-amber-950/20 opacity-80"
             : isDropTarget

@@ -68,6 +68,21 @@ int main()
         passed &= Check(snapshot.sequence == 2 && snapshot.pixels[17] == 0xA7U,
             "second frame is complete");
 
+        btui::FrameView frame_view{};
+        passed &= Check(reader.AcquireLatest(frame_view), "latest frame can be viewed directly");
+        passed &= Check(frame_view.sequence == snapshot.sequence &&
+            frame_view.pixels[17] == 0xA7U, "direct frame view is complete");
+        // The first publish can use the other slot while the reader holds the
+        // current one. The next publish would overwrite the held slot and is
+        // therefore dropped until the reader releases it.
+        passed &= Check(writer.Publish(first_frame, 8, 4, 32),
+            "publisher can use the free frame slot");
+        passed &= Check(!writer.Publish(second_frame, 8, 4, 32),
+            "publisher does not overwrite an acquired frame slot");
+        reader.ReleaseLatest(frame_view);
+        passed &= Check(writer.Publish(second_frame, 8, 4, 32),
+            "publisher resumes after the frame view is released");
+
         const btui::SurfaceState state = reader.GetState();
         passed &= Check(state.x == 25 && state.y == 40, "surface position round-trips");
         passed &= Check(state.keyboard_capture, "keyboard capture round-trips");
@@ -156,6 +171,36 @@ int main()
             incoming.x == outgoing.x && incoming.y == outgoing.y,
             "input event round-trips");
         passed &= Check(!writer.PopInput(incoming), "empty input queue is reported");
+
+        btui::protocol::InputEvent move{};
+        move.type = btui::protocol::InputEventType::MouseMove;
+        move.x = 10;
+        passed &= Check(reader.PushInput(move), "first mouse move enqueues");
+        move.x = 20;
+        passed &= Check(reader.PushInput(move), "second mouse move enqueues");
+        move.x = 30;
+        passed &= Check(reader.PushInput(move), "latest mouse move enqueues");
+        passed &= Check(writer.PopInput(incoming) &&
+            incoming.type == btui::protocol::InputEventType::MouseMove &&
+            incoming.x == 30,
+            "stale mouse moves are coalesced");
+
+        move.x = 40;
+        passed &= Check(reader.PushInput(move), "mouse move before wheel enqueues");
+        btui::protocol::InputEvent wheel{};
+        wheel.type = btui::protocol::InputEventType::MouseWheel;
+        wheel.delta_y = -120;
+        passed &= Check(reader.PushInput(wheel), "wheel after mouse move enqueues");
+        move.x = 50;
+        passed &= Check(reader.PushInput(move), "mouse move after wheel enqueues");
+        passed &= Check(writer.PopInput(incoming) &&
+            incoming.type == btui::protocol::InputEventType::MouseWheel &&
+            incoming.delta_y == -120,
+            "wheel events bypass stale mouse moves");
+        passed &= Check(writer.PopInput(incoming) &&
+            incoming.type == btui::protocol::InputEventType::MouseMove &&
+            incoming.x == 50,
+            "mouse movement after an action is retained");
     }
 
     {

@@ -8,8 +8,13 @@
 namespace btui::protocol
 {
 constexpr std::uint32_t kMagic = 0x49555442; // "BTUI" in little-endian memory.
-constexpr std::uint32_t kVersion = 3;
+constexpr std::uint32_t kVersion = 4;
 constexpr std::uint32_t kFrameSlotCount = 2;
+constexpr std::uint32_t kNoFrameReader = 0xFFFFFFFFU;
+// A reader briefly publishes this value while it selects the current frame.
+// Publishers pause for that short hand-off so they cannot begin overwriting a
+// slot just before the reader claims it.
+constexpr std::uint32_t kFrameReaderAcquiring = kFrameSlotCount;
 constexpr std::uint32_t kInputQueueCapacity = 256;
 constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian memory.
 // Dynamic window creation uses the command slots already present in the v4
@@ -199,6 +204,12 @@ struct SurfaceHeader
     // Like centring, the arithmetic is the bridge's: only it knows the game's
     // viewport and the visible extent of what the window is actually drawing.
     std::uint32_t window_anchor{};
+
+    // The bridge may read the published slot directly while uploading it to
+    // D3D. The host must not reuse that slot until the reader clears it. This
+    // lives in the padding before PixelOffset(), so the pixel ABI offset does
+    // not move.
+    std::uint32_t frame_reader_slot{kNoFrameReader};
 };
 
 constexpr std::uint32_t PackViewportSize(std::uint32_t width, std::uint32_t height)
@@ -279,7 +290,7 @@ static_assert(std::is_standard_layout_v<InputEvent>);
 static_assert(std::is_trivially_copyable_v<InputEvent>);
 static_assert(std::is_standard_layout_v<SurfaceHeader>);
 static_assert(sizeof(InputEvent) == 48, "Changing InputEvent breaks the shared ABI");
-static_assert(sizeof(SurfaceHeader) == 12408, "Changing SurfaceHeader breaks the shared ABI");
+static_assert(sizeof(SurfaceHeader) == 12412, "Changing SurfaceHeader breaks the shared ABI");
 // The input ring is the boundary an older binary reads up to. Move it and every
 // field after it lands somewhere else for whichever side has not updated yet.
 static_assert(offsetof(SurfaceHeader, input_events) == 108,

@@ -1129,6 +1129,7 @@ function InventoryWindow() {
   // hide from the top/bottom, so a bag that is only partially scrolled into
   // view shows a partially "selected" icon that matches the visible items.
   const [bagClips, setBagClips] = useState<BagClip[]>([]);
+  const visibleBagsRafRef = useRef<number | null>(null);
 
   const getBagMetrics = useCallback(() => {
     const container = scrollRef.current;
@@ -1193,39 +1194,66 @@ function InventoryWindow() {
   }, []);
 
   const updateVisibleBags = useCallback(() => {
-    if (!bagMode || !isScrollable) {
-      setBagClips((previous) => (previous.length ? [] : previous));
+    if (visibleBagsRafRef.current !== null) {
       return;
     }
-    const metrics = getBagMetrics();
-    if (!metrics || metrics.rowHeight <= 0 || metrics.bagHeight <= 0) {
-      return;
-    }
-    const viewTop = metrics.scrollTop;
-    const viewBottom = metrics.scrollTop + metrics.clientHeight;
-    // For each bag, measure how much of its pixel range is inside the viewport
-    // and turn the clipped-off portions into top/bottom fractions. A bag fully
-    // in view is fully selected; one scrolled halfway out shows a half icon.
-    const clips: BagClip[] = [];
-    for (let bag = 0; bag < BAG_COUNT; bag++) {
-      const bagTop = metrics.firstOffset + bag * metrics.bagHeight;
-      const bagBottom = bagTop + metrics.bagHeight;
-      const visibleTop = Math.max(bagTop, viewTop);
-      const visibleBottom = Math.min(bagBottom, viewBottom);
-      const visibleFraction =
-        Math.max(0, visibleBottom - visibleTop) / metrics.bagHeight;
-      // Ignore a sub-pixel sliver so an edge bag doesn't flash a thin fill.
-      if (visibleFraction <= 0.06) {
-        clips.push({ top: 1, bottom: 0 });
-        continue;
+    visibleBagsRafRef.current = requestAnimationFrame(() => {
+      visibleBagsRafRef.current = null;
+      if (!bagMode || !isScrollable) {
+        setBagClips((previous) => (previous.length ? [] : previous));
+        return;
       }
-      clips.push({
-        top: (visibleTop - bagTop) / metrics.bagHeight,
-        bottom: (bagBottom - visibleBottom) / metrics.bagHeight,
+      const metrics = getBagMetrics();
+      if (!metrics || metrics.rowHeight <= 0 || metrics.bagHeight <= 0) {
+        return;
+      }
+      const viewTop = metrics.scrollTop;
+      const viewBottom = metrics.scrollTop + metrics.clientHeight;
+      // For each bag, measure how much of its pixel range is inside the viewport
+      // and turn the clipped-off portions into top/bottom fractions. A bag fully
+      // in view is fully selected; one scrolled halfway out shows a half icon.
+      const clips: BagClip[] = [];
+      for (let bag = 0; bag < BAG_COUNT; bag++) {
+        const bagTop = metrics.firstOffset + bag * metrics.bagHeight;
+        const bagBottom = bagTop + metrics.bagHeight;
+        const visibleTop = Math.max(bagTop, viewTop);
+        const visibleBottom = Math.min(bagBottom, viewBottom);
+        const visibleFraction =
+          Math.max(0, visibleBottom - visibleTop) / metrics.bagHeight;
+        // Ignore a sub-pixel sliver so an edge bag doesn't flash a thin fill.
+        if (visibleFraction <= 0.06) {
+          clips.push({ top: 1, bottom: 0 });
+          continue;
+        }
+        clips.push({
+          top: (visibleTop - bagTop) / metrics.bagHeight,
+          bottom: (bagBottom - visibleBottom) / metrics.bagHeight,
+        });
+      }
+      setBagClips((previous) => {
+        if (
+          previous.length === clips.length &&
+          previous.every(
+            (clip, index) =>
+              Math.abs(clip.top - clips[index].top) < 0.001 &&
+              Math.abs(clip.bottom - clips[index].bottom) < 0.001,
+          )
+        ) {
+          return previous;
+        }
+        return clips;
       });
-    }
-    setBagClips(clips);
+    });
   }, [bagMode, isScrollable, getBagMetrics]);
+
+  useEffect(
+    () => () => {
+      if (visibleBagsRafRef.current !== null) {
+        cancelAnimationFrame(visibleBagsRafRef.current);
+      }
+    },
+    [],
+  );
 
   const toggleBagSelection = (bagIndex: number) => {
     const start = bagIndex * BAG_SIZE;
@@ -1280,14 +1308,8 @@ function InventoryWindow() {
     if (!container || !bagMode || !isScrollable) {
       return;
     }
-    let lastAt = 0;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const now = Date.now();
-      if (now - lastAt < 150) {
-        return;
-      }
-      lastAt = now;
       const metrics = getBagMetrics();
       if (!metrics || metrics.bagHeight <= 0) {
         return;
@@ -2418,7 +2440,7 @@ function InventoryWindow() {
                 <div
                   ref={scrollRef}
                   onScroll={updateVisibleBags}
-                  className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
+                  className="h-full overflow-y-auto scroll-p-1 p-1"
                   // Reserve the scrollbar gutter so the list keeps the same width
                   // whether or not the bar is showing. Bag Slot fills every slot
                   // (and scrolls) while shorter sorts don't, which otherwise made

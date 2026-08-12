@@ -1409,6 +1409,12 @@ export default function BTUIWindow({
     typeof style?.opacity === "number"
       ? Math.max(0, Math.min(1, style.opacity)) * windowOpacity
       : windowOpacity;
+  // A scale(1) transform still forces Chromium to composite the entire BTUI
+  // page as a transformed layer. That makes scrolling inside every window
+  // look less direct in CEF OSR. Keep the transform only when it changes the
+  // visual size; the native surface already has the exact size at 100%.
+  const hasScaleTransform =
+    !isUniformDeltaResize && Math.abs(windowScale - 1) > 0.0001;
   const layoutContextValue = useMemo<BTUIWindowLayoutContextValue>(
     () => ({
       baseHeight: height,
@@ -1458,8 +1464,8 @@ export default function BTUIWindow({
           ...style,
           width: logicalWidth ? `${logicalWidth}px` : "100%",
           height: logicalHeight ? `${logicalHeight}px` : "100%",
-          transform: isUniformDeltaResize ? undefined : `scale(${windowScale})`,
-          transformOrigin: isUniformDeltaResize ? undefined : "top left",
+          transform: hasScaleTransform ? `scale(${windowScale})` : undefined,
+          transformOrigin: hasScaleTransform ? "top left" : undefined,
           opacity: effectiveOpacity,
           overflow: "hidden",
         }}
@@ -1469,7 +1475,7 @@ export default function BTUIWindow({
         onMouseUp={mouseup}
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
-        className={`${containerClassName} relative ${
+        className={`btui-window-surface ${containerClassName} relative ${
           isCefInGame ||
           alwaysShow ||
           alwaysShowContent ||

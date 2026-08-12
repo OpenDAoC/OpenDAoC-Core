@@ -52,6 +52,10 @@ constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 constexpr char kOpenExternalMessage[] = "btui.openExternal";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
 constexpr double kMaximumWindowScale = 1.5;
+// The bridge uploads complete OSR frames today. A stable 60 Hz cap keeps
+// scrolling responsive without making the CEF UI thread spend all of its time
+// copying frames that the game's render hook cannot present.
+constexpr int kBtuiFrameRate = 60;
 
 struct WindowOptions
 {
@@ -551,7 +555,7 @@ public:
         CefWindowInfo window_info;
         window_info.SetAsWindowless(kNullWindowHandle);
         CefBrowserSettings browser_settings;
-        browser_settings.windowless_frame_rate = 60;
+        browser_settings.windowless_frame_rate = kBtuiFrameRate;
         browser_settings.background_color = CefColorSetARGB(0, 0, 0, 0);
         if (!CefBrowserHost::CreateBrowser(
                 window_info, this, options_.url, browser_settings, nullptr, nullptr))
@@ -668,7 +672,7 @@ public:
     {
         CEF_REQUIRE_UI_THREAD();
         browser_ = browser;
-        browser_->GetHost()->SetWindowlessFrameRate(60);
+        browser_->GetHost()->SetWindowlessFrameRate(kBtuiFrameRate);
         // OSR browsers need an explicit hidden-state notification. Without it,
         // a preloaded surface shown during character login can remain
         // throttled until the first mouse event wakes Chromium's compositor.
@@ -1417,7 +1421,13 @@ void InputPumpTask::Execute()
     CEF_REQUIRE_UI_THREAD();
     if (client_->PumpInput())
     {
-        CefPostDelayedTask(TID_UI, new InputPumpTask(client_), 2);
+        // Hidden preloaded surfaces do not need a high-frequency input poll,
+        // but they still need an occasional host-state poll to notice when
+        // the bridge shows them. Keeping those browsers at the visible rate
+        // needlessly competes with the active surface's compositor and input
+        // work on the same CEF UI thread.
+        const int delay_ms = client_->IsVisible() ? 2 : 32;
+        CefPostDelayedTask(TID_UI, new InputPumpTask(client_), delay_ms);
     }
 }
 

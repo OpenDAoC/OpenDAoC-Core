@@ -110,8 +110,12 @@ struct WindowRenderState
     btui::WindowDescriptor descriptor;
     btui::SharedSurface surface;
     btui::SurfaceState state;
-    btui::FrameSnapshot snapshot;
+    std::uint32_t frame_sequence{};
+    std::uint32_t frame_width{};
+    std::uint32_t frame_height{};
+    std::uint32_t frame_stride{};
     IDirect3DTexture9* texture{};
+    bool texture_dynamic{};
     std::uint32_t texture_width{};
     std::uint32_t texture_height{};
     std::uint32_t display_width{};
@@ -181,6 +185,7 @@ std::uint32_t g_nameplate_request_sequence{};
 std::atomic_uint32_t g_overlay_width{};
 std::atomic_uint32_t g_overlay_height{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
+IDirect3DStateBlock9* g_overlay_state_block{};
 HCURSOR g_game_cursor_before_btui{};
 bool g_btui_cursor_owned{};
 void* g_keyboard_label_stubs{};
@@ -1118,7 +1123,7 @@ void RequestDisplaySize(
     }
     // Nothing has been drawn yet, so there is no frame to stretch.
     if (window.display_width == 0U || window.display_height == 0U ||
-        window.snapshot.sequence == 0U)
+        window.frame_sequence == 0U)
     {
         SetDisplaySizeNow(window, width, height);
         return;
@@ -1351,20 +1356,22 @@ std::optional<HitResult> HitTest(POINT client)
         // invisible close/resize corners: some surfaces intentionally omit
         // those controls, and their transparent corners must not block game
         // dialogs beneath them.
-        if (window->snapshot.sequence != 0U &&
-            hit.relative.x >= 0 && hit.relative.y >= 0 &&
-            static_cast<std::uint32_t>(hit.relative.x) < window->snapshot.width &&
-            static_cast<std::uint32_t>(hit.relative.y) < window->snapshot.height)
+        btui::FrameView frame{};
+        const bool has_frame = window->surface.AcquireLatest(frame);
+        if (has_frame && hit.relative.x >= 0 && hit.relative.y >= 0 &&
+            static_cast<std::uint32_t>(hit.relative.x) < frame.width &&
+            static_cast<std::uint32_t>(hit.relative.y) < frame.height)
         {
             const std::size_t alpha = static_cast<std::size_t>(hit.relative.y) *
-                window->snapshot.stride +
+                frame.stride +
                 static_cast<std::size_t>(hit.relative.x) * 4U + 3U;
-            if (alpha >= window->snapshot.pixels.size() ||
-                window->snapshot.pixels[alpha] < 8U)
+            if (frame.pixels[alpha] < 8U)
             {
+                window->surface.ReleaseLatest(frame);
                 continue;
             }
         }
+        if (has_frame) window->surface.ReleaseLatest(frame);
         return hit;
     }
     return std::nullopt;
@@ -1970,8 +1977,13 @@ void EnsureWindowHook(IDirect3DDevice9* device)
 
 bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
 {
-    const std::uint32_t previous_sequence = window.snapshot.sequence;
-    if (!window.surface.ReadLatest(window.snapshot, previous_sequence))
+    // A reset discards the D3D texture, so request the latest frame even when
+    // its sequence has already been uploaded. Normal frames only acquire when
+    // a newer paint exists.
+    const std::uint32_t after_sequence = window.texture == nullptr
+        ? 0U : window.frame_sequence;
+    btui::FrameView frame{};
+    if (!window.surface.AcquireLatest(frame, after_sequence))
     {
         if (window.texture != nullptr) return true;
 
@@ -1983,44 +1995,66 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         // this a window whose page has gone quiet — an effect grid that has not
         // changed, a panel sitting still — stays invisible until something
         // happens to make it repaint.
-        if (window.snapshot.sequence == 0U) return false;
+        if (window.frame_sequence == 0U) return false;
     }
 
-    std::uint32_t content_height = 0U;
-    for (std::uint32_t row = window.snapshot.height; row > 0U && content_height == 0U; --row)
+    const auto release_frame = [&]()
     {
-        const std::size_t row_start = static_cast<std::size_t>(row - 1U) *
-            window.snapshot.stride;
-        for (std::uint32_t column = 0; column < window.snapshot.width; ++column)
+        if (frame.pixels != nullptr) window.surface.ReleaseLatest(frame);
+    };
+    if (frame.pixels == nullptr) return false;
+    window.frame_sequence = frame.sequence;
+    window.frame_width = frame.width;
+    window.frame_height = frame.height;
+    window.frame_stride = frame.stride;
+
+    // A screen-sized tooltip surface is already pinned to the viewport and is
+    // drawn at its full frame size. Scanning its transparent 1920x1080 frame
+    // for content bounds only burns CPU; bounds are used only by ordinary
+    // movable windows for clamping and centring.
+    if (!IsOverlayWindow(window))
+    {
+        std::uint32_t content_height = 0U;
+        for (std::uint32_t row = frame.height;
+             row > 0U && content_height == 0U;
+             --row)
         {
-            if (window.snapshot.pixels[row_start + static_cast<std::size_t>(column) * 4U + 3U]
-                >= 8U)
+            const std::size_t row_start = static_cast<std::size_t>(row - 1U) *
+                frame.stride;
+            for (std::uint32_t column = 0;
+                 column < frame.width;
+                 ++column)
             {
-                content_height = row;
-                break;
+                if (frame.pixels[
+                        row_start + static_cast<std::size_t>(column) * 4U + 3U] >= 8U)
+                {
+                    content_height = row;
+                    break;
+                }
             }
         }
-    }
-    std::uint32_t content_width = 0U;
-    for (std::uint32_t column = window.snapshot.width;
-         column > 0U && content_width == 0U;
-         --column)
-    {
-        for (std::uint32_t row = 0; row < content_height; ++row)
+        std::uint32_t content_width = 0U;
+        for (std::uint32_t column = frame.width;
+             column > 0U && content_width == 0U;
+             --column)
         {
-            const std::size_t alpha = static_cast<std::size_t>(row) *
-                window.snapshot.stride + static_cast<std::size_t>(column - 1U) * 4U + 3U;
-            if (window.snapshot.pixels[alpha] >= 8U)
+            for (std::uint32_t row = 0; row < content_height; ++row)
             {
-                content_width = column;
-                break;
+                const std::size_t alpha = static_cast<std::size_t>(row) *
+                    frame.stride +
+                    static_cast<std::size_t>(column - 1U) * 4U + 3U;
+                if (frame.pixels[alpha] >= 8U)
+                {
+                    content_width = column;
+                    break;
+                }
             }
         }
-    }
-    if (content_width != 0U && content_height != 0U)
-    {
-        window.content_width = content_width;
-        window.content_height = content_height;
+        if (content_width != 0U && content_height != 0U)
+        {
+            window.content_width = content_width;
+            window.content_height = content_height;
+        }
     }
 
     // The frame is no longer the size the current rectangle was cut for, so a
@@ -2029,8 +2063,8 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     // layout through its own device scale factor and can land a pixel off what
     // was asked for, and waiting for an exact match would wait forever.
     if (window.pending_display_width != 0U && window.pending_display_height != 0U &&
-        (window.snapshot.width != window.display_width ||
-            window.snapshot.height != window.display_height))
+        (frame.width != window.display_width ||
+            frame.height != window.display_height))
     {
         window.display_width = window.pending_display_width;
         window.display_height = window.pending_display_height;
@@ -2038,42 +2072,70 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         window.pending_display_height = 0U;
     }
 
-    if (window.texture == nullptr || window.texture_width != window.snapshot.width ||
-        window.texture_height != window.snapshot.height)
+    if (window.texture == nullptr || window.texture_width != frame.width ||
+        window.texture_height != frame.height)
     {
         if (window.texture != nullptr)
         {
             window.texture->Release();
             window.texture = nullptr;
+            window.texture_dynamic = false;
         }
-        if (FAILED(device->CreateTexture(
-                window.snapshot.width,
-                window.snapshot.height,
+        HRESULT texture_result = device->CreateTexture(
+            frame.width,
+            frame.height,
+            1,
+            D3DUSAGE_DYNAMIC,
+            D3DFMT_A8R8G8B8,
+            D3DPOOL_DEFAULT,
+            &window.texture,
+            nullptr);
+        if (SUCCEEDED(texture_result))
+        {
+            window.texture_dynamic = true;
+        }
+        else
+        {
+            // A few older D3D9/Wine paths reject dynamic default-pool
+            // textures. Keep a managed fallback for compatibility; the usual
+            // path gets DISCARD locking and does not wait for the GPU.
+            texture_result = device->CreateTexture(
+                frame.width,
+                frame.height,
                 1,
                 0,
                 D3DFMT_A8R8G8B8,
                 D3DPOOL_MANAGED,
                 &window.texture,
-                nullptr)))
+                nullptr);
+            window.texture_dynamic = false;
+        }
+        if (FAILED(texture_result))
         {
+            release_frame();
             return false;
         }
-        window.texture_width = window.snapshot.width;
-        window.texture_height = window.snapshot.height;
+        window.texture_width = frame.width;
+        window.texture_height = frame.height;
     }
 
     D3DLOCKED_RECT locked{};
-    if (FAILED(window.texture->LockRect(0, &locked, nullptr, 0))) return false;
-    for (std::uint32_t row = 0; row < window.snapshot.height; ++row)
+    const DWORD lock_flags = window.texture_dynamic ? D3DLOCK_DISCARD : 0U;
+    if (FAILED(window.texture->LockRect(0, &locked, nullptr, lock_flags)))
+    {
+        release_frame();
+        return false;
+    }
+    for (std::uint32_t row = 0; row < frame.height; ++row)
     {
         std::memcpy(
             static_cast<std::uint8_t*>(locked.pBits) +
                 static_cast<std::size_t>(row) * locked.Pitch,
-            window.snapshot.pixels.data() +
-                static_cast<std::size_t>(row) * window.snapshot.stride,
-            static_cast<std::size_t>(window.snapshot.width) * 4U);
+            frame.pixels + static_cast<std::size_t>(row) * frame.stride,
+            static_cast<std::size_t>(frame.width) * 4U);
     }
     window.texture->UnlockRect(0);
+    release_frame();
     return true;
 }
 
@@ -2322,14 +2384,16 @@ void DrawSurfaces(IDirect3DDevice9* device)
         return left->descriptor.window_id < right->descriptor.window_id;
     });
 
-    IDirect3DStateBlock9* state_block{};
-    if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &state_block)) || state_block == nullptr)
+    if (g_overlay_state_block == nullptr &&
+        (FAILED(device->CreateStateBlock(D3DSBT_ALL, &g_overlay_state_block)) ||
+            g_overlay_state_block == nullptr))
     {
         return;
     }
-    if (FAILED(state_block->Capture()))
+    if (FAILED(g_overlay_state_block->Capture()))
     {
-        state_block->Release();
+        g_overlay_state_block->Release();
+        g_overlay_state_block = nullptr;
         return;
     }
 
@@ -2376,7 +2440,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
         device->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
     }
 
-    state_block->Apply();
+    g_overlay_state_block->Apply();
     if (has_stream_state)
     {
         device->SetStreamSource(0, stream_zero, stream_offset, stream_stride);
@@ -2387,7 +2451,6 @@ void DrawSurfaces(IDirect3DDevice9* device)
     }
     if (stream_zero != nullptr) stream_zero->Release();
     if (index_buffer != nullptr) index_buffer->Release();
-    state_block->Release();
 }
 
 HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
@@ -2410,6 +2473,7 @@ HRESULT WINAPI ResetHook(IDirect3DDevice9* device, D3DPRESENT_PARAMETERS* parame
             {
                 window->texture->Release();
                 window->texture = nullptr;
+                window->texture_dynamic = false;
                 window->texture_width = 0;
                 window->texture_height = 0;
             }
@@ -2418,6 +2482,11 @@ HRESULT WINAPI ResetHook(IDirect3DDevice9* device, D3DPRESENT_PARAMETERS* parame
         {
             g_overlay_vertex_buffer->Release();
             g_overlay_vertex_buffer = nullptr;
+        }
+        if (g_overlay_state_block != nullptr)
+        {
+            g_overlay_state_block->Release();
+            g_overlay_state_block = nullptr;
         }
     }
     return g_reset_original(device, parameters);

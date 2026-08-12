@@ -217,6 +217,7 @@ SharedSurface SharedSurface::Create(
     header.requested_view_width = initial_width;
     header.requested_view_height = initial_height;
     header.visible = 1U;
+    StoreRelease(header.frame_reader_slot, protocol::kNoFrameReader);
     StoreRelease(header.magic, protocol::kMagic);
     return surface;
 }
@@ -326,8 +327,25 @@ bool SharedSurface::Publish(
         return false;
     }
 
+    // A reader briefly holds the acquiring marker while it selects the
+    // published slot. Pausing here closes the race where the publisher would
+    // publish the next slot and immediately start overwriting the slot the
+    // reader is about to claim.
+    if (LoadAcquire(header.frame_reader_slot) == protocol::kFrameReaderAcquiring)
+    {
+        return false;
+    }
+
     const std::uint32_t current_slot = LoadAcquire(header.published_slot);
     const std::uint32_t next_slot = (current_slot + 1U) % protocol::kFrameSlotCount;
+    const std::uint32_t reader_slot = LoadAcquire(header.frame_reader_slot);
+    if (reader_slot != protocol::kNoFrameReader && reader_slot == next_slot)
+    {
+        // The bridge is still consuming the only slot we could write. Drop
+        // this paint rather than blocking the CEF UI thread or tearing a
+        // frame. The next invalidation will publish a complete newer frame.
+        return false;
+    }
     std::uint8_t* destination = SlotPixels(next_slot);
     const std::uint32_t destination_stride = header.capacity_stride;
     for (std::uint32_t row = 0; row < height; ++row)
@@ -349,44 +367,90 @@ bool SharedSurface::Publish(
 
 bool SharedSurface::ReadLatest(FrameSnapshot& snapshot, std::uint32_t after_sequence) const
 {
-    if (!IsOpen())
-    {
-        return false;
-    }
+    FrameView frame{};
+    if (!AcquireLatest(frame, after_sequence)) return false;
 
-    const auto& header = *static_cast<const SurfaceHeader*>(mapping_);
-    for (int attempt = 0; attempt < 3; ++attempt)
+    snapshot.sequence = frame.sequence;
+    snapshot.width = frame.width;
+    snapshot.height = frame.height;
+    snapshot.stride = frame.stride;
+    snapshot.pixels.resize(static_cast<std::size_t>(frame.stride) * frame.height);
+    std::memcpy(snapshot.pixels.data(), frame.pixels, snapshot.pixels.size());
+    ReleaseLatest(frame);
+    return true;
+}
+
+bool SharedSurface::AcquireLatest(FrameView& frame, std::uint32_t after_sequence) const
+{
+    frame = {};
+    frame.slot = protocol::kNoFrameReader;
+    if (!IsOpen()) return false;
+
+    auto& header = *static_cast<const SurfaceHeader*>(mapping_);
+    for (int attempt = 0; attempt < 8; ++attempt)
     {
-        const std::uint32_t sequence_before = LoadAcquire(header.published_sequence);
-        if (sequence_before == 0U || sequence_before == after_sequence)
+        const std::uint32_t sequence = LoadAcquire(header.published_sequence);
+        if (sequence == 0U || sequence == after_sequence) return false;
+
+        std::uint32_t expected = protocol::kNoFrameReader;
+        if (!std::atomic_ref(const_cast<std::uint32_t&>(header.frame_reader_slot))
+                .compare_exchange_strong(
+                    expected,
+                    protocol::kFrameReaderAcquiring,
+                    std::memory_order_acq_rel,
+                    std::memory_order_acquire))
         {
-            return false;
+            continue;
         }
 
         const std::uint32_t slot = LoadAcquire(header.published_slot);
         const std::uint32_t width = header.frame_width;
         const std::uint32_t height = header.frame_height;
         const std::uint32_t stride = header.frame_stride;
-        if (slot >= protocol::kFrameSlotCount || width == 0 || height == 0 ||
-            width > header.capacity_width || height > header.capacity_height ||
-            stride != header.capacity_stride)
+        const std::uint32_t sequence_after = LoadAcquire(header.published_sequence);
+        if (sequence != sequence_after || slot >= protocol::kFrameSlotCount ||
+            width == 0U || height == 0U || width > header.capacity_width ||
+            height > header.capacity_height || stride != header.capacity_stride)
         {
-            return false;
+            StoreRelease(const_cast<std::uint32_t&>(header.frame_reader_slot),
+                protocol::kNoFrameReader);
+            continue;
         }
 
-        snapshot.pixels.resize(static_cast<std::size_t>(stride) * height);
-        std::memcpy(snapshot.pixels.data(), SlotPixels(slot), snapshot.pixels.size());
-        const std::uint32_t sequence_after = LoadAcquire(header.published_sequence);
-        if (sequence_before == sequence_after && slot == LoadAcquire(header.published_slot))
-        {
-            snapshot.sequence = sequence_before;
-            snapshot.width = width;
-            snapshot.height = height;
-            snapshot.stride = stride;
-            return true;
-        }
+        // The publisher is paused while the acquiring marker is present. Once
+        // the exact slot is published, it may continue writing the other slot
+        // but cannot overwrite this view until ReleaseLatest.
+        StoreRelease(const_cast<std::uint32_t&>(header.frame_reader_slot), slot);
+        frame.sequence = sequence;
+        frame.width = width;
+        frame.height = height;
+        frame.stride = stride;
+        frame.pixels = SlotPixels(slot);
+        frame.slot = slot;
+        return true;
     }
     return false;
+}
+
+void SharedSurface::ReleaseLatest(FrameView& frame) const
+{
+    if (!IsOpen() || frame.slot >= protocol::kFrameSlotCount)
+    {
+        frame = {};
+        frame.slot = protocol::kNoFrameReader;
+        return;
+    }
+
+    auto& header = *static_cast<const SurfaceHeader*>(mapping_);
+    std::uint32_t expected = frame.slot;
+    std::atomic_ref(const_cast<std::uint32_t&>(header.frame_reader_slot))
+        .compare_exchange_strong(
+            expected,
+            protocol::kNoFrameReader,
+            std::memory_order_release,
+            std::memory_order_relaxed);
+    frame = {};
+    frame.slot = protocol::kNoFrameReader;
 }
 
 void SharedSurface::SetPosition(std::int32_t x, std::int32_t y)
@@ -566,8 +630,34 @@ bool SharedSurface::PopInput(protocol::InputEvent& event)
         return false;
     }
 
-    event = header.input_events[read % protocol::kInputQueueCapacity];
-    StoreRelease(header.input_read_sequence, read + 1U);
+    // Mouse movement is state, not an action. During a busy paint or input
+    // burst, a queue full of old moves can put a wheel/click event hundreds of
+    // events behind the cursor position that produced it. Keep the ordering
+    // of actionable events, but discard stale moves before the first such
+    // event. If the pending range contains only moves, deliver only the most
+    // recent one. The producer owns only the slot at `write`, so every slot in
+    // this snapshotted range remains safe to inspect while the consumer drains
+    // it; newly arriving events are handled on the next call.
+    std::uint32_t latest_move = read;
+    bool has_action = false;
+    std::uint32_t selected = read;
+    for (std::uint32_t sequence = read; sequence != write; ++sequence)
+    {
+        const protocol::InputEvent& pending =
+            header.input_events[sequence % protocol::kInputQueueCapacity];
+        if (pending.type == protocol::InputEventType::MouseMove)
+        {
+            latest_move = sequence;
+            continue;
+        }
+        selected = sequence;
+        has_action = true;
+        break;
+    }
+    if (!has_action) selected = latest_move;
+
+    event = header.input_events[selected % protocol::kInputQueueCapacity];
+    StoreRelease(header.input_read_sequence, has_action ? selected + 1U : write);
     return true;
 }
 
