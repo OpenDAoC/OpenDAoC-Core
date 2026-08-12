@@ -20,6 +20,8 @@ build/native-tests
 *.local
 *CLAUDE.md
 native/btui-ingame/build*/
+src-tauri/target/
+src-tauri/gen/
 
 # Editor directories and files
 .vscode/*
