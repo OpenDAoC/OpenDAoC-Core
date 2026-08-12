@@ -6,10 +6,10 @@ import {
 import DAoCButton from "../btui/components/DAoCButton";
 import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
-import { Config, FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
+import { Config } from "../models/config";
 import { CONFIG } from "../config";
-import { httpGet, httpPost, isTauri } from "../http/http";
-import { invoke, listen } from "../runtime";
+import { isTauri } from "../http/http";
+import { invoke } from "../runtime";
 import { openExternal as openShell } from "../runtime";
 import {
   LauncherAccountHome,
@@ -33,26 +33,15 @@ import {
   readStoredIconVersion,
   setStoredIconVersion,
 } from "../btui/hooks/useIconVersion";
-import {
-  clampFloatingUiFontSize,
-  DEFAULT_FLOATING_UI_APPEARANCE,
-  FLOATING_UI_APPEARANCE_OPTIONS,
-  FLOATING_UI_FONT_FAMILIES,
-  getFloatingUiFontFamilyCss,
-  readFloatingUiEnabled,
-  type FloatingUiAppearanceKey,
-  normalizeFloatingUiAppearanceMap,
-  normalizeFloatingUiFontColor,
-  supportsFloatingUiCrit,
-  readFloatingUiStaggerMs,
-  writeFloatingUiAppearanceSettings,
-  writeFloatingUiEnabled,
-  writeFloatingUiStaggerMs,
-  MIN_FLOATING_UI_STAGGER_MS,
-  MAX_FLOATING_UI_STAGGER_MS,
-} from "../btui/floating-ui/settings";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { open } from "../runtime/dialog";
+import {
+  SHARED_SETTINGS_CATEGORIES,
+  type SettingsCategory,
+} from "../settings/categories";
+import { SharedSettingsPanel } from "../settings/panels";
+import { useSettingsRefresh } from "../settings/refresh";
+import { SettingsSkinProvider } from "../settings/skin";
+import { LAUNCHER_SETTINGS_SKIN } from "./settingsSkin";
 
 const FEATURED_PANELS = [
   {
@@ -2045,16 +2034,14 @@ export function PatchingOldView({ currentFile, onSkip }: PatchingOldViewProps) {
 
 // --- Settings Panel ---
 
-const FLOATING_UI_ROW_COLUMNS =
-  "minmax(150px, 1fr) 58px 40px 56px 120px 56px 94px 96px 72px";
-const FLOATING_UI_ROW_MIN_WIDTH = "810px";
-
 interface SettingsPanelProps {
   config: Config;
   pathError: string;
   accountHome: LauncherAccountHome | null;
+  /** Which tab the window opens on: the launcher's own, or the game settings. */
   mode?: "launcher" | "game";
-  onSwitchMode?: (mode: "launcher" | "game") => void;
+  /** Re-reads config.json, which the in-game settings window also writes. */
+  onReloadConfig?: () => void | Promise<void>;
   onOpenSetGamePath: () => void;
   onContinue: () => void;
   onConfigChange: (config: Config) => void;
@@ -2129,487 +2116,28 @@ function SettingsDisplayNameEditor({
   );
 }
 
-function FloatingUiSelect({
-  value,
-  options,
-  onChange,
-  ariaLabel,
-  width,
-}: {
-  value: string;
-  options: readonly (string | { label: string; value: string })[];
-  onChange: (value: string) => void;
-  ariaLabel: string;
-  width: string;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const getOptionValue = (option: string | { label: string; value: string }) =>
-    typeof option === "string" ? option : option.value;
-  const getOptionLabel = (option: string | { label: string; value: string }) =>
-    typeof option === "string" ? option : option.label;
-  const selectedOption = options.find(
-    (option) => getOptionValue(option) === value,
-  );
-
-  React.useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  return (
-    <div ref={containerRef} style={{ position: "relative", width }}>
-      <button
-        type="button"
-        className="settings-command-field"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        style={{
-          width: "100%",
-          minHeight: "28px",
-          padding: "0.25rem 0.45rem",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.35rem",
-          cursor: "pointer",
-          textAlign: "left",
-          background: "rgba(11, 10, 11, 0.72)",
-          border: open
-            ? "1px solid rgba(210, 214, 220, 0.38)"
-            : "1px solid rgba(255, 255, 255, 0.12)",
-          color: "rgba(232, 234, 238, 0.9)",
-          fontFamily: "inherit",
-          fontSize: "0.76rem",
-        }}
-      >
-        <span
-          style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {selectedOption ? getOptionLabel(selectedOption) : value}
-        </span>
-        <span style={{ color: "rgba(220,210,195,0.65)", fontSize: "0.7rem" }}>
-          ▾
-        </span>
-      </button>
-      {open && (
-        <div
-          role="listbox"
-          aria-label={ariaLabel}
-          style={{
-            position: "absolute",
-            left: 0,
-            top: "calc(100% + 4px)",
-            width: "100%",
-            maxHeight: "220px",
-            overflowY: "auto",
-            zIndex: 100,
-            padding: "0.2rem",
-            background: "rgba(24, 25, 28, 0.99)",
-            border: "1px solid rgba(210, 214, 220, 0.24)",
-            borderRadius: "4px",
-            boxShadow:
-              "0 12px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.35)",
-          }}
-        >
-          {options.map((option) => {
-            const optionValue = getOptionValue(option);
-            const optionLabel = getOptionLabel(option);
-
-            return (
-              <button
-                key={optionValue}
-                type="button"
-                role="option"
-                aria-selected={optionValue === value}
-                onClick={() => {
-                  onChange(optionValue);
-                  setOpen(false);
-                }}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  padding: "0.38rem 0.5rem",
-                  border: "none",
-                  borderRadius: "3px",
-                  background:
-                    optionValue === value
-                      ? "rgba(190, 198, 208, 0.16)"
-                      : "transparent",
-                  color:
-                    optionValue === value
-                      ? "rgba(245, 247, 250, 0.98)"
-                      : "rgba(214, 218, 224, 0.84)",
-                  fontFamily: getFloatingUiFontFamilyCss(optionValue),
-                  fontSize: "0.76rem",
-                  lineHeight: 1.25,
-                  textAlign: "left",
-                  cursor: "pointer",
-                }}
-                onMouseEnter={(event) => {
-                  event.currentTarget.style.background =
-                    "rgba(190, 198, 208, 0.12)";
-                }}
-                onMouseLeave={(event) => {
-                  event.currentTarget.style.background =
-                    optionValue === value
-                      ? "rgba(190, 198, 208, 0.16)"
-                      : "transparent";
-                }}
-              >
-                {optionLabel}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const FLOATING_UI_PREVIEW_WIDTH = 520;
-const FLOATING_UI_PREVIEW_HEIGHT = 256;
-
-type FloatingUiPositionDraft = { x: number; y: number };
-type FloatingUiMonitorBounds = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+/**
+ * The launcher's own tab, above the categories it shares with the in-game
+ * settings window. Everything a player can change from both places lives in the
+ * shared categories, so it only has to be written once.
+ */
+const LAUNCHER_SETTINGS_CATEGORY: SettingsCategory = {
+  id: "launcher",
+  label: "Launcher Settings",
+  description: "Game folder, account details and launcher-only options.",
 };
 
-function computeDefaultFloatingUiPosition(
-  monitor: FloatingUiMonitorBounds,
-): FloatingUiPositionDraft {
-  return {
-    x: monitor.x + Math.max(0, (monitor.width - FLOATING_UI_PREVIEW_WIDTH) / 2),
-    y:
-      monitor.y +
-      Math.max(0, monitor.height * 0.55 - FLOATING_UI_PREVIEW_HEIGHT / 2),
-  };
-}
-
-function clampFloatingUiPosition(
-  position: FloatingUiPositionDraft,
-  monitor: FloatingUiMonitorBounds,
-): FloatingUiPositionDraft {
-  return {
-    x: Math.min(
-      monitor.x + Math.max(0, monitor.width - FLOATING_UI_PREVIEW_WIDTH),
-      Math.max(monitor.x, position.x),
-    ),
-    y: Math.min(
-      monitor.y + Math.max(0, monitor.height - FLOATING_UI_PREVIEW_HEIGHT),
-      Math.max(monitor.y, position.y),
-    ),
-  };
-}
-
-function FloatingUiPositionPicker({
-  monitor,
-  initialPosition,
-  onClose,
-  onSave,
-}: {
-  monitor: FloatingUiMonitorBounds;
-  initialPosition: FloatingUiPositionDraft;
-  onClose: () => void;
-  onSave: (position: FloatingUiPositionDraft) => void;
-}) {
-  const [position, setPosition] = React.useState<FloatingUiPositionDraft>(
-    clampFloatingUiPosition(initialPosition, monitor),
-  );
-  const dragRef = React.useRef<{
-    startClientX: number;
-    startClientY: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
-
-  React.useEffect(() => {
-    setPosition(clampFloatingUiPosition(initialPosition, monitor));
-  }, [initialPosition, monitor]);
-
-  React.useEffect(() => {
-    const onMouseMove = (event: MouseEvent) => {
-      const drag = dragRef.current;
-      if (!drag || (event.buttons & 1) !== 1) {
-        return;
-      }
-
-      const nextPosition = clampFloatingUiPosition(
-        {
-          x: drag.startX + (event.clientX - drag.startClientX),
-          y: drag.startY + (event.clientY - drag.startClientY),
-        },
-        monitor,
-      );
-      setPosition(nextPosition);
-    };
-
-    const stopDragging = () => {
-      dragRef.current = null;
-    };
-
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", stopDragging);
-    window.addEventListener("blur", stopDragging);
-
-    return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", stopDragging);
-      window.removeEventListener("blur", stopDragging);
-    };
-  }, [monitor]);
-
-  const canvasWidth = 720;
-  const canvasHeight = 420;
-  const scale = Math.min(
-    canvasWidth / monitor.width,
-    canvasHeight / monitor.height,
-  );
-  const scaledMonitorWidth = Math.round(monitor.width * scale);
-  const scaledMonitorHeight = Math.round(monitor.height * scale);
-  const scaledWindowWidth = Math.round(FLOATING_UI_PREVIEW_WIDTH * scale);
-  const scaledWindowHeight = Math.round(FLOATING_UI_PREVIEW_HEIGHT * scale);
-  const offsetX = Math.round((canvasWidth - scaledMonitorWidth) / 2);
-  const offsetY = Math.round((canvasHeight - scaledMonitorHeight) / 2);
-  const previewLeft = offsetX + Math.round((position.x - monitor.x) * scale);
-  const previewTop = offsetY + Math.round((position.y - monitor.y) * scale);
-
-  return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[rgba(3,4,8,0.72)] p-4 backdrop-blur-sm">
-      <div
-        className="settings-card"
-        style={{
-          width: "min(860px, calc(100vw - 2rem))",
-          maxWidth: "860px",
-        }}
-      >
-        <div className="settings-card-line" />
-        <div
-          className="settings-card-header"
-          style={{ justifyContent: "center" }}
-        >
-          <div
-            className="settings-card-title"
-            style={{ fontSize: "0.95rem", letterSpacing: "0.22em" }}
-          >
-            Floating UI Position
-          </div>
-          <button
-            className="settings-close-btn"
-            onClick={onClose}
-            aria-label="Close floating UI position picker"
-          >
-            <span aria-hidden="true">x</span>
-          </button>
-        </div>
-        <div className="settings-card-body" style={{ paddingTop: "1rem" }}>
-          <div
-            className="settings-path-note"
-            style={{
-              marginBottom: "1rem",
-              textAlign: "center",
-              fontSize: "0.8rem",
-              lineHeight: 1.45,
-            }}
-          >
-            Drag the preview window to choose where the real floating UI should
-            appear.
-          </div>
-          <div
-            style={{
-              margin: "0 auto",
-              width: "100%",
-              maxWidth: `${canvasWidth}px`,
-              padding: "1rem",
-              border: "1px solid rgba(255,255,255,0.08)",
-              background:
-                "linear-gradient(180deg, rgba(18,21,27,0.96), rgba(10,12,16,0.98))",
-              boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.03)",
-            }}
-          >
-            <div
-              style={{
-                position: "relative",
-                width: `${canvasWidth}px`,
-                height: `${canvasHeight}px`,
-                margin: "0 auto",
-                background:
-                  "radial-gradient(circle at 50% 35%, rgba(124,142,169,0.14), rgba(0,0,0,0) 48%), linear-gradient(180deg, rgba(6,9,14,0.98), rgba(16,20,26,0.98))",
-                border: "1px solid rgba(214,218,224,0.16)",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  left: `${offsetX}px`,
-                  top: `${offsetY}px`,
-                  width: `${scaledMonitorWidth}px`,
-                  height: `${scaledMonitorHeight}px`,
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.03)",
-                }}
-              />
-              <div
-                onMouseDown={(event) => {
-                  if (event.button !== 0) return;
-                  event.preventDefault();
-                  dragRef.current = {
-                    startClientX: event.clientX,
-                    startClientY: event.clientY,
-                    startX: position.x,
-                    startY: position.y,
-                  };
-                }}
-                style={{
-                  position: "absolute",
-                  left: `${previewLeft}px`,
-                  top: `${previewTop}px`,
-                  width: `${scaledWindowWidth}px`,
-                  height: `${scaledWindowHeight}px`,
-                  display: "flex",
-                  flexDirection: "column",
-                  border: "1px solid rgba(210,214,220,0.42)",
-                  background:
-                    "linear-gradient(180deg, rgba(23,27,34,0.96), rgba(11,13,18,0.98))",
-                  boxShadow:
-                    "0 18px 32px rgba(0,0,0,0.42), inset 0 0 0 1px rgba(255,255,255,0.05)",
-                  cursor: "move",
-                  userSelect: "none",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "0.45rem 0.65rem",
-                    borderBottom: "1px solid rgba(210,214,220,0.16)",
-                    background: "rgba(36,42,52,0.92)",
-                    fontSize: "0.72rem",
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    color: "rgba(229,232,238,0.88)",
-                  }}
-                >
-                  <span>Floating UI</span>
-                  <span style={{ color: "rgba(156,163,175,0.95)" }}>Drag</span>
-                </div>
-                <div
-                  style={{
-                    flex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "0.22rem",
-                    background:
-                      "radial-gradient(circle at 50% 30%, rgba(118,135,160,0.09), rgba(0,0,0,0) 50%)",
-                  }}
-                >
-                  <div
-                    style={{
-                      color: "#f59e0b",
-                      fontSize: `${Math.max(20, 30 * scale)}px`,
-                      fontWeight: 700,
-                    }}
-                  >
-                    123
-                  </div>
-                  <div
-                    style={{
-                      color: "#34d399",
-                      fontSize: `${Math.max(18, 24 * scale)}px`,
-                      fontWeight: 700,
-                    }}
-                  >
-                    +245
-                  </div>
-                  <div
-                    style={{
-                      color: "#d8b4fe",
-                      fontSize: `${Math.max(18, 24 * scale)}px`,
-                      fontWeight: 700,
-                    }}
-                  >
-                    IMMUNE
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            style={{
-              marginTop: "1rem",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "0.75rem",
-            }}
-          >
-            <div className="settings-feedback" style={{ margin: 0 }}>
-              X: {Math.round(position.x)} · Y: {Math.round(position.y)}
-            </div>
-            <div style={{ display: "flex", gap: "0.6rem" }}>
-              <button
-                type="button"
-                className="settings-mini-action-btn"
-                style={{ width: "auto", minWidth: "92px", margin: 0 }}
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="settings-mini-action-btn"
-                style={{ width: "auto", minWidth: "92px", margin: 0 }}
-                onClick={() => onSave(position)}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const DEFAULT_NAMEPLATE_DISTANCE_PATCH = {
-  enabled: true,
-  playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
-  monsterRange: 1200,
-};
-const MIN_MONSTER_NAMEPLATE_RANGE = 1200;
-const MAX_MONSTER_NAMEPLATE_RANGE = 4000;
-
-function clampMonsterNameplateRange(value: number) {
-  if (!Number.isFinite(value))
-    return DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange;
-  return Math.min(
-    MAX_MONSTER_NAMEPLATE_RANGE,
-    Math.max(MIN_MONSTER_NAMEPLATE_RANGE, value),
-  );
-}
+const LAUNCHER_SETTINGS_CATEGORIES: SettingsCategory[] = [
+  LAUNCHER_SETTINGS_CATEGORY,
+  ...SHARED_SETTINGS_CATEGORIES,
+];
 
 export function SettingsPanel({
   config,
   pathError,
   accountHome,
   mode = "launcher",
-  onSwitchMode,
+  onReloadConfig,
   onOpenSetGamePath,
   onContinue,
   onConfigChange,
@@ -2623,11 +2151,6 @@ export function SettingsPanel({
   const [privacyStatus, setPrivacyStatus] = React.useState<string>("");
   const [privacyIsError, setPrivacyIsError] = React.useState(false);
   const [privacySaving, setPrivacySaving] = React.useState(false);
-  const [questRumorsEnabled, setQuestRumorsEnabledState] = React.useState(true);
-  const [questRumorsLoaded, setQuestRumorsLoaded] = React.useState(false);
-  const [questRumorsSaving, setQuestRumorsSaving] = React.useState(false);
-  const [questRumorsStatus, setQuestRumorsStatus] = React.useState("");
-  const [questRumorsIsError, setQuestRumorsIsError] = React.useState(false);
   const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   const [iconVersion, setIconVersionState] = React.useState<"old" | "new">(
     config.uiOptions?.iconVersion ?? readStoredIconVersion,
@@ -2646,77 +2169,38 @@ export function SettingsPanel({
     void setStoredIconVersion(v);
     setIconVersionState(v);
   };
-  const keepBtuiVisibleOnBlur =
-    config.uiOptions?.keepBtuiVisibleOnBlur ?? false;
   const disableMapPatching = config.uiOptions?.disableMapPatching ?? false;
-  const btuiWindowMode = config.uiOptions?.btuiWindowMode ?? "companion";
   const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "auto";
   const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
   const linuxWineExecutable = config.uiOptions?.linuxWineExecutable ?? "";
   const linuxWinePrefix = config.uiOptions?.linuxWinePrefix ?? "";
-  const floatingUiAppearance = normalizeFloatingUiAppearanceMap(
-    config.uiOptions?.floatingUiAppearance,
-  );
-  const floatingUiEnabled =
-    config.uiOptions?.floatingUiEnabled ?? readFloatingUiEnabled();
-  const floatingUiStaggerMs =
-    config.uiOptions?.floatingUiStaggerMs ?? readFloatingUiStaggerMs();
-  const floatingUiCommonFont = (() => {
-    const fonts = FLOATING_UI_APPEARANCE_OPTIONS.map(
-      (option) => floatingUiAppearance[option.key].fontFamily,
-    );
-    return fonts.every((font) => font === fonts[0]) ? fonts[0] : "";
-  })();
-  const nameplateDistancePatch = {
-    ...DEFAULT_NAMEPLATE_DISTANCE_PATCH,
-    ...(config.uiOptions?.nameplateDistancePatch ?? {}),
-    enabled: true,
-    playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
-    monsterRange: clampMonsterNameplateRange(
-      config.uiOptions?.nameplateDistancePatch?.monsterRange ??
-        DEFAULT_NAMEPLATE_DISTANCE_PATCH.monsterRange,
-    ),
-  };
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
   const [winePreflight, setWinePreflight] =
     React.useState<LinuxWinePreflightResult | null>(null);
   const [winePreflightRunning, setWinePreflightRunning] = React.useState(false);
-  const [floatingUiCustomizeOpen, setFloatingUiCustomizeOpen] =
-    React.useState(false);
-  const [floatingUiPositionPickerOpen, setFloatingUiPositionPickerOpen] =
-    React.useState(false);
-  const [floatingUiPositionPickerMonitor, setFloatingUiPositionPickerMonitor] =
-    React.useState<FloatingUiMonitorBounds | null>(null);
-  const [
-    floatingUiPositionPickerInitialPosition,
-    setFloatingUiPositionPickerInitialPosition,
-  ] = React.useState<FloatingUiPositionDraft | null>(null);
-  const isGameSettings = mode === "game";
+  // Opened from the launcher's own menu or from the in-game settings shortcut;
+  // the second lands on the shared Gameplay tab rather than a window of its own.
+  const [selected, setSelected] = React.useState<string>(
+    mode === "game" ? "gameplay" : LAUNCHER_SETTINGS_CATEGORY.id,
+  );
+  const activeCategory =
+    LAUNCHER_SETTINGS_CATEGORIES.find((category) => category.id === selected) ??
+    LAUNCHER_SETTINGS_CATEGORY;
 
-  React.useEffect(() => {
-    if (!isTauri) return;
-    let unlisten: (() => void) | undefined;
-    void listen<{ x?: number; y?: number }>(
-      "floating-ui-position-saved",
-      (event) => {
-        const x = Number(event.payload?.x);
-        const y = Number(event.payload?.y);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        const nextConfig = {
-          ...config,
-          uiOptions: { ...config.uiOptions, floatingUiPosition: { x, y } },
-        };
-        onConfigChange(nextConfig);
-        void onSaveConfig(nextConfig);
-        setFloatingUiCustomizeOpen(true);
-      },
-    ).then((cleanup) => {
-      unlisten = cleanup;
-    });
-    return () => unlisten?.();
-  }, [config, onConfigChange, onSaveConfig]);
+  // The shared panels only describe the change; showing it and writing it to
+  // config.json is the host window's job, which here means both at once.
+  const commitConfig = (next: Config) => {
+    onConfigChange(next);
+    void onSaveConfig(next);
+  };
+
+  // This window is part of the launcher, which read config.json once at
+  // startup; the in-game settings window has been writing the same file since.
+  useSettingsRefresh(() => {
+    void onReloadConfig?.();
+  });
 
   React.useEffect(() => {
     if (!isLinuxLauncher()) {
@@ -2734,112 +2218,43 @@ export function SettingsPanel({
       });
   }, []);
 
-  React.useEffect(() => {
-    if (!isGameSettings) {
-      return;
-    }
-
-    let cancelled = false;
-    setQuestRumorsLoaded(false);
-    setQuestRumorsStatus("");
-    setQuestRumorsIsError(false);
-
-    httpGet("account/quest-rumors")
-      .then((response) => {
-        if (cancelled) return;
-
-        if (response?.success) {
-          setQuestRumorsEnabledState(Boolean(response.enabled));
-          setQuestRumorsLoaded(true);
-          return;
-        }
-
-        setQuestRumorsLoaded(true);
-        setQuestRumorsIsError(true);
-        setQuestRumorsStatus(
-          response?.error || "Failed to load quest rumor setting.",
-        );
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        console.warn("Failed to load quest rumor setting.", error);
-        setQuestRumorsLoaded(true);
-        setQuestRumorsIsError(true);
-        setQuestRumorsStatus("Failed to load quest rumor setting.");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isGameSettings]);
-
-  const setKeepBtuiVisibleOnBlur = (enabled: boolean) => {
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur: enabled,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
   const setDisableMapPatching = (disabled: boolean) => {
-    const nextConfig = {
+    commitConfig({
       ...config,
       uiOptions: {
         ...config.uiOptions,
         disableMapPatching: disabled,
       },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+    });
   };
   const setLinuxGameLaunchMode = (mode: "manual" | "auto") => {
-    const nextConfig = {
+    commitConfig({
       ...config,
       uiOptions: {
         ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode,
         linuxGameLaunchMode: mode,
         linuxGameLaunchModeConfigured: true,
-        linuxGameCustomCommand,
       },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+    });
   };
   const setLinuxGameCustomCommand = (command: string) => {
-    const nextConfig = {
+    commitConfig({
       ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode,
-        linuxGameLaunchMode,
-        linuxGameCustomCommand: command,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+      uiOptions: { ...config.uiOptions, linuxGameCustomCommand: command },
+    });
   };
   const setLinuxWineExecutable = (executable: string) => {
-    const nextConfig = {
+    commitConfig({
       ...config,
       uiOptions: { ...config.uiOptions, linuxWineExecutable: executable },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+    });
     setWinePreflight(null);
   };
   const setLinuxWinePrefix = (prefix: string) => {
-    const nextConfig = {
+    commitConfig({
       ...config,
       uiOptions: { ...config.uiOptions, linuxWinePrefix: prefix },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
+    });
     setWinePreflight(null);
   };
   const browseLinuxWinePrefix = async () => {
@@ -2884,259 +2299,15 @@ export function SettingsPanel({
       setWinePreflightRunning(false);
     }
   };
-  const setNameplateDistancePatch = (
-    nextPatch: typeof DEFAULT_NAMEPLATE_DISTANCE_PATCH,
-  ) => {
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode,
-        linuxGameLaunchMode,
-        linuxGameCustomCommand,
-        nameplateDistancePatch: nextPatch,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
-  const setFloatingUiAppearance = (
-    key: FloatingUiAppearanceKey,
-    nextValues: {
-      enabled?: boolean;
-      fontColor?: string;
-      critColor?: string;
-      fontSize?: number;
-      critFontSize?: number;
-      fontFamily?: string;
-      direction?: "up" | "down";
-      bold?: boolean;
-    },
-  ) => {
-    const currentAppearance = floatingUiAppearance[key];
-    const nextAppearance = {
-      ...floatingUiAppearance,
-      [key]: {
-        enabled: nextValues.enabled ?? currentAppearance.enabled,
-        fontColor:
-          normalizeFloatingUiFontColor(
-            nextValues.fontColor ?? currentAppearance.fontColor,
-          ) || currentAppearance.fontColor,
-        critColor:
-          normalizeFloatingUiFontColor(
-            nextValues.critColor ?? currentAppearance.critColor,
-          ) || currentAppearance.critColor,
-        fontSize: clampFloatingUiFontSize(
-          nextValues.fontSize ?? currentAppearance.fontSize,
-        ),
-        critFontSize: clampFloatingUiFontSize(
-          nextValues.critFontSize ?? currentAppearance.critFontSize,
-        ),
-        fontFamily: nextValues.fontFamily ?? currentAppearance.fontFamily,
-        direction: nextValues.direction ?? currentAppearance.direction,
-        bold: nextValues.bold ?? currentAppearance.bold,
-      },
-    };
-    writeFloatingUiAppearanceSettings(nextAppearance);
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode,
-        linuxGameLaunchMode,
-        linuxGameCustomCommand,
-        floatingUiAppearance: nextAppearance,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
-  const setFloatingUiEnabled = (enabled: boolean) => {
-    writeFloatingUiEnabled(enabled);
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        floatingUiEnabled: enabled,
-        floatingUiAppearance,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
-  const setAllFloatingUiFonts = (fontFamily: string) => {
-    const nextAppearance = FLOATING_UI_APPEARANCE_OPTIONS.reduce(
-      (result, option) => {
-        result[option.key] = {
-          ...floatingUiAppearance[option.key],
-          fontFamily,
-        };
-        return result;
-      },
-      { ...floatingUiAppearance },
-    );
-    writeFloatingUiAppearanceSettings(nextAppearance);
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        floatingUiAppearance: nextAppearance,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
-  const setFloatingUiStaggerMs = (value: number) => {
-    const clamped = writeFloatingUiStaggerMs(value);
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        floatingUiStaggerMs: clamped,
-      },
-    };
-    onConfigChange(nextConfig);
-    onSaveConfig(nextConfig);
-  };
-  const resetFloatingUiAppearance = async () => {
-    const nextAppearance = normalizeFloatingUiAppearanceMap(
-      DEFAULT_FLOATING_UI_APPEARANCE,
-    );
-    writeFloatingUiAppearanceSettings(nextAppearance);
-    writeFloatingUiEnabled(floatingUiEnabled);
-    const nextConfig = {
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        keepBtuiVisibleOnBlur,
-        btuiWindowMode,
-        linuxGameLaunchMode,
-        linuxGameCustomCommand,
-        floatingUiAppearance: nextAppearance,
-        floatingUiEnabled,
-        floatingUiPosition: undefined,
-      },
-    };
-    onConfigChange(nextConfig);
-    if (isTauri) {
-      try {
-        await invoke("reset_floating_ui_position");
-      } catch (error) {
-        console.warn("Failed to reset floating UI position natively:", error);
-      }
-    }
-    await onSaveConfig(nextConfig);
-  };
-  const closeFloatingUiCustomize = () => {
-    // Controls save immediately, and this final write makes closing the editor
-    // safe even if the last change happened just before the click.
-    writeFloatingUiAppearanceSettings(floatingUiAppearance);
-    writeFloatingUiEnabled(floatingUiEnabled);
-    setFloatingUiCustomizeOpen(false);
-  };
-  const startFloatingUiPositionEditor = async () => {
-    if (!isTauri) return;
-    await openWindow(
-      { WindowName: "FloatingUiPositionEditor" },
-      { position: config.uiOptions?.floatingUiPosition ?? null },
-      { forceShow: true },
-    );
-    setFloatingUiCustomizeOpen(false);
-  };
-  const saveFloatingUiPosition = (position: FloatingUiPositionDraft) => {
-    const nextConfig = {
-      ...config,
-      uiOptions: { ...config.uiOptions, floatingUiPosition: position },
-    };
-    onConfigChange(nextConfig);
-    void onSaveConfig(nextConfig);
-    setFloatingUiPositionPickerOpen(false);
-  };
-  const setQuestRumorsEnabled = async (enabled: boolean) => {
-    const previous = questRumorsEnabled;
-    setQuestRumorsSaving(true);
-    setQuestRumorsStatus("");
-    setQuestRumorsIsError(false);
-    setQuestRumorsEnabledState(enabled);
-
-    try {
-      const response = await httpPost("account/quest-rumors", { enabled });
-      if (!response?.success) {
-        setQuestRumorsEnabledState(previous);
-        setQuestRumorsIsError(true);
-        setQuestRumorsStatus(
-          response?.error || "Failed to update quest rumor setting.",
-        );
-        return;
-      }
-
-      setQuestRumorsEnabledState(Boolean(response.enabled));
-      setQuestRumorsStatus(
-        response.enabled
-          ? "Quest rumor messages enabled."
-          : "Quest rumor messages disabled.",
-      );
-    } catch (error) {
-      console.error("Failed to update quest rumor setting.", error);
-      setQuestRumorsEnabledState(previous);
-      setQuestRumorsIsError(true);
-      setQuestRumorsStatus("Failed to update quest rumor setting.");
-    } finally {
-      setQuestRumorsSaving(false);
-    }
-  };
-  const buildNameplateDistancePatch = (monsterRange: number) => ({
-    ...nameplateDistancePatch,
-    enabled: true,
-    playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
-    monsterRange,
-  });
-  const applyNameplateDistancePatch = async (
-    nextPatch = nameplateDistancePatch,
-  ) => {
-    try {
-      await invoke<{ status: string }>("apply_nameplate_distance_patch", {
-        playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
-        monsterRange: nextPatch.monsterRange,
-      });
-    } catch (error) {
-      console.error("Failed to apply nameplate distance.", error);
-    }
-  };
   return (
     <div className="settings-overlay">
       <div className="settings-backdrop" onClick={onContinue} />
-      <div className="settings-card">
+      <div className="settings-card settings-card--wide">
         <div className="settings-card-line" />
 
         {/* Header */}
         <div className="settings-card-header">
-          <div
-            className="settings-card-tabs"
-            role="tablist"
-            aria-label="Settings sections"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isGameSettings}
-              className={`settings-card-tab${!isGameSettings ? " settings-card-tab-active" : ""}`}
-              onClick={() => onSwitchMode?.("launcher")}
-            >
-              Settings
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isGameSettings}
-              className={`settings-card-tab${isGameSettings ? " settings-card-tab-active" : ""}`}
-              onClick={() => onSwitchMode?.("game")}
-            >
-              Game Settings
-            </button>
-          </div>
+          <div className="settings-card-title">Settings</div>
           <button
             className="settings-close-btn"
             onClick={onContinue}
@@ -3156,845 +2327,376 @@ export function SettingsPanel({
           </button>
         </div>
 
-        <div className="settings-card-body">
-          {!isGameSettings && (
-            <>
-              {/* Game path — entire row is the click target */}
-              <div className="settings-section-label">Game Path</div>
-              <button
-                className="settings-path-field"
-                onClick={onOpenSetGamePath}
-              >
-                <span className="settings-path-value">
-                  {config.gamePath || "Click to select game folder…"}
-                </span>
-                <svg
-                  className="settings-path-icon"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+        <div className="settings-shell">
+          {/* Sidebar */}
+          <div
+            className="settings-sidebar"
+            role="tablist"
+            aria-label="Settings categories"
+          >
+            <div className="settings-sidebar-items">
+              {LAUNCHER_SETTINGS_CATEGORIES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected === item.id}
+                  className={`settings-sidebar-btn${
+                    selected === item.id ? " settings-sidebar-btn-active" : ""
+                  }`}
+                  onClick={() => setSelected(item.id)}
                 >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-              </button>
-              {pathError && <div className="settings-error">{pathError}</div>}
-              {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
-                <div className="settings-path-note">
-                  <span>Config saved to</span>
-                  <span>{launcherConfigPath}</span>
-                </div>
-              )}
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              <div className="settings-section-label">File Patching</div>
-              <button
-                className="settings-toggle-row"
-                onClick={() => setDisableMapPatching(!disableMapPatching)}
-              >
-                <span className="settings-toggle-copy">
-                  <span className="settings-toggle-title">
-                    Disable patching maps
-                  </span>
-                  <span className="settings-toggle-desc">
-                    Leave gamepath/ui/maps unchanged during installation,
-                    repair, and patching.
-                  </span>
-                </span>
-                <span
-                  className={`settings-toggle ${disableMapPatching ? "settings-toggle-on" : ""}`}
-                >
-                  <span className="settings-toggle-knob" />
-                </span>
-              </button>
+          {/* Content */}
+          <div className="settings-content">
+            <div className="settings-content-header">
+              <span className="settings-content-title">
+                {activeCategory.label}
+              </span>
+              <span className="settings-content-desc">
+                {activeCategory.description}
+              </span>
+            </div>
 
-              {accountHome && (
+            <div className="settings-card-body">
+              {selected === LAUNCHER_SETTINGS_CATEGORY.id ? (
                 <>
-                  <div className="settings-section-label">Privacy Mode</div>
+                  {/* Game path — entire row is the click target */}
+                  <div className="settings-section-label">Game Path</div>
+                  <button
+                    className="settings-path-field"
+                    onClick={onOpenSetGamePath}
+                  >
+                    <span className="settings-path-value">
+                      {config.gamePath || "Click to select game folder…"}
+                    </span>
+                    <svg
+                      className="settings-path-icon"
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                  </button>
+                  {pathError && (
+                    <div className="settings-error">{pathError}</div>
+                  )}
+                  {linuxRuntimeStatus?.isLinux && launcherConfigPath && (
+                    <div className="settings-path-note">
+                      <span>Config saved to</span>
+                      <span>{launcherConfigPath}</span>
+                    </div>
+                  )}
+
+                  <div className="settings-section-label">File Patching</div>
                   <button
                     className="settings-toggle-row"
-                    disabled={privacySaving}
-                    onClick={async () => {
-                      setPrivacySaving(true);
-                      setPrivacyStatus("");
-                      setPrivacyIsError(false);
-                      const nextPrivacyMode = !accountHome.privacyMode;
-                      const result = await onUpdatePrivacyMode(nextPrivacyMode);
-                      setPrivacyIsError(!result.success);
-                      setPrivacyStatus(
-                        result.success
-                          ? nextPrivacyMode
-                            ? "Privacy mode enabled."
-                            : "Privacy mode disabled."
-                          : result.error || "Failed to update privacy mode.",
-                      );
-                      setPrivacySaving(false);
-                    }}
+                    onClick={() => setDisableMapPatching(!disableMapPatching)}
                   >
                     <span className="settings-toggle-copy">
                       <span className="settings-toggle-title">
-                        Show only Display Name
+                        Disable patching maps
                       </span>
                       <span className="settings-toggle-desc">
-                        Friends will only see whether you are online or offline.
+                        Leave gamepath/ui/maps unchanged during installation,
+                        repair, and patching.
                       </span>
                     </span>
                     <span
-                      className={`settings-toggle ${accountHome.privacyMode ? "settings-toggle-on" : ""}`}
+                      className={`settings-toggle ${disableMapPatching ? "settings-toggle-on" : ""}`}
                     >
                       <span className="settings-toggle-knob" />
                     </span>
                   </button>
-                  {privacyStatus && (
-                    <div
-                      className={`settings-feedback ${privacyIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                      style={{ marginTop: "0.4rem" }}
-                    >
-                      {privacyStatus}
-                    </div>
+
+                  {accountHome && (
+                    <>
+                      <div className="settings-section-label">Account</div>
+                      <SettingsDisplayNameEditor
+                        initialValue={accountHome.displayName || ""}
+                        onSave={onUpdateDisplayName}
+                      />
+                      <button
+                        className="settings-toggle-row"
+                        style={{ marginTop: "0.5rem" }}
+                        disabled={privacySaving}
+                        onClick={async () => {
+                          setPrivacySaving(true);
+                          setPrivacyStatus("");
+                          setPrivacyIsError(false);
+                          const nextPrivacyMode = !accountHome.privacyMode;
+                          const result =
+                            await onUpdatePrivacyMode(nextPrivacyMode);
+                          setPrivacyIsError(!result.success);
+                          setPrivacyStatus(
+                            result.success
+                              ? nextPrivacyMode
+                                ? "Privacy mode enabled."
+                                : "Privacy mode disabled."
+                              : result.error ||
+                                  "Failed to update privacy mode.",
+                          );
+                          setPrivacySaving(false);
+                        }}
+                      >
+                        <span className="settings-toggle-copy">
+                          <span className="settings-toggle-title">
+                            Show only Display Name
+                          </span>
+                          <span className="settings-toggle-desc">
+                            Friends will only see whether you are online or
+                            offline.
+                          </span>
+                        </span>
+                        <span
+                          className={`settings-toggle ${accountHome.privacyMode ? "settings-toggle-on" : ""}`}
+                        >
+                          <span className="settings-toggle-knob" />
+                        </span>
+                      </button>
+                      {privacyStatus && (
+                        <div
+                          className={`settings-feedback ${privacyIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                        >
+                          {privacyStatus}
+                        </div>
+                      )}
+
+                      <div className="settings-section-label">
+                        Character Page
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "0.5rem",
+                          width: "100%",
+                        }}
+                      >
+                        {([1, 2] as const).map((page) => (
+                          <button
+                            key={page}
+                            className="li-request-accept-btn"
+                            style={{
+                              flex: 1,
+                              fontSize: "11px",
+                              padding: "0.3rem 0",
+                              opacity: currentPage === page ? 1 : 0.4,
+                            }}
+                            onClick={async () => {
+                              if (currentPage === page) return;
+                              setCharPageStatus("");
+                              setCharPageIsError(false);
+                              const result = await onSetCharacterPage(page);
+                              setCharPageIsError(!result.success);
+                              setCharPageStatus(
+                                result.success
+                                  ? ""
+                                  : result.error ||
+                                      "Failed to set character page.",
+                              );
+                            }}
+                          >
+                            Page {page}
+                          </button>
+                        ))}
+                      </div>
+                      {charPageStatus && (
+                        <div
+                          className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                        >
+                          {charPageStatus}
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
 
-              <div className="settings-section-label">BTUI Icon Style</div>
-              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-                {(["old", "new"] as const).map((v) => (
-                  <button
-                    key={v}
-                    className="li-request-accept-btn"
-                    style={{
-                      flex: 1,
-                      fontSize: "11px",
-                      padding: "0.3rem 0",
-                      opacity: iconVersion === v ? 1 : 0.4,
-                    }}
-                    onClick={() => setIconVersion(v)}
-                  >
-                    {v === "old" ? "Classic" : "New"}
-                  </button>
-                ))}
-              </div>
-
-              <div className="settings-section-label">BTUI Windows</div>
-            </>
-          )}
-
-          {isGameSettings && accountHome && (
-            <>
-              <div className="settings-section-label">Character Page</div>
-              <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
-                {([1, 2] as const).map((page) => (
-                  <button
-                    key={page}
-                    className="li-request-accept-btn"
-                    style={{
-                      flex: 1,
-                      fontSize: "11px",
-                      padding: "0.3rem 0",
-                      opacity: currentPage === page ? 1 : 0.4,
-                    }}
-                    onClick={async () => {
-                      if (currentPage === page) return;
-                      setCharPageStatus("");
-                      setCharPageIsError(false);
-                      const result = await onSetCharacterPage(page);
-                      setCharPageIsError(!result.success);
-                      setCharPageStatus(
-                        result.success
-                          ? ""
-                          : result.error || "Failed to set character page.",
-                      );
-                    }}
-                  >
-                    Page {page}
-                  </button>
-                ))}
-              </div>
-              {charPageStatus && (
-                <div
-                  className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                  style={{ marginTop: "0.4rem" }}
-                >
-                  {charPageStatus}
-                </div>
-              )}
-            </>
-          )}
-
-          {isGameSettings && (
-            <>
-              <div className="settings-section-label">Quest Rumors</div>
-              <button
-                className="settings-toggle-row"
-                disabled={questRumorsSaving || !questRumorsLoaded}
-                onClick={() => {
-                  void setQuestRumorsEnabled(!questRumorsEnabled);
-                }}
-              >
-                <span className="settings-toggle-copy">
-                  <span className="settings-toggle-title">
-                    Nearby quest rumors
-                  </span>
-                  <span className="settings-toggle-desc">
-                    NPC gossip about nearby quest objectives.
-                  </span>
-                </span>
-                <span
-                  className={`settings-toggle ${questRumorsEnabled ? "settings-toggle-on" : ""}`}
-                >
-                  <span className="settings-toggle-knob" />
-                </span>
-              </button>
-              {questRumorsStatus && (
-                <div
-                  className={`settings-feedback ${questRumorsIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
-                  style={{ marginTop: "0.4rem" }}
-                >
-                  {questRumorsStatus}
-                </div>
-              )}
-            </>
-          )}
-
-          {!isGameSettings && (
-            <>
-              {linuxRuntimeStatus?.isLinux && (
-                <>
+                  <div className="settings-section-label">BTUI Icon Style</div>
                   <div
                     style={{ display: "flex", gap: "0.5rem", width: "100%" }}
                   >
-                    {(
-                      [
-                        ["manual", "Manual Launch"],
-                        ["auto", "Launcher Starts Game"],
-                      ] as const
-                    ).map(([mode, label]) => (
+                    {(["old", "new"] as const).map((v) => (
                       <button
-                        key={mode}
+                        key={v}
                         className="li-request-accept-btn"
                         style={{
                           flex: 1,
                           fontSize: "11px",
                           padding: "0.3rem 0",
-                          opacity: linuxGameLaunchMode === mode ? 1 : 0.4,
+                          opacity: iconVersion === v ? 1 : 0.4,
                         }}
-                        onClick={() => setLinuxGameLaunchMode(mode)}
+                        onClick={() => setIconVersion(v)}
                       >
-                        {label}
+                        {v === "old" ? "Classic" : "New"}
                       </button>
                     ))}
                   </div>
-                  {linuxGameLaunchMode === "auto" && (
-                    <div className="settings-command-wrap">
-                      <div className="settings-slider-header">
-                        <span>Custom command</span>
-                      </div>
-                      <textarea
-                        className="settings-command-field"
-                        value={linuxGameCustomCommand}
-                        onChange={(event) =>
-                          setLinuxGameCustomCommand(event.target.value)
-                        }
-                        placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
-                        rows={3}
-                        spellCheck={false}
-                      />
-                    </div>
-                  )}
-                  <div className="settings-command-wrap">
-                    <div className="settings-slider-header">
-                      <span>Wine executable</span>
-                    </div>
-                    <input
-                      className="settings-command-field"
-                      value={linuxWineExecutable}
-                      onChange={(event) =>
-                        setLinuxWineExecutable(event.target.value)
-                      }
-                      placeholder="wine"
-                      spellCheck={false}
-                    />
-                  </div>
-                  <div className="settings-command-wrap">
-                    <div className="settings-slider-header">
-                      <span>Wine prefix</span>
-                    </div>
-                    <div className="linux-wine-prefix-row">
-                      <input
-                        className="settings-command-field"
-                        value={linuxWinePrefix}
-                        onChange={(event) =>
-                          setLinuxWinePrefix(event.target.value)
-                        }
-                        placeholder="Optional; blank uses Wine's default prefix"
-                        spellCheck={false}
-                      />
-                      <button
-                        type="button"
-                        className="li-request-accept-btn"
-                        onClick={() => void browseLinuxWinePrefix()}
-                      >
-                        Browse
-                      </button>
-                      <button
-                        type="button"
-                        className="li-request-decline-btn"
-                        disabled={!linuxWinePrefix}
-                        onClick={() => setLinuxWinePrefix("")}
-                      >
-                        Use Default
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    className="settings-save-btn linux-wine-test-button"
-                    disabled={winePreflightRunning}
-                    onClick={() => void runWinePreflight()}
-                  >
-                    {winePreflightRunning
-                      ? "Testing Wine..."
-                      : "Test Wine Setup"}
-                  </button>
-                  {winePreflight && (
-                    <div
-                      className={`linux-wine-preflight ${winePreflight.ready ? "linux-wine-preflight-ready" : "linux-wine-preflight-failed"}`}
-                    >
-                      <div className="linux-wine-preflight-title">
-                        {winePreflight.ready
-                          ? "Wine setup is ready"
-                          : "Wine setup needs attention"}
-                      </div>
-                      {winePreflight.checks.map((check) => (
-                        <div
-                          key={check.key}
-                          className={`linux-wine-preflight-check linux-wine-preflight-${check.status}`}
-                        >
-                          <span aria-hidden="true">
-                            {check.status === "pass"
-                              ? "OK"
-                              : check.status === "warning"
-                                ? "!"
-                                : "X"}
-                          </span>
-                          <span>{check.message}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div
-                    className="settings-feedback"
-                    style={{ marginTop: "0.65rem" }}
-                  >
-                    Display: {linuxRuntimeStatus.displayServer || "unknown"} ·
-                    wine:{" "}
-                    {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
-                    {linuxRuntimeStatus.selectedGameRunner
-                      ? ` · detected: ${linuxRuntimeStatus.selectedGameRunner}`
-                      : ""}
-                  </div>
-                </>
-              )}
-              <button
-                className="settings-toggle-row"
-                style={{
-                  marginTop: linuxRuntimeStatus?.isLinux ? "0.65rem" : 0,
-                }}
-                onClick={() => setKeepBtuiVisibleOnBlur(!keepBtuiVisibleOnBlur)}
-              >
-                <span className="settings-toggle-copy">
-                  <span className="settings-toggle-title">
-                    Keep visible outside the game
-                  </span>
-                  <span className="settings-toggle-desc">
-                    BTUI windows stay open when DAoC loses focus.
-                  </span>
-                </span>
-                <span
-                  className={`settings-toggle ${keepBtuiVisibleOnBlur ? "settings-toggle-on" : ""}`}
-                >
-                  <span className="settings-toggle-knob" />
-                </span>
-              </button>
-            </>
-          )}
 
-          {isGameSettings && (
-            <>
-              <div className="settings-section-label">Nameplates</div>
-              <div className="settings-slider-field">
-                <div className="settings-slider-header">
-                  <span>Monster distance</span>
-                  <span>{nameplateDistancePatch.monsterRange}</span>
-                </div>
-                <input
-                  type="range"
-                  min={MIN_MONSTER_NAMEPLATE_RANGE}
-                  max={MAX_MONSTER_NAMEPLATE_RANGE}
-                  step={100}
-                  value={nameplateDistancePatch.monsterRange}
-                  onChange={(event) => {
-                    const monsterRange = clampMonsterNameplateRange(
-                      Number(event.target.value),
-                    );
-                    setNameplateDistancePatch(
-                      buildNameplateDistancePatch(monsterRange),
-                    );
-                  }}
-                  onPointerUp={(event) => {
-                    const monsterRange = clampMonsterNameplateRange(
-                      Number(event.currentTarget.value),
-                    );
-                    void applyNameplateDistancePatch(
-                      buildNameplateDistancePatch(monsterRange),
-                    );
-                  }}
-                  onKeyUp={(event) => {
-                    const monsterRange = clampMonsterNameplateRange(
-                      Number(event.currentTarget.value),
-                    );
-                    void applyNameplateDistancePatch(
-                      buildNameplateDistancePatch(monsterRange),
-                    );
-                  }}
-                  onBlur={(event) => {
-                    const monsterRange = clampMonsterNameplateRange(
-                      Number(event.currentTarget.value),
-                    );
-                    void applyNameplateDistancePatch(
-                      buildNameplateDistancePatch(monsterRange),
-                    );
-                  }}
-                />
-                <div className="settings-slider-scale">
-                  <span className="settings-slider-tick settings-slider-tick-default">
-                    <span>{MIN_MONSTER_NAMEPLATE_RANGE}</span>
-                    <span>DAoC default</span>
-                  </span>
-                  <span className="settings-slider-tick">
-                    <span>{MAX_MONSTER_NAMEPLATE_RANGE}</span>
-                    <span>Max</span>
-                  </span>
-                </div>
-              </div>
-              <div className="settings-section-label">Floating UI</div>
-              <div className="settings-slider-field">
-                <button
-                  type="button"
-                  className="settings-toggle-row"
-                  onClick={() => setFloatingUiEnabled(!floatingUiEnabled)}
-                >
-                  <span className="settings-toggle-copy">
-                    <span className="settings-toggle-title">Floating UI</span>
-                    <span className="settings-toggle-desc">
-                      {floatingUiEnabled ? "Enabled" : "Disabled"}
-                    </span>
-                  </span>
-                  <span
-                    className={`settings-toggle ${floatingUiEnabled ? "settings-toggle-on" : ""}`}
-                  >
-                    <span className="settings-toggle-knob" />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="settings-path-field"
-                  disabled={!floatingUiEnabled}
-                  onClick={() => setFloatingUiCustomizeOpen(true)}
-                  style={{
-                    marginTop: "0.55rem",
-                    opacity: floatingUiEnabled ? 1 : 0.55,
-                  }}
-                >
-                  <span className="settings-path-value">Customize</span>
-                  <span className="settings-path-icon" aria-hidden="true">
-                    →
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Display name + Save Settings */}
-          {!isGameSettings && accountHome && (
-            <SettingsDisplayNameEditor
-              initialValue={accountHome.displayName || ""}
-              onSave={onUpdateDisplayName}
-            />
-          )}
-
-          {/* Save button when no account (just close) */}
-        </div>
-      </div>
-      {floatingUiCustomizeOpen && isGameSettings && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(4,3,8,0.58)] p-4 backdrop-blur-sm">
-          <div
-            className="settings-card"
-            style={{
-              width: "min(920px, calc(100vw - 2rem))",
-              height: "min(600px, calc(100vh - 2rem))",
-              maxHeight: "calc(100vh - 2rem)",
-            }}
-          >
-            <div className="settings-card-line" />
-            <div
-              className="settings-card-header"
-              style={{ justifyContent: "center" }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                }}
-              >
-                <button
-                  type="button"
-                  className="settings-mini-action-btn"
-                  style={{
-                    width: "auto",
-                    minWidth: "92px",
-                    height: "28px",
-                    margin: 0,
-                    padding: "0 0.7rem",
-                    fontSize: "0.68rem",
-                    lineHeight: 1,
-                    letterSpacing: "0.12em",
-                  }}
-                  onClick={resetFloatingUiAppearance}
-                  aria-label="Reset all floating UI settings to default"
-                >
-                  Default
-                </button>
-              </div>
-              <div
-                className="settings-card-title"
-                style={{
-                  fontSize: "1rem",
-                  letterSpacing: "0.24em",
-                  lineHeight: 1.2,
-                }}
-              >
-                Customize Floating UI
-              </div>
-              <button
-                className="settings-close-btn"
-                onClick={closeFloatingUiCustomize}
-                aria-label="Close floating UI customization"
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </div>
-            <div className="settings-card-body" style={{ overflowY: "auto" }}>
-              <div
-                className="settings-path-note"
-                style={{
-                  marginBottom: "1rem",
-                  textAlign: "center",
-                  fontSize: "0.8rem",
-                  lineHeight: 1.4,
-                }}
-              >
-                Adjust each event type independently. Changes are saved
-                automatically.
-              </div>
-              <button
-                type="button"
-                className="settings-mini-action-btn"
-                style={{
-                  width: "auto",
-                  margin: "0 auto 1rem",
-                  display: "block",
-                }}
-                onClick={() => void startFloatingUiPositionEditor()}
-              >
-                Change Position
-              </button>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "0.75rem",
-                  marginBottom: "1rem",
-                }}
-              >
-                <div>
-                  <div
-                    className="settings-section-label"
-                    style={{
-                      margin: "0 0 0.35rem",
-                      fontSize: "0.66rem",
-                      letterSpacing: "0.18em",
-                    }}
-                  >
-                    Font (all events)
-                  </div>
-                  <FloatingUiSelect
-                    value={floatingUiCommonFont || "Mixed"}
-                    options={FLOATING_UI_FONT_FAMILIES}
-                    onChange={setAllFloatingUiFonts}
-                    ariaLabel="Font for all event types"
-                    width="100%"
-                  />
-                </div>
-                <div>
-                  <div
-                    className="settings-section-label"
-                    style={{
-                      margin: "0 0 0.35rem",
-                      fontSize: "0.66rem",
-                      letterSpacing: "0.18em",
-                    }}
-                  >
-                    Message stagger (ms)
-                  </div>
-                  <input
-                    className="settings-command-field"
-                    type="number"
-                    min={MIN_FLOATING_UI_STAGGER_MS}
-                    max={MAX_FLOATING_UI_STAGGER_MS}
-                    step={50}
-                    value={floatingUiStaggerMs}
-                    onChange={(e) =>
-                      setFloatingUiStaggerMs(Number(e.target.value))
-                    }
-                    aria-label="Message stagger in milliseconds"
-                    style={{
-                      width: "100%",
-                      minHeight: "28px",
-                      padding: "0.25rem 0.45rem",
-                      fontSize: "0.76rem",
-                    }}
-                  />
-                </div>
-              </div>
-              <div style={{ overflowX: "auto", width: "100%" }}>
-                <div
-                  className="mb-2 grid items-center gap-2 pr-3"
-                  style={{
-                    gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
-                    minWidth: FLOATING_UI_ROW_MIN_WIDTH,
-                  }}
-                >
-                  {[
-                    "Event type",
-                    "Status",
-                    "Color",
-                    "Size",
-                    "Font",
-                    "Bold",
-                    "Movement",
-                    "Crit Color",
-                    "Crit Size",
-                  ].map((label) => (
-                    <span
-                      key={label}
-                      className="settings-section-label"
-                      style={{
-                        margin: 0,
-                        fontSize: "0.66rem",
-                        letterSpacing: "0.18em",
-                      }}
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </div>
-                {FLOATING_UI_APPEARANCE_OPTIONS.map((option) => {
-                  const appearance = floatingUiAppearance[option.key];
-                  return (
-                    <div
-                      key={option.key}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: FLOATING_UI_ROW_COLUMNS,
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        minWidth: FLOATING_UI_ROW_MIN_WIDTH,
-                        minHeight: "46px",
-                        padding: "0.45rem 0.75rem 0.45rem 0",
-                        borderTop: "1px solid rgba(255,255,255,0.08)",
-                        background: "rgba(14,13,14,0.28)",
-                      }}
-                    >
-                      <span
-                        className="text-sm font-semibold text-neutral-200"
-                        style={{ width: "100%", textAlign: "left" }}
-                      >
-                        {option.label}
-                      </span>
-                      <button
-                        type="button"
-                        className="settings-toggle-row"
-                        onClick={() =>
-                          setFloatingUiAppearance(option.key, {
-                            enabled: !appearance.enabled,
-                          })
-                        }
-                        aria-label={`${option.label} ${appearance.enabled ? "on" : "off"}`}
+                  {linuxRuntimeStatus?.isLinux && (
+                    <>
+                      <div className="settings-section-label">Game Launch</div>
+                      <div
                         style={{
-                          width: "auto",
-                          padding: 0,
-                          background: "transparent",
-                          border: "none",
-                          gap: "0.3rem",
+                          display: "flex",
+                          gap: "0.5rem",
+                          width: "100%",
                         }}
                       >
-                        <span
-                          className="settings-toggle-desc"
-                          style={{ fontSize: "0.7rem" }}
-                        >
-                          {appearance.enabled ? "On" : "Off"}
-                        </span>
-                        <span
-                          className={`settings-toggle ${appearance.enabled ? "settings-toggle-on" : ""}`}
-                        >
-                          <span className="settings-toggle-knob" />
-                        </span>
-                      </button>
-                      <input
-                        type="color"
-                        value={appearance.fontColor}
-                        onChange={(e) =>
-                          setFloatingUiAppearance(option.key, {
-                            fontColor: e.target.value,
-                          })
-                        }
-                        aria-label={`${option.label} font color`}
-                        style={{
-                          width: "36px",
-                          height: "28px",
-                          padding: "0.1rem",
-                          background: "rgba(14,13,14,0.75)",
-                          border: "1px solid rgba(255,255,255,0.12)",
-                          borderRadius: "4px",
-                        }}
-                      />
-                      <input
-                        className="settings-command-field"
-                        style={{
-                          width: "56px",
-                          minHeight: "28px",
-                          padding: "0.25rem",
-                          fontSize: "0.76rem",
-                        }}
-                        type="number"
-                        min={0}
-                        max={48}
-                        step={1}
-                        value={appearance.fontSize}
-                        onChange={(e) =>
-                          setFloatingUiAppearance(option.key, {
-                            fontSize: Number(e.target.value),
-                          })
-                        }
-                        aria-label={`${option.label} font size`}
-                      />
-                      <FloatingUiSelect
-                        value={appearance.fontFamily}
-                        options={FLOATING_UI_FONT_FAMILIES}
-                        onChange={(fontFamily) =>
-                          setFloatingUiAppearance(option.key, { fontFamily })
-                        }
-                        ariaLabel={`${option.label} font family`}
-                        width="120px"
-                      />
-                      <button
-                        type="button"
-                        className="settings-toggle-row"
-                        onClick={() =>
-                          setFloatingUiAppearance(option.key, {
-                            bold: !appearance.bold,
-                          })
-                        }
-                        aria-label={`${option.label} bold ${appearance.bold ? "on" : "off"}`}
-                        style={{
-                          width: "auto",
-                          padding: 0,
-                          background: "transparent",
-                          border: "none",
-                          justifySelf: "start",
-                        }}
-                      >
-                        <span
-                          className={`settings-toggle ${appearance.bold ? "settings-toggle-on" : ""}`}
-                        >
-                          <span className="settings-toggle-knob" />
-                        </span>
-                      </button>
-                      <FloatingUiSelect
-                        value={
-                          appearance.direction === "up"
-                            ? "Move up"
-                            : "Move down"
-                        }
-                        options={["Move up", "Move down"]}
-                        onChange={(movement) =>
-                          setFloatingUiAppearance(option.key, {
-                            direction: movement === "Move down" ? "down" : "up",
-                          })
-                        }
-                        ariaLabel={`${option.label} movement`}
-                        width="94px"
-                      />
-                      {supportsFloatingUiCrit(option.key) ? (
-                        <>
-                          <input
-                            type="color"
-                            value={appearance.critColor}
-                            onChange={(e) =>
-                              setFloatingUiAppearance(option.key, {
-                                critColor: e.target.value,
-                              })
-                            }
-                            aria-label={`${option.label} critical hit color`}
+                        {(
+                          [
+                            ["manual", "Manual Launch"],
+                            ["auto", "Launcher Starts Game"],
+                          ] as const
+                        ).map(([launchMode, label]) => (
+                          <button
+                            key={launchMode}
+                            className="li-request-accept-btn"
                             style={{
-                              width: "36px",
-                              height: "28px",
-                              padding: "0.1rem",
-                              background: "rgba(14,13,14,0.75)",
-                              border: "1px solid rgba(255,255,255,0.12)",
-                              borderRadius: "4px",
-                              justifySelf: "start",
+                              flex: 1,
+                              fontSize: "11px",
+                              padding: "0.3rem 0",
+                              opacity:
+                                linuxGameLaunchMode === launchMode ? 1 : 0.4,
                             }}
+                            onClick={() => setLinuxGameLaunchMode(launchMode)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      {linuxGameLaunchMode === "auto" && (
+                        <div className="settings-command-wrap">
+                          <div className="settings-slider-header">
+                            <span>Custom command</span>
+                          </div>
+                          <textarea
+                            className="settings-command-field"
+                            value={linuxGameCustomCommand}
+                            onChange={(event) =>
+                              setLinuxGameCustomCommand(event.target.value)
+                            }
+                            placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
+                            rows={3}
+                            spellCheck={false}
                           />
+                        </div>
+                      )}
+                      <div className="settings-command-wrap">
+                        <div className="settings-slider-header">
+                          <span>Wine executable</span>
+                        </div>
+                        <input
+                          className="settings-command-field"
+                          value={linuxWineExecutable}
+                          onChange={(event) =>
+                            setLinuxWineExecutable(event.target.value)
+                          }
+                          placeholder="wine"
+                          spellCheck={false}
+                        />
+                      </div>
+                      <div className="settings-command-wrap">
+                        <div className="settings-slider-header">
+                          <span>Wine prefix</span>
+                        </div>
+                        <div className="linux-wine-prefix-row">
                           <input
                             className="settings-command-field"
-                            style={{
-                              width: "56px",
-                              minHeight: "28px",
-                              padding: "0.25rem",
-                              fontSize: "0.76rem",
-                            }}
-                            type="number"
-                            min={0}
-                            max={48}
-                            step={1}
-                            value={appearance.critFontSize}
-                            onChange={(e) =>
-                              setFloatingUiAppearance(option.key, {
-                                critFontSize: Number(e.target.value),
-                              })
+                            value={linuxWinePrefix}
+                            onChange={(event) =>
+                              setLinuxWinePrefix(event.target.value)
                             }
-                            aria-label={`${option.label} critical hit font size`}
+                            placeholder="Optional; blank uses Wine's default prefix"
+                            spellCheck={false}
                           />
-                        </>
-                      ) : (
-                        <>
-                          <span />
-                          <span />
-                        </>
+                          <button
+                            type="button"
+                            className="li-request-accept-btn"
+                            onClick={() => void browseLinuxWinePrefix()}
+                          >
+                            Browse
+                          </button>
+                          <button
+                            type="button"
+                            className="li-request-decline-btn"
+                            disabled={!linuxWinePrefix}
+                            onClick={() => setLinuxWinePrefix("")}
+                          >
+                            Use Default
+                          </button>
+                        </div>
+                      </div>
+                      <button
+                        className="settings-save-btn linux-wine-test-button"
+                        disabled={winePreflightRunning}
+                        onClick={() => void runWinePreflight()}
+                      >
+                        {winePreflightRunning
+                          ? "Testing Wine..."
+                          : "Test Wine Setup"}
+                      </button>
+                      {winePreflight && (
+                        <div
+                          className={`linux-wine-preflight ${winePreflight.ready ? "linux-wine-preflight-ready" : "linux-wine-preflight-failed"}`}
+                        >
+                          <div className="linux-wine-preflight-title">
+                            {winePreflight.ready
+                              ? "Wine setup is ready"
+                              : "Wine setup needs attention"}
+                          </div>
+                          {winePreflight.checks.map((check) => (
+                            <div
+                              key={check.key}
+                              className={`linux-wine-preflight-check linux-wine-preflight-${check.status}`}
+                            >
+                              <span aria-hidden="true">
+                                {check.status === "pass"
+                                  ? "OK"
+                                  : check.status === "warning"
+                                    ? "!"
+                                    : "X"}
+                              </span>
+                              <span>{check.message}</span>
+                            </div>
+                          ))}
+                        </div>
                       )}
-                    </div>
-                  );
-                })}
-              </div>
+                      <div
+                        className="settings-feedback"
+                        style={{ marginTop: "0.65rem" }}
+                      >
+                        Display: {linuxRuntimeStatus.displayServer || "unknown"}{" "}
+                        · wine:{" "}
+                        {linuxRuntimeStatus.wineAvailable ? "found" : "missing"}
+                        {linuxRuntimeStatus.selectedGameRunner
+                          ? ` · detected: ${linuxRuntimeStatus.selectedGameRunner}`
+                          : ""}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <SettingsSkinProvider skin={LAUNCHER_SETTINGS_SKIN}>
+                  <SharedSettingsPanel
+                    category={selected}
+                    config={config}
+                    onConfigChange={commitConfig}
+                  />
+                </SettingsSkinProvider>
+              )}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -33,6 +33,10 @@ export default function FloatingUiPositionEditor() {
       const x = position.x / scaleFactor;
       const y = position.y / scaleFactor;
       await invoke("save_floating_ui_position", { x, y });
+      // Saving is the whole point of this window, so it sees itself out. The
+      // settings window it was opened from re-reads config.json when it is
+      // next shown, which is how the new position gets back there.
+      await window.close();
     } catch (error) {
       console.error(
         "[FloatingUiPositionEditor] Failed to save position",

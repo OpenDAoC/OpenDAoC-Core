@@ -423,6 +423,15 @@ export function registerCompatibilityCommands(): void {
     senderWindow(context.senderId).close(),
   );
   registerCommand("open_webview_window", openWebview);
+  // The floating UI's position is chosen by dragging a stand-in window around
+  // the desktop, so it has to be a real launcher window. Opening it through the
+  // ordinary window path made it an in-game surface whenever the game was up,
+  // where there is no desktop to drag it across and nothing to read a screen
+  // position back from. A command of its own is also narrow enough to hand to
+  // an in-game settings window, which is where it is asked for from.
+  registerCommand("open_floating_ui_position_editor", () =>
+    openWebview({ dto: { WindowName: "FloatingUiPositionEditor" } }),
+  );
   registerCommand("open_window", (args) => {
     const name = stringArg(args, "open");
     if (name === "None") {

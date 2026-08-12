@@ -4,7 +4,10 @@ import { readTextFile } from "../runtime/fs";
 import { isBTUIRuntime, isCefInGame, isTauri } from "../http/http";
 import type { Config } from "../models/config";
 import { launcherConfigBaseDir } from "../storage";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  openWindow,
+  showWindowIfInGame,
+} from "../websockets/handlers/OpenWindowHandler";
 import {
   setBTStoreState,
   subscribeBTStore,
@@ -112,14 +115,22 @@ const readStoredVisibility = (
  * the whole time you play — the effect windows, which have no close button of
  * their own. For those the toggle is the only way to put the window away, so
  * turning it off hides the window now and turning it back on brings it back
- * rather than waiting for the next login. Windows opened to be used and closed
- * again are left alone: their toggle only says what happens at login.
+ * rather than waiting for the next login.
+ *
+ * Windows opened to be used and closed again only get the half of that which
+ * adds something: turning the toggle on shows the window now, while turning it
+ * off says nothing about a window the player has open in front of them.
  */
 export function applyAutoOpenChange(
   entry: AutoOpenWindow,
   enabled: boolean,
 ): void {
-  if (!isBTUIRuntime || !isEffectWindow(entry)) return;
+  if (!isBTUIRuntime) return;
+
+  if (!isEffectWindow(entry)) {
+    if (enabled) showWindowIfInGame(entry.windowName);
+    return;
+  }
 
   setBTStoreState((state) => ({
     [AUTO_OPEN_STORE_KEY]: {

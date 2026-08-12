@@ -1,6 +1,11 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { PlayerInfo } from "../api/player";
-import { fetchSharedPlayerInfo } from "../../services/playerInfoSource";
+import {
+  fetchSharedPlayerInfo,
+  getCachedPlayerInfo,
+  setSharedPlayerInfo,
+} from "../../services/playerInfoSource";
+import { subscribePlayerSettingChanges } from "../../settings/playerSettings";
 import {
   relayCefRealtimeCommand,
   shouldProxyCefRealtime,
@@ -103,6 +108,26 @@ export const PlayerInfoProvider = ({
       applyPlayerInfo(message.Data);
     }
   });
+
+  // A setting the server owns can be changed from either settings window, and
+  // the server does not push the change back. Following the announcement here
+  // rather than in the settings panels means every surface hears it, whether or
+  // not it has a settings window open.
+  useEffect(
+    () =>
+      subscribePlayerSettingChanges((patch) => {
+        setPlayerInfo((current) =>
+          current ? { ...current, ...patch } : current,
+        );
+
+        // What an in-game surface opened later is answered from, so it has to
+        // hear the change too or it hands back the value the player just
+        // turned off. Empty away from the launcher, where nothing fetches.
+        const cached = getCachedPlayerInfo();
+        if (cached) setSharedPlayerInfo({ ...cached, ...patch });
+      }),
+    [],
+  );
 
   useEffect(() => {
     const currentCharacterName = playerInfo?.isValid

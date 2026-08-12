@@ -121,6 +121,10 @@ export interface BtuiRendererOptions {
   btuiMenuItems?: Record<string, boolean>;
   /** BTUI windows opened automatically on login, keyed by window id. */
   btuiAutoOpenWindows?: Record<string, boolean>;
+  /** Last known state of "hide game client effect icons". The setting itself is
+   *  the game server's, kept per character; this is the copy the launcher's
+   *  settings window shows before any PlayerInfo has arrived. */
+  hideClientEffectIcons?: boolean;
   /** Layout of the buff and debuff windows, keyed by polarity. */
   statusEffectWindows?: Partial<
     Record<StatusEffectsPolarity, StatusEffectsWindowOptions>
