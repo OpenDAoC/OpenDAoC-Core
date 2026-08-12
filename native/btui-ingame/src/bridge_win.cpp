@@ -139,6 +139,12 @@ struct WindowRenderState
     std::uint32_t content_height{};
     std::uint32_t observed_host_heartbeat{};
     std::uint32_t observed_center_x_sequence{};
+    // Left at zero on registration, unlike the centring counter above: a page
+    // publishes its saved position as it loads, which is routinely before the
+    // bridge has discovered the surface at all. Taking the count as already
+    // served there would swallow exactly the ask that matters and leave the
+    // window wherever the position file put it.
+    std::uint32_t observed_move_sequence{};
     // The anchor last acted on, and the gap it keeps between the window's
     // visible edges and the two screen edges it is anchored to. See
     // ApplyWindowAnchor: the gap is taken from wherever the player left the
@@ -2311,6 +2317,21 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.state.requested_view_height);
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
             const std::uint32_t visible_height = VisibleDisplayHeight(window);
+            // A position chosen in settings rather than by dragging, which is
+            // the only way a click-through window such as the floating combat
+            // text can be moved at all. Served before centring and anchoring so
+            // those still have the last word over it, the way they do over a
+            // drag.
+            bool moved = false;
+            if (window.state.window_move_request_sequence !=
+                window.observed_move_sequence)
+            {
+                window.observed_move_sequence =
+                    window.state.window_move_request_sequence;
+                window.desired_x = window.state.requested_window_x;
+                window.desired_y = window.state.requested_window_y;
+                moved = true;
+            }
             // A window sized to its content is centred on what it actually
             // draws, not on the surface it was allocated: the effect windows
             // in particular draw only the icons they are showing.
@@ -2353,7 +2374,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 window.state.x = clamped.x;
                 window.state.y = clamped.y;
             }
-            if (centred || anchored) SaveWindowPosition(window);
+            if (moved || centred || anchored) SaveWindowPosition(window);
             ++iterator;
         }
     }

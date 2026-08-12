@@ -3,6 +3,7 @@ import {
   setBTStoreState,
   type BTStoreValue,
 } from "../hooks/useBTStore";
+import { getCefWindowDefinition } from "../runtime/cefWindowRequest";
 
 export const DEFAULT_FLOATING_UI_FONT_SIZE = 24;
 export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
@@ -17,7 +18,74 @@ export const FLOATING_UI_STORE_KEYS = {
   enabled: "floatingUiEnabled",
   appearance: "floatingUiAppearance",
   staggerMs: "floatingUiStaggerMs",
+  position: "floatingUiPosition",
 } as const;
+
+export type FloatingUiPosition = { x: number; y: number };
+
+/** The floating text's own surface, which is what the position and the size of
+ *  the box the player drags both refer to. */
+const FLOATING_UI_WINDOW_KEY = "floatingui";
+
+const floatingUiWindow = getCefWindowDefinition(FLOATING_UI_WINDOW_KEY);
+
+export const FLOATING_UI_SIZE = {
+  width: floatingUiWindow?.width ?? 520,
+  height: floatingUiWindow?.height ?? 256,
+} as const;
+
+/** Where the manifest creates the surface, which is where it sits until the
+ *  player moves it. */
+export const DEFAULT_FLOATING_UI_POSITION: FloatingUiPosition = {
+  x: floatingUiWindow?.x ?? 800,
+  y: floatingUiWindow?.y ?? 120,
+};
+
+// The shared protocol carries a position as two unsigned 16-bit halves of one
+// field, and the bridge clamps whatever it is given to the game's viewport, so
+// this only has to keep the pair inside what the wire can hold.
+const MAX_FLOATING_UI_COORDINATE = 0xffff;
+
+function clampCoordinate(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(MAX_FLOATING_UI_COORDINATE, Math.max(0, Math.round(value)));
+}
+
+export function normalizeFloatingUiPosition(
+  value: Partial<FloatingUiPosition> | null | undefined,
+): FloatingUiPosition {
+  return {
+    x: clampCoordinate(value?.x, DEFAULT_FLOATING_UI_POSITION.x),
+    y: clampCoordinate(value?.y, DEFAULT_FLOATING_UI_POSITION.y),
+  };
+}
+
+export function readFloatingUiPosition(): FloatingUiPosition {
+  return normalizeFloatingUiPosition(
+    getBTStoreState()[FLOATING_UI_STORE_KEYS.position] as
+      | Partial<FloatingUiPosition>
+      | undefined,
+  );
+}
+
+/**
+ * Publish the position the floating text is drawn at.
+ *
+ * The floating text runs in a surface of its own, so this is how a change made
+ * in settings reaches it: the shared store spans every surface, and the window
+ * moves itself when it sees a new position rather than being moved from here.
+ */
+export function writeFloatingUiPosition(
+  value: Partial<FloatingUiPosition> | null | undefined,
+): FloatingUiPosition {
+  const normalized = normalizeFloatingUiPosition(value);
+
+  setBTStoreState({
+    [FLOATING_UI_STORE_KEYS.position]: normalized as unknown as BTStoreValue,
+  });
+
+  return normalized;
+}
 
 export const FLOATING_UI_APPEARANCE_KEYS = [
   "damageDone",

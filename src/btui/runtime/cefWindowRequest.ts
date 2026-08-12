@@ -10,7 +10,7 @@ import cefWindowManifest from "./cefWindowManifest.json";
  * the same call a server window command ends up making.
  */
 
-interface ManifestWindow {
+export interface ManifestWindow {
   key: string;
   path: string;
   width: number;
@@ -20,6 +20,14 @@ interface ManifestWindow {
 }
 
 const MANIFEST_WINDOWS = cefWindowManifest.windows as ManifestWindow[];
+
+/** The manifest entry for `key`, which is where a surface's size and the
+ *  position it is first created at are declared. */
+export function getCefWindowDefinition(
+  key: string,
+): ManifestWindow | undefined {
+  return MANIFEST_WINDOWS.find((window) => window.key === key);
+}
 
 /** Carried over from the surface making the request so the new one is a fully
  *  wired BTUI page rather than a bare route. */
@@ -53,7 +61,7 @@ export function requestCefWindow({
   signature,
   position,
 }: CefWindowRequest): boolean {
-  const definition = MANIFEST_WINDOWS.find((window) => window.key === key);
+  const definition = getCefWindowDefinition(key);
   const host = window.btuiHost;
   if (!definition || typeof host?.requestWindow !== "function") {
     return false;

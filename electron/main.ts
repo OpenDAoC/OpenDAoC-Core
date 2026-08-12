@@ -408,8 +408,13 @@ async function registerServiceCommands(): Promise<void> {
             "bt_store_apply",
             // Opens one fixed launcher window and takes no arguments: the
             // in-game settings window offers the floating UI's position
-            // editor, which only exists on the desktop.
+            // editor, which on the desktop is a launcher window.
             "open_floating_ui_position_editor",
+            // Two numbers written to one field of config.json. The position is
+            // chosen in game, where the box being dragged is a surface, so the
+            // saving is asked for from there too.
+            "save_floating_ui_position",
+            "reset_floating_ui_position",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");

@@ -535,6 +535,20 @@ bool SharedSurface::RequestCenterX()
     return true;
 }
 
+bool SharedSurface::RequestWindowPosition(std::int32_t x, std::int32_t y)
+{
+    if (!IsOpen()) return false;
+    auto& header = *static_cast<SurfaceHeader*>(mapping_);
+    // Position and counter travel in one store, so a bridge that sees the new
+    // count is always looking at the position that came with it.
+    const std::uint32_t served = protocol::WindowMoveSequence(
+        LoadAcquire(header.window_move_request));
+    StoreRelease(
+        header.window_move_request,
+        protocol::PackWindowMove(x, y, served + 1U));
+    return true;
+}
+
 bool SharedSurface::SetWindowAnchor(protocol::WindowAnchor anchor)
 {
     if (!IsOpen()) return false;
@@ -589,6 +603,11 @@ SurfaceState SharedSurface::GetState() const
         header.window_drag_request_sequence);
     state.window_center_x_request_sequence = LoadAcquire(
         header.window_center_x_request_sequence);
+    const std::uint32_t move_request = LoadAcquire(header.window_move_request);
+    state.window_move_request_sequence = protocol::WindowMoveSequence(
+        move_request);
+    state.requested_window_x = protocol::WindowMoveX(move_request);
+    state.requested_window_y = protocol::WindowMoveY(move_request);
     const std::uint32_t anchor = LoadAcquire(header.window_anchor);
     // A value this build has no name for is read as no anchor rather than as
     // some other corner, so a newer host cannot make an older bridge park a

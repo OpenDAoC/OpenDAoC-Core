@@ -78,6 +78,45 @@ export async function centerCurrentBTUIWindowX(): Promise<boolean> {
   }
 }
 
+/**
+ * Put this window at `x`, `y` on the game screen.
+ *
+ * The one way a window nobody can drag is moved at all: the floating combat
+ * text is click-through, so the mouse never reaches it and its position can
+ * only come from settings. The bridge clamps the ask to the viewport and
+ * remembers where it put the window, exactly as it does after a drag, so this
+ * is an ask rather than an instruction and the numbers here need no bounds of
+ * their own.
+ *
+ * In game only. Elsewhere the window is a real OS window whose position is the
+ * player's window manager's business.
+ */
+export function setCurrentBTUIWindowPosition(x: number, y: number): boolean {
+  if (!isCefInGame) return false;
+
+  // The renderer is served live by Vite in development while the host is
+  // whatever runtime package was last downloaded, so a binding this page wants
+  // may simply not be there yet.
+  if (typeof window.btuiHost?.setWindowPosition !== "function") {
+    console.warn(
+      "[BTUIWindow] The installed CEF runtime has no setWindowPosition binding; rebuild or update the CEF runtime package",
+    );
+    return false;
+  }
+
+  try {
+    return (
+      window.btuiHost.setWindowPosition(Math.round(x), Math.round(y)) === true
+    );
+  } catch (error) {
+    console.warn(
+      "[BTUIWindow] setWindowPosition was rejected by the host",
+      error,
+    );
+    return false;
+  }
+}
+
 /** The wire values of `btui::protocol::WindowAnchor`. The two sides ship on
  *  different release cadences, so this mapping is the contract between them and
  *  a corner may only ever be appended to it. */

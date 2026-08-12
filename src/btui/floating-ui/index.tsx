@@ -16,13 +16,17 @@ import {
   hasEnabledFloatingUiAppearance,
   clampFloatingUiStaggerMs,
   normalizeFloatingUiAppearanceMap,
+  normalizeFloatingUiPosition,
+  FLOATING_UI_SIZE,
   type FloatingUiAppearanceKey,
   type FloatingUiAppearanceMap,
+  type FloatingUiPosition,
 } from "./settings";
+import { setCurrentBTUIWindowPosition } from "../runtime/windowControl";
 
 const SIZE = {
-  Width: 520,
-  Height: 256,
+  Width: FLOATING_UI_SIZE.width,
+  Height: FLOATING_UI_SIZE.height,
 } as const;
 const MESSAGE_HORIZONTAL_PADDING = 24;
 
@@ -475,6 +479,16 @@ function FloatingUi() {
   const floatingUiEnabled = useBTStore(
     (state) => state[FLOATING_UI_STORE_KEYS.enabled] === true,
   );
+  const storedPosition = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.position],
+  );
+  const position = useMemo(
+    () =>
+      normalizeFloatingUiPosition(
+        storedPosition as Partial<FloatingUiPosition> | undefined,
+      ),
+    [storedPosition],
+  );
   const [isGameWindowActive, setIsGameWindowActive] = useState(true);
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
   const enabledRef = useRef(floatingUiEnabled);
@@ -521,6 +535,15 @@ function FloatingUi() {
       );
     }
   }, [appearance, floatingUiEnabled]);
+
+  useEffect(() => {
+    if (!isCefInGame) return;
+
+    // Nothing can drag this window — it is click-through so combat text never
+    // swallows a click meant for the game — so the position chosen in settings
+    // is the only one it has, and it puts itself there whenever that changes.
+    setCurrentBTUIWindowPosition(position.x, position.y);
+  }, [position.x, position.y]);
 
   const clearTimers = () => {
     for (const timerId of removalTimersRef.current) {

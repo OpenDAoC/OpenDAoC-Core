@@ -40,6 +40,21 @@ const PlayerInfoContext = createContext<PlayerInfoContextType | undefined>(
  */
 const SHOW_REFRESH_AFTER_MS = 60_000;
 
+/**
+ * How many times a surface waits a second for a player who is not there yet.
+ *
+ * The wait covers a window opened at character select, which is over as soon as
+ * the player enters the world. It has to end, though: the CEF host outlives the
+ * game, so its surfaces are still up and still believe they are visible after
+ * the client has gone, and an unbounded wait had every one of them asking the
+ * launcher for a player once a second for as long as the launcher ran — the
+ * answer to each ask being another PlayerInfo that started the wait again.
+ *
+ * Giving up costs nothing: entering the world pushes PlayerInfo to every
+ * surface unasked, and showing a window again starts the wait over.
+ */
+const MISSING_PLAYER_RETRIES = 3;
+
 export const PlayerInfoProvider = ({
   children,
 }: {
@@ -54,6 +69,7 @@ export const PlayerInfoProvider = ({
     undefined,
   );
   const requestInFlightRef = useRef(false);
+  const missingPlayerRetriesRef = useRef(0);
   const lastAppliedAtRef = useRef<number | undefined>(undefined);
   const launcherControlledCef =
     isCefInGame &&
@@ -71,9 +87,13 @@ export const PlayerInfoProvider = ({
         clearTimeout(retryTimeoutRef.current);
         retryTimeoutRef.current = undefined;
       }
+      // Being shown is a fresh reason to expect a player, so a wait that was
+      // given up on last time starts over rather than staying given up.
+      if (visible) missingPlayerRetriesRef.current = 0;
       if (visible && needsRefreshOnShow()) void refetch();
     };
     const handleTokenUpdated = () => {
+      missingPlayerRetriesRef.current = 0;
       if (cefWindowVisibleRef.current) void refetch();
     };
 
@@ -170,9 +190,16 @@ export const PlayerInfoProvider = ({
       clearTimeout(retryTimeoutRef.current);
       retryTimeoutRef.current = undefined;
     }
+    if (hasActivePlayer) missingPlayerRetriesRef.current = 0;
+
     const waitingForPlayer =
       launcherControlledCef && info?.error === "no player found";
-    if (waitingForPlayer && cefWindowVisibleRef.current) {
+    if (
+      waitingForPlayer &&
+      cefWindowVisibleRef.current &&
+      missingPlayerRetriesRef.current < MISSING_PLAYER_RETRIES
+    ) {
+      missingPlayerRetriesRef.current += 1;
       retryTimeoutRef.current = setTimeout(() => {
         retryTimeoutRef.current = undefined;
         void refetch();

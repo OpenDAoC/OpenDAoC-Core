@@ -6,6 +6,7 @@ declare global {
       startDragging(): boolean;
       centerWindowX(): boolean;
       setWindowAnchor(anchor: number): boolean;
+      setWindowPosition(x: number, y: number): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
       setWindowSize(width: number, height: number): boolean;
