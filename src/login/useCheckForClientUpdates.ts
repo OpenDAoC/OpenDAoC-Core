@@ -40,7 +40,7 @@ type ClientFileDownloadEvent =
 
 export type ClientUpdateState = {
   status: "idle" | "checking" | "patching";
-  operation: "patching" | "repairing";
+  operation: "patching" | "repairing" | "entering-realm";
   stage: string;
   percent: number;
   currentFile: string;
@@ -106,7 +106,7 @@ export function useCheckForClientUpdates() {
 
   const checkForClientUpdates = async (
     options: {
-      operation?: "patching" | "repairing";
+      operation?: "patching" | "repairing" | "entering-realm";
     } = {},
   ): Promise<void> => {
     const operation = options.operation ?? "patching";

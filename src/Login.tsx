@@ -404,7 +404,7 @@ function Login() {
       await Promise.all([
         CONFIG.SKIP_CLIENT_PATCHER
           ? Promise.resolve()
-          : checkForClientUpdates(),
+          : checkForClientUpdates({ operation: "entering-realm" }),
         isTauri ? invoke("prepare_cef_runtime") : Promise.resolve(),
       ]);
     } catch (error) {

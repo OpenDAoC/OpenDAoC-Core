@@ -1510,7 +1510,9 @@ export function LoggedInView({
                             }}
                           />
                           <div className="li-patch-bar-label">
-                            {activeUpdateState.operation === "repairing"
+                            {activeUpdateState.operation === "repairing" ||
+                            (activeUpdateState.operation === "entering-realm" &&
+                              activeUpdateState.stage === "Installing")
                               ? "Repairing"
                               : activeUpdateState.stage === "Installing"
                                 ? "Installing"
