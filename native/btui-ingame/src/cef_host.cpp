@@ -551,7 +551,7 @@ public:
         CefWindowInfo window_info;
         window_info.SetAsWindowless(kNullWindowHandle);
         CefBrowserSettings browser_settings;
-        browser_settings.windowless_frame_rate = 30;
+        browser_settings.windowless_frame_rate = 60;
         browser_settings.background_color = CefColorSetARGB(0, 0, 0, 0);
         if (!CefBrowserHost::CreateBrowser(
                 window_info, this, options_.url, browser_settings, nullptr, nullptr))
@@ -668,7 +668,7 @@ public:
     {
         CEF_REQUIRE_UI_THREAD();
         browser_ = browser;
-        browser_->GetHost()->SetWindowlessFrameRate(30);
+        browser_->GetHost()->SetWindowlessFrameRate(60);
         // OSR browsers need an explicit hidden-state notification. Without it,
         // a preloaded surface shown during character login can remain
         // throttled until the first mouse event wakes Chromium's compositor.

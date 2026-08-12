@@ -335,10 +335,7 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
-  const regionsPath = app.isPackaged
-    ? path.join(app.getAppPath(), "resources", "regions.dat")
-    : path.join(resourceRoot, "regions.dat");
-  await context.zones.loadFile(regionsPath);
+  await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
   const cefEnabled =
