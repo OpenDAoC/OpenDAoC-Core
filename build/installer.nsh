@@ -2,6 +2,21 @@
 !include LogicLib.nsh
 !include nsDialogs.nsh
 
+; electron-builder's default force-run path uses ExecShellAsUser so a normal
+; installer can return to the interactive user. During a silent update,
+; however, the installer is already running elevated and the launcher itself
+; requires administrator rights. Starting it as the non-elevated user would
+; cause a second UAC prompt on the automatic restart. Launch the updated app
+; directly from the completed elevated install section and exit before the
+; default non-elevated force-run path is reached.
+!macro customInstall
+  ${if} ${isForceRun}
+    Exec '"$appExe" --updated'
+    SetErrorLevel 0
+    Quit
+  ${endif}
+!macroend
+
 ; Keep the install directory separate from the DAoC game directory. With the
 ; assisted installer, selecting C:\Blackthorn therefore resolves to
 ; C:\Blackthorn\Blackthorn Launcher.

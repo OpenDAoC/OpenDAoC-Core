@@ -199,6 +199,33 @@ export function initializeUpdater(): void {
     publish({ phase: "downloading", progress: progress(info) });
   });
   autoUpdater.on("update-downloaded", (info) => {
+    if (process.platform === "win32" && app.isPackaged) {
+      // The packaged launcher is already requireAdministrator. electron-builder
+      // marks per-machine updates as admin-required, which makes
+      // electron-updater launch elevate.exe and request UAC a second time.
+      // Let the already elevated launcher start the NSIS installer directly.
+      // This keeps the normal per-machine install and its update semantics,
+      // while limiting UAC to the launcher's initial start.
+      const internals = autoUpdater as unknown as {
+        downloadedUpdateHelper?: {
+          downloadedFileInfo?: {
+            isAdminRightsRequired: boolean;
+          } | null;
+        } | null;
+      };
+      const downloadedFileInfo =
+        internals.downloadedUpdateHelper?.downloadedFileInfo;
+      if (downloadedFileInfo) {
+        downloadedFileInfo.isAdminRightsRequired = false;
+        console.info(
+          "[Updater] using the launcher's existing elevation for NSIS update installation",
+        );
+      } else {
+        console.warn(
+          "[Updater] could not adjust NSIS elevation metadata; update may request UAC",
+        );
+      }
+    }
     console.info("[Updater] update downloaded", logSummary(info));
     publish({
       phase: "downloaded",
