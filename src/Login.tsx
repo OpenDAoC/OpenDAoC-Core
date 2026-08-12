@@ -127,6 +127,7 @@ function Login() {
     pathError,
     setPathError,
     saveConfig,
+    reloadConfig,
     openSetGamePath,
     initialize,
   } = useLoginConfig();
@@ -575,9 +576,7 @@ function Login() {
               config={config}
               pathError={pathError}
               accountHome={accountHome}
-              onSwitchMode={(mode) =>
-                setState(mode === "game" ? "game settings" : "settings")
-              }
+              onReloadConfig={reloadConfig}
               onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}
@@ -633,9 +632,7 @@ function Login() {
               pathError={pathError}
               accountHome={accountHome}
               mode="game"
-              onSwitchMode={(mode) =>
-                setState(mode === "game" ? "game settings" : "settings")
-              }
+              onReloadConfig={reloadConfig}
               onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}

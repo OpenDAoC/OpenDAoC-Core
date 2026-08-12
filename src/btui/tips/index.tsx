@@ -129,14 +129,14 @@ const openTipFeature = (tip: Tip) => {
     case 13: // Bug Reports
       showWindow("Bug");
       break;
-    case 28: // BT Keybinds
-      showWindow("InGameSettings", { category: "controls" });
+    case 28: // BT Keybinds — in-game settings, Gameplay tab
+      showWindow("InGameSettings", { category: "gameplay" });
       break;
     case 29: // BT UI Basics — BT Menu (/bto)
       showWindow("MiniMenu");
       break;
-    case 44: // Nameplates — in-game settings, Nameplates tab
-      showWindow("InGameSettings", { category: "nameplates" });
+    case 44: // Nameplates — in-game settings, Gameplay tab
+      showWindow("InGameSettings", { category: "gameplay" });
       break;
     case 68: // Loot Rolling
       showWindow("LootRoll");

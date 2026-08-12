@@ -19,7 +19,7 @@ import {
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
-import { commitConfigChange } from "../launcherConfig";
+import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
 
@@ -105,6 +105,31 @@ export function useLoginConfig() {
     const previous = savedConfigRef.current;
     savedConfigRef.current = conf;
     await commitConfigChange(previous, conf);
+  };
+
+  /**
+   * Take config.json as it stands now.
+   *
+   * This window reads the file once, at startup, and lives for the whole
+   * session. The in-game settings window writes the same file in the meantime,
+   * so anything changed there is invisible here until it is read again — which
+   * the settings window asks for when it opens. Keys the file does not carry
+   * keep the defaults `initialize` filled in.
+   */
+  const reloadConfig = async () => {
+    if (!isTauri) return;
+
+    try {
+      const latest = (await readLauncherConfigFile()) as Config;
+      savedConfigRef.current = { ...latest };
+      setConfig((current) => ({
+        ...current,
+        ...latest,
+        uiOptions: { ...current.uiOptions, ...(latest.uiOptions ?? {}) },
+      }));
+    } catch (error) {
+      console.warn("[Login] Failed to re-read config.json", error);
+    }
   };
 
   useListen("nameplatedistanceupdate", (event) => {
@@ -375,6 +400,7 @@ export function useLoginConfig() {
     pathError,
     setPathError,
     saveConfig,
+    reloadConfig,
     openSetGamePath,
     initialize,
   };

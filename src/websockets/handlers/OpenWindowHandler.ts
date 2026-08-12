@@ -408,6 +408,28 @@ export const openWindow = async (
   }
 };
 
+/**
+ * Put a window on screen now, for a setting the player has just turned on.
+ *
+ * Only in game: a settings toggle that says what happens on login has nothing to
+ * act on until the player is in the world, and outside it the same request would
+ * raise a launcher window nobody asked for. `forceShow` keeps this from reading
+ * as the player pressing the button a second time, which would take down a
+ * window they had already opened themselves.
+ */
+export const showWindowIfInGame = (windowName: string) => {
+  if (!isCefInGame) return;
+
+  void openWindow({ WindowName: windowName }, undefined, {
+    forceShow: true,
+  }).catch((error) =>
+    console.warn("[WindowHandler] failed to show window", {
+      windowName,
+      error,
+    }),
+  );
+};
+
 export const setCefWindowVisibility = async (
   windowName: string,
   visible: boolean,

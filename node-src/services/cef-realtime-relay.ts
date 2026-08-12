@@ -323,8 +323,15 @@ export class CefRealtimeRelay {
           durationMs: Date.now() - startedAt,
           error,
         });
+        // The surface is served from the UI server and the relay listens on a
+        // port of its own, so this is a cross-origin request. Without the
+        // header the browser blocks the response and the caller is told only
+        // "Failed to fetch" — the actual reason never reaches the console.
         response
-          .writeHead(400, { "content-type": "text/plain" })
+          .writeHead(400, {
+            "access-control-allow-origin": "*",
+            "content-type": "text/plain",
+          })
           .end(error instanceof Error ? error.message : String(error));
       }
       return;
