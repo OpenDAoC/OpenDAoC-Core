@@ -1,4 +1,5 @@
 using BlackthornLauncher;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -71,6 +72,38 @@ namespace DOL.GS.Commands
             player.Out.SendMessage(
                 tipsEnabled ? "Tips are now enabled." : "Tips are now disabled.",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public static bool TrySetTipsEnabled(string accountName, bool tipsEnabled, out string error)
+        {
+            error = string.Empty;
+            string normalizedAccountName = accountName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(normalizedAccountName))
+            {
+                error = "Account not found.";
+                return false;
+            }
+
+            GameClient client = ClientService.Instance.GetClientFromAccountName(normalizedAccountName);
+
+            if (client?.Player != null)
+            {
+                SetTipsEnabled(client.Player, tipsEnabled);
+                return true;
+            }
+
+            DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+
+            if (account == null)
+            {
+                error = "Account not found.";
+                return false;
+            }
+
+            account.HideTips = !tipsEnabled;
+            GameServer.Database.SaveObject(account);
+            return true;
         }
 
         public static void SendTipWindow(GamePlayer gamePlayer, int tipId)
