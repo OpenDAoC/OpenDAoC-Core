@@ -781,7 +781,7 @@ async function registerServiceCommands(): Promise<void> {
       capacityChars,
     );
   });
-  registerCommand("run_command", async (args, sender) => {
+  registerCommand("run_command", async (args) => {
     const values = Array.isArray(args.args)
       ? args.args.filter((value): value is string => typeof value === "string")
       : [];
@@ -824,7 +824,11 @@ async function registerServiceCommands(): Promise<void> {
         config.uiOptions.linuxGameLaunchMode === "manual"
       )
     ) {
+      // This process was not created by this launch request, so the low-rate
+      // external-process fallback remains responsible for noticing its exit.
+      setManagedGameActivity(false);
       setGameActivity("running");
+      hideLauncherForGame();
       if (cefEnabled) {
         const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
         console.info("[CEF] lifecycle attached to running game", cefStatus);
@@ -919,9 +923,24 @@ async function registerServiceCommands(): Promise<void> {
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
+      setManagedGameActivity(true);
       setGameActivity("running");
-      senderWindowByWebContents(sender.senderId)?.minimize();
-      void launch.exit.finally(() => antiMacro.stop());
+      hideLauncherForGame();
+      void launch.exit.then(
+        () => {
+          antiMacro.stop();
+          // Native Windows launches expose the actual game process handle, so
+          // restore the launcher immediately instead of waiting for tasklist.
+          setManagedGameActivity(false);
+          setGameActivity("stopped");
+        },
+        (error) => {
+          antiMacro.stop();
+          console.warn("DAoC process exit watcher failed", error);
+          setManagedGameActivity(false);
+          setGameActivity("stopped");
+        },
+      );
       return "Game started";
     }
     const result = await handlers.launchDaoc({
@@ -950,23 +969,43 @@ async function registerServiceCommands(): Promise<void> {
         : undefined,
       btuiRegistryPath: cefBridgeRegistryPath,
     });
-    senderWindowByWebContents(sender.senderId)?.minimize();
+    setManagedGameActivity(true);
     setGameActivity("running");
+    hideLauncherForGame();
+    let gameDetected = false;
+    const customLinuxCommand = config.uiOptions.linuxGameCustomCommand?.trim();
+    if (context.platform === "linux" && !customLinuxCommand) {
+      // The bundled Linux helper waits on the real DAoC child before it exits.
+      // Its exit event is therefore the game lifecycle signal; no process scan
+      // is needed while a launcher-owned game is active.
+      result.runner.once("exit", () => {
+        if (!gameDetected) return;
+        setManagedGameActivity(false);
+        setGameActivity("stopped");
+      });
+      result.runner.once("error", () => {
+        if (!gameDetected) return;
+        setManagedGameActivity(false);
+        setGameActivity("stopped");
+      });
+    }
     void result.game.then(
-      () => setGameActivity("running"),
+      () => {
+        gameDetected = true;
+        setGameActivity("running");
+        // A user-provided Linux command may detach Wine from its shell. Keep
+        // the low-rate external-process fallback enabled for that case; the
+        // bundled helper is the path with a reliable runner exit signal.
+        if (customLinuxCommand) setManagedGameActivity(false);
+      },
       (error) => {
         const message =
           error instanceof Error
             ? error.message
             : "DAoC did not start successfully.";
         console.warn("DAoC process detection failed", error);
+        setManagedGameActivity(false);
         setGameActivity("stopped");
-        const launcherWindow = getWindow("launcher");
-        if (launcherWindow) {
-          if (launcherWindow.isMinimized()) launcherWindow.restore();
-          launcherWindow.show();
-          launcherWindow.focus();
-        }
         sendRuntimeEvent(
           "game-launch-failed",
           {
@@ -1041,7 +1080,19 @@ function startGameActivityMonitor(): () => void {
   const adapter = createSystemProcessAdapter();
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
+  let polling = false;
+  const schedule = () => {
+    if (stopped || launcherManagedGame || timer) return;
+    // This is only a fallback for games started outside the launcher. A game
+    // started by the launcher is tracked by its process exit event instead.
+    timer = setTimeout(() => {
+      timer = undefined;
+      void poll();
+    }, 5_000);
+  };
   const poll = async () => {
+    if (stopped || launcherManagedGame || polling) return;
+    polling = true;
     try {
       const processes = await adapter.list();
       setGameActivity(
@@ -1055,13 +1106,19 @@ function startGameActivityMonitor(): () => void {
       setGameActivity("unknown");
       console.warn("Unable to inspect game activity", error);
     } finally {
-      if (!stopped) timer = setTimeout(poll, 2_000);
+      polling = false;
+      schedule();
     }
   };
+  const wake = () => {
+    if (!stopped && !launcherManagedGame && !polling && !timer) void poll();
+  };
+  wakeGameActivityMonitor = wake;
   void poll();
   return () => {
     stopped = true;
     if (timer) clearTimeout(timer);
+    if (wakeGameActivityMonitor === wake) wakeGameActivityMonitor = undefined;
   };
 }
 
@@ -1129,8 +1186,44 @@ function createTray(iconPath: string): Tray {
 
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
+let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
+let launcherHiddenForGame = false;
+let launcherManagedGame = false;
+let wakeGameActivityMonitor: (() => void) | undefined;
+
+function setManagedGameActivity(active: boolean): void {
+  launcherManagedGame = active;
+  if (!active) wakeGameActivityMonitor?.();
+}
+
+function hideLauncherForGame(): void {
+  const launcher = getWindow("launcher");
+  if (!launcher || launcher.isDestroyed() || launcherHiddenForGame) return;
+  launcherHiddenForGame = true;
+  // Hide the window completely while DAoC is running. This removes it from
+  // the taskbar and leaves the tray icon as the deliberate way back in.
+  launcher.setSkipTaskbar(true);
+  launcher.hide();
+}
+
+function restoreLauncherAfterGame(): void {
+  if (!launcherHiddenForGame) return;
+  launcherHiddenForGame = false;
+  const launcher = getWindow("launcher");
+  if (!launcher || launcher.isDestroyed()) return;
+  launcher.setSkipTaskbar(false);
+  if (launcher.isMinimized()) launcher.restore();
+  launcher.show();
+  launcher.focus();
+}
+
+function updateLauncherVisibilityForGameActivity(activity: string): void {
+  if (activity === "running") hideLauncherForGame();
+  else if (activity === "stopped") restoreLauncherAfterGame();
+}
+
 void app
   .whenReady()
   .then(async () => {
@@ -1146,6 +1239,9 @@ void app
     createInitialWindows(launcherIconPath);
     tray = createTray(launcherIconPath);
     initializeUpdater();
+    stopLauncherVisibilityListener = onGameActivityChanged(
+      updateLauncherVisibilityForGameActivity,
+    );
     stopRendererGameActivityListener = onGameActivityChanged((activity) => {
       sendRuntimeEvent("game-activity", activity, "launcher");
     });
@@ -1166,6 +1262,7 @@ void app
   });
 app.on("before-quit", (event) => {
   stopGameActivityMonitor?.();
+  stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
   stopCefRecoveryListener?.();

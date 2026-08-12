@@ -127,6 +127,9 @@ export function createLauncherWindow(
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      // Keep hidden launcher renderers throttled so they do not compete with
+      // the game for CPU/GPU time on lower-end machines.
+      backgroundThrottling: true,
       allowRunningInsecureContent: false,
       spellcheck: false,
     },

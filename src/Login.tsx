@@ -81,7 +81,10 @@ function Login() {
   useEffect(() => {
     let cancelled = false;
     void Promise.all(
-      BG_IMAGES.map(async (src) => {
+      // Decode only the two images used immediately. Later backgrounds are
+      // loaded lazily as the slideshow advances, keeping startup lighter on
+      // machines with limited memory and GPU capacity.
+      BG_IMAGES.slice(0, 2).map(async (src) => {
         const image = new Image();
         image.src = src;
         try {
@@ -99,7 +102,7 @@ function Login() {
   }, []);
 
   useEffect(() => {
-    if (!backgroundsReady) return;
+    if (!backgroundsReady || isGameRunning) return;
     let fade: ReturnType<typeof setTimeout> | undefined;
     const hold = setTimeout(() => {
       setBgFading(true);
@@ -113,7 +116,7 @@ function Login() {
       clearTimeout(hold);
       if (fade) clearTimeout(fade);
     };
-  }, [backgroundsReady, bgCurrent, bgNext]);
+  }, [backgroundsReady, bgCurrent, bgNext, isGameRunning]);
 
   // --- Config hook ---
   const {
@@ -229,10 +232,8 @@ function Login() {
     // real process as well so Playing... is correct after launch and after the
     // game closes.
     refreshGameActivity();
-    const timer = window.setInterval(refreshGameActivity, 1_000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
     };
   }, []);
 
@@ -259,7 +260,7 @@ function Login() {
   });
 
   // --- Server stats ---
-  const { serverStats } = useServerStatus(isPlayerInGame);
+  const { serverStats } = useServerStatus(isPlayerInGame || isGameRunning);
 
   // Auto-retry auto-login when the server transitions from Offline → Online.
   // A user who opened the launcher while the server was down will be logged

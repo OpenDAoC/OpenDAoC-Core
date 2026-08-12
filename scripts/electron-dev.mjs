@@ -79,6 +79,9 @@ const shared = {
   platform: "node",
   target: "node22",
   sourcemap: true,
+  loader: {
+    ".dat": "text",
+  },
 };
 const main = await context({
   ...shared,
