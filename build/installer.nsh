@@ -2,20 +2,40 @@
 !include LogicLib.nsh
 !include nsDialogs.nsh
 
-; The application executable keeps its full product name, but the install
-; directory itself is intentionally just Blackthorn. This also prevents
-; electron-builder's assisted-installer page from adding a second product-name
-; subfolder below the selected directory.
+; Keep the install directory separate from the DAoC game directory. With the
+; assisted installer, selecting C:\Blackthorn therefore resolves to
+; C:\Blackthorn\Blackthorn Launcher.
 !ifdef APP_FILENAME
   !undef APP_FILENAME
 !endif
-!define APP_FILENAME "Blackthorn"
+!define APP_FILENAME "Blackthorn Launcher"
 
 Var BlackthornInstallPathDialog
 Var BlackthornInstallPathError
 Var BlackthornInstallPathCandidate
 Var BlackthornForbiddenRoot
 Var BlackthornForbiddenLabel
+Var BlackthornMigrationRoot
+Var BlackthornMigrationPath
+
+; Versions up to v0.26.2 could be installed directly into C:\Blackthorn. Their
+; standard update uninstaller recursively removes its entire $INSTDIR. Move
+; only the registered install location to the new launcher subdirectory before
+; the normal upgrade sequence invokes that old uninstaller. The old uninstaller
+; will then clean the empty/new launcher directory rather than the game root.
+!macro blackthornMigrateRootInstall root
+  ReadRegStr $0 ${root} "${INSTALL_REGISTRY_KEY}" InstallLocation
+  StrCmp "$0" "$BlackthornMigrationRoot" 0 +2
+    WriteRegStr ${root} "${INSTALL_REGISTRY_KEY}" InstallLocation "$BlackthornMigrationPath"
+!macroend
+
+!macro preInit
+  ${GetRoot} "$WINDIR" $BlackthornMigrationRoot
+  StrCpy $BlackthornMigrationRoot "$BlackthornMigrationRootBlackthorn"
+  StrCpy $BlackthornMigrationPath "$BlackthornMigrationRoot\Blackthorn Launcher"
+  !insertmacro blackthornMigrateRootInstall HKLM
+  !insertmacro blackthornMigrateRootInstall HKCU
+!macroend
 
 ; electron-builder runs this after its normal install-mode initialization. A
 ; fresh install therefore starts at the system drive root, even when Windows
