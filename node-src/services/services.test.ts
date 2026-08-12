@@ -46,7 +46,19 @@ import {
   findDaocProcess,
   isCamelotRunning,
   processParsers,
+  resolveWindowsTasklistPath,
 } from "./processes.ts";
+
+test("Windows process inspection does not depend on PATH", () => {
+  assert.equal(
+    resolveWindowsTasklistPath({ SystemRoot: "C:\\Windows", PATH: "" }),
+    "C:\\Windows\\System32\\tasklist.exe",
+  );
+  assert.equal(
+    resolveWindowsTasklistPath({ windir: "D:\\Windows", PATH: "" }),
+    "D:\\Windows\\System32\\tasklist.exe",
+  );
+});
 
 test("Linux runtime reports display and selects runner in priority order", async () => {
   const available = new Set(["umu-run", "wine"]);

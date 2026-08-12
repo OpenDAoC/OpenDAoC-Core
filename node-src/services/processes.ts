@@ -15,6 +15,20 @@ const execFileAsync = promisify(execFile);
 const DAOC_PROCESS_NAME = "game1127.dll";
 const CAMELOT_PROCESS_NAMES = new Set(["camelot.exe", "camelot.bin"]);
 
+/**
+ * Resolve Windows' built-in process listing utility without relying on the
+ * launcher's inherited PATH. Packaged Electron apps can be started with a
+ * restricted PATH, while SystemRoot is still provided by Windows.
+ */
+export function resolveWindowsTasklistPath(
+  environment: Environment = process.env,
+): string {
+  const systemRoot = environment.SystemRoot ?? environment.windir;
+  return systemRoot
+    ? path.win32.join(systemRoot, "System32", "tasklist.exe")
+    : "tasklist.exe";
+}
+
 function parseTasklistCsv(text: string): ProcessRecord[] {
   const records: ProcessRecord[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -80,7 +94,7 @@ export function createSystemProcessAdapter(
     async list() {
       if (platform === "win32") {
         const { stdout } = await execFileAsync(
-          "tasklist.exe",
+          resolveWindowsTasklistPath(environment),
           ["/FO", "CSV", "/NH"],
           { windowsHide: true },
         );
