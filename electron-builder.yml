@@ -41,7 +41,7 @@ extraResources:
 artifactName: Blackthorn-Launcher-${version}-${os}-${arch}.${ext}
 publish:
   provider: generic
-  url: https://patch.blackthorn-daoc.com/launcher/electron
+  url: https://patch.blackthorn-daoc.com/
 win:
   icon: build/icons/icon.ico
   target:

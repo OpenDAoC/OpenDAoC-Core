@@ -46,7 +46,7 @@ Linux produces AppImage, deb, and rpm packages.
 Production packages use `electron-updater` with the generic feed at:
 
 ```text
-https://patch.blackthorn-daoc.com/launcher/electron
+https://patch.blackthorn-daoc.com/
 ```
 
 `electron-builder` generates the platform package, blockmap, and `latest.yml`
