@@ -22,6 +22,7 @@ import {
 } from "./cef-coordinator.ts";
 import {
   ConfigStore,
+  defaultLauncherConfig,
   normalizeLauncherConfig,
   resolveLauncherConfigPath,
 } from "./config.ts";
@@ -395,6 +396,7 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
 });
 
 test("config normalization supplies Rust-compatible defaults and saves atomically", async () => {
+  assert.equal(defaultLauncherConfig.gamePath, "");
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-config-"));
   const store = new ConfigStore(path.join(directory, "nested", "config.json"));
   const config = normalizeLauncherConfig({

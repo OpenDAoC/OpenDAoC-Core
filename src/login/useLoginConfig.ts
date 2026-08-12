@@ -23,10 +23,8 @@ import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
 
-const WINDOWS_DEFAULT_GAME_PATH = "C:\\Blackthorn";
-
 function defaultGamePath(): string {
-  return isLinuxLauncher() ? "" : WINDOWS_DEFAULT_GAME_PATH;
+  return "";
 }
 
 const DEFAULT_CONFIG: Config = {

@@ -1,5 +1,5 @@
 {
-  "gamePath": "C:\\Blackthorn",
+  "gamePath": "",
   "devOptions": { "logLevel": "INFO", "localServer": false },
   "loginOptions": { "autoLogin": false },
   "uiOptions": {
