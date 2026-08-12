@@ -210,6 +210,25 @@ struct SurfaceHeader
     // lives in the padding before PixelOffset(), so the pixel ABI offset does
     // not move.
     std::uint32_t frame_reader_slot{kNoFrameReader};
+
+    // Where a page asked its own window to be put, and how many times it has
+    // asked — see PackWindowMove for the three values sharing this field.
+    // Counted rather than flagged for the same reason centring is: a window put
+    // back where it already is has to move again after the player has dragged
+    // it somewhere else in between.
+    //
+    // One field is all the padding before the pixel data has left, and a second
+    // would push the frame data into the next block and break every binary that
+    // had not been rebuilt. That constraint pays for itself here: position and
+    // counter change in a single store, so a reader cannot catch one of them
+    // without the other. Coordinates are game pixels and never negative — the
+    // bridge clamps the ask to the viewport and persists the result, exactly as
+    // it does for a drag.
+    //
+    // This is how a window nothing can drag is moved at all: the floating
+    // combat text is click-through, so the mouse never reaches it and its
+    // position can only come from settings.
+    std::uint32_t window_move_request{};
 };
 
 constexpr std::uint32_t PackViewportSize(std::uint32_t width, std::uint32_t height)
@@ -220,6 +239,54 @@ constexpr std::uint32_t PackViewportSize(std::uint32_t width, std::uint32_t heig
 constexpr std::uint32_t ViewportWidth(std::uint32_t packed) { return packed >> 16U; }
 
 constexpr std::uint32_t ViewportHeight(std::uint32_t packed) { return packed & 0xFFFFU; }
+
+// A window move shares one field between three values: fourteen bits of x,
+// fourteen of y, and a four-bit counter in what is left.
+//
+// Fourteen bits reach 16383, twice the 8192 pixels a surface may be, so no
+// screen a window can sit on is out of reach. The counter is only ever compared
+// against the last one the bridge served, so wrapping every sixteen asks costs
+// nothing: the bridge reads this every frame, and sixteen asks between two
+// frames is not something a player's hand can do.
+constexpr std::uint32_t kWindowMoveCoordinateMask = 0x3FFFU;
+constexpr std::uint32_t kWindowMoveSequenceMask = 0xFU;
+
+// A coordinate off the top or left of the screen is one the bridge would clamp
+// to the edge anyway, so it is folded to the edge here rather than wrapping
+// into a neighbouring value's bits.
+constexpr std::uint32_t ClampWindowCoordinate(std::int32_t value)
+{
+    if (value <= 0) return 0U;
+    return static_cast<std::uint32_t>(value) >= kWindowMoveCoordinateMask
+        ? kWindowMoveCoordinateMask
+        : static_cast<std::uint32_t>(value);
+}
+
+constexpr std::uint32_t PackWindowMove(
+    std::int32_t x,
+    std::int32_t y,
+    std::uint32_t sequence)
+{
+    return (ClampWindowCoordinate(x) << 18U) |
+        (ClampWindowCoordinate(y) << 4U) |
+        (sequence & kWindowMoveSequenceMask);
+}
+
+/** Zero until a page has asked, which is why a move is never served at zero. */
+constexpr std::uint32_t WindowMoveSequence(std::uint32_t packed)
+{
+    return packed & kWindowMoveSequenceMask;
+}
+
+constexpr std::int32_t WindowMoveX(std::uint32_t packed)
+{
+    return static_cast<std::int32_t>((packed >> 18U) & kWindowMoveCoordinateMask);
+}
+
+constexpr std::int32_t WindowMoveY(std::uint32_t packed)
+{
+    return static_cast<std::int32_t>((packed >> 4U) & kWindowMoveCoordinateMask);
+}
 
 // Registry entries discover independent per-window surface mappings. `active`
 // is published last: 0 is free, 1 is readable, and 2 is being initialized.
@@ -290,7 +357,7 @@ static_assert(std::is_standard_layout_v<InputEvent>);
 static_assert(std::is_trivially_copyable_v<InputEvent>);
 static_assert(std::is_standard_layout_v<SurfaceHeader>);
 static_assert(sizeof(InputEvent) == 48, "Changing InputEvent breaks the shared ABI");
-static_assert(sizeof(SurfaceHeader) == 12412, "Changing SurfaceHeader breaks the shared ABI");
+static_assert(sizeof(SurfaceHeader) == 12416, "Changing SurfaceHeader breaks the shared ABI");
 // The input ring is the boundary an older binary reads up to. Move it and every
 // field after it lands somewhere else for whichever side has not updated yet.
 static_assert(offsetof(SurfaceHeader, input_events) == 108,
@@ -320,6 +387,11 @@ constexpr std::size_t PixelOffset()
 // binary had not been rebuilt.
 static_assert(PixelOffset() == 12416,
     "Appending to SurfaceHeader must not push the pixel data to a new offset");
+// The header now ends exactly where the pixels begin: the padding an append
+// could hide in is spent. Anything further needs a version bump and both sides
+// released together, not another field appended here.
+static_assert(sizeof(SurfaceHeader) == PixelOffset(),
+    "SurfaceHeader is full; a further field must bump the protocol version");
 
 constexpr std::size_t MappingBytes(
     std::uint32_t capacity_width,

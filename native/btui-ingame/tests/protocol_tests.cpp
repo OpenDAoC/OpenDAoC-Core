@@ -122,6 +122,46 @@ int main()
             "centre requests round-trip as a rising sequence");
         passed &= Check(writer.GetState().window_drag_request_sequence == 1,
             "centring does not disturb the drag request");
+        passed &= Check(writer.GetState().window_move_request_sequence == 0U,
+            "no window move is asked for until a page asks");
+        passed &= Check(reader.RequestWindowPosition(310, 96),
+            "window move request publishes");
+        const btui::SurfaceState moved_state = writer.GetState();
+        passed &= Check(moved_state.window_move_request_sequence == 1U &&
+            moved_state.requested_window_x == 310 &&
+            moved_state.requested_window_y == 96,
+            "window move request round-trips");
+        // Counted like centring: a window put back where it already is still has
+        // to move after the player has dragged it away in between.
+        passed &= Check(reader.RequestWindowPosition(310, 96),
+            "window move request republishes");
+        passed &= Check(writer.GetState().window_move_request_sequence == 2U,
+            "repeating a position round-trips as a rising sequence");
+        passed &= Check(reader.RequestWindowPosition(-20, 80),
+            "a position off the screen publishes");
+        const btui::SurfaceState clamped_state = writer.GetState();
+        passed &= Check(clamped_state.requested_window_x == 0 &&
+            clamped_state.requested_window_y == 80,
+            "a coordinate off the screen folds to the edge rather than wrapping");
+        passed &= Check(writer.GetState().window_center_x_request_sequence == 2,
+            "moving does not disturb the centre request");
+        // The counter shares its field with the coordinates and has four bits
+        // to itself. It only ever has to differ from the one the bridge served
+        // last, so it wraps rather than growing - and wrapping must not disturb
+        // the position it is packed beside.
+        for (int ask = 0; ask < 16; ++ask)
+        {
+            passed &= Check(reader.RequestWindowPosition(1200, 640),
+                "window move request keeps publishing");
+        }
+        const btui::SurfaceState wrapped_state = writer.GetState();
+        passed &= Check(wrapped_state.requested_window_x == 1200 &&
+            wrapped_state.requested_window_y == 640,
+            "a position survives the counter wrapping beside it");
+        passed &= Check(reader.RequestWindowPosition(99999, 640),
+            "a position past the far edge publishes");
+        passed &= Check(writer.GetState().requested_window_x == 16383,
+            "a coordinate past the far edge folds to the edge");
         passed &= Check(
             reader.GetState().window_anchor == btui::protocol::WindowAnchor::None,
             "windows start unanchored");

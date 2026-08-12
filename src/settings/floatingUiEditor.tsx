@@ -1,11 +1,15 @@
 import type { CSSProperties } from "react";
 
 import { invoke } from "../runtime";
-import { isTauri } from "../http/http";
+import { isCefInGame, isTauri } from "../http/http";
 import type { Config } from "../models/config";
+import { requestCefWindow } from "../btui/runtime/cefWindowRequest";
 import {
   clampFloatingUiFontSize,
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_POSITION,
+  readFloatingUiPosition,
+  writeFloatingUiPosition,
   FLOATING_UI_APPEARANCE_OPTIONS,
   FLOATING_UI_FONT_FAMILIES,
   getFloatingUiFontFamilyCss,
@@ -171,6 +175,10 @@ export function FloatingUiEditor({
     );
     writeFloatingUiAppearanceSettings(next);
     writeFloatingUiEnabled(enabled);
+    // Publishing the default sends the floating text back to where the manifest
+    // creates it, rather than leaving it wherever it was dragged until the next
+    // login clears it.
+    writeFloatingUiPosition(DEFAULT_FLOATING_UI_POSITION);
     onConfigChange({
       ...config,
       uiOptions: {
@@ -181,7 +189,7 @@ export function FloatingUiEditor({
       },
     });
 
-    if (!isTauri) return;
+    if (!isTauri && !isCefInGame) return;
     try {
       await invoke("reset_floating_ui_position");
     } catch (error) {
@@ -192,14 +200,26 @@ export function FloatingUiEditor({
     }
   };
 
-  // The position is chosen by dragging a stand-in window around the desktop.
-  // The launcher opens that window itself rather than it going through the
-  // ordinary window path, which turns into an in-game surface while the game is
-  // running — a surface has no desktop position to drag to or read back.
-  const openPositionEditor = () =>
+  // The position is chosen by dragging a stand-in the size of the floating text
+  // around, since the text itself is click-through and cannot be dragged.
+  //
+  // In game that stand-in is a surface, opened where the text currently is, and
+  // the game screen is what it is dragged across. On the desktop the launcher
+  // opens a window of its own rather than going through the ordinary window
+  // path, which turns into an in-game surface whenever the game is running.
+  const openPositionEditor = () => {
+    if (isCefInGame) {
+      requestCefWindow({
+        key: "floatinguipositioneditor",
+        position: readFloatingUiPosition(),
+      });
+      return;
+    }
+
     void invoke("open_floating_ui_position_editor").catch((error) =>
       console.warn("[Settings] Failed to open the position editor", error),
     );
+  };
 
   return (
     <>

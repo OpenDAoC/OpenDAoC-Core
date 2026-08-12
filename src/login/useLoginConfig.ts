@@ -16,6 +16,7 @@ import {
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiEnabled,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiPosition,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
@@ -351,6 +352,7 @@ export function useLoginConfig() {
     writeFloatingUiStaggerMs(
       conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
     );
+    writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     await saveConfig(conf);
 
     return { config: conf, hwid, lastUsername };
