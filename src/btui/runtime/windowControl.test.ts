@@ -4,6 +4,7 @@ import { replaceBTStoreState } from "../hooks/useBTStore";
 import {
   requestBTUIWindowAction,
   setCurrentBTUIWindowAnchor,
+  setCurrentBTUIWindowPosition,
   subscribeBTUIWindowAction,
   WINDOW_CORNER_ANCHORS,
 } from "./windowControl";
@@ -109,6 +110,51 @@ describe("asking another BTUI window to act on itself", () => {
     requestBTUIWindowAction("inventory", "reload");
 
     expect(onReload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("placing this BTUI window on the game screen", () => {
+  const setWindowPosition = vi.fn(() => true);
+
+  beforeEach(() => {
+    setWindowPosition.mockClear();
+    hostFlags.isCefInGame = true;
+    (window as { btuiHost?: unknown }).btuiHost = { setWindowPosition };
+  });
+
+  afterEach(() => {
+    hostFlags.isCefInGame = false;
+    delete (window as { btuiHost?: unknown }).btuiHost;
+  });
+
+  // The wire carries whole pixels, and a position read back from a surface
+  // scaled into the game's viewport is rarely one.
+  it("hands the host whole pixels", () => {
+    expect(setCurrentBTUIWindowPosition(310.4, 95.6)).toBe(true);
+    expect(setWindowPosition).toHaveBeenCalledWith(310, 96);
+  });
+
+  // Only the bridge can move an in-game surface. Everywhere else the window is
+  // a real OS window the player's own window manager places.
+  it("does nothing outside the game", () => {
+    hostFlags.isCefInGame = false;
+
+    expect(setCurrentBTUIWindowPosition(10, 20)).toBe(false);
+    expect(setWindowPosition).not.toHaveBeenCalled();
+  });
+
+  it("survives a runtime that has no position binding", () => {
+    (window as { btuiHost?: unknown }).btuiHost = {};
+
+    expect(setCurrentBTUIWindowPosition(10, 20)).toBe(false);
+  });
+
+  it("survives a host that rejects the position", () => {
+    setWindowPosition.mockImplementation(() => {
+      throw new Error("no frame");
+    });
+
+    expect(setCurrentBTUIWindowPosition(10, 20)).toBe(false);
   });
 });
 

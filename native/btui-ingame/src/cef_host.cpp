@@ -45,6 +45,7 @@ namespace
 constexpr char kKeyboardCaptureMessage[] = "btui.keyboardCapture";
 constexpr char kStartDraggingMessage[] = "btui.startDragging";
 constexpr char kCenterWindowXMessage[] = "btui.centerWindowX";
+constexpr char kWindowPositionMessage[] = "btui.windowPosition";
 constexpr char kWindowAnchorMessage[] = "btui.windowAnchor";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowResizeMessage[] = "btui.windowResize";
@@ -843,6 +844,13 @@ public:
             surface_.RequestCenterX();
             return true;
         }
+        if (message->GetName() == kWindowPositionMessage)
+        {
+            CefRefPtr<CefListValue> arguments = message->GetArgumentList();
+            surface_.RequestWindowPosition(
+                arguments->GetInt(0), arguments->GetInt(1));
+            return true;
+        }
         if (message->GetName() == kWindowAnchorMessage)
         {
             const auto anchor = static_cast<std::uint32_t>(
@@ -1528,6 +1536,42 @@ private:
     IMPLEMENT_REFCOUNTING(CenterWindowXV8Handler);
 };
 
+class WindowPositionV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "setWindowPosition" || arguments.size() != 2 ||
+            !arguments[0]->IsInt() || !arguments[1]->IsInt())
+        {
+            exception = "setWindowPosition expects integer x and y";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        CefRefPtr<CefProcessMessage> message =
+            CefProcessMessage::Create(kWindowPositionMessage);
+        message->GetArgumentList()->SetInt(0, arguments[0]->GetIntValue());
+        message->GetArgumentList()->SetInt(1, arguments[1]->GetIntValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowPositionV8Handler);
+};
+
 class WindowAnchorV8Handler final : public CefV8Handler
 {
 public:
@@ -1794,6 +1838,10 @@ public:
         host->SetValue(
             "centerWindowX",
             CefV8Value::CreateFunction("centerWindowX", new CenterWindowXV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "setWindowPosition",
+            CefV8Value::CreateFunction("setWindowPosition", new WindowPositionV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
             "setWindowAnchor",

@@ -375,9 +375,9 @@
       "key": "floatinguipositioneditor",
       "path": "/btui/floating-ui-position-editor",
       "width": 520,
-      "height": 520,
-      "x": 840,
-      "y": 160,
+      "height": 256,
+      "x": 800,
+      "y": 120,
       "aliases": [{ "windowName": "FloatingUiPositionEditor", "toggle": true }]
     },
     {
