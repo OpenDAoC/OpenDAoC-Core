@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
-import { isInExecutable } from "../../http/http";
+import { isCefInGame, isInExecutable } from "../../http/http";
 import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
@@ -502,6 +502,25 @@ function FloatingUi() {
   useEffect(() => {
     enabledRef.current = floatingUiEnabled;
   }, [floatingUiEnabled]);
+
+  useEffect(() => {
+    if (!isCefInGame) return;
+
+    // Unlike the legacy desktop overlay, the injected CEF surface stays alive
+    // and transparent between messages. Visibility follows the feature toggle,
+    // not the animation queue, which removes window creation and show/hide work
+    // from the combat-event path.
+    const visible =
+      floatingUiEnabled && hasEnabledFloatingUiAppearance(appearance);
+    try {
+      window.btuiHost?.setVisible(visible);
+    } catch (error) {
+      console.warn(
+        "[FloatingUI] failed to update CEF surface visibility",
+        error,
+      );
+    }
+  }, [appearance, floatingUiEnabled]);
 
   const clearTimers = () => {
     for (const timerId of removalTimersRef.current) {

@@ -18,6 +18,8 @@ export interface CefRealtimeRelayCommand {
  *  These arrive several times a second, so they go only to the surfaces that
  *  plot markers rather than to every open window. */
 const MAP_ONLY_MESSAGE_TYPES = new Set([11, 12, 14, 24]);
+const FLOATING_UI_MESSAGE_TYPE = 26;
+const FLOATING_UI_SURFACE = "floatingui";
 
 /** Used when the manifest names no map-object surfaces at all, so an older
  *  manifest still feeds the map rather than silently starving it. */
@@ -154,6 +156,7 @@ export class CefRealtimeRelay {
         ? Number((message as { Type?: unknown }).Type)
         : undefined;
     const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
+    const floatingUiOnly = type === FLOATING_UI_MESSAGE_TYPE;
     if (type === PLAYER_INFO_MESSAGE_TYPE)
       this.latestPlayerInfoMessage = message;
     if (type === 4) {
@@ -166,9 +169,12 @@ export class CefRealtimeRelay {
       }
     }
     let recipients = 0;
-    const wants = (surface: string | undefined) =>
-      !mapOnly ||
-      (surface !== undefined && this.mapObjectSurfaces.has(surface));
+    const wants = (surface: string | undefined) => {
+      if (mapOnly)
+        return surface !== undefined && this.mapObjectSurfaces.has(surface);
+      if (floatingUiOnly) return surface === FLOATING_UI_SURFACE;
+      return true;
+    };
     for (const [client, surface] of this.clients) {
       if (!wants(surface)) continue;
       client.write(frame);
@@ -184,7 +190,7 @@ export class CefRealtimeRelay {
       if (now - this.lastNoClientLogAt < 30_000) return;
       this.lastNoClientLogAt = now;
     }
-    if (mapOnly) {
+    if (mapOnly || floatingUiOnly) {
       const now = Date.now();
       if (now - this.lastHighFrequencyLogAt < 30_000) return;
       this.lastHighFrequencyLogAt = now;

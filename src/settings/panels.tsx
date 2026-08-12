@@ -116,6 +116,12 @@ function FloatingUiPanel({ config, onConfigChange }: ConfigPanelProps) {
             ariaLabel="Floating UI"
             onChange={(next) => {
               writeFloatingUiEnabled(next);
+              if (next) {
+                // An in-game CEF settings surface can create the overlay now.
+                // Launcher settings may be changed before DAoC exists; the
+                // client-state handler creates it on entering the world.
+                showWindowIfInGame("FloatingUI");
+              }
               onConfigChange({
                 ...config,
                 uiOptions: { ...config.uiOptions, floatingUiEnabled: next },

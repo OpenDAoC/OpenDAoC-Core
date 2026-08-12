@@ -1004,6 +1004,14 @@ bool IsOverlayWindow(const WindowRenderState& window)
     return IsOverlayKey(window.descriptor.key);
 }
 
+// Floating combat text is a positioned surface rather than a screen-sized
+// overlay, but it must share the overlay's input behaviour: no visible glyph
+// or transparent pixel may intercept a click intended for DAoC.
+bool IsClickThroughWindow(const WindowRenderState& window)
+{
+    return IsOverlayWindow(window) || window.descriptor.key == "floatingui";
+}
+
 /**
  * A window whose size is described in its own settings rather than dragged.
  *
@@ -1311,7 +1319,7 @@ std::optional<HitResult> HitTest(POINT client)
         // passes through its opaque pixels to the window underneath, so a
         // tooltip lying across the item that summoned it cannot swallow the
         // click that dismisses it.
-        if (window->registered && !IsOverlayWindow(*window)) ordered.push_back(window.get());
+        if (window->registered && !IsClickThroughWindow(*window)) ordered.push_back(window.get());
     }
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
     {

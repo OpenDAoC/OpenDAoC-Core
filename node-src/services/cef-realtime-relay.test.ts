@@ -249,6 +249,43 @@ test("CEF realtime relay streams to more surfaces than the HTTP connection limit
   }
 });
 
+test("CEF realtime relay sends floating UI events only to its persistent surface", async () => {
+  const relay = new CefRealtimeRelay(() => {});
+  const endpoint = await relay.start();
+
+  const open = (surface: string) =>
+    new Promise<{ socket: WebSocket; frames: string[] }>((resolve, reject) => {
+      const url = new URL(endpoint.url.replace(/^http/, "ws"));
+      url.pathname = "/events";
+      url.searchParams.set("token", endpoint.token);
+      url.searchParams.set("surface", surface);
+      const socket = new WebSocket(url);
+      const frames: string[] = [];
+      socket.addEventListener("message", (event) =>
+        frames.push(String(event.data)),
+      );
+      socket.addEventListener("error", reject);
+      socket.addEventListener("open", () => resolve({ socket, frames }));
+    });
+
+  try {
+    const floating = await open("floatingui");
+    const map = await open("map");
+
+    relay.publish({ Type: 26, Data: { type: 1, amount: 123 } });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.deepEqual(floating.frames, [
+      '{"Type":26,"Data":{"type":1,"amount":123}}',
+    ]);
+    assert.deepEqual(map.frames, []);
+    floating.socket.close();
+    map.socket.close();
+  } finally {
+    await relay.stop();
+  }
+});
+
 /**
  * One character, one payload: a surface that opens after the launcher has
  * already described the player takes what is known rather than asking the

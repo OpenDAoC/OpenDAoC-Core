@@ -24,8 +24,10 @@ import {
   showCefWindows,
 } from "../websockets/handlers/OpenWindowHandler";
 import {
+  hasEnabledFloatingUiAppearance,
   isFloatingUiEventEnabled,
   readFloatingUiAppearanceSettings,
+  readFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
 import {
   type CefRealtimeCommandName,
@@ -606,16 +608,27 @@ export class SignalRService {
             () => {},
           );
         }
-        // Re-arm FloatingUI when the client actually enters the in-game state.
-        // The launcher may have requested the window earlier during startup,
-        // but the server-side window-open subscription for live combat events
-        // appears to need an in-session confirmation here.
-        this.floatingUiOpenRequested = false;
-        this.pushFloatingUiEvent({
-          type: 0,
-          amount: 0,
-          crit: false,
-        });
+        if (
+          isLauncherCefMode &&
+          readFloatingUiEnabled() &&
+          hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings())
+        ) {
+          // CEF owns one transparent, click-through surface for the whole
+          // in-world session. Start it before combat begins so the first event
+          // cannot be lost while Chromium is being created.
+          void openWindow({ WindowName: "FloatingUI" }, undefined, {
+            forceShow: true,
+          }).catch((error) =>
+            console.warn(
+              "[FloatingUI] failed to create persistent CEF surface",
+              error,
+            ),
+          );
+        } else {
+          // Legacy native windows are still opened lazily by their first
+          // renderable event.
+          this.floatingUiOpenRequested = false;
+        }
 
         this.queueWindowTransition(() => this.autoOpenForInGameState());
       } else {
@@ -1187,11 +1200,15 @@ export class SignalRService {
           stepDisplayText: message.stepDisplayText ?? message.StepDisplayText,
         };
 
-        if (isTauri) {
+        if (isTauri && !isLauncherCefMode) {
           this.pushFloatingUiEvent(data);
           return;
         }
 
+        // CEF surfaces already have a persistent relay connection. Publish the
+        // event there directly instead of wrapping it in OpenWindow extraData;
+        // the launcher CEF window-control command intentionally carries no page
+        // payload and would otherwise discard the combat batch.
         handleServerMessage({
           Type: MessageType.FloatingUiEvent,
           Data: data,
