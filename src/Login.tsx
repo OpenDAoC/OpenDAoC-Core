@@ -461,7 +461,7 @@ function Login() {
     void verifyAndPlay();
   });
 
-  // --- Render state dispatch ---
+  // --- Render state dispatch --- test
   function RenderState(currentState: LoginState) {
     if (updateProgress.patching) {
       return (
