@@ -382,7 +382,9 @@ namespace DOL.GS
                     leaderName = leader.Name,
                     leaderZoneName = hideZoneName
                         ? string.Empty
-                        : leader.CurrentZone?.Description ?? "Unknown zone",
+                        : leader.CurrentZone?.IsRvR == true
+                            ? "Frontiers"
+                            : leader.CurrentZone?.Description ?? "Unknown zone",
                     minLevel = minLevel,
                     maxLevel = maxLevel,
                     memberCount = members.Count,
