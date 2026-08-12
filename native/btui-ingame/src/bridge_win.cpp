@@ -22,6 +22,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -41,6 +42,20 @@ constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
+constexpr std::uintptr_t kKeyboardActionLimitVa = 0x0052c448U;
+constexpr std::uintptr_t kKeyboardActionTableOperandVa = 0x0052c452U;
+constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
+constexpr std::uintptr_t kKeyboardActionDefaultVa = 0x0052c89bU;
+constexpr std::uintptr_t kKeyboardDisplayOrderVa = 0x00f82c78U;
+constexpr std::uintptr_t kKeyboardDisplayOrderInitTailVa = 0x0052c37cU;
+constexpr std::uintptr_t kKeyboardGroupLabelVa = 0x0052c388U;
+constexpr std::uintptr_t kKeyboardGroupLabelCallSiteVa = 0x0052cf49U;
+constexpr std::uintptr_t kGameStringManagerVa = 0x0104c0ecU;
+constexpr std::uintptr_t kBuildGameStringVa = 0x007303fbU;
+constexpr std::uintptr_t kNativeActionStateVa = 0x0040a9c9U;
+constexpr std::uintptr_t kNativeCurrentModifiersVa = 0x0040d5d6U;
+constexpr std::uintptr_t kNativeClearKeyVa = 0x0040d515U;
+constexpr std::uintptr_t kNativeClearKeyCallSiteVa = 0x0040a849U;
 constexpr std::uintptr_t kNameplateHookVa = 0x00488ea1U;
 constexpr std::uintptr_t kNameplateCaveVa = 0x005dfbaeU;
 constexpr std::uintptr_t kNameplatePlayerConstantVa = 0x005dfbe8U;
@@ -60,6 +75,9 @@ using DirectInputCreateExFn = HRESULT(WINAPI*)(
 using GetAsyncKeyStateFn = SHORT(WINAPI*)(int);
 using GetKeyStateFn = SHORT(WINAPI*)(int);
 using GetKeyboardStateFn = BOOL(WINAPI*)(PBYTE);
+using NativeActionStateFn = int(__cdecl*)(
+    std::uint32_t, std::uint32_t, std::uint32_t);
+using NativeCurrentModifiersFn = std::uint8_t(__cdecl*)();
 
 struct OverlayVertex
 {
@@ -81,6 +99,9 @@ void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
 GetDeviceDataFn g_get_device_data_original{};
+void* g_native_clear_key_original{};
+void* g_keyboard_group_label_original{};
+void* g_keyboard_group_label_stub{};
 GetAsyncKeyStateFn g_get_async_key_state_original{};
 GetKeyStateFn g_get_key_state_original{};
 GetKeyboardStateFn g_get_keyboard_state_original{};
@@ -95,12 +116,38 @@ struct WindowRenderState
     std::uint32_t texture_height{};
     std::uint32_t display_width{};
     std::uint32_t display_height{};
+    // A display size asked for but not shown yet, because the frame it belongs
+    // to has not been painted. See RequestDisplaySize.
+    std::uint32_t pending_display_width{};
+    std::uint32_t pending_display_height{};
+    ULONGLONG pending_display_since{};
     std::uint32_t base_width{};
     std::uint32_t base_height{};
+    // Where the player put this window, which is not always where it is drawn:
+    // the render pass keeps it on screen against however much of it is
+    // currently opaque, and that is a smaller rectangle when an effect grid is
+    // nearly empty than when it is full. Kept apart from the drawn position so
+    // a window nudged in by a wide moment goes back afterwards instead of
+    // walking across the screen an effect at a time.
+    LONG desired_x{};
+    LONG desired_y{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
     std::uint32_t observed_host_heartbeat{};
     std::uint32_t observed_center_x_sequence{};
+    // The anchor last acted on, and the gap it keeps between the window's
+    // visible edges and the two screen edges it is anchored to. See
+    // ApplyWindowAnchor: the gap is taken from wherever the player left the
+    // window rather than configured anywhere, so it needs no storage of its own.
+    btui::protocol::WindowAnchor observed_anchor{btui::protocol::WindowAnchor::None};
+    LONG anchor_offset_x{};
+    LONG anchor_offset_y{};
+    // The visible size and viewport the offsets above were taken against. A pass
+    // that finds either changed is the pass that spends them.
+    std::uint32_t anchored_width{};
+    std::uint32_t anchored_height{};
+    LONG anchored_viewport_width{};
+    LONG anchored_viewport_height{};
     ULONGLONG host_heartbeat_seen_at{};
     bool host_confirmed{};
     bool registered{};
@@ -136,6 +183,43 @@ std::atomic_uint32_t g_overlay_height{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 HCURSOR g_game_cursor_before_btui{};
 bool g_btui_cursor_owned{};
+void* g_keyboard_label_stubs{};
+
+struct BridgeKeyboardAction
+{
+    std::uint32_t native_id;
+    const char* label;
+    const char* window_key;
+};
+
+// Ten IDs inside the stock label switch are unused, and the fixed binding
+// arrays contain three additional tail slots (87-89). We relocate and extend
+// the label switch table to expose two tail slots without enlarging any game
+// globals. That leaves twelve bridge-owned actions: two now and ten reserved.
+constexpr std::array<std::uint32_t, 12> kBridgeKeyboardSlots = {
+    73U, 74U, 75U, 76U, 77U, 56U, 55U, 17U, 16U, 15U, 87U, 88U,
+};
+constexpr std::array<BridgeKeyboardAction, 2> kBridgeKeyboardActions = {{
+    {73U, "Craft", "craft"},
+    {74U, "BTMap", "map"},
+}};
+constexpr char kBlackthornKeyboardGroup[] = "Blackthorn";
+constexpr std::size_t kBridgeKeyboardDisplayFirstRow = 76U;
+constexpr std::size_t kBlackthornKeyboardGroupRow = 89U;
+constexpr std::array<std::int32_t, 16> kBridgeKeyboardDisplayTail = {
+    -2, 22, 19, 10, 58, 59, 60, 67, 79, 81, 82, 80, 85,
+    -2, 73, 74,
+};
+static_assert(kBridgeKeyboardDisplayFirstRow +
+        kBridgeKeyboardDisplayTail.size() == 92U);
+static_assert(kBridgeKeyboardDisplayTail[
+        kBlackthornKeyboardGroupRow - kBridgeKeyboardDisplayFirstRow] == -2);
+std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
+bool g_keyboard_display_installed{};
+std::atomic_bool g_logged_native_before_key_clear{};
+
+bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr);
+bool IsKeyboardDevice(IDirectInputDevice7A* device);
 
 void SetBtuiCursor(LPCWSTR cursor_name)
 {
@@ -292,6 +376,8 @@ std::optional<POINT> LoadWindowPosition(std::string_view key)
     return position;
 }
 
+// The position the player asked for, never the one the render pass clamped it
+// to: a clamp written back here is the position from then on.
 void SaveWindowPosition(const WindowRenderState& window)
 {
     const std::filesystem::path path = WindowPositionPath(window.descriptor.key);
@@ -299,10 +385,12 @@ void SaveWindowPosition(const WindowRenderState& window)
     std::filesystem::create_directories(path.parent_path(), error);
     if (error) return;
     std::ofstream output(path, std::ios::trunc);
-    if (output) output << window.state.x << ' ' << window.state.y;
+    if (output) output << window.desired_x << ' ' << window.desired_y;
 }
 
 POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
+bool IsOverlayWindow(const WindowRenderState& window);
+bool WindowOwnsItsScale(std::string_view key);
 
 void AppendU32(std::vector<std::uint8_t>& bytes, std::uint32_t value)
 {
@@ -329,6 +417,283 @@ bool WriteGameMemory(void* address, const void* bytes, std::size_t size)
     VirtualProtect(address, size, old_protection, &ignored);
     FlushInstructionCache(GetCurrentProcess(), address, size);
     return true;
+}
+
+std::uintptr_t GameAddress(std::uintptr_t va)
+{
+    const HMODULE game = GetModuleHandleW(kGameModuleName);
+    return game == nullptr ? 0U :
+        reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+}
+
+// Group labels are selected by display-row index. The removed spacer shifts
+// only the stock Misc heading from row 77 to 76; translate that index back for
+// DAoC and route row 89 to the bridge-owned Blackthorn label stub.
+__declspec(naked) void KeyboardGroupLabelHook()
+{
+    __asm
+    {
+        cmp eax, 89
+        je blackthorn_group
+        cmp eax, 76
+        jne native_group
+        mov eax, 77
+    native_group:
+        jmp dword ptr [g_keyboard_group_label_original]
+    blackthorn_group:
+        jmp dword ptr [g_keyboard_group_label_stub]
+    }
+}
+
+bool InstallBridgeKeyboardLabels()
+{
+    if (g_keyboard_label_stubs != nullptr) return true;
+    const std::uintptr_t limit_address = GameAddress(kKeyboardActionLimitVa);
+    const std::uintptr_t table_operand_address =
+        GameAddress(kKeyboardActionTableOperandVa);
+    const std::uintptr_t table_address = GameAddress(kKeyboardActionTableVa);
+    const std::uintptr_t default_address = GameAddress(kKeyboardActionDefaultVa);
+    const std::uintptr_t display_order_address =
+        GameAddress(kKeyboardDisplayOrderVa);
+    const std::uintptr_t display_init_tail_address =
+        GameAddress(kKeyboardDisplayOrderInitTailVa);
+    const std::uintptr_t group_label_address =
+        GameAddress(kKeyboardGroupLabelVa);
+    const std::uintptr_t group_label_call_site =
+        GameAddress(kKeyboardGroupLabelCallSiteVa);
+    const std::uintptr_t manager_address = GameAddress(kGameStringManagerVa);
+    const std::uintptr_t builder_address = GameAddress(kBuildGameStringVa);
+    if (limit_address == 0U || table_operand_address == 0U ||
+        table_address == 0U || default_address == 0U ||
+        display_order_address == 0U || display_init_tail_address == 0U ||
+        group_label_address == 0U || group_label_call_site == 0U ||
+        manager_address == 0U || builder_address == 0U) return false;
+
+    constexpr std::size_t kStockActionCount = 87U;
+    constexpr std::size_t kExtendedActionCount = 90U;
+    constexpr std::size_t kDisplayInitializerStubBytes = 176U;
+    static_assert(kBridgeKeyboardActions.size() == 2U,
+        "the stock /keyboard list has exactly two unused display rows");
+    const auto* stock_table = reinterpret_cast<const std::uint32_t*>(table_address);
+    constexpr std::array<std::uint8_t, 10> kExpectedDisplayInitTail = {
+        0xc7, 0x05, 0xdc, 0x2d, 0xf8, 0x00, 0x55, 0x00, 0x00, 0x00,
+    };
+    if (*reinterpret_cast<const std::uint8_t*>(limit_address) != 86U ||
+        *reinterpret_cast<const std::uint32_t*>(table_operand_address) !=
+            static_cast<std::uint32_t>(table_address) ||
+        std::memcmp(reinterpret_cast<const void*>(display_init_tail_address),
+            kExpectedDisplayInitTail.data(), kExpectedDisplayInitTail.size()) != 0)
+        return false;
+
+    for (const BridgeKeyboardAction& action : kBridgeKeyboardActions)
+    {
+        if (std::find(kBridgeKeyboardSlots.begin(), kBridgeKeyboardSlots.end(),
+                action.native_id) == kBridgeKeyboardSlots.end()) return false;
+        // Stock reserved IDs deliberately point at the empty/default case.
+        // Refuse an unknown client instead of redirecting a real action.
+        if (action.native_id < kStockActionCount &&
+            stock_table[action.native_id] !=
+                static_cast<std::uint32_t>(default_address)) return false;
+    }
+
+    constexpr std::size_t kStubBytes = 32U;
+    const std::size_t stubs_bytes =
+        kStubBytes * (kBridgeKeyboardActions.size() + 1U);
+    const std::size_t allocation_bytes = stubs_bytes +
+        kDisplayInitializerStubBytes +
+        sizeof(std::uint32_t) * kExtendedActionCount;
+    auto* allocation = static_cast<std::uint8_t*>(VirtualAlloc(
+        nullptr, allocation_bytes,
+        MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (allocation == nullptr) return false;
+    auto* display_initializer_stub = allocation + stubs_bytes;
+    auto* extended_table = reinterpret_cast<std::uint32_t*>(
+        display_initializer_stub + kDisplayInitializerStubBytes);
+    std::memcpy(extended_table, stock_table,
+        sizeof(std::uint32_t) * kStockActionCount);
+    std::fill(extended_table + kStockActionCount,
+        extended_table + kExtendedActionCount,
+        static_cast<std::uint32_t>(default_address));
+
+    const auto write_label_stub = [&](std::uint8_t* stub, const char* label) {
+        std::vector<std::uint8_t> code;
+        code.insert(code.end(), {0x6a, 0x00, 0x68}); // push 0; push label
+        AppendU32(code, reinterpret_cast<std::uint32_t>(label));
+        code.push_back(0xa1); // mov eax, [game string manager]
+        AppendU32(code, static_cast<std::uint32_t>(manager_address));
+        code.insert(code.end(), {0x8b, 0xc8, 0xb8}); // mov ecx,eax; mov eax,builder
+        AppendU32(code, static_cast<std::uint32_t>(builder_address));
+        code.insert(code.end(), {0xff, 0xd0, 0xc3}); // call eax; ret
+        std::memcpy(stub, code.data(), code.size());
+    };
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+        std::uint8_t* stub = allocation + index * kStubBytes;
+        write_label_stub(stub, action.label);
+        extended_table[action.native_id] =
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
+    }
+    auto* group_label_stub =
+        allocation + kBridgeKeyboardActions.size() * kStubBytes;
+    write_label_stub(group_label_stub, kBlackthornKeyboardGroup);
+
+    std::vector<std::uint8_t> display_initializer_code;
+    const auto append_display_row = [&](std::size_t row, std::uint32_t action_id) {
+        display_initializer_code.insert(
+            display_initializer_code.end(), {0xc7, 0x05}); // mov [row], id
+        AppendU32(display_initializer_code, static_cast<std::uint32_t>(
+            display_order_address + row * sizeof(std::int32_t)));
+        AppendU32(display_initializer_code, action_id);
+    };
+    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
+        append_display_row(kBridgeKeyboardDisplayFirstRow + index,
+            static_cast<std::uint32_t>(kBridgeKeyboardDisplayTail[index]));
+    display_initializer_code.insert(
+        display_initializer_code.end(), {0x5f, 0xc3}); // pop edi; ret
+    std::memcpy(display_initializer_stub, display_initializer_code.data(),
+        display_initializer_code.size());
+    FlushInstructionCache(GetCurrentProcess(), allocation, allocation_bytes);
+
+    const std::uint32_t extended_table_address = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(extended_table));
+    if (!WriteGameMemory(reinterpret_cast<void*>(table_operand_address),
+            &extended_table_address, sizeof(extended_table_address)))
+    {
+        VirtualFree(allocation, 0, MEM_RELEASE);
+        return false;
+    }
+    constexpr std::uint8_t kExtendedLimit =
+        static_cast<std::uint8_t>(kExtendedActionCount - 1U);
+    if (!WriteGameMemory(reinterpret_cast<void*>(limit_address),
+            &kExtendedLimit, sizeof(kExtendedLimit)))
+    {
+        const std::uint32_t stock_table_address =
+            static_cast<std::uint32_t>(table_address);
+        if (WriteGameMemory(reinterpret_cast<void*>(table_operand_address),
+                &stock_table_address, sizeof(stock_table_address)))
+            VirtualFree(allocation, 0, MEM_RELEASE);
+        else
+            g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
+    std::vector<std::uint8_t> display_init_patch{0xe9};
+    const std::int32_t display_stub_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(display_initializer_stub) -
+        (display_init_tail_address + 5U));
+    AppendU32(display_init_patch, static_cast<std::uint32_t>(display_stub_delta));
+    display_init_patch.insert(display_init_patch.end(), 5U, 0x90);
+    if (!WriteGameMemory(reinterpret_cast<void*>(display_init_tail_address),
+            display_init_patch.data(), display_init_patch.size()))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
+    constexpr std::array<std::uint8_t, 5> kExpectedGroupLabelCall = {
+        0xe8, 0x3a, 0xf4, 0xff, 0xff,
+    };
+    std::array<std::uint8_t, 5> group_label_call_patch{0xe8};
+    const std::int32_t group_label_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(&KeyboardGroupLabelHook) -
+        (group_label_call_site + group_label_call_patch.size()));
+    std::memcpy(group_label_call_patch.data() + 1U,
+        &group_label_delta, sizeof(group_label_delta));
+    g_keyboard_group_label_original =
+        reinterpret_cast<void*>(group_label_address);
+    g_keyboard_group_label_stub = group_label_stub;
+    if (std::memcmp(reinterpret_cast<const void*>(group_label_call_site),
+            kExpectedGroupLabelCall.data(), kExpectedGroupLabelCall.size()) != 0 ||
+        !WriteGameMemory(reinterpret_cast<void*>(group_label_call_site),
+            group_label_call_patch.data(), group_label_call_patch.size()))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
+    g_keyboard_label_stubs = allocation;
+    return true;
+}
+
+bool EnsureBridgeKeyboardDisplayOrder()
+{
+    if (g_keyboard_display_installed) return true;
+    const std::uintptr_t display_order_address =
+        GameAddress(kKeyboardDisplayOrderVa);
+    if (display_order_address == 0U) return false;
+    auto* display_order =
+        reinterpret_cast<std::int32_t*>(display_order_address);
+
+    // This table is initialized after the bridge thread starts. Mirror the
+    // initializer patch as a fallback for clients already past that startup.
+    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
+    {
+        const std::size_t row = kBridgeKeyboardDisplayFirstRow + index;
+        const std::int32_t value = kBridgeKeyboardDisplayTail[index];
+        if (display_order[row] == value) continue;
+        if (!WriteGameMemory(&display_order[row], &value, sizeof(value)))
+            return false;
+    }
+    g_keyboard_display_installed = true;
+    DebugMessage(L"Blackthorn /keyboard display entries installed.");
+    return true;
+}
+
+void ProcessBridgeNativeActions()
+{
+    if (!g_logged_native_before_key_clear.exchange(true))
+        DebugMessage(L"DAoC native pre-clear action hook reached.");
+    EnsureBridgeKeyboardDisplayOrder();
+    const auto action_state = reinterpret_cast<NativeActionStateFn>(
+        GameAddress(kNativeActionStateVa));
+    const auto current_modifiers = reinterpret_cast<NativeCurrentModifiersFn>(
+        GameAddress(kNativeCurrentModifiersVa));
+    if (action_state == nullptr || current_modifiers == nullptr) return;
+
+    // DAoC's evaluator owns binding lookup, modifier matching, focus/input
+    // availability, and its normal keyboard-state rules. The only additional
+    // suppression is for a CEF field, a state the original client cannot know.
+    const bool cef_capture = KeyboardCaptureActive();
+    const std::uint32_t modifiers = cef_capture ? 0U : current_modifiers();
+    for (std::size_t index = 0; index < kBridgeKeyboardActions.size(); ++index)
+    {
+        const BridgeKeyboardAction& action = kBridgeKeyboardActions[index];
+        const bool down = !cef_capture &&
+            action_state(action.native_id, modifiers, 1U) > 0;
+        if (down && !g_bridge_action_down[index])
+        {
+            bool published = false;
+            std::scoped_lock lock(g_windows_mutex);
+            if (g_registry && g_registry->IsOpen())
+                published = g_registry->PublishToggleWindow(action.window_key);
+            std::wstringstream message;
+            message << L"Native binding '" << action.label
+                << L"' pressed; toggle target='" << action.window_key
+                << L"' published=" << (published ? 1 : 0);
+            DebugMessage(message.str().c_str());
+        }
+        g_bridge_action_down[index] = down;
+    }
+}
+
+// The cleanup function takes its scan code in EAX. Evaluate bridge actions on
+// the first cleanup iteration, preserve all live state, then tail-call DAoC's
+// original function so its caller's stack and loop remain completely intact.
+__declspec(naked) void NativeClearKeyHook()
+{
+    __asm
+    {
+        cmp eax, 1
+        jne clear_native_key
+        pushfd
+        pushad
+        call ProcessBridgeNativeActions
+        popad
+        popfd
+    clear_native_key:
+        jmp dword ptr [g_native_clear_key_original]
+    }
 }
 
 bool ApplyNameplateRange(std::uint32_t monster_range)
@@ -502,31 +867,35 @@ void RefreshWindows()
         // The map owns a logical layout resize in React. Ignore any native
         // magnification saved by older bridge builds so upgraded clients do
         // not keep oversized text around a newly resizable map canvas.
-        const float scale = window->descriptor.key == "map"
+        const float scale =
+            window->descriptor.key == "map" ||
+                WindowOwnsItsScale(window->descriptor.key)
             ? 1.0f
             : LoadWindowScale(window->descriptor.key);
         window->display_width = static_cast<std::uint32_t>(
             std::max(1.0f, std::round(window->base_width * scale)));
         window->display_height = static_cast<std::uint32_t>(
             std::max(1.0f, std::round(window->base_height * scale)));
-        if (const auto position = LoadWindowPosition(window->descriptor.key))
+        // An overlay covers the screen; the render pass pins it to the origin
+        // and sizes it to the viewport, which is not knowable from here.
+        if (!IsOverlayWindow(*window))
         {
-            window->surface.SetPosition(position->x, position->y);
-            window->state.x = position->x;
-            window->state.y = position->y;
-        }
-        const POINT clamped = ClampWindowPosition(
-            {window->state.x, window->state.y},
-            window->display_width,
-            window->display_height);
-        if (clamped.x != window->state.x || clamped.y != window->state.y)
-        {
+            if (const auto position = LoadWindowPosition(window->descriptor.key))
+            {
+                window->state.x = position->x;
+                window->state.y = position->y;
+            }
+            window->desired_x = window->state.x;
+            window->desired_y = window->state.y;
+            const POINT clamped = ClampWindowPosition(
+                {window->desired_x, window->desired_y},
+                window->display_width,
+                window->display_height);
             window->surface.SetPosition(clamped.x, clamped.y);
             window->state.x = clamped.x;
             window->state.y = clamped.y;
-            SaveWindowPosition(*window);
+            window->surface.RequestViewSize(window->display_width, window->display_height);
         }
-        window->surface.RequestViewSize(window->display_width, window->display_height);
         // Set before the window is published to the render thread, which would
         // otherwise erase it as absent between here and the pass below.
         window->present = true;
@@ -591,7 +960,7 @@ bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
         found->second->surface.PushInput(event);
 }
 
-bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr)
+bool KeyboardCaptureActive(std::uint32_t* focused_window)
 {
     if (g_local_game_input.load(std::memory_order_acquire)) return false;
     std::scoped_lock lock(g_windows_mutex);
@@ -611,11 +980,51 @@ struct HitResult
     SIZE display_size{};
     SIZE content_size{};
     bool uses_logical_resize{};
+    bool owns_its_scale{};
 };
 
 bool IsCloseButton(const HitResult& hit);
 bool IsMoveButton(const HitResult& hit);
 bool IsResizeGrip(const HitResult& hit);
+
+// A passive, screen-sized surface: it spans the viewport, sits above every
+// other BTUI window, and never takes the mouse. Tooltips live in one so they
+// can extend past the edge of the small window they were hovered in.
+//
+// Recognised by key rather than by a flag in the surface header, because the
+// header's remaining padding is scarce and the key is already published in the
+// registry entry the bridge reads anyway.
+bool IsOverlayKey(std::string_view key)
+{
+    return key.starts_with("overlay-");
+}
+
+bool IsOverlayWindow(const WindowRenderState& window)
+{
+    return IsOverlayKey(window.descriptor.key);
+}
+
+/**
+ * A window whose size is described in its own settings rather than dragged.
+ *
+ * The effect grids are laid out by cell counts and a scale slider, and the
+ * bridge's magnification multiplies into whatever those produce: at their
+ * limits the two together ask for a view four times the area the settings alone
+ * can reach, which is backing store that would be reserved on every surface and
+ * never drawn into. The page already declines to draw a resize corner on these
+ * windows, so the only way to reach the native one was to drag the bottom-right
+ * of the last icon - a control with nothing to show it is there, fighting the
+ * numbers the player set. They keep their own scale and are left at 1.
+ *
+ * The menu bars are the same case: their size comes from the item list, the
+ * spacing and the scale slider, and the bar is sized exactly to its icons, so
+ * the native grip sat on top of the last one.
+ */
+bool WindowOwnsItsScale(std::string_view key)
+{
+    return key == "positiveeffects" || key == "negativeeffects" ||
+        key == "menu" || key == "btmenu";
+}
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
 {
@@ -649,6 +1058,77 @@ std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
         : display_height;
 }
 
+// How long a requested resize waits for CEF to paint at the new size before the
+// new rectangle is used regardless.
+//
+// This is the backstop, not the mechanism: producing that frame is the host's
+// job, and it re-issues the resize until one arrives. So this outlasts the
+// host's own attempts - expiring first would put the stretch back for the few
+// frames between the two, which is exactly what it exists to prevent - while
+// still keeping a window whose frame never comes from being the wrong size for
+// good.
+constexpr ULONGLONG kDisplayResizeFrameWaitMs = 750U;
+
+// A size the bridge itself chose - a corner drag, or a reset - which is shown
+// at once. The player is holding the mouse, and the stretch until CEF repaints
+// is the feedback they are dragging against.
+void SetDisplaySizeNow(
+    WindowRenderState& window,
+    std::uint32_t width,
+    std::uint32_t height)
+{
+    window.display_width = width;
+    window.display_height = height;
+    window.pending_display_width = 0U;
+    window.pending_display_height = 0U;
+}
+
+/**
+ * Ask for a display rectangle, to take effect when the picture does.
+ *
+ * The texture is whatever CEF painted last and it is stretched across whatever
+ * rectangle the window is drawn at, so moving that rectangle the moment a
+ * resize is requested stretches the *previous* frame into it. That is what
+ * makes a window visibly warp for the few frames a resize takes - an effect
+ * grid gaining an icon, an inventory changing layout - and what leaves it
+ * warped for good if the frame it was waiting for never arrives. So the
+ * rectangle lags until UpdateTexture has a frame that is no longer the size the
+ * current one was cut for, with a deadline so a page that goes quiet cannot pin
+ * the window to a stale rectangle.
+ */
+void RequestDisplaySize(
+    WindowRenderState& window,
+    std::uint32_t width,
+    std::uint32_t height)
+{
+    if (width == 0U || height == 0U) return;
+    if (window.display_width == width && window.display_height == height)
+    {
+        window.pending_display_width = 0U;
+        window.pending_display_height = 0U;
+        return;
+    }
+    // Nothing has been drawn yet, so there is no frame to stretch.
+    if (window.display_width == 0U || window.display_height == 0U ||
+        window.snapshot.sequence == 0U)
+    {
+        SetDisplaySizeNow(window, width, height);
+        return;
+    }
+    if (window.pending_display_width != width ||
+        window.pending_display_height != height)
+    {
+        window.pending_display_width = width;
+        window.pending_display_height = height;
+        window.pending_display_since = GetTickCount64();
+        return;
+    }
+    if (GetTickCount64() - window.pending_display_since >= kDisplayResizeFrameWaitMs)
+    {
+        SetDisplaySizeNow(window, width, height);
+    }
+}
+
 // Zero on either axis means the viewport is not knowable yet, which callers
 // read as "leave the window where it is".
 SIZE GameViewportSize()
@@ -677,6 +1157,103 @@ POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t heig
         std::clamp(desired.x, 0L, max_x),
         std::clamp(desired.y, 0L, max_y),
     };
+}
+
+/**
+ * Hold an anchored window against the screen when the ground moves under it.
+ *
+ * On the axes it is anchored by an edge, the gap the window keeps from that edge
+ * is taken from wherever the player last left it rather than configured, so an
+ * anchored window still drags anywhere on screen and simply stops drifting:
+ * while its visible size and the game's viewport are what they were, the gap is
+ * re-taken every pass and derives back to the position it came from. It only
+ * bites on the pass that finds one of them changed — an inventory switching
+ * layout, an effect grid filling up, the game changing resolution — which is the
+ * moment a bottom-right window would otherwise grow down and to the right, off
+ * the screen. Choosing such an anchor therefore never moves the window.
+ *
+ * The horizontal centre is the exception, because there is no gap to keep: a
+ * centred window is centred, so it is put there as soon as the anchor is chosen
+ * and returns there after any drag. Its vertical position is still the
+ * player's, kept the way a top anchor keeps it.
+ *
+ * Nothing is persisted for any of this beyond the position file every window
+ * already has, since the gaps are measured back out of that position on load.
+ *
+ * Returns whether the window's desired position was changed.
+ */
+bool ApplyWindowAnchor(
+    WindowRenderState& window,
+    std::uint32_t visible_width,
+    std::uint32_t visible_height,
+    SIZE viewport,
+    bool dragging)
+{
+    using btui::protocol::WindowAnchor;
+
+    const WindowAnchor anchor = window.state.window_anchor;
+    if (anchor == WindowAnchor::None || viewport.cx <= 0 || viewport.cy <= 0)
+    {
+        window.observed_anchor = anchor;
+        return false;
+    }
+
+    const bool to_right = btui::protocol::AnchorsToRight(anchor);
+    const bool to_bottom = btui::protocol::AnchorsToBottom(anchor);
+    const bool centred_x = btui::protocol::CentersHorizontally(anchor);
+    const auto measure = [&] {
+        window.anchor_offset_x = to_right
+            ? viewport.cx - (window.desired_x + static_cast<LONG>(visible_width))
+            : window.desired_x;
+        window.anchor_offset_y = to_bottom
+            ? viewport.cy - (window.desired_y + static_cast<LONG>(visible_height))
+            : window.desired_y;
+        window.anchored_width = visible_width;
+        window.anchored_height = visible_height;
+        window.anchored_viewport_width = viewport.cx;
+        window.anchored_viewport_height = viewport.cy;
+        window.observed_anchor = anchor;
+    };
+
+    // The player is holding the window. Follow the pointer and take the gaps
+    // from wherever it is let go; a centred window snaps back on the pass after
+    // the drag ends rather than fighting the mouse for every frame of it.
+    if (dragging)
+    {
+        measure();
+        return false;
+    }
+
+    // Either the anchor was only just chosen, or nothing has moved under the
+    // window since the gaps were measured. Both mean measuring again — which for
+    // every anchor but the centre derives straight back to where it already is.
+    const bool settled = window.observed_anchor == anchor &&
+        window.anchored_width == visible_width &&
+        window.anchored_height == visible_height &&
+        window.anchored_viewport_width == viewport.cx &&
+        window.anchored_viewport_height == viewport.cy;
+    if (settled || window.observed_anchor != anchor)
+    {
+        measure();
+        if (!centred_x) return false;
+    }
+
+    const LONG x = centred_x
+        ? (viewport.cx - static_cast<LONG>(visible_width)) / 2
+        : to_right
+            ? viewport.cx - static_cast<LONG>(visible_width) - window.anchor_offset_x
+            : window.anchor_offset_x;
+    const LONG y = to_bottom
+        ? viewport.cy - static_cast<LONG>(visible_height) - window.anchor_offset_y
+        : window.anchor_offset_y;
+    window.anchored_width = visible_width;
+    window.anchored_height = visible_height;
+    window.anchored_viewport_width = viewport.cx;
+    window.anchored_viewport_height = viewport.cy;
+    const bool moved = x != window.desired_x || y != window.desired_y;
+    window.desired_x = x;
+    window.desired_y = y;
+    return moved;
 }
 
 LONG ScaleCoordinate(LONG coordinate, std::uint32_t source, std::uint32_t destination)
@@ -708,6 +1285,7 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
             ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
         },
         window.descriptor.key == "map",
+        WindowOwnsItsScale(window.descriptor.key),
     };
 }
 
@@ -729,7 +1307,11 @@ std::optional<HitResult> HitTest(POINT client)
     ordered.reserve(g_windows.size());
     for (auto& [_, window] : g_windows)
     {
-        if (window->registered) ordered.push_back(window.get());
+        // An overlay draws over everything and answers for nothing: the mouse
+        // passes through its opaque pixels to the window underneath, so a
+        // tooltip lying across the item that summoned it cannot swallow the
+        // click that dismisses it.
+        if (window->registered && !IsOverlayWindow(*window)) ordered.push_back(window.get());
     }
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
     {
@@ -817,6 +1399,10 @@ bool UpdateWindowDrag(POINT client)
     found->second->surface.SetPosition(position.x, position.y);
     found->second->state.x = position.x;
     found->second->state.y = position.y;
+    // Follow the pointer here too, or the render pass puts the window straight
+    // back where it was chosen last and the drag never gets anywhere.
+    found->second->desired_x = position.x;
+    found->second->desired_y = position.y;
     return true;
 }
 
@@ -829,6 +1415,9 @@ void EndWindowDrag()
         if (found != g_windows.end() && found->second->registered)
         {
             found->second->state = found->second->surface.GetState();
+            // Where the drag left it is what the player chose, clamp and all.
+            found->second->desired_x = found->second->state.x;
+            found->second->desired_y = found->second->state.y;
             SaveWindowPosition(*found->second);
         }
     }
@@ -843,12 +1432,19 @@ bool IsResizeGrip(const HitResult& hit)
         hit.display_relative.y < hit.content_size.cy;
 }
 
+// Whether this corner is a resize control at all. It is not on a window that is
+// sized from its own settings, where the corner is simply part of the page.
+bool HasResizeGrip(const HitResult& hit)
+{
+    return !hit.owns_its_scale && IsResizeGrip(hit);
+}
+
 bool IsNativeResizeGrip(const HitResult& hit)
 {
     // The map changes its logical layout as the corner moves so the map canvas
     // gains pixels without inflating the quest text. Let CEF deliver this grip
     // to BTUIWindow; the bridge keeps scale-resizing every other surface.
-    return !hit.uses_logical_resize && IsResizeGrip(hit);
+    return !hit.uses_logical_resize && HasResizeGrip(hit);
 }
 
 std::uint32_t WindowDragRequestSequence(std::uint32_t window_id)
@@ -926,10 +1522,12 @@ bool UpdateWindowResize(POINT client)
             static_cast<float>(g_window_resize->source_width),
         kMinimumWindowScale,
         kMaximumWindowScale);
-    found->second->display_width = static_cast<std::uint32_t>(
-        std::max(1.0f, std::round(g_window_resize->source_width * scale)));
-    found->second->display_height = static_cast<std::uint32_t>(
-        std::max(1.0f, std::round(g_window_resize->source_height * scale)));
+    SetDisplaySizeNow(
+        *found->second,
+        static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(g_window_resize->source_width * scale))),
+        static_cast<std::uint32_t>(
+            std::max(1.0f, std::round(g_window_resize->source_height * scale))));
     found->second->surface.RequestViewSize(
         found->second->display_width,
         found->second->display_height);
@@ -969,8 +1567,8 @@ bool ResetWindowSize(std::uint32_t window_id)
     std::scoped_lock lock(g_windows_mutex);
     const auto found = g_windows.find(window_id);
     if (found == g_windows.end() || !found->second->registered) return false;
-    found->second->display_width = found->second->base_width;
-    found->second->display_height = found->second->base_height;
+    SetDisplaySizeNow(
+        *found->second, found->second->base_width, found->second->base_height);
     found->second->surface.RequestViewSize(
         found->second->display_width,
         found->second->display_height);
@@ -1146,7 +1744,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         }
         if (hit)
         {
-            if (IsResizeGrip(*hit))
+            if (HasResizeGrip(*hit))
             {
                 SetBtuiCursor(IDC_SIZENWSE);
             }
@@ -1417,6 +2015,21 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         window.content_height = content_height;
     }
 
+    // The frame is no longer the size the current rectangle was cut for, so a
+    // resize held back to keep from stretching that frame can be shown now.
+    // Any size other than the current one is enough: CEF rounds a logical
+    // layout through its own device scale factor and can land a pixel off what
+    // was asked for, and waiting for an exact match would wait forever.
+    if (window.pending_display_width != 0U && window.pending_display_height != 0U &&
+        (window.snapshot.width != window.display_width ||
+            window.snapshot.height != window.display_height))
+    {
+        window.display_width = window.pending_display_width;
+        window.display_height = window.pending_display_height;
+        window.pending_display_width = 0U;
+        window.pending_display_height = 0U;
+    }
+
     if (window.texture == nullptr || window.texture_width != window.snapshot.width ||
         window.texture_height != window.snapshot.height)
     {
@@ -1570,42 +2183,107 @@ void DrawSurfaces(IDirect3DDevice9* device)
         else
         {
             window.state = window.surface.GetState();
-            if (window.state.base_width != 0U && window.state.base_height != 0U &&
-                (window.base_width != window.state.base_width ||
-                    window.base_height != window.state.base_height))
+            const SIZE viewport = GameViewportSize();
+            // Republished into every surface, not just the overlay's: the
+            // window a tooltip was hovered in is what decides which side of the
+            // cursor there is room on, and it reads the viewport from its own
+            // surface.
+            if (viewport.cx > 0 && viewport.cy > 0)
+            {
+                window.surface.SetGameViewportSize(
+                    static_cast<std::uint32_t>(viewport.cx),
+                    static_cast<std::uint32_t>(viewport.cy));
+            }
+
+            // An overlay is the screen, so there is no position to remember,
+            // clamp, or centre: it is pinned to the origin and asked to match
+            // the viewport whenever the game's resolution changes.
+            if (IsOverlayWindow(window))
+            {
+                if (window.state.x != 0 || window.state.y != 0)
+                {
+                    window.surface.SetPosition(0, 0);
+                    window.state.x = 0;
+                    window.state.y = 0;
+                }
+                if (viewport.cx > 0 && viewport.cy > 0)
+                {
+                    const auto width = static_cast<std::uint32_t>(viewport.cx);
+                    const auto height = static_cast<std::uint32_t>(viewport.cy);
+                    RequestDisplaySize(window, width, height);
+                    if (window.state.requested_view_width != width ||
+                        window.state.requested_view_height != height)
+                    {
+                        window.surface.RequestViewSize(width, height);
+                    }
+                }
+                ++iterator;
+                continue;
+            }
+
+            if (window.state.base_width != 0U && window.state.base_height != 0U)
             {
                 window.base_width = window.state.base_width;
                 window.base_height = window.state.base_height;
-                window.display_width = window.state.requested_view_width;
-                window.display_height = window.state.requested_view_height;
             }
+            // Whichever side wants a different size writes the requested view
+            // size - the host when the page's layout changes, the bridge when
+            // the player drags a corner - so it is simply the size this window
+            // is drawn at, and it is re-read every pass rather than only when
+            // the base size changes alongside it. Read once per change, a pass
+            // that catches the host midway through writing the two pairs the
+            // new base size with the previous view size and then never looks
+            // again, which left a resized window stretched until the next
+            // resize.
+            RequestDisplaySize(
+                window,
+                window.state.requested_view_width,
+                window.state.requested_view_height);
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
-            POINT desired{window.state.x, window.state.y};
+            const std::uint32_t visible_height = VisibleDisplayHeight(window);
             // A window sized to its content is centred on what it actually
             // draws, not on the surface it was allocated: the effect windows
-            // in particular shrink to the icons they are showing.
+            // in particular draw only the icons they are showing.
             bool centred = false;
             if (window.state.window_center_x_request_sequence !=
                 window.observed_center_x_sequence)
             {
                 window.observed_center_x_sequence =
                     window.state.window_center_x_request_sequence;
-                if (const SIZE viewport = GameViewportSize(); viewport.cx > 0)
+                if (viewport.cx > 0)
                 {
-                    desired.x = (viewport.cx - static_cast<LONG>(visible_width)) / 2;
+                    window.desired_x =
+                        (viewport.cx - static_cast<LONG>(visible_width)) / 2;
                     centred = true;
                 }
             }
+            // After centring, so a centre request is a position the player chose
+            // and the anchor measures itself against it rather than undoing it.
+            const bool anchored = ApplyWindowAnchor(
+                window,
+                visible_width,
+                visible_height,
+                viewport,
+                g_window_drag &&
+                    g_window_drag->window_id == window.descriptor.window_id);
 
+            // Clamped from what the player chose rather than from where the
+            // window currently is, so this stays a correction and never
+            // accumulates. Clamping the drawn position against a window whose
+            // opaque part grows - an effect grid filling up beside the right
+            // edge of the screen - used to push it along and save it there, so
+            // it never came back when the grid emptied again.
             const POINT clamped = ClampWindowPosition(
-                desired, visible_width, VisibleDisplayHeight(window));
-            if (centred || clamped.x != window.state.x || clamped.y != window.state.y)
+                {window.desired_x, window.desired_y},
+                visible_width,
+                visible_height);
+            if (clamped.x != window.state.x || clamped.y != window.state.y)
             {
                 window.surface.SetPosition(clamped.x, clamped.y);
                 window.state.x = clamped.x;
                 window.state.y = clamped.y;
-                SaveWindowPosition(window);
             }
+            if (centred || anchored) SaveWindowPosition(window);
             ++iterator;
         }
     }
@@ -1623,6 +2301,12 @@ void DrawSurfaces(IDirect3DDevice9* device)
     if (ordered.empty() || !EnsureOverlayVertexBuffer(device)) return;
     std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
     {
+        // Overlays draw last whatever their z-order. Clicking a window raises
+        // it above its siblings, and a tooltip that could be raised over would
+        // spend most of its life hidden behind the window it belongs to.
+        const bool left_overlay = IsOverlayWindow(*left);
+        const bool right_overlay = IsOverlayWindow(*right);
+        if (left_overlay != right_overlay) return right_overlay;
         if (left->descriptor.z_order != right->descriptor.z_order)
         {
             return left->descriptor.z_order < right->descriptor.z_order;
@@ -1792,19 +2476,21 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
     LPDWORD event_count,
     DWORD flags)
 {
-    if (!KeyboardCaptureActive() || !IsKeyboardDevice(device))
+    const bool keyboard = IsKeyboardDevice(device);
+    const bool capture = KeyboardCaptureActive();
+    if (!keyboard)
     {
         return g_get_device_data_original(
             device, object_data_size, object_data, event_count, flags);
     }
 
-    // DAoC also consumes buffered keyboard events. Drain those events even if
-    // the caller requested a peek, then report an empty queue so keystrokes
-    // typed into CEF cannot be replayed by the game when capture is released.
     const HRESULT result = g_get_device_data_original(
-        device, object_data_size, object_data, event_count, flags & ~DIGDD_PEEK);
-    if (SUCCEEDED(result) && event_count != nullptr)
+        device, object_data_size, object_data, event_count,
+        capture ? flags & ~DIGDD_PEEK : flags);
+    if (SUCCEEDED(result) && capture && event_count != nullptr)
     {
+        // Drain captured events even if the caller requested a peek, then
+        // report an empty queue so typing cannot replay into DAoC afterward.
         *event_count = 0U;
         return DI_OK;
     }
@@ -1946,6 +2632,30 @@ bool InstallHooks()
         DebugMessage(L"Could not create D3D9 hooks.");
         return false;
     }
+    const std::uintptr_t native_clear_key = GameAddress(kNativeClearKeyVa);
+    const std::uintptr_t native_clear_key_call_site =
+        GameAddress(kNativeClearKeyCallSiteVa);
+    constexpr std::array<std::uint8_t, 5> kExpectedClearKeyCall = {
+        0xe8, 0xc7, 0x2c, 0x00, 0x00,
+    };
+    std::array<std::uint8_t, 5> clear_key_call_patch{0xe8};
+    const std::int32_t clear_key_call_delta = static_cast<std::int32_t>(
+        reinterpret_cast<std::uintptr_t>(&NativeClearKeyHook) -
+        (native_clear_key_call_site + clear_key_call_patch.size()));
+    std::memcpy(clear_key_call_patch.data() + 1U,
+        &clear_key_call_delta, sizeof(clear_key_call_delta));
+    g_native_clear_key_original = reinterpret_cast<void*>(native_clear_key);
+    if (native_clear_key == 0U || native_clear_key_call_site == 0U ||
+        std::memcmp(reinterpret_cast<const void*>(native_clear_key_call_site),
+            kExpectedClearKeyCall.data(), kExpectedClearKeyCall.size()) != 0 ||
+        !WriteGameMemory(reinterpret_cast<void*>(native_clear_key_call_site),
+            clear_key_call_patch.data(), clear_key_call_patch.size()))
+    {
+        DebugMessage(L"Could not install DAoC native pre-clear action hook.");
+        g_native_clear_key_original = nullptr;
+        return false;
+    }
+    DebugMessage(L"DAoC native action evaluation hook installed.");
     const HMODULE user32 = GetModuleHandleW(L"user32.dll");
     void* get_async_key_state = user32 != nullptr
         ? reinterpret_cast<void*>(GetProcAddress(user32, "GetAsyncKeyState"))
@@ -2027,6 +2737,10 @@ DWORD WINAPI InitializeBridge(void*)
         if (GetModuleHandleW(kGameModuleName) != nullptr &&
             GetModuleHandleW(L"d3d9.dll") != nullptr)
         {
+            if (!InstallBridgeKeyboardLabels())
+                DebugMessage(L"Could not install Blackthorn /keyboard labels.");
+            else
+                DebugMessage(L"Blackthorn /keyboard labels installed.");
             if (!InstallHooks()) return 1U;
 
             // Discovery and mapping opens stay off DAoC's render thread. The
@@ -2037,6 +2751,7 @@ DWORD WINAPI InitializeBridge(void*)
             }
             while (GetModuleHandleW(kGameModuleName) != nullptr)
             {
+                EnsureBridgeKeyboardDisplayOrder();
                 if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshNameplateRequest();
                 RefreshWindows();

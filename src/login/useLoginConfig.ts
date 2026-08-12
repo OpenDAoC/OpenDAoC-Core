@@ -6,7 +6,6 @@ import { getCurrentWindow } from "../runtime";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
-  KeyBindings,
   LogFilter,
 } from "../models/config";
 import { isTauri } from "../http/http";
@@ -19,12 +18,8 @@ import {
   writeFloatingUiAppearanceSettings,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
-import {
-  DEFAULT_KEY_BINDINGS,
-  normalizeKeyBindings,
-} from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
-import { commitConfigChange } from "../launcherConfig";
+import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
 
@@ -39,6 +34,7 @@ const DEFAULT_CONFIG: Config = {
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
   uiOptions: {
+    disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
@@ -55,7 +51,7 @@ const DEFAULT_CONFIG: Config = {
       monsterRange: 1200,
     },
   },
-  keyBindings: DEFAULT_KEY_BINDINGS,
+  keyBindings: {},
 };
 
 function isUnsetGamePath(value: string | null | undefined): boolean {
@@ -68,7 +64,6 @@ function shouldUseDefaultGamePath(value: string | null | undefined): boolean {
 }
 
 export interface InitResult {
-  dllGood: boolean;
   config: Config;
   hwid: string;
   lastUsername: string;
@@ -81,9 +76,6 @@ function clampMonsterNameplateRange(value: number) {
 
 export function useLoginConfig() {
   const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
-  const [keyBindings, setKeyBindings] = useState<KeyBindings>({
-    ...DEFAULT_KEY_BINDINGS,
-  });
   const [version, setVersionState] = useState<string>(isTauri ? "" : "0.9.2");
   // Ref keeps the version current for closures (e.g. httpPost calls) without
   // waiting for a React re-render cycle.
@@ -115,6 +107,31 @@ export function useLoginConfig() {
     await commitConfigChange(previous, conf);
   };
 
+  /**
+   * Take config.json as it stands now.
+   *
+   * This window reads the file once, at startup, and lives for the whole
+   * session. The in-game settings window writes the same file in the meantime,
+   * so anything changed there is invisible here until it is read again — which
+   * the settings window asks for when it opens. Keys the file does not carry
+   * keep the defaults `initialize` filled in.
+   */
+  const reloadConfig = async () => {
+    if (!isTauri) return;
+
+    try {
+      const latest = (await readLauncherConfigFile()) as Config;
+      savedConfigRef.current = { ...latest };
+      setConfig((current) => ({
+        ...current,
+        ...latest,
+        uiOptions: { ...current.uiOptions, ...(latest.uiOptions ?? {}) },
+      }));
+    } catch (error) {
+      console.warn("[Login] Failed to re-read config.json", error);
+    }
+  };
+
   useListen("nameplatedistanceupdate", (event) => {
     const monsterRange = Number(event.payload?.monsterRange);
     const nextConfig = {
@@ -138,21 +155,8 @@ export function useLoginConfig() {
       },
     };
     setConfig(nextConfig);
-    setKeyBindings(normalizeKeyBindings(nextConfig.keyBindings));
     void saveConfig(nextConfig);
   });
-
-  const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for camelot.exe`);
-    let gameDllExists = false;
-    if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "camelot.exe");
-      console.debug("[Login] selected game path ", gamePath);
-      gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] camelot.exe exists ${gameDllExists}`);
-    }
-    return gameDllExists;
-  };
 
   const getClientVersion = async (selectedPath: string) => {
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
@@ -200,7 +204,6 @@ export function useLoginConfig() {
   const initialize = async (): Promise<InitResult> => {
     if (!isTauri) {
       return {
-        dllGood: false,
         config: DEFAULT_CONFIG,
         hwid: "",
         lastUsername: "",
@@ -239,6 +242,7 @@ export function useLoginConfig() {
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
+          disableMapPatching: false,
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "auto",
@@ -255,7 +259,7 @@ export function useLoginConfig() {
             monsterRange: 1200,
           },
         },
-        keyBindings: DEFAULT_KEY_BINDINGS,
+        keyBindings: {},
       });
     }
 
@@ -275,9 +279,11 @@ export function useLoginConfig() {
     if (migratedGamePath) {
       conf.gamePath = defaultGamePath();
     }
-    conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+    // Launcher-owned hotkeys were retired in favour of native /keyboard.
+    conf.keyBindings = {};
     conf.uiOptions = {
       ...conf.uiOptions,
+      disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
@@ -302,24 +308,22 @@ export function useLoginConfig() {
         ),
       },
     };
-    const gamePath = conf.gamePath ? await path.join(conf.gamePath) : "";
-    // Parallelize: check DLL, get client version, and get HWID in parallel
-    const [dllGood, , hwid] = await Promise.all([
-      getExeExists(gamePath),
+    // Parallelize: get client version and HWID in parallel
+    const [, hwid] = await Promise.all([
       getClientVersion(conf.gamePath),
       invoke<string>("get_hwid", {
         key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
       }),
     ]);
 
-    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
     console.debug("[Login] HWID: ", hwid);
 
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+      conf.keyBindings = {};
       conf.uiOptions = {
+        disableMapPatching: false,
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",
@@ -344,7 +348,6 @@ export function useLoginConfig() {
     }
 
     setConfig(conf);
-    setKeyBindings(normalizeKeyBindings(conf.keyBindings));
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
     writeFloatingUiStaggerMs(
@@ -352,7 +355,7 @@ export function useLoginConfig() {
     );
     await saveConfig(conf);
 
-    return { dllGood, config: conf, hwid, lastUsername };
+    return { config: conf, hwid, lastUsername };
   };
 
   // Window resize on mount — disabled: window size is controlled by tauri.conf.json
@@ -389,8 +392,6 @@ export function useLoginConfig() {
   return {
     config,
     setConfig,
-    keyBindings,
-    setKeyBindings,
     version,
     versionRef,
     cVersion,
@@ -399,8 +400,8 @@ export function useLoginConfig() {
     pathError,
     setPathError,
     saveConfig,
+    reloadConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   };
 }

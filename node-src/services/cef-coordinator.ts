@@ -402,6 +402,27 @@ export function buildCefControlCommand(options: {
   };
 }
 
+export function buildCefHideAllCommand(options: {
+  runtime: string;
+  target?: CefRuntimeTarget;
+  session?: CefSessionPaths;
+}): CommandSpec {
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target ?? "windows-x86",
+      "btui_window_control",
+    ),
+    args: [
+      options.session?.nativeRegistry ??
+        path.join(options.runtime, "btui-mvp.registry"),
+      "@windows",
+      "hide_all",
+    ],
+    cwd: options.runtime,
+  };
+}
+
 export function buildCefBridgeHeartbeatCommand(options: {
   runtime: string;
   target: CefRuntimeTarget;

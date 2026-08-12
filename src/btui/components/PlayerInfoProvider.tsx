@@ -1,6 +1,15 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
-import { getPlayerInfo } from "../api/player";
 import { PlayerInfo } from "../api/player";
+import {
+  fetchSharedPlayerInfo,
+  getCachedPlayerInfo,
+  setSharedPlayerInfo,
+} from "../../services/playerInfoSource";
+import { subscribePlayerSettingChanges } from "../../settings/playerSettings";
+import {
+  relayCefRealtimeCommand,
+  shouldProxyCefRealtime,
+} from "../../services/cefRealtimeBridge";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { clearExplorationPolygonsCache } from "../map/exploration";
 import { isCefInGame } from "../../http/http";
@@ -19,6 +28,18 @@ const PlayerInfoContext = createContext<PlayerInfoContextType | undefined>(
   undefined,
 );
 
+/**
+ * How old a surface's own copy may be before showing it again is worth a
+ * refresh.
+ *
+ * A hidden surface is still connected and still receives every PlayerInfo the
+ * server pushes, so the usual re-show has nothing to learn — and most surfaces,
+ * patch notes among them, never read the player at all. Refreshing on every
+ * show turned one player into a request per window per open. The bound only
+ * covers the case where nothing has been pushed for a long while.
+ */
+const SHOW_REFRESH_AFTER_MS = 60_000;
+
 export const PlayerInfoProvider = ({
   children,
 }: {
@@ -33,6 +54,7 @@ export const PlayerInfoProvider = ({
     undefined,
   );
   const requestInFlightRef = useRef(false);
+  const lastAppliedAtRef = useRef<number | undefined>(undefined);
   const launcherControlledCef =
     isCefInGame &&
     new URLSearchParams(window.location.search).get("btuiController") ===
@@ -49,7 +71,7 @@ export const PlayerInfoProvider = ({
         clearTimeout(retryTimeoutRef.current);
         retryTimeoutRef.current = undefined;
       }
-      if (visible) void refetch();
+      if (visible && needsRefreshOnShow()) void refetch();
     };
     const handleTokenUpdated = () => {
       if (cefWindowVisibleRef.current) void refetch();
@@ -83,9 +105,29 @@ export const PlayerInfoProvider = ({
   useListen("btwebsocketmessage", (wspayload: any) => {
     const message = wspayload.payload;
     if (message?.Type === MessageType.PlayerInfo && message.Data) {
-      setPlayerInfo(message.Data);
+      applyPlayerInfo(message.Data);
     }
   });
+
+  // A setting the server owns can be changed from either settings window, and
+  // the server does not push the change back. Following the announcement here
+  // rather than in the settings panels means every surface hears it, whether or
+  // not it has a settings window open.
+  useEffect(
+    () =>
+      subscribePlayerSettingChanges((patch) => {
+        setPlayerInfo((current) =>
+          current ? { ...current, ...patch } : current,
+        );
+
+        // What an in-game surface opened later is answered from, so it has to
+        // hear the change too or it hands back the value the player just
+        // turned off. Empty away from the launcher, where nothing fetches.
+        const cached = getCachedPlayerInfo();
+        if (cached) setSharedPlayerInfo({ ...cached, ...patch });
+      }),
+    [],
+  );
 
   useEffect(() => {
     const currentCharacterName = playerInfo?.isValid
@@ -111,28 +153,63 @@ export const PlayerInfoProvider = ({
     lastCharacterNameRef.current = currentCharacterName;
   }, [playerInfo?.isValid, playerInfo?.name]);
 
+  function needsRefreshOnShow() {
+    const appliedAt = lastAppliedAtRef.current;
+    return (
+      appliedAt === undefined || Date.now() - appliedAt > SHOW_REFRESH_AFTER_MS
+    );
+  }
+
+  function applyPlayerInfo(info: PlayerInfo | undefined) {
+    lastAppliedAtRef.current = Date.now();
+    const hasActivePlayer = Boolean(info?.isValid && info?.name);
+    setPlayerInfo(launcherControlledCef && !hasActivePlayer ? undefined : info);
+    setAuthStatus(info?.isValid ? AuthStatus.Valid : AuthStatus.InValid);
+
+    if (retryTimeoutRef.current) {
+      clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = undefined;
+    }
+    const waitingForPlayer =
+      launcherControlledCef && info?.error === "no player found";
+    if (waitingForPlayer && cefWindowVisibleRef.current) {
+      retryTimeoutRef.current = setTimeout(() => {
+        retryTimeoutRef.current = undefined;
+        void refetch();
+      }, 1000);
+    }
+  }
+
+  /**
+   * In-game surfaces do not call the server themselves.
+   *
+   * There is one character but a browser per window, so a fetch here is the
+   * same answer requested once per open window and again on every re-show. The
+   * launcher already holds the realtime connection, so it does the fetch and
+   * the result arrives back here — and at every other surface — as an ordinary
+   * PlayerInfo message.
+   */
   async function refetch() {
     if (requestInFlightRef.current) return;
     requestInFlightRef.current = true;
-    console.log("[PlayerInfoProvider] fetchPlayerInfo");
     try {
-      const info = await getPlayerInfo();
-      console.log("[PlayerInfoProvider] fetchPlayerInfo info", info);
-      const waitingForPlayer =
-        launcherControlledCef && info?.error === "no player found";
-      const hasActivePlayer = Boolean(info?.isValid && info?.name);
-      setPlayerInfo(
-        launcherControlledCef && !hasActivePlayer ? undefined : info,
-      );
-      setAuthStatus(info?.isValid ? AuthStatus.Valid : AuthStatus.InValid);
-
-      if (waitingForPlayer && cefWindowVisibleRef.current) {
-        if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
-        retryTimeoutRef.current = setTimeout(() => {
-          retryTimeoutRef.current = undefined;
-          void refetch();
-        }, 1000);
+      if (shouldProxyCefRealtime) {
+        try {
+          await relayCefRealtimeCommand("RefreshPlayerInfo");
+          return;
+        } catch (error) {
+          console.warn(
+            "[PlayerInfoProvider] relayed refresh failed; fetching directly",
+            error,
+          );
+        }
       }
+      // The launcher window is the one that logs in, so its own refreshes read
+      // through: a token that just changed must not be answered from a
+      // snapshot taken before it.
+      applyPlayerInfo(await fetchSharedPlayerInfo({ maxAgeMs: 0 }));
+    } catch (error) {
+      console.warn("[PlayerInfoProvider] player info refresh failed", error);
     } finally {
       requestInFlightRef.current = false;
     }

@@ -1,41 +1,16 @@
-import {
-  type MouseEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type MouseEvent, useState } from "react";
 import { invoke } from "../../runtime";
-import { readTextFile } from "../../runtime/fs";
-import { getCurrentWebviewWindow } from "../../runtime";
-import {
-  flushWindowGeometry,
-  saveWindowGeometry,
-  StateFlags,
-} from "../windowState";
+import { flushWindowGeometry } from "../windowState";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
 
 import { isTauri } from "../../http/http";
-import {
-  DEFAULT_KEY_BINDINGS,
-  normalizeHotkeyBinding,
-  normalizeKeyBindings,
-  type KeyBindings,
-} from "../../hotkeys/hotkeyActions";
 import { useListen } from "../../hooks/useListen";
-import type { Config } from "../../models/config";
-import { launcherConfigBaseDir } from "../../storage";
 import { WindowType } from "../../util";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import BTUIWindow from "../components/BTUIWindow";
-import {
-  BTUI_MENU_LAYOUT_EVENT,
-  menuLayoutFromConfig,
-  normalizeMenuLayout,
-  type BtuiMenuLayout,
-} from "../menuLayout";
+import { useMenuLayout } from "../menuLayout";
 import {
   activateMenuItem,
   getEnabledMenuItems,
@@ -44,9 +19,12 @@ import {
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
-// One menu entry: the icon circle, the gap under it and the keybind chip.
-const ITEM_BLOCK = 50 + 4 + 16;
-const ITEM_WIDTH = 56;
+// One menu entry: the icon circle, then the gap under it and the name chip,
+// which come out again when the labels are hidden. The entry is exactly as wide
+// as its icon — padding around it would be spacing the player cannot take back,
+// so a gap of 0 has the icons touching.
+const ICON_BLOCK = 50;
+const LABEL_BLOCK = 4 + 16;
 const EDGE_PADDING = 9;
 const ROW_EDGE_PADDING = 10;
 // The short side of the bar, whichever way it is turned.
@@ -55,56 +33,32 @@ const MENU_THICKNESS = 84;
 // menu scale meaningful while rendering this variant 35% smaller than the
 // standard launcher menu.
 const BT_MENU_SCALE = 0.65;
+// How big the bar actually is at 100%. The measurements above are its
+// proportions rather than its size: in game it was drawn into a surface half as
+// big again as the layout, and the old fit-to-surface scaling stretched it to
+// fill that, so this is the size players know the menu at.
+const MENU_BASE_SCALE = 1.4;
 
 const CONTEXT_MENU_WIDTH = 148;
 const CONTEXT_MENU_ITEM_HEIGHT = 31;
 // 1px top + bottom border, which the window has to make room for as well.
 const CONTEXT_MENU_BORDER = 2;
 
-type MenuSettings = {
-  keyBindings: KeyBindings;
-  layout: BtuiMenuLayout;
-};
-
-const DEFAULT_MENU_SETTINGS: MenuSettings = {
-  keyBindings: DEFAULT_KEY_BINDINGS,
-  layout: menuLayoutFromConfig(),
-};
-
-async function readMenuSettings(): Promise<MenuSettings> {
-  if (!isTauri) return DEFAULT_MENU_SETTINGS;
-
-  try {
-    const contents = await readTextFile("config.json", {
-      baseDir: launcherConfigBaseDir(),
-    });
-    const config = JSON.parse(contents) as Partial<Config>;
-    return {
-      keyBindings: normalizeKeyBindings(config.keyBindings),
-      layout: menuLayoutFromConfig(config.uiOptions),
-    };
-  } catch (error) {
-    console.warn("[BTUIMenu] Failed to read menu settings", error);
-    return DEFAULT_MENU_SETTINGS;
-  }
-}
-
 function BTUIMenu() {
   const [searchParams] = useSearchParams();
-  const [settings, setSettings] = useState<MenuSettings>(DEFAULT_MENU_SETTINGS);
+  const layout = useMenuLayout();
   const useBTIconVariant = searchParams.get("variant")?.toLowerCase() === "bt";
   const windowType = useBTIconVariant ? WindowType.BTMenu : WindowType.Menu;
-  const { keyBindings } = settings;
-  const { itemGap, scale } = settings.layout;
-  const renderedScale = scale * (useBTIconVariant ? BT_MENU_SCALE : 1);
+  const { itemGap, scale, hideLabels } = layout;
+  const renderedScale =
+    scale * MENU_BASE_SCALE * (useBTIconVariant ? BT_MENU_SCALE : 1);
   // The query param wins so the layout can be previewed outside the launcher.
   const orientationOverride = searchParams.get("orientation");
-  const isVertical =
-    (orientationOverride ?? settings.layout.orientation) === "vertical";
+  const isVertical = (orientationOverride ?? layout.orientation) === "vertical";
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
 
-  const menuItems = getEnabledMenuItems(settings.layout.items);
+  const menuItems = getEnabledMenuItems(layout.items);
   // Craft order bids are reviewed in the craft window's template builder tab, so
   // the badge only means anything — and the poll only runs — while that button
   // is on the bar.
@@ -118,16 +72,24 @@ function BTUIMenu() {
       menuItems.length * itemSize + Math.max(0, menuItems.length - 1) * itemGap,
     );
 
+  // Hiding the labels takes the chip and the gap above it out of every item, so
+  // a column loses that much per item and a row gets shorter by it. A column's
+  // width is set by the icons, which the labels never exceed, so it stays put.
+  const itemBlock = hideLabels ? ICON_BLOCK : ICON_BLOCK + LABEL_BLOCK;
+  const rowThickness = hideLabels
+    ? MENU_THICKNESS - LABEL_BLOCK
+    : MENU_THICKNESS;
+
   // The bar is laid out at its natural size and then scaled with a CSS
   // transform, so every icon, chip and gap inside it grows or shrinks together.
   const baseSize = isVertical
     ? {
         Width: MENU_THICKNESS,
-        Height: EDGE_PADDING * 2 + itemsExtent(ITEM_BLOCK),
+        Height: EDGE_PADDING * 2 + itemsExtent(itemBlock),
       }
     : {
-        Width: ROW_EDGE_PADDING * 2 + itemsExtent(ITEM_WIDTH),
-        Height: MENU_THICKNESS,
+        Width: ROW_EDGE_PADDING * 2 + itemsExtent(ICON_BLOCK),
+        Height: rowThickness,
       };
 
   // The menu is a native window sized exactly to its content, so orientation,
@@ -139,19 +101,6 @@ function BTUIMenu() {
     Width: Math.round(baseSize.Width * renderedScale),
     Height: Math.round(baseSize.Height * renderedScale),
   };
-
-  const refreshSettings = useCallback(() => {
-    void readMenuSettings().then(setSettings);
-  }, []);
-
-  // The settings window writes config.json and then broadcasts, so the open
-  // menu re-lays out without needing to be reopened.
-  useListen(BTUI_MENU_LAYOUT_EVENT, (event: any) => {
-    setSettings((current) => ({
-      ...current,
-      layout: normalizeMenuLayout(event?.payload),
-    }));
-  });
 
   const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
     if (!isTauri || event.button !== 0) return;
@@ -224,17 +173,6 @@ function BTUIMenu() {
     Math.min(12, contextMenuItemHeight - 6),
   );
 
-  useEffect(() => {
-    refreshSettings();
-    window.addEventListener("focus", refreshSettings);
-    window.addEventListener("force_show", refreshSettings);
-
-    return () => {
-      window.removeEventListener("focus", refreshSettings);
-      window.removeEventListener("force_show", refreshSettings);
-    };
-  }, [refreshSettings]);
-
   // The menu bar is the one BTUI window that is always open, so it owns the
   // flush that persists every window's geometry. Leaving the world (logout,
   // character select, quit to desktop) is a moment no drag can be in progress,
@@ -253,6 +191,7 @@ function BTUIMenu() {
       showDefaultCloseButton={false}
       showDragHandle={false}
       showResizeHandle={false}
+      sizedByLayout
       type={windowType}
     >
       <div
@@ -277,9 +216,6 @@ function BTUIMenu() {
           onMouseDownCapture={startShiftDrag}
         >
           {menuItems.map((item) => {
-            const binding = item.hotkeyAction
-              ? normalizeHotkeyBinding(keyBindings[item.hotkeyAction] ?? "")
-              : "";
             const isCraft = item.id === CRAFT_ITEM_ID;
             const showReviewBadge = isCraft && hasBidsToReview;
             const showActiveBadge = isCraft && hasOrdersToCraft;
@@ -293,11 +229,11 @@ function BTUIMenu() {
                 key={item.id}
                 type="button"
                 title={item.label}
-                aria-label={`${item.label}${binding ? ` (${binding})` : ""}${
+                aria-label={`${item.label}${
                   badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
                 }`}
                 onClick={() => void activateMenuItem(item)}
-                className="group flex w-[56px] flex-col items-center focus:outline-none"
+                className="group flex w-[50px] flex-col items-center focus:outline-none"
               >
                 <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
                   <img
@@ -313,16 +249,11 @@ function BTUIMenu() {
                     <span className="btui-badge-dot btui-badge-dot-active absolute left-[2px] top-[2px]" />
                   )}
                 </span>
-                <span
-                  className={`mt-[4px] inline-flex min-h-[16px] max-w-[54px] items-center justify-center truncate rounded-[3px] border px-[5px] text-[9px] font-semibold uppercase leading-none shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)] ${
-                    binding
-                      ? "border-[#8a8178] bg-[#292725] text-[#eee9df]"
-                      : "border-neutral-700/80 bg-black/55 text-neutral-500"
-                  }`}
-                >
-                  {binding ||
-                    (item.id === "keepReforge" ? "Reforge" : item.label)}
-                </span>
+                {!hideLabels && (
+                  <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
+                    {item.id === "keepReforge" ? "Reforge" : item.label}
+                  </span>
+                )}
               </button>
             );
           })}

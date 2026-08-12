@@ -1,9 +1,23 @@
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 
+/**
+ * config.json as the launcher process sees it. The fields below are the ones it
+ * reads and validates; `BtuiRendererOptions` covers the BTUI settings only the
+ * renderer reads — effect window layouts, menu layout, auto-open windows. Those
+ * are stored and handed back exactly as they arrived, since the renderer
+ * normalizes them itself where it uses them and a second set of checks here
+ * would only be one more thing to drift.
+ *
+ * Carrying them through is the point: a save used to rebuild this object from
+ * its own field list, which silently dropped every BTUI setting on disk.
+ */
 export interface LauncherConfig {
   gamePath: string;
+  lastPatchVersion?: string;
+  autoLogin?: boolean;
   devOptions: { logLevel: string; localServer: boolean };
   keyBindings: Record<string, string>;
   loginOptions: {
@@ -12,8 +26,9 @@ export interface LauncherConfig {
     character?: string | null;
     realm?: number | null;
   };
-  uiOptions: {
+  uiOptions: Partial<BtuiRendererOptions> & {
     iconVersion?: "old" | "new";
+    disableMapPatching: boolean;
     keepBtuiVisibleOnBlur: boolean;
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
@@ -37,6 +52,7 @@ export const defaultLauncherConfig: LauncherConfig = {
   keyBindings: {},
   loginOptions: { token: null, autoLogin: false, character: null, realm: null },
   uiOptions: {
+    disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
@@ -92,8 +108,17 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
   const login = object(root.loginOptions);
   const ui = object(root.uiOptions);
   const nameplate = object(ui.nameplateDistancePatch);
+  // The one place the launcher takes the file at its word. Every key it does
+  // validate is written over this, so a field the launcher owns is still
+  // exactly what the checks below make of it.
+  const btuiOptions = ui as Partial<BtuiRendererOptions>;
   return {
     gamePath: typeof root.gamePath === "string" ? root.gamePath : "",
+    lastPatchVersion:
+      typeof root.lastPatchVersion === "string"
+        ? root.lastPatchVersion
+        : undefined,
+    autoLogin: typeof root.autoLogin === "boolean" ? root.autoLogin : undefined,
     devOptions: {
       logLevel: typeof dev.logLevel === "string" ? dev.logLevel : "info",
       localServer:
@@ -111,9 +136,15 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       realm: typeof login.realm === "number" ? login.realm : null,
     },
     uiOptions: {
-      ...(ui.iconVersion === "old" || ui.iconVersion === "new"
-        ? { iconVersion: ui.iconVersion }
-        : {}),
+      ...btuiOptions,
+      iconVersion:
+        ui.iconVersion === "old" || ui.iconVersion === "new"
+          ? ui.iconVersion
+          : undefined,
+      disableMapPatching:
+        typeof ui.disableMapPatching === "boolean"
+          ? ui.disableMapPatching
+          : false,
       keepBtuiVisibleOnBlur:
         typeof ui.keepBtuiVisibleOnBlur === "boolean"
           ? ui.keepBtuiVisibleOnBlur

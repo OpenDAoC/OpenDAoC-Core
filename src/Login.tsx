@@ -12,8 +12,6 @@ import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import { signalRService } from "./services/signalRService";
 import { websocketService } from "./services/websocketService";
-import KeyBindingsPanel from "./login/KeyBindingsPanel";
-import { useLauncherHotkeys } from "./hotkeys/useLauncherHotkeys";
 import {
   ServerStatusBadge,
   UpdateProgressView,
@@ -50,18 +48,15 @@ const BG_IMAGES = [
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
-const CAMELOT_PROCESS_POLL_MS = 1000;
-const CAMELOT_PROCESS_GRACE_POLLS = 20;
 
 function Login() {
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
-  const [dllGood, setDllGood] = useState(false);
-  const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [cefRuntimeProgress, setCefRuntimeProgress] = useState<{
     phase: "checking" | "downloading" | "extracting" | "ready";
     percent: number;
   } | null>(null);
+  const [isGameRunning, setIsGameRunning] = useState(false);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
   const [linuxLaunchFailure, setLinuxLaunchFailure] = useState<{
@@ -124,8 +119,6 @@ function Login() {
   const {
     config,
     setConfig,
-    keyBindings,
-    setKeyBindings,
     version,
     versionRef,
     cVersion,
@@ -134,12 +127,10 @@ function Login() {
     pathError,
     setPathError,
     saveConfig,
+    reloadConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   } = useLoginConfig();
-
-  useLauncherHotkeys(keyBindings, state === "logged in");
 
   // --- Actions hook ---
   const {
@@ -186,8 +177,13 @@ function Login() {
     executableDirectory,
   });
 
-  const { clientUpdateState, checkForClientUpdates } =
-    useCheckForClientUpdates();
+  const {
+    clientUpdateState,
+    checkForClientUpdates,
+    checkLiveClient,
+    liveClientPreflight,
+    markLiveClientReady,
+  } = useCheckForClientUpdates();
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -210,14 +206,35 @@ function Login() {
     returnToLogin();
   };
 
-  // Listen for client state updates from websocket
-  useListen("install-game-status", (e: any) => {
-    setInstallStatus(e.payload as string);
-  });
-
   useListen("cef-runtime-install-progress", (event: any) => {
     setCefRuntimeProgress(event.payload);
   });
+
+  useListen("game-activity", (event: { payload?: string }) => {
+    setIsGameRunning(event.payload === "running");
+  });
+
+  useEffect(() => {
+    if (!isTauri) return;
+    let cancelled = false;
+    const refreshGameActivity = () => {
+      void invoke<boolean>("is_daoc_active")
+        .then((active) => {
+          if (!cancelled) setIsGameRunning(active);
+        })
+        .catch(() => undefined);
+    };
+
+    // The launch event can happen before React subscribes. Reconcile with the
+    // real process as well so Playing... is correct after launch and after the
+    // game closes.
+    refreshGameActivity();
+    const timer = window.setInterval(refreshGameActivity, 1_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useListen(
     "game-launch-failed",
@@ -234,9 +251,11 @@ function Login() {
     console.log("Client state update:", wspayload);
     const clientState = Number(wspayload.payload?.payload ?? wspayload.payload);
     setIsPlayerInGame(clientState === 4);
-    if (clientState === 5 || clientState === 6) {
-      returnToLogin();
-    }
+    // Client state 5/6 means that the game left the world or closed. It does
+    // not mean that the launcher account logged out. Keep the launcher
+    // session and realtime connection alive so the player can start the game
+    // again without signing in a second time. Explicit launcher logout still
+    // goes through logoutToLogin above and clears the saved token.
   });
 
   // --- Server stats ---
@@ -289,7 +308,11 @@ function Login() {
       initialize().then((result) => {
         setDetails({ username: result.lastUsername, password: "" });
         setHWID(result.hwid);
-        setDllGood(result.dllGood);
+        if (isTauri && result.config.gamePath) {
+          void checkLiveClient().catch((error) => {
+            console.warn("[ClientUpdate] live client preflight failed:", error);
+          });
+        }
         if (
           isLinuxLauncher() &&
           !result.config.uiOptions?.linuxWinePrefixPrompted &&
@@ -342,8 +365,9 @@ function Login() {
       return;
     }
 
-    const valid = await getExeExists(selectedPath);
-    setDllGood(valid);
+    void checkLiveClient().catch((error) => {
+      console.warn("[ClientUpdate] live client preflight failed:", error);
+    });
   };
 
   const browseWinePrefix = async () => {
@@ -371,29 +395,27 @@ function Login() {
     setShowWinePrefixPrompt(false);
   };
 
-  // Play with pre-flight game path check — if camelot.exe is gone, flip dllGood so
-  // the button switches back to "Install Game" reactively.
   const verifyAndPlay = async () => {
-    if (isTauri) {
-      const valid = await getExeExists(config.gamePath);
-      if (!valid) {
-        setDllGood(false);
-        setError("Install Game first so camelot.exe is added to your client.");
-        return;
-      }
-    }
-
     setError("");
     try {
-      if (!CONFIG.SKIP_CLIENT_PATCHER) {
-        await checkForClientUpdates();
-      }
+      // Enter the Realm always performs the authoritative live + Blackthorn
+      // validation. The startup preflight is only an early warning and does
+      // not replace this check.
+      await Promise.all([
+        CONFIG.SKIP_CLIENT_PATCHER
+          ? Promise.resolve()
+          : checkForClientUpdates({ operation: "entering-realm" }),
+        isTauri ? invoke("prepare_cef_runtime") : Promise.resolve(),
+      ]);
     } catch (error) {
-      console.error("[ClientUpdate] patch check failed, aborting play:", error);
+      console.error(
+        "[ClientPreflight] verification failed, aborting play:",
+        error,
+      );
       setError(
         typeof error === "string"
           ? error
-          : "Client patching failed. Run Install Game or Patch Client and try again.",
+          : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
       );
       return;
     }
@@ -401,38 +423,10 @@ function Login() {
   };
 
   const onInstallGame = async () => {
-    setInstallStatus("installing");
     setError("");
     try {
-      await invoke("install_game");
-      if (isTauri) {
-        let sawCamelotProcess = false;
-        for (
-          let pollCount = 0;
-          pollCount < CAMELOT_PROCESS_GRACE_POLLS;
-          pollCount++
-        ) {
-          const running = await invoke<boolean>("is_camelot_exe_running");
-          if (running) {
-            sawCamelotProcess = true;
-            break;
-          }
-          await new Promise((resolve) =>
-            window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-          );
-        }
-
-        if (sawCamelotProcess) {
-          while (await invoke<boolean>("is_camelot_exe_running")) {
-            await new Promise((resolve) =>
-              window.setTimeout(resolve, CAMELOT_PROCESS_POLL_MS),
-            );
-          }
-        }
-
-        const valid = await getExeExists(config.gamePath);
-        setDllGood(valid);
-      }
+      await checkForClientUpdates();
+      markLiveClientReady();
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
@@ -442,16 +436,15 @@ function Login() {
             ? error
             : "Install Game failed. Check the game path and try again.",
       );
-    } finally {
-      setInstallStatus(null);
     }
   };
 
   const onPatchClient = async () => {
     try {
-      await invoke("patch_client");
+      await checkForClientUpdates({ operation: "repairing" });
+      markLiveClientReady();
     } catch (error) {
-      console.error("[PatchClient] launch failed:", error);
+      console.error("[PatchClient] update failed:", error);
       setError(
         typeof error === "string"
           ? error
@@ -468,7 +461,7 @@ function Login() {
     void verifyAndPlay();
   });
 
-  // --- Render state dispatch ---
+  // --- Render state dispatch --- test
   function RenderState(currentState: LoginState) {
     if (updateProgress.patching) {
       return (
@@ -510,6 +503,8 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            gameRunning={isGameRunning}
+            liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
             queueState={queueState}
             launcherError={error}
@@ -517,7 +512,6 @@ function Login() {
             onLeaveQueue={() => {
               void leaveQueue();
             }}
-            onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
             onStartEmailVerification={startEmailVerification}
             onConfirmEmailVerification={confirmEmailVerification}
@@ -529,8 +523,6 @@ function Login() {
             onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
-            dllGood={dllGood}
-            installStatus={installStatus}
             onOpenSetGamePath={handleOpenSetGamePath}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
@@ -552,6 +544,8 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              gameRunning={isGameRunning}
+              liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
@@ -559,7 +553,6 @@ function Login() {
               onLeaveQueue={() => {
                 void leaveQueue();
               }}
-              onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}
               onConfirmEmailVerification={confirmEmailVerification}
@@ -571,8 +564,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
@@ -585,9 +576,7 @@ function Login() {
               config={config}
               pathError={pathError}
               accountHome={accountHome}
-              onSwitchMode={(mode) =>
-                setState(mode === "game" ? "game settings" : "settings")
-              }
+              onReloadConfig={reloadConfig}
               onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}
@@ -595,7 +584,6 @@ function Login() {
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
-              onOpenKeybindings={() => setState("keybindings")}
             />
           </>
         );
@@ -611,6 +599,8 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              gameRunning={isGameRunning}
+              liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
               launcherError={error}
@@ -618,7 +608,6 @@ function Login() {
               onLeaveQueue={() => {
                 void leaveQueue();
               }}
-              onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}
               onStartEmailVerification={startEmailVerification}
               onConfirmEmailVerification={confirmEmailVerification}
@@ -630,8 +619,6 @@ function Login() {
               onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
-              dllGood={dllGood}
-              installStatus={installStatus}
               onOpenSetGamePath={handleOpenSetGamePath}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
@@ -645,9 +632,7 @@ function Login() {
               pathError={pathError}
               accountHome={accountHome}
               mode="game"
-              onSwitchMode={(mode) =>
-                setState(mode === "game" ? "game settings" : "settings")
-              }
+              onReloadConfig={reloadConfig}
               onOpenSetGamePath={handleOpenSetGamePath}
               onContinue={() => setState("logged in")}
               onConfigChange={setConfig}
@@ -655,22 +640,8 @@ function Login() {
               onUpdateDisplayName={updateDisplayName}
               onUpdatePrivacyMode={updatePrivacyMode}
               onSetCharacterPage={setCharacterPage}
-              onOpenKeybindings={() => setState("keybindings")}
             />
           </>
-        );
-      case "keybindings":
-        return (
-          <KeyBindingsPanel
-            keyBindings={keyBindings}
-            config={config}
-            error={error}
-            setError={setError}
-            onConfigChange={setConfig}
-            onKeyBindingsChange={setKeyBindings}
-            onSaveConfig={saveConfig}
-            onBack={() => setState("logged in")}
-          />
         );
       case "patching":
         return (

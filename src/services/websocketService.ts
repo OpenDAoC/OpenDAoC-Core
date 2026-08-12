@@ -29,6 +29,7 @@ export class WebSocketService {
       autoLogin: false,
     },
     uiOptions: {
+      disableMapPatching: false,
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",

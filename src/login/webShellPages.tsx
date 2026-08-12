@@ -28,7 +28,6 @@ const GmNpcWindow = lazy(() => import("../btui/gmnpc"));
 const LoyaltyWindow = lazy(() => import("../btui/loyalty"));
 const PatternsWindow = lazy(() => import("../btui/patterns"));
 const CommandCenter = lazy(() => import("../btui/commandcenter"));
-const KeyBindingsWindow = lazy(() => import("../btui/keybindings"));
 
 export interface WebShellPageDefinition {
   label: string;
@@ -127,12 +126,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Command Center",
     path: "/btui/commandcenter",
     Component: CommandCenter,
-    hidden: true, // !(import.meta.env.DEV && true)
-  },
-  {
-    label: "Keybindings",
-    path: "/btui/keybindings",
-    Component: KeyBindingsWindow,
     hidden: true, // !(import.meta.env.DEV && true)
   },
   {

@@ -18,6 +18,7 @@ int main(int argc, char* argv[])
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
                   << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface> <native-surface>\n"
                   << "       btui_window_control <registry> @auth refresh\n"
+                  << "       btui_window_control <registry> @windows hide_all\n"
                   << "       btui_window_control <registry> @nameplates <1200-4000>\n";
         return 2;
     }
@@ -135,6 +136,40 @@ int main(int argc, char* argv[])
             std::cerr << exception.what() << '\n';
             return 6;
         }
+    }
+    if (key == "@windows")
+    {
+        if (action != "hide_all")
+        {
+            std::cerr << "Unknown windows action '" << action << "'.\n";
+            return 6;
+        }
+        // Which surfaces are up is knowable only from the surfaces themselves:
+        // a window can be closed from its own page without the launcher ever
+        // hearing about it. The keys that were actually put away are written to
+        // stdout, bottom of the stack first, so the caller can raise the same
+        // windows in the same order later.
+        //
+        // Overlays are excluded. They are not a character's UI and show nothing
+        // on their own, and hiding one strands it: each is created once, by the
+        // first window that needs it, and nothing on the way into the next
+        // world asks for it again.
+        const std::uint32_t focused = registry.FocusedWindowId();
+        bool hid_focused = false;
+        for (const btui::WindowDescriptor& descriptor : registry.ListWindows())
+        {
+            if (descriptor.key.rfind("overlay-", 0) == 0) continue;
+            btui::SharedSurface surface = btui::SharedSurface::Open(
+                descriptor.native_surface_path, &error);
+            if (!surface.IsOpen()) continue;
+            if (!surface.GetState().visible) continue;
+            surface.SetVisible(false);
+            surface.SetKeyboardCapture(false);
+            if (descriptor.window_id == focused) hid_focused = true;
+            std::cout << descriptor.key << '\n';
+        }
+        if (hid_focused) registry.SetFocusedWindow(0U);
+        return 0;
     }
     if (key == "@auth")
     {

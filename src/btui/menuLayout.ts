@@ -1,17 +1,32 @@
-import { emit as runtimeEmit } from "../runtime";
+import { useEffect } from "react";
 
-import { isTauri } from "../http/http";
+import {
+  canPersistLauncherConfig,
+  readLauncherConfigFile,
+} from "../launcherConfig";
 import type { BtuiMenuOrientation, UiOptions } from "../models/config";
 import {
   normalizeMenuItemOverrides,
   type MenuItemOverrides,
 } from "./menuItems";
+import {
+  getBTStoreState,
+  setBTStoreState,
+  useBTStore,
+  type BTStoreValue,
+} from "./hooks/useBTStore";
 
 /**
- * Broadcast when the BTUI menu layout changes so the already-open menu window
- * relays out immediately instead of waiting for its next config read.
+ * Where the menu's layout lives while the game is running.
+ *
+ * The settings window and the menu are separate surfaces, and in game both are
+ * CEF browsers of their own, so an event raised in one never reaches the other.
+ * The shared BTUI store is the channel that does span them — the same one the
+ * effect windows' layouts use — so it, not the file, is what these windows read
+ * and write as they run. config.json is what the store is seeded from and what
+ * the settings window saves back to.
  */
-export const BTUI_MENU_LAYOUT_EVENT = "btuimenulayoutchanged";
+export const MENU_LAYOUT_STORE_KEY = "btuiMenuLayout";
 
 export const DEFAULT_MENU_ITEM_GAP = 9;
 export const MIN_MENU_ITEM_GAP = 0;
@@ -26,6 +41,8 @@ export type BtuiMenuLayout = {
   orientation: BtuiMenuOrientation;
   itemGap: number;
   scale: number;
+  /** Drop the name chips under the icons, leaving the icons alone. */
+  hideLabels: boolean;
   items: MenuItemOverrides;
 };
 
@@ -52,6 +69,7 @@ export const normalizeMenuLayout = (
   orientation: normalizeMenuOrientation(value?.orientation),
   itemGap: normalizeMenuItemGap(value?.itemGap),
   scale: normalizeMenuScale(value?.scale),
+  hideLabels: Boolean(value?.hideLabels),
   items: normalizeMenuItemOverrides(value?.items),
 });
 
@@ -62,15 +80,43 @@ export const menuLayoutFromConfig = (
     orientation: uiOptions?.btuiMenuOrientation,
     itemGap: uiOptions?.btuiMenuItemGap,
     scale: uiOptions?.btuiMenuScale,
+    hideLabels: uiOptions?.btuiMenuHideLabels,
     items: uiOptions?.btuiMenuItems,
   });
 
+/** Publishes the layout to every surface showing the menu. */
 export function emitMenuLayout(layout: BtuiMenuLayout): void {
-  if (isTauri) {
-    void runtimeEmit(BTUI_MENU_LAYOUT_EVENT, layout);
-  } else {
-    window.dispatchEvent(
-      new CustomEvent(BTUI_MENU_LAYOUT_EVENT, { detail: layout }),
-    );
+  setBTStoreState({
+    [MENU_LAYOUT_STORE_KEY]: layout as unknown as BTStoreValue,
+  });
+}
+
+/**
+ * Carries the layout saved in config.json into the store so a player's existing
+ * menu comes back as they left it. Only the first read seeds: after that the
+ * store is the newer of the two and the file is its last backup.
+ */
+async function seedMenuLayoutFromConfig(): Promise<void> {
+  if (!canPersistLauncherConfig || getBTStoreState()[MENU_LAYOUT_STORE_KEY]) {
+    return;
   }
+
+  try {
+    const config = await readLauncherConfigFile();
+    if (getBTStoreState()[MENU_LAYOUT_STORE_KEY]) return;
+    emitMenuLayout(menuLayoutFromConfig(config.uiOptions));
+  } catch (error) {
+    console.warn("[BTUIMenu] Failed to read the saved menu layout", error);
+  }
+}
+
+/** The menu's layout, kept current with the settings window as it changes. */
+export function useMenuLayout(): BtuiMenuLayout {
+  const stored = useBTStore((state) => state[MENU_LAYOUT_STORE_KEY]);
+
+  useEffect(() => {
+    void seedMenuLayoutFromConfig();
+  }, []);
+
+  return normalizeMenuLayout(stored as Partial<BtuiMenuLayout> | undefined);
 }

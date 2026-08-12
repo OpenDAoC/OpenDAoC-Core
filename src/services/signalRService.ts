@@ -12,12 +12,16 @@ import { getBTToken } from "../auth/token";
 import { handleServerMessage } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
-import { getPlayerInfo } from "../btui/api/player";
+import {
+  fetchSharedPlayerInfo,
+  refreshPlayerInfoForSurfaces,
+} from "./playerInfoSource";
 import { MessageType } from "../websockets/MessageType";
 import { MapMarker } from "../models/Quest";
 import {
   hideAllCefWindows,
   openWindow,
+  showCefWindows,
 } from "../websockets/handlers/OpenWindowHandler";
 import {
   isFloatingUiEventEnabled,
@@ -71,6 +75,9 @@ export class SignalRService {
   private floatingUiOpenRequested = false;
   private btMenuAutoOpenedForSession = false;
   private windowsAutoOpenedForSession = false;
+  /** Manifest keys that were up when BTUI was swept away for character select,
+   *  bottom of the stack first. See `restoreWindowsForInGameState`. */
+  private windowsToRestoreOnNextWorld: string[] = [];
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -340,6 +347,11 @@ export class SignalRService {
       }
       case "NotifyMiniMenuToggleHidden":
         await this.notifyMiniMenuToggleHidden();
+        return;
+      case "RefreshPlayerInfo":
+        // The answer goes back to every surface as a PlayerInfo message, so
+        // one window asking refreshes them all.
+        await refreshPlayerInfoForSurfaces();
     }
   }
 
@@ -408,6 +420,8 @@ export class SignalRService {
     // The player may have left again while this waited its turn behind a hide.
     if (!this.inWorld) return;
 
+    await this.restoreWindowsForInGameState();
+
     if (!this.btMenuAutoOpenedForSession) {
       this.btMenuAutoOpenedForSession = true;
       try {
@@ -438,6 +452,46 @@ export class SignalRService {
   }
 
   /**
+   * Sweep BTUI away for character select, remembering what was up.
+   *
+   * Leaving the world is not one state change, and neither is coming back: the
+   * select screen and the loading state on the way in each run this again, and
+   * every run after the first finds nothing up and reports nothing. Only a
+   * sweep that actually put something away replaces what is pending, so the
+   * stack recorded on the way out survives to the restore on the way in.
+   */
+  private async sweepWindowsForCharacterSelect(): Promise<void> {
+    const hidden = await hideAllCefWindows();
+    console.info("[SignalR] hid BTUI windows", {
+      hidden,
+      pendingRestore: this.windowsToRestoreOnNextWorld,
+    });
+    if (hidden.length > 0) this.windowsToRestoreOnNextWorld = hidden;
+  }
+
+  /**
+   * Put back the windows the player had up before character select.
+   *
+   * Runs before the auto-open pass so those windows finish on top, and a
+   * window in both lists simply gets raised twice. The list is consumed here:
+   * a later trip into the world without an intervening character select — a
+   * reconnect, say — has nothing of its own to restore and must not resurrect
+   * a stack the player has moved on from.
+   */
+  private async restoreWindowsForInGameState(): Promise<void> {
+    const restore = this.windowsToRestoreOnNextWorld;
+    this.windowsToRestoreOnNextWorld = [];
+    console.info("[SignalR] restoring BTUI windows", { windows: restore });
+    if (restore.length === 0) return;
+
+    try {
+      await showCefWindows(restore);
+    } catch (error) {
+      console.warn("[SignalR] failed to restore BTUI windows", error);
+    }
+  }
+
+  /**
    * The auto-open flow above relies on the server pushing ClientStateUpdated
    * when a character enters the world. That push only happens on the actual
    * transition, so a launcher that connects while the character is already
@@ -451,7 +505,7 @@ export class SignalRService {
     }
 
     try {
-      const info = await getPlayerInfo();
+      const info = await fetchSharedPlayerInfo();
       // `isValid` only says the server knows this character, which it still
       // does while the player sits on the character select screen — and the
       // server pushes ClientStateUpdated on transitions only, so nothing ever
@@ -569,9 +623,10 @@ export class SignalRService {
         this.windowsAutoOpenedForSession = false;
         // Everything, not just the menus. BTUI is a character's UI, and the
         // client sits on the select screen between characters with whatever
-        // was open still on top of it. The auto-open flags reset above are
-        // what bring the right ones back on the way into the next world.
-        this.queueWindowTransition(hideAllCefWindows);
+        // was open still on top of it. What was up is remembered here and put
+        // back on the way into the next world, alongside the auto-open windows
+        // the flags reset above bring in.
+        this.queueWindowTransition(() => this.sweepWindowsForCharacterSelect());
         if (isTauri) {
           void invoke("hide_btui_window", { label: "btmenu" }).catch(
             (error) => {

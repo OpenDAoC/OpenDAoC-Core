@@ -5,8 +5,7 @@
   | "ready to login"
   | "patching"
   | "settings"
-  | "patchingold"
-  | "keybindings";
+  | "patchingold";
 
 export interface PatchData {
   currentFile: string;

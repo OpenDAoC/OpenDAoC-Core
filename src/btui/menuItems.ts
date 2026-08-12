@@ -1,7 +1,5 @@
 import { openExternal as openShell } from "../runtime";
 
-import type { HotkeyActionId } from "../hotkeys/hotkeyActions";
-import { isCefInGame, isTauri } from "../http/http";
 import { LINK_URLS } from "../websockets/handlers/OpenLinkHandler";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
@@ -15,7 +13,6 @@ export type MenuItem = {
   windowName?: string;
   /** External page the button opens in the player's browser. */
   link?: string;
-  hotkeyAction?: HotkeyActionId;
   /** Whether the item is in the menu until the player says otherwise. */
   defaultEnabled: boolean;
 };
@@ -30,7 +27,6 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/bags.png",
     btIcon: "/btui-menu/bt/bags.webp",
     windowName: "Inventory",
-    hotkeyAction: "inventory",
     defaultEnabled: true,
   },
   {
@@ -39,7 +35,6 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/craft.png",
     btIcon: "/btui-menu/bt/crafting.webp",
     windowName: "Craft",
-    hotkeyAction: "craft",
     defaultEnabled: true,
   },
   {
@@ -48,7 +43,6 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/group.png",
     btIcon: "/btui-menu/bt/group.webp",
     windowName: "Group",
-    hotkeyAction: "group",
     defaultEnabled: true,
   },
   {
@@ -57,7 +51,6 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/map.png",
     btIcon: "/btui-menu/bt/map.webp",
     windowName: "Map",
-    hotkeyAction: "map",
     defaultEnabled: true,
   },
   {
@@ -66,7 +59,6 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: "/btui-menu/wiki.png",
     btIcon: "/btui-menu/bt/item_database.webp",
     windowName: "Items",
-    hotkeyAction: "itemDatabase",
     defaultEnabled: true,
   },
   {
@@ -83,10 +75,7 @@ export const MENU_ITEMS: MenuItem[] = [
 export async function activateMenuItem(item: MenuItem): Promise<void> {
   if (item.link) {
     // The overlay has no browser of its own, so links go to the player's.
-    if (isTauri) await openShell(item.link);
-    else if (isCefInGame && window.btuiHost?.openExternal) {
-      window.btuiHost.openExternal(item.link);
-    } else window.open(item.link, "_blank");
+    await openShell(item.link);
     return;
   }
 

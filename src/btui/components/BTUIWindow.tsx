@@ -24,10 +24,25 @@ import { Config } from "../../models/config";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
+import { useWindowSettings } from "../hooks/useWindowSettings";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import { launcherDataBaseDir } from "../../storage";
-import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import {
+  hideCurrentBTUIWindow,
+  setCurrentBTUIWindowAnchor,
+  subscribeBTUIWindowAction,
+} from "../runtime/windowControl";
+import {
+  openWindowSettingsSurface,
+  windowSettingsKey,
+  type WindowSettingsLink,
+} from "../runtime/windowSettingsSurface";
+import {
+  WindowAnchorPicker,
+  WindowOpacitySlider,
+} from "./windowSettingsControls";
+import type { WindowAnchor } from "../../models/config";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -38,18 +53,21 @@ const MAX_SCALE = 1.5;
 const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
-const WINDOW_OPACITY_STORAGE_PREFIX = "btuiWindowOpacity";
 const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
 const WEB_WINDOW_HORIZONTAL_MARGIN = 48;
 const WEB_WINDOW_VERTICAL_MARGIN = 136;
-const USE_NATIVE_WEBVIEW_CONTEXT_MENU =
-  import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
+const USE_NATIVE_WEBVIEW_CONTEXT_MENU = false;
+//import.meta.env.DEV || CONFIG.ENVIRONMENT === "local";
 
 const clampWindowScale = (scale: number) =>
   Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
 
-const getMaxWebWindowScale = (width?: number, height?: number) => {
+const getMaxWebWindowScale = (
+  width?: number,
+  height?: number,
+  sizedByLayout = false,
+) => {
   if (isTauri || !width || !height) {
     return MAX_SCALE;
   }
@@ -59,6 +77,13 @@ const getMaxWebWindowScale = (width?: number, height?: number) => {
   // rendering at their base size and are simply clipped by the smaller native
   // surface.
   if (isCefInGame) {
+    // Unless the surface is the layout's own shape, in which case there is
+    // nothing to fit into and the viewport read here is the size the window is
+    // on its way out of: a menu turned from a row into a column would measure
+    // its new height against the old row's viewport, shrink to the minimum
+    // scale to "fit", and stay there.
+    if (sizedByLayout) return 1;
+
     return clampWindowScale(
       Math.min(window.innerWidth / width, window.innerHeight / height),
     );
@@ -87,8 +112,12 @@ const getWindowResizeDeltaStorageKey = (type: WindowType) =>
 const clampWindowOpacity = (opacity: number) =>
   Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
 
-const getWindowOpacityStorageKey = (type: WindowType) =>
-  `${WINDOW_OPACITY_STORAGE_PREFIX}:${WindowType[type]}`;
+/** Opacity and the anchored corner are saved per window in config.json, so they
+ *  read back the same in the launcher and in game — an in-game surface's own
+ *  storage is thrown away with its session. */
+const EMPTY_WINDOW_OPACITY: Record<string, number> = {};
+
+const EMPTY_WINDOW_ANCHORS: Record<string, WindowAnchor> = {};
 
 const readWindowScaleFromQuery = () => {
   try {
@@ -176,43 +205,22 @@ const readStoredWindowResizeDelta = (type: WindowType) => {
   }
 };
 
-const readStoredWindowOpacity = (type: WindowType) => {
-  if (!isTauri) {
-    return null;
-  }
-
-  try {
-    const storedValue = localStorage.getItem(getWindowOpacityStorageKey(type));
-    if (!storedValue) {
-      return null;
-    }
-
-    const parsedValue = Number(storedValue);
-    if (!Number.isFinite(parsedValue)) {
-      return null;
-    }
-
-    return clampWindowOpacity(parsedValue);
-  } catch (_error) {
-    return null;
-  }
-};
-
 const resolveInitialWindowScale = (
   type: WindowType,
   width?: number,
   height?: number,
+  sizedByLayout = false,
 ) => {
   const initialScale =
     readWindowScaleFromQuery() ??
     readStoredWindowScale(type) ??
     (isTauri || isCefInGame ? 1 : DEFAULT_WEB_WINDOW_SCALE);
 
-  return Math.min(initialScale, getMaxWebWindowScale(width, height));
+  return Math.min(
+    initialScale,
+    getMaxWebWindowScale(width, height, sizedByLayout),
+  );
 };
-
-const resolveInitialWindowOpacity = (type: WindowType) =>
-  readStoredWindowOpacity(type) ?? 1;
 
 interface BTUIWindowUniformDeltaResizeConfig {
   mode: "uniform-delta";
@@ -310,19 +318,6 @@ const persistWindowResizeDelta = (type: WindowType, delta: number) => {
   } catch (_error) {}
 };
 
-const persistWindowOpacity = (type: WindowType, opacity: number) => {
-  if (!isTauri) {
-    return;
-  }
-
-  try {
-    localStorage.setItem(
-      getWindowOpacityStorageKey(type),
-      String(clampWindowOpacity(opacity)),
-    );
-  } catch (_error) {}
-};
-
 interface Props {
   parentSizes?: number;
   authStatus?: AuthStatus;
@@ -335,12 +330,18 @@ interface Props {
   width?: number;
   height?: number;
   resizeConfig?: BTUIWindowResizeConfig;
+  /** The native surface is sized from `width`/`height` alone — the window has
+   *  no dimensions of its own to preserve or fit into. */
+  sizedByLayout?: boolean;
   stickyInputFocus?: boolean;
   alwaysShowContent?: boolean;
   showDragHandle?: boolean;
   showDefaultCloseButton?: boolean;
   showResizeHandle?: boolean;
   showCornerIcons?: boolean;
+  /** Offered by the settings panel as the way on to this window's own richer
+   *  settings, for the windows that have some. */
+  settingsLink?: WindowSettingsLink;
 }
 
 interface ActiveWindowState {
@@ -356,6 +357,7 @@ export default function BTUIWindow({
   width,
   height,
   resizeConfig,
+  sizedByLayout = false,
   style,
   containerClassName,
   type,
@@ -367,6 +369,7 @@ export default function BTUIWindow({
   showDefaultCloseButton = true,
   showResizeHandle = true,
   showCornerIcons = false,
+  settingsLink,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -417,7 +420,7 @@ export default function BTUIWindow({
     y: number;
   } | null>(null);
   const lastWindowScale = useRef<number>(1);
-  const webMaxWindowScale = getMaxWebWindowScale(width, height);
+  const webMaxWindowScale = getMaxWebWindowScale(width, height, sizedByLayout);
   const defaultUniformResizeDelta =
     uniformDeltaResizeConfig == null
       ? 0
@@ -428,7 +431,7 @@ export default function BTUIWindow({
           height,
         );
   const [windowScale, setWindowScale] = useState<number>(() =>
-    resolveInitialWindowScale(type, width, height),
+    resolveInitialWindowScale(type, width, height, sizedByLayout),
   );
   const [windowResizeDelta, setWindowResizeDelta] = useState<number>(() =>
     uniformDeltaResizeConfig == null
@@ -440,9 +443,19 @@ export default function BTUIWindow({
           height,
         ),
   );
-  const [windowOpacity, setWindowOpacity] = useState<number>(() =>
-    resolveInitialWindowOpacity(type),
+  const [savedWindowOpacity, updateWindowOpacity] = useWindowSettings(
+    "windowOpacity",
+    EMPTY_WINDOW_OPACITY,
   );
+  const windowOpacity = clampWindowOpacity(
+    savedWindowOpacity[windowSettingsKey(type)] ?? 1,
+  );
+  const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
+    "windowAnchors",
+    EMPTY_WINDOW_ANCHORS,
+  );
+  const windowAnchor: WindowAnchor =
+    savedWindowAnchors[windowSettingsKey(type)] ?? "none";
   const containerRef = useRef<HTMLDivElement>(null);
   const hasSentInitialCefSizeRef = useRef(false);
   const windowScaleRef = useRef(windowScale);
@@ -462,13 +475,27 @@ export default function BTUIWindow({
   const resizeHandleSize =
     CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
 
+  // Declared ahead of the resize effect so the corner is already published when
+  // a window that mounts with a saved anchor sends its first size: the bridge
+  // measures the gap it is to keep against the position the window loaded at.
+  useEffect(() => {
+    setCurrentBTUIWindowAnchor(windowAnchor);
+  }, [windowAnchor]);
+
   useEffect(() => {
     if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
     // Scale-mode CEF surfaces already own their persisted native dimensions.
     // Do not reset them to the React layout's base size when the route mounts.
     // Subsequent base-size changes (for example toggling Map's quest panel)
     // still need to update the native surface.
-    if (!isUniformDeltaResize && !hasSentInitialCefSizeRef.current) {
+    // A layout-sized surface has none: its size is the layout's, so it is sent
+    // on the first render too, and a layout changed while the game was closed
+    // is not left in a surface cut to the old one.
+    if (
+      !isUniformDeltaResize &&
+      !sizedByLayout &&
+      !hasSentInitialCefSizeRef.current
+    ) {
       hasSentInitialCefSizeRef.current = true;
       return;
     }
@@ -478,23 +505,24 @@ export default function BTUIWindow({
       Math.max(1, Math.floor(logicalWidth)),
       Math.max(1, Math.floor(logicalHeight)),
     );
-  }, [isUniformDeltaResize, logicalHeight, logicalWidth]);
+  }, [isUniformDeltaResize, logicalHeight, logicalWidth, sizedByLayout]);
 
   useEffect(() => {
     if (isUniformDeltaResize) {
       return;
     }
 
-    const nextScale = resolveInitialWindowScale(type, width, height);
+    const nextScale = resolveInitialWindowScale(
+      type,
+      width,
+      height,
+      sizedByLayout,
+    );
     setWindowScale(nextScale);
     windowScaleRef.current = nextScale;
     lastWindowScale.current = nextScale;
     persistWindowScale(type, nextScale);
-
-    const nextOpacity = resolveInitialWindowOpacity(type);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
-  }, [height, isUniformDeltaResize, type, width]);
+  }, [height, isUniformDeltaResize, sizedByLayout, type, width]);
 
   useEffect(() => {
     if (!uniformDeltaResizeConfig) {
@@ -512,10 +540,6 @@ export default function BTUIWindow({
       persistWindowResizeDelta(type, nextDelta);
       return nextDelta;
     });
-
-    const nextOpacity = resolveInitialWindowOpacity(type);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
   }, [height, type, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
@@ -538,7 +562,7 @@ export default function BTUIWindow({
         return;
       }
 
-      const nextMaxScale = getMaxWebWindowScale(width, height);
+      const nextMaxScale = getMaxWebWindowScale(width, height, sizedByLayout);
       setWindowScale((currentScale) => {
         const nextScale = isCefInGame
           ? nextMaxScale
@@ -555,7 +579,7 @@ export default function BTUIWindow({
     return () => {
       window.removeEventListener("resize", syncSizeToViewport);
     };
-  }, [height, uniformDeltaResizeConfig, width]);
+  }, [height, sizedByLayout, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
     if (isTauri && authStatus === AuthStatus.InValid) {
@@ -971,6 +995,18 @@ export default function BTUIWindow({
     }
 
     e.preventDefault();
+    // In game the menu below is drawn inside this surface, and a surface is
+    // exactly the size of its window — so on the small ones there is nowhere
+    // for it to go and it is simply cut off. The settings panel is a surface of
+    // its own with room for the same controls. The panel itself is the one
+    // window that cannot use it, since it would only re-point itself.
+    if (
+      type !== WindowType.WindowSettings &&
+      openWindowSettingsSurface(type, settingsLink, e.clientX, e.clientY)
+    ) {
+      return;
+    }
+
     setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
@@ -994,10 +1030,6 @@ export default function BTUIWindow({
 
     persistWindowResizeDelta(type, windowResizeDelta);
   }, [isUniformDeltaResize, type, windowResizeDelta]);
-
-  useEffect(() => {
-    persistWindowOpacity(type, windowOpacity);
-  }, [type, windowOpacity]);
 
   const persistWindowGeometry = useCallback(
     async (
@@ -1029,14 +1061,14 @@ export default function BTUIWindow({
     async (scale: number) => {
       const nextScale = Math.min(
         clampWindowScale(scale),
-        getMaxWebWindowScale(width, height),
+        getMaxWebWindowScale(width, height, sizedByLayout),
       );
       setWindowScale(nextScale);
       windowScaleRef.current = nextScale;
       persistWindowScale(type, nextScale);
       await persistWindowGeometry(nextScale);
     },
-    [height, persistWindowGeometry, type, width],
+    [height, persistWindowGeometry, sizedByLayout, type, width],
   );
 
   const changeUniformResizeDelta = useCallback(
@@ -1059,10 +1091,46 @@ export default function BTUIWindow({
     [height, persistWindowGeometry, type, uniformDeltaResizeConfig, width],
   );
 
+  const resetWindowSize = useCallback(() => {
+    if (isUniformDeltaResize) {
+      void changeUniformResizeDelta(defaultUniformResizeDelta);
+    } else {
+      void changeScale(
+        Math.min(1, getMaxWebWindowScale(width, height, sizedByLayout)),
+      );
+    }
+  }, [
+    changeScale,
+    changeUniformResizeDelta,
+    defaultUniformResizeDelta,
+    height,
+    isUniformDeltaResize,
+    sizedByLayout,
+    width,
+  ]);
+
+  // Reloading and resetting the size are things only this window can do to
+  // itself, so the settings panel — which lives in another surface — asks for
+  // them rather than doing them.
+  useEffect(() => {
+    const windowKey = windowSettingsKey(type);
+    const unsubscribes = [
+      subscribeBTUIWindowAction(windowKey, "reload", () =>
+        window.location.reload(),
+      ),
+      subscribeBTUIWindowAction(windowKey, "resetSize", resetWindowSize),
+    ];
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+  }, [resetWindowSize, type]);
+
   const changeOpacity = (opacity: number) => {
-    const nextOpacity = clampWindowOpacity(opacity);
-    setWindowOpacity(nextOpacity);
-    persistWindowOpacity(type, nextOpacity);
+    updateWindowOpacity({
+      [windowSettingsKey(type)]: clampWindowOpacity(opacity),
+    });
+  };
+
+  const changeAnchor = (anchor: WindowAnchor) => {
+    updateWindowAnchors({ [windowSettingsKey(type)]: anchor });
   };
 
   // Resize handlers using refs for stable references
@@ -1086,7 +1154,7 @@ export default function BTUIWindow({
         : Math.max(
             MIN_SCALE,
             Math.min(
-              getMaxWebWindowScale(width, height),
+              getMaxWebWindowScale(width, height, sizedByLayout),
               resizeStartRef.current.scale + delta / width,
             ),
           );
@@ -1108,7 +1176,13 @@ export default function BTUIWindow({
         });
       }
     },
-    [height, isUniformDeltaResize, uniformDeltaResizeConfig, width],
+    [
+      height,
+      isUniformDeltaResize,
+      sizedByLayout,
+      uniformDeltaResizeConfig,
+      width,
+    ],
   );
 
   const handleResizeEnd = useCallback(() => {
@@ -1468,7 +1542,9 @@ export default function BTUIWindow({
       {contextMenu &&
         (() => {
           const menuW = 154;
-          const menuH = 164;
+          // Header, opacity, the anchor block (a labelled 2×2 of corners over a
+          // Center X and an Off row), then Reload / Reset Size / Reset Opacity.
+          const menuH = 306;
           const x =
             contextMenu.x + menuW > window.innerWidth
               ? contextMenu.x - menuW
@@ -1503,23 +1579,15 @@ export default function BTUIWindow({
                 </span>
               </div>
               <div className="border-b border-neutral-800/80 px-3 py-2">
-                <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-                  <span>Opacity</span>
-                  <span className="text-btgold">
-                    {Math.round(windowOpacity * 100)}%
-                  </span>
-                </div>
-                <input
-                  aria-label="Window opacity"
-                  className="btui-roleplay-slider"
-                  type="range"
-                  min={MIN_OPACITY}
-                  max={MAX_OPACITY}
-                  step={0.05}
-                  value={windowOpacity}
-                  onChange={(event) =>
-                    changeOpacity(Number(event.currentTarget.value))
-                  }
+                <WindowOpacitySlider
+                  opacity={windowOpacity}
+                  onChange={changeOpacity}
+                />
+              </div>
+              <div className="border-b border-neutral-800/80 px-3 py-2">
+                <WindowAnchorPicker
+                  anchor={windowAnchor}
+                  onChange={changeAnchor}
                 />
               </div>
               <button
@@ -1535,11 +1603,7 @@ export default function BTUIWindow({
                 className="block h-[31px] w-full border-t border-neutral-800/80 px-3 text-left text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:text-neutral-600"
                 onClick={() => {
                   setContextMenu(null);
-                  if (isUniformDeltaResize) {
-                    void changeUniformResizeDelta(defaultUniformResizeDelta);
-                  } else {
-                    void changeScale(1.0);
-                  }
+                  resetWindowSize();
                 }}
                 disabled={
                   isUniformDeltaResize
@@ -1567,13 +1631,7 @@ export default function BTUIWindow({
           {/* Resize handle in bottom-right corner */}
           <div
             onMouseDown={handleResizeStart}
-            onDoubleClick={() => {
-              if (isUniformDeltaResize) {
-                void changeUniformResizeDelta(defaultUniformResizeDelta);
-              } else {
-                void changeScale(Math.min(1, webMaxWindowScale));
-              }
-            }}
+            onDoubleClick={resetWindowSize}
             aria-label="Resize window"
             className="group flex items-end justify-end"
             role="button"

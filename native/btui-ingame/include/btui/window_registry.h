@@ -83,6 +83,7 @@ public:
         std::int32_t y,
         const std::filesystem::path& surface_path,
         const std::filesystem::path& native_surface_path);
+    bool PublishToggleWindow(std::string_view key);
     bool ConsumeCommand(protocol::WindowCommand& command);
 
 private:

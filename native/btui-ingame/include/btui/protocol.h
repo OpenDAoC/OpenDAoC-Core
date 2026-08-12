@@ -50,6 +50,41 @@ enum class MouseButton : std::uint32_t
     Right,
 };
 
+// The screen corner a window keeps still when its size or the game's resolution
+// changes under it. `None` leaves the window wherever it was put, which is what
+// every window did before anchoring existed.
+enum class WindowAnchor : std::uint32_t
+{
+    None = 0,
+    TopLeft = 1,
+    TopRight = 2,
+    BottomLeft = 3,
+    BottomRight = 4,
+    // Held on the screen's horizontal centre rather than against an edge. The
+    // vertical position is the player's, kept the way a top anchor keeps it.
+    CenterX = 5,
+};
+
+constexpr bool IsWindowAnchor(std::uint32_t value)
+{
+    return value <= static_cast<std::uint32_t>(WindowAnchor::CenterX);
+}
+
+constexpr bool AnchorsToRight(WindowAnchor anchor)
+{
+    return anchor == WindowAnchor::TopRight || anchor == WindowAnchor::BottomRight;
+}
+
+constexpr bool AnchorsToBottom(WindowAnchor anchor)
+{
+    return anchor == WindowAnchor::BottomLeft || anchor == WindowAnchor::BottomRight;
+}
+
+constexpr bool CentersHorizontally(WindowAnchor anchor)
+{
+    return anchor == WindowAnchor::CenterX;
+}
+
 enum InputModifier : std::uint32_t
 {
     ModifierNone = 0,
@@ -138,7 +173,42 @@ struct SurfaceHeader
     // knows the game's viewport, and it is what clamps and persists positions.
     // So the host asks rather than tells, the same way it asks for a drag.
     std::uint32_t window_center_x_request_sequence{};
+
+    // The game's viewport, width in the high 16 bits and height in the low 16,
+    // republished by the bridge into every surface it renders. Zero means no
+    // bridge has said yet.
+    //
+    // Packed into one field because the padding between this header and the
+    // pixel data is finite, and a field that overflowed it would move the frame
+    // data for whichever of the host and the bridge was rebuilt first. Two
+    // separate counters would have fit today and left nothing for the next one.
+    //
+    // Only the bridge sees the D3D9 viewport, but a tooltip has to know the
+    // screen it may not run off the edge of, and tooltips are drawn in a CEF
+    // window that has no other way to ask.
+    std::uint32_t game_viewport_size{};
+
+    // Which screen corner this window is anchored to, as a `WindowAnchor`.
+    //
+    // Desired state rather than a request counter: an anchor is a setting the
+    // player leaves switched on, and the bridge has to act on it every time the
+    // window's size changes rather than once when it was chosen. Zero — no
+    // anchor — is also what an older host that never writes it leaves here, so
+    // the feature is absent rather than wrong on a mismatched pair.
+    //
+    // Like centring, the arithmetic is the bridge's: only it knows the game's
+    // viewport and the visible extent of what the window is actually drawing.
+    std::uint32_t window_anchor{};
 };
+
+constexpr std::uint32_t PackViewportSize(std::uint32_t width, std::uint32_t height)
+{
+    return width > 0xFFFFU || height > 0xFFFFU ? 0U : (width << 16U) | height;
+}
+
+constexpr std::uint32_t ViewportWidth(std::uint32_t packed) { return packed >> 16U; }
+
+constexpr std::uint32_t ViewportHeight(std::uint32_t packed) { return packed & 0xFFFFU; }
 
 // Registry entries discover independent per-window surface mappings. `active`
 // is published last: 0 is free, 1 is readable, and 2 is being initialized.
@@ -155,7 +225,14 @@ struct WindowRegistryEntry
     char native_surface_path[kSurfacePathBytes]{};
 };
 
-enum class WindowCommandType : std::uint32_t { Create = 1 };
+enum class WindowCommandType : std::uint32_t
+{
+    Create = 1,
+    // Published by the in-process game bridge after a native /keyboard action
+    // is pressed. The CEF host consumes this; the launcher never observes the
+    // physical key or its modifiers.
+    Toggle = 2,
+};
 
 struct WindowCommand
 {
@@ -202,7 +279,7 @@ static_assert(std::is_standard_layout_v<InputEvent>);
 static_assert(std::is_trivially_copyable_v<InputEvent>);
 static_assert(std::is_standard_layout_v<SurfaceHeader>);
 static_assert(sizeof(InputEvent) == 48, "Changing InputEvent breaks the shared ABI");
-static_assert(sizeof(SurfaceHeader) == 12400, "Changing SurfaceHeader breaks the shared ABI");
+static_assert(sizeof(SurfaceHeader) == 12408, "Changing SurfaceHeader breaks the shared ABI");
 // The input ring is the boundary an older binary reads up to. Move it and every
 // field after it lands somewhere else for whichever side has not updated yet.
 static_assert(offsetof(SurfaceHeader, input_events) == 108,

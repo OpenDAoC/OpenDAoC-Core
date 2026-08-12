@@ -1,5 +1,6 @@
 appId: com.blackthorn.daoc.launcher
 productName: Blackthorn Launcher
+executableName: Blackthorn Launcher
 asar: true
 compression: normal
 # The launcher UI is English-only. Shipping every Chromium locale adds files to
@@ -16,17 +17,19 @@ files:
   - dist/**/*
   - "!dist/**/sources/**/*"
   - dist-electron/**/*
+  - build/icons/icon.ico
+  - build/icons/icon.png
+  - resources/regions.dat
+  - src/btui/runtime/cefWindowManifest.json
   - package.json
 extraResources:
-  - from: build/icons
-    to: icons
   - from: resources
     to: resources
     filter:
       - "**/*"
       - "!VisualCppRedist_AIO_x86_x64.exe"
-  - from: src/btui/runtime/cefWindowManifest.json
-    to: resources/cefWindowManifest.json
+      - "!config.json"
+      - "!regions.dat"
   # CI materializes the platform-specific, content-addressed CEF bundle here.
   # Keeping it outside app.asar lets the launcher copy it into its writable
   # runtime cache on first use. Local packages may omit it and use the CDN
@@ -38,7 +41,7 @@ extraResources:
 artifactName: Blackthorn-Launcher-${version}-${os}-${arch}.${ext}
 publish:
   provider: generic
-  url: https://patch.blackthorn-daoc.com/launcher/electron
+  url: https://patch.blackthorn-daoc.com/
 win:
   icon: build/icons/icon.ico
   target:

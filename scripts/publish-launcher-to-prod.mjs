@@ -9,7 +9,7 @@ const repositoryRoot = path.resolve(scriptDirectory, "..");
 
 const defaultOptions = {
   sshTarget: "ansible@blackthorn-prod-fileserver.bt.internal",
-  remoteDirectory: "/var/www/patch.blackthorn-daoc.com/launcher/electron",
+  remoteDirectory: "/var/www/patch.blackthorn-daoc.com",
   artifactsRoot: path.join(repositoryRoot, "artifacts", "electron"),
   platform: process.platform === "linux" ? "linux" : "windows",
 };
@@ -196,7 +196,7 @@ async function main() {
     `Published ${options.platform} Electron release from ${releaseDirectory}`,
   );
   console.log(
-    `Update feed: https://patch.blackthorn-daoc.com/launcher/electron/${metadata}`,
+    `Update feed: https://patch.blackthorn-daoc.com/${metadata}`,
   );
 }
 

@@ -97,6 +97,7 @@ export async function extractZipSecurely(
   _processes?: unknown,
   _platform?: NodeJS.Platform,
   onProgress?: (completedEntries: number, totalEntries: number) => void,
+  filterEntry?: (entryPath: string) => boolean,
 ): Promise<void> {
   let directory;
   try {
@@ -115,20 +116,23 @@ export async function extractZipSecurely(
       throw new Error(`Archive contains duplicate normalized path '${entry}'.`);
     uniquePaths.add(entry);
   }
+  const selectedEntries = filterEntry
+    ? normalizedEntries.filter(({ path: entry }) => filterEntry(entry))
+    : normalizedEntries;
   await mkdir(destination, { recursive: true });
   try {
     let completedEntries = 0;
-    onProgress?.(completedEntries, normalizedEntries.length);
-    for (const { entry, path: normalized } of normalizedEntries) {
+    onProgress?.(completedEntries, selectedEntries.length);
+    for (const { entry, path: normalized } of selectedEntries) {
       const target = path.join(destination, ...normalized.split("/"));
       if (entry.type === "Directory" || normalized.endsWith("/")) {
         await mkdir(target, { recursive: true });
-        onProgress?.(++completedEntries, normalizedEntries.length);
+        onProgress?.(++completedEntries, selectedEntries.length);
         continue;
       }
       await mkdir(path.dirname(target), { recursive: true });
       await pipeline(entry.stream(), createWriteStream(target));
-      onProgress?.(++completedEntries, normalizedEntries.length);
+      onProgress?.(++completedEntries, selectedEntries.length);
     }
   } catch (error) {
     throw new Error("Failed to extract ZIP archive.", { cause: error });

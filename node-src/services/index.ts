@@ -6,6 +6,7 @@ export * from "./game-launcher.ts";
 export * from "./files.ts";
 export * from "./cef-coordinator.ts";
 export * from "./client-patcher.ts";
+export * from "./live-client.ts";
 export * from "./memory-patch.ts";
 export * from "./linux-game-patcher.ts";
 export * from "./zone-bounds.ts";

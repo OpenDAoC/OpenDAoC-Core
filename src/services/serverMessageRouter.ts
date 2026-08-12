@@ -10,16 +10,11 @@ import { writeWindowExtraData } from "../btui/windowExtraData";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
+import { setSharedPlayerInfo } from "./playerInfoSource";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
 const NAMEPLATE_DISTANCE_PATCH_TYPE = "NameplateDistancePatch";
-const HIGH_FREQUENCY_MESSAGE_TYPES = new Set<number>([
-  MessageType.AllMapObjects,
-  MessageType.UpdateMapObjects,
-  MessageType.EntityInfluences,
-  MessageType.RefetchExplorationPolygons,
-]);
 
 const normalizeBtChatAppTabId = (name: string) =>
   `app-${
@@ -158,7 +153,7 @@ export function handleServerMessage(
   options: HandleServerMessageOptions = {},
 ): void {
   if (!message?.Type) {
-    console.log("[Realtime] Message without type received");
+    console.warn("[Realtime] Message without type received");
     return;
   }
 
@@ -172,25 +167,8 @@ export function handleServerMessage(
     }
   }
 
-  const highFrequency = HIGH_FREQUENCY_MESSAGE_TYPES.has(Number(message.Type));
-  if (!highFrequency) {
-    console.info("[Realtime] received server message", {
-      type: message.Type,
-      dataKeys:
-        message.Data && typeof message.Data === "object"
-          ? Object.keys(message.Data)
-          : [],
-      hasExtraData: Boolean(message.ExtraData),
-      path: window.location.pathname,
-      isTauri,
-    });
-  }
-
   emit("websocketmessage", message);
   emit(getBTRealtimeEventName(message.Type), message);
-  if (!highFrequency) {
-    console.log("[Realtime] Processing message type:", message.Type, message);
-  }
 
   switch (message.Type) {
     case MessageType.OpenWindow:
@@ -347,6 +325,9 @@ export function handleServerMessage(
       // Cache the login preference for the auto-open paths, which run outside
       // React and so cannot reach the PlayerInfo context.
       setBtuiMenuOnLoginEnabled(message.Data?.isBtuiMenuEnabled);
+      // A pushed payload is as good as a fetched one, so it becomes the
+      // snapshot a surface asking to refresh is answered from.
+      setSharedPlayerInfo(message.Data);
       emit("btwebsocketmessage", message);
       break;
     default:

@@ -5,6 +5,7 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import { WebSocketServer, type WebSocket } from "ws";
 import type { Logger } from "./types.ts";
 import type { CefWindowManifest } from "./cef-coordinator.ts";
 
@@ -22,9 +23,29 @@ const MAP_ONLY_MESSAGE_TYPES = new Set([11, 12, 14, 24]);
  *  manifest still feeds the map rather than silently starving it. */
 const DEFAULT_MAP_OBJECT_SURFACES = ["map"];
 
+/** MessageType.PlayerInfo. One character is described to every surface by the
+ *  same payload, so the last one is kept and handed to each surface as it
+ *  connects — otherwise every window has to ask the server for itself. */
+const PLAYER_INFO_MESSAGE_TYPE = 13;
+
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
   private readonly clients = new Map<ServerResponse, string | undefined>();
+  /**
+   * Surfaces take the stream over a WebSocket rather than server-sent events.
+   *
+   * Every in-game surface is a browser in one shared Chromium request context,
+   * and an SSE stream is an ordinary HTTP response held open — so the six
+   * surfaces that connect first take the whole per-host connection pool and
+   * every surface after them waits for a socket that is never released. The
+   * effect windows and the tooltip surfaces are the ones that open last, which
+   * is why they were left with a correct first paint and no updates at all.
+   * WebSockets are counted against a per-host limit of 255 instead of six.
+   *
+   * `/events` still serves SSE, so a surface from an older build keeps working.
+   */
+  private readonly socketClients = new Map<WebSocket, string | undefined>();
+  private sockets?: WebSocketServer;
   private readonly logger?: Logger;
   private readonly onCommand: (
     command: CefRealtimeRelayCommand,
@@ -37,6 +58,7 @@ export class CefRealtimeRelay {
   private lastHighFrequencyLogAt = 0;
   private readonly surfaceKeysByWindowName = new Map<string, string>();
   private readonly latestOpenWindowMessages = new Map<string, unknown>();
+  private latestPlayerInfoMessage?: unknown;
   private readonly mapObjectSurfaces = new Set<string>();
 
   constructor(
@@ -74,6 +96,35 @@ export class CefRealtimeRelay {
     this.server = createServer((request, response) => {
       void this.handleRequest(request, response);
     });
+    this.sockets = new WebSocketServer({ noServer: true });
+    this.server.on("upgrade", (request, socket, head) => {
+      const requestUrl = new URL(request.url ?? "/", this.url);
+      if (!this.authorized(requestUrl) || requestUrl.pathname !== "/events") {
+        socket.destroy();
+        return;
+      }
+
+      this.sockets?.handleUpgrade(request, socket, head, (client) => {
+        const surface = requestUrl.searchParams.get("surface") ?? undefined;
+        this.socketClients.set(client, surface);
+        const snapshot = this.playerInfoFrame();
+        if (snapshot !== undefined) client.send(snapshot);
+        const pending = this.pendingOpenWindowFrame(surface);
+        if (pending !== undefined) client.send(pending);
+        this.logger?.info("[CEF relay] surface connected", {
+          clients: this.clientCount,
+          surface,
+          transport: "websocket",
+        });
+        client.on("close", () => {
+          this.socketClients.delete(client);
+          this.logger?.info("[CEF relay] surface disconnected", {
+            clients: this.clientCount,
+            surface,
+          });
+        });
+      });
+    });
     this.commandServer = createServer((request, response) => {
       void this.handleRequest(request, response);
     });
@@ -90,13 +141,21 @@ export class CefRealtimeRelay {
     };
   }
 
+  /** Surfaces on either transport; what the logs have always counted. */
+  private get clientCount(): number {
+    return this.clients.size + this.socketClients.size;
+  }
+
   publish(message: unknown): void {
-    const frame = `data: ${JSON.stringify(message)}\n\n`;
+    const body = JSON.stringify(message);
+    const frame = `data: ${body}\n\n`;
     const type =
       message && typeof message === "object" && "Type" in message
         ? Number((message as { Type?: unknown }).Type)
         : undefined;
     const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
+    if (type === PLAYER_INFO_MESSAGE_TYPE)
+      this.latestPlayerInfoMessage = message;
     if (type === 4) {
       const windowName = this.openWindowName(message);
       const surfaceKey = windowName
@@ -107,13 +166,20 @@ export class CefRealtimeRelay {
       }
     }
     let recipients = 0;
+    const wants = (surface: string | undefined) =>
+      !mapOnly ||
+      (surface !== undefined && this.mapObjectSurfaces.has(surface));
     for (const [client, surface] of this.clients) {
-      if (mapOnly && (!surface || !this.mapObjectSurfaces.has(surface)))
-        continue;
+      if (!wants(surface)) continue;
       client.write(frame);
       recipients += 1;
     }
-    if (this.clients.size === 0) {
+    for (const [client, surface] of this.socketClients) {
+      if (!wants(surface)) continue;
+      client.send(body);
+      recipients += 1;
+    }
+    if (this.clientCount === 0) {
       const now = Date.now();
       if (now - this.lastNoClientLogAt < 30_000) return;
       this.lastNoClientLogAt = now;
@@ -124,7 +190,7 @@ export class CefRealtimeRelay {
       this.lastHighFrequencyLogAt = now;
     }
     this.logger?.info("[CEF relay] message published", {
-      clients: this.clients.size,
+      clients: this.clientCount,
       recipients,
       type,
     });
@@ -133,6 +199,10 @@ export class CefRealtimeRelay {
   async stop(): Promise<void> {
     for (const client of this.clients.keys()) client.end();
     this.clients.clear();
+    for (const client of this.socketClients.keys()) client.close();
+    this.socketClients.clear();
+    this.sockets?.close();
+    this.sockets = undefined;
     const server = this.server;
     const commandServer = this.commandServer;
     this.server = undefined;
@@ -191,20 +261,20 @@ export class CefRealtimeRelay {
       response.write(": connected\n\n");
       const surface = requestUrl.searchParams.get("surface") ?? undefined;
       this.clients.set(response, surface);
-      const pendingOpenWindow = surface
-        ? this.latestOpenWindowMessages.get(surface)
-        : undefined;
-      if (pendingOpenWindow !== undefined) {
-        response.write(`data: ${JSON.stringify(pendingOpenWindow)}\n\n`);
-      }
+      const snapshot = this.playerInfoFrame();
+      if (snapshot !== undefined) response.write(`data: ${snapshot}\n\n`);
+      const pending = this.pendingOpenWindowFrame(surface);
+      if (pending !== undefined) response.write(`data: ${pending}\n\n`);
       this.logger?.info("[CEF relay] surface connected", {
-        clients: this.clients.size,
+        clients: this.clientCount,
         surface,
+        transport: "sse",
       });
       request.once("close", () => {
         this.clients.delete(response);
         this.logger?.info("[CEF relay] surface disconnected", {
-          clients: this.clients.size,
+          clients: this.clientCount,
+          surface,
         });
       });
       return;
@@ -253,14 +323,38 @@ export class CefRealtimeRelay {
           durationMs: Date.now() - startedAt,
           error,
         });
+        // The surface is served from the UI server and the relay listens on a
+        // port of its own, so this is a cross-origin request. Without the
+        // header the browser blocks the response and the caller is told only
+        // "Failed to fetch" — the actual reason never reaches the console.
         response
-          .writeHead(400, { "content-type": "text/plain" })
+          .writeHead(400, {
+            "access-control-allow-origin": "*",
+            "content-type": "text/plain",
+          })
           .end(error instanceof Error ? error.message : String(error));
       }
       return;
     }
 
     response.writeHead(404).end();
+  }
+
+  /** The OpenWindow payload a surface missed by not being open when it was
+   *  published, serialised ready to send on whichever transport it arrives on. */
+  private pendingOpenWindowFrame(surface: string | undefined) {
+    const message = surface
+      ? this.latestOpenWindowMessages.get(surface)
+      : undefined;
+    return message === undefined ? undefined : JSON.stringify(message);
+  }
+
+  /** The character the launcher last described, so a surface that opens later
+   *  paints from what is already known instead of asking the server itself. */
+  private playerInfoFrame() {
+    return this.latestPlayerInfoMessage === undefined
+      ? undefined
+      : JSON.stringify(this.latestPlayerInfoMessage);
   }
 
   private openWindowName(message: unknown): string | undefined {

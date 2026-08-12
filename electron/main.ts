@@ -1,7 +1,6 @@
 import {
   app,
   BrowserWindow,
-  globalShortcut,
   ipcMain,
   Menu,
   net,
@@ -75,11 +74,43 @@ import {
   downloadUpdate,
   getUpdaterState,
   initializeUpdater,
+  installUpdate,
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
+import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
 
 initializeLogging();
+
+async function materializeEmbeddedGameIcon(): Promise<string> {
+  const bundledIconPath = path.join(
+    app.getAppPath(),
+    app.isPackaged ? "dist" : "public",
+    "icon_game.ico",
+  );
+  const temporaryIconPath = path.join(
+    app.getPath("temp"),
+    `blackthorn-game-icon-${process.pid}.ico`,
+  );
+  await writeFile(temporaryIconPath, await readFile(bundledIconPath));
+  return temporaryIconPath;
+}
+
+async function materializeEmbeddedLauncherIcon(): Promise<string> {
+  const iconName = process.platform === "win32" ? "icon.ico" : "icon.png";
+  const bundledIconPath = path.join(
+    app.getAppPath(),
+    "build",
+    "icons",
+    iconName,
+  );
+  const temporaryIconPath = path.join(
+    app.getPath("temp"),
+    `blackthorn-launcher-icon-${process.pid}.${process.platform === "win32" ? "ico" : "png"}`,
+  );
+  await writeFile(temporaryIconPath, await readFile(bundledIconPath));
+  return temporaryIconPath;
+}
 
 // Prefer the desktop portal for Linux file choosers, including older portal
 // implementations. Falling back to GTK can make an X11-hosted launcher abort
@@ -94,6 +125,11 @@ if (process.platform === "linux")
 // Chromium's software rendering path there unless explicitly overridden.
 if (process.platform === "linux" && process.env.BT_LAUNCHER_ENABLE_GPU !== "1")
   app.disableHardwareAcceleration();
+
+// Keep Windows taskbar/application grouping tied to the packaged Blackthorn
+// identity instead of the generic Electron application identity.
+if (process.platform === "win32")
+  app.setAppUserModelId("com.blackthorn.daoc.launcher");
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -120,6 +156,10 @@ let stopCefRecoveryListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
+subscribeBTStoreUpdates((update) => {
+  sendRuntimeEvent("bt-store-update", update);
+  cefRealtimeRelay?.publish(update);
+});
 
 function trustedSender(
   event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent,
@@ -255,6 +295,7 @@ function installIpc(): void {
     subscribeToUpdater(event.sender);
     if (action === "check") return checkForUpdates();
     if (action === "download") return downloadUpdate();
+    if (action === "install") return installUpdate();
     if (action === "getState") return getUpdaterState();
     throw new Error("Unsupported updater action");
   });
@@ -294,7 +335,10 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
-  await context.zones.loadFile(path.join(resourceRoot, "regions.dat"));
+  const regionsPath = app.isPackaged
+    ? path.join(app.getAppPath(), "resources", "regions.dat")
+    : path.join(resourceRoot, "regions.dat");
+  await context.zones.loadFile(regionsPath);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
   const cefEnabled =
@@ -308,15 +352,13 @@ async function registerServiceCommands(): Promise<void> {
   if (cefEnabled) {
     const cefTarget = cefRuntimeTarget(context.platform, process.arch);
     const initialConfig = await context.config.load();
-    const manifestPath = app.isPackaged
-      ? path.join(resourceRoot, "cefWindowManifest.json")
-      : path.join(
-          app.getAppPath(),
-          "src",
-          "btui",
-          "runtime",
-          "cefWindowManifest.json",
-        );
+    const manifestPath = path.join(
+      app.getAppPath(),
+      "src",
+      "btui",
+      "runtime",
+      "cefWindowManifest.json",
+    );
     const cefWindows = validateCefWindowManifest(
       JSON.parse(await readFile(manifestPath, "utf8")) as CefWindowManifest,
     );
@@ -359,8 +401,15 @@ async function registerServiceCommands(): Promise<void> {
           const allowed = new Set([
             "runtime_fs_read_text",
             "runtime_fs_write_text",
+            "get_config",
             "set_config",
-            "set_runtime_hotkeys",
+            "set_icon_version",
+            "bt_store_get",
+            "bt_store_apply",
+            // Opens one fixed launcher window and takes no arguments: the
+            // in-game settings window offers the floating UI's position
+            // editor, which only exists on the desktop.
+            "open_floating_ui_position_editor",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");
@@ -491,6 +540,8 @@ async function registerServiceCommands(): Promise<void> {
     handlers.getLauncherConfigPath(),
   );
   registerCommand("get_config", () => handlers.getConfig());
+  registerCommand("bt_store_get", () => btStore.getSnapshot());
+  registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", (args) =>
     handlers.setConfig(args.val as never),
   );
@@ -559,6 +610,18 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("patch_client", () => handlers.patchClient());
+  registerCommand("check_live_client", (_args, sender) => {
+    const controller = new AbortController();
+    const senderWindow = senderWindowByWebContents(sender.senderId);
+    if (!senderWindow)
+      throw new Error("Live client check sender is unavailable");
+    const abort = () =>
+      controller.abort(new Error("Live client check window closed"));
+    senderWindow.webContents.once("destroyed", abort);
+    return handlers.checkLiveClient(controller.signal).finally(() => {
+      senderWindow.webContents.removeListener("destroyed", abort);
+    });
+  });
   registerCommand("client_update", async (args, sender) => {
     if (typeof args.channelId !== "string")
       throw new TypeError("channelId must be a string");
@@ -570,7 +633,12 @@ async function registerServiceCommands(): Promise<void> {
     senderWindow.webContents.once("destroyed", abort);
     try {
       return await handlers.clientUpdate((progress) => {
-        if (progress.event === "scanning") {
+        if (progress.event === "stage") {
+          dispatchProgressChannel(args.channelId as string, {
+            event: "stage",
+            data: { stage: progress.stage },
+          });
+        } else if (progress.event === "scanning") {
           dispatchProgressChannel(args.channelId as string, {
             event: "scanning",
             data: {
@@ -595,6 +663,7 @@ async function registerServiceCommands(): Promise<void> {
               fileNumber: progress.fileNumber,
               total: progress.total,
               contentLength: progress.contentLength,
+              stage: progress.stage,
             },
           });
         } else if (progress.event === "progress") {
@@ -750,6 +819,7 @@ async function registerServiceCommands(): Promise<void> {
         config.uiOptions.linuxGameLaunchMode === "manual"
       )
     ) {
+      setGameActivity("running");
       if (cefEnabled) {
         const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
         console.info("[CEF] lifecycle attached to running game", cefStatus);
@@ -807,9 +877,7 @@ async function registerServiceCommands(): Promise<void> {
         : "Waiting for manually launched DAoC";
     }
     if (nativeApi) {
-      const iconPath = app.isPackaged
-        ? path.join(process.resourcesPath, "icons", "icon.ico")
-        : path.join(app.getAppPath(), "build", "icons", "icon.ico");
+      const iconPath = await materializeEmbeddedGameIcon();
       const launch = await launchWindowsGameSuspended(
         nativeApi,
         {
@@ -846,6 +914,7 @@ async function registerServiceCommands(): Promise<void> {
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
+      setGameActivity("running");
       senderWindowByWebContents(sender.senderId)?.minimize();
       void launch.exit.finally(() => antiMacro.stop());
       return "Game started";
@@ -877,6 +946,7 @@ async function registerServiceCommands(): Promise<void> {
       btuiRegistryPath: cefBridgeRegistryPath,
     });
     senderWindowByWebContents(sender.senderId)?.minimize();
+    setGameActivity("running");
     void result.game.then(
       () => setGameActivity("running"),
       (error) => {
@@ -904,6 +974,11 @@ async function registerServiceCommands(): Promise<void> {
     );
     return "Game started";
   });
+  registerCommand("prepare_cef_runtime", async () => {
+    if (!cefEnabled || !cefLifecycle) return { enabled: false };
+    const runtime = await handlers.prepareCefRuntime();
+    return { enabled: true, runtime };
+  });
   registerCommand("request_cef_window", async (args) => {
     const windowKey = typeof args.windowKey === "string" ? args.windowKey : "";
     const action =
@@ -916,6 +991,12 @@ async function registerServiceCommands(): Promise<void> {
     if (!cefEnabled) throw new Error("CEF mode is not enabled.");
     await handlers.controlCefWindow(windowKey, action);
     console.info("[CEF] window command completed", { windowKey, action });
+  });
+  registerCommand("hide_all_cef_windows", async () => {
+    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    const hidden = await handlers.hideAllCefWindows();
+    console.info("[CEF] hid all windows", { hidden });
+    return hidden;
   });
 }
 
@@ -1014,20 +1095,8 @@ function installCsp(): void {
   });
 }
 
-function createTray(): Tray {
-  const icon = app.isPackaged
-    ? path.join(
-        process.resourcesPath,
-        "icons",
-        process.platform === "win32" ? "icon.ico" : "icon.png",
-      )
-    : path.join(
-        app.getAppPath(),
-        "build",
-        "icons",
-        process.platform === "win32" ? "icon.ico" : "icon.png",
-      );
-  const tray = new Tray(icon);
+function createTray(iconPath: string): Tray {
+  const tray = new Tray(iconPath);
   tray.setToolTip("Blackthorn Launcher");
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -1056,6 +1125,7 @@ function createTray(): Tray {
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
+let stopRendererGameActivityListener: (() => void) | undefined;
 void app
   .whenReady()
   .then(async () => {
@@ -1067,9 +1137,13 @@ void app
     registerRuntimeCommands();
     registerCompatibilityCommands();
     await registerServiceCommands();
-    createInitialWindows();
-    tray = createTray();
+    const launcherIconPath = await materializeEmbeddedLauncherIcon();
+    createInitialWindows(launcherIconPath);
+    tray = createTray(launcherIconPath);
     initializeUpdater();
+    stopRendererGameActivityListener = onGameActivityChanged((activity) => {
+      sendRuntimeEvent("game-activity", activity, "launcher");
+    });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
       else if (activity === "stopped") void discordPresence.clear();
@@ -1088,8 +1162,8 @@ void app
 app.on("before-quit", (event) => {
   stopGameActivityMonitor?.();
   stopDiscordActivityListener?.();
+  stopRendererGameActivityListener?.();
   stopCefRecoveryListener?.();
-  globalShortcut.unregisterAll();
   if (shutdownComplete) return;
   event.preventDefault();
   shutdownPromise ??= Promise.all([
@@ -1123,5 +1197,10 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 app.on("activate", () => {
-  if (getAllWindows().length === 0) createInitialWindows();
+  if (getAllWindows().length === 0)
+    void materializeEmbeddedLauncherIcon()
+      .then((iconPath) => createInitialWindows(iconPath))
+      .catch((error) =>
+        console.error("Failed to restore launcher window", error),
+      );
 });

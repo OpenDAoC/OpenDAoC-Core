@@ -107,6 +107,40 @@ int main()
             "centre requests round-trip as a rising sequence");
         passed &= Check(writer.GetState().window_drag_request_sequence == 1,
             "centring does not disturb the drag request");
+        passed &= Check(
+            reader.GetState().window_anchor == btui::protocol::WindowAnchor::None,
+            "windows start unanchored");
+        passed &= Check(
+            writer.SetWindowAnchor(btui::protocol::WindowAnchor::BottomRight),
+            "window anchor publishes");
+        passed &= Check(
+            reader.GetState().window_anchor == btui::protocol::WindowAnchor::BottomRight,
+            "window anchor round-trips");
+        // Desired state, not a request: the bridge re-reads it every pass, so
+        // writing the same corner twice must leave the same corner set.
+        passed &= Check(
+            writer.SetWindowAnchor(btui::protocol::WindowAnchor::BottomRight) &&
+                reader.GetState().window_anchor ==
+                    btui::protocol::WindowAnchor::BottomRight,
+            "window anchor is idempotent");
+        passed &= Check(
+            writer.SetWindowAnchor(btui::protocol::WindowAnchor::CenterX) &&
+                reader.GetState().window_anchor ==
+                    btui::protocol::WindowAnchor::CenterX,
+            "the horizontal centre round-trips");
+        passed &= Check(
+            !writer.SetWindowAnchor(static_cast<btui::protocol::WindowAnchor>(99)),
+            "an unknown anchor is refused");
+        passed &= Check(
+            writer.SetWindowAnchor(btui::protocol::WindowAnchor::BottomRight),
+            "a known anchor still publishes after a refused one");
+        passed &= Check(
+            reader.GetState().window_anchor == btui::protocol::WindowAnchor::BottomRight,
+            "a refused anchor leaves the current one alone");
+        passed &= Check(
+            writer.SetWindowAnchor(btui::protocol::WindowAnchor::None) &&
+                reader.GetState().window_anchor == btui::protocol::WindowAnchor::None,
+            "window anchor clears");
 
         btui::protocol::InputEvent outgoing{};
         outgoing.type = btui::protocol::InputEventType::Character;
@@ -198,6 +232,15 @@ int main()
         writer.SetFocusedWindow(craft_id);
         passed &= Check(reader.FocusedWindowId() == craft_id,
             "single focused-window ownership round-trips");
+        passed &= Check(writer.PublishToggleWindow("craft"),
+            "game bridge window toggle publishes");
+        btui::protocol::WindowCommand toggle{};
+        passed &= Check(reader.ConsumeCommand(toggle),
+            "game bridge window toggle is consumed");
+        passed &= Check(toggle.type == static_cast<std::uint32_t>(
+                btui::protocol::WindowCommandType::Toggle) &&
+            std::string(toggle.key) == "craft",
+            "game bridge window toggle retains its semantic target");
         passed &= Check(writer.UnregisterWindow(craft_id), "window unregisters");
         passed &= Check(reader.ListWindows().size() == 2,
             "unregistered window disappears from discovery");

@@ -15,6 +15,7 @@ import path from "node:path";
 import {
   buildCefControlCommand,
   buildCefCreateCommand,
+  buildCefHideAllCommand,
   buildCefHostCommand,
   buildCefNameplateCommand,
   buildCefBridgeHeartbeatCommand,
@@ -545,6 +546,7 @@ export class CefLifecycle {
   private controller?: AbortController;
   private managedHost?: ChildProcess;
   private runtime?: string;
+  private preparedRuntime?: string;
   private token = "";
   private injecting = false;
   private bridgeReady = false;
@@ -599,6 +601,12 @@ export class CefLifecycle {
     validateCefWindowManifest(options.windows);
   }
 
+  async prepareRuntime(): Promise<string> {
+    const runtime = await this.options.installer.ensure();
+    this.preparedRuntime = runtime;
+    return runtime;
+  }
+
   async start(token: string): Promise<CefLifecycleStatus> {
     this.options.logger?.info("[CEF lifecycle] starting", {
       tokenPresent: Boolean(token),
@@ -608,7 +616,10 @@ export class CefLifecycle {
     this.reportedCrashSignatures.clear();
     this.token = token;
     this.controller = new AbortController();
-    this.runtime = await this.options.installer.ensure(this.controller.signal);
+    this.runtime =
+      this.preparedRuntime ??
+      (await this.options.installer.ensure(this.controller.signal));
+    this.preparedRuntime = undefined;
     this.hostStarted = false;
     const sessionId = await this.resolveSessionId(this.runtime);
     this.session = createCefSessionPaths({
@@ -708,6 +719,43 @@ export class CefLifecycle {
     );
 
     await this.showAfterCreate(window.key);
+  }
+
+  /**
+   * Put every BTUI surface away, and report which ones were up.
+   *
+   * BTUI belongs to a character in the world, and the client keeps running
+   * between characters with whatever was open still on top of the select
+   * screen. The returned keys are the windows that were actually visible,
+   * bottom of the stack first, so the caller can put the same stack back with
+   * ordinary `show` calls on the way into the next world.
+   *
+   * A surface that was never created has nothing to hide and never appears
+   * here, which is also why this is one command rather than one per configured
+   * window: most of them do not exist yet.
+   */
+  async hideAllWindows(): Promise<string[]> {
+    if (!this.runtime) throw new Error("CEF lifecycle has not been started.");
+    const configured = new Set(
+      this.options.windows.windows.map((window) => window.key),
+    );
+    const result = await this.run(
+      buildCefHideAllCommand({
+        runtime: this.runtime,
+        target: this.target(),
+        session: this.session,
+      }),
+    );
+    if (result.exitCode !== 0)
+      throw new Error(
+        result.stderr || `Hiding CEF surfaces failed (${result.exitCode}).`,
+      );
+    const hidden = result.stdout
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .filter((key) => configured.has(key));
+    this.options.logger?.info("[CEF lifecycle] hid all surfaces", { hidden });
+    return hidden;
   }
 
   /**

@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import process from "node:process";
 import waitOn from "wait-on";
 import { context } from "esbuild";
+import { esmRequireBanner } from "../electron/esbuild-shared.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -17,12 +18,61 @@ const developmentEnv = {
 };
 
 const children = new Set();
-const terminate = () => {
+let terminationPromise;
+
+function isRunning(child) {
+  return child.exitCode === null && child.signalCode === null;
+}
+
+function waitForExit(child, timeout = 2_000) {
+  if (!isRunning(child)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeout);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+async function terminateChild(child) {
+  if (!child.pid || !isRunning(child)) return;
+
+  if (process.platform === "win32") {
+    // npm run dev creates cmd.exe and Vite underneath the process we spawned.
+    // child.kill() only terminates the immediate process on Windows, leaving
+    // Vite attached to the VS Code terminal. Kill the complete tree instead.
+    await new Promise((resolve) => {
+      const killer = spawn(
+        "taskkill",
+        ["/PID", String(child.pid), "/T", "/F"],
+        { stdio: "ignore", windowsHide: true },
+      );
+      killer.once("error", resolve);
+      killer.once("exit", resolve);
+    });
+  } else {
+    child.kill();
+  }
+
+  await waitForExit(child);
+  if (isRunning(child)) child.kill();
+}
+
+function terminate() {
+  terminationPromise ??= Promise.all(
+    [...children].map((child) => terminateChild(child)),
+  ).then(() => undefined);
+  return terminationPromise;
+}
+
+process.once("SIGINT", () => void terminate());
+process.once("SIGTERM", () => void terminate());
+// This is only a synchronous last-resort fallback. Normal shutdown awaits
+// terminate() before reaching process exit, so Windows gets tree cleanup.
+process.once("exit", () => {
   for (const child of children) child.kill();
-};
-process.once("SIGINT", terminate);
-process.once("SIGTERM", terminate);
-process.once("exit", terminate);
+});
 
 const shared = {
   bundle: true,
@@ -35,6 +85,7 @@ const main = await context({
   entryPoints: ["electron/main.ts"],
   outfile: "dist-electron/main.js",
   format: "esm",
+  banner: esmRequireBanner,
   external: [
     "electron",
     "electron-updater",
@@ -58,40 +109,45 @@ await Promise.all([main.watch(), preload.watch()]);
 
 const npmCli = process.env.npm_execpath;
 const vite = npmCli
-  ? spawn(process.execPath, [npmCli, "run", "dev", "--", "--host", "127.0.0.1"], {
-      stdio: "inherit",
-      env: developmentEnv,
-    })
-  : spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "dev", "--", "--host", "127.0.0.1"], {
-      stdio: "inherit",
-      shell: process.platform === "win32",
-      env: developmentEnv,
-    });
+  ? spawn(
+      process.execPath,
+      [npmCli, "run", "dev", "--", "--host", "127.0.0.1"],
+      {
+        stdio: "inherit",
+        env: developmentEnv,
+      },
+    )
+  : spawn(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      ["run", "dev", "--", "--host", "127.0.0.1"],
+      {
+        stdio: "inherit",
+        shell: process.platform === "win32",
+        env: developmentEnv,
+      },
+    );
 children.add(vite);
 vite.once("error", (error) => {
   console.error("Failed to start the Vite renderer:", error);
-  terminate();
+  void terminate();
 });
 await waitOn({ resources: ["http-get://127.0.0.1:1420"], timeout: 60_000 });
 
-const electron = spawn(
-  require("electron"),
-  ["."],
-  {
-    stdio: "inherit",
-    env: {
-      ...developmentEnv,
-      ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
-    },
+const electron = spawn(require("electron"), ["."], {
+  stdio: "inherit",
+  env: {
+    ...developmentEnv,
+    ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
   },
-);
+});
 children.add(electron);
 electron.once("error", (error) => {
   console.error("Failed to start Electron:", error);
-  terminate();
+  void terminate();
 });
 electron.once("exit", async (code) => {
-  terminate();
+  children.delete(electron);
+  await terminate();
   await Promise.all([main.dispose(), preload.dispose()]);
   process.exitCode = code ?? 0;
 });

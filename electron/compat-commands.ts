@@ -1,10 +1,4 @@
-import {
-  app,
-  BrowserWindow,
-  globalShortcut,
-  Notification,
-  screen,
-} from "electron";
+import { app, BrowserWindow, Notification, screen } from "electron";
 import { lookup } from "node:dns/promises";
 import { rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -125,24 +119,6 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "commandcenter",
     width: 850,
     height: 580,
-  },
-  KeyBindings: {
-    route: "/btui/keybindings",
-    label: "keybindings",
-    width: 900,
-    height: 650,
-  },
-  Keybindings: {
-    route: "/btui/keybindings",
-    label: "keybindings",
-    width: 900,
-    height: 650,
-  },
-  Keys: {
-    route: "/btui/keybindings",
-    label: "keybindings",
-    width: 900,
-    height: 650,
   },
   KeepReforge: {
     route: "/btui/keepreforge",
@@ -429,55 +405,6 @@ async function openWebview(args: Args): Promise<void> {
   );
 }
 
-function normalizeAccelerator(binding: string): string {
-  const aliases: Record<string, string> = {
-    Ctrl: "CommandOrControl",
-    Control: "CommandOrControl",
-    Meta: "Super",
-    Esc: "Escape",
-    Spacebar: "Space",
-  };
-  const parts = binding
-    .split("+")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => aliases[part] ?? part);
-  if (parts.length === 0 || parts.some((part) => !/^[A-Za-z0-9]+$/.test(part)))
-    throw new Error(`Unsupported hotkey binding: ${binding}`);
-  return parts.join("+");
-}
-
-function setRuntimeHotkeys(args: Args): void {
-  const bindings = args.bindings;
-  if (!bindings || typeof bindings !== "object" || Array.isArray(bindings))
-    throw new TypeError("bindings must be an object");
-  globalShortcut.unregisterAll();
-  const registered: string[] = [];
-  try {
-    for (const [binding, action] of Object.entries(bindings)) {
-      if (typeof action !== "string" || !/^[a-zA-Z0-9:_-]{1,80}$/.test(action))
-        throw new Error(`Invalid hotkey action for ${binding}`);
-      const accelerator = normalizeAccelerator(binding);
-      if (
-        !globalShortcut.register(accelerator, () => {
-          if (
-            getGameActivity() !== "running" ||
-            getAllWindows().some((window) => window.isFocused())
-          )
-            return;
-          sendRuntimeEvent("bt-runtime-hotkey", action);
-        })
-      )
-        throw new Error(`The global shortcut '${binding}' is unavailable`);
-      registered.push(accelerator);
-    }
-  } catch (error) {
-    for (const accelerator of registered)
-      globalShortcut.unregister(accelerator);
-    throw error;
-  }
-}
-
 export function dispatchProgressChannel(
   channelId: string,
   payload: unknown,
@@ -496,6 +423,15 @@ export function registerCompatibilityCommands(): void {
     senderWindow(context.senderId).close(),
   );
   registerCommand("open_webview_window", openWebview);
+  // The floating UI's position is chosen by dragging a stand-in window around
+  // the desktop, so it has to be a real launcher window. Opening it through the
+  // ordinary window path made it an in-game surface whenever the game was up,
+  // where there is no desktop to drag it across and nothing to read a screen
+  // position back from. A command of its own is also narrow enough to hand to
+  // an in-game settings window, which is where it is asked for from.
+  registerCommand("open_floating_ui_position_editor", () =>
+    openWebview({ dto: { WindowName: "FloatingUiPositionEditor" } }),
+  );
   registerCommand("open_window", (args) => {
     const name = stringArg(args, "open");
     if (name === "None") {
@@ -585,7 +521,6 @@ export function registerCompatibilityCommands(): void {
   registerCommand("set_launcher_account_name", (args) => {
     launcherAccountName = stringArg(args, "accountName");
   });
-  registerCommand("set_runtime_hotkeys", setRuntimeHotkeys);
   registerCommand("start_shift_drag", (_args, context) => {
     if (!nativeWindowControl) return false;
     return nativeWindowControl.startShiftDrag(

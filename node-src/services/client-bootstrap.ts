@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import type { CommandSpec } from "./cef-coordinator.ts";
+import { isMapPath } from "./client-patcher.ts";
 
 export interface ClientBootstrapResult {
   targetPath: string;
@@ -18,11 +19,16 @@ export class ClientBootstrapInstaller {
   async ensure(
     targetPath: string,
     signal?: AbortSignal,
+    options: { disableMapPatching?: boolean } = {},
   ): Promise<ClientBootstrapResult> {
     if (!targetPath.trim()) throw new Error("Game path is empty.");
     signal?.throwIfAborted();
     await mkdir(targetPath, { recursive: true });
-    await this.normalizeLegacyDirectory(targetPath, signal);
+    await this.normalizeLegacyDirectory(
+      targetPath,
+      signal,
+      options.disableMapPatching,
+    );
     const camelotPath = path.join(targetPath, "camelot.exe");
     if (
       await stat(camelotPath).then(
@@ -43,6 +49,11 @@ export class ClientBootstrapInstaller {
       recursive: true,
       force: true,
       errorOnExist: false,
+      filter: (sourcePath) => {
+        if (!options.disableMapPatching) return true;
+        const relative = path.relative(source, sourcePath);
+        return !relative || !isMapPath(relative.replaceAll(path.sep, "/"));
+      },
     });
     signal?.throwIfAborted();
     if (
@@ -65,6 +76,7 @@ export class ClientBootstrapInstaller {
   private async normalizeLegacyDirectory(
     targetPath: string,
     signal?: AbortSignal,
+    disableMapPatching = false,
   ): Promise<void> {
     const electronicArts = path.join(targetPath, "Electronic Arts");
     const nested = path.join(electronicArts, "Dark Age of Camelot");
@@ -84,7 +96,15 @@ export class ClientBootstrapInstaller {
       await cp(
         path.join(nested, entry.name),
         path.join(targetPath, entry.name),
-        { recursive: entry.isDirectory(), force: true },
+        {
+          recursive: entry.isDirectory(),
+          force: true,
+          filter: (sourcePath) => {
+            if (!disableMapPatching) return true;
+            const relative = path.relative(nested, sourcePath);
+            return !relative || !isMapPath(relative.replaceAll(path.sep, "/"));
+          },
+        },
       );
     }
     await rm(electronicArts, { recursive: true });

@@ -16,8 +16,8 @@ import { InventoryItem } from "../auctionhouse";
 import { getSpellcraftableArmor } from "../api/inventory";
 import { PlayerInfo } from "../api/player";
 import { useCharacterChange } from "../hooks/useCharacterChange";
-import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getCurrentWebviewWindow } from "../../runtime";
 
 interface SpellcraftableArmorItem {
@@ -297,18 +297,11 @@ function SpellCrafting({ playerInfo }: Props) {
                         )}%)`,
                       }}
                     >
-                      <Tooltip
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
+                      <OverlayItemTooltip
                         placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo?.level || 1}
-                            showIcon={false}
-                            item={convertToInventoryItem(item)}
-                          />
-                        }
+                        playerLevel={playerInfo?.level || 1}
+                        showIcon={false}
+                        item={convertToInventoryItem(item)}
                       >
                         <div className="flex w-full items-center gap-2 text-left">
                           <BTItemSlot
@@ -344,7 +337,7 @@ function SpellCrafting({ playerInfo }: Props) {
                             </div>
                           </div>
                         </div>
-                      </Tooltip>
+                      </OverlayItemTooltip>
                     </BTListRowButton>
                   );
                 })}

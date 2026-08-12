@@ -6,11 +6,13 @@ export type CefRealtimeCommandName =
   | "SendCommandCenterCommand"
   | "SendMapPing"
   | "SetWindowOpen"
-  | "NotifyMiniMenuToggleHidden";
+  | "NotifyMiniMenuToggleHidden"
+  | "RefreshPlayerInfo";
 
 const CEF_NATIVE_COMMAND = "InvokeNative";
 
 type ServerMessageListener = (message: unknown) => void;
+type BTStoreMessageListener = (message: unknown) => void;
 
 const relayUrl = isCefInGame
   ? new URLSearchParams(window.location.search).get("btuiRelayUrl")
@@ -25,40 +27,102 @@ const surfaceKey = isCefInGame
   ? new URLSearchParams(window.location.search).get("btuiSurfaceKey")
   : null;
 const serverMessageListeners = new Set<ServerMessageListener>();
+const btStoreMessageListeners = new Set<BTStoreMessageListener>();
+
+const isBTStoreMessage = (message: unknown): boolean =>
+  Boolean(
+    message &&
+      typeof message === "object" &&
+      (message as { kind?: unknown }).kind === "bt-store-update",
+  );
 
 export const shouldProxyCefRealtime = isCefInGame;
 
 export const getBTRealtimeEventName = (type: number | string): string =>
   `bt-realtime-message:${String(type)}`;
 
-let eventSource: EventSource | null = null;
+/** How long a dropped stream waits before dialling back, and how far that wait
+ *  is allowed to grow while the launcher is not answering. */
+const RECONNECT_DELAY_MS = 1000;
+const MAX_RECONNECT_DELAY_MS = 10000;
 
-function ensureEventSource(): void {
-  if (!isCefInGame || eventSource || !relayUrl || !relayToken) return;
+let socket: WebSocket | null = null;
+let reconnectDelay = RECONNECT_DELAY_MS;
+let reconnectTimer = 0;
 
-  const eventsUrl = new URL("events", `${relayUrl}/`);
-  eventsUrl.searchParams.set("token", relayToken);
-  if (surfaceKey) eventsUrl.searchParams.set("surface", surfaceKey);
-  eventSource = new EventSource(eventsUrl);
-  eventSource.addEventListener("message", (event) => {
+/**
+ * A WebSocket rather than an `EventSource`.
+ *
+ * Every in-game surface is its own browser but they share one Chromium request
+ * context, and an SSE stream is an HTTP response held open — so the six
+ * surfaces that connect first hold the entire per-host connection pool and the
+ * rest never get a socket at all. The effect and tooltip windows open last,
+ * which is exactly why they painted their first fetch correctly and then never
+ * saw another server message. A WebSocket is counted against a per-host limit
+ * of 255 instead.
+ */
+function connectRelayStream(): void {
+  if (!isCefInGame || socket || !relayUrl || !relayToken) return;
+
+  const streamUrl = new URL("events", `${relayUrl}/`);
+  streamUrl.protocol = streamUrl.protocol === "https:" ? "wss:" : "ws:";
+  streamUrl.searchParams.set("token", relayToken);
+  if (surfaceKey) streamUrl.searchParams.set("surface", surfaceKey);
+
+  const stream = new WebSocket(streamUrl);
+  socket = stream;
+
+  stream.addEventListener("open", () => {
+    reconnectDelay = RECONNECT_DELAY_MS;
+    console.info("[CEF Realtime] Relay stream connected", {
+      surface: surfaceKey,
+    });
+  });
+  stream.addEventListener("message", (event: MessageEvent<string>) => {
     try {
-      const message: unknown = JSON.parse((event as MessageEvent<string>).data);
+      const message: unknown = JSON.parse(event.data);
+      if (isBTStoreMessage(message)) {
+        for (const listener of btStoreMessageListeners) listener(message);
+        return;
+      }
       for (const listener of serverMessageListeners) listener(message);
     } catch (error) {
       console.error("[CEF Realtime] Invalid relay message", error);
     }
   });
-  eventSource.addEventListener("error", () => {
+  // Unlike an EventSource, a WebSocket does not redial itself, and a surface
+  // that stops listening is one that silently stops updating — the failure this
+  // transport exists to fix — so the retry is unconditional.
+  const scheduleReconnect = () => {
+    if (socket !== stream) return;
+    socket = null;
+    window.clearTimeout(reconnectTimer);
+    reconnectTimer = window.setTimeout(() => {
+      reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_DELAY_MS);
+      connectRelayStream();
+    }, reconnectDelay);
+  };
+  stream.addEventListener("close", () => {
     console.warn("[CEF Realtime] Relay stream disconnected; retrying");
+    scheduleReconnect();
   });
+  stream.addEventListener("error", () => scheduleReconnect());
 }
 
 export function subscribeCefServerMessages(
   listener: ServerMessageListener,
 ): () => void {
   serverMessageListeners.add(listener);
-  ensureEventSource();
+  connectRelayStream();
   return () => serverMessageListeners.delete(listener);
+}
+
+export function subscribeCefBTStoreMessages(
+  listener: BTStoreMessageListener,
+): () => void {
+  btStoreMessageListeners.add(listener);
+  connectRelayStream();
+  return () => btStoreMessageListeners.delete(listener);
 }
 
 async function postCefRelayCommand<T>(

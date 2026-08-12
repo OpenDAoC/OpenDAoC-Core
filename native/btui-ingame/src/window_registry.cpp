@@ -535,6 +535,38 @@ bool SharedWindowRegistry::PublishCreateWindow(
     return false;
 }
 
+bool SharedWindowRegistry::PublishToggleWindow(std::string_view key)
+{
+    if (!IsOpen() || key.empty() || key.size() >= protocol::kWindowKeyBytes)
+        return false;
+
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    for (protocol::WindowCommand& command : header.commands)
+    {
+        std::uint32_t expected = 0;
+        if (!std::atomic_ref(command.active).compare_exchange_strong(
+                expected, 2U, std::memory_order_acq_rel))
+        {
+            continue;
+        }
+
+        command.type = static_cast<std::uint32_t>(protocol::WindowCommandType::Toggle);
+        command.sequence += 1U;
+        command.width = 0;
+        command.height = 0;
+        command.x = 0;
+        command.y = 0;
+        std::memset(command.key, 0, sizeof(command.key));
+        std::memset(command.url, 0, sizeof(command.url));
+        std::memset(command.surface_path, 0, sizeof(command.surface_path));
+        std::memset(command.native_surface_path, 0, sizeof(command.native_surface_path));
+        std::memcpy(command.key, key.data(), key.size());
+        StoreRelease(command.active, 1U);
+        return true;
+    }
+    return false;
+}
+
 bool SharedWindowRegistry::ConsumeCommand(protocol::WindowCommand& command)
 {
     if (!IsOpen()) return false;

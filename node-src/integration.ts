@@ -4,6 +4,7 @@ import {
   cefWindowCommandForRoute,
   ConfigStore,
   createSystemProcessAdapter,
+  findDaocProcess,
   GameLauncher,
   getLinuxRuntimeStatus,
   checkLinuxWineSetup,
@@ -182,12 +183,17 @@ export function createLauncherServiceHandlers(
     setActiveWindows: (value: string[]) => {
       context.state.activeWindows = [...new Set(value)];
     },
-    isCamelotExeRunning: async () =>
-      isCamelotRunning(await context.processes.list()),
-    ensureClientBootstrap: (targetPath: string, signal?: AbortSignal) => {
+    isCamelotExeRunning: async () => {
+      const processes = await context.processes.list();
+      return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+    },
+    ensureClientBootstrap: async (targetPath: string, signal?: AbortSignal) => {
       if (!context.clientBootstrap)
         throw new Error("Launcher resources path is not configured.");
-      return context.clientBootstrap.ensure(targetPath, signal);
+      const config = await context.config.load();
+      return context.clientBootstrap.ensure(targetPath, signal, {
+        disableMapPatching: config.uiOptions.disableMapPatching,
+      });
     },
     getCamelotBootstrapCommand: (targetPath: string) => {
       if (!context.clientBootstrap)
@@ -223,6 +229,11 @@ export function createLauncherServiceHandlers(
         throw new Error("Client operations are not configured.");
       return context.clientOperations.clientUpdate({ onProgress, signal });
     },
+    checkLiveClient: (signal?: AbortSignal) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.checkLiveClient({ signal });
+    },
     launchDaoc: async (
       request: DaocLaunchRequest,
     ): Promise<{ runner: ChildProcess; game: Promise<ProcessRecord> }> => {
@@ -256,6 +267,11 @@ export function createLauncherServiceHandlers(
         throw new Error("CEF lifecycle is not configured.");
       return options.cefLifecycle.start(token);
     },
+    prepareCefRuntime: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.prepareRuntime();
+    },
     getCefLifecycleStatus: () => {
       if (!options.cefLifecycle)
         throw new Error("CEF lifecycle is not configured.");
@@ -268,6 +284,11 @@ export function createLauncherServiceHandlers(
       if (!options.cefLifecycle)
         throw new Error("CEF lifecycle is not configured.");
       return options.cefLifecycle.control(windowKey, action);
+    },
+    hideAllCefWindows: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.hideAllWindows();
     },
     shutdownCefLifecycle: () => options.cefLifecycle?.shutdown(),
     loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),

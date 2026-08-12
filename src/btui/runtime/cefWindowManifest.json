@@ -36,7 +36,7 @@
       "key": "items",
       "path": "/btui/itemdatabase",
       "width": 966,
-      "height": 636,
+      "height": 612,
       "x": 900,
       "y": 80,
       "aliases": [{ "windowName": "Items" }]
@@ -75,8 +75,8 @@
     {
       "key": "minimenu",
       "path": "/btui/minimenu",
-      "width": 420,
-      "height": 560,
+      "width": 320,
+      "height": 300,
       "x": 80,
       "y": 160,
       "aliases": [{ "windowName": "MiniMenu", "toggle": true }]
@@ -84,8 +84,8 @@
     {
       "key": "auctionhouse",
       "path": "/btui/auctionhouse",
-      "width": 948,
-      "height": 630,
+      "width": 959,
+      "height": 612,
       "x": 120,
       "y": 120,
       "aliases": [{ "windowName": "MarketExplorer", "toggle": true }]
@@ -93,8 +93,8 @@
     {
       "key": "patterns",
       "path": "/btui/patterns",
-      "width": 461,
-      "height": 680,
+      "width": 440,
+      "height": 614,
       "x": 160,
       "y": 160,
       "aliases": [
@@ -123,8 +123,8 @@
     {
       "key": "lootchest",
       "path": "/btui/lootchest",
-      "width": 486,
-      "height": 560,
+      "width": 366,
+      "height": 600,
       "x": 280,
       "y": 160,
       "aliases": [{ "windowName": "LootChest", "toggle": true }]
@@ -197,23 +197,10 @@
       "aliases": [{ "windowName": "Chat", "toggle": true }]
     },
     {
-      "key": "keybindings",
-      "path": "/btui/keybindings",
-      "width": 900,
-      "height": 650,
-      "x": 200,
-      "y": 200,
-      "aliases": [
-        { "windowName": "KeyBindings", "toggle": true },
-        { "windowName": "Keybindings" },
-        { "windowName": "Keys" }
-      ]
-    },
-    {
       "key": "ingamesettings",
       "path": "/btui/ingamesettings",
-      "width": 760,
-      "height": 560,
+      "width": 900,
+      "height": 620,
       "x": 240,
       "y": 120,
       "aliases": [
@@ -236,8 +223,8 @@
     {
       "key": "charactercustomiser",
       "path": "/btui/charactercustomiser",
-      "width": 520,
-      "height": 390,
+      "width": 260,
+      "height": 440,
       "x": 320,
       "y": 200,
       "aliases": [
@@ -257,8 +244,8 @@
     {
       "key": "bugs",
       "path": "/btui/bugs",
-      "width": 650,
-      "height": 785,
+      "width": 720,
+      "height": 790,
       "x": 400,
       "y": 160,
       "aliases": [{ "windowName": "Bug", "toggle": true }]
@@ -335,8 +322,8 @@
     {
       "key": "realmhonor",
       "path": "/btui/realmhonormenu",
-      "width": 1000,
-      "height": 657,
+      "width": 461,
+      "height": 790,
       "x": 680,
       "y": 120,
       "aliases": [{ "windowName": "RealmHonor", "toggle": true }]
@@ -344,8 +331,8 @@
     {
       "key": "loyalty",
       "path": "/btui/loyalty",
-      "width": 720,
-      "height": 520,
+      "width": 670,
+      "height": 470,
       "x": 720,
       "y": 160,
       "aliases": [
@@ -356,8 +343,8 @@
     {
       "key": "tips",
       "path": "/btui/tips",
-      "width": 780,
-      "height": 300,
+      "width": 563,
+      "height": 203,
       "x": 760,
       "y": 200,
       "aliases": [{ "windowName": "Tips", "toggle": true }]
@@ -401,6 +388,24 @@
       "x": 360,
       "y": 20,
       "aliases": [{ "windowName": "PositiveEffects" }]
+    },
+    {
+      "key": "overlay-tooltip",
+      "path": "/btui/tooltip-overlay",
+      "width": 1920,
+      "height": 1080,
+      "x": 0,
+      "y": 0,
+      "aliases": []
+    },
+    {
+      "key": "window-settings",
+      "path": "/btui/window-settings",
+      "width": 260,
+      "height": 408,
+      "x": 40,
+      "y": 40,
+      "aliases": []
     },
     {
       "key": "negativeeffects",

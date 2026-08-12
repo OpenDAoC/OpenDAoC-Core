@@ -23,10 +23,11 @@ export default defineConfig(async () => ({
       overlay: true,
     },
     watch: {
-      usePolling: true,
+      usePolling: false,
       // Playwright writes traces and videos while the dev server is running.
-      // Watching those artifacts causes reload loops during the route sweep.
-      ignored: ["**/artifacts/**"],
+      // CEF session caches also contain exclusively locked Chromium databases,
+      // which make the native watcher terminate Vite with EBUSY on Windows.
+      ignored: ["**/artifacts/**", "**/native/btui-ingame/build*/**"],
     },
   },
   build: {

@@ -66,6 +66,7 @@ export class PlayerInfo {
   isVeteran?: boolean;
   isTipsEnabled?: boolean;
   isBtuiMenuEnabled?: boolean;
+  isHidingClientEffects?: boolean;
   playerMoney?: number;
   inventoryWeight?: number;
   inventoryWeightMax?: number;
@@ -144,7 +145,6 @@ export const getPlayerInfo = async (): Promise<PlayerInfo> => {
   //console.debug(`[API Plyr]: Fetching Player info`);
 
   let data = await httpGet(`player-info`);
-  console.log("hhhhhhhhhh");
   //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
   return data;
 };

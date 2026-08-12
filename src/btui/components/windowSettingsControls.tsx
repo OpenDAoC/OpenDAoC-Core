@@ -1,0 +1,128 @@
+import {
+  WINDOW_ANCHOR_LABELS,
+  WINDOW_CORNER_ANCHORS,
+} from "../runtime/windowControl";
+import type { WindowAnchor } from "../../models/config";
+
+/**
+ * The controls that configure a BTUI window, shared by the two places they are
+ * offered from: a window's own right-click menu, and the settings panel that
+ * stands in for it when the window is too small to draw one.
+ */
+
+export const MIN_WINDOW_OPACITY = 0.1;
+export const MAX_WINDOW_OPACITY = 1;
+
+/**
+ * How much room the controls have to work with.
+ *
+ * "compact" is a window's own right-click menu, which is 154px wide and drawn
+ * inside the window it configures — at any larger size "Bottom Right" no longer
+ * fits its half of the anchor grid. "regular" is the settings panel, which is a
+ * surface of its own and can be read at arm's length.
+ */
+export type WindowSettingsControlSize = "compact" | "regular";
+
+const LABEL_CLASS: Record<WindowSettingsControlSize, string> = {
+  compact: "text-[11px]",
+  regular: "text-[13px]",
+};
+
+const BUTTON_TEXT_CLASS: Record<WindowSettingsControlSize, string> = {
+  compact: "text-[10px]",
+  regular: "text-[12px]",
+};
+
+export function WindowOpacitySlider({
+  opacity,
+  onChange,
+  disabled = false,
+  size = "compact",
+}: {
+  opacity: number;
+  onChange: (opacity: number) => void;
+  disabled?: boolean;
+  size?: WindowSettingsControlSize;
+}) {
+  return (
+    <div>
+      <div
+        className={`mb-1 flex items-center justify-between text-neutral-400 ${LABEL_CLASS[size]}`}
+      >
+        <span>Opacity</span>
+        <span className="text-btgold">{Math.round(opacity * 100)}%</span>
+      </div>
+      <input
+        aria-label="Window opacity"
+        className="btui-roleplay-slider"
+        type="range"
+        min={MIN_WINDOW_OPACITY}
+        max={MAX_WINDOW_OPACITY}
+        step={0.05}
+        value={opacity}
+        disabled={disabled}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+      />
+    </div>
+  );
+}
+
+/** The four corners in a 2×2, over the horizontal centre and the off state —
+ *  neither of which is a corner to put in the grid. */
+export function WindowAnchorPicker({
+  anchor,
+  onChange,
+  disabled = false,
+  size = "compact",
+}: {
+  anchor: WindowAnchor;
+  onChange: (anchor: WindowAnchor) => void;
+  disabled?: boolean;
+  size?: WindowSettingsControlSize;
+}) {
+  const buttonClass = (value: WindowAnchor) =>
+    `h-[26px] border px-1 transition-colors disabled:border-neutral-800/70 disabled:text-neutral-600 ${BUTTON_TEXT_CLASS[size]} ${
+      anchor === value
+        ? "border-btgold/60 bg-[#4a4540]/40 text-white"
+        : "border-neutral-700/70 text-neutral-300 hover:bg-[#4a4540]/20 hover:text-white"
+    }`;
+
+  return (
+    <div>
+      <div
+        className={`mb-1 flex items-center justify-between text-neutral-400 ${LABEL_CLASS[size]}`}
+      >
+        <span>Anchor</span>
+        <span className="text-btgold">{WINDOW_ANCHOR_LABELS[anchor]}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {WINDOW_CORNER_ANCHORS.map((corner) => (
+          <button
+            key={corner}
+            className={buttonClass(corner)}
+            disabled={disabled}
+            onClick={() => onChange(corner)}
+          >
+            {WINDOW_ANCHOR_LABELS[corner]}
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-2 gap-1">
+        <button
+          className={buttonClass("centerX")}
+          disabled={disabled}
+          onClick={() => onChange("centerX")}
+        >
+          {WINDOW_ANCHOR_LABELS.centerX}
+        </button>
+        <button
+          className={buttonClass("none")}
+          disabled={disabled || anchor === "none"}
+          onClick={() => onChange("none")}
+        >
+          No Anchor
+        </button>
+      </div>
+    </div>
+  );
+}

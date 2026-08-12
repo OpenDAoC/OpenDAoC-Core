@@ -42,7 +42,6 @@ const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
-const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
@@ -67,6 +66,7 @@ const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
 const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
+const WindowSettingsWindow = lazy(() => import("./btui/window-settings"));
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
@@ -219,7 +219,12 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/tooltip-overlay",
-    element: isTauri ? <TooltipOverlayWindow /> : <Login />,
+    element: isBTUIRuntime ? <TooltipOverlayWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/window-settings",
+    element: isBTUIRuntime ? <WindowSettingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -290,11 +295,6 @@ const router = createBrowserRouter([
   {
     path: "/btui/commandcenter",
     element: isBTUIRuntime ? <CommandCenter /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/keybindings",
-    element: isBTUIRuntime ? <KeyBindingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

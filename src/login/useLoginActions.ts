@@ -38,8 +38,7 @@ export type LoginState =
   | "patching"
   | "settings"
   | "game settings"
-  | "patchingold"
-  | "keybindings";
+  | "patchingold";
 
 export interface LauncherFriendSummary {
   friendId?: string;

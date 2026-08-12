@@ -1,18 +1,31 @@
-import { stat } from "node:fs/promises";
 import path from "node:path";
 import { blake3File } from "./blake3.ts";
 import { ClientBootstrapInstaller } from "./client-bootstrap.ts";
 import {
+  applyDeleteManifest,
   ClientPatcher,
   fetchClientPatchManifests,
+  filterClientManifest,
+  filterDeleteManifest,
   HttpsClientFileSource,
   type ClientPatchProgress,
   type ClientPatchResult,
 } from "./client-patcher.ts";
+import { LiveClientUpdater, type LiveClientStatus } from "./live-client.ts";
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
 import type { SpawnOptions } from "node:child_process";
+
+const DEVELOPMENT_BRIDGE_PATH = "btui_game_bridge.dll";
+
+function withoutDevelopmentBridge<T extends { path: string }>(
+  entries: T[],
+): T[] {
+  return entries.filter(
+    (entry) => entry.path.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+  );
+}
 
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
@@ -20,6 +33,7 @@ export type ClientOperationProgress =
 
 export class ClientOperations {
   private readonly patcher: ClientPatcher;
+  private readonly liveUpdater: LiveClientUpdater;
   private readonly options: {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
@@ -53,6 +67,7 @@ export class ClientOperations {
           options.fetch,
         ),
       });
+    this.liveUpdater = new LiveClientUpdater(options.fetch);
   }
 
   async installGame(
@@ -62,11 +77,12 @@ export class ClientOperations {
     } = {},
   ): Promise<{ installed: boolean; processId?: number }> {
     options.signal?.throwIfAborted();
-    const gamePath = await this.gamePath();
+    const { gamePath, disableMapPatching } = await this.clientSettings();
     options.onProgress?.({ event: "install-status", status: "installing" });
     const installed = await this.options.bootstrap.ensure(
       gamePath,
       options.signal,
+      { disableMapPatching },
     );
     options.signal?.throwIfAborted();
     options.onProgress?.({ event: "install-status", status: "launching" });
@@ -88,8 +104,10 @@ export class ClientOperations {
     } = {},
   ): Promise<{ processId?: number }> {
     options.signal?.throwIfAborted();
-    const gamePath = await this.gamePath();
-    await this.options.bootstrap.ensure(gamePath, options.signal);
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    await this.options.bootstrap.ensure(gamePath, options.signal, {
+      disableMapPatching,
+    });
     options.signal?.throwIfAborted();
     const command = await this.bootstrapCommand(gamePath);
     const child = await this.spawnBootstrap(
@@ -108,36 +126,111 @@ export class ClientOperations {
     } = {},
   ): Promise<ClientPatchResult> {
     options.signal?.throwIfAborted();
-    const gamePath = await this.gamePath();
-    if (
-      !(await stat(path.join(gamePath, "camelot.exe")).then(
-        (value) => value.isFile(),
-        () => false,
-      ))
-    ) {
-      throw new Error(
-        `camelot.exe was not found in '${gamePath}'. Click Install Game first.`,
-      );
-    }
+    const { gamePath, disableMapPatching } = await this.clientSettings();
     const manifests = await fetchClientPatchManifests({
       baseUrl:
         this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    return this.patcher.update({
+    const developmentBridgeActive = Boolean(
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim(),
+    );
+    const clientManifest = filterClientManifest(
+      manifests.client,
+      disableMapPatching,
+    );
+    const baseDeleteManifest = developmentBridgeActive
+      ? {
+          ...manifests.delete,
+          files: manifests.delete.files.filter(
+            (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+          ),
+        }
+      : manifests.delete;
+    const deleteManifest = filterDeleteManifest(
+      baseDeleteManifest,
+      disableMapPatching,
+    );
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
+    options.onProgress?.({ event: "stage", stage: "Installing" });
+    const livePlan = await this.liveUpdater.prepare({
       gamePath,
-      manifest: manifests.client,
-      deleteManifest: manifests.delete,
+      blackthornManifest: clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+    });
+    await this.liveUpdater.update(livePlan, {
+      gamePath,
       signal: options.signal,
       onProgress: options.onProgress,
     });
+    options.onProgress?.({ event: "stage", stage: "Patching" });
+    return this.patcher.update({
+      gamePath,
+      manifest: developmentBridgeActive
+        ? withoutDevelopmentBridge(clientManifest)
+        : clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+      onProgress: (progress) => options.onProgress?.(progress),
+    });
   }
 
-  private async gamePath(): Promise<string> {
-    const gamePath = (await this.options.config.load()).gamePath.trim();
+  async checkLiveClient(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<LiveClientStatus> {
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    const manifests = await fetchClientPatchManifests({
+      baseUrl:
+        this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
+      fetch: this.options.fetch,
+      signal: options.signal,
+    });
+    const baseDeleteManifest =
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
+        ? {
+            ...manifests.delete,
+            files: manifests.delete.files.filter(
+              (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+            ),
+          }
+        : manifests.delete;
+    const clientManifest = filterClientManifest(
+      manifests.client,
+      disableMapPatching,
+    );
+    const deleteManifest = filterDeleteManifest(
+      baseDeleteManifest,
+      disableMapPatching,
+    );
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
+    return this.liveUpdater.status({
+      gamePath,
+      blackthornManifest: clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+    });
+  }
+
+  private async clientSettings(): Promise<{
+    gamePath: string;
+    disableMapPatching: boolean;
+  }> {
+    const config = await this.options.config.load();
+    const gamePath = config.gamePath.trim();
     if (!gamePath) throw new Error("Game path is empty.");
-    return gamePath;
+    return {
+      gamePath,
+      disableMapPatching: config.uiOptions.disableMapPatching,
+    };
   }
 
   private async bootstrapCommand(gamePath: string) {

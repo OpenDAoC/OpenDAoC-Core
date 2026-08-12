@@ -196,5 +196,11 @@ export function platform(): string {
 export async function openExternal(url: string): Promise<void> {
   if (window.blackthorn?.shell)
     return window.blackthorn.shell.openExternal(url);
+  // The in-game overlay has no browser of its own, and window.open on an
+  // offscreen CEF browser hangs the window, so hand the URL to the host.
+  if (window.btuiHost?.openExternal) {
+    window.btuiHost.openExternal(url);
+    return;
+  }
   window.open(url, "_blank", "noopener,noreferrer");
 }
