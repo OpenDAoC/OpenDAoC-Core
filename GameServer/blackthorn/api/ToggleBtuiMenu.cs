@@ -12,11 +12,16 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/toggle-btui-menu", "Enable or disable opening the Blackthorn UI menu on login")]
     public class ToggleBtuiMenu : InGameRouteHandler
     {
+        public override bool RequiresPlayerInGame => false;
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);
-            if (Player == null)
+            if (c.Response.HasStarted || string.IsNullOrWhiteSpace(AccountName))
+            {
+                taskCompletionSource.SetResult();
                 return;
+            }
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -30,6 +35,7 @@ namespace DOL.GS
                     success = false,
                     error = "missing data"
                 });
+                taskCompletionSource.SetResult();
                 return;
             }
 
@@ -37,22 +43,23 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (player, btuiMenuEnabled, completionSource) = state;
+                var (accountName, btuiMenuEnabled, completionSource) = state;
 
                 try
                 {
-                    BTMiniMenuCommandHandler.SetBtuiMenuOnLoginEnabled(player, btuiMenuEnabled);
+                    bool success = BTMiniMenuCommandHandler.TrySetBtuiMenuOnLoginEnabled(accountName, btuiMenuEnabled, out string error);
 
                     completionSource.SetResult(new
                     {
-                        success = true
+                        success,
+                        error
                     });
                 }
                 catch (Exception e)
                 {
                     completionSource.SetException(e);
                 }
-            }, (Player, btuiMenuEnabled: dto.btuiMenuEnabled, completionSource));
+            }, (AccountName, btuiMenuEnabled: dto.btuiMenuEnabled, completionSource));
 
             await c.Response.WriteAsJsonAsync(await completionSource.Task);
             taskCompletionSource.SetResult();

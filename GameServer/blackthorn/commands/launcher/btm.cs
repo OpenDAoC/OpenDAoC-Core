@@ -18,6 +18,7 @@
  */
 
 using BlackthornLauncher;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -61,6 +62,38 @@ namespace DOL.GS.Commands
                     ? "The Blackthorn UI menu will open on login."
                     : "The Blackthorn UI menu will no longer open on login. Use /bto to open it manually.",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public static bool TrySetBtuiMenuOnLoginEnabled(string accountName, bool btuiMenuEnabled, out string error)
+        {
+            error = string.Empty;
+            string normalizedAccountName = accountName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(normalizedAccountName))
+            {
+                error = "Account not found.";
+                return false;
+            }
+
+            GameClient client = ClientService.Instance.GetClientFromAccountName(normalizedAccountName);
+
+            if (client?.Player != null)
+            {
+                SetBtuiMenuOnLoginEnabled(client.Player, btuiMenuEnabled);
+                return true;
+            }
+
+            DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+
+            if (account == null)
+            {
+                error = "Account not found.";
+                return false;
+            }
+
+            account.HideBtuiMenu = !btuiMenuEnabled;
+            GameServer.Database.SaveObject(account);
+            return true;
         }
 
         public static void OpenMiniMenu(GamePlayer gamePlayer)
