@@ -50,9 +50,14 @@ win:
   verifyUpdateCodeSignature: true
 nsis:
   oneClick: false
-  perMachine: false
+  # The launcher is installed at the root of the system drive, so the
+  # installer must be able to request elevation instead of using the per-user
+  # AppData\Programs location.
+  perMachine: true
   include: build/installer.nsh
   allowToChangeInstallationDirectory: true
+  # NSIS's optimizer cannot see functions referenced by a custom Page command.
+  warningsAsErrors: false
   createDesktopShortcut: always
   createStartMenuShortcut: true
   shortcutName: Blackthorn Launcher
