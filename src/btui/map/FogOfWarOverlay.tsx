@@ -14,6 +14,8 @@ import { MessageType } from "../../websockets/MessageType";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
+const POLYGON_FETCH_RETRY_MS = 3000;
+const CATCH_UP_FETCH_COOLDOWN_MS = 2000;
 export const BTMAP_PLAYER_POSITION_EVENT = "btmap-player-position";
 
 function gameToPixel(
@@ -250,10 +252,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     localDiscoveredIds.current.clear();
   }, [playerInfo?.name]);
 
-  // Latest player position stored in refs so the zone-change fetch can do
-  // an immediate teleport check without needing extra effect dependencies.
-  const playerXRef = useRef<number | undefined>(undefined);
-  const playerYRef = useRef<number | undefined>(undefined);
+  // Latest player position, tagged with the zone it belongs to, so polygon
+  // loads and map re-opens can run the discovery check without waiting for the
+  // player to move again.
+  const playerPositionRef = useRef<{
+    zoneId: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const retryTimeoutRef = useRef<number | null>(null);
+  const lastCatchUpFetchRef = useRef(0);
   const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
     ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
@@ -318,16 +326,83 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     dispatchAreaHover(polygon);
   };
 
+  // Discovers the area the player is standing in. Safe to call from anywhere:
+  // it no-ops unless both the loaded polygons and the last known player position
+  // belong to `zoneId`, so it can be fired whenever new information arrives
+  // (polygons loaded, player moved, map re-opened) instead of only on movement.
+  const runDiscoveryCheck = (zoneId: number): void => {
+    if (discoveringRef.current) return;
+    if (polygonsZoneRef.current !== zoneId) return;
+
+    const position = playerPositionRef.current;
+    if (!position || position.zoneId !== zoneId) return;
+
+    const entered = polygonsRef.current.find(
+      (p) => !p.discovered && pointInPolygon(position.x, position.y, p.points),
+    );
+    if (!entered) return;
+
+    discoveringRef.current = true;
+    addLocalId(zoneId, entered.npcId);
+    // Optimistically mark as discovered immediately.
+    setPolygons((prev) => {
+      const next = prev.map((p) =>
+        p.npcId === entered.npcId ? { ...p, discovered: true } : p,
+      );
+      polygonsRef.current = next;
+      return next;
+    });
+    discoverArea(entered.npcId).finally(() => {
+      // Re-fetch to sync server state, then release the lock so the player
+      // can discover the next polygon. Releasing AFTER the fetch prevents a
+      // stale server response from briefly un-discovering the polygon.
+      fetchPolygons(zoneId).finally(() => {
+        discoveringRef.current = false;
+        // Overlapping areas: the same position can sit in more than one
+        // undiscovered polygon, and only one is claimed per pass.
+        runDiscoveryCheck(zoneId);
+      });
+    });
+  };
+
+  // Showing the map is a catch-up point: the initial load may have failed, or
+  // the player may have moved into an undiscovered area while the window was
+  // hidden, both of which leave fog sitting over their own position.
+  const catchUpOnDiscoveries = (): void => {
+    const zoneId = currentZoneRef.current;
+    if (zoneId == null) return;
+
+    runDiscoveryCheck(zoneId);
+
+    // Showing a window can raise both signals, so only one of them refreshes.
+    const now = Date.now();
+    if (now - lastCatchUpFetchRef.current < CATCH_UP_FETCH_COOLDOWN_MS) return;
+    lastCatchUpFetchRef.current = now;
+    fetchPolygons(zoneId, { force: true });
+  };
+
+  // A failed load leaves the zone fully fogged with no polygons to check
+  // against, so keep retrying until the zone changes or a load succeeds.
+  const scheduleFetchRetry = (zoneId: number): void => {
+    if (retryTimeoutRef.current != null) return;
+
+    retryTimeoutRef.current = window.setTimeout(() => {
+      retryTimeoutRef.current = null;
+      if (currentZoneRef.current !== zoneId) return;
+      fetchPolygons(zoneId, { force: true });
+    }, POLYGON_FETCH_RETRY_MS);
+  };
+
   const fetchPolygons = (
     zoneId: number,
-    checkTeleport = false,
+    options?: { force?: boolean },
   ): Promise<void> => {
     const inFlight = polygonFetchesRef.current.get(zoneId);
     if (inFlight) {
       return inFlight;
     }
 
-    const request = getCachedExplorationPolygons(zoneId)
+    const request = getCachedExplorationPolygons(zoneId, options)
       .then((data) => {
         // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
@@ -349,33 +424,17 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         setPolygonsLoadedForZone(zoneId);
         polygonsZoneRef.current = zoneId;
 
-        // Teleport check: player may already be standing in an undiscovered polygon
-        // when the zone loads, without any movement to trigger the discovery effect.
-        if (checkTeleport && !discoveringRef.current) {
-          const px = playerXRef.current;
-          const py = playerYRef.current;
-          if (px != null && py != null) {
-            const entered = merged.find(
-              (p) => !p.discovered && pointInPolygon(px, py, p.points),
-            );
-            if (entered) {
-              discoveringRef.current = true;
-              addLocalId(zoneId, entered.npcId);
-              setPolygons((prev) => {
-                const next = prev.map((p) =>
-                  p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-                );
-                polygonsRef.current = next;
-                return next;
-              });
-              discoverArea(entered.npcId).finally(() => {
-                fetchPolygons(zoneId).finally(() => {
-                  discoveringRef.current = false;
-                });
-              });
-            }
-          }
-        }
+        // The player is often already standing in an undiscovered polygon when
+        // the polygons land - on login, after a teleport, or when the map is
+        // re-opened - with no movement update to trigger the check.
+        runDiscoveryCheck(zoneId);
+      })
+      .catch((error) => {
+        console.error(
+          `[Map] Failed to load exploration polygons for zone ${zoneId}`,
+          error,
+        );
+        scheduleFetchRetry(zoneId);
       })
       .finally(() => {
         if (polygonFetchesRef.current.get(zoneId) === request) {
@@ -420,16 +479,14 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       setPolygons(withLocal);
       setPolygonsLoadedForZone(currentMap.ZoneID);
       polygonsZoneRef.current = currentMap.ZoneID;
+      runDiscoveryCheck(currentMap.ZoneID);
     } else {
       polygonsRef.current = [];
       setPolygonsLoadedForZone(undefined);
       setPolygons([]);
     }
     // Always fetch fresh - picks up server-side changes and updates the cache.
-    // Skip the teleport check when seeding from cache; the position effect handles it.
-    fetchPolygons(currentMap.ZoneID, !cachedPolygons).catch(() => {
-      fetchPolygons(currentMap.ZoneID, !cachedPolygons);
-    });
+    fetchPolygons(currentMap.ZoneID);
   }, [currentMap?.ZoneID, currentMap?.ZoneType]);
 
   useEffect(() => {
@@ -444,6 +501,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       hideTooltip();
       setPolygons([]);
       setPolygonsLoadedForZone(undefined);
+
+      // A character switch fires this event without necessarily changing
+      // currentMap.ZoneID (the new character can be in the same zone), so the
+      // zone-keyed effect below won't re-run on its own to refetch. Without
+      // this, the cleared state above leaves the map fully fogged until the
+      // player navigates to another zone and back.
+      if (currentMap && currentMap.ZoneType !== "dungeon") {
+        currentZoneRef.current = currentMap.ZoneID;
+        fetchPolygons(currentMap.ZoneID, { force: true });
+      }
     };
 
     window.addEventListener(
@@ -456,11 +523,33 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         handleCacheCleared,
       );
     };
+  }, [currentMap]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) return;
+      catchUpOnDiscoveries();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
+
+  // The game can raise an already-visible window from Rust, which produces no
+  // visibility transition of its own.
+  useListen("force_show", (payload: any) => {
+    if (payload?.payload?.url !== window.location.pathname) return;
+    catchUpOnDiscoveries();
+  });
 
   useEffect(() => {
     return () => {
       clearHideTooltipTimeout();
+      if (retryTimeoutRef.current != null) {
+        window.clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
     };
   }, []);
 
@@ -486,47 +575,14 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       const zoneId = detail?.zoneId;
       const x = detail?.x;
       const y = detail?.y;
-      if (
-        zoneId == null ||
-        x == null ||
-        y == null ||
-        zoneId !== currentZoneRef.current
-      ) {
+      if (zoneId == null || x == null || y == null) {
         return;
       }
 
-      playerXRef.current = x;
-      playerYRef.current = y;
-
-      // polygonsZoneRef guards against running with stale polygons from the previous
-      // zone while a zone switch is loading.
-      if (polygonsZoneRef.current !== zoneId || discoveringRef.current) return;
-      const currentPolygons = polygonsRef.current;
-      if (currentPolygons.length === 0) return;
-
-      const entered = currentPolygons.find(
-        (p) => !p.discovered && pointInPolygon(x, y, p.points),
-      );
-      if (!entered) return;
-
-      discoveringRef.current = true;
-      addLocalId(zoneId, entered.npcId);
-      // Optimistically mark as discovered immediately.
-      setPolygons((prev) => {
-        const next = prev.map((p) =>
-          p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-        );
-        polygonsRef.current = next;
-        return next;
-      });
-      discoverArea(entered.npcId).finally(() => {
-        // Re-fetch to sync server state, then release the lock so the player
-        // can discover the next polygon. Releasing AFTER the fetch prevents a
-        // stale server response from briefly un-discovering the polygon.
-        fetchPolygons(zoneId).finally(() => {
-          discoveringRef.current = false;
-        });
-      });
+      // Recorded even when the map is showing another zone so the check can run
+      // as soon as the player's own zone is displayed again.
+      playerPositionRef.current = { zoneId, x, y };
+      runDiscoveryCheck(zoneId);
     };
 
     window.addEventListener(BTMAP_PLAYER_POSITION_EVENT, handlePlayerPosition);

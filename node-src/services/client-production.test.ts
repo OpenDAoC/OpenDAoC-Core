@@ -1,0 +1,297 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { blake3File, blake3Text, keyedBlake3Text } from "./blake3.ts";
+import { ClientBootstrapInstaller } from "./client-bootstrap.ts";
+import {
+  ClientOperations,
+  type ClientOperationProgress,
+} from "./client-operations.ts";
+import type { ClientPatcher } from "./client-patcher.ts";
+import { ConfigStore, defaultLauncherConfig } from "./config.ts";
+import {
+  getClientVersion,
+  PowerShellFileVersionAdapter,
+} from "./client-version.ts";
+import type { ProcessAdapter } from "./types.ts";
+
+test("BLAKE3 text, keyed and streaming file hashing match canonical behavior", async () => {
+  assert.equal(
+    blake3Text(""),
+    "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+  );
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-blake3-"));
+  const file = path.join(root, "payload");
+  await writeFile(file, "blackthorn");
+  assert.equal(await blake3File(file), blake3Text("blackthorn"));
+  assert.equal(keyedBlake3Text(new Uint8Array(32), "blackthorn").length, 64);
+  assert.throws(() => keyedBlake3Text(new Uint8Array(31), "x"), /32 bytes/);
+});
+
+test("client version validates PowerShell output and falls back to legacy version.txt", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-version-"));
+  await writeFile(path.join(root, "game1127.dll"), "dll");
+  await writeFile(path.join(root, "version.txt"), "legacy-1");
+  let versionOutput = "1.127.0.7\r\n";
+  const adapter = new PowerShellFileVersionAdapter({
+    async run(command, args, options) {
+      assert.equal(command, "powershell.exe");
+      assert.ok(args.includes("-NonInteractive"));
+      assert.equal(
+        options?.env?.BT_CLIENT_VERSION_FILE,
+        path.join(root, "game1127.dll"),
+      );
+      return { stdout: versionOutput, stderr: "", exitCode: 0 };
+    },
+  });
+  assert.equal(
+    await getClientVersion(root, { platform: "win32", windows: adapter }),
+    "1.127.0.7",
+  );
+  versionOutput = "untrusted output";
+  assert.equal(
+    await getClientVersion(root, { platform: "win32", windows: adapter }),
+    "legacy-1",
+  );
+  assert.equal(await getClientVersion(root, { platform: "linux" }), "legacy-1");
+  assert.equal(
+    await getClientVersion(path.join(root, "missing"), { platform: "linux" }),
+    "0",
+  );
+});
+
+test("client operations compose bootstrap install, patch launch, update progress and cancellation", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-ops-"));
+  const resources = path.join(root, "resources");
+  const game = path.join(root, "game");
+  await mkdir(path.join(resources, "client-installer"), { recursive: true });
+  await writeFile(
+    path.join(resources, "client-installer", "camelot.exe"),
+    "bootstrap",
+  );
+  const config = structuredClone(defaultLauncherConfig);
+  config.gamePath = game;
+  config.uiOptions.disableMapPatching = true;
+  const store = new ConfigStore(path.join(root, "config.json"));
+  await store.save(config);
+  await mkdir(game, { recursive: true });
+  await writeFile(path.join(game, "btui_game_bridge.dll"), "development");
+  await writeFile(path.join(game, "obsolete.dat"), "obsolete");
+  const spawns: string[] = [];
+  const spawnOptions: Array<Parameters<ProcessAdapter["spawn"]>[2]> = [];
+  const child = Object.assign(new EventEmitter(), {
+    pid: 3,
+    stdout: null,
+    stderr: null,
+  });
+  let spawnAttempts = 0;
+  const runs: Array<{ command: string; args: readonly string[] }> = [];
+  const processes: ProcessAdapter = {
+    async list() {
+      return [];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run(command, args) {
+      runs.push({ command, args });
+      return { stdout: "41", stderr: "", exitCode: 0 };
+    },
+    spawn(command, _args, options) {
+      spawns.push(command);
+      spawnOptions.push(options);
+      queueMicrotask(() => {
+        spawnAttempts++;
+        child.emit(
+          "error",
+          Object.assign(new Error("access denied"), { code: "EACCES" }),
+        );
+      });
+      return child as never;
+    },
+  };
+  let patchOptions:
+    | {
+        signal?: AbortSignal;
+        onProgress?: (progress: unknown) => void;
+        manifest?: Array<{ path: string }>;
+        disableMapPatching?: boolean;
+      }
+    | undefined;
+  const patcher = {
+    async update(options: typeof patchOptions & { gamePath: string }) {
+      patchOptions = options;
+      options.onProgress?.({
+        event: "complete",
+        downloaded: 0,
+        cached: 0,
+        hashed: 0,
+      });
+      return {
+        downloaded: [],
+        unchanged: [],
+        deleted: [],
+        cacheHits: 0,
+        filesHashed: 0,
+      };
+    },
+  } as unknown as ClientPatcher;
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("client.json"))
+      return Response.json([
+        {
+          path: "btui_game_bridge.dll",
+          hash: "a".repeat(64),
+          size: 123,
+        },
+        {
+          path: "ui/maps/custom.map",
+          hash: "c".repeat(64),
+          size: 789,
+        },
+        { path: "data/normal.dat", hash: "b".repeat(64), size: 456 },
+      ]);
+    if (url.endsWith("delete.json"))
+      return Response.json({
+        files: ["btui_game_bridge.dll", "obsolete.dat"],
+        folders: [],
+      });
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos></product></MythicMFT>',
+      );
+    return new Response("", { status: 404 });
+  };
+  const operations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    patcher,
+    fetch: fetcher,
+    bootstrapRetryDelayMs: 0,
+    platform: "win32",
+    environment: { BTUI_CEF_DEV_RUNTIME: path.join(root, "cef-runtime") },
+  });
+  const events: ClientOperationProgress[] = [];
+  const installed = await operations.installGame({
+    onProgress: (event) => events.push(event),
+  });
+  assert.equal(installed.installed, true);
+  assert.equal(installed.processId, 41);
+  assert.equal(spawns[0], path.join(game, "camelot.exe"));
+  assert.equal(
+    spawns.length,
+    3,
+    "EACCES launch is retried before shell fallback",
+  );
+  assert.equal(spawnOptions[0]?.windowsHide, false);
+  assert.equal(runs[0]?.command, "powershell.exe");
+  assert.match(runs[0]?.args.at(-1) ?? "", /Start-Process/);
+  assert.deepEqual(
+    events
+      .filter((event) => event.event === "install-status")
+      .map((event) => event.status),
+    ["installing", "launching", "complete"],
+  );
+  await operations.patchClient();
+  const controller = new AbortController();
+  const updateEvents: string[] = [];
+  await operations.clientUpdate({
+    signal: controller.signal,
+    onProgress: (event) => updateEvents.push(event.event),
+  });
+  assert.equal(patchOptions?.signal, controller.signal);
+  assert.equal(patchOptions?.disableMapPatching, true);
+  assert.deepEqual(
+    patchOptions?.manifest?.map((entry) => entry.path),
+    ["data/normal.dat"],
+  );
+  assert.equal(
+    await readFile(path.join(game, "btui_game_bridge.dll"), "utf8"),
+    "development",
+  );
+  await assert.rejects(() => readFile(path.join(game, "obsolete.dat")), {
+    code: "ENOENT",
+  });
+  assert.deepEqual(updateEvents, [
+    "stage",
+    "download-plan",
+    "stage",
+    "complete",
+  ]);
+  controller.abort();
+  await assert.rejects(
+    () => operations.clientUpdate({ signal: controller.signal }),
+    /abort/i,
+  );
+});
+
+test("Linux client install and patch launch the PE32 bootstrap through configured Wine", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-linux-ops-"));
+  const resources = path.join(root, "resources");
+  const game = path.join(root, "game");
+  await mkdir(path.join(resources, "client-installer"), { recursive: true });
+  await writeFile(
+    path.join(resources, "client-installer", "camelot.exe"),
+    "bootstrap",
+  );
+  const config = structuredClone(defaultLauncherConfig);
+  config.gamePath = game;
+  config.uiOptions.linuxWineExecutable = "/opt/wine/bin/wine";
+  config.uiOptions.linuxWinePrefix = path.join(root, "wine-prefix");
+  const store = new ConfigStore(path.join(root, "config.json"));
+  await store.save(config);
+  const spawns: Array<{
+    command: string;
+    args: readonly string[];
+    cwd?: string;
+    winePrefix?: string;
+  }> = [];
+  const processes: ProcessAdapter = {
+    async list() {
+      return [];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn(command, args, options) {
+      spawns.push({
+        command,
+        args,
+        cwd: options?.cwd?.toString(),
+        winePrefix: options?.env?.WINEPREFIX,
+      });
+      const child = Object.assign(new EventEmitter(), {
+        pid: 73,
+        stdout: null,
+        stderr: null,
+      });
+      queueMicrotask(() => child.emit("spawn"));
+      return child as never;
+    },
+  };
+  const operations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    platform: "linux",
+    environment: {},
+  });
+
+  assert.equal((await operations.installGame()).processId, 73);
+  assert.equal((await operations.patchClient()).processId, 73);
+  assert.equal(spawns.length, 2);
+  for (const spawn of spawns) {
+    assert.equal(spawn.command, "/opt/wine/bin/wine");
+    assert.deepEqual(spawn.args, [path.join(game, "camelot.exe")]);
+    assert.equal(spawn.cwd, game);
+    assert.equal(spawn.winePrefix, config.uiOptions.linuxWinePrefix);
+  }
+});

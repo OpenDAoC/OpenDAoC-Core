@@ -1,11 +1,9 @@
-//import { invoke } from "@tauri-apps/api/core";
-import icons from "./data/icon_data.json";
 import propertyData from "./data/property_data.json";
-import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
-import * as fs from "@tauri-apps/plugin-fs";
+import { BaseDirectory, exists, readTextFile } from "./runtime/fs";
+import * as fs from "./runtime/fs";
 import { isInExecutable, isTauri } from "./http/http";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "./runtime/webview";
+import { invoke } from "./runtime";
 import { setBrowserBTToken } from "./auth/browserToken";
 
 export async function setAuthToken(token: string) {
@@ -38,12 +36,28 @@ export function getCookie(key: string): string | undefined {
   return match ? decodeURIComponent(match[1]) : undefined;
 }
 
+export interface PropertyOption {
+  name: number;
+  value: string;
+  realm: number;
+}
+
 export const getPropertyName = (property: number) => {
   return (
     propertyData.find((a) => property == a.name)?.value ||
     "Nothing for " + property
   );
 };
+
+/** A property's realm tag is 0 for every realm, or 1/2/3 for Albion/Midgard/
+ *  Hibernia only. A viewer realm of 0 means "unknown", which shows everything. */
+export const isPropertyInRealm = (property: PropertyOption, realm: number) =>
+  property.realm === 0 || realm === 0 || property.realm === realm;
+
+/** Properties a player of `realm` may pick from. Never use this for id → label
+ *  lookups: an item can carry another realm's property and still needs a name. */
+export const getPropertiesForRealm = (realm: number): PropertyOption[] =>
+  propertyData.filter((property) => isPropertyInRealm(property, realm));
 export const getPropertyLineText = (i: number, item: any) => {
   if (
     !item[`bonus${i}Type`] ||
@@ -109,12 +123,42 @@ export enum WindowType {
   Tips,
   FloatingUi,
   UITest,
+  InGameSettings,
+  BTMenu,
+  PatchNotes,
+  PositiveEffects,
+  NegativeEffects,
+  EzCompass,
+  WindowSettings,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
 }
 export const getRealmName = (realm: number) => {
   return ["Unknown", "Albion", "Midgard", "Hibernia"][realm] || "Unknown Realm";
+};
+
+/** Coerce a realm coming off the wire (number or name) to 1/2/3, or 0 for
+ *  "all realms / unknown". */
+export const normalizeRealm = (value: unknown): number => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value >= 1 && value <= 3) return value;
+    return 0;
+  }
+
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (!v) return 0;
+    if (v === "1" || v === "albion" || v === "alb") return 1;
+    if (v === "2" || v === "midgard" || v === "mid") return 2;
+    if (v === "3" || v === "hibernia" || v === "hib") return 3;
+    const parsed = Number(v);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
+      return parsed;
+    }
+  }
+
+  return 0;
 };
 export const readJsonFile = async (file: string) => {
   try {
@@ -130,36 +174,6 @@ export const readJsonFile = async (file: string) => {
     return conf;
   } catch (e) {
     return undefined;
-  }
-};
-export const getItemImageUrl = (
-  itemModel?: number,
-  smaller: boolean = false,
-) => {
-  let imgUrl = "";
-  if (!itemModel) return imgUrl;
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
-    let x = (loc % 10) * 32;
-    let y = Math.floor(loc / 10) * 32;
-
-    //x *= 1.5;
-    //y *= 1.5;
-    // console.log("page for " + icon.iconLocation, page);
-    if (page !== 0 && page > 51) {
-      page *= 100;
-    }
-
-    let sheetSize = 320;
-    if (smaller) {
-      sheetSize = sheetSize / 2;
-      x = x / 2;
-      y = y / 2;
-    }
-
-    return `url(./icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
   }
 };
 // Per-level con thresholds extracted from game.dll data.
@@ -525,21 +539,18 @@ export const getItemConLevel = (itemLevel: number, playerLevel: number) => {
     itemConLevelRaw[clampedPlayerLevel][clampedItemLevel],
   );
 };
-export type IconVersion = "old" | "new";
+// ── Icons ───────────────────────────────────────────────────────────────────
+// The sheet arithmetic and the id-space lookups both live in ./icons now; these
+// re-exports keep the many call sites that reach for them through util working.
+export {
+  getItemImageUrl2,
+  getItemSpriteSheetFile,
+  resolveSheet,
+  spriteCellCss,
+  type IconVersion,
+} from "./icons";
 
-const getItemSpriteSheetFile = (page: number) => {
-  if (page === 2) return `WPN_${700 + page * 100}.webp`;
-  if (page === 9) return "WPN_900.webp";
-  if (page === 25) return "WPN_1100.webp";
-  if (page === 5 || page === 13) return "itm1300.webp";
-  if (page === 15) return "itm1500.webp";
-  if (page === 1 || page === 12) return "itm1_b.webp";
-  if (page === 3) return "itm3_b.webp";
-  if (page === 14) return "itm14_b.webp";
-  return `itm${page}_b.webp`;
-};
-
-/** Maps borderId (from icon_data.json) to an inset box-shadow color. */
+/** Maps a borderId from the icon table to an inset box-shadow color. */
 export const BORDER_COLOR: Record<number, string> = {
   [-1]: "rgba(255,255,255,0.25)",
   0: "#00ff00",
@@ -548,103 +559,6 @@ export const BORDER_COLOR: Record<number, string> = {
   3: "#ff00ff",
 };
 
-/**
- * Resolves the sprite-sheet BMP path for a given iconLocation.
- * Pages 0–400   → /icons/spells/spl_*.bmp   (old) | /icons/spells/new/  (new)
- * Pages 500–800 → /icons/styles/cbt_*.bmp   (old) | /icons/styles/new/  (new)
- * Page 1800     → spl_1800.bmp
- * Page 1600     → skl_1600.bmp (new only)
- */
-export const resolveSheet = (
-  baseIconId: number,
-  version: IconVersion = "old",
-): string | null => {
-  const page = Math.floor(baseIconId / 100) * 100;
-  const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
-  const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
-
-  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.webp`;
-  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.webp`;
-  if (page === 1800) return `${prefix}/spl_1800.webp`;
-  if (page === 1600) return `${prefix}/skl_1600.webp`;
-  return null;
-};
-
-/**
- * Returns a CSS `background` shorthand string that slices one icon cell from its
- * sprite sheet. Each sheet is a 10×10 grid; `size` is the cell edge in pixels.
- * Returns null when the iconLocation maps to no known sheet.
- */
-export const iconBgCss = (
-  baseIconId: number,
-  size: number = 64,
-  version: IconVersion = "old",
-): string | null => {
-  const sheet = resolveSheet(baseIconId, version);
-  if (!sheet) return null;
-  const loc = baseIconId % 100;
-  const col = loc % 10;
-  const row = Math.floor(loc / 10);
-  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
-};
-
-export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
-  const scale = sizeInPx / 32;
-  let page = Math.floor(iconLocation / 100);
-  const loc = iconLocation - page * 100;
-  const x = loc * (32 * scale);
-  const y = Math.floor(loc / 10) * (32 * scale);
-  const sheetSize = 320 * scale;
-
-  if (page !== 0 && page > 51) page *= 100;
-
-  return `url(/icons/items/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
-};
-
-// Style icons: iconLocation from icon_data.json is already in 500–899 range → cbt_*.bmp.
-// renderStyleIcon is kept for any call sites that pass the raw server icon index (0–399);
-// add 500 to land in the correct cbt page range.
-export const renderStyleIcon = (
-  iconLocation: number,
-  sizeInPx: number = 32,
-): string => {
-  return iconBgCss(iconLocation + 500, sizeInPx) ?? "";
-};
-
-// Spell icons: iconLocation from icon_data.json is in 0–1800 range → spl_*.bmp.
-export const renderSpellIcon = (
-  iconLocation: number,
-  sizeInPx: number = 32,
-  version: IconVersion = "old",
-): string => {
-  return iconBgCss(iconLocation, sizeInPx, version) ?? "";
-};
-export const getItemImageUrl2 = (
-  itemModel: number,
-  scale: number,
-  version: "old" | "new" = "old",
-) => {
-  const dir = version === "new" ? "/icons/items/new" : "/icons/items";
-  const icon = icons.find((a) => a.itemModelId === itemModel);
-  if (icon) {
-    let page = Math.floor(icon.iconLocation / 100);
-    let loc = icon.iconLocation - page * 100;
-    let x = (loc % 10) * (32 * scale);
-    let y = Math.floor(loc / 10) * (32 * scale);
-
-    //x *= 1.5;
-    //y *= 1.5;
-    // console.log("page for " + icon.iconLocation, page);
-    if (page !== 0 && page > 51) {
-      page *= 100;
-    }
-
-    let sheetSize = 320 * scale;
-
-    return `url(${dir}/${getItemSpriteSheetFile(page)}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
-  }
-  return "";
-};
 export function GetShortString(money: number): string {
   if (money === 0) {
     return "Free";
@@ -1180,6 +1094,14 @@ export enum eInventorySlot {
   Max_Inv = 249,
 }
 
+// The weapon set a player has drawn. Standard covers both hands (weapon plus
+// shield / off-hand); the other two are their single slot.
+export enum eActiveWeaponSlot {
+  Standard = 0,
+  TwoHanded = 1,
+  Distance = 2,
+}
+
 export function getItemHandLabel(hand?: number | null) {
   switch (hand) {
     case 1:
@@ -1192,7 +1114,11 @@ export function getItemHandLabel(hand?: number | null) {
 }
 
 export function canUseItemInLeftHand(hand?: number | null) {
-  return hand !== 2;
+  return hand === 2;
+}
+
+export function isTwoHandedItem(hand?: number | null) {
+  return hand === 1;
 }
 
 export enum eCraftingSkill {

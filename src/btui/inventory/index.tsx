@@ -8,10 +8,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer } from "react-toastify";
-import Tooltip from "rc-tooltip";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
+import { BTTextButton, BTTooltip } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { useVaultInventory } from "../../hooks/useVaultInventory";
@@ -20,7 +20,18 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { WindowType, getItemImageUrl2 } from "../../util";
+import {
+  WindowType,
+  eActiveWeaponSlot,
+  eInventorySlot,
+  getItemImageUrl2,
+  isTwoHandedItem,
+} from "../../util";
+import { emitInventoryItemsDelved } from "../templatebuilder/inventoryImport";
+import { useEquippedGear } from "../hooks/useEquippedGear";
+import { useActiveWeaponSlot } from "../hooks/useActiveWeaponSlot";
+import { getClassWeaponSlots } from "../craftorder/classWeapons";
+import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
@@ -38,12 +49,17 @@ import {
   sellItems,
   setConsignmentMerchantPrice,
   startTrade,
+  switchWeaponSlot,
+  toggleItemLock,
   useItem,
   withdrawConsignmentMerchantMoney,
 } from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
 import InventoryItemList from "./InventoryItemList";
+import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 import { useInventoryLayout } from "../hooks/useInventoryLayout";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import { DEFAULT_INVENTORY_SETTINGS } from "./inventorySettings";
 import { INVENTORY_LAYOUTS, INVENTORY_LAYOUT_ORDER } from "./layouts";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
@@ -110,6 +126,37 @@ const FRAME_BORDER_TOTAL = FRAME_BORDER * 2;
 // rather than ones backed by a fixed, always-available slot range.
 const isTargetedVaultType = (type: string) =>
   type === "house" || type === "consignment";
+
+// Extra frame height taken by the equipped-weapons row. It replaces the plain
+// icon-button row above the Items/Enc line rather than stacking on top of it,
+// so only the difference between the two counts.
+const WEAPONS_TAB_HEIGHT = 32;
+
+// The four weapon slots shown in the tab, with the grayscale placeholder icon
+// used while a slot is empty (matching the template builder's weapon row).
+const WEAPON_TAB_SLOTS: { slot: eInventorySlot; placeholderModel: number }[] = [
+  { slot: eInventorySlot.RightHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.LeftHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.TwoHandWeapon, placeholderModel: 1 },
+  { slot: eInventorySlot.DistanceWeapon, placeholderModel: 471 },
+];
+
+// Abbreviated slot names; the full ones don't fit the narrow weapon cells.
+const WEAPON_SLOT_LABELS: Record<number, string> = {
+  [eInventorySlot.RightHandWeapon]: "R HAND",
+  [eInventorySlot.LeftHandWeapon]: "L HAND",
+  [eInventorySlot.TwoHandWeapon]: "2 HAND",
+  [eInventorySlot.DistanceWeapon]: "RANGED",
+};
+
+// Which weapon set each cell belongs to. Both hands share the standard set, so
+// they highlight together and either one switches to it.
+const WEAPON_SET_BY_SLOT: Record<number, eActiveWeaponSlot> = {
+  [eInventorySlot.RightHandWeapon]: eActiveWeaponSlot.Standard,
+  [eInventorySlot.LeftHandWeapon]: eActiveWeaponSlot.Standard,
+  [eInventorySlot.TwoHandWeapon]: eActiveWeaponSlot.TwoHanded,
+  [eInventorySlot.DistanceWeapon]: eActiveWeaponSlot.Distance,
+};
 
 type SortDirection = "asc" | "desc";
 
@@ -218,7 +265,88 @@ function InventoryWindow() {
   const [dropTargetContainer, setDropTargetContainer] = useState<string | null>(
     null,
   );
+  // Weapon-row slot currently hovered while dragging an inventory item.
+  const [dropTargetEquipSlot, setDropTargetEquipSlot] = useState<number | null>(
+    null,
+  );
+  // An equipped item being dragged out of the weapon row to unequip it.
+  const [unequipDrag, setUnequipDrag] = useState<{
+    item: InventoryItem;
+    x: number;
+    y: number;
+  } | null>(null);
+  const unequipDraggedRef = useRef(false);
   const [vaultMode, setVaultMode] = useState(false);
+  const [inventorySettings, updateInventorySettings] = useWindowSettings(
+    "inventorySettings",
+    DEFAULT_INVENTORY_SETTINGS,
+  );
+  const { showWeaponsTab } = inventorySettings;
+  const setShowWeaponsTab = (on: boolean) =>
+    updateInventorySettings({ showWeaponsTab: on });
+  // Tooltip comparison against equipped gear; on by default.
+  const { compareTooltips } = inventorySettings;
+  const setCompareTooltips = (on: boolean) =>
+    updateInventorySettings({ compareTooltips: on });
+  const { gear, refetchGear } = useEquippedGear(
+    showWeaponsTab || compareTooltips,
+  );
+  const activeWeaponSlot = useActiveWeaponSlot();
+  const getTooltipCompareItems = useCallback(
+    (item: InventoryItem) =>
+      getEquipCompareSlots(item).flatMap((slot) => {
+        const equipped = gear[slot];
+        return equipped && equipped.objectId !== item.objectId
+          ? [equipped]
+          : [];
+      }),
+    [gear],
+  );
+  // The hands this class can actually fill, from the server's class weapon
+  // table — a Cleric has no Distance slot, a Bonedancer no hands at all. A
+  // class the table doesn't cover reads as "no data" and keeps every slot. An
+  // occupied slot is always shown, so gear the table doesn't expect can still
+  // be taken off.
+  const playerClassId = playerInfo?.classId ?? 0;
+  const classWeaponSlots = useMemo(
+    () => getClassWeaponSlots(playerClassId),
+    [playerClassId],
+  );
+  const weaponTabSlots = useMemo(
+    () =>
+      WEAPON_TAB_SLOTS.filter(
+        ({ slot }) =>
+          !classWeaponSlots || classWeaponSlots.has(slot) || gear[slot],
+      ),
+    [classWeaponSlots, gear],
+  );
+
+  // The cells that count as drawn: the active set's own slots, plus the
+  // off-hand when the two-handed set doesn't actually hold a two-handed weapon.
+  // Anything one-handed sitting in that slot leaves the off-hand in play — a
+  // dual wielder's main hand pairs with its off-hand weapon, and a shield user
+  // can put a one-hander there to fight with a shield. An empty slot is no
+  // two-hander either, so it reads the same way.
+  //
+  // Only slots holding something survive: the highlight marks the weapons that
+  // are drawn, so a hand with nothing in it is never one of them, and a
+  // character carrying no weapons at all highlights nothing.
+  const activeWeaponTabSlots = useMemo(() => {
+    if (activeWeaponSlot == null) {
+      return new Set<eInventorySlot>();
+    }
+    const slots = WEAPON_TAB_SLOTS.filter(
+      ({ slot }) => WEAPON_SET_BY_SLOT[slot] === activeWeaponSlot,
+    ).map(({ slot }) => slot);
+    if (
+      activeWeaponSlot === eActiveWeaponSlot.TwoHanded &&
+      !isTwoHandedItem(gear[eInventorySlot.TwoHandWeapon]?.hand)
+    ) {
+      slots.push(eInventorySlot.LeftHandWeapon);
+    }
+    return new Set(slots.filter((slot) => gear[slot]));
+  }, [activeWeaponSlot, gear]);
+
   const [activeVaultTab, setActiveVaultTab] = useState<VaultTab>("P");
   // Each vault keeps its own selection, independent of the player inventory.
   const [vaultSelectedIdsByTab, setVaultSelectedIdsByTab] = useState<
@@ -248,6 +376,7 @@ function InventoryWindow() {
   const [isSalvaging, setIsSalvaging] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
+  const [isSwitchingWeaponSlot, setIsSwitchingWeaponSlot] = useState(false);
   const [isUsingItem, setIsUsingItem] = useState(false);
   const [isRepairingItem, setIsRepairingItem] = useState(false);
   const [isSelfCraftingItem, setIsSelfCraftingItem] = useState(false);
@@ -255,6 +384,7 @@ function InventoryWindow() {
   const [isDroppingItem, setIsDroppingItem] = useState(false);
   const [isDestroyingItem, setIsDestroyingItem] = useState(false);
   const [isMovingItems, setIsMovingItems] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -304,9 +434,9 @@ function InventoryWindow() {
   // vault view has expanded the window to twice its width.
   const searchColumns = layout.columns * (vaultMode ? 2 : 1);
 
-  // Reload inventory when character changes
+  // Clear vault state when the character changes; usePlayerInventory reloads
+  // the backpack itself.
   useCharacterChange(() => {
-    void refetchInventory();
     resetVaults();
     setVaultSelectedIdsByTab({ ...EMPTY_VAULT_SELECTION });
   });
@@ -342,10 +472,24 @@ function InventoryWindow() {
     [inventoryItems, selectedIds],
   );
 
+  // Locked items are excluded from every destructive/transfer action before the
+  // request is built, so a mixed selection still acts on the rest.
+  const unlockedSelectedItems = useMemo(
+    () => selectedItems.filter((item) => !item.isLocked),
+    [selectedItems],
+  );
+
+  const unlockedSelectedIds = useMemo(
+    () => unlockedSelectedItems.map((item) => item.objectId),
+    [unlockedSelectedItems],
+  );
+
   const salvageableSelectedIds = useMemo(
     () =>
-      selectedItems.filter((item) => item.salvage).map((item) => item.objectId),
-    [selectedItems],
+      unlockedSelectedItems
+        .filter((item) => item.salvage)
+        .map((item) => item.objectId),
+    [unlockedSelectedItems],
   );
 
   const salvagePreviewItems = useMemo(() => {
@@ -354,7 +498,7 @@ function InventoryWindow() {
       { id_nb: string; name: string; model: number; count: number }
     >();
 
-    for (const item of selectedItems) {
+    for (const item of unlockedSelectedItems) {
       if (!item.salvage) {
         continue;
       }
@@ -374,11 +518,12 @@ function InventoryWindow() {
     }
 
     return [...preview.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [selectedItems]);
+  }, [unlockedSelectedItems]);
 
   const totalSellGold = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
-    [selectedItems],
+    () =>
+      unlockedSelectedItems.reduce((sum, item) => sum + (item.price || 0), 0),
+    [unlockedSelectedItems],
   );
 
   const contextMenuPosition = useMemo(() => {
@@ -767,10 +912,17 @@ function InventoryWindow() {
     : 0;
   const vaultUsedCount = vaultCapacity - emptyVaultSlots.length;
 
+  // House vaults and consignment merchants are shared storage, so locked items
+  // never travel there; the private vaults accept them normally.
+  const isSharedVaultActive = isTargetedVaultType(activeVaultConfig.type);
+  const movableSelectedItems = isSharedVaultActive
+    ? unlockedSelectedItems
+    : selectedItems;
+
   const canMoveToVault =
     activeSlotRange != null &&
-    selectedItems.length > 0 &&
-    selectedItems.length <= emptyVaultSlots.length;
+    movableSelectedItems.length > 0 &&
+    movableSelectedItems.length <= emptyVaultSlots.length;
 
   const canMoveToInventory =
     vaultSelectedItems.length > 0 &&
@@ -827,7 +979,7 @@ function InventoryWindow() {
     // For the consignment merchant, listing needs a price: prompt once and give
     // every selected item the same price as it moves into a free CM slot.
     if (isConsignmentActive) {
-      const targets = selectedItems.map((item, index) => ({
+      const targets = movableSelectedItems.map((item, index) => ({
         objectId: item.objectId,
         slot: emptyVaultSlots[index],
       }));
@@ -851,9 +1003,10 @@ function InventoryWindow() {
     setIsMovingItems(true);
     try {
       await moveItemFromInventory(
-        selectedItems.map((item, index) => ({
+        movableSelectedItems.map((item, index) => ({
           objectId: item.objectId,
           slot: emptyVaultSlots[index],
+          count: item.count,
         })),
       );
       setSelectedIds([]);
@@ -966,6 +1119,8 @@ function InventoryWindow() {
   };
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
+  const windowHeight =
+    layout.windowHeight + (showWeaponsTab ? WEAPONS_TAB_HEIGHT : 0);
   const invColumnWidth = layout.windowWidth - FRAME_BORDER_TOTAL;
   const vaultColumnWidth = layout.windowWidth;
 
@@ -974,6 +1129,7 @@ function InventoryWindow() {
   // hide from the top/bottom, so a bag that is only partially scrolled into
   // view shows a partially "selected" icon that matches the visible items.
   const [bagClips, setBagClips] = useState<BagClip[]>([]);
+  const visibleBagsRafRef = useRef<number | null>(null);
 
   const getBagMetrics = useCallback(() => {
     const container = scrollRef.current;
@@ -1038,39 +1194,66 @@ function InventoryWindow() {
   }, []);
 
   const updateVisibleBags = useCallback(() => {
-    if (!bagMode || !isScrollable) {
-      setBagClips((previous) => (previous.length ? [] : previous));
+    if (visibleBagsRafRef.current !== null) {
       return;
     }
-    const metrics = getBagMetrics();
-    if (!metrics || metrics.rowHeight <= 0 || metrics.bagHeight <= 0) {
-      return;
-    }
-    const viewTop = metrics.scrollTop;
-    const viewBottom = metrics.scrollTop + metrics.clientHeight;
-    // For each bag, measure how much of its pixel range is inside the viewport
-    // and turn the clipped-off portions into top/bottom fractions. A bag fully
-    // in view is fully selected; one scrolled halfway out shows a half icon.
-    const clips: BagClip[] = [];
-    for (let bag = 0; bag < BAG_COUNT; bag++) {
-      const bagTop = metrics.firstOffset + bag * metrics.bagHeight;
-      const bagBottom = bagTop + metrics.bagHeight;
-      const visibleTop = Math.max(bagTop, viewTop);
-      const visibleBottom = Math.min(bagBottom, viewBottom);
-      const visibleFraction =
-        Math.max(0, visibleBottom - visibleTop) / metrics.bagHeight;
-      // Ignore a sub-pixel sliver so an edge bag doesn't flash a thin fill.
-      if (visibleFraction <= 0.06) {
-        clips.push({ top: 1, bottom: 0 });
-        continue;
+    visibleBagsRafRef.current = requestAnimationFrame(() => {
+      visibleBagsRafRef.current = null;
+      if (!bagMode || !isScrollable) {
+        setBagClips((previous) => (previous.length ? [] : previous));
+        return;
       }
-      clips.push({
-        top: (visibleTop - bagTop) / metrics.bagHeight,
-        bottom: (bagBottom - visibleBottom) / metrics.bagHeight,
+      const metrics = getBagMetrics();
+      if (!metrics || metrics.rowHeight <= 0 || metrics.bagHeight <= 0) {
+        return;
+      }
+      const viewTop = metrics.scrollTop;
+      const viewBottom = metrics.scrollTop + metrics.clientHeight;
+      // For each bag, measure how much of its pixel range is inside the viewport
+      // and turn the clipped-off portions into top/bottom fractions. A bag fully
+      // in view is fully selected; one scrolled halfway out shows a half icon.
+      const clips: BagClip[] = [];
+      for (let bag = 0; bag < BAG_COUNT; bag++) {
+        const bagTop = metrics.firstOffset + bag * metrics.bagHeight;
+        const bagBottom = bagTop + metrics.bagHeight;
+        const visibleTop = Math.max(bagTop, viewTop);
+        const visibleBottom = Math.min(bagBottom, viewBottom);
+        const visibleFraction =
+          Math.max(0, visibleBottom - visibleTop) / metrics.bagHeight;
+        // Ignore a sub-pixel sliver so an edge bag doesn't flash a thin fill.
+        if (visibleFraction <= 0.06) {
+          clips.push({ top: 1, bottom: 0 });
+          continue;
+        }
+        clips.push({
+          top: (visibleTop - bagTop) / metrics.bagHeight,
+          bottom: (bagBottom - visibleBottom) / metrics.bagHeight,
+        });
+      }
+      setBagClips((previous) => {
+        if (
+          previous.length === clips.length &&
+          previous.every(
+            (clip, index) =>
+              Math.abs(clip.top - clips[index].top) < 0.001 &&
+              Math.abs(clip.bottom - clips[index].bottom) < 0.001,
+          )
+        ) {
+          return previous;
+        }
+        return clips;
       });
-    }
-    setBagClips(clips);
+    });
   }, [bagMode, isScrollable, getBagMetrics]);
+
+  useEffect(
+    () => () => {
+      if (visibleBagsRafRef.current !== null) {
+        cancelAnimationFrame(visibleBagsRafRef.current);
+      }
+    },
+    [],
+  );
 
   const toggleBagSelection = (bagIndex: number) => {
     const start = bagIndex * BAG_SIZE;
@@ -1125,14 +1308,8 @@ function InventoryWindow() {
     if (!container || !bagMode || !isScrollable) {
       return;
     }
-    let lastAt = 0;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const now = Date.now();
-      if (now - lastAt < 150) {
-        return;
-      }
-      lastAt = now;
       const metrics = getBagMetrics();
       if (!metrics || metrics.bagHeight <= 0) {
         return;
@@ -1149,11 +1326,6 @@ function InventoryWindow() {
     return () => container.removeEventListener("wheel", onWheel);
   }, [bagMode, isScrollable, getBagMetrics, scrollToBag]);
 
-  const moneyMax = useMemo(
-    () => breakdownMoney(playerInfo?.playerMoney || 0),
-    [playerInfo?.playerMoney],
-  );
-
   const tradeMoneyTotal = useMemo(
     () =>
       CURRENCIES.reduce(
@@ -1164,8 +1336,31 @@ function InventoryWindow() {
     [tradeMoney],
   );
 
+  // The most of `key` that can still be traded given what the other fields
+  // already claim, bounded by the player's total money. Coin types are
+  // fungible, so there is no fixed per-currency cap — 1 platinum can be traded
+  // as up to 1000 gold — only the shared total the player holds constrains each
+  // field.
+  const tradeCurrencyMax = useCallback(
+    (key: CurrencyKey) => {
+      const otherTotal = CURRENCIES.reduce(
+        (sum, currency) =>
+          currency.key === key
+            ? sum
+            : sum + tradeMoney[currency.key] * CURRENCY_VALUES[currency.key],
+        0,
+      );
+      const remaining = Math.max(
+        0,
+        (playerInfo?.playerMoney || 0) - otherTotal,
+      );
+      return Math.floor(remaining / CURRENCY_VALUES[key]);
+    },
+    [tradeMoney, playerInfo?.playerMoney],
+  );
+
   const setTradeCurrency = (key: CurrencyKey, value: number) => {
-    const clamped = Math.max(0, Math.min(value || 0, moneyMax[key]));
+    const clamped = Math.max(0, Math.min(value || 0, tradeCurrencyMax(key)));
     setTradeMoney((previous) => ({ ...previous, [key]: clamped }));
   };
 
@@ -1301,20 +1496,43 @@ function InventoryWindow() {
     try {
       await salvageItems(salvageableSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsSalvaging(false);
     }
   };
 
+  // Flip the lock on every selected item; the server toggles each one, so a
+  // mixed selection ends up inverted rather than uniformly locked.
+  const onToggleLock = async () => {
+    if (selectedIds.length === 0 || isTogglingLock) {
+      return;
+    }
+
+    // Items that just became locked are dropped from the selection, since most
+    // follow-up actions can't apply to them. Ones that became unlocked stay
+    // selected so they can be acted on right away.
+    const nowLockedIds = new Set(unlockedSelectedIds);
+
+    setIsTogglingLock(true);
+    try {
+      await toggleItemLock(selectedIds);
+      setSelectedIds((previous) =>
+        previous.filter((id) => !nowLockedIds.has(id)),
+      );
+      await refetchInventory();
+    } finally {
+      setIsTogglingLock(false);
+    }
+  };
+
   const onSellSelectedItems = async () => {
-    if (selectedIds.length === 0 || isSellingItems) {
+    if (unlockedSelectedIds.length === 0 || isSellingItems) {
       return false;
     }
 
     setIsSellingItems(true);
     try {
-      const response = await sellItems(selectedIds);
+      const response = await sellItems(unlockedSelectedIds);
       if (!response?.success) {
         const errorMessage = response?.error || "Failed to sell items.";
         setSellError({
@@ -1344,19 +1562,117 @@ function InventoryWindow() {
     }
   };
 
-  const onEquipItem = async (item: InventoryItem) => {
+  const onEquipItem = async (
+    item: InventoryItem,
+    slot?: number,
+    count?: number,
+  ) => {
     if (isEquipping) {
       return;
     }
 
     setIsEquipping(true);
     try {
-      await equipItem(item.objectId);
+      // A drop onto a specific weapon slot is a move to that exact slot — the
+      // server validates the destination, so a left-hand-capable weapon can
+      // land in either hand and a poison lands on the equipped weapon. The
+      // equip endpoint instead resolves the item's natural slot itself, so
+      // it's only used when no slot was chosen (double-click / shift-right-
+      // click).
+      if (slot != null) {
+        await moveItemFromInventory([{ objectId: item.objectId, slot, count }]);
+      } else {
+        await equipItem(item.objectId);
+      }
       setSelectedIds([]);
       await refetchInventory();
+      if (showWeaponsTab || compareTooltips) {
+        await refetchGear();
+      }
     } finally {
       setIsEquipping(false);
     }
+  };
+
+  // There is no unequip endpoint: moving an equipped item into a free backpack
+  // slot is what takes it off, so this reuses the same move the equip drop does.
+  const onUnequipItem = async (item: InventoryItem, targetSlot?: number) => {
+    const slot = targetSlot ?? emptyBackpackSlots[0];
+    if (slot == null) {
+      return;
+    }
+    await onEquipItem(item, slot);
+  };
+
+  // Double-clicking a weapon cell draws that set. The highlight follows the
+  // server's ActiveWeaponSlotUpdated event, which this switch raises like any
+  // other, so nothing here has to apply the response.
+  const onSwitchWeaponSlot = async (slot: eInventorySlot) => {
+    const weaponSet = WEAPON_SET_BY_SLOT[slot];
+    if (weaponSet == null || isSwitchingWeaponSlot) {
+      return;
+    }
+
+    setIsSwitchingWeaponSlot(true);
+    try {
+      await switchWeaponSlot(weaponSet);
+    } finally {
+      setIsSwitchingWeaponSlot(false);
+    }
+  };
+
+  // Dragging an equipped item out of the weapon row drops it into an empty
+  // backpack slot. Only the Bag Slot sort renders those empty slots, so the
+  // gesture is limited to it.
+  const handleUnequipMouseDown = (
+    event: React.MouseEvent,
+    item: InventoryItem,
+  ) => {
+    if (!bagMode || event.button !== 0 || event.shiftKey) {
+      return;
+    }
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    unequipDraggedRef.current = false;
+
+    const dropSlotAtPoint = (x: number, y: number) => {
+      const slot = getSlotAtPoint(x, y);
+      return slot != null && emptyBackpackSlots.includes(slot) ? slot : null;
+    };
+
+    const onMove = (moveEvent: globalThis.MouseEvent) => {
+      const dx = moveEvent.clientX - startX;
+      const dy = moveEvent.clientY - startY;
+      if (!unequipDraggedRef.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+        return;
+      }
+      if (!unequipDraggedRef.current) {
+        setIsDraggingItem(true);
+      }
+      unequipDraggedRef.current = true;
+      setUnequipDrag({ item, x: moveEvent.clientX, y: moveEvent.clientY });
+      setDropTargetSlot(dropSlotAtPoint(moveEvent.clientX, moveEvent.clientY));
+    };
+
+    const onUp = (upEvent: globalThis.MouseEvent) => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      if (!unequipDraggedRef.current) {
+        return;
+      }
+      setUnequipDrag(null);
+      setIsDraggingItem(false);
+      clearBagHoverTimer();
+      setDropTargetSlot(null);
+      const slot = dropSlotAtPoint(upEvent.clientX, upEvent.clientY);
+      if (slot != null) {
+        void onUnequipItem(item, slot);
+      }
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
   const onUseItem = async (item: InventoryItem) => {
@@ -1409,6 +1725,10 @@ function InventoryWindow() {
       return;
     }
 
+    // Offer the whole selection to the Template Builder — it only acts on this
+    // while the user has its import toggle switched on.
+    emitInventoryItemsDelved(selectedItems.length > 0 ? selectedItems : [item]);
+
     setIsDelvingItem(true);
     try {
       await delveItemFromInventory(item.objectId);
@@ -1418,13 +1738,13 @@ function InventoryWindow() {
   };
 
   const onDropItem = async () => {
-    if (selectedIds.length === 0 || isDroppingItem) {
+    if (unlockedSelectedIds.length === 0 || isDroppingItem) {
       return;
     }
 
     setIsDroppingItem(true);
     try {
-      await dropItem(selectedIds);
+      await dropItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1433,13 +1753,13 @@ function InventoryWindow() {
   };
 
   const onDestroyItem = async () => {
-    if (selectedIds.length === 0 || isDestroyingItem) {
+    if (unlockedSelectedIds.length === 0 || isDestroyingItem) {
       return;
     }
 
     setIsDestroyingItem(true);
     try {
-      await destroyItem(selectedIds);
+      await destroyItem(unlockedSelectedIds);
       setSelectedIds([]);
       await refetchInventory();
     } finally {
@@ -1468,6 +1788,16 @@ function InventoryWindow() {
     count?: number,
     dropContainer?: string | null,
   ) => {
+    // A locked item can't be dragged into shared storage either.
+    if (item.isLocked && isSharedVaultActive) {
+      const destination =
+        dropContainer ??
+        (targetSlot != null ? containerOfSlot(targetSlot) : null);
+      if (destination === "vault") {
+        return;
+      }
+    }
+
     // The consignment merchant uses its own listing endpoints whenever the move
     // touches the CM side; inventory-only reorders fall through to the generic
     // path below.
@@ -1620,7 +1950,9 @@ function InventoryWindow() {
             ? "bg-red-950/70 text-red-200"
             : "text-neutral-100 hover:bg-neutral-800"
         }`}
-        disabled={selectedIds.length === 0 || isSellingItems || !!sellError}
+        disabled={
+          unlockedSelectedIds.length === 0 || isSellingItems || !!sellError
+        }
         onClick={async () => {
           const soldSuccessfully = await onSellSelectedItems();
           if (soldSuccessfully) {
@@ -1629,7 +1961,7 @@ function InventoryWindow() {
         }}
       >
         {sellError ? (
-          <div className="w-full truncate text-left text-red-500 text-xs font-semibold tracking-[0.04em]">
+          <div className="w-full truncate text-left text-red-500 text-xs font-semibold">
             {sellError.message}
           </div>
         ) : (
@@ -1637,7 +1969,7 @@ function InventoryWindow() {
             <div>
               {isSellingItems
                 ? "Selling items..."
-                : `Sell selected (${selectedIds.length})`}
+                : `Sell selected (${unlockedSelectedIds.length})`}
             </div>
             <DAoCGold price={totalSellGold} />
           </>
@@ -1646,13 +1978,45 @@ function InventoryWindow() {
     </>
   );
 
+  // Search and Vault sit in the top-left corner of the controls row when the
+  // weapon slots are shown and inline with the other two when they aren't, so
+  // both arrangements share the same buttons.
+  const searchButton = (
+    <BTTooltip tooltip="Search all inventory and vaults">
+      <button
+        aria-label="Search all inventory and vaults"
+        className="settings-icon-button"
+        onClick={openSearch}
+      >
+        <img
+          src="/client/magnifying_glass.webp"
+          alt="Search"
+          className="h-[16px] w-auto"
+        />
+      </button>
+    </BTTooltip>
+  );
+
+  const vaultButton = (
+    <BTTooltip tooltip="Toggle Vault view">
+      <button
+        className={`settings-icon-button text-sm font-semibold ${
+          vaultMode ? "text-yellow-400" : "text-neutral-300"
+        }`}
+        onClick={toggleVaultMode}
+      >
+        V
+      </button>
+    </BTTooltip>
+  );
+
   return (
     <>
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
         width={frameWidth}
-        height={layout.windowHeight}
-        parentSizes={frameWidth * 10000 + layout.windowHeight}
+        height={windowHeight}
+        parentSizes={frameWidth * 10000 + windowHeight}
         type={WindowType.Inventory}
         containerClassName=""
         showCornerIcons
@@ -1663,7 +2027,7 @@ function InventoryWindow() {
             style={
               {
                 width: frameWidth,
-                height: layout.windowHeight,
+                height: windowHeight,
                 "--nine-slice-border": `${FRAME_BORDER}px`,
               } as CSSProperties
             }
@@ -1672,102 +2036,170 @@ function InventoryWindow() {
               className="relative flex min-h-0 flex-col"
               style={{ width: invColumnWidth }}
             >
-              <div className="relative z-40 pt-2 pb-1 flex justify-end items-center">
-                <div className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-[calc(50%+10px)] flex flex-col items-start gap-0.5 text-left text-sm">
-                  <div
-                    className={
-                      inventoryItems.length === 40
-                        ? "text-orange-400"
-                        : "text-neutral-300"
-                    }
-                  >
-                    Items: {inventoryItems.length} / 40
+              {/* Controls row, pulled up into the frame's top border so it sits
+                  nearly flush with the window top. Without the weapon slots
+                  it's the four icon buttons on their own, centered; with them,
+                  the buttons flank the slots in stacked pairs. The two states
+                  differ in flow height (-16 + 28 vs -16 + 60) by exactly
+                  WEAPONS_TAB_HEIGHT. */}
+              <div className="relative z-40 -mt-4 flex items-center justify-center gap-[2px]">
+                {showWeaponsTab && (
+                  <div className="flex h-[60px] flex-col justify-between">
+                    {searchButton}
+                    {vaultButton}
                   </div>
-                  <div
-                    className={
-                      (playerInfo?.inventoryWeight ?? 0) >
-                      (playerInfo?.inventoryWeightMax ?? 0)
-                        ? "text-orange-400"
-                        : "text-neutral-300"
-                    }
-                  >
-                    Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
-                    {playerInfo?.inventoryWeightMax ?? 0}
+                )}
+                {showWeaponsTab && (
+                  <div className="flex h-[60px] select-none">
+                    {weaponTabSlots.map(({ slot, placeholderModel }) => {
+                      const item = gear[slot] ?? null;
+                      const isEquipTarget = dropTargetEquipSlot === slot;
+                      const isUnequipSource =
+                        item != null &&
+                        unequipDrag?.item.objectId === item.objectId;
+                      const isActiveSet = activeWeaponTabSlots.has(slot);
+                      const cell = (
+                        <div
+                          data-equip-slot={slot}
+                          onMouseDown={(event) => {
+                            if (item) {
+                              handleUnequipMouseDown(event, item);
+                            }
+                          }}
+                          onDoubleClick={() => {
+                            if (unequipDraggedRef.current) {
+                              return;
+                            }
+                            void onSwitchWeaponSlot(slot);
+                          }}
+                          onContextMenu={(event) => {
+                            if (!item || !event.shiftKey) {
+                              return;
+                            }
+                            event.preventDefault();
+                            event.stopPropagation();
+                            void onUnequipItem(item);
+                          }}
+                          className={`group flex h-full flex-col items-center justify-start overflow-hidden border bg-neutral-950/80 pt-1 transition-all hover:bg-neutral-800/60 ${
+                            isEquipTarget
+                              ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
+                              : isActiveSet
+                                ? "border-yellow-500/80 shadow-[inset_0_0_10px_rgba(234,179,8,0.18)]"
+                                : "border-neutral-700/50 hover:border-[rgb(112,88,55)]"
+                          } ${item && bagMode ? "cursor-grab" : ""} ${
+                            isUnequipSource ? "opacity-40" : ""
+                          }`}
+                        >
+                          <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden">
+                            <div
+                              className={`h-9 w-9${item ? "" : " opacity-25 grayscale group-hover:opacity-40 transition-opacity"}`}
+                              style={{
+                                background: getItemImageUrl2(
+                                  item ? item.model : placeholderModel,
+                                  1.125,
+                                  iconVersion,
+                                ),
+                                backgroundRepeat: "no-repeat",
+                              }}
+                            />
+                          </div>
+                          <div
+                            className={`w-full truncate px-0.5 text-center text-[11px] leading-none transition-colors group-hover:text-white ${
+                              isActiveSet
+                                ? "text-yellow-300"
+                                : "text-neutral-300"
+                            }`}
+                          >
+                            {WEAPON_SLOT_LABELS[slot]}
+                          </div>
+                        </div>
+                      );
+                      return (
+                        <div key={slot} className="h-full w-[52px] shrink-0">
+                          {item ? (
+                            <OverlayItemTooltip
+                              item={item}
+                              playerLevel={playerInfo?.level || 1}
+                              placement="bottom"
+                              showIcon={false}
+                            >
+                              {cell}
+                            </OverlayItemTooltip>
+                          ) : (
+                            cell
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
-                <div className="flex items-center gap-2.5 -translate-x-[20px] -translate-y-[10px]">
-                  <button
-                    className="settings-icon-button"
-                    title="Search all inventory and vaults"
-                    onClick={openSearch}
-                  >
-                    <img
-                      src="/client/magnifying_glass.webp"
-                      alt="Search"
-                      className="h-[16px] w-auto"
-                    />
-                  </button>
-                  <button
-                    className={`settings-icon-button text-sm font-semibold ${
-                      vaultMode ? "text-yellow-400" : "text-neutral-300"
-                    }`}
-                    title="Toggle Vault view"
-                    onClick={toggleVaultMode}
-                  >
-                    V
-                  </button>
-                  <button
-                    className="settings-icon-button"
-                    title="Toggle Layout"
-                    onClick={() => {
-                      const currentIndex =
-                        INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
-                      const nextMode =
-                        INVENTORY_LAYOUT_ORDER[
-                          (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
-                        ];
-                      setLayoutMode(nextMode);
-                    }}
-                  >
-                    <img
-                      src="/client/ui/toggle_layout.webp"
-                      alt="Toggle Layout"
-                      className="h-[16px] w-auto"
-                    />
-                  </button>
-                  <div
-                    className="relative"
-                    onClick={(event) => event.stopPropagation()}
-                  >
+                )}
+                {/* Column-reverse so the DOM keeps Layout before Settings while
+                    the stacked form shows Settings on top. */}
+                <div
+                  className={
+                    showWeaponsTab
+                      ? "flex h-[60px] flex-col-reverse justify-between"
+                      : "flex h-[28px] items-center gap-2.5"
+                  }
+                >
+                  {!showWeaponsTab && searchButton}
+                  {!showWeaponsTab && vaultButton}
+                  <BTTooltip tooltip="Toggle Layout">
                     <button
+                      aria-label="Toggle Layout"
                       className="settings-icon-button"
-                      title="Actions and Settings"
                       onClick={() => {
-                        setActionsMenuOpen((open) => !open);
-                        setSortSubmenuOpen(false);
-                        setLayoutSubmenuOpen(false);
+                        const currentIndex =
+                          INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
+                        const nextMode =
+                          INVENTORY_LAYOUT_ORDER[
+                            (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
+                          ];
+                        setLayoutMode(nextMode);
                       }}
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="size-3.5 text-[#9c9590]"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-                        />
-                      </svg>
+                      <img
+                        src="/client/ui/toggle_layout.webp"
+                        alt="Toggle Layout"
+                        className="h-[16px] w-auto"
+                      />
                     </button>
+                  </BTTooltip>
+                  {/* Not a positioning context, so the menu below anchors to
+                      the controls row and stays inside the window wherever the
+                      button itself lands. */}
+                  <div onClick={(event) => event.stopPropagation()}>
+                    <BTTooltip tooltip="Actions and Settings">
+                      <button
+                        aria-label="Actions and Settings"
+                        className="settings-icon-button"
+                        onClick={() => {
+                          setActionsMenuOpen((open) => !open);
+                          setSortSubmenuOpen(false);
+                          setLayoutSubmenuOpen(false);
+                        }}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="size-3.5 text-[#9c9590]"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                          />
+                        </svg>
+                      </button>
+                    </BTTooltip>
 
                     {actionsMenuOpen && (
                       <div className="absolute right-0 top-[30px] z-[9999] min-w-[280px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
@@ -1893,6 +2325,36 @@ function InventoryWindow() {
                         </div>
 
                         <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            showWeaponsTab
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setShowWeaponsTab(!showWeaponsTab);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Show Weapons</span>
+                          {showWeaponsTab && <span>✓</span>}
+                        </button>
+
+                        <button
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                            compareTooltips
+                              ? "text-yellow-400"
+                              : "text-neutral-100"
+                          }`}
+                          onClick={() => {
+                            setCompareTooltips(!compareTooltips);
+                            closeMenus();
+                          }}
+                        >
+                          <span>Compare Equipped</span>
+                          {compareTooltips && <span>✓</span>}
+                        </button>
+
+                        <button
                           className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
                           onClick={() => {
                             onSelectAll();
@@ -1921,6 +2383,31 @@ function InventoryWindow() {
                 </div>
               </div>
 
+              {/* Below the controls row's z-40 so the settings menu drops over
+                  these labels rather than under them. */}
+              <div className="relative z-10 mt-1 flex h-[16px] items-center justify-center gap-4 text-sm leading-none">
+                <div
+                  className={
+                    inventoryItems.length === 40
+                      ? "text-orange-400"
+                      : "text-neutral-300"
+                  }
+                >
+                  Items: {inventoryItems.length} / 40
+                </div>
+                <div
+                  className={
+                    (playerInfo?.inventoryWeight ?? 0) >
+                    (playerInfo?.inventoryWeightMax ?? 0)
+                      ? "text-orange-400"
+                      : "text-neutral-300"
+                  }
+                >
+                  Enc: {playerInfo?.inventoryWeight ?? 0} /{" "}
+                  {playerInfo?.inventoryWeightMax ?? 0}
+                </div>
+              </div>
+
               {sellReward && (
                 <div
                   key={sellReward.id}
@@ -1933,7 +2420,7 @@ function InventoryWindow() {
                         : "translate-y-0 opacity-100 scale-100"
                     }`}
                   >
-                    <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
+                    <div className="ysabeauBold text-[11px] uppercase text-yellow-300/85">
                       Items Sold
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
@@ -1946,7 +2433,7 @@ function InventoryWindow() {
 
               <div
                 data-drop-container="inventory"
-                className={`relative z-0 -mt-[2px] min-h-0 flex-1 self-end translate-x-[3px] rounded border ${
+                className={`relative z-0 min-h-0 flex-1 self-start -translate-x-[9px] rounded border ${
                   dropTargetContainer === "inventory"
                     ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
                     : "border-neutral-700/60"
@@ -1960,7 +2447,7 @@ function InventoryWindow() {
                 <div
                   ref={scrollRef}
                   onScroll={updateVisibleBags}
-                  className="h-full overflow-y-auto snap-y snap-mandatory scroll-p-1 p-1"
+                  className="h-full overflow-y-auto scroll-p-1 p-1"
                   // Reserve the scrollbar gutter so the list keeps the same width
                   // whether or not the bar is showing. Bag Slot fills every slot
                   // (and scrolls) while shorter sorts don't, which otherwise made
@@ -1978,15 +2465,24 @@ function InventoryWindow() {
                     sortBy={sortBy}
                     columns={layout.columns}
                     showVaultTag={searchMode}
-                    dragEnabled={bagMode || vaultMode}
+                    dragEnabled={bagMode || vaultMode || showWeaponsTab}
+                    moveDropsEnabled={bagMode || vaultMode}
                     dropContainerId="inventory"
                     containerDropMode={containerDropMode}
                     onMoveItem={onMoveItem}
+                    onEquipToSlot={
+                      showWeaponsTab
+                        ? (item, slot, count) =>
+                            void onEquipItem(item, slot, count)
+                        : undefined
+                    }
+                    onDragOverEquipSlotChange={setDropTargetEquipSlot}
                     onDragActiveChange={(active) => {
                       setIsDraggingItem(active);
                       if (!active) {
                         clearBagHoverTimer();
                         setDropTargetContainer(null);
+                        setDropTargetEquipSlot(null);
                       }
                     }}
                     dropTargetSlot={dropTargetSlot}
@@ -1995,6 +2491,7 @@ function InventoryWindow() {
                     rowSpacingClassName="py-0"
                     rowPaddingClassName="pl-0.5 pr-2"
                     onToggleItem={onToggleItem}
+                    onItemDoubleClick={(item) => void onEquipItem(item)}
                     onBackgroundClick={onClearSelection}
                     onRowContextMenu={onRowContextMenu}
                     getItemStatus={(item) =>
@@ -2002,12 +2499,17 @@ function InventoryWindow() {
                         ? "Salvaging"
                         : undefined
                     }
+                    getTooltipCompareItems={
+                      compareTooltips ? getTooltipCompareItems : undefined
+                    }
                   />
                 </div>
               </div>
 
-              <div className="relative z-39 mx-[-4px] mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
-                <div className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-sm text-neutral-300">
+              {/* The right inset on this row and the action row below keeps
+                  both clear of the bag icons at the window's right edge. */}
+              <div className="relative z-39 mx-[-12px] mt-auto flex translate-y-[0px] items-center justify-end gap-2 pr-[2px] pt-1">
+                <div className="absolute inset-y-0 left-1 flex items-center gap-0.5 text-sm text-neutral-300">
                   {selectedIds.length > 0 && (
                     <span className="whitespace-nowrap">
                       S:{" "}
@@ -2017,39 +2519,42 @@ function InventoryWindow() {
                     </span>
                   )}
                   {selectedIds.length > 0 && (
-                    <button
-                      className="settings-icon-button"
-                      title="Unselect all items"
-                      onClick={onClearSelection}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="size-5 text-[#9c9590]"
+                    <BTTooltip tooltip="Unselect all items">
+                      <button
+                        aria-label="Unselect all items"
+                        className="settings-icon-button"
+                        onClick={onClearSelection}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18 18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="size-5 text-[#9c9590]"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </BTTooltip>
                   )}
                 </div>
                 <div
                   className="relative translate-x-[20px] shrink-0"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <button
-                    className="cursor-pointer rounded px-1 hover:bg-neutral-800"
-                    title="Select money to trade"
-                    onClick={() => setShowMoneyPopup((open) => !open)}
-                  >
-                    <DAoCGold price={playerInfo?.playerMoney || 0} />
-                  </button>
+                  <BTTooltip tooltip="Select money to trade">
+                    <button
+                      className="cursor-pointer rounded px-1 hover:bg-neutral-800"
+                      onClick={() => setShowMoneyPopup((open) => !open)}
+                    >
+                      <DAoCGold price={playerInfo?.playerMoney || 0} />
+                    </button>
+                  </BTTooltip>
                 </div>
 
                 {showMoneyPopup && (
@@ -2073,7 +2578,7 @@ function InventoryWindow() {
                           <input
                             type="number"
                             min={0}
-                            max={moneyMax[currency.key]}
+                            max={tradeCurrencyMax(currency.key)}
                             value={tradeMoney[currency.key]}
                             onFocus={(event) => event.target.select()}
                             onChange={(event) =>
@@ -2084,9 +2589,6 @@ function InventoryWindow() {
                             }
                             className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                           />
-                          <span className="w-[48px] text-right text-xs text-neutral-500">
-                            /{moneyMax[currency.key]}
-                          </span>
                         </div>
                       ))}
                     </div>
@@ -2096,83 +2598,99 @@ function InventoryWindow() {
                       <div className="mb-1">
                         <DAoCGold price={tradeMoneyTotal} small />
                       </div>
-                      <DAoCButton
-                        className="mt-[15px] w-[90px] h-[24px]"
+                      <BTTextButton
+                        className="mt-[15px] w-[90px]"
+                        height={24}
                         onClick={() => setTradeMoney(EMPTY_TRADE_MONEY)}
                       >
                         Reset
-                      </DAoCButton>
-                      <button
-                        className="flex justify-center rounded p-1 hover:bg-neutral-800"
-                        title="Start trade with selected items and money. You can pay rent with this inside your house."
+                      </BTTextButton>
+                      <BTTextButton
+                        className="w-[90px]"
+                        height={24}
+                        tooltip="Start trade with selected items and money. You can pay rent with this inside your house."
                         onClick={() => {
-                          void startTrade(tradeMoneyTotal, selectedIds);
+                          void startTrade(tradeMoneyTotal, unlockedSelectedIds);
                           closeMenus();
                         }}
                       >
-                        <img
-                          src="/client/ui/bag_trade_arrows.webp"
-                          alt="Trade"
-                          className="h-[24px] w-auto"
-                        />
-                      </button>
+                        Trade
+                      </BTTextButton>
                     </div>
                   </div>
                 )}
-                <button
-                  className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
-                  title="Start trade with selected items, or give to a NPC"
-                  onClick={() => {
-                    void startTrade(0, selectedIds);
-                  }}
-                >
-                  <img
-                    src="/client/ui/bag_trade_arrows.webp"
-                    alt="Trade"
-                    className="h-[24px] w-auto"
-                  />
-                </button>
+                <BTTooltip tooltip="Start trade with selected items, or give to a NPC">
+                  <button
+                    aria-label="Start trade with selected items, or give to a NPC"
+                    className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
+                    onClick={() => {
+                      void startTrade(0, unlockedSelectedIds);
+                    }}
+                  >
+                    <img
+                      src="/client/ui/bag_trade_arrows.webp"
+                      alt="Trade"
+                      className="h-[24px] w-auto"
+                    />
+                  </button>
+                </BTTooltip>
               </div>
 
+              {/* The negative bottom margin is what lets the window be 20px
+                  shorter without costing the item list any height: the row
+                  keeps its full size and position but only claims 20px less
+                  flow space, and flex-1 hands that back to the list. Keep it in
+                  step with the layouts' windowHeight and with the vault
+                  column's matching spacer. */}
               <div
-                className={`relative z-39 mt-[14px] flex items-center justify-end gap-[10px] pr-[5px] ${
+                className={`relative z-39 mb-[-20px] mt-[12px] flex translate-y-[-7px] items-center justify-end gap-[4px] pr-[16px] ${
                   selectedIds.length > 0 ? "" : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="absolute left-[-8px] flex items-center gap-[10px]">
-                  <button
-                    title="Sell selected item(s)"
-                    disabled={
-                      selectedIds.length === 0 || isSellingItems || !!sellError
-                    }
-                    onClick={() => {
-                      void onSellSelectedItems();
-                    }}
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                  >
-                    <img
-                      src="/client/ui/coins.webp"
-                      alt="Sell"
-                      className="h-[25px] w-auto"
-                    />
-                  </button>
-                  <button
-                    title="Salvage selected item(s)"
-                    disabled={
-                      salvageableSelectedIds.length === 0 || isSalvaging
-                    }
-                    onClick={() => {
-                      void onBulkSalvage();
-                    }}
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                  >
-                    <img
-                      src="/client/ui/salvage.webp"
-                      alt="Salvage"
-                      className="h-[25px] w-auto"
-                    />
-                  </button>
+                <div className="absolute left-[-14px] flex items-center gap-[4px]">
+                  <BTTooltip tooltip="Sell selected item(s)">
+                    <span className="inline-flex">
+                      <button
+                        aria-label="Sell selected item(s)"
+                        disabled={
+                          unlockedSelectedIds.length === 0 ||
+                          isSellingItems ||
+                          !!sellError
+                        }
+                        onClick={() => {
+                          void onSellSelectedItems();
+                        }}
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                      >
+                        <img
+                          src="/client/ui/coins.webp"
+                          alt="Sell"
+                          className="h-[25px] w-auto"
+                        />
+                      </button>
+                    </span>
+                  </BTTooltip>
+                  <BTTooltip tooltip="Salvage selected item(s)">
+                    <span className="inline-flex">
+                      <button
+                        aria-label="Salvage selected item(s)"
+                        disabled={
+                          salvageableSelectedIds.length === 0 || isSalvaging
+                        }
+                        onClick={() => {
+                          void onBulkSalvage();
+                        }}
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                      >
+                        <img
+                          src="/client/ui/salvage.webp"
+                          alt="Salvage"
+                          className="h-[25px] w-auto"
+                        />
+                      </button>
+                    </span>
+                  </BTTooltip>
                 </div>
                 {(() => {
                   const lastSelectedId = selectedIds[selectedIds.length - 1];
@@ -2243,7 +2761,8 @@ function InventoryWindow() {
                       icon: "/client/ui/drop.webp",
                       title: "Drop select item(s)",
                       className: "text-neutral-100",
-                      disabled: selectedIds.length === 0 || isDroppingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDroppingItem,
                       onClick: () => {
                         void onDropItem();
                       },
@@ -2254,36 +2773,51 @@ function InventoryWindow() {
                       icon: "/client/ui/destroy.webp",
                       title: "Destroy selected item(s)",
                       className: "text-red-400",
-                      disabled: selectedIds.length === 0 || isDestroyingItem,
+                      disabled:
+                        unlockedSelectedIds.length === 0 || isDestroyingItem,
                       onClick: () => {
                         void onDestroyItem();
                       },
                     },
+                    {
+                      key: "lock",
+                      label: "L",
+                      icon: "/client/ui/lock.webp",
+                      title:
+                        "Lock / unlock selected item(s). Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage.",
+                      className: "text-neutral-100",
+                      disabled: selectedIds.length === 0 || isTogglingLock,
+                      onClick: () => {
+                        void onToggleLock();
+                      },
+                    },
                   ];
                   return footerButtons.map((button) => (
-                    <button
-                      key={button.key}
-                      title={button.title}
-                      disabled={button.disabled}
-                      onClick={button.onClick}
-                      className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
-                    >
-                      {button.icon ? (
-                        <img
-                          src={button.icon}
-                          alt={button.title}
-                          className="h-[25px] w-auto"
-                        />
-                      ) : (
-                        button.label
-                      )}
-                    </button>
+                    <BTTooltip key={button.key} tooltip={button.title}>
+                      <span className="inline-flex">
+                        <button
+                          disabled={button.disabled}
+                          onClick={button.onClick}
+                          className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                        >
+                          {button.icon ? (
+                            <img
+                              src={button.icon}
+                              alt={button.title}
+                              className="h-[25px] w-auto"
+                            />
+                          ) : (
+                            button.label
+                          )}
+                        </button>
+                      </span>
+                    </BTTooltip>
                   ));
                 })()}
               </div>
 
               <div
-                className="absolute left-[-9px] bottom-20 z-30 flex flex-col gap-[18px]"
+                className="absolute right-[-13px] bottom-20 z-30 flex flex-col gap-[18px]"
                 onClick={(event) => event.stopPropagation()}
               >
                 {Array.from({ length: BAG_COUNT }).map((_, bag) => {
@@ -2293,9 +2827,9 @@ function InventoryWindow() {
                     ? clip.top + clip.bottom < 1
                     : false;
                   return (
-                    <div
+                    <BTTooltip
                       key={bag}
-                      title={
+                      tooltip={
                         bagMode
                           ? isScrollable
                             ? BAG_ICON_TITLE
@@ -2304,36 +2838,39 @@ function InventoryWindow() {
                             ? HAND_ICON_TITLE
                             : HAND_ICON_TITLE_NO_SCROLL
                       }
-                      className="relative h-[25px] w-[25px] cursor-pointer select-none transition-transform hover:scale-110"
-                      onClick={() => handleBagClick(bag)}
-                      onDoubleClick={() => handleBagDoubleClick(bag)}
-                      onMouseEnter={() => handleBagDragEnter(bag)}
-                      onMouseLeave={handleBagDragLeave}
                     >
-                      <img
-                        src={
-                          bagMode
-                            ? "/client/ui/bag.webp"
-                            : "/client/ui/hand_select.webp"
-                        }
-                        alt={`Bag ${bag + 1}`}
-                        draggable={false}
-                        className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-                      />
-                      {bagMode && showSelected && clip && (
+                      <div
+                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
+                        onClick={() => handleBagClick(bag)}
+                        onDoubleClick={() => handleBagDoubleClick(bag)}
+                        onMouseEnter={() => handleBagDragEnter(bag)}
+                        onMouseLeave={handleBagDragLeave}
+                      >
                         <img
-                          src="/client/ui/bag_selected.webp"
-                          alt=""
+                          src={
+                            bagMode
+                              ? "/client/ui/bag.webp"
+                              : "/client/ui/hand_select.webp"
+                          }
+                          alt={`Bag ${bag + 1}`}
                           draggable={false}
-                          className="absolute left-0 top-0 h-full w-full object-contain"
-                          style={{
-                            clipPath: `inset(${clip.top * 100}% 0 ${
-                              clip.bottom * 100
-                            }% 0)`,
-                          }}
+                          className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
                         />
-                      )}
-                    </div>
+                        {bagMode && showSelected && clip && (
+                          <img
+                            src="/client/ui/bag_selected.webp"
+                            alt=""
+                            draggable={false}
+                            className="absolute left-0 top-0 h-full w-full object-contain"
+                            style={{
+                              clipPath: `inset(${clip.top * 100}% 0 ${
+                                clip.bottom * 100
+                              }% 0)`,
+                            }}
+                          />
+                        )}
+                      </div>
+                    </BTTooltip>
                   );
                 })}
               </div>
@@ -2344,37 +2881,48 @@ function InventoryWindow() {
                 className="relative flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
+                {/* Mirrors the inventory column's weapons row so the vault
+                    header and list line up with the inventory side. */}
+                {showWeaponsTab && (
+                  <div
+                    style={{ height: WEAPONS_TAB_HEIGHT }}
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
-                    <button
+                    <BTTooltip
                       key={tab.key}
-                      title={
+                      tooltip={
                         isTargetedVaultType(tab.type)
                           ? `${tab.title} (click again to refresh the targeted vault)`
                           : tab.title
                       }
-                      onClick={() => {
-                        // Targeted vaults (house / consignment) reflect whatever
-                        // the player is targeting in-game and aren't pushed on
-                        // in-game moves, so allow a re-click on the active tab to
-                        // refetch the currently targeted one.
-                        if (
-                          tab.key === activeVaultTab &&
-                          isTargetedVaultType(tab.type)
-                        ) {
-                          void refetchActiveVault();
-                        } else {
-                          setActiveVaultTab(tab.key);
-                        }
-                      }}
-                      className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
-                        activeVaultTab === tab.key
-                          ? "border-yellow-400 text-yellow-400"
-                          : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-                      }`}
                     >
-                      {tab.key}
-                    </button>
+                      <button
+                        onClick={() => {
+                          // Targeted vaults (house / consignment) reflect whatever
+                          // the player is targeting in-game and aren't pushed on
+                          // in-game moves, so allow a re-click on the active tab to
+                          // refetch the currently targeted one.
+                          if (
+                            tab.key === activeVaultTab &&
+                            isTargetedVaultType(tab.type)
+                          ) {
+                            void refetchActiveVault();
+                          } else {
+                            setActiveVaultTab(tab.key);
+                          }
+                        }}
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
+                          activeVaultTab === tab.key
+                            ? "border-yellow-400 text-yellow-400"
+                            : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                        }`}
+                      >
+                        {tab.key}
+                      </button>
+                    </BTTooltip>
                   ))}
                   <div className="ml-auto flex items-center gap-2 whitespace-nowrap text-sm text-neutral-300">
                     <span>{activeVaultConfig.label}</span>
@@ -2394,32 +2942,40 @@ function InventoryWindow() {
 
                 <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <button
-                      className="transition hover:brightness-125 disabled:opacity-40"
-                      title="Move selected inventory items into this vault"
-                      disabled={!canMoveToVault || isMovingItems}
-                      onClick={onMoveSelectedToVault}
-                    >
-                      <img
-                        src="/client/RightArrowButton.webp"
-                        alt="Move to vault"
-                        draggable={false}
-                        className="h-[26px] w-[26px] object-contain"
-                      />
-                    </button>
-                    <button
-                      className="transition hover:brightness-125 disabled:opacity-40"
-                      title="Move selected vault items into your inventory"
-                      disabled={!canMoveToInventory || isMovingItems}
-                      onClick={onMoveSelectedToInventory}
-                    >
-                      <img
-                        src="/client/LeftArrowButton.webp"
-                        alt="Move to inventory"
-                        draggable={false}
-                        className="h-[26px] w-[26px] object-contain"
-                      />
-                    </button>
+                    <BTTooltip tooltip="Move selected inventory items into this vault">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Move selected inventory items into this vault"
+                          className="transition hover:brightness-125 disabled:opacity-40"
+                          disabled={!canMoveToVault || isMovingItems}
+                          onClick={onMoveSelectedToVault}
+                        >
+                          <img
+                            src="/client/RightArrowButton.webp"
+                            alt="Move to vault"
+                            draggable={false}
+                            className="h-[26px] w-[26px] object-contain"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
+                    <BTTooltip tooltip="Move selected vault items into your inventory">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Move selected vault items into your inventory"
+                          className="transition hover:brightness-125 disabled:opacity-40"
+                          disabled={!canMoveToInventory || isMovingItems}
+                          onClick={onMoveSelectedToInventory}
+                        >
+                          <img
+                            src="/client/LeftArrowButton.webp"
+                            alt="Move to inventory"
+                            draggable={false}
+                            className="h-[26px] w-[26px] object-contain"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
                   </div>
 
                   <div
@@ -2471,6 +3027,9 @@ function InventoryWindow() {
                         }
                         onToggleItem={onToggleVaultItem}
                         onBackgroundClick={onClearVaultSelection}
+                        getTooltipCompareItems={
+                          compareTooltips ? getTooltipCompareItems : undefined
+                        }
                       />
                     </div>
                     {isVaultLoading && sortedVaultItems.length === 0 ? (
@@ -2510,7 +3069,7 @@ function InventoryWindow() {
                     action row) with invisible spacers, so the vault list keeps a
                     fixed height and its S:X sits at the same spot as the
                     inventory's, regardless of whether a selection exists. */}
-                <div className="relative z-39 mt-auto flex translate-y-[10px] items-center justify-end gap-2 pt-1">
+                <div className="relative z-39 mt-auto flex translate-y-[7px] items-center justify-end gap-2 pt-1">
                   <div className="absolute inset-y-0 left-[34px] flex items-center gap-0.5 text-sm text-neutral-300">
                     {vaultSelectedIds.length > 0 && (
                       <span className="whitespace-nowrap">
@@ -2521,58 +3080,65 @@ function InventoryWindow() {
                       </span>
                     )}
                     {vaultSelectedIds.length > 0 && (
-                      <button
-                        className="settings-icon-button"
-                        title="Unselect all vault items"
-                        onClick={onClearVaultSelection}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="size-5 text-[#9c9590]"
+                      <BTTooltip tooltip="Unselect all vault items">
+                        <button
+                          aria-label="Unselect all vault items"
+                          className="settings-icon-button"
+                          onClick={onClearVaultSelection}
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M6 18 18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="size-5 text-[#9c9590]"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6 18 18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </BTTooltip>
                     )}
                   </div>
                   {/* The consignment merchant's till balance; clicking it opens
                       the withdrawal popup. Sits to the left of Set Price. */}
                   {isConsignmentActive && activeSlotRange && (
-                    <button
-                      className="flex h-[32px] items-center rounded px-2 hover:bg-neutral-800"
-                      title="Money held by this consignment merchant — click to withdraw"
-                      onClick={openWithdraw}
-                    >
-                      <DAoCGold price={consignmentMoney} />
-                    </button>
+                    <BTTooltip tooltip="Money held by this consignment merchant — click to withdraw">
+                      <button
+                        aria-label="Money held by this consignment merchant — click to withdraw"
+                        className="flex h-[32px] items-center rounded px-2 hover:bg-neutral-800"
+                        onClick={openWithdraw}
+                      >
+                        <DAoCGold price={consignmentMoney} />
+                      </button>
+                    </BTTooltip>
                   )}
                   {/* Matches the inventory money/trade row height (trade button
                       = 24px icon + p-1). Doubles as the temporary Set Price
                       control for consignment listings. */}
                   {isConsignmentActive && vaultSelectedIds.length > 0 ? (
-                    <button
-                      className="h-[32px] rounded border border-neutral-600 px-3 text-sm text-neutral-100 transition hover:bg-neutral-800 disabled:opacity-40"
-                      title="Set the listing price for the selected item(s)"
-                      disabled={isMovingItems}
-                      onClick={onSetPrice}
-                    >
-                      Set Price
-                    </button>
+                    <BTTooltip tooltip="Set the listing price for the selected item(s)">
+                      <span className="inline-flex">
+                        <button
+                          className="h-[32px] rounded border border-neutral-600 px-3 text-sm text-neutral-100 transition hover:bg-neutral-800 disabled:opacity-40"
+                          disabled={isMovingItems}
+                          onClick={onSetPrice}
+                        >
+                          Set Price
+                        </button>
+                      </span>
+                    </BTTooltip>
                   ) : (
                     <div className="invisible h-[32px]" aria-hidden="true" />
                   )}
                 </div>
 
                 <div
-                  className="invisible mt-[14px] flex items-center justify-end gap-[10px]"
+                  className="invisible mb-[-20px] mt-[14px] flex items-center justify-end gap-[10px]"
                   aria-hidden="true"
                 >
                   <div className="h-[26px] w-[26px]" />
@@ -2657,7 +3223,7 @@ function InventoryWindow() {
                 onClick={() => setShowWithdrawPopup(false)}
               >
                 <div
-                  className="w-[300px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                  className="w-[270px] rounded-md border border-neutral-700 bg-neutral-950/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="mb-2 text-center text-sm ysabeauBold text-neutral-100">
@@ -2690,9 +3256,6 @@ function InventoryWindow() {
                           }
                           className="w-[64px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-right text-sm text-neutral-100 outline-none"
                         />
-                        <span className="w-[40px] text-right text-xs text-neutral-500">
-                          /{withdrawCurrencyMax(currency.key)}
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -2701,24 +3264,25 @@ function InventoryWindow() {
                     <DAoCGold price={withdrawTotal} small />
                   </div>
                   <div className="mt-3 flex items-center justify-end gap-2">
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-300 hover:bg-neutral-800"
+                    <BTTextButton
+                      height={28}
                       onClick={() => setWithdrawMoney(withdrawMax)}
                     >
                       All
-                    </button>
-                    <DAoCButton
-                      className="h-[28px] w-[90px]"
+                    </BTTextButton>
+                    <BTTextButton
+                      className="w-[100px]"
+                      height={28}
                       onClick={() => void onWithdraw()}
                     >
                       Withdraw
-                    </DAoCButton>
-                    <button
-                      className="rounded px-3 py-1 text-sm text-neutral-400 hover:bg-neutral-800"
+                    </BTTextButton>
+                    <BTTextButton
+                      height={28}
                       onClick={() => setShowWithdrawPopup(false)}
                     >
                       Cancel
-                    </button>
+                    </BTTextButton>
                   </div>
                 </div>
               </div>
@@ -2747,26 +3311,28 @@ function InventoryWindow() {
                     placeholder="Search all inventory and vaults…"
                     className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-neutral-100 outline-none"
                   />
-                  <button
-                    className="settings-icon-button"
-                    title="Close search"
-                    onClick={() => setSearchOpen(false)}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="size-5 text-[#9c9590]"
+                  <BTTooltip tooltip="Close search">
+                    <button
+                      aria-label="Close search"
+                      className="settings-icon-button"
+                      onClick={() => setSearchOpen(false)}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6 18 18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-5 text-[#9c9590]"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </BTTooltip>
                 </div>
 
                 <div
@@ -2811,17 +3377,13 @@ function InventoryWindow() {
                                 data-search-row
                                 className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-neutral-800/60"
                               >
-                                <Tooltip
-                                  overlayClassName="pop-in"
-                                  destroyTooltipOnHide={true}
-                                  placement="right"
-                                  trigger={["hover"]}
-                                  overlay={
-                                    <ItemTooltip
-                                      item={row.item}
-                                      showIcon={true}
-                                      playerLevel={playerInfo?.level || 1}
-                                    />
+                                <OverlayItemTooltip
+                                  item={row.item}
+                                  playerLevel={playerInfo?.level || 1}
+                                  compareItems={
+                                    compareTooltips
+                                      ? getTooltipCompareItems(row.item)
+                                      : undefined
                                   }
                                 >
                                   <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2845,14 +3407,13 @@ function InventoryWindow() {
                                       )}
                                     </div>
                                   </div>
-                                </Tooltip>
+                                </OverlayItemTooltip>
                                 {row.source.label && (
-                                  <div
-                                    title={row.source.title}
-                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase tracking-wide text-neutral-300"
-                                  >
-                                    {row.source.label}
-                                  </div>
+                                  <BTTooltip tooltip={row.source.title}>
+                                    <div className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase text-neutral-300">
+                                      {row.source.label}
+                                    </div>
+                                  </BTTooltip>
                                 )}
                               </div>
                             ))}
@@ -2867,6 +3428,14 @@ function InventoryWindow() {
           </div>
         </div>
       </BTUIWindow>
+      {unequipDrag && (
+        <ItemDragGhost
+          item={unequipDrag.item}
+          x={unequipDrag.x}
+          y={unequipDrag.y}
+          iconVersion={iconVersion}
+        />
+      )}
       {contextMenu &&
         contextMenuPosition &&
         (() => {

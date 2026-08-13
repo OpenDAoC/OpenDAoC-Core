@@ -1,43 +1,85 @@
 @import "tailwindcss";
 
+/* Existing BTUI markup uses this compatibility attribute on custom title bars.
+   Electron consumes the CSS app-region contract rather than a host-specific
+   drag API. Interactive descendants must remain clickable. */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+
+[data-tauri-drag-region]
+  :is(button, input, select, textarea, a, [role="button"]),
+button[data-tauri-drag-region],
+input[data-tauri-drag-region],
+select[data-tauri-drag-region],
+textarea[data-tauri-drag-region],
+a[data-tauri-drag-region] {
+  -webkit-app-region: no-drag;
+}
+
 @font-face {
   font-family: "OldStyle";
-  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  src: url("/font/OLDSSCH_.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "OldStyle3";
-  src: url("/font/OLDSSCH_.TTF") format("truetype");
+  src: url("/font/OLDSSCH_.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Imperator";
-  src: url("/font/imperator/Imperator.ttf") format("truetype");
+  src: url("/font/imperator/Imperator.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCaps";
-  src: url("/font/imperator/ImperatorSmallCaps.ttf") format("truetype");
+  src: url("/font/imperator/ImperatorSmallCaps.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "ImperatorSmallCapsBold";
-  src: url("/font/imperator/ImperatorSmallCaps%20Bold.ttf") format("truetype");
+  src: url("/font/imperator/ImperatorSmallCaps%20Bold.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Ysabeau";
-  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "Ysabeau Office";
-  src: url("/font/ysabeau/YsabeauOffice-Regular.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Regular.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: "YsabeauBold";
-  src: url("/font/ysabeau/YsabeauOffice-Bold.ttf") format("truetype");
+  src: url("/font/ysabeau/YsabeauOffice-Bold.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "New Rocker";
+  src: url("/font/NewRocker-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MedievalSharp";
+  src: url("/font/MedievalSharp-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Metal Mania";
+  src: url("/font/MetalMania-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Squealer";
+  src: url("/font/Squealer.otf") format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Aetherius";
+  src: url("/font/Aetherius.ttf") format("truetype");
   font-display: swap;
 }
 .imperator {
@@ -60,6 +102,16 @@ body {
 }
 body.is-web {
   background-color: #000000;
+}
+body.is-cef-ingame {
+  background-color: transparent;
+}
+/* BTUI surfaces are game panels, not launcher cards. Keep their backing
+   surface square even if launcher-window chrome changes independently. */
+body.is-cef-ingame,
+body.is-cef-ingame #root,
+body.is-cef-ingame #mainBTUI {
+  border-radius: 0 !important;
 }
 #mainBTUI {
 }
@@ -90,6 +142,11 @@ img {
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: none;
   -webkit-text-size-adjust: none;
+
+  /* Disable Ysabeau's contextual-alternate swash (calt) so a capital Q
+     followed by a lowercase letter (Qu, Qa, Qi, Qo) renders the plain Q
+     instead of the long-tailed swash form. Inherited by all BTUI text. */
+  font-feature-settings: "calt" 0;
 }
 .titlebar {
   height: 30px;

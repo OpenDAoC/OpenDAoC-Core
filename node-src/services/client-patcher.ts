@@ -1,0 +1,710 @@
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  rmdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import path from "node:path";
+import { downloadFile, extractZipSecurely } from "./files.ts";
+import type { ProcessAdapter } from "./types.ts";
+
+export const CLIENT_MANIFEST_PATH = "client.json";
+export const DELETE_MANIFEST_PATH = "delete.json";
+export const HASH_CACHE_PATH = ".bt_hash_cache.json";
+export const LEGACY_SECONDARY_HASH_CACHE_PATH = ".bt_live_hash_cache.json";
+export const MAPS_DIRECTORY = "ui/maps";
+
+export interface ClientFileManifestEntry {
+  path: string;
+  hash: string;
+  size: number;
+}
+export interface DeleteManifest {
+  files: string[];
+  folders: string[];
+}
+export interface HashCacheEntry {
+  size: number;
+  mtimeMs: number;
+  hash: string;
+}
+export type HashCache = Record<string, HashCacheEntry>;
+
+export interface SecondaryHashCacheEntry {
+  version: number;
+  size: number;
+  mtimeMs: number;
+  uncompressedSize: number;
+  compressedSize: number;
+  timestamp?: number;
+  sha256: string;
+  signatureId: number;
+  signature: string;
+}
+export type SecondaryHashCache = Record<string, SecondaryHashCacheEntry>;
+
+export interface CombinedHashCache {
+  primary: HashCache;
+  secondary: SecondaryHashCache;
+}
+
+export type ClientPatchProgress =
+  | { event: "stage"; stage: string }
+  | { event: "scanning"; file: string; fileNumber: number; total: number }
+  | { event: "download-plan"; files: number; totalBytes: number }
+  | {
+      event: "started";
+      file: string;
+      fileNumber: number;
+      total: number;
+      contentLength: number;
+      stage?: string;
+    }
+  | {
+      event: "progress";
+      file: string;
+      downloaded: number;
+      contentLength: number;
+    }
+  | { event: "finished"; file: string; success: boolean }
+  | { event: "complete"; downloaded: number; cached: number; hashed: number };
+
+export interface ClientFileSource {
+  download(options: {
+    entry: ClientFileManifestEntry;
+    destination: string;
+    signal?: AbortSignal;
+    onProgress: (received: number) => void;
+  }): Promise<void>;
+}
+
+function httpsUrl(baseUrl: string, relative: string): string {
+  const base = new URL(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
+  if (base.protocol !== "https:")
+    throw new Error("Client patch base URL must use HTTPS.");
+  return new URL(
+    safeManifestPath(relative).split("/").map(encodeURIComponent).join("/"),
+    base,
+  ).toString();
+}
+
+export class HttpsClientFileSource implements ClientFileSource {
+  private readonly baseUrl: string;
+  private readonly fetcher: typeof globalThis.fetch;
+
+  constructor(
+    baseUrl: string,
+    fetcher: typeof globalThis.fetch = globalThis.fetch,
+  ) {
+    this.baseUrl = baseUrl;
+    this.fetcher = fetcher;
+  }
+
+  download(options: {
+    entry: ClientFileManifestEntry;
+    destination: string;
+    signal?: AbortSignal;
+    onProgress: (received: number) => void;
+  }): Promise<void> {
+    return downloadFile({
+      url: httpsUrl(this.baseUrl, options.entry.path),
+      destination: options.destination,
+      fetch: this.fetcher,
+      signal: options.signal,
+      onProgress: options.onProgress,
+    });
+  }
+}
+
+export async function fetchClientPatchManifests(options: {
+  baseUrl: string;
+  fetch?: typeof globalThis.fetch;
+  signal?: AbortSignal;
+}): Promise<{ client: ClientFileManifestEntry[]; delete: DeleteManifest }> {
+  const fetcher = options.fetch ?? globalThis.fetch;
+  const fetchJson = async (
+    relative: string,
+    optional = false,
+  ): Promise<unknown> => {
+    const response = await fetcher(httpsUrl(options.baseUrl, relative), {
+      signal: options.signal,
+    });
+    if (optional && response.status === 404) return {};
+    if (!response.ok)
+      throw new Error(`Failed to fetch ${relative}: HTTP ${response.status}.`);
+    return response.json();
+  };
+  const [client, deletion] = await Promise.all([
+    fetchJson(CLIENT_MANIFEST_PATH),
+    fetchJson(DELETE_MANIFEST_PATH, true),
+  ]);
+  return {
+    client: parseClientManifest(client),
+    delete: parseDeleteManifest(deletion),
+  };
+}
+
+export interface ClientPatchResult {
+  downloaded: string[];
+  unchanged: string[];
+  deleted: string[];
+  cacheHits: number;
+  filesHashed: number;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Manifest must be a JSON object.");
+  return value as Record<string, unknown>;
+}
+
+export function safeManifestPath(value: string): string {
+  if (!value || value.includes("\0") || value.includes("\\"))
+    throw new Error(`Manifest path '${value}' is invalid.`);
+  if (path.posix.isAbsolute(value) || /^[A-Za-z]:/.test(value))
+    throw new Error(`Manifest path '${value}' must be relative.`);
+  const parts = value.split("/");
+  if (parts.some((part) => !part || part === "." || part === ".."))
+    throw new Error(
+      `Manifest path '${value}' contains unsupported path components.`,
+    );
+  return parts.join("/");
+}
+
+/** True for ui/maps itself and every path below it. */
+export function isMapPath(value: string): boolean {
+  const normalized = safeManifestPath(value).toLowerCase();
+  return (
+    normalized === MAPS_DIRECTORY || normalized.startsWith(`${MAPS_DIRECTORY}/`)
+  );
+}
+
+export function filterClientManifest(
+  entries: ClientFileManifestEntry[],
+  disableMapPatching = false,
+): ClientFileManifestEntry[] {
+  return disableMapPatching
+    ? entries.filter((entry) => !isMapPath(entry.path))
+    : entries;
+}
+
+export function filterDeleteManifest(
+  manifest: DeleteManifest,
+  disableMapPatching = false,
+): DeleteManifest {
+  if (!disableMapPatching) return manifest;
+  return {
+    files: manifest.files.filter((relative) => !isMapPath(relative)),
+    folders: manifest.folders.filter((relative) => {
+      const normalized = safeManifestPath(relative).toLowerCase();
+      return !(
+        normalized === MAPS_DIRECTORY ||
+        normalized.startsWith(`${MAPS_DIRECTORY}/`) ||
+        MAPS_DIRECTORY.startsWith(`${normalized}/`)
+      );
+    }),
+  };
+}
+
+export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
+  if (!Array.isArray(value))
+    throw new Error("Client manifest must be a JSON array.");
+  const seen = new Set<string>();
+  return value.map((item, index) => {
+    const entry = record(item);
+    if (
+      typeof entry.path !== "string" ||
+      typeof entry.hash !== "string" ||
+      typeof entry.size !== "number" ||
+      !Number.isSafeInteger(entry.size) ||
+      entry.size < 0 ||
+      !/^[a-f\d]{64}$/i.test(entry.hash)
+    ) {
+      throw new Error(`Client manifest entry ${index} is invalid.`);
+    }
+    const safePath = safeManifestPath(entry.path);
+    const key = safePath.toLowerCase();
+    if (seen.has(key))
+      throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
+    seen.add(key);
+    return { path: safePath, hash: entry.hash.toLowerCase(), size: entry.size };
+  });
+}
+
+export function parseDeleteManifest(value: unknown): DeleteManifest {
+  const manifest = record(value);
+  const parsePaths = (field: "files" | "folders") => {
+    const input = manifest[field] ?? [];
+    if (!Array.isArray(input) || input.some((item) => typeof item !== "string"))
+      throw new Error(`Delete manifest '${field}' must be an array of paths.`);
+    return [...new Set((input as string[]).map(safeManifestPath))];
+  };
+  return { files: parsePaths("files"), folders: parsePaths("folders") };
+}
+
+function targetPath(root: string, relative: string): string {
+  return path.join(root, ...safeManifestPath(relative).split("/"));
+}
+
+async function assertNoSymlinkPath(
+  root: string,
+  relative: string,
+  allowMissingLeaf = true,
+  verifiedDirectories?: Set<string>,
+): Promise<void> {
+  let current = root;
+  const parts = safeManifestPath(relative).split("/");
+  for (let index = 0; index < parts.length; index++) {
+    current = path.join(current, parts[index]);
+    const isLeaf = index === parts.length - 1;
+    if (!isLeaf && verifiedDirectories?.has(current)) continue;
+    try {
+      if ((await lstat(current)).isSymbolicLink())
+        throw new Error(
+          `Manifest path '${relative}' traverses a symbolic link.`,
+        );
+      if (!isLeaf) verifiedDirectories?.add(current);
+    } catch (error) {
+      if (
+        (error as NodeJS.ErrnoException).code === "ENOENT" &&
+        (allowMissingLeaf || index < parts.length - 1)
+      )
+        continue;
+      throw error;
+    }
+  }
+}
+
+export async function loadHashCache(gamePath: string): Promise<HashCache> {
+  return (await loadCombinedHashCache(gamePath)).primary;
+}
+
+export async function loadSecondaryHashCache(
+  gamePath: string,
+): Promise<SecondaryHashCache> {
+  return (await loadCombinedHashCache(gamePath)).secondary;
+}
+
+async function loadCombinedHashCache(
+  gamePath: string,
+): Promise<CombinedHashCache> {
+  let primary: HashCache = {};
+  let secondary: SecondaryHashCache = {};
+
+  try {
+    const value = record(
+      JSON.parse(await readFile(path.join(gamePath, HASH_CACHE_PATH), "utf8")),
+    );
+    const primaryCandidate = value.primary;
+    const secondaryCandidate = value.secondary;
+    if (primaryCandidate && typeof primaryCandidate === "object") {
+      primary = parsePrimaryHashCache(primaryCandidate);
+      secondary = parseSecondaryHashCache(secondaryCandidate);
+    } else {
+      primary = parsePrimaryHashCache(value);
+    }
+  } catch {
+    // A missing or malformed cache is safe to rebuild from the manifests.
+  }
+
+  if (Object.keys(secondary).length === 0) {
+    try {
+      secondary = parseSecondaryHashCache(
+        JSON.parse(
+          await readFile(
+            path.join(gamePath, LEGACY_SECONDARY_HASH_CACHE_PATH),
+            "utf8",
+          ),
+        ),
+      );
+    } catch {
+      // The legacy cache is optional.
+    }
+  }
+
+  return { primary, secondary };
+}
+
+function parsePrimaryHashCache(value: unknown): HashCache {
+  const cache: HashCache = {};
+  for (const [key, candidate] of Object.entries(record(value))) {
+    const entry = record(candidate);
+    if (
+      typeof entry.size === "number" &&
+      typeof entry.mtimeMs === "number" &&
+      typeof entry.hash === "string"
+    )
+      cache[key] = entry as unknown as HashCacheEntry;
+  }
+  return cache;
+}
+
+function parseSecondaryHashCache(value: unknown): SecondaryHashCache {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const cache: SecondaryHashCache = {};
+  for (const [key, candidate] of Object.entries(value)) {
+    const entry = record(candidate);
+    if (
+      typeof entry.version === "number" &&
+      typeof entry.size === "number" &&
+      typeof entry.mtimeMs === "number" &&
+      typeof entry.uncompressedSize === "number" &&
+      typeof entry.compressedSize === "number" &&
+      typeof entry.sha256 === "string" &&
+      typeof entry.signatureId === "number" &&
+      typeof entry.signature === "string"
+    )
+      cache[key] = entry as unknown as SecondaryHashCacheEntry;
+  }
+  return cache;
+}
+
+async function saveCombinedHashCache(
+  gamePath: string,
+  cache: CombinedHashCache,
+): Promise<void> {
+  await mkdir(gamePath, { recursive: true });
+  const destination = path.join(gamePath, HASH_CACHE_PATH);
+  const temporary = `${destination}.${process.pid}.tmp`;
+  await writeFile(temporary, JSON.stringify(cache), "utf8");
+  await rename(temporary, destination);
+  await rm(path.join(gamePath, LEGACY_SECONDARY_HASH_CACHE_PATH), {
+    force: true,
+  });
+}
+
+export async function saveHashCache(
+  gamePath: string,
+  cache: HashCache,
+): Promise<void> {
+  const current = await loadCombinedHashCache(gamePath);
+  await saveCombinedHashCache(gamePath, {
+    primary: cache,
+    secondary: current.secondary,
+  });
+}
+
+export async function saveSecondaryHashCache(
+  gamePath: string,
+  cache: SecondaryHashCache,
+): Promise<void> {
+  const current = await loadCombinedHashCache(gamePath);
+  await saveCombinedHashCache(gamePath, {
+    primary: current.primary,
+    secondary: cache,
+  });
+}
+
+async function removeEmptyParents(root: string, start: string): Promise<void> {
+  let current = path.dirname(start);
+  while (current !== root && current.startsWith(`${root}${path.sep}`)) {
+    try {
+      await rmdir(current);
+    } catch {
+      return;
+    }
+    current = path.dirname(current);
+  }
+}
+
+export async function applyDeleteManifest(
+  gamePath: string,
+  manifest: DeleteManifest,
+  options: { disableMapPatching?: boolean } = {},
+): Promise<string[]> {
+  const deleted: string[] = [];
+  const filteredManifest = filterDeleteManifest(
+    manifest,
+    options.disableMapPatching,
+  );
+  const files = filteredManifest.files;
+  const folders = filteredManifest.folders;
+  for (const relative of files) {
+    await assertNoSymlinkPath(gamePath, relative);
+    const target = targetPath(gamePath, relative);
+    try {
+      const metadata = await lstat(target);
+      if (!metadata.isFile())
+        throw new Error(`Delete manifest entry '${relative}' is not a file.`);
+      await rm(target);
+      deleted.push(relative);
+      await removeEmptyParents(gamePath, target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  for (const relative of folders) {
+    await assertNoSymlinkPath(gamePath, relative);
+    const target = targetPath(gamePath, relative);
+    try {
+      const metadata = await lstat(target);
+      if (!metadata.isDirectory())
+        throw new Error(
+          `Delete manifest folder entry '${relative}' is not a directory.`,
+        );
+      await rm(target, { recursive: true });
+      deleted.push(relative);
+      await removeEmptyParents(gamePath, target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  return deleted;
+}
+
+export class ClientPatcher {
+  private readonly dependencies: {
+    hashFile: (file: string) => Promise<string>;
+    source: ClientFileSource;
+    retries?: number;
+  };
+
+  constructor(dependencies: {
+    hashFile: (file: string) => Promise<string>;
+    source: ClientFileSource;
+    retries?: number;
+  }) {
+    this.dependencies = dependencies;
+  }
+
+  async update(options: {
+    gamePath: string;
+    manifest: ClientFileManifestEntry[];
+    deleteManifest?: DeleteManifest;
+    disableMapPatching?: boolean;
+    signal?: AbortSignal;
+    onProgress?: (progress: ClientPatchProgress) => void;
+  }): Promise<ClientPatchResult> {
+    const signal = options.signal;
+    const onProgress = options.onProgress ?? (() => {});
+    signal?.throwIfAborted();
+    await mkdir(options.gamePath, { recursive: true });
+    const entries = filterClientManifest(
+      parseClientManifest(options.manifest),
+      options.disableMapPatching,
+    );
+    const deleted = options.deleteManifest
+      ? await applyDeleteManifest(
+          options.gamePath,
+          parseDeleteManifest(options.deleteManifest),
+          { disableMapPatching: options.disableMapPatching },
+        )
+      : [];
+    const oldCache = await loadHashCache(options.gamePath);
+    const newCache: HashCache = {};
+    const needed: ClientFileManifestEntry[] = [];
+    const unchanged: string[] = [];
+    let cacheHits = 0;
+    let filesHashed = 0;
+    const verifiedDirectories = new Set<string>();
+
+    for (const [index, entry] of entries.entries()) {
+      signal?.throwIfAborted();
+      if (
+        entry.path === CLIENT_MANIFEST_PATH ||
+        entry.path === DELETE_MANIFEST_PATH
+      )
+        continue;
+      onProgress({
+        event: "scanning",
+        file: entry.path,
+        fileNumber: index + 1,
+        total: entries.length,
+      });
+      await assertNoSymlinkPath(
+        options.gamePath,
+        entry.path,
+        true,
+        verifiedDirectories,
+      );
+      const local = targetPath(options.gamePath, entry.path);
+      let metadata;
+      try {
+        metadata = await stat(local);
+      } catch {
+        needed.push(entry);
+        continue;
+      }
+      if (!metadata.isFile() || metadata.size !== entry.size) {
+        needed.push(entry);
+        continue;
+      }
+      const cached = oldCache[entry.path];
+      let hash: string;
+      if (
+        cached &&
+        cached.size === metadata.size &&
+        cached.mtimeMs === metadata.mtimeMs
+      ) {
+        cacheHits++;
+        hash = cached.hash;
+      } else {
+        filesHashed++;
+        hash = await this.dependencies.hashFile(local);
+      }
+      if (hash.toLowerCase() === entry.hash) {
+        unchanged.push(entry.path);
+        newCache[entry.path] = {
+          size: metadata.size,
+          mtimeMs: metadata.mtimeMs,
+          hash: entry.hash,
+        };
+      } else needed.push(entry);
+    }
+    await saveHashCache(options.gamePath, newCache);
+
+    const downloaded: string[] = [];
+    onProgress({
+      event: "download-plan",
+      files: needed.length,
+      totalBytes: needed.reduce((total, entry) => total + entry.size, 0),
+    });
+    for (const [index, entry] of needed.entries()) {
+      signal?.throwIfAborted();
+      const destination = targetPath(options.gamePath, entry.path);
+      const temporary = `${destination}.bt-part`;
+      await mkdir(path.dirname(destination), { recursive: true });
+      let lastError: unknown;
+      for (
+        let attempt = 0;
+        attempt <= (this.dependencies.retries ?? 3);
+        attempt++
+      ) {
+        signal?.throwIfAborted();
+        await rm(temporary, { force: true });
+        onProgress({
+          event: "started",
+          file: entry.path,
+          fileNumber: index + 1,
+          total: needed.length,
+          contentLength: entry.size,
+        });
+        try {
+          await this.dependencies.source.download({
+            entry,
+            destination: temporary,
+            signal,
+            onProgress: (downloadedBytes) =>
+              onProgress({
+                event: "progress",
+                file: entry.path,
+                downloaded: downloadedBytes,
+                contentLength: entry.size,
+              }),
+          });
+          const metadata = await stat(temporary);
+          if (!metadata.isFile() || metadata.size !== entry.size)
+            throw new Error(`Downloaded size mismatch for '${entry.path}'.`);
+          const hash = (
+            await this.dependencies.hashFile(temporary)
+          ).toLowerCase();
+          if (hash !== entry.hash)
+            throw new Error(`Downloaded hash mismatch for '${entry.path}'.`);
+          await rename(temporary, destination);
+          const installed = await stat(destination);
+          newCache[entry.path] = {
+            size: installed.size,
+            mtimeMs: installed.mtimeMs,
+            hash: entry.hash,
+          };
+          downloaded.push(entry.path);
+          onProgress({ event: "finished", file: entry.path, success: true });
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          await rm(temporary, { force: true });
+          onProgress({ event: "finished", file: entry.path, success: false });
+        }
+      }
+      if (lastError)
+        throw new Error(
+          `Failed to download '${entry.path}' after retries: ${(lastError as Error).message}`,
+          { cause: lastError },
+        );
+    }
+    await saveHashCache(options.gamePath, newCache);
+    onProgress({
+      event: "complete",
+      downloaded: downloaded.length,
+      cached: cacheHits,
+      hashed: filesHashed,
+    });
+    return { downloaded, unchanged, deleted, cacheHits, filesHashed };
+  }
+}
+
+export async function installClientArchive(options: {
+  archive: string;
+  targetPath: string;
+  processes: Pick<ProcessAdapter, "run">;
+  platform?: NodeJS.Platform;
+  signal?: AbortSignal;
+  disableMapPatching?: boolean;
+}): Promise<void> {
+  options.signal?.throwIfAborted();
+  await extractZipSecurely(
+    options.archive,
+    options.targetPath,
+    options.processes,
+    options.platform,
+    undefined,
+    options.disableMapPatching
+      ? (entryPath) => {
+          const normalized = entryPath.replace(/\/+$/, "").toLowerCase();
+          const parts = normalized.split("/");
+          return !parts.some(
+            (part, index) => part === "ui" && parts[index + 1] === "maps",
+          );
+        }
+      : undefined,
+  );
+  options.signal?.throwIfAborted();
+  const nested = path.join(
+    options.targetPath,
+    "Electronic Arts",
+    "Dark Age of Camelot",
+  );
+  try {
+    if (!(await stat(path.join(nested, "camelot.exe"))).isFile()) return;
+  } catch {
+    return;
+  }
+  await moveDirectoryContents(nested, options.targetPath, options.signal);
+  await rm(path.join(options.targetPath, "Electronic Arts"), {
+    recursive: true,
+    force: true,
+  });
+}
+
+async function moveDirectoryContents(
+  source: string,
+  destination: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await mkdir(destination, { recursive: true });
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    signal?.throwIfAborted();
+    const from = path.join(source, entry.name);
+    const to = path.join(destination, entry.name);
+    if (entry.isSymbolicLink())
+      throw new Error(
+        `Installer archive contains symbolic link '${entry.name}'.`,
+      );
+    if (entry.isDirectory()) await moveDirectoryContents(from, to, signal);
+    else {
+      try {
+        await rename(from, to);
+      } catch {
+        await copyFile(from, to);
+        await rm(from);
+      }
+    }
+  }
+}

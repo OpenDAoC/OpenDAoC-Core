@@ -16,7 +16,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { useInterval } from "../../hooks/useInterval";
 import { buyIngredients, craftItem, craftItemQueue } from "../api/inventory";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
-import ItemTooltip from "../components/ItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { httpPost } from "../../http/http";
@@ -31,6 +31,7 @@ import {
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
+import { BTTooltip } from "../design-system";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
 const CraftItemButton = React.memo(
@@ -69,18 +70,11 @@ const CraftItemButton = React.memo(
             selectedItem === item ? "text-yellow-500 bg-neutral-700" : ""
           }`}
         >
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none"
-            destroyTooltipOnHide={true}
+          <OverlayItemTooltip
             placement="top"
-            trigger={["hover"]}
-            overlay={
-              <ItemTooltip
-                playerLevel={playerInfo?.level || 1}
-                showIcon={false}
-                item={item.item}
-              />
-            }
+            playerLevel={playerInfo?.level || 1}
+            showIcon={false}
+            item={item.item}
           >
             <div
               style={{
@@ -93,7 +87,7 @@ const CraftItemButton = React.memo(
                 categoryName ? "w-[24px] h-[24px]" : "w-[32px] h-[32px]"
               }`}
             ></div>
-          </Tooltip>
+          </OverlayItemTooltip>
           <div>{displayName}</div>
           <div className="ml-auto">{item.skill}</div>
         </button>
@@ -1040,18 +1034,11 @@ function WSTest({
                         <div className="text-xs w-4 text-center">
                           {index + 1}.
                         </div>
-                        <Tooltip
-                          classNames={{ root: "pop-in pointer-events-none" }}
-                          destroyTooltipOnHide={true}
-                          align={{ points: ["br", "bl"] }}
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo?.level || 1}
-                              showIcon={false}
-                              item={queueItem.item.item}
-                            />
-                          }
+                        <OverlayItemTooltip
+                          placement="left"
+                          playerLevel={playerInfo?.level || 1}
+                          showIcon={false}
+                          item={queueItem.item.item}
                         >
                           <div
                             style={{
@@ -1062,7 +1049,7 @@ function WSTest({
                             }}
                             className="rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
                           ></div>
-                        </Tooltip>
+                        </OverlayItemTooltip>
                         <DAoCButtonSmall
                           onClick={() => removeFromQueue(index)}
                           className="text-red-400 hover:text-red-300 text-xs w-4 h-4 flex items-center justify-center"
@@ -1141,18 +1128,11 @@ function WSTest({
                       <div className="text-sm p-2 text-center w-12">
                         {countToCraft}
                       </div>
-                      <Tooltip
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
+                      <OverlayItemTooltip
                         placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo?.level || 1}
-                            showIcon={false}
-                            item={selectedItem.item}
-                          />
-                        }
+                        playerLevel={playerInfo?.level || 1}
+                        showIcon={false}
+                        item={selectedItem.item}
                       >
                         <div
                           style={{
@@ -1163,7 +1143,7 @@ function WSTest({
                           }}
                           className="mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
                         ></div>
-                      </Tooltip>
+                      </OverlayItemTooltip>
                       <div className="relative text-base w-[210px] whitespace-nowrap">
                         <div
                           className={`relative bg-neutfral-800 h-8 z-0 w-full rounded-md`}
@@ -1300,13 +1280,14 @@ function WSTest({
                   />
                 </svg>
               </button>
-              <button
-                onClick={onClickMax}
-                className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
-                title="Set to maximum craftable amount"
-              >
-                Max
-              </button>
+              <BTTooltip tooltip="Set to maximum craftable amount">
+                <button
+                  onClick={onClickMax}
+                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
+                >
+                  Max
+                </button>
+              </BTTooltip>
             </div>
             <button
               disabled={

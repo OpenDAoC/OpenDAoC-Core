@@ -1,10 +1,18 @@
-import { emit as tauriEmit } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
-import { isTauri } from "../http/http";
+import { emit as runtimeEmit, invoke } from "../runtime";
+import { isCefInGame, isTauri } from "../http/http";
 import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
+import {
+  extractWindowPayload,
+  getCefWindowRoute,
+  openWindow,
+  withRouteTab,
+} from "../websockets/handlers/OpenWindowHandler";
+import { writeWindowExtraData } from "../btui/windowExtraData";
 import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
+import { getBTRealtimeEventName } from "./cefRealtimeBridge";
+import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
+import { setSharedPlayerInfo } from "./playerInfoSource";
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -80,8 +88,8 @@ function persistBtChatAppTab(data: any): void {
 }
 
 function emit(event: string, payload?: any): void {
-  if (isTauri) {
-    tauriEmit(event, payload);
+  if (isTauri || window.blackthorn) {
+    void runtimeEmit(event, payload);
   } else {
     window.dispatchEvent(new CustomEvent(event, { detail: payload }));
   }
@@ -117,9 +125,43 @@ function isNameplateDistancePatchMessage(message: any): boolean {
   return hasMonsterRange && dataKeys.length <= 2;
 }
 
-export function handleServerMessage(message: any): void {
+interface HandleServerMessageOptions {
+  relayToCefWindows?: boolean;
+  executeGlobalActions?: boolean;
+}
+
+function applyTargetedCefWindowExtraData(message: any): void {
+  if (!isCefInGame || typeof message?.Data?.WindowName !== "string") return;
+
+  const target = getCefWindowRoute(message.Data.WindowName);
+  const surfaceKey = new URLSearchParams(window.location.search).get(
+    "btuiSurfaceKey",
+  );
+  if (!target || target.definition.key !== surfaceKey) return;
+
+  // A payload-less OpenWindow is a visibility/toggle request. Keep the
+  // surface's existing state; clearing it makes persistent windows such as
+  // PatchNotes flash their content and then fall back to an empty state.
+  // A tab hint is the exception: the launcher drives this surface with a bare
+  // show command, so the alias' tab (Enhance, say) only reaches the window that
+  // has to act on it through the relayed message.
+  if (message.ExtraData == null && !target.route.tab) return;
+  const payload = withRouteTab(
+    extractWindowPayload(message.ExtraData),
+    target.route.tab,
+  );
+  writeWindowExtraData(payload);
+  window.dispatchEvent(
+    new CustomEvent("btui-window-extra-data", { detail: payload }),
+  );
+}
+
+export function handleServerMessage(
+  message: any,
+  options: HandleServerMessageOptions = {},
+): void {
   if (!message?.Type) {
-    console.log("[Realtime] Message without type received");
+    console.warn("[Realtime] Message without type received");
     return;
   }
 
@@ -127,22 +169,21 @@ export function handleServerMessage(message: any): void {
     message.Type = NAMEPLATE_DISTANCE_PATCH_TYPE;
   }
 
-  console.info("[Realtime] received server message", {
-    type: message.Type,
-    dataKeys:
-      message.Data && typeof message.Data === "object"
-        ? Object.keys(message.Data)
-        : [],
-    hasExtraData: Boolean(message.ExtraData),
-    path: window.location.pathname,
-    isTauri,
-  });
+  if (options.relayToCefWindows !== false) {
+    if (isTauri) {
+      void runtimeEmit("cef-realtime-server-message", message);
+    }
+  }
 
   emit("websocketmessage", message);
-  console.log("[Realtime] Processing message type:", message.Type, message);
+  emit(getBTRealtimeEventName(message.Type), message);
 
   switch (message.Type) {
     case MessageType.OpenWindow:
+      if (options.executeGlobalActions === false) {
+        applyTargetedCefWindowExtraData(message);
+        break;
+      }
       // Older game-server builds use MiniMenuToggle for /bto.  That used to
       // create the parked blue B button; keep the protocol compatible while
       // rendering the current BT menu instead.
@@ -165,6 +206,7 @@ export function handleServerMessage(message: any): void {
       });
       break;
     case MessageType.OpenLink:
+      if (options.executeGlobalActions === false) break;
       console.info("[Realtime] Handling OpenLink message", {
         data: message.Data,
         extraData: message.ExtraData,
@@ -266,19 +308,35 @@ export function handleServerMessage(message: any): void {
       console.info("[Realtime] Emitting BT chat tab update", {
         data: message.Data,
       });
-      persistBtChatAppTab(message.Data);
       emit("btwebsocketmessage", message);
+      if (options.executeGlobalActions === false) break;
+      persistBtChatAppTab(message.Data);
       if (isTauri) {
         void openWindow({ WindowName: "Chat" });
       } else if (!window.location.pathname.startsWith("/btui/chat")) {
         window.open("/btui/chat", "btui-chat");
       }
       break;
+    case "StatusEffectsUpdated":
+      emit("statuseffectsupdated", message.Data);
+      break;
+    case "StatusEffectsChanged":
+      emit("statuseffectschanged", message.Data);
+      break;
     case MessageType.QueueStateUpdate:
       emit("queuestateupdate", message.Data);
       break;
     case MessageType.FloatingUiEvent:
       emit("floatinguievent", message.Data);
+      break;
+    case MessageType.PlayerInfo:
+      // Cache the login preference for the auto-open paths, which run outside
+      // React and so cannot reach the PlayerInfo context.
+      setBtuiMenuOnLoginEnabled(message.Data?.isBtuiMenuEnabled);
+      // A pushed payload is as good as a fetched one, so it becomes the
+      // snapshot a surface asking to refresh is answered from.
+      setSharedPlayerInfo(message.Data);
+      emit("btwebsocketmessage", message);
       break;
     default:
       emit("btwebsocketmessage", message);

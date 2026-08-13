@@ -88,6 +88,9 @@ export class InventoryItem {
   isVaultItem?: boolean;
   slot?: number;
   isEmptySlot?: boolean;
+  // Player-set lock guarding the item against selling, dropping, destroying,
+  // trading, salvaging and moves into shared (house / consignment) storage.
+  isLocked?: boolean;
 
   enhancedBy?: string;
   enchancementType?: number;
@@ -126,6 +129,9 @@ export class SearchFilter {
   useableOnly!: boolean;
   handFilter?: number;
   useableInLeftHandOnly?: boolean;
+  playerCrafted!: boolean;
+
+  characterClass?: number;
 
   btBonus1Value?: number;
   btBonus1?: number;
@@ -143,8 +149,8 @@ export class SearchFilter {
 }
 
 export const DefaultSearchFilter: SearchFilter = {
-  minLevel: 1,
-  maxLevel: 51,
+  minLevel: 0,
+  maxLevel: 90,
   minQuality: 90,
   searchTerm: "",
   searchType: "",
@@ -152,8 +158,10 @@ export const DefaultSearchFilter: SearchFilter = {
   maxPrice: 0,
   effects: false,
   useableOnly: false,
+  playerCrafted: false,
   handFilter: 0,
   useableInLeftHandOnly: false,
+  characterClass: 0,
   sortBy: "level",
   sortByDirection: "desc",
   page: 1,

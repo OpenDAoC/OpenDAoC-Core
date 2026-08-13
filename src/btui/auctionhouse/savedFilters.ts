@@ -14,6 +14,7 @@ const numericKeys = [
   "minPrice",
   "maxPrice",
   "handFilter",
+  "characterClass",
   "btBonus1Value",
   "btBonus1",
   "btBonus2Value",

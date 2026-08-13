@@ -1,11 +1,10 @@
-import { platform } from "@tauri-apps/plugin-os";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, platform } from "./runtime";
 import { isTauri } from "./http/http";
 
 export type LauncherPlatform = "windows" | "linux" | "macos" | "web" | string;
 
 export function getLauncherPlatform(): LauncherPlatform {
-  if (!isTauri) {
+  if (!isTauri && !window.blackthorn) {
     return "web";
   }
 
@@ -33,19 +32,37 @@ export interface LinuxRuntimeStatus {
   displayServer: string | null;
   x11Available: boolean;
   waylandDetected: boolean;
-  umuRunAvailable: boolean;
   wineAvailable: boolean;
   selectedGameRunner: string | null;
 }
 
+export interface LinuxWinePreflightResult {
+  ready: boolean;
+  executable: string;
+  prefix: string | null;
+  prefixArchitecture: "win32" | "win64" | null;
+  checks: Array<{
+    key: "executable" | "version" | "prefix" | "windowsRuntime" | "gamePath";
+    status: "pass" | "warning" | "fail";
+    message: string;
+  }>;
+}
+
+export async function checkLinuxWineSetup(options: {
+  wineExecutable: string;
+  winePrefix: string;
+  gamePath: string;
+}): Promise<LinuxWinePreflightResult> {
+  return invoke<LinuxWinePreflightResult>("check_linux_wine_setup", options);
+}
+
 export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
-  if (!isTauri) {
+  if (!isTauri && !window.blackthorn) {
     return {
       isLinux: false,
       displayServer: null,
       x11Available: false,
       waylandDetected: false,
-      umuRunAvailable: false,
       wineAvailable: false,
       selectedGameRunner: null,
     };
@@ -59,7 +76,6 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
       displayServer: null,
       x11Available: false,
       waylandDetected: false,
-      umuRunAvailable: false,
       wineAvailable: false,
       selectedGameRunner: null,
     };
@@ -67,7 +83,7 @@ export async function getLinuxRuntimeStatus(): Promise<LinuxRuntimeStatus> {
 }
 
 export async function getChatInputTopY(): Promise<number | null> {
-  if (!isTauri || !isWindowsLauncher()) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher()) {
     return null;
   }
 
@@ -92,7 +108,11 @@ export interface ChatInputTextAddress {
 export async function findChatInputTextAddress(
   probe: string,
 ): Promise<ChatInputTextAddress | null> {
-  if (!isTauri || !isWindowsLauncher() || !probe.trim()) {
+  if (
+    (!isTauri && !window.blackthorn) ||
+    !isWindowsLauncher() ||
+    !probe.trim()
+  ) {
     return null;
   }
 
@@ -107,7 +127,7 @@ export async function findChatInputTextAddress(
 }
 
 export async function getChatInputTextAddress(): Promise<ChatInputTextAddress | null> {
-  if (!isTauri || !isWindowsLauncher()) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher()) {
     return null;
   }
 
@@ -125,7 +145,7 @@ export async function readChatInputText(
   encoding: ChatInputTextEncoding,
   maxChars = 256,
 ): Promise<string> {
-  if (!isTauri || !isWindowsLauncher() || !address) {
+  if ((!isTauri && !window.blackthorn) || !isWindowsLauncher() || !address) {
     return "";
   }
 

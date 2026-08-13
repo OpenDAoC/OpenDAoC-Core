@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
-import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
+import { isCefInGame } from "../../http/http";
 import UIMapMarker, {
   MapMarkerType,
   serviceMarkerTypes,
@@ -18,24 +18,33 @@ import {
   MapCursorLocDisplay,
   CursorLoc,
 } from "./MapCursorLoc";
+import { MAP_RENDER_SIZE } from "./mapCoordinates";
+import { isMarkerNameVisible } from "./markerSettings";
+import { TownCluster } from "./townClustering";
+import TownClusterBadge from "./TownClusterBadge";
+import {
+  addMapImagePrefetchLinks,
+  getAdjacentZoneMapUrls,
+  getZoneMapUrl,
+} from "./mapImageLoading";
+import { BTTooltip } from "../design-system";
 
-const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
-const formatZoneMapFileName = (zoneId: number) =>
-  `zone${zoneId.toString().padStart(3, "0")}_2048`;
-
-const PRELOADED_ZONE_MAP_URLS = Array.from(
-  new Set(zoneData.map((zone) => zone.ZoneID)),
-).map((zoneId) => `${MAP_BASE_URL}/${formatZoneMapFileName(zoneId)}.webp`);
+const isLauncherControlledCef =
+  isCefInGame &&
+  new URLSearchParams(window.location.search).get("btuiController") ===
+    "launcher";
 
 interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
   showAreaRegions: boolean;
   showAreaLabels: boolean;
+  townClusters: TownCluster[];
+  showTownNames: boolean;
+  showKeepNames: boolean;
+  showDungeonNames: boolean;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
-  quests: any;
-  selectedQuest: any;
-  questMapMarkers: MapMarker[];
+  heatmapMarkers: MapMarker[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -60,6 +69,8 @@ interface SingleZoneMapProps {
   highlightedNamedPolygonIds?: string[];
   mapTransform: { x: number; y: number; scale: number };
   isDragging: boolean;
+  dragDistance: number;
+  onClearSelection?: () => void;
   handleMouseDown: (e: React.MouseEvent) => void;
   handleMouseMove: (e: React.MouseEvent) => void;
   handleMouseUp: () => void;
@@ -73,11 +84,13 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   currentMap,
   showAreaRegions,
   showAreaLabels,
+  townClusters,
+  showTownNames,
+  showKeepNames,
+  showDungeonNames,
   mapMarkersToDraw,
   onSelectMarker,
-  quests,
-  selectedQuest,
-  questMapMarkers,
+  heatmapMarkers,
   focusedMarkerId,
   connectedZones,
   onSelectMap,
@@ -87,6 +100,8 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   highlightedNamedPolygonIds,
   mapTransform,
   isDragging,
+  dragDistance,
+  onClearSelection,
   handleMouseDown,
   handleMouseMove,
   handleMouseUp,
@@ -96,6 +111,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const [mayPreloadZoneMaps, setMayPreloadZoneMaps] = useState(
+    !isLauncherControlledCef,
+  );
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
@@ -103,6 +121,10 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   const zoomPercent = Math.round(mapTransform.scale * 100);
   const showZoomReset = Math.abs(mapTransform.scale - 1) > 0.005;
+  const adjacentZoneMapUrls = useMemo(
+    () => getAdjacentZoneMapUrls(connectedZones),
+    [connectedZones],
+  );
 
   useEffect(() => {
     if (
@@ -131,31 +153,45 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   }, [innerTransformRef, mapTransform]);
 
   useEffect(() => {
-    PRELOADED_ZONE_MAP_URLS.forEach((href) => {
-      const existingLink = document.head.querySelector<HTMLLinkElement>(
-        `link[rel="preload"][as="image"][href="${href}"]`,
+    if (!isLauncherControlledCef) return;
+
+    const handleVisibilityChanged = (event: Event) => {
+      const visible = Boolean(
+        (event as CustomEvent<{ visible?: boolean }>).detail?.visible,
       );
+      if (visible) setMayPreloadZoneMaps(true);
+    };
 
-      if (existingLink) {
-        return;
-      }
-
-      const preloadLink = document.createElement("link");
-      preloadLink.rel = "preload";
-      preloadLink.as = "image";
-      preloadLink.type = "image/webp";
-      preloadLink.href = href;
-      document.head.appendChild(preloadLink);
-    });
+    window.addEventListener(
+      "btui-window-visibility-changed",
+      handleVisibilityChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        "btui-window-visibility-changed",
+        handleVisibilityChanged,
+      );
   }, []);
 
-  const getCurrentMapFileName = () => {
-    if (!currentMap) {
-      console.error("[SingleZoneMap] No current map found");
-      return "";
+  useEffect(() => {
+    if (!mayPreloadZoneMaps || adjacentZoneMapUrls.length === 0) return;
+
+    const prefetchAdjacentMaps = () =>
+      addMapImagePrefetchLinks(adjacentZoneMapUrls);
+
+    const idleWindow = window as Window &
+      Partial<Pick<Window, "requestIdleCallback" | "cancelIdleCallback">>;
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      const idleCallbackId = idleWindow.requestIdleCallback(
+        prefetchAdjacentMaps,
+        { timeout: 1500 },
+      );
+      return () => idleWindow.cancelIdleCallback?.(idleCallbackId);
     }
-    return formatZoneMapFileName(currentMap.ZoneID);
-  };
+
+    const timeoutId = globalThis.setTimeout(prefetchAdjacentMaps, 250);
+    return () => globalThis.clearTimeout(timeoutId);
+  }, [adjacentZoneMapUrls, mayPreloadZoneMaps]);
 
   const getMarkerWidth = (marker: MapMarker) => {
     if (marker.type === MapMarkerType.MainPlayer) {
@@ -179,6 +215,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         marker.type === MapMarkerType.ScoutCamp
       ) {
         return 58 * 0.7;
+      }
+      if (marker.type === MapMarkerType.ClassTrainer) {
+        return 50;
       }
       return 34;
     }
@@ -239,6 +278,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         handleMouseLeave();
         setCursorLoc(null);
       }}
+      onClick={(event) => {
+        // Markers stop their own clicks, so anything reaching here is empty map.
+        if (event.button !== 0 || dragDistance >= 5) return;
+        onClearSelection?.();
+      }}
       onWheel={handleWheel}
       onMouseDownCapture={(event) => {
         if (event.button !== 2) return;
@@ -253,13 +297,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
         style={{
-          backgroundImage: `url('${MAP_BASE_URL}/${getCurrentMapFileName()}.webp')`,
+          backgroundImage: currentMap
+            ? `url('${getZoneMapUrl(currentMap.ZoneID)}')`
+            : undefined,
           backgroundSize: "cover",
           transform: innerTransformRef
             ? undefined
             : `translate3d(${mapTransform.x}px, ${mapTransform.y}px, 0) scale(${mapTransform.scale})`,
           transformOrigin: "0 0",
-          willChange: "transform",
         }}
         onMouseDown={(event) => {
           if (event.button === 2) return;
@@ -292,14 +337,26 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             width={getMarkerWidth(marker)}
             sizeScale={markerSizeScale}
             isFocused={marker.id === focusedMarkerId}
+            showLabel={isMarkerNameVisible(marker.type, {
+              showTownNames,
+              showKeepNames,
+              showDungeonNames,
+            })}
+            labelBottomBound={MAP_RENDER_SIZE}
+          />
+        ))}
+        {townClusters.map((cluster) => (
+          <TownClusterBadge
+            key={`town-cluster-${cluster.town.id}`}
+            cluster={cluster}
+            sizeScale={markerSizeScale}
+            townWidth={getMarkerWidth(cluster.town) * markerSizeScale}
           />
         ))}
         <MapHeatmap
           key="map-heatmap"
-          quests={quests}
           currentMap={currentMap}
-          selectedQuest={selectedQuest}
-          questMapMarkers={questMapMarkers}
+          markers={heatmapMarkers}
         />
         <FogOfWarOverlay
           key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}
@@ -314,23 +371,24 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         />
       </div>
       {showZoomReset && (
-        <button
-          type="button"
-          className="absolute bottom-[30px] right-[6px] z-[10000] w-fit whitespace-nowrap border border-neutral-700 bg-black/85 px-2 py-[2px] font-mono text-[12px] leading-[16px] text-btgold shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] hover:border-neutral-500 hover:bg-neutral-900"
-          title="Reset zoom to 100%"
-          onMouseDown={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            event.nativeEvent.stopImmediatePropagation();
-          }}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onResetZoom();
-          }}
-        >
-          {zoomPercent}%
-        </button>
+        <BTTooltip tooltip="Reset zoom to 100%">
+          <button
+            type="button"
+            className="absolute bottom-[30px] right-[6px] z-[10000] w-fit whitespace-nowrap border border-neutral-700 bg-black/85 px-2 py-[2px] font-mono text-[12px] leading-[16px] text-btgold shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] hover:border-neutral-500 hover:bg-neutral-900"
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              event.nativeEvent.stopImmediatePropagation();
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onResetZoom();
+            }}
+          >
+            {zoomPercent}%
+          </button>
+        </BTTooltip>
       )}
       <MapCursorLocDisplay loc={cursorLoc} />
 
@@ -345,14 +403,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.north.length > 0 && (
               <div className="absolute top-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1 h-4   ">
                 {connectedZones.north.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`north-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -360,14 +421,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.south.length > 0 && (
               <div className="absolute bottom-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1">
                 {connectedZones.south.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`south-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -375,14 +439,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.west.length > 0 && (
               <div className="absolute top-0 bottom-0 left-0 z-[9998] flex flex-col items-start justify-center gap-2">
                 {connectedZones.west.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`west-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -390,14 +457,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.east.length > 0 && (
               <div className="absolute top-0 bottom-0 right-0 z-[9998] flex flex-col items-end justify-center gap-2">
                 {connectedZones.east.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`east-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}

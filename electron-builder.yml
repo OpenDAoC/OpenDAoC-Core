@@ -1,0 +1,82 @@
+appId: com.blackthorn.daoc.launcher
+productName: Blackthorn Launcher
+executableName: Blackthorn Launcher
+asar: true
+compression: normal
+# The launcher UI is English-only. Shipping every Chromium locale adds files to
+# every Windows and Linux package without changing the available app languages.
+electronLanguages:
+  - en-GB
+  - en-US
+asarUnpack:
+  - node_modules/koffi/build/koffi/**/*
+  - node_modules/@koromix/koffi-*/**/*
+directories:
+  output: artifacts/electron/${version}
+files:
+  - dist/**/*
+  - "!dist/**/sources/**/*"
+  - dist-electron/**/*
+  - build/icons/icon.ico
+  - build/icons/icon.png
+  - src/btui/runtime/cefWindowManifest.json
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+    filter:
+      - "**/*"
+      - "!VisualCppRedist_AIO_x86_x64.exe"
+      - "!config.json"
+  # CI materializes the platform-specific, content-addressed CEF bundle here.
+  # Keeping it outside app.asar lets the launcher copy it into its writable
+  # runtime cache on first use. Local packages may omit it and use the CDN
+  # fallback.
+  - from: build/cef-runtime
+    to: cef-runtime
+    filter:
+      - "**/*"
+artifactName: Blackthorn-Launcher-${version}-${os}-${arch}.${ext}
+publish:
+  provider: generic
+  url: https://patch.blackthorn-daoc.com/
+win:
+  icon: build/icons/icon.ico
+  # The launcher needs administrator rights for game/client patching and
+  # native integration. Windows will show UAC every time the launcher starts.
+  requestedExecutionLevel: requireAdministrator
+  target:
+    - target: nsis
+      arch: [x64]
+  verifyUpdateCodeSignature: true
+nsis:
+  oneClick: false
+  # The launcher is installed at the root of the system drive, so the
+  # installer must be able to request elevation instead of using the per-user
+  # AppData\Programs location.
+  perMachine: true
+  include: build/installer.nsh
+  allowToChangeInstallationDirectory: true
+  # NSIS's optimizer cannot see functions referenced by a custom Page command.
+  warningsAsErrors: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Blackthorn Launcher
+linux:
+  icon: build/icons/icon.png
+  category: Game
+  maintainer: Blackthorn <support@blackthorn-daoc.com>
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+appImage:
+  artifactName: Blackthorn-Launcher-${version}-linux-${arch}.AppImage
+deb:
+  depends:
+    - libayatana-appindicator3-1 | libappindicator3-1

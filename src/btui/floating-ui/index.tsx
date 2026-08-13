@@ -1,26 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
-import { isInExecutable } from "../../http/http";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { isCefInGame, isInExecutable } from "../../http/http";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
+import { useBTStore } from "../hooks/useBTStore";
 import {
-  DEFAULT_FLOATING_UI_FONT_SIZE,
-  FLOATING_UI_SETTINGS_CHANGED_EVENT,
-  FLOATING_UI_SETTINGS_STORAGE_KEY,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
+  FLOATING_UI_STORE_KEYS,
   getFloatingUiFontFamilyCss,
   getFloatingUiAppearanceKeyForEventType,
+  getFloatingUiMessageColor,
+  getFloatingUiMessageFontSize,
   hasEnabledFloatingUiAppearance,
-  readFloatingUiEnabled,
-  readFloatingUiAppearanceSettings,
+  clampFloatingUiStaggerMs,
+  normalizeFloatingUiAppearanceMap,
+  normalizeFloatingUiPosition,
+  FLOATING_UI_SIZE,
   type FloatingUiAppearanceKey,
   type FloatingUiAppearanceMap,
+  type FloatingUiPosition,
 } from "./settings";
+import { setCurrentBTUIWindowPosition } from "../runtime/windowControl";
 
 const SIZE = {
-  Width: 520,
-  Height: 256,
+  Width: FLOATING_UI_SIZE.width,
+  Height: FLOATING_UI_SIZE.height,
 } as const;
 const MESSAGE_HORIZONTAL_PADDING = 24;
 
@@ -71,6 +77,7 @@ type FloatingMessageStyle = {
   text: string;
   popScale: number;
   endScale: number;
+  bold: boolean;
   allowWrap?: boolean;
   maxWidth?: number;
 };
@@ -82,7 +89,6 @@ type FloatingMessage = FloatingMessageStyle & {
 };
 
 const MESSAGE_LIFETIME_MS = 1600;
-const MESSAGE_STAGGER_MS = 250;
 const MESSAGE_START_OFFSET_Y = 100;
 const MESSAGE_END_OFFSET_Y = 0;
 const MAX_ACTIVE_MESSAGES = 1000;
@@ -94,8 +100,9 @@ const REALM_POINTS_COLOR = "#DAA520";
 const QUEST_PROGRESS_COLOR = "#00FFFF";
 const AVOIDANCE_COLOR = "#FF0000";
 const FAILURE_COLOR = "#FF0000";
-const DEFAULT_FONT_SIZE = 24;
-const CRIT_FONT_SIZE = 32;
+
+const FLOATING_UI_TEXT_SHADOW =
+  "2px -1px 2px rgba(0, 0, 0, 0.72), 0 0 5px rgba(0, 0, 0, 0.46)";
 
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === "number") {
@@ -264,19 +271,29 @@ function buildFloatingMessage(
   }
   const direction = appearanceSettings.direction;
   const fontFamily = appearanceSettings.fontFamily;
-  const fontScale = appearanceSettings.fontSize / DEFAULT_FLOATING_UI_FONT_SIZE;
-  const startFontSize = Math.round(
-    (crit ? CRIT_FONT_SIZE : DEFAULT_FONT_SIZE) * fontScale,
+  const bold = appearanceSettings.bold;
+  const startFontSize = getFloatingUiMessageFontSize(
+    appearanceSettings,
+    appearanceKey,
+    crit,
   );
   const popScale = crit ? 1.16 : 1.08;
+  const colorFor = (fallback: string) =>
+    getFloatingUiMessageColor(
+      appearanceSettings,
+      appearanceKey,
+      crit,
+      fallback,
+    );
 
   switch (eventType) {
     case "DamageDone":
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: buildAmountText(amount, "0"),
-        color: appearanceSettings.fontColor || DAMAGE_DONE_COLOR,
+        color: colorFor(DAMAGE_DONE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -289,8 +306,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: buildAmountText(amount, "0"),
-        color: appearanceSettings.fontColor || DAMAGE_TAKEN_COLOR,
+        color: colorFor(DAMAGE_TAKEN_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -303,8 +321,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: buildAmountText(amount, "0", "+"),
-        color: appearanceSettings.fontColor || HEALING_DONE_COLOR,
+        color: colorFor(HEALING_DONE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -317,8 +336,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: "resisted",
-        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        color: colorFor(SPELL_RESISTED_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -331,8 +351,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: "Immune",
-        color: appearanceSettings.fontColor || SPELL_RESISTED_COLOR,
+        color: colorFor(SPELL_RESISTED_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -345,8 +366,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: buildAmountText(amount, "RP", "+", " RP"),
-        color: appearanceSettings.fontColor || REALM_POINTS_COLOR,
+        color: colorFor(REALM_POINTS_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -359,8 +381,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: buildQuestProgressText(payload),
-        color: appearanceSettings.fontColor || QUEST_PROGRESS_COLOR,
+        color: colorFor(QUEST_PROGRESS_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -379,8 +402,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: formatEnumLabel(eventType),
-        color: appearanceSettings.fontColor || AVOIDANCE_COLOR,
+        color: colorFor(AVOIDANCE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -398,8 +422,9 @@ function buildFloatingMessage(
       return {
         appearanceKey,
         queueKey: eventType,
+        bold,
         text: formatEnumLabel(eventType),
-        color: appearanceSettings.fontColor || FAILURE_COLOR,
+        color: colorFor(FAILURE_COLOR),
         fontFamily,
         startFontSize,
         startOffsetY: MESSAGE_START_OFFSET_Y,
@@ -441,22 +466,84 @@ function FloatingUi() {
   const removalTimersRef = useRef<number[]>([]);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
   const messagesRef = useRef<FloatingMessage[]>(messages);
-  const [appearance, setAppearance] = useState<FloatingUiAppearanceMap>(
-    readFloatingUiAppearanceSettings,
+  const storedAppearance = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.appearance],
   );
-  const [floatingUiEnabled, setFloatingUiEnabled] = useState(
-    readFloatingUiEnabled,
+  const appearance = useMemo(
+    () =>
+      normalizeFloatingUiAppearanceMap(
+        storedAppearance as Partial<FloatingUiAppearanceMap> | undefined,
+      ),
+    [storedAppearance],
+  );
+  const floatingUiEnabled = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.enabled] === true,
+  );
+  const storedPosition = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.position],
+  );
+  const position = useMemo(
+    () =>
+      normalizeFloatingUiPosition(
+        storedPosition as Partial<FloatingUiPosition> | undefined,
+      ),
+    [storedPosition],
   );
   const [isGameWindowActive, setIsGameWindowActive] = useState(true);
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
+  const enabledRef = useRef(floatingUiEnabled);
+  const storedStaggerMs = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.staggerMs],
+  );
+  const staggerMs =
+    typeof storedStaggerMs === "number"
+      ? clampFloatingUiStaggerMs(storedStaggerMs)
+      : DEFAULT_FLOATING_UI_STAGGER_MS;
+  const staggerMsRef = useRef(staggerMs);
 
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
 
   useEffect(() => {
+    staggerMsRef.current = staggerMs;
+  }, [staggerMs]);
+
+  useEffect(() => {
     appearanceRef.current = appearance;
   }, [appearance]);
+
+  useEffect(() => {
+    enabledRef.current = floatingUiEnabled;
+  }, [floatingUiEnabled]);
+
+  useEffect(() => {
+    if (!isCefInGame) return;
+
+    // Unlike the legacy desktop overlay, the injected CEF surface stays alive
+    // and transparent between messages. Visibility follows the feature toggle,
+    // not the animation queue, which removes window creation and show/hide work
+    // from the combat-event path.
+    const visible =
+      floatingUiEnabled && hasEnabledFloatingUiAppearance(appearance);
+    try {
+      window.btuiHost?.setVisible(visible);
+    } catch (error) {
+      console.warn(
+        "[FloatingUI] failed to update CEF surface visibility",
+        error,
+      );
+    }
+  }, [appearance, floatingUiEnabled]);
+
+  useEffect(() => {
+    if (!isCefInGame) return;
+
+    // Nothing can drag this window — it is click-through so combat text never
+    // swallows a click meant for the game — so the position chosen in settings
+    // is the only one it has, and it puts itself there whenever that changes.
+    setCurrentBTUIWindowPosition(position.x, position.y);
+  }, [position.x, position.y]);
 
   const clearTimers = () => {
     for (const timerId of removalTimersRef.current) {
@@ -466,7 +553,7 @@ function FloatingUi() {
   };
 
   const appendMessages = (payloads: FloatingUiPayload[]) => {
-    if (!floatingUiEnabled) {
+    if (!enabledRef.current) {
       return;
     }
     const nextMessages = payloads
@@ -477,27 +564,32 @@ function FloatingUi() {
     }
 
     const now = Date.now();
-    const queuePendingUntil: Record<string, number> = {};
+    const laneNextFree: Record<string, number> = {};
 
+    // Messages all share one center anchor, so anything moving the same
+    // direction occupies the same visual lane. Track, per lane, the earliest
+    // time a new message may start so it clears whatever is already there.
+    // A message keeps occupying its lane until its animation ends, so we
+    // consider every still-visible message (not just ones that haven't started
+    // yet) and require the next start to sit at least one stagger after the most
+    // recent start. Without this, a crit that lands a beat after the base hit
+    // has already begun animating gets delay 0 and stacks on top of it.
     for (const message of messagesRef.current) {
-      const pendingStartAt = message.createdAt + message.delayMs;
-      if (pendingStartAt <= now) {
+      const startAt = message.createdAt + message.delayMs;
+      if (startAt + MESSAGE_LIFETIME_MS <= now) {
         continue;
       }
 
-      queuePendingUntil[message.queueKey] = Math.max(
-        queuePendingUntil[message.queueKey] ?? now,
-        pendingStartAt,
+      laneNextFree[message.direction] = Math.max(
+        laneNextFree[message.direction] ?? 0,
+        startAt + staggerMsRef.current,
       );
     }
 
     const createdMessages = nextMessages.map((message) => {
-      const pendingUntil = Math.max(
-        queuePendingUntil[message.queueKey] ?? now,
-        now,
-      );
-      const delayMs = Math.max(0, pendingUntil - now);
-      queuePendingUntil[message.queueKey] = pendingUntil + MESSAGE_STAGGER_MS;
+      const startAt = Math.max(laneNextFree[message.direction] ?? now, now);
+      const delayMs = startAt - now;
+      laneNextFree[message.direction] = startAt + staggerMsRef.current;
 
       return {
         ...message,
@@ -507,6 +599,12 @@ function FloatingUi() {
       };
     });
 
+    // Keep the ref in sync synchronously so a second appendMessages call in the
+    // same tick (e.g. dual-wield hits arriving as separate events) sees these as
+    // pending and staggers around them instead of stacking on top.
+    messagesRef.current = [...messagesRef.current, ...createdMessages].slice(
+      -MAX_ACTIVE_MESSAGES,
+    );
     setMessages((current) =>
       [...current, ...createdMessages].slice(-MAX_ACTIVE_MESSAGES),
     );
@@ -524,43 +622,6 @@ function FloatingUi() {
       removalTimersRef.current.push(removalTimer);
     }
   };
-
-  useEffect(() => {
-    const syncAppearance = (nextAppearance?: FloatingUiAppearanceMap) => {
-      setAppearance(nextAppearance ?? readFloatingUiAppearanceSettings());
-      setFloatingUiEnabled(readFloatingUiEnabled());
-    };
-    const handleStorage = (event: StorageEvent) => {
-      if (
-        event.key === FLOATING_UI_SETTINGS_STORAGE_KEY ||
-        event.key === "btuiFloatingUiEnabled"
-      ) {
-        syncAppearance();
-      }
-    };
-    const handleAppearanceChanged = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail;
-      syncAppearance(
-        detail && typeof detail === "object" && "enabled" in detail
-          ? undefined
-          : (detail as FloatingUiAppearanceMap | undefined),
-      );
-    };
-
-    window.addEventListener("storage", handleStorage);
-    window.addEventListener(
-      FLOATING_UI_SETTINGS_CHANGED_EVENT,
-      handleAppearanceChanged,
-    );
-
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(
-        FLOATING_UI_SETTINGS_CHANGED_EVENT,
-        handleAppearanceChanged,
-      );
-    };
-  }, []);
 
   useEffect(() => {
     if (!isInExecutable()) {
@@ -662,6 +723,15 @@ function FloatingUi() {
   }, []);
 
   useListen("floatinguievent", (event: any) => {
+    // In the executable, combat events are delivered through the Rust-injected
+    // `floating-ui-batch` event. The server can also surface the same event via
+    // the generic ServerMessage channel, which re-emits `floatinguievent`
+    // globally — consuming both here would render every hit twice. This Tauri
+    // event is the browser-mode delivery path only.
+    if (isInExecutable()) {
+      return;
+    }
+
     const entries = normalizeFloatingUiPayloads(event?.payload);
     if (entries.length === 0) {
       return;
@@ -741,6 +811,7 @@ function FloatingUi() {
                     ),
                     color: message.color,
                     fontSize: `${message.startFontSize}px`,
+                    fontWeight: message.bold ? 700 : undefined,
                     lineHeight: 1,
                     width: message.allowWrap ? "max-content" : undefined,
                     maxWidth: message.maxWidth
@@ -749,7 +820,7 @@ function FloatingUi() {
                     overflowWrap: message.allowWrap ? "normal" : undefined,
                     wordBreak: message.allowWrap ? "normal" : undefined,
                     willChange: "transform, opacity",
-                    textShadow: "0 0 2px rgba(0,0,0,0.8)",
+                    textShadow: FLOATING_UI_TEXT_SHADOW,
                     ["--floating-direction" as any]:
                       message.direction === "down" ? "-1" : "1",
                     ["--floating-start-y" as any]: `${message.startOffsetY}px`,

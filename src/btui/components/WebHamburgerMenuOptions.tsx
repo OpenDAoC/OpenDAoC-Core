@@ -4,7 +4,7 @@ import { WEB_SHELL_PAGES } from "../../login/webShellPages";
 import { isTauri } from "../../http/http";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { usePlayerInfo } from "./PlayerInfoProvider";
-import Tooltip from "rc-tooltip";
+import { BTTooltip } from "../design-system";
 
 interface Props {
   onNavigate?: () => void;
@@ -27,7 +27,6 @@ const PAGE_ICONS: Record<string, SpriteCoord> = {
   "/btui/feedback": { col: 7, row: 7 },
   "/btui/itemdatabase": { col: 4, row: 7 },
   "/btui/auctionhouse": { col: 3, row: 3 },
-  "/btui/template": { col: 5, row: 7 },
   "/btui/charactercustomiser": { col: 8, row: 7 },
   "/btui/sequences": { col: 3, row: 7 },
   "/btui/inventory": { col: 8, row: 3 },
@@ -147,17 +146,10 @@ export default function WebHamburgerMenuOptions({
             const isGmButton = page.path === "/btui/gmnpc";
 
             return (
-              <Tooltip
+              <BTTooltip
                 key={page.path}
-                overlayClassName="pop-in pointer-events-none"
-                destroyTooltipOnHide={true}
                 placement="bottom"
-                trigger={["hover"]}
-                overlay={
-                  <div className="border border-neutral-600 bg-black/95 px-2 py-1 text-[11px] uppercase tracking-[0.12em] text-slate-200 shadow-[0_8px_18px_rgba(0,0,0,0.45)]">
-                    {page.label}
-                  </div>
-                }
+                tooltip={page.label}
               >
                 <button
                   onClick={() =>
@@ -169,7 +161,6 @@ export default function WebHamburgerMenuOptions({
                   }
                   className={getButtonClassName(isActive, isGmButton)}
                   aria-label={page.label}
-                  title={page.label}
                 >
                   <span className={getFrameClassName(isActive, isGmButton)}>
                     <span
@@ -179,7 +170,7 @@ export default function WebHamburgerMenuOptions({
                     />
                   </span>
                 </button>
-              </Tooltip>
+              </BTTooltip>
             );
           })}
         </nav>

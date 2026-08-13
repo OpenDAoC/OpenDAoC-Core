@@ -1,20 +1,20 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useListen } from "../hooks/useListen";
-import { invoke } from "@tauri-apps/api/core";
-import { getVersion } from "@tauri-apps/api/app";
+import { getVersion, invoke } from "../runtime";
 import {
   error as tauriLogError,
   info as tauriLogInfo,
   warn as tauriLogWarn,
-} from "@tauri-apps/plugin-log";
+} from "../runtime/log";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
-import { CONFIG } from "../config";
-import { isTauri, httpGet, httpPost } from "../http/http";
+import { CONFIG, getGameServerAddress } from "../config";
+import { isLauncherCefMode, isTauri, httpGet, httpPost } from "../http/http";
 import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
+import { waitForBtuiMenuOnLoginEnabled } from "../services/btuiMenuOnLogin";
 import { websocketService } from "../services/websocketService";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import {
@@ -22,7 +22,7 @@ import {
   normalizeFloatingUiAppearanceMap,
   readFloatingUiEnabled,
 } from "../btui/floating-ui/settings";
-import * as path from "@tauri-apps/api/path";
+import * as path from "../runtime/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
 import {
@@ -38,8 +38,7 @@ export type LoginState =
   | "patching"
   | "settings"
   | "game settings"
-  | "patchingold"
-  | "keybindings";
+  | "patchingold";
 
 export interface LauncherFriendSummary {
   friendId?: string;
@@ -99,10 +98,13 @@ export interface LauncherAccountHome {
 
 export interface LauncherQueueSnapshot {
   queueEnabled: boolean;
+  bypassQueue: boolean;
   inQueue: boolean;
   readyToEnter: boolean;
   position: number;
   waitingCount: number;
+  activeLoginAdmissions: number;
+  loginAdmissionCapacity: number;
   activeClients: number;
   capacity: number;
   grantExpiresAtUtc: string | null;
@@ -122,10 +124,123 @@ export interface LauncherQueueState {
   wasQueued: boolean;
 }
 
+const readQueueField = (payload: any, camelName: string, pascalName: string) =>
+  payload?.[camelName] ?? payload?.[pascalName];
+
+const normalizeQueueSnapshot = (payload: any): LauncherQueueSnapshot | null => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const queueEnabled = readQueueField(payload, "queueEnabled", "QueueEnabled");
+  const inQueue = readQueueField(payload, "inQueue", "InQueue");
+  const readyToEnter = readQueueField(payload, "readyToEnter", "ReadyToEnter");
+  const position = Number(readQueueField(payload, "position", "Position"));
+
+  if (
+    typeof queueEnabled !== "boolean" ||
+    typeof inQueue !== "boolean" ||
+    typeof readyToEnter !== "boolean" ||
+    !Number.isFinite(position)
+  ) {
+    return null;
+  }
+
+  const numberField = (camelName: string, pascalName: string) => {
+    const value = Number(readQueueField(payload, camelName, pascalName) ?? 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const grantExpiresAtUtc = readQueueField(
+    payload,
+    "grantExpiresAtUtc",
+    "GrantExpiresAtUtc",
+  );
+  const normalizedGrantExpiresAtUtc =
+    typeof grantExpiresAtUtc === "string" && grantExpiresAtUtc.trim()
+      ? grantExpiresAtUtc
+      : grantExpiresAtUtc instanceof Date &&
+          Number.isFinite(grantExpiresAtUtc.getTime())
+        ? grantExpiresAtUtc.toISOString()
+        : null;
+
+  return {
+    queueEnabled,
+    bypassQueue: Boolean(readQueueField(payload, "bypassQueue", "BypassQueue")),
+    inQueue,
+    readyToEnter,
+    position,
+    waitingCount: numberField("waitingCount", "WaitingCount"),
+    activeLoginAdmissions: numberField(
+      "activeLoginAdmissions",
+      "ActiveLoginAdmissions",
+    ),
+    loginAdmissionCapacity: numberField(
+      "loginAdmissionCapacity",
+      "LoginAdmissionCapacity",
+    ),
+    activeClients: numberField("activeClients", "ActiveClients"),
+    capacity: numberField("capacity", "Capacity"),
+    grantExpiresAtUtc: normalizedGrantExpiresAtUtc,
+  };
+};
+
+const extractQueueSnapshot = (payload: any): LauncherQueueSnapshot | null =>
+  normalizeQueueSnapshot(
+    payload?.queue ??
+      payload?.Queue ??
+      payload?.queueSnapshot ??
+      payload?.QueueSnapshot ??
+      payload?.queueState ??
+      payload?.QueueState ??
+      payload,
+  );
+
+const queueGrantIsExpired = (
+  snapshot: LauncherQueueSnapshot,
+  now = Date.now(),
+) => {
+  if (!snapshot.readyToEnter || !snapshot.grantExpiresAtUtc) {
+    return false;
+  }
+
+  const expiresAt = Date.parse(snapshot.grantExpiresAtUtc);
+  return !Number.isFinite(expiresAt) || expiresAt <= now;
+};
+
+const queueSnapshotAllowsGameLogin = (
+  snapshot: LauncherQueueSnapshot | null,
+) => {
+  if (!snapshot || !snapshot.readyToEnter || snapshot.position !== 0) {
+    return false;
+  }
+
+  if (!snapshot.queueEnabled) {
+    return true;
+  }
+
+  // The server's explicit bypass decision is valid without a queue grant.
+  if (snapshot.bypassQueue) {
+    return true;
+  }
+
+  // Every ordinary queued admission must have a current, expiring grant.
+  return Boolean(snapshot.grantExpiresAtUtc) && !queueGrantIsExpired(snapshot);
+};
+
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
-const buildManualLinuxCommand = (args: string[]) =>
-  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
+const buildManualLinuxCommand = (
+  args: string[],
+  wineExecutable: string,
+  winePrefix: string,
+) =>
+  [
+    ...(winePrefix.trim()
+      ? [`WINEPREFIX=${shellQuote(winePrefix.trim())}`]
+      : []),
+    shellQuote(wineExecutable.trim() || "wine"),
+    ...args.map(shellQuote),
+  ].join(" ");
 
 const safeLogValue = (value: unknown) => {
   try {
@@ -353,6 +468,32 @@ export function useLoginActions({
     };
   }, []);
 
+  const recordLauncherDevice = useCallback(
+    async (launcherVersion: string) => {
+      if (!hwid) {
+        return;
+      }
+
+      try {
+        await httpPost("session/device", {
+          hwid,
+          version: launcherVersion,
+        });
+      } catch (deviceError) {
+        // Device/loyalty metadata is ancillary to authentication. A failure here
+        // must not turn a successful login into a failed login.
+        console.warn("Failed to record launcher device", deviceError);
+        linuxLogWarn("launcher device record failed", {
+          error:
+            deviceError instanceof Error
+              ? deviceError.message
+              : String(deviceError),
+        });
+      }
+    },
+    [hwid],
+  );
+
   const login = async (opts?: {
     accessToken?: string;
     signal?: AbortSignal;
@@ -405,7 +546,7 @@ export function useLoginActions({
         versionRef.current = ver;
       }
 
-      const requestBody: any = { version: ver, hwid };
+      const requestBody: any = { version: ver };
 
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -423,7 +564,7 @@ export function useLoginActions({
           : stripLauncherDevSuffix(details.username),
         passwordLength: accessTokenParam ? 0 : details.password.length,
         accessTokenLength: accessTokenParam?.length ?? 0,
-        hwidSet: Boolean(hwid),
+        deviceMetadataDeferred: Boolean(hwid),
       });
       const response = await httpPost(`login`, requestBody, { signal });
       const data = response;
@@ -465,7 +606,12 @@ export function useLoginActions({
 
       lastMsg = "Setting token";
       await setAuthToken(token);
+      void recordLauncherDevice(ver);
       await refetch();
+      // /login carries an account snapshot, but the server's friend data can
+      // be cached or changed by another client. Fetch the authoritative home
+      // after authentication so the launcher starts with current social data.
+      await refreshAccountHome(true);
 
       lastMsg = "Connecting to websocket";
       try {
@@ -512,8 +658,10 @@ export function useLoginActions({
         username:
           (accessTokenParam ? data.username : undefined) ||
           stripLauncherDevSuffix(details.username),
-        otpOrPassword: data.otp ? data.otp.toString() : details.password,
-        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        otpOrPassword: accessTokenParam
+          ? data.otp?.toString() || details.password
+          : details.password,
+        serverAddress: getGameServerAddress(data.ip),
         createdCharacter: data.createdCharacter,
         createdCharacterRealm: data.createdCharacterRealm,
         loginTime: Date.now(),
@@ -540,7 +688,7 @@ export function useLoginActions({
         otpOrPasswordLength: data.otp
           ? data.otp.toString().length
           : details.password.length,
-        serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+        serverAddress: getGameServerAddress(data.ip),
         createdCharacter: data.createdCharacter || "",
         createdCharacterRealm: data.createdCharacterRealm ?? null,
       });
@@ -571,7 +719,7 @@ export function useLoginActions({
     }));
     setError("");
     logQueueEvent("launch started", {
-      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
     });
 
     try {
@@ -617,7 +765,6 @@ export function useLoginActions({
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
                 version: versionRef.current || version,
-                hwid,
               });
               if (refreshed.error) {
                 localStorage.removeItem("accessToken");
@@ -630,7 +777,9 @@ export function useLoginActions({
                 launchInfo = {
                   ...pendingLaunch,
                   otpOrPassword: refreshed.otp.toString(),
-                  serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+                  serverAddress: getGameServerAddress(
+                    refreshed.ip || pendingLaunch.serverAddress,
+                  ),
                   loginTime: Date.now(),
                 };
                 setPendingLaunch(launchInfo);
@@ -657,8 +806,7 @@ export function useLoginActions({
 
           const memEdits = await getMemEdits();
           const gamePath = await path.join(config.gamePath, "game1127.dll");
-          const serverHostOrIp =
-            launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
+          const serverHostOrIp = getGameServerAddress(launchInfo.serverAddress);
           const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
             host: serverHostOrIp,
           });
@@ -675,15 +823,18 @@ export function useLoginActions({
 
           if (
             isLinuxLauncher() &&
-            (config.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
           ) {
             setError(
-              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
+                args,
+                config.uiOptions?.linuxWineExecutable ?? "wine",
+                config.uiOptions?.linuxWinePrefix ?? "",
+              )}`,
             );
           }
 
           await invoke("run_command", {
-            command: `connect.exe`,
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
@@ -706,23 +857,44 @@ export function useLoginActions({
               forceShow: true,
             });
           };
-          ensureFloatingUiWindow();
-          window.setTimeout(() => {
+          if (!isLauncherCefMode) {
             ensureFloatingUiWindow();
-          }, 1200);
-          window.setTimeout(() => {
-            // The old launcher button may still exist from a prior session.
-            // Always clear it before presenting the replacement BT menu.
-            if (isTauri) {
-              void invoke("hide_btui_window", {
-                label: "minimenutoggle",
-              }).catch(() => {});
-            }
-            void openWindow({ WindowName: "BTMenu" }, undefined, {
-              forceShow: true,
-            });
-          }, 1200);
-          setError("");
+            window.setTimeout(ensureFloatingUiWindow, 1200);
+          }
+          if (
+            isLinuxLauncher() &&
+            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
+          ) {
+            setError(
+              `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(
+                args,
+                config.uiOptions?.linuxWineExecutable ?? "wine",
+                config.uiOptions?.linuxWinePrefix ?? "",
+              )}`,
+            );
+          } else {
+            setError("");
+          }
+          if (!isLauncherCefMode)
+            window.setTimeout(() => {
+              // The old launcher button may still exist from a prior session.
+              // Always clear it before presenting the replacement BT menu.
+              if (isTauri) {
+                void invoke("hide_btui_window", {
+                  label: "minimenutoggle",
+                }).catch(() => {});
+              }
+              // This timer can beat PlayerInfo to the punch, so wait for the
+              // character's "Show BTUI Menu on login" preference rather than
+              // opening a menu the user turned off.
+              void waitForBtuiMenuOnLoginEnabled().then((menuEnabled) => {
+                if (!menuEnabled) return;
+
+                return openWindow({ WindowName: "BTMenu" }, undefined, {
+                  forceShow: true,
+                });
+              });
+            }, 1200);
           clearQueueState();
           setState("logged in");
         } catch (launchError: any) {
@@ -731,8 +903,8 @@ export function useLoginActions({
             typeof launchError === "string"
               ? launchError
               : launchError?.message || "Failed to start the game.";
-          const resolvedMessage = message.includes("No Linux game runner found")
-            ? "No Linux game runner found. Install umu-run or wine, or set BT_LAUNCHER_GAME_RUNNER."
+          const resolvedMessage = message.includes("Wine was not found")
+            ? "Wine was not found. Install Wine or configure its executable in Settings."
             : message;
           setError(resolvedMessage);
           clearQueueState(resolvedMessage);
@@ -752,7 +924,6 @@ export function useLoginActions({
     config.gamePath,
     config.uiOptions?.linuxGameLaunchMode,
     getMemEdits,
-    hwid,
     logQueueEvent,
     navigate,
     pendingLaunch,
@@ -786,34 +957,21 @@ export function useLoginActions({
       }
 
       const previousSnapshot = queueStateRef.current.snapshot;
+      const nextWasQueued = Boolean(
+        queueStateRef.current.wasQueued ||
+          previousSnapshot?.inQueue ||
+          (source === "signalr" && snapshot.inQueue),
+      );
+
       queueAttemptActiveRef.current =
+        queueAttemptActiveRef.current ||
         snapshot.inQueue ||
         snapshot.readyToEnter ||
-        queueAttemptActiveRef.current;
+        nextWasQueued;
 
-      if (
-        source === "signalr" &&
-        previousSnapshot == null &&
-        snapshot.inQueue &&
-        snapshot.position > 0
-      ) {
-        logQueueEvent("reconnect restored state", {
-          position: snapshot.position,
-          waitingCount: snapshot.waitingCount,
-        });
-      }
-
-      const nextWasQueued = Boolean(
-        queueStateRef.current.wasQueued || previousSnapshot?.inQueue,
-      );
-      const shouldNotifyQueueReady =
-        nextWasQueued && !queueReadyNotificationSentRef.current;
-      const reachedQueueFront =
-        nextWasQueued &&
-        typeof snapshot.position === "number" &&
-        snapshot.position <= 0;
-
-      if (!snapshot.queueEnabled && snapshot.readyToEnter) {
+      // The server owns whether admission is enabled. When it is disabled,
+      // bypass the queue state machine and use the normal game login path.
+      if (!snapshot.queueEnabled) {
         logQueueEvent("queue disabled; continuing normal launch", {
           queueEnabled: snapshot.queueEnabled,
           readyToEnter: snapshot.readyToEnter,
@@ -829,14 +987,51 @@ export function useLoginActions({
         return;
       }
 
+      if (snapshot.inQueue || snapshot.position > 0) {
+        if (
+          source === "signalr" &&
+          previousSnapshot == null &&
+          snapshot.position > 0
+        ) {
+          logQueueEvent("reconnect restored state", {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+          });
+        }
+
+        logQueueEvent(
+          previousSnapshot?.position !== snapshot.position
+            ? "position changed"
+            : "queue entered",
+          {
+            position: snapshot.position,
+            waitingCount: snapshot.waitingCount,
+            activeLoginAdmissions: snapshot.activeLoginAdmissions,
+            loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
+          },
+        );
+        setQueueStateSafe({
+          flowState: "queued",
+          snapshot,
+          error: "",
+          wasQueued: true,
+        });
+        return;
+      }
+
       if (
-        snapshot.readyToEnter ||
-        (snapshot.inQueue && snapshot.position <= 0)
+        snapshot.readyToEnter &&
+        snapshot.position === 0 &&
+        queueSnapshotAllowsGameLogin(snapshot)
       ) {
+        const shouldNotifyQueueReady =
+          nextWasQueued && !queueReadyNotificationSentRef.current;
         logQueueEvent("ready granted", {
           queueEnabled: snapshot.queueEnabled,
           inQueue: snapshot.inQueue,
           position: snapshot.position,
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
           grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
           wasQueued: nextWasQueued,
         });
@@ -857,40 +1052,31 @@ export function useLoginActions({
         return;
       }
 
-      if (reachedQueueFront) {
-        logQueueEvent("queue front reached", {
-          queueEnabled: snapshot.queueEnabled,
-          inQueue: snapshot.inQueue,
-          readyToEnter: snapshot.readyToEnter,
-          position: snapshot.position,
-          grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
+      if (!snapshot.inQueue && !snapshot.readyToEnter && nextWasQueued) {
+        logQueueEvent("queue admission no longer exists; allowing rejoin", {
+          source,
+          waitingCount: snapshot.waitingCount,
+          activeClients: snapshot.activeClients,
+          capacity: snapshot.capacity,
         });
+        queueAttemptActiveRef.current = false;
+        queueEnterInFlightRef.current = false;
+        queueReadyNotificationSentRef.current = false;
         setQueueStateSafe({
-          flowState: "ready_to_enter",
+          flowState: "idle",
           snapshot,
           error: "",
-          wasQueued: true,
+          wasQueued: false,
         });
-        if (shouldNotifyQueueReady) {
-          queueReadyNotificationSentRef.current = true;
-          void notifyQueueReady();
-          void focusLauncherForQueueReady();
-        }
         return;
       }
 
-      if (snapshot.inQueue) {
-        logQueueEvent(
-          previousSnapshot?.position !== snapshot.position
-            ? "position changed"
-            : "queue entered",
-          {
-            position: snapshot.position,
-            waitingCount: snapshot.waitingCount,
-            activeClients: snapshot.activeClients,
-            capacity: snapshot.capacity,
-          },
-        );
+      if (snapshot.readyToEnter) {
+        logQueueEvent("invalid queue grant; waiting for server update", {
+          bypassQueue: snapshot.bypassQueue,
+          loginAdmissionCapacity: snapshot.loginAdmissionCapacity,
+          grantExpiresAtUtc: snapshot.grantExpiresAtUtc,
+        });
         setQueueStateSafe({
           flowState: "queued",
           snapshot,
@@ -900,35 +1086,23 @@ export function useLoginActions({
         return;
       }
 
-      if (source === "signalr") {
-        clearQueueState();
-        return;
-      }
-
-      if (!snapshot.queueEnabled) {
-        logQueueEvent("queue disabled; proceeding without queue", {
-          queueEnabled: snapshot.queueEnabled,
-          inQueue: snapshot.inQueue,
-          readyToEnter: snapshot.readyToEnter,
-        });
-        setQueueStateSafe({
-          flowState: "launching",
-          snapshot,
-          error: "",
-          wasQueued: false,
-        });
-        void runLaunchSequence();
-        return;
-      }
-
-      clearQueueState("Queue entry was not granted. Please try again.");
+      // A queue-enabled response without a waiting entry or a valid grant is
+      // not permission to start the game. Keep waiting for the server's next
+      // queue state notification rather than making another API request.
+      setError("");
+      setQueueStateSafe({
+        flowState: nextWasQueued ? "queued" : "requesting_queue",
+        snapshot,
+        error: "",
+        wasQueued: nextWasQueued,
+      });
     },
     [
-      clearQueueState,
       focusLauncherForQueueReady,
       logQueueEvent,
       notifyQueueReady,
       runLaunchSequence,
+      setError,
       setQueueStateSafe,
     ],
   );
@@ -979,16 +1153,35 @@ export function useLoginActions({
   };
 
   const playNow = async () => {
-    if (queueStateRef.current.flowState === "ready_to_enter") {
-      void runLaunchSequence();
+    const current = queueStateRef.current;
+    if (current.flowState === "ready_to_enter") {
+      if (queueSnapshotAllowsGameLogin(current.snapshot)) {
+        void runLaunchSequence();
+      } else if (current.snapshot?.queueEnabled) {
+        logQueueEvent(
+          "queue grant invalid or expired; waiting for server update",
+          {
+            bypassQueue: current.snapshot.bypassQueue,
+            loginAdmissionCapacity: current.snapshot.loginAdmissionCapacity,
+            grantExpiresAtUtc: current.snapshot.grantExpiresAtUtc,
+          },
+        );
+        setQueueStateSafe((state) => ({
+          ...state,
+          flowState: "queued",
+          wasQueued: true,
+          error: "",
+        }));
+      }
       return;
     }
 
     if (
       isLaunchingRef.current ||
       queueEnterInFlightRef.current ||
-      queueStateRef.current.flowState === "queued" ||
-      queueStateRef.current.flowState === "launching"
+      current.flowState === "queued" ||
+      current.flowState === "requesting_queue" ||
+      current.flowState === "launching"
     ) {
       return;
     }
@@ -1011,7 +1204,8 @@ export function useLoginActions({
         return;
       }
 
-      if (!response?.success || !response?.queue) {
+      const snapshot = extractQueueSnapshot(response);
+      if (!response?.success || !snapshot) {
         const message =
           response?.error || "Could not join the queue. Please try again.";
         setError(message);
@@ -1019,11 +1213,7 @@ export function useLoginActions({
         return;
       }
 
-      applyQueueSnapshot(
-        response.queue as LauncherQueueSnapshot,
-        "enter_response",
-        attemptId,
-      );
+      applyQueueSnapshot(snapshot, "enter_response", attemptId);
     } catch (queueError) {
       const message =
         queueError instanceof Error
@@ -1048,6 +1238,7 @@ export function useLoginActions({
     const shouldNotifyServer =
       current.flowState === "requesting_queue" ||
       current.flowState === "queued" ||
+      current.flowState === "ready_to_enter" ||
       Boolean(current.snapshot?.inQueue);
 
     if (shouldNotifyServer && !queueLeaveInFlightRef.current) {
@@ -1075,9 +1266,9 @@ export function useLoginActions({
     }
   };
 
-  const refreshAccountHome = useCallback(async () => {
+  const refreshAccountHome = useCallback(async (fresh = false) => {
     try {
-      const response = await httpGet(`account/home`);
+      const response = await httpGet(`account/home${fresh ? "?fresh=1" : ""}`);
       if (response?.success && response.accountHome) {
         setAccountHome(response.accountHome as LauncherAccountHome);
         return { success: true, accountHome: response.accountHome };
@@ -1093,14 +1284,17 @@ export function useLoginActions({
     }
   }, []);
 
-  useListen("accounthomeupdate", refreshAccountHome);
+  useListen("accounthomeupdate", () => refreshAccountHome(true));
   useListen("queuestateupdate", (event: any) => {
-    const snapshot = event.payload as LauncherQueueSnapshot;
+    const snapshot = normalizeQueueSnapshot(event.payload);
+    if (!snapshot) {
+      return;
+    }
     const currentQueueState = queueStateRef.current;
-    const shouldApplySnapshot =
-      snapshot.inQueue ||
-      snapshot.readyToEnter ||
-      isQueueFlowActive(currentQueueState);
+    // The server may publish an initial informational snapshot as soon as
+    // SignalR connects. It must not start admission (or launch the game) before
+    // the user explicitly presses Enter the Realm/Play Now.
+    const shouldApplySnapshot = isQueueFlowActive(currentQueueState);
 
     if (!shouldApplySnapshot) {
       return;
@@ -1225,7 +1419,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1252,7 +1450,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return {
           success: true,
           message: response?.message as string | undefined,
@@ -1343,7 +1545,11 @@ export function useLoginActions({
       });
 
       if (response?.success) {
-        applyAccountHome(response);
+        if (response.accountHome) {
+          applyAccountHome(response);
+        } else {
+          await refreshAccountHome(true);
+        }
         return { success: true };
       }
 

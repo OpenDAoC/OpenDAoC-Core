@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import * as path from "@tauri-apps/api/path";
+import { invoke } from "../runtime";
+import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
 import { httpGet, httpPost } from "../http/http";
 import { Config } from "../models/config";
-import { CONFIG } from "../config";
+import { CONFIG, getGameServerAddress } from "../config";
 import { setAuthToken } from "../util";
 import { websocketService } from "../services/websocketService";
 import { useClientStore } from "../store/clientStore";
@@ -21,8 +21,18 @@ import {
 
 const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
-const buildManualLinuxCommand = (args: string[]) =>
-  ["<umu-run-or-wine>", ...args.map(shellQuote)].join(" ");
+const buildManualLinuxCommand = (
+  args: string[],
+  wineExecutable: string,
+  winePrefix: string,
+) =>
+  [
+    ...(winePrefix.trim()
+      ? [`WINEPREFIX=${shellQuote(winePrefix.trim())}`]
+      : []),
+    shellQuote(wineExecutable.trim() || "wine"),
+    ...args.map(shellQuote),
+  ].join(" ");
 
 interface UseLoginAuthParams {
   config: Config;
@@ -150,7 +160,7 @@ export function useLoginAuth({
             (accessTokenParam ? data.username : undefined) ||
             stripLauncherDevSuffix(dets.username),
           otpOrPassword: data.otp ? data.otp.toString() : dets.password,
-          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+          serverAddress: getGameServerAddress(data.ip),
           createdCharacter: data.createdCharacter,
           createdCharacterRealm: data.createdCharacterRealm,
         });
@@ -195,8 +205,9 @@ export function useLoginAuth({
       try {
         const memEdits = await getMemEdits();
         const gamePath = await path.join(cfg.gamePath, "game1127.dll");
-        const serverHostOrIp =
-          pendingLaunch.serverAddress || CONFIG.SERVER_GAME_IP;
+        const serverHostOrIp = getGameServerAddress(
+          pendingLaunch.serverAddress,
+        );
         const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
           host: serverHostOrIp,
         });
@@ -215,16 +226,32 @@ export function useLoginAuth({
           (cfg.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
         ) {
           setError(
-            `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(args)}`,
+            `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
+              args,
+              cfg.uiOptions?.linuxWineExecutable ?? "wine",
+              cfg.uiOptions?.linuxWinePrefix ?? "",
+            )}`,
           );
         }
         await invoke("run_command", {
-          command: "connect.exe",
           args,
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,
         });
-        setError("");
+        if (
+          isLinuxLauncher() &&
+          (cfg.uiOptions?.linuxGameLaunchMode ?? "manual") === "manual"
+        ) {
+          setError(
+            `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(
+              args,
+              cfg.uiOptions?.linuxWineExecutable ?? "wine",
+              cfg.uiOptions?.linuxWinePrefix ?? "",
+            )}`,
+          );
+        } else {
+          setError("");
+        }
         setState("ready to login");
       } catch (e: any) {
         console.error("Can't run command", e);

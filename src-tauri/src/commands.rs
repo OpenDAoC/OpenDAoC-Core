@@ -1,10 +1,10 @@
 use ::serde::Serialize;
+use anyhow::Error as AnyhowError;
 use pathdiff::diff_paths;
 use serde_json::json;
 #[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
 use std::{
-    collections::HashMap,
     env::{self},
     ffi::OsStr,
     fs::{create_dir_all, File},
@@ -15,22 +15,23 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
-        Mutex, OnceLock,
+        Arc, Mutex,
     },
     thread,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 use tauri::{
     ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
     WebviewWindowBuilder, Wry,
 };
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::discord_rpc;
-use crate::updater::{start_client_update, ClientFileDownloadEvent};
-use crate::win_help::windows_client_patcher::{
-    ensure_embedded_client_files, install_daoc_from_bundled_client, launch_camelot_exe,
-    patch_custom_ui_regions, setup_daoc_base_client,
+use crate::updater::{
+    check_live_client_status, start_combined_client_update, start_game_install,
+    ClientFileDownloadEvent, LiveClientStatus,
 };
+use crate::win_help::windows_client_patcher::patch_custom_ui_regions;
 use inputbot::KeybdKey::*;
 use sysinfo::{Process, System};
 use tokio;
@@ -59,7 +60,6 @@ use windows::{
     },
     Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, EnumWindows, GetCursorPos, GetForegroundWindow, GetWindowRect,
-        GetWindowTextW,
         GetWindowThreadProcessId, IsIconic, IsWindowVisible, SendMessageW, SetForegroundWindow,
         ShowWindow, SW_RESTORE, SW_SHOW, SW_SHOWNA, WM_SYSCOMMAND,
     },
@@ -227,7 +227,7 @@ use crate::{
     constants::{
         BUG_WINDOW_NAME, CHARACTER_CUSTOMISER_WINDOW_NAME, CHARACTER_PAGE_WINDOW_NAME,
         CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, INVENTORY_WINDOW_NAME, JOURNAL_WINDOW_NAME,
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -350,11 +350,6 @@ fn client_patching_disabled() -> bool {
         for key in ["VITE_SKIP_CLIENT_PATCHING"] {
             if let Some(disabled) = read_bool_from_env_file(&candidate, key) {
                 if disabled {
-                    log::info!(
-                        "[Commands] client patching disabled by {} in {}",
-                        key,
-                        candidate.display()
-                    );
                     return true;
                 }
             }
@@ -696,25 +691,17 @@ fn spawn_foreground_hook_when_game_ready(app: AppHandle, timeout: Duration) {
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
     let exe_dir = crate::launcher_working_directory()
-        .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     #[cfg(target_os = "linux")]
     let updater = exe_dir.join("BTLauncherUpdater");
     #[cfg(windows)]
     let updater = exe_dir.join("BTLauncherUpdater.exe");
 
-    log::info!(
-        "[Commands] About to launch updater path={} cwd={}",
-        updater.display(),
-        exe_dir.display()
-    );
-
     Command::new(&updater)
         .current_dir(&exe_dir)
         .spawn()
-        .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
-
-    log::info!("[Commands] Updater process started successfully");
+        .map_err(|_| "Launcher update could not be started.".to_string())?;
 
     window
         .close()
@@ -747,8 +734,8 @@ pub async fn resolve_hostname_to_ipv4(host: String) -> Result<String, String> {
     Err(format!("no IPv4 address found for host `{host}`"))
 }
 
-#[tauri::command]
-pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
+#[cfg(any())]
+async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
     let app = window.app_handle();
     println!("game_path: {}", game_path);
     //let mut file = File::create(&file_path);
@@ -842,28 +829,10 @@ pub fn is_daoc_foreground(state: State<DAOCProcessId>) -> bool {
     #[cfg(target_os = "windows")]
     {
         let pid = get_daoc_pid(state);
-        if pid != 0 && is_process_foreground(pid) {
-            return true;
-        }
-
-        let foreground = unsafe { GetForegroundWindow() };
-        if foreground.0.is_null() {
-            return false;
-        }
-
-        // The known DAoC PID check above is the cheap and authoritative path.
-        // Do not rebuild/refresh the complete process list here: this command
-        // is polled by the floating UI while the launcher is visible, and a
-        // full sysinfo refresh every 250ms makes window dragging stutter.
-        let mut title_buffer: Vec<u16> = vec![0; 512];
-        let title_length = unsafe { GetWindowTextW(foreground, &mut title_buffer) };
-        if title_length <= 0 {
-            return false;
-        }
-
-        let foreground_title = String::from_utf16_lossy(&title_buffer[..title_length as usize]);
-        return foreground_title.contains("Dark Age of Camelot")
-            || foreground_title.contains("Blackthorn DAoC");
+        // Window titles are not unique. A browser tab or an Explorer folder
+        // can contain "Dark Age of Camelot", so only the tracked game PID can
+        // identify the real game window.
+        return pid != 0 && is_process_foreground(pid);
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -1016,8 +985,12 @@ pub fn open_window(win: WebviewWindow, open: String) {
             hide_show(CRAFTING_WINDOW_NAME, &app);
         }
         "Template" => {
-            log::debug!("[Commands] Showing template window");
-            hide_show(TEMPLATE_WINDOW_NAME, &app);
+            log::debug!("[Commands] Showing template builder (crafting window tab)");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
+        "KeepReforge" | "Reforge" => {
+            log::debug!("[Commands] Showing keep forge (crafting window tab)");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
         }
         "CharacterCustomiser" => {
             log::debug!("[Commands] Showing character customiser window");
@@ -1075,13 +1048,18 @@ fn build_window_storage_script(
 
     if let Some(data) = payload {
         let payload_json = data.to_string();
+        // localStorage is SHARED across all same-origin BTUI webview windows, so
+        // the global 'WindowExtraData' key is clobbered when several windows open
+        // at once (e.g. PatchNotes + Tips + BTMenu on login). Stash the payload in
+        // a per-window JS global as well — each webview has its own `window`
+        // object, so this copy cannot be overwritten by another window's open.
         script.push_str(&format!(
-            "localStorage.setItem('WindowExtraData', JSON.stringify({}));window.dispatchEvent(new CustomEvent('btui-window-extra-data', {{ detail: {} }}));",
-            payload_json, payload_json
+            "window.__btuiWindowExtraData = {};localStorage.setItem('WindowExtraData', JSON.stringify({}));window.dispatchEvent(new CustomEvent('btui-window-extra-data', {{ detail: {} }}));",
+            payload_json, payload_json, payload_json
         ));
     } else {
         script.push_str(
-            "localStorage.removeItem('WindowExtraData');window.dispatchEvent(new CustomEvent('btui-window-extra-data'));",
+            "window.__btuiWindowExtraData = null;localStorage.removeItem('WindowExtraData');window.dispatchEvent(new CustomEvent('btui-window-extra-data'));",
         );
     }
 
@@ -1247,6 +1225,20 @@ fn compute_bt_menu_position(
     None
 }
 
+/// Reads a window's persisted position (written by the frontend) if one exists.
+/// Both the BTMenu re-show path and the window-creation path use this so a
+/// position the user has dragged the menu to survives re-shows and restarts.
+fn read_saved_window_position(app: &AppHandle, type_str: &str) -> Option<WindowPosConfig> {
+    #[cfg(target_os = "linux")]
+    let data_dir = app.path().app_local_data_dir().ok()?;
+    #[cfg(not(target_os = "linux"))]
+    let data_dir = app.path().resource_dir().ok()?;
+
+    let file_path = data_dir.join("data").join(format!("window_{}", type_str));
+    let content = std::fs::read_to_string(file_path).ok()?;
+    serde_json::from_str::<WindowPosConfig>(&content).ok()
+}
+
 fn resolve_floating_ui_position(
     app: &AppHandle,
     final_width: f64,
@@ -1300,6 +1292,19 @@ async fn show_floating_ui_window(app: &AppHandle, win: &WebviewWindow) {
     focus_game_window(pid);
 }
 
+/// The effect windows at their default layout — 16 icons across, 3 rows deep,
+/// 32px cells with 2px between them. The frontend resizes the window to
+/// whatever the player has actually configured as soon as it mounts; these are
+/// what the window is created at, and so what its default placement is worked
+/// out from. Kept in step with `DEFAULT_EFFECTS_*` in effectsLayout.ts.
+const EFFECTS_WINDOW_WIDTH: f64 = 16.0 * 32.0 + 15.0 * 2.0;
+const EFFECTS_WINDOW_HEIGHT: f64 = 3.0 * 32.0 + 2.0 * 2.0;
+
+/// Space between the two stacked effect windows. Enough that a full buff bar
+/// never runs into the debuff bar under it, and little enough that they read as
+/// one block.
+const EFFECTS_WINDOW_GAP: f64 = 4.0;
+
 #[tauri::command]
 pub async fn open_webview_window(
     app: AppHandle,
@@ -1341,6 +1346,13 @@ pub async fn open_webview_window(
             height = 680.0;
             window_name_label = "Patterns".to_string();
         }
+        "PatchNotes" => {
+            url = "/btui/patchnotes".to_string();
+            type_str = "PatchNotes";
+            width = 600.0;
+            height = 700.0;
+            window_name_label = "PatchNotes".to_string();
+        }
         "Merchant" => {
             url = "/btui/merchant".to_string();
             type_str = "Merchant";
@@ -1361,14 +1373,18 @@ pub async fn open_webview_window(
             height = 144.0;
             window_name_label = "LootRoll".to_string();
         }
-        "Craft" | "Enhance" => {
+        // The template builder and the keep forge are tabs of the crafting
+        // window, not windows of their own; older servers still ask for them by
+        // name.
+        "Craft" | "Enhance" | "Template" | "KeepReforge" | "Reforge" => {
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
-            tab_name = Some(if dto.window_name == "Enhance" {
-                "Enhance"
-            } else {
-                "Craft"
+            tab_name = Some(match dto.window_name.as_str() {
+                "Enhance" => "Enhance",
+                "Template" => "Template",
+                "KeepReforge" | "Reforge" => "KeepReforge",
+                _ => "Craft",
             });
             window_name_label = "Craft".to_string();
         }
@@ -1439,12 +1455,12 @@ pub async fn open_webview_window(
             type_str = "KeyBindings";
             window_name_label = "KeyBindings".to_string();
         }
-        "KeepReforge" | "Reforge" => {
-            url = "/btui/keepreforge".to_string();
-            width = 890.0;
+        "InGameSettings" | "Settings" => {
+            url = "/btui/ingamesettings".to_string();
+            width = 900.0;
             height = 620.0;
-            type_str = "KeepReforge";
-            window_name_label = "KeepReforge".to_string();
+            type_str = "InGameSettings";
+            window_name_label = "InGameSettings".to_string();
         }
         "Customise" => {
             url = "/btui/charactercustomiser".to_string();
@@ -1511,14 +1527,14 @@ pub async fn open_webview_window(
         "Menu" => {
             url = "/btui/menu".to_string();
             type_str = "Menu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
         }
         "BTMenu" => {
             url = "/btui/menu?variant=bt".to_string();
             type_str = "BTMenu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
             window_name_label = "BTMenu".to_string();
         }
         "MiniMenuToggle" => {
@@ -1526,8 +1542,8 @@ pub async fn open_webview_window(
             // back the retired parked B button.
             url = "/btui/menu?variant=bt".to_string();
             type_str = "BTMenu";
-            width = 600.0;
-            height = 118.0;
+            width = 430.0;
+            height = 84.0;
             window_name_label = "BTMenu".to_string();
         }
         "MiniMenu" => {
@@ -1557,6 +1573,22 @@ pub async fn open_webview_window(
             height = 300.0;
             window_name_label = "Tips".to_string();
         }
+        // Two windows over one effect list, so buffs and debuffs can be parked
+        // in different places on screen.
+        "PositiveEffects" => {
+            url = "/btui/positiveeffects".to_string();
+            type_str = "PositiveEffects";
+            width = EFFECTS_WINDOW_WIDTH;
+            height = EFFECTS_WINDOW_HEIGHT;
+            window_name_label = "PositiveEffects".to_string();
+        }
+        "NegativeEffects" => {
+            url = "/btui/negativeeffects".to_string();
+            type_str = "NegativeEffects";
+            width = EFFECTS_WINDOW_WIDTH;
+            height = EFFECTS_WINDOW_HEIGHT;
+            window_name_label = "NegativeEffects".to_string();
+        }
         "FloatingUI" | "FloatingUi" => {
             url = "/btui/floating-ui".to_string();
             type_str = "FloatingUi";
@@ -1574,12 +1606,23 @@ pub async fn open_webview_window(
             height = 256.0;
             window_name_label = "FloatingUiPositionEditor".to_string();
         }
-        "Template" => {
-            url = "/btui/template".to_string();
-            type_str = "Template";
-            width = 1000.0;
-            height = 657.0;
-            window_name_label = "template".to_string();
+        "TooltipOverlay" => {
+            // Transparent, permanently click-through window spanning the whole
+            // primary monitor. BTUI windows are native windows sized exactly to
+            // their frame, so tooltips cannot overflow them; instead they emit
+            // hover events and this overlay renders the tooltip at screen
+            // coordinates, above and outside the source window.
+            url = "/btui/tooltip-overlay".to_string();
+            type_str = "TooltipOverlay";
+            window_name_label = "TooltipOverlay".to_string();
+            if let Ok(Some(monitor)) = app.primary_monitor() {
+                let monitor_scale = monitor.scale_factor();
+                width = monitor.size().width as f64 / monitor_scale;
+                height = monitor.size().height as f64 / monitor_scale;
+            } else {
+                width = 1920.0;
+                height = 1080.0;
+            }
         }
         "None" => {
             return Ok(());
@@ -1623,6 +1666,15 @@ pub async fn open_webview_window(
     if let Some(win) = app.get_webview_window(&label_lower) {
         let is_visible = win.is_visible().unwrap_or(false);
 
+        if type_str == "TooltipOverlay" {
+            // Already running; hover events drive its content. Re-show in case
+            // it was hidden, without ever activating it.
+            let _ = win.set_always_on_top(true);
+            let _ = win.set_ignore_cursor_events(true);
+            show_window_without_activating(&win);
+            return Ok(());
+        }
+
         if type_str == "FloatingUi" && is_visible {
             if let Some((x, y)) = resolve_floating_ui_position(&app, width, height) {
                 let _ = win.set_position(tauri::LogicalPosition::new(x, y));
@@ -1637,7 +1689,7 @@ pub async fn open_webview_window(
 
         let is_plain_toggle_request = matches!(
             dto.window_name.as_str(),
-            "Map" | "Craft" | "Group" | "Inventory" | "Items" | "Template" | "MiniMenu"
+            "Map" | "Craft" | "Group" | "Inventory" | "Items" | "MiniMenu"
         ) && extra_data.is_none()
             && !force_show;
         if is_plain_toggle_request && is_visible {
@@ -1708,11 +1760,12 @@ pub async fn open_webview_window(
             return Ok(());
         }
 
-        if type_str == "BTMenu" {
-            if let Some((x, y)) = compute_bt_menu_position(&app, width * scale, height * scale) {
-                let _ = win.set_position(tauri::LogicalPosition::new(x, y));
-            }
-        }
+        // NOTE: BTMenu is intentionally NOT repositioned here on re-show. The
+        // window already exists with a valid position (from creation, the
+        // window-state plugin's restore, or a prior user drag), so re-snapping
+        // it to the game corner every time it is shown would defeat position
+        // persistence across logout/login and hide/show. The default corner
+        // placement happens once, in the window-creation path below.
 
         // Disable animations FIRST before any other window operations
         #[cfg(target_os = "windows")]
@@ -1805,22 +1858,10 @@ pub async fn open_webview_window(
     };
     let mut loaded_saved_position = false;
 
-    #[cfg(target_os = "linux")]
-    let window_state_data_dir = app.path().app_local_data_dir();
-    #[cfg(not(target_os = "linux"))]
-    let window_state_data_dir = app.path().resource_dir();
-
-    if let Ok(data_dir) = window_state_data_dir {
-        let file_path = data_dir.join("data").join(format!("window_{}", type_str));
-        if file_path.exists() {
-            if let Ok(content) = std::fs::read_to_string(file_path) {
-                if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
-                    pos = parsed;
-                    loaded_saved_position = true;
-                    log::info!("Read file :) {:?}", pos);
-                }
-            }
-        }
+    if let Some(parsed) = read_saved_window_position(&app, type_str) {
+        pos = parsed;
+        loaded_saved_position = true;
+        log::info!("Read saved window position {:?}", pos);
     }
 
     if let Some(extra) = &extra_data {
@@ -1874,10 +1915,47 @@ pub async fn open_webview_window(
         }
     }
 
+    // The two bars are stacked across the top middle of the screen, buffs above
+    // debuffs, with the debuff bar starting below where a full buff bar ends so
+    // the two never run into each other however many effects are up. Only ever
+    // the starting point: anywhere the player drags them to is a saved position
+    // and wins from then on.
+    if (type_str == "PositiveEffects" || type_str == "NegativeEffects") && !loaded_saved_position {
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            let monitor_pos = monitor.position();
+            let monitor_size = monitor.size();
+            let monitor_x = monitor_pos.x as f64 / monitor_scale;
+            let monitor_y = monitor_pos.y as f64 / monitor_scale;
+            let monitor_width = monitor_size.width as f64 / monitor_scale;
+
+            pos.x = monitor_x + ((monitor_width - final_width) / 2.0).max(0.0);
+            pos.y = monitor_y
+                + if type_str == "PositiveEffects" {
+                    0.0
+                } else {
+                    final_height + EFFECTS_WINDOW_GAP * pos.windowScale
+                };
+        }
+    }
+
     if type_str == "FloatingUi" {
         if let Some((x, y)) = resolve_floating_ui_position(&app, final_width, final_height) {
             pos.x = x;
             pos.y = y;
+        }
+    }
+
+    if type_str == "TooltipOverlay" {
+        // Pin the overlay to the primary monitor's origin so screen-space
+        // tooltip coordinates map 1:1 onto its client area.
+        if let Ok(Some(monitor)) = app.primary_monitor() {
+            let monitor_scale = monitor.scale_factor();
+            pos.x = monitor.position().x as f64 / monitor_scale;
+            pos.y = monitor.position().y as f64 / monitor_scale;
+        } else {
+            pos.x = 0.0;
+            pos.y = 0.0;
         }
     }
 
@@ -1892,7 +1970,7 @@ pub async fn open_webview_window(
         }
     }
 
-    if type_str == "BTMenu" {
+    if type_str == "BTMenu" && !loaded_saved_position {
         if let Some((x, y)) = compute_bt_menu_position(&app, final_width, final_height) {
             pos.x = x;
             pos.y = y;
@@ -2000,10 +2078,25 @@ pub async fn open_webview_window(
                 return Ok(());
             }
 
+            if type_str == "TooltipOverlay" {
+                let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
+                let _ = win.set_always_on_top(true);
+                let _ = win.set_ignore_cursor_events(true);
+                show_window_without_activating(&win);
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = win.hwnd() {
+                    unsafe {
+                        crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+                    }
+                }
+                return Ok(());
+            }
+
             if type_str == "FloatingUi" {
                 let _ = win.set_position(tauri::LogicalPosition::new(pos.x, pos.y));
                 show_floating_ui_window(&app, &win).await;
-                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref()) {
+                if let Some(payload) = extra_data.as_ref().and_then(|extra| extra.payload.as_ref())
+                {
                     let event_script = build_floating_ui_batch_script(payload);
                     let _ = win.eval(&event_script);
                 }
@@ -2071,17 +2164,126 @@ pub async fn open_webview_window(
 pub fn start_shift_drag(window: WebviewWindow) -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
-        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_SHIFT};
 
-        if unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0 {
-            window
-                .start_dragging()
-                .map_err(|error| format!("Failed to start Shift-drag: {error}"))?;
+        let shift_held = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) } < 0;
+        log::info!(
+            "[ShiftDrag] requested by {} shift_held={}",
+            window.label(),
+            shift_held
+        );
+
+        if shift_held {
+            // Tell the foreground hook to stand down: the move is a modal loop
+            // that dies the moment focus goes back to the game.
+            crate::win_help::overlay_focus::begin_drag_mode();
+
+            // Balance the count here rather than from the watchdog: if the drag
+            // never starts there is no watchdog, and a second decrement would
+            // end drag mode for some other drag that is still running.
+            if let Err(error) = window.start_dragging() {
+                crate::win_help::overlay_focus::end_drag_mode();
+                return Err(format!("Failed to start Shift-drag: {error}"));
+            }
+
+            // The modal loop gives us no completion callback, so watch the
+            // mouse button instead and stand the hook back up on release.
+            let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
+            std::thread::spawn(move || {
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 {
+                    if std::time::Instant::now() > deadline {
+                        log::warn!("[ShiftDrag] release watch timed out; ending drag mode");
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(40));
+                }
+                crate::win_help::overlay_focus::end_drag_mode();
+                focus_game_window(pid);
+                log::info!("[ShiftDrag] drag finished; focus returned to game");
+            });
+
             return Ok(true);
         }
     }
 
     Ok(false)
+}
+
+// Start a native window drag for a BTUI overlay from a UI handle (the move
+// corner), no Shift key required.
+//
+// Same reasoning as [`start_shift_drag`]: BTUI overlays carry
+// `WS_EX_NOACTIVATE` and the window listener returns focus to the game the
+// instant an overlay is foregrounded, which cancels Windows' modal move loop
+// before the window moves. Marking drag mode keeps the listener's hands off
+// until the mouse button is released. Without this, a plain
+// `startDragging()` from the corner button silently does nothing on Windows.
+#[tauri::command]
+pub fn start_window_drag(window: WebviewWindow) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+
+        crate::win_help::overlay_focus::begin_drag_mode();
+
+        // Balance the count here rather than from the watchdog: if the drag
+        // never starts there is no watchdog, and a second decrement would end
+        // drag mode for some other drag that is still running.
+        if let Err(error) = window.start_dragging() {
+            crate::win_help::overlay_focus::end_drag_mode();
+            return Err(format!("Failed to start window drag: {error}"));
+        }
+
+        let pid = get_daoc_pid(window.app_handle().state::<DAOCProcessId>());
+        std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+            while unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 {
+                if std::time::Instant::now() > deadline {
+                    log::warn!("[WindowDrag] release watch timed out; ending drag mode");
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
+            crate::win_help::overlay_focus::end_drag_mode();
+            focus_game_window(pid);
+            log::info!("[WindowDrag] drag finished; focus returned to game");
+        });
+
+        return Ok(true);
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        window
+            .start_dragging()
+            .map_err(|error| format!("Failed to start window drag: {error}"))?;
+        Ok(true)
+    }
+}
+
+// Write every window's position and size to disk.
+//
+// This MUST stay a non-async command. Tauri runs sync commands inline on the
+// main thread, which is the only place a window-state save is safe:
+//
+// `start_dragging` hands the window to Windows' modal move loop, which also runs
+// on the main thread and takes the window-state plugin's cache lock on every
+// WM_MOVE. The plugin's own `save_window_state` command is `async`, so it runs
+// on a worker, grabs that cache lock and then blocks waiting for the main thread
+// to answer window getters — and a save that overlaps a live drag deadlocks both
+// threads for good. Running here instead, the getters resolve inline and the
+// cache lock is only ever held by the main thread, so the two cannot interleave
+// at all. A drag in progress also means this command simply is not dispatched
+// until the modal loop ends, rather than racing it.
+//
+// The plugin already records each window's position into its in-memory cache on
+// every WM_MOVE, so callers do not need to flush near a drag to capture it. Rare
+// flushes (leaving the world, shutting down) persist exactly the same geometry.
+#[tauri::command]
+pub fn flush_window_state(app: AppHandle) -> Result<(), String> {
+    app.save_window_state(StateFlags::POSITION | StateFlags::SIZE)
+        .map_err(|error| format!("Failed to save window state: {error}"))
 }
 
 #[tauri::command]
@@ -2145,6 +2347,15 @@ pub async fn run_command(
                     result.monster_range
                 ),
                 Err(err) => log::error!("[NameplatePatch] Failed to apply patch: {}", err),
+            }
+            match crate::win_help::siege_vehicle_patch::apply_siege_vehicle_patch(p) {
+                Ok(result) => log::info!(
+                    "[SiegeVehiclePatch] runtime proximity adjustment active at module base 0x{:X} branch_restored={} sample_offsets_relaxed={}",
+                    result.module_base,
+                    result.branch_restored,
+                    result.sample_offsets_relaxed
+                ),
+                Err(err) => log::error!("[SiegeVehiclePatch] Failed to apply patch: {}", err),
             }
             log::info!(
                 "[Blackthorn] DLL injection disabled; skipping blackthorn.dll attach for running client."
@@ -2396,6 +2607,7 @@ pub fn greet(name: &str) -> String {
 
 // HELPERS SECTION
 
+#[cfg(any())]
 async fn download_files_from_patchlist(
     app: &AppHandle,
     game_path: String,
@@ -2463,6 +2675,7 @@ async fn download_files_from_patchlist(
     Ok(())
 }
 
+#[cfg(any())]
 async fn download_file(
     url: String,
     path: PathBuf,
@@ -3143,6 +3356,93 @@ pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<D
     }
 }
 
+/// Centre another BTUI window across its monitor without touching how far down
+/// the screen it sits.
+///
+/// Worked in physical pixels throughout — window size, window position and
+/// monitor bounds are all reported that way — so no scale factor has to be
+/// guessed at. The width is whatever the window is right now, which is the
+/// point: the caller is the settings window and has no idea how wide the player
+/// has made this one.
+///
+/// Answers `false` when the window is not open, which is not an error: the
+/// settings can be changed with the effect windows closed.
+#[tauri::command]
+pub fn center_btui_window_x(app: AppHandle, label: String) -> Result<bool, String> {
+    let Some(window) = app.get_webview_window(&label) else {
+        return Ok(false);
+    };
+
+    let monitor = window
+        .current_monitor()
+        .map_err(|error| error.to_string())?
+        .or_else(|| window.primary_monitor().ok().flatten())
+        .ok_or_else(|| format!("No monitor found for window '{label}'"))?;
+
+    let size = window.outer_size().map_err(|error| error.to_string())?;
+    let position = window.outer_position().map_err(|error| error.to_string())?;
+
+    let monitor_position = monitor.position();
+    let monitor_size = monitor.size();
+    let x = monitor_position.x + ((monitor_size.width as i32 - size.width as i32) / 2).max(0);
+
+    window
+        .set_position(tauri::PhysicalPosition::new(x, position.y))
+        .map_err(|error| error.to_string())?;
+
+    Ok(true)
+}
+
+/// Take the OS frame off an overlay window entirely.
+///
+/// Windows 11 draws a hairline border around every window — brighter while the
+/// window is the active one, which is what a Shift-drag makes it. A window with
+/// frame art of its own hides that; one that is nothing but its icons has
+/// nothing to hide it behind, so the border is the only thing on screen.
+///
+/// Both attributes are Windows 11 (build 22000) and later. On anything older
+/// the call fails harmlessly, which is also where there is no border to remove.
+#[tauri::command]
+pub fn suppress_btui_window_border(window: WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    {
+        // DWMWA_WINDOW_CORNER_PREFERENCE / DWMWA_BORDER_COLOR. Spelled as raw
+        // ordinals the way the transitions attribute above is: the bound
+        // constants are not exposed by every version of the windows crate.
+        const DWMWA_WINDOW_CORNER_PREFERENCE: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(33);
+        const DWMWA_BORDER_COLOR: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(34);
+        const DWMWCP_DONOTROUND: u32 = 1;
+        const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+
+        if let Ok(hwnd) = window.hwnd() {
+            unsafe {
+                let no_border: u32 = DWMWA_COLOR_NONE;
+                let _ = DwmSetWindowAttribute(
+                    HWND(hwnd.0),
+                    DWMWA_BORDER_COLOR,
+                    &no_border as *const _ as _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+
+                // The rounding is drawn as part of the same frame, so a window
+                // left rounded still shows its corners once the edges are gone.
+                let square: u32 = DWMWCP_DONOTROUND;
+                let _ = DwmSetWindowAttribute(
+                    HWND(hwnd.0),
+                    DWMWA_WINDOW_CORNER_PREFERENCE,
+                    &square as *const _ as _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+    }
+}
+
 #[tauri::command]
 pub fn hide_btui_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
@@ -3162,7 +3462,14 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
         // Let the window's UI react while it is hidden. The Tips window uses this
         // to reshuffle now, so the new list is already in place before the window
         // is shown again — avoiding a visible mid-open change.
-        let _ = app.emit_to(&label, "btui-window-hidden", ());
+        // Carry the label: a JS listener registered with the default `Any` target
+        // receives events aimed at every other window too, so the receiver has to
+        // be able to tell whether it was the one hidden.
+        let _ = app.emit_to(
+            &label,
+            "btui-window-hidden",
+            serde_json::json!({ "label": label }),
+        );
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
     }
@@ -3201,6 +3508,80 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);
     }
     focus_game_window(pid);
+}
+
+/// One hit area inside an overlay window, in logical pixels relative to the
+/// window's top-left corner — i.e. straight out of `getBoundingClientRect()`.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClickThroughRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Make everything but the given areas of the calling window click-through, so
+/// a mostly-transparent overlay only takes the mouse where it actually draws
+/// something and the game gets the rest.
+///
+/// Windows has no per-pixel hit testing for a composited transparent window, so
+/// this is the same trick `set_current_window_clickthrough_title_region` uses:
+/// the frontend polls, and each call answers for where the cursor is right now
+/// by turning the whole window's click-through on or off.
+///
+/// Holding Shift keeps the window solid wherever the cursor is inside it. BTUI
+/// overlays are moved by Shift-dragging them, and an overlay with nothing drawn
+/// in it would otherwise have no grab point at all.
+#[tauri::command]
+pub fn set_current_window_clickthrough_hit_areas(
+    window: WebviewWindow,
+    rects: Vec<ClickThroughRect>,
+) -> Result<bool, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = rects;
+        window
+            .set_ignore_cursor_events(false)
+            .map_err(|e| e.to_string())?;
+        return Ok(false);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
+
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        let mut cursor = POINT { x: 0, y: 0 };
+        let mut rect = RECT::default();
+
+        unsafe {
+            GetCursorPos(&mut cursor).map_err(|e| e.to_string())?;
+            GetWindowRect(HWND(hwnd.0), &mut rect).map_err(|e| e.to_string())?;
+        }
+
+        let cursor_in_window = cursor.x >= rect.left
+            && cursor.x <= rect.right
+            && cursor.y >= rect.top
+            && cursor.y <= rect.bottom;
+
+        // Physical pixels: the rects arrive in the webview's logical ones.
+        let scale_factor = window.scale_factor().unwrap_or(1.0);
+        let x = (cursor.x - rect.left) as f64 / scale_factor;
+        let y = (cursor.y - rect.top) as f64 / scale_factor;
+
+        let shift_held = unsafe { GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000 != 0 };
+        let cursor_on_hit_area = rects.iter().any(|area| {
+            x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height
+        });
+
+        let should_ignore_cursor = cursor_in_window && !shift_held && !cursor_on_hit_area;
+
+        window
+            .set_ignore_cursor_events(should_ignore_cursor)
+            .map_err(|e| e.to_string())?;
+        Ok(should_ignore_cursor)
+    }
 }
 
 #[tauri::command]
@@ -3509,150 +3890,8 @@ fn wait_for_recent_stable_file(
     ))
 }
 
-#[cfg(windows)]
-fn specini_dispatcher_path(app: &AppHandle) -> Result<PathBuf, String> {
-    if let Ok(resource_dir) = app.path().resource_dir() {
-        let bundled = resource_dir.join("specini_dispatch_v2.dll");
-        if bundled.is_file() {
-            return Ok(bundled);
-        }
-    }
-
-    let development = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("native")
-        .join("specini_dispatch")
-        .join("bin")
-        .join("x86")
-        .join("specini_dispatch_v2.dll");
-    if development.is_file() {
-        return Ok(development);
-    }
-
-    Err(
-        "specini_dispatch_v2.dll was not found in the launcher resources or native build output"
-            .to_string(),
-    )
-}
-
-#[derive(Clone, Copy, Debug)]
-enum SpecSwapIniSlotState {
-    Active(u8),
-    Switching { from: u8, to: u8 },
-}
-
-static SPEC_SWAP_INI_SLOTS: OnceLock<Mutex<HashMap<(u32, String), SpecSwapIniSlotState>>> =
-    OnceLock::new();
-
-fn spec_swap_ini_slots() -> &'static Mutex<HashMap<(u32, String), SpecSwapIniSlotState>> {
-    SPEC_SWAP_INI_SLOTS.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-struct SpecSwapIniReservation {
-    key: (u32, String),
-    previous_slot: u8,
-    new_slot: u8,
-    committed: bool,
-}
-
-impl SpecSwapIniReservation {
-    fn begin(
-        process_id: u32,
-        character_name: &str,
-        reported_previous_slot: u8,
-        new_slot: u8,
-    ) -> Result<Option<Self>, String> {
-        let key = (process_id, character_name.to_ascii_lowercase());
-        let mut slots = spec_swap_ini_slots()
-            .lock()
-            .map_err(|_| "Spec swap INI slot tracker lock was poisoned".to_string())?;
-
-        let previous_slot = match slots.get(&key).copied() {
-            Some(SpecSwapIniSlotState::Active(active_slot)) if active_slot == new_slot => {
-                log::info!(
-                    "[SpecSwapINI] Ignoring duplicate event for character={} pid={} activeSlot={} requestedSlot={}",
-                    character_name,
-                    process_id,
-                    active_slot,
-                    new_slot
-                );
-                return Ok(None);
-            }
-            Some(SpecSwapIniSlotState::Active(active_slot)) => {
-                if active_slot != reported_previous_slot {
-                    log::warn!(
-                        "[SpecSwapINI] Correcting stale previous slot for character={} pid={}: reported={} tracked={}",
-                        character_name,
-                        process_id,
-                        reported_previous_slot,
-                        active_slot
-                    );
-                }
-                active_slot
-            }
-            Some(SpecSwapIniSlotState::Switching { from, to }) if to == new_slot => {
-                log::info!(
-                    "[SpecSwapINI] Ignoring concurrent duplicate event for character={} pid={} transition={}->{}",
-                    character_name,
-                    process_id,
-                    from,
-                    to
-                );
-                return Ok(None);
-            }
-            Some(SpecSwapIniSlotState::Switching { from, to }) => {
-                return Err(format!(
-                    "Another INI spec swap is already running for {character_name}: {from}->{to}"
-                ));
-            }
-            None => reported_previous_slot,
-        };
-
-        slots.insert(
-            key.clone(),
-            SpecSwapIniSlotState::Switching {
-                from: previous_slot,
-                to: new_slot,
-            },
-        );
-
-        Ok(Some(Self {
-            key,
-            previous_slot,
-            new_slot,
-            committed: false,
-        }))
-    }
-
-    fn commit(mut self) {
-        if let Ok(mut slots) = spec_swap_ini_slots().lock() {
-            slots.insert(
-                self.key.clone(),
-                SpecSwapIniSlotState::Active(self.new_slot),
-            );
-        }
-        self.committed = true;
-    }
-}
-
-impl Drop for SpecSwapIniReservation {
-    fn drop(&mut self) {
-        if self.committed {
-            return;
-        }
-
-        if let Ok(mut slots) = spec_swap_ini_slots().lock() {
-            slots.insert(
-                self.key.clone(),
-                SpecSwapIniSlotState::Active(self.previous_slot),
-            );
-        }
-    }
-}
-
 #[tauri::command]
 pub fn handle_spec_swap_ini(
-    app: AppHandle,
-    state: State<DAOCProcessId>,
     character_name: String,
     previous_spec_swap_id: u8,
     new_spec_swap_id: u8,
@@ -3686,52 +3925,10 @@ pub fn handle_spec_swap_ini(
             new_spec_swap_id
         ));
     }
-    if previous_spec_swap_id == new_spec_swap_id {
-        return Err("Previous and new spec swap IDs must be different".to_string());
-    }
 
-    let process_id = get_daoc_pid(state);
-    if process_id == 0 {
-        return Err("DAoC process is not running".to_string());
-    }
-
-    let reservation = match SpecSwapIniReservation::begin(
-        process_id,
-        &character_name,
-        previous_spec_swap_id,
-        new_spec_swap_id,
-    )? {
-        Some(reservation) => reservation,
-        None => {
-            return Ok(json!({
-                "ok": true,
-                "ignoredDuplicate": true,
-                "processId": process_id,
-                "characterName": character_name,
-                "previousSpecSwapId": previous_spec_swap_id,
-                "newSpecSwapId": new_spec_swap_id
-            }));
-        }
-    };
-    let reported_previous_spec_swap_id = previous_spec_swap_id;
-    let previous_spec_swap_id = reservation.previous_slot;
-
-    #[cfg(windows)]
-    crate::win_help::client_ini::save_character_ini(process_id, &character_name).map_err(
-        |error| {
-            log::error!(
-                "[SpecSwapINI] Failed live INI save for character={} pid={}: {}",
-                character_name,
-                process_id,
-                error
-            );
-            error
-        },
-    )?;
-
-    #[cfg(not(windows))]
-    return Err("Live DAoC INI switching is currently supported only on Windows".to_string());
-
+    let earliest_logout_write = SystemTime::now()
+        .checked_sub(Duration::from_secs(3))
+        .unwrap_or(SystemTime::UNIX_EPOCH);
     let appdata = std::env::var("APPDATA")
         .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
     let blackthorn_path = PathBuf::from(&appdata)
@@ -3755,12 +3952,15 @@ pub fn handle_spec_swap_ini(
     }
 
     let current_ini = blackthorn_path.join(format!("{character_name}-5.ini"));
-    if !current_ini.is_file() {
-        return Err(format!(
-            "Live client save did not create the active INI: {}",
-            current_ini.display()
-        ));
-    }
+    log::info!(
+        "[SpecSwapINI] Waiting for recent logout INI write to stabilize: {}",
+        current_ini.display()
+    );
+    wait_for_recent_stable_file(&current_ini, earliest_logout_write, 120, 250)?;
+    log::info!(
+        "[SpecSwapINI] Recent logout INI write stabilized: {}",
+        current_ini.display()
+    );
 
     let previous_slot_ini =
         blackthorn_path.join(format!("{character_name}-5-{previous_spec_swap_id}.ini"));
@@ -3836,25 +4036,15 @@ pub fn handle_spec_swap_ini(
             current_ini.display()
         );
 
-        #[cfg(windows)]
-        crate::win_help::client_ini::schedule_character_ini_reload(
-            process_id,
-            &character_name,
-            &specini_dispatcher_path(&app)?,
-        )?;
-        let result = json!({
+        return Ok(json!({
             "ok": true,
             "firstTime": true,
-            "processId": process_id,
             "characterName": character_name,
             "previousSpecSwapId": previous_spec_swap_id,
-            "reportedPreviousSpecSwapId": reported_previous_spec_swap_id,
             "newSpecSwapId": new_spec_swap_id,
             "currentIni": current_ini.display().to_string(),
             "previousSlotIni": previous_slot_ini.display().to_string()
-        });
-        reservation.commit();
-        return Ok(result);
+        }));
     }
 
     log::info!(
@@ -3919,33 +4109,22 @@ pub fn handle_spec_swap_ini(
         current_ini.display()
     );
 
-    #[cfg(windows)]
-    crate::win_help::client_ini::schedule_character_ini_reload(
-        process_id,
-        &character_name,
-        &specini_dispatcher_path(&app)?,
-    )?;
-
     log::info!(
         "[SpecSwapINI] Completed successfully for character={} previousSpecSwapId={} newSpecSwapId={}",
         character_name,
         previous_spec_swap_id,
         new_spec_swap_id
     );
-    let result = json!({
+    Ok(json!({
         "ok": true,
         "firstTime": false,
-        "processId": process_id,
         "characterName": character_name,
         "previousSpecSwapId": previous_spec_swap_id,
-        "reportedPreviousSpecSwapId": reported_previous_spec_swap_id,
         "newSpecSwapId": new_spec_swap_id,
         "currentIni": current_ini.display().to_string(),
         "previousSlotIni": previous_slot_ini.display().to_string(),
         "newSlotIni": new_slot_ini.display().to_string()
-    });
-    reservation.commit();
-    Ok(result)
+    }))
 }
 
 #[tauri::command]
@@ -4044,6 +4223,45 @@ pub fn get_all_zone_bounds(state: State<ZoneBoundsState>) -> Vec<crate::zone_bou
     cache.get_all_bounds()
 }
 
+/// Raise the calling window to the top of the always-on-top band without
+/// activating it. Tauri's set_always_on_top no-ops once the flag is already
+/// set, so re-asserting it never re-orders siblings; the tooltip overlay
+/// calls this on every tooltip show to get above the window the hover came
+/// from.
+#[tauri::command]
+pub fn raise_window_topmost(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        };
+        let raw = window.window_handle().map_err(|e| e.to_string())?;
+        let hwnd = match raw.as_raw() {
+            RawWindowHandle::Win32(h) => HWND(h.hwnd.get() as _),
+            _ => return Err("Not a Win32 window".to_string()),
+        };
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window.set_always_on_top(true);
+        Ok(())
+    }
+}
+
 /// Atomically resize and reposition a window in one Win32 call so there is
 /// no visible flicker between the size change and the position correction.
 /// `x`, `y`, `width`, `height` are all in physical (device) pixels.
@@ -4089,11 +4307,7 @@ pub fn set_window_geometry(
 }
 
 #[tauri::command]
-pub fn set_current_window_position(
-    window: WebviewWindow,
-    x: f64,
-    y: f64,
-) -> Result<(), String> {
+pub fn set_current_window_position(window: WebviewWindow, x: f64, y: f64) -> Result<(), String> {
     window
         .set_position(tauri::LogicalPosition::new(x, y))
         .map_err(|error| error.to_string())
@@ -4121,20 +4335,23 @@ pub fn save_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
-    let _ = window.app_handle().emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
+    let _ = window
+        .app_handle()
+        .emit("floating-ui-position-saved", json!({ "x": x, "y": y }));
     let _ = window.hide();
     let _ = window.destroy();
     Ok(())
 }
 
 #[tauri::command]
-pub fn reset_floating_ui_position(
-    app: AppHandle,
-    state: State<ConfigState>,
-) -> Result<(), String> {
+pub fn reset_floating_ui_position(app: AppHandle, state: State<ConfigState>) -> Result<(), String> {
     let next_config = {
         let mut config = state.0.lock().unwrap();
         config.ui_options.floating_ui_position = None;
@@ -4150,8 +4367,12 @@ pub fn reset_floating_ui_position(
     let config_text = serde_json::to_string(&next_config)
         .map_err(|error| format!("Failed to serialize launcher config: {error}"))?;
 
-    std::fs::write(&config_path, config_text)
-        .map_err(|error| format!("Failed to write launcher config '{}': {error}", config_path.display()))?;
+    std::fs::write(&config_path, config_text).map_err(|error| {
+        format!(
+            "Failed to write launcher config '{}': {error}",
+            config_path.display()
+        )
+    })?;
 
     // Move an already-open overlay immediately. Future openings use the same
     // fallback because the saved position has been removed above.
@@ -4411,55 +4632,368 @@ pub fn focus_launcher_window(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn install_game(app: tauri::AppHandle) -> Result<(), String> {
+pub(crate) async fn check_live_client(app: tauri::AppHandle) -> Result<LiveClientStatus, String> {
     let config_state = app.state::<ConfigState>();
-    install_daoc_from_bundled_client(&app, config_state.clone())
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn is_camelot_exe_running() -> bool {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-    camelot_process_running(&sys)
-}
-
-#[tauri::command]
-pub async fn patch_client(app: tauri::AppHandle) -> Result<(), String> {
-    if client_patching_disabled() {
-        log::info!("[Commands] patch_client skipped because client patching is disabled");
-        return Ok(());
+    let game_path = PathBuf::from(get_config(config_state).game_path);
+    if game_path.as_os_str().is_empty() {
+        return Err("Game directory is not configured.".to_string());
     }
 
-    let config_state = app.state::<ConfigState>();
-    let conf = get_config(config_state.clone());
-    let target_path = PathBuf::from(conf.game_path.clone());
+    match check_live_client_status(&game_path).await {
+        Ok(status) => Ok(status),
+        Err(error) => {
+            log_update_failure("Verify", "preflight", &error);
+            Err("Client verification failed.".to_string())
+        }
+    }
+}
+
+fn update_log_timestamp() -> String {
+    chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S %:z")
+        .to_string()
+}
+
+fn log_update_started(operation: &str) -> Instant {
+    let started_at = Instant::now();
+    log::info!("Starting {} at {}", operation, update_log_timestamp());
+    started_at
+}
+
+fn log_update_finished(operation: &str, started_at: Instant) {
     log::info!(
-        "[Commands] patch_client invoked for '{}'",
-        target_path.display()
+        "Successfully finishing {} at {}, took {:.2}s",
+        operation,
+        update_log_timestamp(),
+        started_at.elapsed().as_secs_f64()
     );
-    ensure_embedded_client_files(&target_path).map_err(|e| e.to_string())?;
-    launch_camelot_exe(&target_path).map_err(|e| e.to_string())
+}
+
+fn log_update_failure(operation: &str, phase: &str, error: &AnyhowError) {
+    let message = error.to_string().to_ascii_lowercase();
+    let code = if message.contains("delete manifest") {
+        "delete_manifest"
+    } else if message.contains("sha-256")
+        || message.contains("signature")
+        || message.contains("hash mismatch")
+    {
+        "file_verification"
+    } else if message.contains("manifest")
+        && (message.contains("http")
+            || message.contains("status")
+            || message.contains("fetch")
+            || message.contains("returned"))
+    {
+        "manifest_fetch"
+    } else if message.contains("manifest") || message.contains("xml") || message.contains("json") {
+        "manifest_validation"
+    } else if message.contains("quic")
+        || message.contains("connection")
+        || message.contains("timed out")
+        || message.contains("server rejected")
+    {
+        "network_transport"
+    } else if message.contains("download") || message.contains("sync failed") {
+        "file_download"
+    } else if message.contains("permission denied")
+        || message.contains("no such file")
+        || message.contains("failed to create")
+        || message.contains("failed to write")
+    {
+        "filesystem"
+    } else if message.contains("custom ui") {
+        "custom_ui"
+    } else {
+        "unknown"
+    };
+
+    log::error!(
+        "Client update failed: operation={} phase={} code={}",
+        operation,
+        phase,
+        code
+    );
 }
 
 #[tauri::command]
-pub async fn client_update(
+pub(crate) async fn install_game(
     app: tauri::AppHandle,
     on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(), String> {
     if client_patching_disabled() {
-        log::info!("[Commands] client_update skipped because client patching is disabled");
+        return Ok(());
+    }
+
+    let game_path = PathBuf::from(get_config(app.state::<ConfigState>()).game_path);
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Install phase=prepare code=filesystem");
+        return Err("Game installation failed.".to_string());
+    }
+    let started_at = log_update_started("Install");
+    if let Err(error) = start_game_install(&game_path, on_event).await {
+        log_update_failure("Install", "download", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Install", "custom_ui", &error);
+        return Err("Game installation failed.".to_string());
+    }
+    log_update_finished("Install", started_at);
+    Ok(())
+}
+
+#[tauri::command]
+pub(crate) async fn client_update(
+    app: tauri::AppHandle,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<(), String> {
+    if client_patching_disabled() {
         return Ok(());
     }
 
     let config_state = app.state::<ConfigState>();
     let game_path = PathBuf::from(get_config(config_state.clone()).game_path);
-    setup_daoc_base_client(&app, config_state.clone())
-        .await
-        .map_err(|e| e.to_string())?;
-    start_client_update(config_state.clone(), on_event)
-        .await
-        .map_err(|e| e.to_string())?;
-    patch_custom_ui_regions(&game_path).map_err(|e| e.to_string())
+    if create_dir_all(&game_path).is_err() {
+        log::error!("Client update failed: operation=Patch phase=prepare code=filesystem");
+        return Err("Client patching failed.".to_string());
+    }
+    let patch_started_at = Arc::new(Mutex::new(None::<Instant>));
+    let patch_start_hook = {
+        let patch_started_at = Arc::clone(&patch_started_at);
+        Arc::new(move || {
+            let mut started_at = patch_started_at
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if started_at.is_none() {
+                *started_at = Some(log_update_started("Patch"));
+            }
+        })
+    };
+    if let Err(error) =
+        start_combined_client_update(config_state.clone(), on_event, Some(patch_start_hook)).await
+    {
+        log_update_failure("Patch", "download", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    if let Err(error) = patch_custom_ui_regions(&game_path) {
+        log_update_failure("Patch", "custom_ui", &error);
+        return Err("Client patching failed.".to_string());
+    }
+    if let Some(started_at) = patch_started_at
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+    {
+        log_update_finished("Patch", started_at);
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Character UI INI backup / restore
+//
+// The DAoC client stores each character's UI layout (quickbars, window
+// positions, chat colours, etc.) as INI files in the Blackthorn profile
+// directory. These commands snapshot every INI in that folder into a
+// timestamped subfolder and restore a chosen snapshot, so an accidental UI
+// reset or a bad layout change can be undone.
+// ---------------------------------------------------------------------------
+
+const UI_BACKUP_DIR_NAME: &str = "BT-Backups";
+
+/// `%APPDATA%\Electronic Arts\Dark Age of Camelot\Blackthorn` — the folder the
+/// client writes per-character `.ini` layout files into.
+fn blackthorn_ini_dir() -> Result<PathBuf, String> {
+    let appdata = std::env::var("APPDATA")
+        .map_err(|_| "Failed to read APPDATA environment variable".to_string())?;
+    Ok(PathBuf::from(appdata)
+        .join("Electronic Arts")
+        .join("Dark Age of Camelot")
+        .join("Blackthorn"))
+}
+
+/// Collects the `.ini` files directly inside `dir` (non-recursive, so the
+/// `BT-Backups` subfolder is skipped).
+fn list_root_ini_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let is_ini = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("ini"))
+                .unwrap_or(false);
+            if path.is_file() && is_ini {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+fn ini_file_entry(path: &Path) -> serde_json::Value {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string();
+    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    json!({ "name": name, "sizeBytes": size })
+}
+
+/// Returns the Blackthorn folder path, the character INI files currently in it,
+/// and the list of existing backups (newest first).
+#[tauri::command]
+pub fn list_ui_ini_backups() -> Result<serde_json::Value, String> {
+    let dir = blackthorn_ini_dir()?;
+    let exists = dir.exists();
+
+    let ini_files: Vec<serde_json::Value> = if exists {
+        list_root_ini_files(&dir)
+            .iter()
+            .map(|p| ini_file_entry(p))
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    let backups_dir = dir.join(UI_BACKUP_DIR_NAME);
+    let mut backups: Vec<serde_json::Value> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&backups_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let name = match path.file_name().and_then(|n| n.to_str()) {
+                Some(n) => n.to_string(),
+                None => continue,
+            };
+            let file_count = list_root_ini_files(&path).len();
+            let created_ms = std::fs::metadata(&path)
+                .and_then(|m| m.created().or_else(|_| m.modified()))
+                .ok()
+                .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
+            backups.push(json!({
+                "name": name,
+                "fileCount": file_count,
+                "createdAtMs": created_ms,
+            }));
+        }
+    }
+    // Folder names are sortable timestamps, so lexical-descending == newest first.
+    backups.sort_by(|a, b| {
+        b["name"]
+            .as_str()
+            .unwrap_or_default()
+            .cmp(a["name"].as_str().unwrap_or_default())
+    });
+
+    Ok(json!({
+        "dir": dir.to_string_lossy().to_string(),
+        "exists": exists,
+        "iniFiles": ini_files,
+        "backups": backups,
+    }))
+}
+
+/// Copies every `.ini` in the Blackthorn folder into a fresh timestamped
+/// `BT-Backups\<timestamp>` subfolder.
+#[tauri::command]
+pub fn create_ui_ini_backup() -> Result<serde_json::Value, String> {
+    let dir = blackthorn_ini_dir()?;
+    if !dir.exists() {
+        return Err(format!("Blackthorn UI folder not found: {}", dir.display()));
+    }
+
+    let files = list_root_ini_files(&dir);
+    if files.is_empty() {
+        return Err("No character INI files found to back up.".to_string());
+    }
+
+    let stamp = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+    let backup_dir = dir.join(UI_BACKUP_DIR_NAME).join(&stamp);
+    std::fs::create_dir_all(&backup_dir).map_err(|e| {
+        format!(
+            "Failed to create backup folder {}: {}",
+            backup_dir.display(),
+            e
+        )
+    })?;
+
+    let mut copied = 0u32;
+    for file in &files {
+        let Some(file_name) = file.file_name() else {
+            continue;
+        };
+        let dest = backup_dir.join(file_name);
+        std::fs::copy(file, &dest)
+            .map_err(|e| format!("Failed to copy {} to backup: {}", file.display(), e))?;
+        copied += 1;
+    }
+
+    log::info!(
+        "[UIBackup] Created backup {} with {} files",
+        backup_dir.display(),
+        copied
+    );
+
+    Ok(json!({
+        "name": stamp,
+        "fileCount": copied,
+        "dir": backup_dir.to_string_lossy().to_string(),
+    }))
+}
+
+/// Restores a previously created backup by copying its `.ini` files back into
+/// the Blackthorn folder, overwriting the current layout.
+#[tauri::command]
+pub fn restore_ui_ini_backup(backup_name: String) -> Result<serde_json::Value, String> {
+    // A backup name is a single folder name; reject anything that could escape
+    // the backups directory.
+    if backup_name.is_empty()
+        || backup_name.contains('/')
+        || backup_name.contains('\\')
+        || backup_name.contains("..")
+    {
+        return Err("Invalid backup name.".to_string());
+    }
+
+    let dir = blackthorn_ini_dir()?;
+    let backup_dir = dir.join(UI_BACKUP_DIR_NAME).join(&backup_name);
+    if !backup_dir.is_dir() {
+        return Err(format!("Backup not found: {}", backup_name));
+    }
+
+    let files = list_root_ini_files(&backup_dir);
+    if files.is_empty() {
+        return Err("Backup contains no INI files.".to_string());
+    }
+
+    let mut restored = 0u32;
+    for file in &files {
+        let Some(file_name) = file.file_name() else {
+            continue;
+        };
+        let dest = dir.join(file_name);
+        std::fs::copy(file, &dest)
+            .map_err(|e| format!("Failed to restore {}: {}", file.display(), e))?;
+        restored += 1;
+    }
+
+    log::info!(
+        "[UIBackup] Restored backup {} ({} files) into {}",
+        backup_name,
+        restored,
+        dir.display()
+    );
+
+    Ok(json!({
+        "name": backup_name,
+        "fileCount": restored,
+    }))
 }

@@ -17,7 +17,7 @@
 // Tabs between two inputs in the same window.
 
 import { useEffect, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import { isTauri } from "../../http/http";
 import { supportsWindowsOverlayFocus } from "../../platform";
 

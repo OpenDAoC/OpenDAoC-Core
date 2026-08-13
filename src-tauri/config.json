@@ -1,7 +1,0 @@
-{
-  "gamePath": "D:\\games\\opendaoc4",
-  "flags": ["DebugCraft"],
-  "devOptions": { "logLevel": "INFO", "localServer": false },
-  "loginOptions": { "autoLogin": false },
-  "keyBindings": {}
-}

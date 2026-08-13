@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import zoneData from "../../data/zone_data.json";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import { DEFAULT_MAP_SETTINGS } from "./mapSettings";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
 import { useInterval } from "../../hooks/useInterval";
 import { requestDynamicMapUpdate } from "../api/player";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { MapMarkerType } from "../components/MapMarker";
 import { PlayerInfo } from "../api/player";
 import RealmOverviewMap from "./RealmOverviewMap";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { signalRService } from "../../services/signalRService";
+import { usePlayerPosition } from "../../hooks/usePlayerPosition";
+import { applyLivePlayerCoordinates } from "./livePlayerMarker";
 
 interface BTMapProps {
   playerInfo?: PlayerInfo;
@@ -28,6 +33,7 @@ const getFrontierMarkerTypes = new Set<MapMarkerType>([
 ]);
 
 function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
+  const playerPosition = usePlayerPosition();
   const [mapPingContextMenu, setMapPingContextMenu] = useState<{
     left: number;
     top: number;
@@ -36,6 +42,9 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     y: number;
     z?: number;
   } | null>(null);
+  // Shares the map window's name settings so the two views stay consistent.
+  const [{ showTownNames, showKeepNames, showDungeonNames }] =
+    useWindowSettings("mapSettings", DEFAULT_MAP_SETTINGS);
   const allZones = zoneData as MapZone[];
   const frontiersOverview = useMemo<MapZone>(
     () => ({
@@ -63,14 +72,20 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
   const { stateMarkers } = useMapWebsocket(
     () => {},
     noopRefetchQuests,
+    noopRefetchQuests,
     (nextPlayerInfo) => {
       onPlayerInfo?.(nextPlayerInfo);
     },
   );
 
+  const liveStateMarkers = useMemo(
+    () => applyLivePlayerCoordinates(stateMarkers, allZones, playerPosition),
+    [allZones, playerPosition, stateMarkers],
+  );
+
   const mapMarkersToDraw = useMemo(
     () =>
-      stateMarkers.filter((marker) => {
+      liveStateMarkers.filter((marker) => {
         if (!getFrontierMarkerTypes.has(marker.type)) {
           return false;
         }
@@ -85,7 +100,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
         const zone = allZones.find((item) => item.ZoneID === marker.zoneId);
         return zone?.IsFrontiers === true;
       }),
-    [allZones, stateMarkers],
+    [allZones, liveStateMarkers],
   );
 
   const innerTransformRef = useRef<HTMLDivElement>(null);
@@ -105,14 +120,30 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     showRealmOverview: false,
     showingFrontiers: true,
     playerInfo: mapPlayerInfo,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     allZones,
     dragElementRef: innerTransformRef,
   });
 
   useEffect(() => {
-    requestDynamicMapUpdate(true);
+    void signalRService.setWindowOpen("RealmWarMap", true).catch((error) => {
+      console.warn("[Map] Failed to announce open map window", error);
+    });
+
+    return () => {
+      void signalRService.setWindowOpen("RealmWarMap", false).catch((error) => {
+        console.warn("[Map] Failed to announce closed map window", error);
+      });
+    };
   }, []);
+
+  // This map is never remounted on a character switch, so without this the
+  // mount-only effect above never fires again and previously-discovered
+  // markers (e.g. bosses) for the character we switched back to never get
+  // re-synced from the server.
+  useCharacterChange(() => {
+    requestDynamicMapUpdate(true);
+  });
 
   useInterval(() => {
     requestDynamicMapUpdate();
@@ -155,6 +186,9 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
         playerInfo={mapPlayerInfo}
         allZones={allZones}
         mapMarkersToDraw={mapMarkersToDraw}
+        showTownNames={showTownNames as boolean}
+        showKeepNames={showKeepNames as boolean}
+        showDungeonNames={showDungeonNames as boolean}
         currentMap={frontiersOverview}
         mapTransform={mapTransform}
         isDragging={isDragging}

@@ -1,22 +1,75 @@
-# Tauri + React + Typescript
+# Blackthorn Launcher
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+The launcher uses React/Vite for its UI and Electron/Node for its desktop host.
+The in-game BTUI renderer remains the separate CEF/D3D9 runtime documented in
+`native/btui-ingame/README.md`.
 
-## Launcher Deploy
+## Development
 
-Use `npm run deploy:launcher` to create the next launcher release tag, push it, and dispatch the pipelines deployment workflow at [daoc-blackthorn/pipelines](https://github.com/daoc-blackthorn/pipelines/blob/main/.github/workflows/stop-deploy-start.yaml).
+```powershell
+npm ci
+npm run electron:dev
+```
 
-The script:
+Use `npm run dev:local` when only the browser renderer is needed. Local mode
+targets the development Blackthorn API configured by `scripts/run-env.mjs`.
 
-- requires a clean git worktree
-- fetches the latest remote tags from `origin`
-- updates `src-tauri/tauri.conf.json` to the next version
-- creates a `chore: release vX.Y.Z` commit
-- pushes the commit and tag
-- dispatches the deployment workflow with that tag
+## Verification
 
-Authentication is provided with `GITHUB_TOKEN` or `GH_TOKEN`. You can preview the next tag without changing anything via `npm run deploy:launcher -- --dry-run`.
+```powershell
+npm run build
+npm run electron:build
+```
 
-## Recommended IDE Setup
+The Electron migration completion gate is:
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```powershell
+node scripts/audit-electron-migration.mjs
+```
+
+It intentionally fails while Tauri packages, Tauri-coupled renderer files,
+Rust/Cargo files, legacy .NET files, or the old `src-tauri`/`src-dotnet` hosts
+remain.
+
+## Packaging
+
+```powershell
+npm run electron:dist:windows
+npm run electron:dist:linux
+```
+
+Versioned output is written below `artifacts/electron/`. Windows uses NSIS;
+Linux produces AppImage, deb, and rpm packages.
+
+## Updates and deployment
+
+Production packages use `electron-updater` with the generic feed at:
+
+```text
+https://patch.blackthorn-daoc.com/
+```
+
+`electron-builder` generates the platform package, blockmap, and `latest.yml`
+or `latest-linux.yml`. Publish payloads before metadata so installed clients
+cannot discover an incomplete release.
+
+Production Windows builds should receive `WIN_CSC_LINK` and
+`WIN_CSC_KEY_PASSWORD` through the release environment. Do not commit the
+certificate or its password. Signed releases avoid the unknown-publisher path
+and let the updater verify installer identity.
+
+Create and dispatch a tagged release with:
+
+```powershell
+npm run deploy:launcher
+```
+
+Publish already-built Electron artifacts directly with:
+
+```powershell
+npm run publish:launcher -- --platform windows
+npm run publish:launcher -- --platform linux
+```
+
+Both scripts require the same repository and production credentials as the
+previous launcher release workflow.

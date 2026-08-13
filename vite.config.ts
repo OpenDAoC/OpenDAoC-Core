@@ -13,11 +13,8 @@ export default defineConfig(async () => ({
     tailwindcss(),
   ],
 
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent vite from obscuring rust errors
+  // Keep renderer diagnostics visible when Electron is launched alongside Vite.
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,
     strictPort: true,
@@ -26,12 +23,18 @@ export default defineConfig(async () => ({
       overlay: true,
     },
     watch: {
-      // 3. tell vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-      usePolling: true,
+      usePolling: false,
+      // Playwright writes traces and videos while the dev server is running.
+      // CEF session caches also contain exclusively locked Chromium databases,
+      // which make the native watcher terminate Vite with EBUSY on Windows.
+      ignored: ["**/artifacts/**", "**/native/btui-ingame/build*/**"],
     },
   },
   build: {
+    // Electron ships a known modern Chromium, so avoid compatibility transforms
+    // intended for older standalone browsers.
+    target: "chrome144",
+    reportCompressedSize: false,
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),

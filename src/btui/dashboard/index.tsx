@@ -5,11 +5,10 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType, getItemImageUrl2 } from "../../util";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { InventoryItem } from "../auctionhouse";
 import { getInventoryItems } from "../api/inventory";
-import ItemTooltip from "../components/ItemTooltip";
-import Tooltip from "rc-tooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import DAoCButton from "../components/DAoCButton";
 
 function PlayerDashboard() {
@@ -201,15 +200,11 @@ function PlayerDashboard() {
             {/* Inventory Grid */}
             <div className="grid grid-cols-4 gap-1 max-h-[550px] overflow-y-auto custom-scrollbar pr-2">
               {inventoryItems.map((item, index) => (
-                <Tooltip
+                <OverlayItemTooltip
                   key={`${item.objectId}-${index}`}
-                  overlayClassName="pop-in"
-                  destroyTooltipOnHide={true}
                   placement="left"
-                  trigger={["hover"]}
-                  overlay={
-                    <ItemTooltip item={item} playerLevel={playerInfo.level} />
-                  }
+                  item={item}
+                  playerLevel={playerInfo.level}
                 >
                   <div className="relative slot w-16 h-16 border border-neutral-600 rounded hover:border-yellow-500 transition-colors cursor-pointer">
                     <img
@@ -223,7 +218,7 @@ function PlayerDashboard() {
                       </div>
                     )}
                   </div>
-                </Tooltip>
+                </OverlayItemTooltip>
               ))}
             </div>
           </div>

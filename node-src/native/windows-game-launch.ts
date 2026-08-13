@@ -1,0 +1,206 @@
+import path from "node:path";
+import { findSignature } from "../services/memory-patch.ts";
+import {
+  applyGameStartupBranding,
+  applyLiveGameBranding,
+} from "./game-branding.ts";
+import {
+  applyCharacterSelectPatches,
+  applyClassicIconsDefaultPatch,
+} from "./game-patches.ts";
+import { applyNameplatePatch } from "./nameplate-patch.ts";
+import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
+import type { Win32Api } from "./win32-types.ts";
+
+const FIXED_GAME_IMAGE_BASE = 0x00400000n;
+
+export interface NativeGameLaunchRequest {
+  gamePath: string;
+  ip: string;
+  port: number;
+  account: string;
+  password: string;
+  character?: string;
+  realm?: string;
+  iconPath: string;
+  monsterRange?: number;
+  charSelectOffsets?: readonly unknown[];
+  classButtonOffsets?: readonly unknown[];
+  btuiRegistryPath?: string;
+}
+
+export function quoteWindowsArgument(value: string): string {
+  if (!/[\s"]/u.test(value)) return value;
+  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/g, "$1$1")}"`;
+}
+
+export function buildWindowsDaocCommandLine(
+  request: NativeGameLaunchRequest,
+): string {
+  const host = request.ip.includes("localhost") ? "127.0.0.1" : request.ip;
+  const args = [
+    request.gamePath,
+    host,
+    String(request.port),
+    "42",
+    request.account,
+    request.password,
+  ];
+  if (request.character?.trim() && request.realm?.trim()) {
+    args.push(request.character, request.realm);
+  }
+  return args.map(quoteWindowsArgument).join(" ");
+}
+
+function applyEncryptionPatch(api: Win32Api, pid: number): void {
+  const start = 0x40f000n;
+  const handle = api.openProcess(pid, 0x0400 | 0x0010 | 0x0020 | 0x0008);
+  try {
+    const bytes = api.readProcessMemory(handle, start, 0x5000);
+    const signature = [
+      80,
+      199,
+      5,
+      null,
+      null,
+      null,
+      null,
+      2,
+      0,
+      0,
+      0,
+      232,
+      null,
+      null,
+      null,
+      null,
+      89,
+      199,
+      5,
+      null,
+      null,
+      null,
+      null,
+      3,
+      0,
+      0,
+      0,
+    ] as const;
+    let matches = findSignature(bytes, signature);
+    if (matches.length === 0) {
+      const alreadyPatched: Array<number | null> = [...signature];
+      alreadyPatched[7] = 1;
+      alreadyPatched[23] = 1;
+      matches = findSignature(bytes, alreadyPatched);
+      if (matches.length === 1) return;
+    }
+    if (matches.length !== 1)
+      throw new Error(`Encryption signature matches=${matches.length}.`);
+    for (const relative of [7, 23]) {
+      const address = start + BigInt(matches[0] + relative);
+      api.withWritableMemory(handle, address, 1, () =>
+        api.writeProcessMemory(handle, address, Buffer.from([1])),
+      );
+    }
+  } finally {
+    api.closeHandle(handle);
+  }
+}
+
+async function waitForExit(api: Win32Api, handle: unknown): Promise<number> {
+  for (;;) {
+    const code = api.pollProcessExit(handle);
+    if (code !== null) return code;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+export async function launchWindowsGameSuspended(
+  api: Win32Api,
+  request: NativeGameLaunchRequest,
+  onCreated?: (pid: number) => void,
+): Promise<{ processId: number; exit: Promise<number> }> {
+  const process = api.createSuspendedProcess(
+    request.gamePath,
+    buildWindowsDaocCommandLine(request),
+    path.dirname(request.gamePath),
+    request.btuiRegistryPath
+      ? {
+          ...globalThis.process.env,
+          BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath,
+        }
+      : undefined,
+  );
+  let resumed = false;
+  try {
+    onCreated?.(process.processId);
+    try {
+      applyEncryptionPatch(api, process.processId);
+    } catch (error) {
+      console.warn(
+        "DAoC encryption patch failed; preserving legacy best-effort behavior",
+        error,
+      );
+    }
+    await applyGameStartupBranding(api, process.processId, request.iconPath);
+    applyClassicIconsDefaultPatch(api, process.processId);
+    // The image is mapped before a suspended process is returned, but the
+    // loader has not populated Toolhelp's module list yet. Client 1.127 is a
+    // fixed-base 32-bit image, as required by the absolute startup patches.
+    applyNameplateTablePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    if (request.monsterRange !== undefined)
+      try {
+        applyNameplatePatch(
+          api,
+          process.processId,
+          request.monsterRange,
+          FIXED_GAME_IMAGE_BASE,
+        );
+      } catch (error) {
+        console.warn("DAoC nameplate distance patch failed", error);
+      }
+    api.resumeThread(process.threadHandle);
+    resumed = true;
+    api.closeHandle(process.threadHandle);
+    void applyLiveGameBranding(api, process.processId, request.iconPath).catch(
+      (error) => console.warn("DAoC live branding failed", error),
+    );
+    void (async () => {
+      const deadline = Date.now() + 30_000;
+      do {
+        try {
+          applyCharacterSelectPatches(
+            api,
+            process.processId,
+            request.charSelectOffsets ?? [],
+            request.classButtonOffsets ?? [],
+          );
+          return;
+        } catch (error) {
+          if (Date.now() >= deadline) {
+            console.error("DAoC character-select patches failed", error);
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1_000));
+        }
+      } while (true);
+    })();
+    const exit = waitForExit(api, process.processHandle).finally(() =>
+      api.closeHandle(process.processHandle),
+    );
+    return { processId: process.processId, exit };
+  } catch (error) {
+    if (!resumed) {
+      try {
+        api.terminateProcess(process.processHandle, 1);
+      } catch {}
+      try {
+        api.closeHandle(process.threadHandle);
+      } catch {}
+      try {
+        api.closeHandle(process.processHandle);
+      } catch {}
+    }
+    throw error;
+  }
+}

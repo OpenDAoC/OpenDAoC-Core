@@ -3,7 +3,7 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";

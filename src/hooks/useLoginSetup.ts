@@ -1,15 +1,10 @@
 ﻿import { useEffect, useRef, useState } from "react";
-import { LogicalSize, getCurrentWindow } from "@tauri-apps/api/window";
-import { getVersion } from "@tauri-apps/api/app";
-import {
-  readTextFile,
-  exists,
-  mkdir,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
-import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
-import * as path from "@tauri-apps/api/path";
+import { getCurrentWindow } from "../runtime";
+import { LogicalSize } from "../runtime/geometry";
+import { getVersion, invoke } from "../runtime";
+import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { open } from "../runtime/dialog";
+import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
 import {
   Config,
@@ -18,8 +13,12 @@ import {
 } from "../models/config";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiEnabled,
+  writeFloatingUiPosition,
+  writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
@@ -39,6 +38,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     devOptions: { logLevel: LogFilter.Info, localServer: false },
     loginOptions: { autoLogin: false },
     uiOptions: {
+      disableMapPatching: false,
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
@@ -190,6 +190,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
+          disableMapPatching: false,
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
@@ -212,6 +213,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     const conf: Config = JSON.parse(contents);
     conf.uiOptions = {
       ...conf.uiOptions,
+      disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
@@ -258,6 +260,11 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     }
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
+    writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
+    writeFloatingUiStaggerMs(
+      conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
+    writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     setConfigLoaded(true);
     if (
       false &&

@@ -1,5 +1,5 @@
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "../runtime/webview";
+import { invoke } from "../runtime";
 import { isTauri } from "../http/http";
 
 const TEXT_SCALE_LOCK_STYLE_ID = "bt-text-scale-lock";

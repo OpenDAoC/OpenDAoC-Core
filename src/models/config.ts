@@ -1,8 +1,12 @@
-import type { KeyBindings } from "../hotkeys/hotkeyActions";
-
-export type { KeyBindings };
-
 export const FIXED_NAMEPLATE_PLAYER_RANGE = 1200;
+
+/** Declared here rather than beside the layout table so config.json's shape
+ *  stays free of imports — node-src reads this file too. */
+export type InventoryLayoutMode =
+  | "compact"
+  | "twoColumn"
+  | "singleColumn"
+  | "tall";
 
 export enum LogFilter {
   /// A level lower than all log levels.
@@ -32,24 +36,154 @@ export interface LoginOptions {
   realm?: number;
 }
 
-export interface UiOptions {
-  keepBtuiVisibleOnBlur: boolean;
-  btuiWindowMode: "companion" | "x11Overlay";
-  linuxGameLaunchMode: "manual" | "auto";
-  linuxGameCustomCommand: string;
+export type BtuiMenuOrientation = "horizontal" | "vertical";
+
+/** Where a window is held when its size or layout changes: against a screen
+ *  corner, or on the screen's horizontal centre. "none" is the default and
+ *  leaves the window wherever it was dragged. */
+export type WindowAnchor =
+  | "none"
+  | "topLeft"
+  | "topRight"
+  | "bottomLeft"
+  | "bottomRight"
+  | "centerX";
+
+export type StatusEffectsOrientation = "horizontal" | "vertical";
+
+export type StatusEffectsPolarity = "positive" | "negative";
+
+/** How one of the two effect windows lays its icons out. Buffs and debuffs are
+ *  separate windows in separate places on screen, so they are configured apart
+ *  from each other. */
+export interface StatusEffectsWindowOptions {
+  /** Fill rows first (default) or columns first. */
+  orientation?: StatusEffectsOrientation;
+  /** Icons across before the next row or column is started. */
+  maxColumns?: number;
+  /** Icons down before the next column is started, or rows drawn at all. */
+  maxRows?: number;
+  /** Size multiplier for the whole window, 1 being its natural size. */
+  scale?: number;
+  /** Draw the window's extent while the player is positioning it. */
+  showBounds?: boolean;
+}
+
+/** How the in-game compass ribbon is drawn and what it points at. */
+export interface CompassWindowOptions {
+  /** Ribbon width in px, before the window scale. */
+  width?: number;
+  /** Degrees of arc the ribbon spans, centred on where the player is looking. */
+  fieldOfView?: number;
+  /** Markers further away than this are dropped, in game units. */
+  range?: number;
+  /** Size multiplier for the whole compass, 1 being its natural size. */
+  scale?: number;
+  /** Keep markers that fall outside the arc pinned to the nearest edge. */
+  pinOffScreen?: boolean;
+  showCardinals?: boolean;
+  showDistances?: boolean;
+  showNames?: boolean;
+  /** Draw the ribbon's backing plate. Off leaves only the icons and ticks. */
+  showBackground?: boolean;
+  /** Per-marker-type visibility, keyed by `MapMarkerType`. */
+  markerVisibility?: Record<string, boolean>;
+}
+
+/** The map window's toggles. Its own view state — which zone it is showing,
+ *  where it is scrolled, what is selected — is per-session and stays out. */
+export interface MapWindowSettings {
+  showAreaRegions?: boolean;
+  showAreaLabels?: boolean;
+  /** Per-marker-type visibility, keyed by `MapMarkerType`. */
+  markerVisibility?: Record<string, boolean>;
+  onlyShowMyQuests?: boolean;
+  showMonsterThreat?: boolean;
+  showTownNames?: boolean;
+  showKeepNames?: boolean;
+  showDungeonNames?: boolean;
+  /** Whether the quest panel is open, which also sets the window's width. */
+  showQuestsPanel?: boolean;
+}
+
+export interface InventoryWindowSettings {
+  showWeaponsTab?: boolean;
+  /** Compare a hovered item against the equipped one in its slot. */
+  compareTooltips?: boolean;
+  layout?: InventoryLayoutMode;
+}
+
+/**
+ * The UI options only the renderer ever reads. The launcher process stores them
+ * in config.json and hands them back untouched, so this interface is the one
+ * place they are declared — node-src imports it rather than restating it, and a
+ * setting added here survives a launcher save without any change over there.
+ */
+export interface BtuiRendererOptions {
+  mapSettings?: MapWindowSettings;
+  inventorySettings?: InventoryWindowSettings;
+  /** Per-window opacity, keyed by `WindowType` name. Position and scale are the
+   *  native bridge's to keep, in %LOCALAPPDATA%\Blackthorn\btui-cef-layout;
+   *  opacity is drawn by the renderer alone, so it is kept here. */
+  windowOpacity?: Record<string, number>;
+  /** Per-window anchor, keyed by `WindowType` name. The corner itself is kept
+   *  here rather than beside the position because it is a preference the player
+   *  sets, while the position it produces stays the native bridge's to own. */
+  windowAnchors?: Record<string, WindowAnchor>;
+  /** Lay the BTUI menu icons out in a row (default) or a column. */
+  btuiMenuOrientation?: BtuiMenuOrientation;
+  /** Pixels of space between BTUI menu items. */
+  btuiMenuItemGap?: number;
+  /** Size multiplier for the whole BTUI menu, 1 being its natural size. */
+  btuiMenuScale?: number;
+  /** Hide the name chips under the BTUI menu icons. */
+  btuiMenuHideLabels?: boolean;
+  /** Per-item BTUI menu toggles, keyed by menu item id. */
+  btuiMenuItems?: Record<string, boolean>;
+  /** BTUI windows opened automatically on login, keyed by window id. */
+  btuiAutoOpenWindows?: Record<string, boolean>;
+  /** Last known state of "hide game client effect icons". The setting itself is
+   *  the game server's, kept per character; this is the copy the launcher's
+   *  settings window shows before any PlayerInfo has arrived. */
+  hideClientEffectIcons?: boolean;
+  /** How the in-game compass is drawn and what it points at. */
+  compassSettings?: CompassWindowOptions;
+  /** Layout of the buff and debuff windows, keyed by polarity. */
+  statusEffectWindows?: Partial<
+    Record<StatusEffectsPolarity, StatusEffectsWindowOptions>
+  >;
   floatingUiEnabled?: boolean;
-  floatingUiPosition?: FloatingUiPosition;
-  nameplateDistancePatch: NameplateDistancePatchOptions;
-  floatingUiAppearance: Record<
+  floatingUiStaggerMs?: number;
+  floatingUiAppearance?: Record<
     string,
     {
       enabled: boolean;
       fontColor: string;
+      critColor?: string;
       fontSize: number;
+      critFontSize?: number;
       fontFamily?: string;
       direction?: "up" | "down";
+      bold?: boolean;
     }
   >;
+}
+
+export interface UiOptions extends BtuiRendererOptions {
+  /** Spell and item icon set persisted in the launcher config. */
+  iconVersion?: "old" | "new";
+  /** Keep installer, repair, and patch operations from changing ui/maps. */
+  disableMapPatching?: boolean;
+  keepBtuiVisibleOnBlur: boolean;
+  btuiWindowMode: "companion" | "x11Overlay";
+  linuxGameLaunchMode: "manual" | "auto";
+  linuxGameLaunchModeConfigured?: boolean;
+  linuxGameCustomCommand: string;
+  linuxWineExecutable?: string;
+  linuxWinePrefix?: string;
+  linuxWinePrefixPrompted?: boolean;
+  floatingUiPosition?: FloatingUiPosition;
+  nameplateDistancePatch: NameplateDistancePatchOptions;
 }
 
 export interface FloatingUiPosition {
@@ -69,6 +203,8 @@ export interface Config {
   devOptions: DevOptions;
   loginOptions: LoginOptions;
   uiOptions: UiOptions;
-  keyBindings: KeyBindings;
+  /** Deprecated launcher-owned hotkeys. Retained only so older config files
+   * can be read during migration; physical bindings now live in DAoC. */
+  keyBindings?: Record<string, string>;
   autoLogin?: boolean;
 }

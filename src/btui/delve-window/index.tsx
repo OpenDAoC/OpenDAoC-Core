@@ -2,7 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import { useState, useMemo } from "react";
 import { MessageType } from "../../websockets/MessageType";
@@ -231,7 +231,7 @@ function DelveWindow() {
               {(item.enhancedBy ||
                 (!item.enhancedBy && item.salvage && enhanceData)) && (
                 <div className="mt-4 w-full rounded-md border border-[#4d3f28] bg-[rgba(16,12,8,0.78)] px-3 py-2 text-[11px] leading-snug">
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-[#f2d39e]">
+                  <div className="text-[10px] uppercase text-[#f2d39e]">
                     Enhancement
                   </div>
                   {item.enhancedBy ? (

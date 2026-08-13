@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PlayerInfo } from "../api/player";
 import { useInterval } from "../../hooks/useInterval";
+import { BTTooltip } from "../design-system";
 
 interface Props {
   playerInfo: PlayerInfo;
@@ -56,12 +57,11 @@ const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
   };
 
   return (
-    <div
-      className="text-white text-sm ysabeauBold"
-      title="Until your next reward"
-    >
-      {formatTime(timeLeft)}
-    </div>
+    <BTTooltip tooltip="Until your next reward">
+      <div className="text-white text-sm ysabeauBold">
+        {formatTime(timeLeft)}
+      </div>
+    </BTTooltip>
   );
 };
 export default function ThidrankiParticipation({ playerInfo }: Props) {

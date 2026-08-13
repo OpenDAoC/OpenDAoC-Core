@@ -1,6 +1,5 @@
 import "./../shared.css";
 import { useEffect, useMemo, useState } from "react";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
@@ -11,6 +10,7 @@ import {
   BTHeaderTitle,
   BTIconButton,
   BTPanel,
+  BTTooltip,
 } from "../design-system";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
@@ -25,6 +25,7 @@ import {
   type MiniMenuSettings,
 } from "./settings";
 import { signalRService } from "../../services/signalRService";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 
 const SIZE = {
   Width: 320,
@@ -35,7 +36,7 @@ const scrollAreaClassName =
   "[scrollbar-color:#4b4b4b_rgba(0,0,0,0.45)] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:border [&::-webkit-scrollbar-thumb]:border-[#191b1b] [&::-webkit-scrollbar-thumb]:bg-neutral-600 [&::-webkit-scrollbar-track]:bg-black/45";
 
 function closeMiniMenu() {
-  void getCurrentWebviewWindow().hide();
+  void hideCurrentBTUIWindow();
 }
 
 function openMenuItem(item: MiniMenuItemDefinition, hideAfterOpen: boolean) {
@@ -135,6 +136,7 @@ function MiniMenu() {
               selected={showSettings}
               onClick={() => setShowSettings((current) => !current)}
               aria-label="Settings"
+              title="Mini menu settings"
               aria-expanded={showSettings}
               className="h-[27px] w-[28px] bg-transparent"
             >
@@ -158,27 +160,28 @@ function MiniMenu() {
                     hasOddVisibleItemCount && index === visibleItems.length - 1;
 
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`group relative grid h-[35px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
-                        isCenteredLastItem
-                          ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
-                          : ""
-                      }`}
-                      onClick={() =>
-                        openMenuItem(item, settings.hideWhenOpeningAnother)
-                      }
-                    >
-                      <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
-                        {item.label}
-                      </span>
-                    </button>
+                    <BTTooltip key={item.id} tooltip={item.label}>
+                      <button
+                        type="button"
+                        className={`group relative grid h-[35px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
+                          isCenteredLastItem
+                            ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
+                            : ""
+                        }`}
+                        onClick={() =>
+                          openMenuItem(item, settings.hideWhenOpeningAnother)
+                        }
+                      >
+                        <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
+                          {item.label}
+                        </span>
+                      </button>
+                    </BTTooltip>
                   );
                 })}
               </div>
             ) : (
-              <BTEmptyState className="h-full min-h-[74px] text-sm text-neutral-400">
+              <BTEmptyState className="h-full min-h-[74px] text-neutral-400">
                 No buttons selected
               </BTEmptyState>
             )}

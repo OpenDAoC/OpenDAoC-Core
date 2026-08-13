@@ -1,120 +1,136 @@
-import { useRef, useState } from "react";
-import { download } from "@tauri-apps/plugin-upload";
-import { fetch } from "@tauri-apps/plugin-http";
-import { invoke } from "@tauri-apps/api/core";
-import { platform } from "@tauri-apps/plugin-os";
-import { getVersion } from "@tauri-apps/api/app";
+import { useEffect, useRef, useState } from "react";
+import { getUpdater, type UpdateState } from "../runtime";
 import { isTauri } from "../http/http";
 import { shouldSkipLauncherAutoUpdate } from "../config";
-
-const LAUNCHER_MANIFEST_URL = "https://patch.blackthorn-daoc.com/launcher.json";
-
-interface LauncherManifest {
-  newVersion: string;
-  platforms: Record<string, { url: string; signature?: string }>;
-}
-
-function getPlatformKey(p: string): string {
-  if (p === "linux" || p === "macos") return "unix";
-  return p;
-}
 
 interface UseCheckForUpdatesParams {
   executableDirectory: React.MutableRefObject<string>;
 }
 
-export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
-  const [updateProgress, setUpdateProgress] = useState<{
-    patching: boolean;
-    percent: number;
-  }>({ patching: false, percent: 0 });
-  const skipRequested = useRef<boolean>(false);
+export type LauncherUpdateProgress = {
+  patching: boolean;
+  percent: number;
+  phase: "downloading" | "restarting";
+  countdown: number | null;
+};
 
-  const updaterInvoked = useRef<boolean>(false);
+export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
+  const [updateProgress, setUpdateProgress] = useState<LauncherUpdateProgress>({
+    patching: false,
+    percent: 0,
+    phase: "downloading",
+    countdown: null,
+  });
+  const skipRequested = useRef(false);
+  const installScheduled = useRef(false);
+  const installTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearInstallTimers = () => {
+    if (installTimer.current) {
+      clearTimeout(installTimer.current);
+      installTimer.current = null;
+    }
+    if (countdownTimer.current) {
+      clearInterval(countdownTimer.current);
+      countdownTimer.current = null;
+    }
+  };
+
+  const scheduleInstall = () => {
+    if (skipRequested.current || installScheduled.current) return;
+
+    installScheduled.current = true;
+    setUpdateProgress({
+      patching: true,
+      percent: 100,
+      phase: "restarting",
+      countdown: 5,
+    });
+    countdownTimer.current = setInterval(() => {
+      setUpdateProgress((current) => ({
+        ...current,
+        countdown: Math.max((current.countdown ?? 1) - 1, 0),
+      }));
+    }, 1000);
+    installTimer.current = setTimeout(() => {
+      clearInstallTimers();
+      const updater = getUpdater();
+      if (!updater) return;
+      void updater.install().catch((error) => {
+        installScheduled.current = false;
+        setUpdateProgress({
+          patching: false,
+          percent: 0,
+          phase: "downloading",
+          countdown: null,
+        });
+        console.error("[Updater] failed to install downloaded update:", error);
+      });
+    }, 5000);
+  };
+
+  const applyState = (state: UpdateState) => {
+    if (skipRequested.current) return;
+    if (state.status === "downloading") {
+      // Keep the launcher update visible while the package is staged so the
+      // user can see exactly how far the download has progressed.
+      setUpdateProgress({
+        patching: true,
+        percent: state.percent ?? 0,
+        phase: "downloading",
+        countdown: null,
+      });
+    } else if (state.status === "downloaded") {
+      scheduleInstall();
+    } else if (state.status === "error") {
+      setUpdateProgress({
+        patching: false,
+        percent: 0,
+        phase: "downloading",
+        countdown: null,
+      });
+      console.error("[Updater]", state.message);
+    }
+  };
+
+  useEffect(() => {
+    const unlisten = getUpdater()?.onEvent(applyState);
+    return () => {
+      unlisten?.();
+      clearInstallTimers();
+    };
+  }, []);
 
   const checkForUpdates = async (): Promise<void> => {
-    if (!isTauri) return;
-    if (skipRequested.current) {
-      console.log("[Updater] skipped by user request");
-      return;
-    }
+    const updater = getUpdater();
+    if (!isTauri || !updater || skipRequested.current) return;
     if (shouldSkipLauncherAutoUpdate()) {
       console.log("[Updater] skipped launcher auto-update for local API");
       return;
     }
 
     try {
-      const response = await fetch(LAUNCHER_MANIFEST_URL);
-      if (!response.ok) {
-        console.warn(`[Updater] manifest fetch failed: ${response.status}`);
-        return;
-      }
+      const checked = await updater.check();
+      applyState(checked);
+      if (checked.status !== "available" || skipRequested.current) return;
 
-      const manifest: LauncherManifest = await response.json();
-      if (skipRequested.current) {
-        console.log("[Updater] skipped by user request");
-        return;
-      }
-      const appVersion = await getVersion();
-
-      if (!isUpdateAvailable(appVersion, manifest.newVersion)) {
-        console.log(`[Updater] up to date (${appVersion})`);
-        return;
-      }
-
-      console.log(
-        `[Updater] update available: ${appVersion} → ${manifest.newVersion}`,
-      );
-
-      const currentPlatform = getPlatformKey(platform());
-      const downloadUrl = manifest.platforms[currentPlatform]?.url;
-      if (!downloadUrl) {
-        console.warn(
-          `[Updater] no download URL for platform: ${currentPlatform}`,
-        );
-        return;
-      }
-
-      const exePath: string = await invoke("get_exe_path");
-      if (skipRequested.current) {
-        console.log("[Updater] skipped by user request");
-        return;
-      }
-      const exeDir = exePath.replace(/[\\/][^\\/]+$/, "");
-      const sep = currentPlatform === "windows" ? "\\" : "/";
-      const destination = `${exeDir}${sep}${currentPlatform === "windows" ? "BlackthornLauncherNew.exe" : "BlackthornLauncherNew"}`;
-
-      setUpdateProgress({ patching: true, percent: 0 });
-
-      await download(downloadUrl, destination, ({ progress, total }) => {
-        if (skipRequested.current) {
-          return;
-        }
-        const percent =
-          total > 0 ? Math.min(Math.floor((progress / total) * 100), 99) : 0;
-        setUpdateProgress({ patching: true, percent });
+      setUpdateProgress({
+        patching: true,
+        percent: 0,
+        phase: "downloading",
+        countdown: null,
       });
-
-      if (skipRequested.current) {
-        setUpdateProgress({ patching: false, percent: 0 });
-        console.log("[Updater] skipped by user request");
-        return;
-      }
-
-      setUpdateProgress({ patching: true, percent: 100 });
-
-      if (skipRequested.current) {
-        setUpdateProgress({ patching: false, percent: 0 });
-        console.log("[Updater] skipped by user request");
-        return;
-      }
-
-      if (updaterInvoked.current) return;
-      updaterInvoked.current = true;
-      await invoke("run_updater");
+      const downloaded = await updater.download();
+      applyState(downloaded);
     } catch (error) {
       console.error("[Updater] failed:", error);
-      setUpdateProgress({ patching: false, percent: 0 });
+      setUpdateProgress({
+        patching: false,
+        percent: 0,
+        phase: "downloading",
+        countdown: null,
+      });
     }
   };
 
@@ -122,26 +138,13 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
     checkForUpdates,
     updateProgress,
     skipUpdater: () => {
-      if (updaterInvoked.current) {
-        return;
-      }
       skipRequested.current = true;
-      setUpdateProgress({ patching: false, percent: 0 });
+      setUpdateProgress({
+        patching: false,
+        percent: 0,
+        phase: "downloading",
+        countdown: null,
+      });
     },
   };
-}
-
-function isUpdateAvailable(current: string, latest: string): boolean {
-  const normalize = (v: string) =>
-    v
-      .split("-")[0]
-      .split(".")
-      .map((n) => parseInt(n, 10));
-
-  const [cMaj = 0, cMin = 0, cPatch = 0] = normalize(current);
-  const [lMaj = 0, lMin = 0, lPatch = 0] = normalize(latest);
-
-  if (lMaj !== cMaj) return lMaj > cMaj;
-  if (lMin !== cMin) return lMin > cMin;
-  return lPatch > cPatch;
 }

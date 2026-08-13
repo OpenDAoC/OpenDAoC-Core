@@ -1,9 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { MapMarker } from "../../models/Quest";
+import { MapMarker, QuestProgressUpdate } from "../../models/Quest";
 import { MapMarkerType } from "../components/MapMarker";
+import { publishMapSnapshot } from "./sharedMapSnapshot";
 
 const isExpiredMapPing = (marker: MapMarker) =>
   marker.type === MapMarkerType.MapPing &&
@@ -16,6 +17,7 @@ const isRemoveMapObject = (marker: MapMarker) =>
 export const useMapWebsocket = (
   setEntityInfluences: (data: any) => void,
   refetchQuests: () => Promise<any>,
+  updateQuestProgress: (update: QuestProgressUpdate) => void,
   setPlayerInfo: (data: any) => void,
 ) => {
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
@@ -36,7 +38,7 @@ export const useMapWebsocket = (
       if (message.Type === MessageType.RefetchQuests) {
         refetchQuests();
       } else if (message.Type === MessageType.UpdateQuestProgress) {
-        refetchQuests();
+        updateQuestProgress(message.Data);
       } else if (message.Type === MessageType.UpdateMapObjects) {
         const markers = Array.isArray(message.Data)
           ? (message.Data as MapMarker[])
@@ -209,10 +211,17 @@ export const useMapWebsocket = (
         setEntityInfluences(message.Data);
       }
     },
-    [setEntityInfluences, refetchQuests, setPlayerInfo],
+    [setEntityInfluences, refetchQuests, updateQuestProgress, setPlayerInfo],
   );
 
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
+
+  // Hand what this window heard to the ones that are not on the receiving end
+  // of the stream. Throttled inside; publishing is a no-op until there is a
+  // player position worth sharing.
+  useEffect(() => {
+    publishMapSnapshot(stateMarkers);
+  }, [stateMarkers]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {

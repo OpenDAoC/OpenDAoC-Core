@@ -1,5 +1,162 @@
 @import "tailwindcss";
 
+/* Shared BTUI border language: square corners, neutral grey edges — the look
+   the pattern window and the design-system primitives already have. Reach for
+   these instead of hand-rolling an edge per window, so the whole BTUI can be
+   retuned from one place.
+
+   Unlike the rest of this file these live in @layer components, so a Tailwind
+   border utility on the same element still wins: a row can add
+   `border-cyan-200/60` when selected, or `border-dashed` for a placeholder.
+   Unlayered rules would outrank those utilities and make such states
+   impossible — the same trap `.btui-text-button` documents for h-*. */
+:root {
+  --bt-border-color: rgba(64, 64, 64, 0.65);
+  --bt-border-color-strong: rgba(82, 82, 82, 0.85);
+  --bt-border-color-subtle: rgba(64, 64, 64, 0.55);
+}
+
+@layer components {
+  .bt-border {
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+  }
+
+  /* Brighter edge for surfaces that read as inset: slots, fields, wells. */
+  .bt-border-strong {
+    border: 1px solid var(--bt-border-color-strong);
+    border-radius: 0;
+  }
+
+  /* Divider under a panel header or between list rows. */
+  .bt-border-b {
+    border-bottom: 1px solid var(--bt-border-color-subtle);
+  }
+
+  /* Shared BTUI text box: the keep reforge stat Assignments look (Value / Util).
+     One height and one edge for every <input>, <select>, and read-only value
+     box, so a row of them lines up. Width stays with the call site — a numeric
+     box matching keep reforge's Value column takes w-[52px].
+
+     Prefer this over `.lfg-field`, which is unlayered and therefore silently
+     beats the utilities a call site sets beside it: `.lfg-field rounded-none`
+     still renders an 8px radius. Being in this layer, .bt-field loses to
+     `text-center`, `w-*`, and `hover:border-*` the way a call site expects. */
+  .bt-field {
+    box-sizing: border-box;
+    height: 38px;
+    min-width: 0;
+    border: 1px solid var(--bt-border-color);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 0 8px;
+    color: #e5e5e5;
+    font-size: 15px;
+    line-height: 1;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .bt-field:focus {
+    border-color: var(--bt-border-color-strong);
+  }
+
+  .bt-field::placeholder {
+    color: rgba(163, 163, 163, 0.5);
+  }
+
+  /* The native option popup ignores the translucent field background, and
+     renders light without an explicit dark scheme. */
+  select.bt-field {
+    color-scheme: dark;
+  }
+
+  select.bt-field option {
+    background-color: #0a0a0a;
+    color: #e5e5e5;
+  }
+}
+
+/* Shared BTUI toast: one notification look for every window.
+
+   react-toastify v11 is driven entirely by --toastify-* custom properties, so
+   overriding them here restyles every toast in the app at once — a window only
+   has to render a plain <ToastContainer /> and gets this for free.
+
+   These rules sit outside @layer components on purpose. ReactToastify.css is
+   unlayered, and an unlayered rule beats a layered one at any specificity, so a
+   @layer components block here would silently lose. The doubled :root:root and
+   the compound class selectors below outrank Toastify's own :root and
+   single-class rules whichever stylesheet the bundler emits last — import order
+   differs per window, so ties are not safe to rely on. */
+:root:root {
+  --toastify-toast-background: rgba(10, 10, 10, 0.96);
+  --toastify-color-light: rgba(10, 10, 10, 0.96);
+  --toastify-color-dark: rgba(10, 10, 10, 0.96);
+  --toastify-text-color-light: #e5e5e5;
+  --toastify-text-color-dark: #e5e5e5;
+
+  --toastify-toast-bd-radius: 0;
+  --toastify-toast-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  --toastify-toast-min-height: 0;
+  --toastify-toast-padding: 10px 12px;
+  --toastify-font-family: inherit;
+
+  /* Above the z-[99990] modals windows portal over their own content. */
+  --toastify-z-index: 999999;
+
+  --toastify-color-error: #f87171;
+  --toastify-color-success: #94ef7b;
+  --toastify-color-warning: #fe8331;
+  --toastify-color-info: #6363fb;
+
+  --toastify-color-progress-light: var(--toastify-color-info);
+  --toastify-color-progress-dark: var(--toastify-color-info);
+  --toastify-spinner-color: #a3a3a3;
+  --toastify-spinner-color-empty-area: var(--bt-border-color);
+}
+
+.Toastify__toast.Toastify__toast {
+  border: 1px solid var(--bt-border-color-strong);
+  color: #e5e5e5;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Type reads off a left accent stripe rather than a filled panel, so the toast
+   keeps the same dark surface as every other floating BTUI popup. */
+.Toastify__toast.Toastify__toast--error {
+  border-left: 3px solid var(--toastify-color-error);
+}
+
+.Toastify__toast.Toastify__toast--success {
+  border-left: 3px solid var(--toastify-color-success);
+}
+
+.Toastify__toast.Toastify__toast--warning {
+  border-left: 3px solid var(--toastify-color-warning);
+}
+
+.Toastify__toast.Toastify__toast--info {
+  border-left: 3px solid var(--toastify-color-info);
+}
+
+.Toastify__toast .Toastify__toast-body {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.Toastify__toast .Toastify__close-button {
+  color: #e5e5e5;
+  opacity: 0.55;
+}
+
+.Toastify__toast .Toastify__close-button:hover,
+.Toastify__toast .Toastify__close-button:focus {
+  opacity: 1;
+}
+
 #root {
   text-align: center;
 }
@@ -119,6 +276,43 @@ input[type="number"] {
 
 .outlineText {
   -webkit-text-stroke: 0.01em black;
+}
+
+/* The window shell is focusable (tabIndex -1) so the webview has somewhere to
+   put focus when a window is clicked. Nothing should be drawn for that — on a
+   transparent window a focus ring reads as a border around the whole thing. */
+#mainBTUI:focus,
+#mainBTUI:focus-visible {
+  outline: none;
+}
+
+/* The countdown on an effect icon is read against whatever the sprite happens
+   to be, so it carries its own outline rather than relying on the icon behind
+   it being dark. Drawn as four offset shadows instead of a text stroke: a
+   stroke thick enough to be seen at this size eats into the glyphs. */
+.btui-effect-timer {
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000,
+    0 0 3px rgba(0, 0, 0, 0.95);
+}
+
+/* An effect in its last seconds. One second lit, one second dark. */
+@keyframes btui-effect-blink {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.btui-effect-blink {
+  animation: btui-effect-blink 1s infinite;
 }
 
 .daocCheckbox {
@@ -322,11 +516,6 @@ input[type="number"] {
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
-.bg {
-  background: url(/client/bg.webp);
-  background-size: cover;
-}
-
 .bg2 {
   background: url(/client/bg2.jpg);
   background-size: cover;
@@ -445,11 +634,6 @@ input[type="number"] {
   color: transparent;
 }
 
-.bg_80p {
-  background: url(/client/bg_80p.webp);
-  background-size: cover;
-  @apply pl-[11px] pr-[35px];
-}
 .bg_61p {
   background: url(/client/bg_61p.webp);
   background-size: cover;
@@ -468,7 +652,7 @@ input[type="number"] {
   /* Reserved border/gap on every side. Now that the frame art is a thin line,
      individual windows can shrink this (e.g. --nine-slice-border: 24px) to pull
      their content closer to the edge without changing the shared default. */
-  border-width: var(--nine-slice-border, 32px);
+  border-width: var(--nine-slice-border, 8px);
   /* Keep a transparent border so the box model / content inset / positioning
      of children is identical to a real border of that width. The frame art is
      drawn by the ::before layer below. */
@@ -487,9 +671,9 @@ input[type="number"] {
      laid out against the padding box, which sits inside the border, so inset:0
      would shrink the frame art inward by the border width on every side.
      Negative insets equal to the border width pull it back out to the full box. */
-  inset: calc(-1 * var(--nine-slice-border, 32px));
+  inset: calc(-1 * var(--nine-slice-border, 8px));
   box-sizing: border-box;
-  border: var(--nine-slice-border, 32px) solid transparent;
+  border: var(--nine-slice-border, 4px) solid transparent;
   /* Shared slim frame art. A tiny 4px slice keeps the corners crisp while the
      thin edge lines stretch cleanly across the border of any window. */
   border-image-source: url(/client/ui/slim_window_9slice.webp);
@@ -540,10 +724,10 @@ input[type="number"] {
   --btui-button-min-width: 116px;
   --btui-button-font-size: 15px;
   --btui-button-icon-size: 14px;
-  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.png");
-  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.png");
-  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.png");
-  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.png");
+  --btui-button-idle-image: url("/client/btui/buttons/idle/bt_button_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons/hover/bt_button_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons/active/bt_button_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons/disabled/bt_button_disabled_source_full.webp");
   --btui-button-text-color: #cfc6ba;
   --btui-button-hover-text-color: #f2efe8;
   --btui-button-active-text-color: #fff7ef;
@@ -615,6 +799,20 @@ input[type="number"] {
   width: 100%;
 }
 
+/* Shared treatment for text-only action buttons (no icon slot) — the keep
+   reforge Check / Add / Place / Save look. The height here is the default that
+   keeps these lined up across windows; a one-off overrides it with
+   BTTextButton's `height` prop. Width is deliberately left to the call site, so
+   a button either fits its own text or takes a w-* / .btui-button-full class
+   when a row of them has to match.
+   Height must be set through --btui-button-height rather than a Tailwind h-*
+   class: this file is unlayered and therefore outranks Tailwind's
+   @layer utilities, so an h-* class on .btui-button never applies. */
+.btui-text-button {
+  --btui-button-height: 32px;
+  letter-spacing: 0.02em;
+}
+
 .btui-button-content {
   width: 100%;
   position: relative;
@@ -636,6 +834,7 @@ input[type="number"] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.5;
 }
 
 .btui-button-icon {
@@ -661,10 +860,10 @@ input[type="number"] {
 }
 
 .btui-button-yellow {
-  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.png");
-  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.png");
-  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.png");
-  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.png");
+  --btui-button-idle-image: url("/client/btui/buttons-yellow/idle/bt_button_yellow_idle_source_full.webp");
+  --btui-button-hover-image: url("/client/btui/buttons-yellow/hover/bt_button_yellow_hover_source_full.webp");
+  --btui-button-active-image: url("/client/btui/buttons-yellow/active/bt_button_yellow_active_source_full.webp");
+  --btui-button-disabled-image: url("/client/btui/buttons-yellow/disabled/bt_button_yellow_disabled_source_full.webp");
   --btui-button-text-color: #f1d08a;
   --btui-button-hover-text-color: #fff0bd;
   --btui-button-active-text-color: #ffefb4;
@@ -746,7 +945,7 @@ input[type="number"] {
   --btui-tab-min-width: 104px;
   --btui-tab-font-size: 17px;
   --btui-tab-icon-size: 18px;
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -772,15 +971,15 @@ input[type="number"] {
 }
 
 .btui-tabs-short {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/short/tab_bar_short_source_full.webp");
 }
 
 .btui-tabs-medium {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/medium/tab_bar_medium_source_full.webp");
 }
 
 .btui-tabs-long {
-  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.png");
+  --btui-tab-bar-image: url("/client/btui/tabs/tab_bars/long/tab_bar_long_source_full.webp");
 }
 
 .btui-tabs-bare::before {
@@ -911,7 +1110,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 14px 24px 10px;
-  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/idle/tab_idle_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   background: transparent;
   padding: 0 20px;
@@ -933,27 +1132,36 @@ input[type="number"] {
 .btui-tabs-compact .btui-tab,
 .btui-tab-compact.btui-tab {
   border-width: 11px 20px 8px;
-  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/idle/tab_compact_idle_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
   padding: 0 16px;
 }
 
-.btui-tab:not(:disabled):not(.btui-tab-active):hover {
+/* A disabled tab is marked with aria-disabled rather than the `disabled`
+   attribute: Chromium fires no mouse events on a disabled control, so a tab
+   explaining why it is unavailable could never show its tooltip. Wrapping it in
+   a hover target instead is not an option — the tab is a flex child that
+   `.btui-tabs-n-fill` sizes and the `+` rule overlaps, and an extra element
+   breaks both. */
+.btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover {
   z-index: 2;
-  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #f2efe8;
 }
 
-.btui-tabs-compact .btui-tab:not(:disabled):not(.btui-tab-active):hover,
-.btui-tab-compact.btui-tab:not(:disabled):not(.btui-tab-active):hover {
-  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.png")
+.btui-tabs-compact
+  .btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover,
+.btui-tab-compact.btui-tab:not([aria-disabled="true"]):not(
+    .btui-tab-active
+  ):hover {
+  border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
 .btui-tab-active {
   z-index: 3;
-  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/active/tab_active_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #fff7ef;
   filter: drop-shadow(0 0 5px rgba(213, 158, 48, 0.34));
@@ -961,20 +1169,20 @@ input[type="number"] {
 
 .btui-tabs-compact .btui-tab-active,
 .btui-tab-compact.btui-tab-active {
-  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.png")
+  border-image: url("/client/btui/tabs/compact_tabs/active/tab_compact_active_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
-.btui-tab:disabled {
+.btui-tab[aria-disabled="true"] {
   cursor: default;
-  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.png")
+  border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #706b66;
 }
 
-.btui-tabs-compact .btui-tab:disabled,
-.btui-tab-compact.btui-tab:disabled {
-  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.png")
+.btui-tabs-compact .btui-tab[aria-disabled="true"],
+.btui-tab-compact.btui-tab[aria-disabled="true"] {
+  border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
@@ -1006,7 +1214,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 14px;
-  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.png");
+  border-image-source: url("/client/btui/tabs/close_buttons/idle/close_button_idle_source_full.webp");
   border-image-slice: 28 28 28 28 fill;
   border-image-repeat: stretch;
   background: transparent;
@@ -1015,7 +1223,7 @@ input[type="number"] {
 }
 
 .btui-tabs-close:disabled {
-  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.png");
+  border-image-source: url("/client/btui/tabs/close_buttons/disabled/close_button_disabled_source_full.webp");
 }
 
 .btui-tabs-n {
@@ -1043,7 +1251,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 10px 12px 9px;
-  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/tab_bar/tab_bar_n_source_full.webp");
   border-image-slice: 40 48 36 48 fill;
   border-image-repeat: stretch;
   pointer-events: none;
@@ -1111,7 +1319,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 7px 8px 7px;
-  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/idle/tab_n_idle_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   background: transparent;
   padding: 0 13px;
@@ -1131,24 +1339,26 @@ input[type="number"] {
     filter 120ms ease;
 }
 
-.btui-tabs-n-tab:not(:disabled):not(.btui-tabs-n-tab-active):hover {
+.btui-tabs-n-tab:not([aria-disabled="true"]):not(
+    .btui-tabs-n-tab-active
+  ):hover {
   z-index: 2;
-  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #c9c2ba;
 }
 
 .btui-tabs-n-tab-active {
   z-index: 3;
-  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/active/tab_n_active_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #eee8e2;
   filter: drop-shadow(0 0 4px rgba(174, 119, 72, 0.24));
 }
 
-.btui-tabs-n-tab:disabled {
+.btui-tabs-n-tab[aria-disabled="true"] {
   cursor: default;
-  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.png")
+  border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
   color: #5a5551;
 }
@@ -1171,6 +1381,65 @@ input[type="number"] {
   text-overflow: clip;
 }
 
+/* Shared attention markers, raised by the BTUI menu buttons and by tabs at
+   every depth so one notification follows the player inward. Two meanings, and
+   the corner carries them as much as the colour does: a review dot is always
+   top-right, an active-work dot always top-left, so which one is showing reads
+   without having to tell amber from green. */
+.btui-badge-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 9999px;
+}
+
+/* Bids waiting on the player's decision. */
+.btui-badge-dot-review {
+  background: #fbbf24;
+  box-shadow: 0 0 4px rgba(251, 191, 36, 0.55);
+}
+
+/* Orders the player has taken on and owes. */
+.btui-badge-dot-active {
+  background: #4ade80;
+  box-shadow: 0 0 4px rgba(74, 222, 128, 0.55);
+}
+
+/* Offsets are measured against each variant's own border-image, which is what
+   the absolute corner is inset by: 7px/8px on the N tabs, far more on the
+   default ones, so the latter stays at its padding-box corner. */
+.btui-tab-badge-review,
+.btui-tab-badge-active {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.btui-tab-badge-review {
+  right: 0;
+}
+
+.btui-tab-badge-active {
+  left: 0;
+}
+
+.btui-tabs-n-tab-badge-review,
+.btui-tabs-n-tab-badge-active {
+  position: absolute;
+  top: -4px;
+  pointer-events: none;
+}
+
+.btui-tabs-n-tab-badge-review {
+  right: -4px;
+}
+
+.btui-tabs-n-tab-badge-active {
+  left: -4px;
+}
+
 .btui-tabs-n-close {
   position: relative;
   z-index: 1;
@@ -1181,7 +1450,7 @@ input[type="number"] {
   border-style: solid;
   border-color: transparent;
   border-width: 7px;
-  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/close_buttons/idle/close_button_n_idle_source_full.webp");
   border-image-slice: 28 28 28 28 fill;
   border-image-repeat: stretch;
   background: transparent;
@@ -1190,7 +1459,7 @@ input[type="number"] {
 }
 
 .btui-tabs-n-close:disabled {
-  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.png");
+  border-image-source: url("/client/btui/tabs-n/close_buttons/disabled/close_button_n_disabled_source_full.webp");
 }
 
 .craft-order-refresh-icon {
@@ -1236,14 +1505,26 @@ input[type="number"] {
   --btui-tabs-n-tab-font-size: 13px;
 }
 
+/* The order bar spans the panel so New Order / Refresh sit at its right edge. */
+.craft-order-tabs {
+  width: 100%;
+}
+
 .craft-order-tabs .btui-tabs-n-tabs {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.craft-order-tabs .btui-tabs-n-spacer {
   flex: 1 1 auto;
 }
 
+/* Content-sized rather than a fixed track: the order bar has to fit My Orders,
+   New Order and Refresh alongside four tabs. */
 .craft-order-tabs .btui-tabs-n-tab {
-  flex: 0 0 124px;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 7px;
   color: #c9b99f;
   font-weight: 700;
 }
@@ -1259,6 +1540,7 @@ input[type="number"] {
 }
 
 .craft-order-tabs .btui-tabs-n-action {
+  flex: 0 0 auto;
   padding-left: 6px;
 }
 
@@ -1424,7 +1706,7 @@ input[type="number"] {
   border: 1px solid rgba(70, 66, 59, 0.96);
   background: rgba(0, 0, 0, 0.68);
   color: #d8d0c0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.82);
 }
@@ -1533,6 +1815,13 @@ input[type="number"] {
   padding: 0 8px;
 }
 
+/* Short-labelled tabs give width back to the header row, which also has to fit
+   the tradeskill selector and its skill bar. */
+.craft-top-tabs .craft-top-tab-narrow {
+  min-width: 78px;
+  padding: 0 4px;
+}
+
 .craft-top-tabs .btui-tabs-n-tab-active {
   color: #fff0dc;
 }
@@ -1549,7 +1838,6 @@ input[type="number"] {
 
 .craft-recipe-hero {
   position: relative;
-  border: 1px solid rgba(77, 70, 61, 0.82);
   background:
     radial-gradient(
       140px 140px at 50px 46px,
@@ -1577,15 +1865,12 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid rgba(74, 64, 48, 0.75);
-  border-radius: 5px;
   background: rgba(0, 0, 0, 0.32);
   padding: 3px 8px;
   line-height: 1;
 }
 
 .craft-ingredients-table {
-  border: 1px solid rgba(61, 57, 52, 0.88);
   background: rgba(0, 0, 0, 0.55);
   overflow-x: hidden;
   box-shadow:
@@ -1596,10 +1881,9 @@ input[type="number"] {
 .craft-ingredient-row {
   display: grid;
   min-height: 40px;
-  grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
+  grid-template-columns: 26px minmax(0, 1fr) 94px minmax(58px, max-content);
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid rgba(42, 39, 36, 0.92);
   background: rgba(7, 7, 7, 0.68);
   padding: 10px 11px;
 }
@@ -1610,11 +1894,14 @@ input[type="number"] {
   min-width: 0;
 }
 
+/* Wrap a long price onto a second line rather than clipping its leading
+   platinum/gold off the left edge. */
 .craft-total-price > div,
 .craft-ingredient-price > div {
   min-width: 0;
   justify-content: flex-end;
-  overflow: hidden;
+  flex-wrap: wrap;
+  row-gap: 2px;
   font-size: 14px;
   line-height: 16px;
 }
@@ -1683,10 +1970,6 @@ input[type="number"] {
   border-bottom: 0;
 }
 
-.bg_61pN {
-  background: url(/client/bg_61pn.webp);
-  background-size: cover;
-}
 .bg_81p {
   background: url(/client/bg_81p.webp);
   background-size: cover;
@@ -1928,25 +2211,61 @@ input[type="number"] {
     0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
+/* Keep validation feedback above the actions: craft requirements can be longer
+   than the space remaining beside the paired fixed-width buttons. */
 .enhance-detail-actions {
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 126px 190px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 0 2px;
+}
+
+/* Paired notes share the row so a single note stays centred and two notes sit
+   side by side instead of stacking into the buttons. */
+.enhance-detail-notes {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+  color: #737373;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.enhance-detail-notes > div {
+  max-width: 340px;
+}
+
+.enhance-detail-buttons {
+  display: flex;
+  justify-content: center;
   gap: 8px;
-  border-top: 1px solid #404040;
-  padding-top: 4px;
 }
 
 .df-seal-item-row {
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(90deg, rgba(14, 37, 38, 0.72), rgba(18, 14, 10, 0.64) 54%),
-    rgba(8, 8, 8, 0.72);
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(111, 35, 17, 0.24),
+      transparent 34%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 7, 7, 0.96),
+      rgba(20, 13, 10, 0.94) 58%,
+      rgba(33, 16, 10, 0.9)
+    ),
+    #070504;
   box-shadow:
     inset 3px 0 0 rgba(231, 154, 52, 0.64),
-    inset 0 -1px 0 rgba(97, 82, 50, 0.55);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.82),
+    inset 52px 0 72px rgba(0, 0, 0, 0.34);
 }
 
 .df-seal-item-row::after {
@@ -1956,19 +2275,33 @@ input[type="number"] {
   pointer-events: none;
   background: linear-gradient(
     100deg,
-    transparent,
-    rgba(128, 230, 220, 0.08) 44%,
-    rgba(247, 181, 83, 0.11) 56%,
-    transparent
+    transparent 0 42%,
+    rgba(255, 181, 89, 0.025) 52%,
+    transparent 66%
   );
-  opacity: 0.75;
+}
+
+.df-seal-item-row:hover {
+  background:
+    radial-gradient(
+      circle at 92% 26%,
+      rgba(145, 48, 22, 0.28),
+      transparent 36%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(9, 9, 9, 0.97),
+      rgba(25, 15, 10, 0.95) 58%,
+      rgba(44, 20, 11, 0.92)
+    ),
+    #080504;
 }
 
 .df-seal-badge {
   border: 1px solid rgba(192, 138, 54, 0.42);
   background: rgba(28, 19, 10, 0.86);
   color: #f8ddb0;
-  box-shadow: inset 0 0 10px rgba(81, 220, 207, 0.08);
+  box-shadow: inset 0 0 10px rgba(192, 138, 54, 0.1);
 }
 
 .df-seal-option {
@@ -2141,7 +2474,8 @@ input[type="number"] {
 }
 
 .df-seal-panel {
-  min-height: 116px;
+  min-height: 134px;
+  margin-inline: -20px;
   display: grid;
   grid-template-columns: 82px minmax(0, 1fr);
   align-items: center;
@@ -2191,7 +2525,7 @@ input[type="number"] {
 
 .df-seal-metric {
   min-width: 0;
-  height: 62px;
+  min-height: 76px;
   display: grid;
   align-content: center;
   gap: 3px;
@@ -5288,26 +5622,6 @@ button.guild-stat.is-active {
   animation-iteration-count: infinite;
 }
 
-@keyframes btmapMarkerLift {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(-50%) scale(1);
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85))
-      drop-shadow(0 0 1px rgba(255, 232, 155, 0.45));
-  }
-  45% {
-    transform: translateX(-50%) translateY(-57%) scale(1.04);
-    filter: drop-shadow(0 8px 5px rgba(0, 0, 0, 0.52))
-      drop-shadow(0 0 5px rgba(255, 232, 155, 0.55));
-  }
-}
-
-.btmap-pop-marker {
-  animation: btmapMarkerLift 1.65s ease-in-out infinite;
-  transform-origin: 50% 70%;
-  will-change: transform, filter;
-}
-
 .blackshadow {
   text-shadow: -1px -1px 1px black;
 }
@@ -5859,6 +6173,57 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
   border-right: 2px solid;
   bottom: 7px;
   right: 7px;
+}
+
+.btmap-marker-label {
+  color: rgba(246, 238, 210, 0.98);
+  left: 50%;
+  line-height: 1.1;
+  pointer-events: none;
+  position: absolute;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 1),
+    0 0 4px rgba(0, 0, 0, 0.95),
+    -1px -1px 1px rgba(0, 0, 0, 0.9);
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* Markers hard against the bottom of the map would otherwise clip their name. */
+.btmap-marker-label-above {
+  bottom: calc(100% + 2px);
+  top: auto;
+}
+
+/* Towns collect quest icons on top of them, so their name hangs further off. */
+.btmap-marker-label-town {
+  top: calc(100% + 10px);
+}
+
+.btmap-marker-label-town.btmap-marker-label-above {
+  bottom: calc(100% + 10px);
+  top: auto;
+}
+
+.btmap-town-cluster-count {
+  align-items: center;
+  background: rgba(10, 9, 6, 0.92);
+  border: 1px solid rgba(208, 188, 128, 0.7);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 1px 3px rgba(0, 0, 0, 0.9);
+  color: rgba(246, 238, 210, 0.98);
+  display: flex;
+  justify-content: center;
+  line-height: 1;
+  min-width: 15px;
+  padding: 1px 4px;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
 }
 
 .goldBorder {

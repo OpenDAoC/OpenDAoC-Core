@@ -4,8 +4,7 @@ export type MiniMenuItemId =
   | "inventory"
   | "group"
   | "items"
-  | "dig"
-  | "template";
+  | "dig";
 
 export interface MiniMenuItemDefinition {
   id: MiniMenuItemId;
@@ -27,11 +26,6 @@ export const MINI_MENU_ITEMS: MiniMenuItemDefinition[] = [
   { id: "group", label: "Grp", windowName: "Group" },
   { id: "items", label: "Items", windowName: "Items" },
   { id: "dig", label: "Dig", command: "/dig" },
-  {
-    id: "template",
-    label: "Template",
-    windowName: "Template",
-  },
 ];
 
 export const DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS: MiniMenuItemId[] = [
@@ -41,7 +35,6 @@ export const DEFAULT_VISIBLE_MINI_MENU_ITEM_IDS: MiniMenuItemId[] = [
   "group",
   "items",
   "dig",
-  "template",
 ];
 
 export const MINI_MENU_SETTINGS_STORAGE_KEY = "btuiMiniMenuSettings";
@@ -49,7 +42,6 @@ export const MINI_MENU_SETTINGS_EVENT = "btui-mini-menu-settings-updated";
 
 const CURRENT_MINI_MENU_SETTINGS_VERSION = 3;
 const VERSION_2_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["dig"];
-const VERSION_3_DEFAULT_ITEM_IDS: MiniMenuItemId[] = ["template"];
 
 const DEFAULT_HIDE_WHEN_OPENING_ANOTHER = true;
 
@@ -94,14 +86,6 @@ export function normalizeMiniMenuSettings(value: unknown): MiniMenuSettings {
 
   if (settingsVersion < 2) {
     VERSION_2_DEFAULT_ITEM_IDS.forEach((id) => {
-      if (!visibleItemIds.includes(id)) {
-        visibleItemIds.push(id);
-      }
-    });
-  }
-
-  if (settingsVersion < 3) {
-    VERSION_3_DEFAULT_ITEM_IDS.forEach((id) => {
       if (!visibleItemIds.includes(id)) {
         visibleItemIds.push(id);
       }

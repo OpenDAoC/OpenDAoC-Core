@@ -2,7 +2,7 @@ import "./../shared.css";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
 import { MessageType } from "../../websockets/MessageType";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import CharacterPageHeader from "./CharacterPageHeader";

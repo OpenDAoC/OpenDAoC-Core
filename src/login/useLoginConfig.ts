@@ -1,45 +1,47 @@
 import { useEffect, useRef, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
-import {
-  readTextFile,
-  exists,
-  mkdir,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
-import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { LogicalSize } from "@tauri-apps/api/window";
+import { getVersion, invoke } from "../runtime";
+import { readTextFile, exists, mkdir } from "../runtime/fs";
+import { open } from "../runtime/dialog";
+import { getCurrentWindow } from "../runtime";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
-  KeyBindings,
   LogFilter,
 } from "../models/config";
 import { isTauri } from "../http/http";
-import * as path from "@tauri-apps/api/path";
+import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiEnabled,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiPosition,
+  writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
-import {
-  DEFAULT_KEY_BINDINGS,
-  normalizeKeyBindings,
-} from "../hotkeys/hotkeyActions";
 import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
+import { isLinuxLauncher } from "../platform";
+
+function defaultGamePath(): string {
+  return "";
+}
 
 const DEFAULT_CONFIG: Config = {
-  gamePath: "",
+  gamePath: defaultGamePath(),
   devOptions: { logLevel: LogFilter.Info, localServer: false },
   loginOptions: { autoLogin: false },
   uiOptions: {
+    disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
     btuiWindowMode: "companion",
-    linuxGameLaunchMode: "manual",
+    linuxGameLaunchMode: "auto",
+    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
+    linuxWineExecutable: "",
+    linuxWinePrefix: "",
+    linuxWinePrefixPrompted: false,
     floatingUiEnabled: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
     nameplateDistancePatch: {
@@ -48,7 +50,7 @@ const DEFAULT_CONFIG: Config = {
       monsterRange: 1200,
     },
   },
-  keyBindings: DEFAULT_KEY_BINDINGS,
+  keyBindings: {},
 };
 
 function isUnsetGamePath(value: string | null | undefined): boolean {
@@ -56,8 +58,11 @@ function isUnsetGamePath(value: string | null | undefined): boolean {
   return normalized === "" || normalized === "." || normalized === "./";
 }
 
+function shouldUseDefaultGamePath(value: string | null | undefined): boolean {
+  return isUnsetGamePath(value);
+}
+
 export interface InitResult {
-  dllGood: boolean;
   config: Config;
   hwid: string;
   lastUsername: string;
@@ -70,9 +75,6 @@ function clampMonsterNameplateRange(value: number) {
 
 export function useLoginConfig() {
   const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
-  const [keyBindings, setKeyBindings] = useState<KeyBindings>({
-    ...DEFAULT_KEY_BINDINGS,
-  });
   const [version, setVersionState] = useState<string>(isTauri ? "" : "0.9.2");
   // Ref keeps the version current for closures (e.g. httpPost calls) without
   // waiting for a React re-render cycle.
@@ -87,7 +89,10 @@ export function useLoginConfig() {
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
   const [pathError, setPathError] = useState<string>("");
-  const saveConfigQueueRef = useRef<Promise<void>>(Promise.resolve());
+  // The login window lives for the whole session while the BTUI windows write
+  // config.json of their own, so a save carries this window's changes over the
+  // file as it stands rather than writing its startup copy back wholesale.
+  const savedConfigRef = useRef<Config>({ ...DEFAULT_CONFIG });
 
   useEffect(() => {
     console.debug("Updated State", JSON.stringify(config));
@@ -95,19 +100,35 @@ export function useLoginConfig() {
 
   const saveConfig = async (conf: Config) => {
     if (!isTauri) return;
-    saveConfigQueueRef.current = saveConfigQueueRef.current
-      .catch(() => {})
-      .then(async () => {
-        const txt = JSON.stringify(conf);
-        console.log("Config saved", conf);
-        await writeTextFile("config.json", txt, {
-          baseDir: launcherConfigBaseDir(),
-        });
-        await invoke("set_config", { val: conf }).catch((error) => {
-          console.warn("Failed to update runtime config", error);
-        });
-      });
-    await saveConfigQueueRef.current;
+    console.log("Config saved", conf);
+    const previous = savedConfigRef.current;
+    savedConfigRef.current = conf;
+    await commitConfigChange(previous, conf);
+  };
+
+  /**
+   * Take config.json as it stands now.
+   *
+   * This window reads the file once, at startup, and lives for the whole
+   * session. The in-game settings window writes the same file in the meantime,
+   * so anything changed there is invisible here until it is read again — which
+   * the settings window asks for when it opens. Keys the file does not carry
+   * keep the defaults `initialize` filled in.
+   */
+  const reloadConfig = async () => {
+    if (!isTauri) return;
+
+    try {
+      const latest = (await readLauncherConfigFile()) as Config;
+      savedConfigRef.current = { ...latest };
+      setConfig((current) => ({
+        ...current,
+        ...latest,
+        uiOptions: { ...current.uiOptions, ...(latest.uiOptions ?? {}) },
+      }));
+    } catch (error) {
+      console.warn("[Login] Failed to re-read config.json", error);
+    }
   };
 
   useListen("nameplatedistanceupdate", (event) => {
@@ -118,8 +139,10 @@ export function useLoginConfig() {
         ...config.uiOptions,
         keepBtuiVisibleOnBlur: config.uiOptions?.keepBtuiVisibleOnBlur ?? false,
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
-        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "manual",
+        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
+        linuxWineExecutable: config.uiOptions?.linuxWineExecutable ?? "",
+        linuxWinePrefix: config.uiOptions?.linuxWinePrefix ?? "",
         floatingUiAppearance: normalizeFloatingUiAppearanceMap(
           config.uiOptions?.floatingUiAppearance,
         ),
@@ -131,21 +154,8 @@ export function useLoginConfig() {
       },
     };
     setConfig(nextConfig);
-    setKeyBindings(normalizeKeyBindings(nextConfig.keyBindings));
     void saveConfig(nextConfig);
   });
-
-  const getExeExists = async (selectedPath: string) => {
-    console.debug(`[Login] checking "${selectedPath}" for camelot.exe`);
-    let gameDllExists = false;
-    if (selectedPath) {
-      const gamePath = await path.join(selectedPath, "camelot.exe");
-      console.debug("[Login] selected game path ", gamePath);
-      gameDllExists = await exists(gamePath.toString());
-      console.debug(`[Login] camelot.exe exists ${gameDllExists}`);
-    }
-    return gameDllExists;
-  };
 
   const getClientVersion = async (selectedPath: string) => {
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
@@ -193,7 +203,6 @@ export function useLoginConfig() {
   const initialize = async (): Promise<InitResult> => {
     if (!isTauri) {
       return {
-        dllGood: false,
         config: DEFAULT_CONFIG,
         hwid: "",
         lastUsername: "",
@@ -228,14 +237,19 @@ export function useLoginConfig() {
     if (!doesExist) {
       console.info("No config file creating default");
       await saveConfig({
-        gamePath: "",
+        gamePath: defaultGamePath(),
         devOptions: { logLevel: LogFilter.Info, localServer: false },
         loginOptions: { autoLogin: false },
         uiOptions: {
+          disableMapPatching: false,
           keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
-          linuxGameLaunchMode: "manual",
+          linuxGameLaunchMode: "auto",
+          linuxGameLaunchModeConfigured: true,
           linuxGameCustomCommand: "",
+          linuxWineExecutable: "",
+          linuxWinePrefix: "",
+          linuxWinePrefixPrompted: false,
           floatingUiEnabled: false,
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
@@ -244,7 +258,7 @@ export function useLoginConfig() {
             monsterRange: 1200,
           },
         },
-        keyBindings: DEFAULT_KEY_BINDINGS,
+        keyBindings: {},
       });
     }
 
@@ -254,17 +268,33 @@ export function useLoginConfig() {
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
-    const hadUnsetGamePath = isUnsetGamePath(conf.gamePath);
-    if (hadUnsetGamePath) {
-      conf.gamePath = "";
+    // Keep the raw file snapshot so later saves only apply this window's
+    // changes over settings written by other launcher windows.
+    savedConfigRef.current = { ...conf };
+    const migrateLinuxLaunchMode =
+      isLinuxLauncher() &&
+      conf.uiOptions?.linuxGameLaunchModeConfigured !== true;
+    const migratedGamePath = shouldUseDefaultGamePath(conf.gamePath);
+    if (migratedGamePath) {
+      conf.gamePath = defaultGamePath();
     }
-    conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+    // Launcher-owned hotkeys were retired in favour of native /keyboard.
+    conf.keyBindings = {};
     conf.uiOptions = {
       ...conf.uiOptions,
+      disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
-      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
+      linuxGameLaunchMode: migrateLinuxLaunchMode
+        ? "auto"
+        : (conf.uiOptions?.linuxGameLaunchMode ?? "auto"),
+      linuxGameLaunchModeConfigured: true,
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
+      linuxWineExecutable: conf.uiOptions?.linuxWineExecutable ?? "",
+      linuxWinePrefix: conf.uiOptions?.linuxWinePrefix ?? "",
+      linuxWinePrefixPrompted:
+        conf.uiOptions?.linuxWinePrefixPrompted ??
+        Boolean(conf.uiOptions?.linuxWinePrefix?.trim()),
       floatingUiEnabled: conf.uiOptions?.floatingUiEnabled ?? false,
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
@@ -277,28 +307,30 @@ export function useLoginConfig() {
         ),
       },
     };
-    const gamePath = conf.gamePath ? await path.join(conf.gamePath) : "";
-    // Parallelize: check DLL, get client version, and get HWID in parallel
-    const [dllGood, , hwid] = await Promise.all([
-      getExeExists(gamePath),
+    // Parallelize: get client version and HWID in parallel
+    const [, hwid] = await Promise.all([
       getClientVersion(conf.gamePath),
       invoke<string>("get_hwid", {
         key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
       }),
     ]);
 
-    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
     console.debug("[Login] HWID: ", hwid);
 
     if (!conf.devOptions) {
       conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
       conf.loginOptions = { autoLogin: false };
-      conf.keyBindings = normalizeKeyBindings(conf.keyBindings);
+      conf.keyBindings = {};
       conf.uiOptions = {
+        disableMapPatching: false,
         keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
-        linuxGameLaunchMode: "manual",
+        linuxGameLaunchMode: "auto",
+        linuxGameLaunchModeConfigured: true,
         linuxGameCustomCommand: "",
+        linuxWineExecutable: "",
+        linuxWinePrefix: "",
+        linuxWinePrefixPrompted: false,
         floatingUiEnabled: false,
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {
@@ -310,17 +342,20 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
-    if (hadUnsetGamePath && conf.gamePath === "") {
+    if (migratedGamePath || migrateLinuxLaunchMode) {
       await saveConfig(conf);
     }
 
     setConfig(conf);
-    setKeyBindings(normalizeKeyBindings(conf.keyBindings));
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
+    writeFloatingUiStaggerMs(
+      conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
+    writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     await saveConfig(conf);
 
-    return { dllGood, config: conf, hwid, lastUsername };
+    return { config: conf, hwid, lastUsername };
   };
 
   // Window resize on mount — disabled: window size is controlled by tauri.conf.json
@@ -357,8 +392,6 @@ export function useLoginConfig() {
   return {
     config,
     setConfig,
-    keyBindings,
-    setKeyBindings,
     version,
     versionRef,
     cVersion,
@@ -367,8 +400,8 @@ export function useLoginConfig() {
     pathError,
     setPathError,
     saveConfig,
+    reloadConfig,
     openSetGamePath,
     initialize,
-    getExeExists,
   };
 }

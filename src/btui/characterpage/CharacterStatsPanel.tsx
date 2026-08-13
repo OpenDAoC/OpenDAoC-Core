@@ -32,13 +32,13 @@ function CharacterStatsPanel({
           <div className="text-[17px] font-serif text-[#e5c56d]">
             Current Attributes
           </div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-[#8f7a49]">
+          <div className="text-[11px] uppercase text-[#8f7a49]">
             Live, allocated, and origin values
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_72px_62px_62px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase tracking-[0.18em] text-[#8f7a49]">
+      <div className="grid grid-cols-[minmax(0,1fr)_72px_62px_62px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase text-[#8f7a49]">
         <div>Attribute</div>
         <div className="text-right">Current</div>
         <div className="text-right">Base</div>

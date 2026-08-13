@@ -11,7 +11,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
 import "./services/errorReportingService"; // Initialize error reporting service
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { isTauri } from "./http/http";
+import { isBTUIRuntime, isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
 import { isWebShellPage } from "./login/webShellPages";
@@ -28,6 +28,7 @@ const Chat = lazy(() => import("./btui/chat"));
 const CommandCenter = lazy(() => import("./btui/commandcenter"));
 const CraftContainer = lazy(() => import("./btui/craft/container"));
 const DelveWindow = lazy(() => import("./btui/delve-window"));
+const EzCompass = lazy(() => import("./btui/ezcompass"));
 const Feedback = lazy(() => import("./btui/feedback"));
 const FloatingUi = lazy(() => import("./btui/floating-ui"));
 const FloatingUiPositionEditor = lazy(
@@ -37,11 +38,10 @@ const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
+const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
 const Journal = lazy(() => import("./btui/journal"));
-const KeepReforgeWindow = lazy(() => import("./btui/keepreforge"));
-const KeyBindingsWindow = lazy(() => import("./btui/keybindings"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
@@ -53,7 +53,10 @@ const BTUIMenu = lazy(() => import("./btui/menu"));
 const MiniMenu = lazy(() => import("./btui/minimenu"));
 const MiniMenuToggle = lazy(() => import("./btui/minimenu-toggle"));
 const MyRefreshTest = lazy(() => import("./btui/myrefreshtest"));
+const NegativeEffects = lazy(() => import("./btui/negativeeffects"));
+const PositiveEffects = lazy(() => import("./btui/positiveeffects"));
 const MyTest = lazy(() => import("./btui/mytest"));
+const PatchNotesWindow = lazy(() => import("./btui/patchnotes"));
 const PatternsWindow = lazy(() => import("./btui/patterns"));
 const PlayerDashboard = lazy(() => import("./btui/dashboard"));
 const QuestLog = lazy(() => import("./btui/questlog"));
@@ -61,15 +64,16 @@ const RealmHonorMenu = lazy(() => import("./btui/realmhonor/menu"));
 const RealmWarContainer = lazy(() => import("./btui/realmwar/container"));
 const Sequences = lazy(() => import("./btui/macros"));
 const TipsWindow = lazy(() => import("./btui/tips"));
+const TooltipOverlayWindow = lazy(() => import("./btui/tooltip-overlay"));
 const UITest = lazy(() => import("./btui/uitest"));
-const TemplateBuilderContainer = lazy(
-  () => import("./btui/templatebuilder/container"),
-);
+const WindowSettingsWindow = lazy(() => import("./btui/window-settings"));
 const WSTestContainer = lazy(() => import("./btui/wstest/container"));
 
 const USE_PATTERN_MOCK_ROUTE = import.meta.env.DEV && true;
 const CAN_OPEN_BTUI_WEB_PREVIEW =
-  isTauri || import.meta.env.DEV || window.location.search.includes("mock=1");
+  isBTUIRuntime ||
+  import.meta.env.DEV ||
+  window.location.search.includes("mock=1");
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([
@@ -85,12 +89,12 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/auctionhouse",
-    element: isTauri ? <AuctionHouse /> : <Login />,
+    element: isBTUIRuntime ? <AuctionHouse /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/itemdatabase",
-    element: isTauri ? <ItemDatabaseWindow /> : <Login />,
+    element: isBTUIRuntime ? <ItemDatabaseWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -115,32 +119,32 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/lfg",
-    element: isTauri ? <LFGContainer /> : <Login />,
+    element: isBTUIRuntime ? <LFGContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/guildfinder",
-    element: isTauri ? <GuildFinderContainer /> : <Login />,
+    element: isBTUIRuntime ? <GuildFinderContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/guild",
-    element: isTauri ? <GuildContainer /> : <Login />,
+    element: isBTUIRuntime ? <GuildContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/group",
-    element: isTauri ? <GroupWindow /> : <Login />,
+    element: isBTUIRuntime ? <GroupWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/gmnpc",
-    element: isTauri ? <GmNpcWindow /> : <Login />,
+    element: isBTUIRuntime ? <GmNpcWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/realmwar",
-    element: isTauri ? <RealmWarContainer /> : <Login />,
+    element: isBTUIRuntime ? <RealmWarContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -150,17 +154,17 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/bugs",
-    element: isTauri ? <Bugs /> : <Login />,
+    element: isBTUIRuntime ? <Bugs /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/chat",
-    element: isTauri ? <Chat /> : <Login />,
+    element: isBTUIRuntime ? <Chat /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/map",
-    element: isTauri ? <Map /> : <Login />,
+    element: isBTUIRuntime ? <Map /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -180,7 +184,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/sequences",
-    element: isTauri ? <Sequences /> : <Navigate to="/" replace />,
+    element: isBTUIRuntime ? <Sequences /> : <Navigate to="/" replace />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -200,22 +204,32 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/loyalty",
-    element: isTauri ? <LoyaltyWindow /> : <Login />,
+    element: isBTUIRuntime ? <LoyaltyWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/tips",
-    element: isTauri ? <TipsWindow /> : <Login />,
+    element: isBTUIRuntime ? <TipsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/floating-ui",
-    element: isTauri ? <FloatingUi /> : <Login />,
+    element: isBTUIRuntime ? <FloatingUi /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/tooltip-overlay",
+    element: isBTUIRuntime ? <TooltipOverlayWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/window-settings",
+    element: isBTUIRuntime ? <WindowSettingsWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/floating-ui-position-editor",
-    element: isTauri ? <FloatingUiPositionEditor /> : <Login />,
+    element: isBTUIRuntime ? <FloatingUiPositionEditor /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -244,13 +258,8 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/template",
-    element: isTauri ? <TemplateBuilderContainer /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
     path: "/btui/charactercustomiser",
-    element: isTauri ? <CharacterCustomiser /> : <Login />,
+    element: isBTUIRuntime ? <CharacterCustomiser /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -260,47 +269,57 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/feedback",
-    element: isTauri ? <Feedback /> : <Login />,
+    element: isBTUIRuntime ? <Feedback /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/inventory",
-    element: isTauri ? <InventoryWindow /> : <Login />,
+    element: isBTUIRuntime ? <InventoryWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/ingamesettings",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <InGameSettings /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/patterns",
-    element: isTauri ? <PatternsWindow /> : <Login />,
+    element: isBTUIRuntime ? <PatternsWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/patchnotes",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <PatchNotesWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/commandcenter",
-    element: isTauri ? <CommandCenter /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/keybindings",
-    element: isTauri ? <KeyBindingsWindow /> : <Login />,
-    errorElement: <RouterErrorBoundary />,
-  },
-  {
-    path: "/btui/keepreforge",
-    element:
-      isTauri || window.location.search.includes("mock=1") ? (
-        <KeepReforgeWindow />
-      ) : (
-        <Login />
-      ),
+    element: isBTUIRuntime ? <CommandCenter /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/merchant",
-    element: isTauri ? <MerchantWindow /> : <Login />,
+    element: isBTUIRuntime ? <MerchantWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/form",
-    element: isTauri ? <BTFormWindow /> : <Login />,
+    element: isBTUIRuntime ? <BTFormWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/positiveeffects",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <PositiveEffects /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/negativeeffects",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <NegativeEffects /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/ezcompass",
+    element: CAN_OPEN_BTUI_WEB_PREVIEW ? <EzCompass /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

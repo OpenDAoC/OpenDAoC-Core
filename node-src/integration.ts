@@ -1,0 +1,348 @@
+import type { ChildProcess } from "node:child_process";
+import path from "node:path";
+import {
+  cefWindowCommandForRoute,
+  ConfigStore,
+  createSystemProcessAdapter,
+  findDaocProcess,
+  GameLauncher,
+  getLinuxRuntimeStatus,
+  checkLinuxWineSetup,
+  isCamelotRunning,
+  resolveLauncherConfigPath,
+  RuntimeState,
+  type CefWindowManifest,
+  type DaocLaunchRequest,
+  type Environment,
+  type LauncherConfig,
+  type Logger,
+  type HardwareInventory,
+  type HwidHashes,
+  type Platform,
+  type ProcessAdapter,
+  type ProcessRecord,
+  ChatLogWatcher,
+  ClientBootstrapInstaller,
+  ClientOperations,
+  getClientVersion,
+  PowerShellFileVersionAdapter,
+  type ClientOperationProgress,
+  type CefLifecycle,
+  deriveHwid,
+  handleSpecSwapIni,
+  resolveSpecSwapDirectory,
+  buildNameplatePatchPlan,
+  shouldApplyNameplateForClientState,
+  ZoneBoundsCache,
+} from "./services/index.ts";
+
+export interface LauncherServiceContext {
+  readonly config: ConfigStore;
+  readonly state: RuntimeState;
+  readonly processes: ProcessAdapter;
+  readonly gameLauncher: GameLauncher;
+  readonly platform: Platform;
+  readonly environment: Environment;
+  readonly zones: ZoneBoundsCache;
+  readonly chatLog: ChatLogWatcher;
+  readonly clientBootstrap?: ClientBootstrapInstaller;
+  readonly clientOperations?: ClientOperations;
+}
+
+export async function createLauncherServiceContext(options: {
+  executableDirectory: string;
+  platform?: Platform;
+  environment?: Environment;
+  processes?: ProcessAdapter;
+  logger?: Logger;
+  resourcesRoot?: string;
+  patchBaseUrl?: string;
+  fetch?: typeof globalThis.fetch;
+}): Promise<LauncherServiceContext> {
+  const platform = options.platform ?? process.platform;
+  const environment = options.environment ?? process.env;
+  const processes =
+    options.processes ?? createSystemProcessAdapter(platform, environment);
+  const configFile = await resolveLauncherConfigPath({
+    executableDirectory: options.executableDirectory,
+    platform,
+    environment,
+  });
+  const config = new ConfigStore(configFile);
+  const clientBootstrap = options.resourcesRoot
+    ? new ClientBootstrapInstaller(options.resourcesRoot)
+    : undefined;
+  return {
+    config,
+    state: new RuntimeState(),
+    processes,
+    gameLauncher: new GameLauncher(processes, {
+      platform,
+      environment,
+      logger: options.logger,
+    }),
+    platform,
+    environment,
+    zones: new ZoneBoundsCache(),
+    chatLog: new ChatLogWatcher(),
+    clientBootstrap,
+    clientOperations: clientBootstrap
+      ? new ClientOperations({
+          config,
+          bootstrap: clientBootstrap,
+          processes,
+          patchBaseUrl: options.patchBaseUrl,
+          fetch: options.fetch,
+          platform,
+          environment,
+        })
+      : undefined,
+  };
+}
+
+export interface CefHandlerOptions {
+  runtime: string;
+  manifest: CefWindowManifest;
+}
+
+/**
+ * Shell-neutral handler surface. Electron owns IPC registration, sender
+ * validation and process lifetime; this object owns launcher behavior only.
+ */
+export function createLauncherServiceHandlers(
+  context: LauncherServiceContext,
+  options: {
+    cef?: CefHandlerOptions;
+    cefLifecycle?: CefLifecycle;
+    hwid?: { hashes: HwidHashes; inventory: () => Promise<HardwareInventory> };
+  } = {},
+) {
+  return {
+    getLinuxRuntimeStatus: async () => {
+      const config = await context.config.load();
+      return getLinuxRuntimeStatus(
+        context.processes,
+        context.platform,
+        context.environment,
+        config.uiOptions.linuxWineExecutable,
+      );
+    },
+    checkLinuxWineSetup: async (overrides?: {
+      wineExecutable?: string | null;
+      winePrefix?: string | null;
+      gamePath?: string | null;
+      runWindowsRuntime?: boolean;
+    }) => {
+      const config = await context.config.load();
+      return checkLinuxWineSetup({
+        processes: context.processes,
+        platform: context.platform,
+        environment: context.environment,
+        wineExecutable:
+          overrides?.wineExecutable ?? config.uiOptions.linuxWineExecutable,
+        winePrefix: overrides?.winePrefix ?? config.uiOptions.linuxWinePrefix,
+        gamePath: overrides?.gamePath ?? config.gamePath,
+        runWindowsRuntime: overrides?.runWindowsRuntime,
+      });
+    },
+    getLauncherConfigPath: () => context.config.file,
+    getConfig: () => context.config.load(),
+    setConfig: (value: LauncherConfig) => context.config.save(value),
+    setIconVersion: async (version: "old" | "new") => {
+      const config = await context.config.load();
+      config.uiOptions.iconVersion = version;
+      await context.config.save(config);
+    },
+    saveFloatingUiPosition: async (x: number, y: number) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y))
+        throw new Error("Floating UI position must be finite.");
+      const config = await context.config.load();
+      config.uiOptions.floatingUiPosition = { x, y };
+      await context.config.save(config);
+      return { x, y };
+    },
+    resetFloatingUiPosition: async () => {
+      const config = await context.config.load();
+      config.uiOptions.floatingUiPosition = null;
+      await context.config.save(config);
+    },
+    getToken: () => context.state.token,
+    setToken: (value: string) => {
+      context.state.token = value;
+    },
+    getDaocActive: () => context.state.daocActive,
+    setDaocActive: (value: boolean) => {
+      context.state.daocActive = value;
+    },
+    getBtuiActive: () => context.state.btuiActive,
+    setBtuiActive: (value: boolean) => {
+      context.state.btuiActive = value;
+    },
+    getDaocPid: () => context.state.daocPid,
+    getActiveWindows: () => [...context.state.activeWindows],
+    setActiveWindows: (value: string[]) => {
+      context.state.activeWindows = [...new Set(value)];
+    },
+    isCamelotExeRunning: async () => {
+      const processes = await context.processes.list();
+      return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+    },
+    ensureClientBootstrap: async (targetPath: string, signal?: AbortSignal) => {
+      if (!context.clientBootstrap)
+        throw new Error("Launcher resources path is not configured.");
+      const config = await context.config.load();
+      return context.clientBootstrap.ensure(targetPath, signal, {
+        disableMapPatching: config.uiOptions.disableMapPatching,
+      });
+    },
+    getCamelotBootstrapCommand: (targetPath: string) => {
+      if (!context.clientBootstrap)
+        throw new Error("Launcher resources path is not configured.");
+      return context.clientBootstrap.camelotLaunchCommand(targetPath);
+    },
+    getClientVersion: (gamePath: string) =>
+      getClientVersion(gamePath, {
+        platform: context.platform,
+        windows: new PowerShellFileVersionAdapter(context.processes),
+      }),
+    installGame: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.installGame({ onProgress, signal });
+    },
+    patchClient: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.patchClient({ onProgress, signal });
+    },
+    clientUpdate: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.clientUpdate({ onProgress, signal });
+    },
+    checkLiveClient: (signal?: AbortSignal) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.checkLiveClient({ signal });
+    },
+    launchDaoc: async (
+      request: DaocLaunchRequest,
+    ): Promise<{ runner: ChildProcess; game: Promise<ProcessRecord> }> => {
+      const result = await context.gameLauncher.launch(request);
+      result.game.then(
+        (game) => {
+          context.state.daocPid = game.pid;
+          context.state.daocActive = true;
+        },
+        () => {
+          context.state.daocPid = 0;
+        },
+      );
+      result.runner.once("exit", () => {
+        context.state.daocActive = false;
+        context.state.daocPid = 0;
+      });
+      return { runner: result.runner, game: result.game };
+    },
+    requestCefWindow: (routePath: string, forceShow: boolean) => {
+      if (!options.cef) throw new Error("CEF runtime is not configured.");
+      return cefWindowCommandForRoute({
+        runtime: options.cef.runtime,
+        manifest: options.cef.manifest,
+        routePath,
+        forceShow,
+      });
+    },
+    startCefLifecycle: (token: string) => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.start(token);
+    },
+    prepareCefRuntime: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.prepareRuntime();
+    },
+    getCefLifecycleStatus: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.status();
+    },
+    controlCefWindow: (
+      windowKey: string,
+      action: "show" | "hide" | "toggle",
+    ) => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.control(windowKey, action);
+    },
+    hideAllCefWindows: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.hideAllWindows();
+    },
+    shutdownCefLifecycle: () => options.cefLifecycle?.shutdown(),
+    loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),
+    getZoneBounds: (zoneId: number) => context.zones.get(zoneId),
+    getAllZoneBounds: () => context.zones.all(),
+    handleSpecSwapIni: (
+      characterName: string,
+      previousSpecSwapId: number,
+      newSpecSwapId: number,
+      directory?: string,
+    ) => {
+      if (directory)
+        return handleSpecSwapIni({
+          directory,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+        });
+
+      return context.config.load().then((config) => {
+        const root = resolveSpecSwapDirectory({
+          platform: context.platform,
+          environment: context.environment,
+          winePrefix: config.uiOptions.linuxWinePrefix,
+        });
+        return handleSpecSwapIni({
+          directory: root,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+        });
+      });
+    },
+    watchChatLogForItem: (file: string, signal?: AbortSignal) =>
+      context.chatLog.watch(file, { signal }),
+    cancelChatLogWatch: () => context.chatLog.cancel(),
+    getHwid: async (key: string) => {
+      if (!options.hwid)
+        throw new Error("HWID inventory and hash adapters are not configured.");
+      if (context.platform !== "win32" && context.platform !== "linux")
+        throw new Error(`HWID is not supported on '${context.platform}'.`);
+      return deriveHwid(
+        key,
+        await options.hwid.inventory(),
+        options.hwid.hashes,
+        context.platform,
+      );
+    },
+    getNameplatePatchPlan: (monsterRange?: number) =>
+      buildNameplatePatchPlan(monsterRange),
+    shouldApplyNameplateForClientState,
+  };
+}
+
+export type LauncherServiceHandlers = ReturnType<
+  typeof createLauncherServiceHandlers
+>;

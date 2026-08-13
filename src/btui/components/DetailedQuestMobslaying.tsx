@@ -1,17 +1,18 @@
-import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import DAoCGold from "./DAoCGold";
 import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2, groupByKey } from "../../util";
-import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { abandonQuest, completeQuest, PlayerInfo } from "../api/player";
+import { completeQuest, PlayerInfo } from "../api/player";
+import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect, useMemo } from "react";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
-import { usePlayerInfo } from "./PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import QuestRewardTooltip from "./QuestRewardTooltip";
+import { isBTUIRuntime } from "../../http/http";
 
 interface Props {
   quest?: Quest;
@@ -33,8 +34,8 @@ export default function DetailedQuestMobslaying({
   setOverrideMapZone,
   questMapMarkers,
 }: Props) {
-  const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
+  const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
   const mapMarkersByZone = useMemo(() => {
     const groups = groupByKey(questMapMarkers, "zoneId");
     const keys = Object.keys(groups);
@@ -55,8 +56,11 @@ export default function DetailedQuestMobslaying({
   };
   const onAbandonQuest = async () => {
     setShowAbandonDialog(false);
-    await abandonQuest(quest!.id);
-    await refetchQuests();
+    try {
+      await abandonQuestAndSync(quest!.id, refetchQuests);
+    } catch (error) {
+      console.error("[Quest] Failed to abandon quest", error);
+    }
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
   const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
@@ -98,6 +102,7 @@ export default function DetailedQuestMobslaying({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
@@ -174,7 +179,7 @@ export default function DetailedQuestMobslaying({
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
             Abandon
@@ -278,19 +283,10 @@ export default function DetailedQuestMobslaying({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {quest.finalRewards.map((reward, index) => (
-                      <Tooltip
+                      <QuestRewardTooltip
                         key={index}
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo ? playerInfo.level : 12}
-                            showIcon={false}
-                            item={reward}
-                          />
-                        }
+                        item={reward}
+                        compareItems={getCompareItems(reward)}
                       >
                         <div className="flex flex-col items-center">
                           <div
@@ -307,7 +303,7 @@ export default function DetailedQuestMobslaying({
                             {reward.name}
                           </div>
                         </div>
-                      </Tooltip>
+                      </QuestRewardTooltip>
                     ))}
                   </div>
                 </div>
@@ -321,7 +317,7 @@ export default function DetailedQuestMobslaying({
                     {quest.numOptionalRewardsChoice || 0} of{" "}
                     {quest.optionalRewards.length}):
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="custom-scrollbar grid max-h-[152px] grid-cols-4 gap-2 overflow-y-auto pb-1">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
                         reward.id_nb,
@@ -330,22 +326,13 @@ export default function DetailedQuestMobslaying({
                         selectedOptionalRewards.length <
                         (quest.numOptionalRewardsChoice || 0);
                       return (
-                        <Tooltip
+                        <QuestRewardTooltip
                           key={index}
-                          overlayClassName="pop-in pointer-events-none"
-                          destroyTooltipOnHide={true}
-                          placement="top"
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo ? playerInfo.level : 12}
-                              showIcon={false}
-                              item={reward}
-                            />
-                          }
+                          item={reward}
+                          compareItems={getCompareItems(reward)}
                         >
                           <div
-                            className={`flex flex-col items-center cursor-pointer ${
+                            className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
@@ -364,17 +351,17 @@ export default function DetailedQuestMobslaying({
                                   iconVersion,
                                 ),
                               }}
-                              className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
+                              className={`relative rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected
                                   ? "border-purple-500"
                                   : "border-neutral-600"
                               }`}
                             />
-                            <div className="text-xs text-center mt-1 max-w-[48px] truncate">
+                            <div className="text-xs text-center mt-1 w-full truncate">
                               {reward.name}
                             </div>
                           </div>
-                        </Tooltip>
+                        </QuestRewardTooltip>
                       );
                     })}
                   </div>

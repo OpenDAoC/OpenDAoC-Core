@@ -10,14 +10,33 @@ const DEFAULT_ZONES_DIR = String.raw`C:\Users\joshg\Downloads\daocblackthorn (1)
 const CANVAS_SIZE = 2048;
 const MAP_PAD = 220;
 const TITLE_H = 0;
-const FLOOR_COLORS = ["#5f6868", "#667070", "#6b7474", "#707879", "#5a6263", "#636c6c"];
+const FLOOR_COLORS = [
+  "#5f6868",
+  "#667070",
+  "#6b7474",
+  "#707879",
+  "#5a6263",
+  "#636c6c",
+];
 
 function parseArgs(argv) {
   const args = {
     zone: 129,
     zonesDir: DEFAULT_ZONES_DIR,
-    out: path.join(launcherRoot, "public", "client", "maps", "zone129_2048.jpg"),
-    svgOut: path.join(launcherRoot, "public", "client", "maps", "zone129_2048.svg"),
+    out: path.join(
+      launcherRoot,
+      "public",
+      "client",
+      "maps",
+      "zone129_2048.jpg",
+    ),
+    svgOut: path.join(
+      launcherRoot,
+      "public",
+      "client",
+      "maps",
+      "zone129_2048.svg",
+    ),
     zMin: null,
     zMax: null,
   };
@@ -61,7 +80,9 @@ function inflateMpk(mpkPath) {
   const fileCount = archiveHeader.readUInt32LE(12);
 
   offset += nameSize;
-  const directory = zlib.inflateSync(bytes.slice(offset, offset + directorySize));
+  const directory = zlib.inflateSync(
+    bytes.slice(offset, offset + directorySize),
+  );
   offset += directorySize;
 
   const files = new Map();
@@ -70,7 +91,9 @@ function inflateMpk(mpkPath) {
     const header = directory.slice(i * 0x11c, (i + 1) * 0x11c);
     const name = header.slice(0, 256).toString("utf8").replace(/\0.*$/s, "");
     const compressedSize = header.readUInt32LE(276);
-    const data = zlib.inflateSync(bytes.slice(fileOffset, fileOffset + compressedSize));
+    const data = zlib.inflateSync(
+      bytes.slice(fileOffset, fileOffset + compressedSize),
+    );
     files.set(name.toLowerCase(), data);
     fileOffset += compressedSize;
   }
@@ -91,7 +114,9 @@ function normalizeChunkArchiveName(chunkName) {
 function findCaseInsensitiveFile(dir, fileName) {
   const desired = fileName.toLowerCase();
   const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const match = entries.find((entry) => entry.isFile() && entry.name.toLowerCase() === desired);
+  const match = entries.find(
+    (entry) => entry.isFile() && entry.name.toLowerCase() === desired,
+  );
   return match ? path.join(dir, match.name) : null;
 }
 
@@ -124,13 +149,22 @@ function scanNifVertices(bytes) {
       const hasVertices = bytes[dataOffset + 2];
       const vertexStart = dataOffset + 3;
 
-      if (count > 0 && count < 20000 && hasVertices === 1 && vertexStart + count * 12 <= bytes.length) {
+      if (
+        count > 0 &&
+        count < 20000 &&
+        hasVertices === 1 &&
+        vertexStart + count * 12 <= bytes.length
+      ) {
         for (let i = 0; i < count; i++) {
           const pos = vertexStart + i * 12;
           const x = bytes.readFloatLE(pos);
           const y = bytes.readFloatLE(pos + 4);
           const z = bytes.readFloatLE(pos + 8);
-          if ([x, y, z].every((value) => Number.isFinite(value) && Math.abs(value) < 100000)) {
+          if (
+            [x, y, z].every(
+              (value) => Number.isFinite(value) && Math.abs(value) < 100000,
+            )
+          ) {
             vertices.push({ x, y, z });
           }
         }
@@ -158,7 +192,12 @@ function scanNifTriangleMeshes(bytes) {
       const hasVertices = bytes[dataOffset + 2];
       const vertexStart = dataOffset + 3;
 
-      if (count > 0 && count < 20000 && hasVertices === 1 && vertexStart + count * 12 <= bytes.length) {
+      if (
+        count > 0 &&
+        count < 20000 &&
+        hasVertices === 1 &&
+        vertexStart + count * 12 <= bytes.length
+      ) {
         const transform = findNiTriShapeTransformBefore(bytes, index);
         const vertices = [];
         let ok = true;
@@ -167,7 +206,11 @@ function scanNifTriangleMeshes(bytes) {
           const x = bytes.readFloatLE(pos);
           const y = bytes.readFloatLE(pos + 4);
           const z = bytes.readFloatLE(pos + 8);
-          if (![x, y, z].every((value) => Number.isFinite(value) && Math.abs(value) < 100000)) {
+          if (
+            ![x, y, z].every(
+              (value) => Number.isFinite(value) && Math.abs(value) < 100000,
+            )
+          ) {
             ok = false;
             break;
           }
@@ -183,15 +226,22 @@ function scanNifTriangleMeshes(bytes) {
           }
 
           const afterVertices = vertexStart + count * 12;
-          const nextBlock = bytes.indexOf(Buffer.from("Ni", "ascii"), afterVertices);
-          const regionEnd = nextBlock > afterVertices ? nextBlock : Math.min(bytes.length, afterVertices + 12000);
+          const nextBlock = bytes.indexOf(
+            Buffer.from("Ni", "ascii"),
+            afterVertices,
+          );
+          const regionEnd =
+            nextBlock > afterVertices
+              ? nextBlock
+              : Math.min(bytes.length, afterVertices + 12000);
           const region = bytes.slice(afterVertices, regionEnd);
           const triangles = [];
 
           for (let pos = 0; pos + 12 < region.length; pos++) {
             const triCount = region.readUInt16LE(pos);
             const pointCount = region.readUInt32LE(pos + 2);
-            if (triCount <= 0 || triCount > 5000 || pointCount !== triCount * 3) continue;
+            if (triCount <= 0 || triCount > 5000 || pointCount !== triCount * 3)
+              continue;
             if (pos + 6 + pointCount * 2 > region.length) continue;
 
             const indices = [];
@@ -213,7 +263,10 @@ function scanNifTriangleMeshes(bytes) {
               const pa = projectMeshPoint(a);
               const pb = projectMeshPoint(b);
               const pc = projectMeshPoint(c);
-              const area = Math.abs((pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x)) / 2;
+              const area =
+                Math.abs(
+                  (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x),
+                ) / 2;
               if (area > 80) {
                 triangles.push([pa, pb, pc]);
               }
@@ -221,7 +274,11 @@ function scanNifTriangleMeshes(bytes) {
             break;
           }
 
-          meshes.push({ vertices: vertices.map(projectMeshPoint), triangles, context });
+          meshes.push({
+            vertices: vertices.map(projectMeshPoint),
+            triangles,
+            context,
+          });
         }
       }
     }
@@ -233,7 +290,9 @@ function scanNifTriangleMeshes(bytes) {
 }
 
 function mapProjectionForVertices(vertices) {
-  const extent = (axis) => Math.max(...vertices.map((vertex) => vertex[axis])) - Math.min(...vertices.map((vertex) => vertex[axis]));
+  const extent = (axis) =>
+    Math.max(...vertices.map((vertex) => vertex[axis])) -
+    Math.min(...vertices.map((vertex) => vertex[axis]));
   const extents = [
     ["x", extent("x")],
     ["y", extent("y")],
@@ -267,10 +326,16 @@ function getNifShapeContext(bytes, dataIndex) {
 
 function isWalkableMapSurface(context) {
   if (!context) return false;
-  if (/(?:portal|bound|collid|material #24|torch|column|beam|vine|wall|sides|ceiling|cwiling|ceil|rockywall|stalag)/.test(context)) {
+  if (
+    /(?:portal|bound|collid|material #24|torch|column|beam|vine|wall|sides|ceiling|cwiling|ceil|rockywall|stalag)/.test(
+      context,
+    )
+  ) {
     return false;
   }
-  return /(?:floor|cavefloor|bcavefloor|bd1cavepath|path|plank|bmarshplank|db1flagfloor|hdrymud)/.test(context);
+  return /(?:floor|cavefloor|bcavefloor|bd1cavepath|path|plank|bmarshplank|db1flagfloor|hdrymud)/.test(
+    context,
+  );
 }
 
 function findNiTriShapeTransformBefore(bytes, dataIndex) {
@@ -281,7 +346,10 @@ function findNiTriShapeTransformBefore(bytes, dataIndex) {
   while (offset >= 0 && offset < dataIndex) {
     const index = bytes.indexOf(signature, offset);
     if (index < 0 || index >= dataIndex) break;
-    if (bytes.slice(index, index + "NiTriShapeData".length).toString("ascii") === "NiTriShapeData") {
+    if (
+      bytes.slice(index, index + "NiTriShapeData".length).toString("ascii") ===
+      "NiTriShapeData"
+    ) {
       offset = index + 1;
       continue;
     }
@@ -305,7 +373,11 @@ function findNiTriShapeTransformBefore(bytes, dataIndex) {
         cursor += 4;
       }
       const scale = bytes.readFloatLE(cursor);
-      if ([translation.x, translation.y, translation.z, scale, ...rotation].every((value) => Number.isFinite(value))) {
+      if (
+        [translation.x, translation.y, translation.z, scale, ...rotation].every(
+          (value) => Number.isFinite(value),
+        )
+      ) {
         transform = { translation, rotation, scale };
       }
     } catch {
@@ -322,9 +394,18 @@ function applyNifTransform(point, transform) {
   if (!transform) return point;
   const { translation, rotation, scale } = transform;
   return {
-    x: translation.x + scale * (rotation[0] * point.x + rotation[1] * point.y + rotation[2] * point.z),
-    y: translation.y + scale * (rotation[3] * point.x + rotation[4] * point.y + rotation[5] * point.z),
-    z: translation.z + scale * (rotation[6] * point.x + rotation[7] * point.y + rotation[8] * point.z),
+    x:
+      translation.x +
+      scale *
+        (rotation[0] * point.x + rotation[1] * point.y + rotation[2] * point.z),
+    y:
+      translation.y +
+      scale *
+        (rotation[3] * point.x + rotation[4] * point.y + rotation[5] * point.z),
+    z:
+      translation.z +
+      scale *
+        (rotation[6] * point.x + rotation[7] * point.y + rotation[8] * point.z),
   };
 }
 
@@ -338,12 +419,17 @@ function scanNifPortalNodes(bytes) {
     const portalNumber = Number(match[1]);
     const nameEnd = match.index + match[0].length;
     const transformOffset = nameEnd + 10;
-    if (!Number.isFinite(portalNumber) || transformOffset + 12 > bytes.length) continue;
+    if (!Number.isFinite(portalNumber) || transformOffset + 12 > bytes.length)
+      continue;
 
     const x = bytes.readFloatLE(transformOffset);
     const y = bytes.readFloatLE(transformOffset + 4);
     const z = bytes.readFloatLE(transformOffset + 8);
-    if ([x, y, z].every((value) => Number.isFinite(value) && Math.abs(value) < 20000)) {
+    if (
+      [x, y, z].every(
+        (value) => Number.isFinite(value) && Math.abs(value) < 20000,
+      )
+    ) {
       portals.set(portalNumber, { x, y: z, z: y });
     }
   }
@@ -355,19 +441,33 @@ function convexHull(points) {
   if (points.length <= 3) return points;
   const sorted = [...points]
     .sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x))
-    .filter((point, index, array) => index === 0 || point.x !== array[index - 1].x || point.y !== array[index - 1].y);
+    .filter(
+      (point, index, array) =>
+        index === 0 ||
+        point.x !== array[index - 1].x ||
+        point.y !== array[index - 1].y,
+    );
 
-  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const cross = (o, a, b) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const lower = [];
   for (const point of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) lower.pop();
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0
+    )
+      lower.pop();
     lower.push(point);
   }
 
   const upper = [];
   for (let i = sorted.length - 1; i >= 0; i--) {
     const point = sorted[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) upper.pop();
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0
+    )
+      upper.pop();
     upper.push(point);
   }
 
@@ -381,10 +481,11 @@ function loadChunkFootprints(zonesDir, chunks) {
     if (!nifBytes) continue;
     const meshes = scanNifTriangleMeshes(nifBytes);
     const portals = scanNifPortalNodes(nifBytes);
-    const triangles = meshes
-      .flatMap((mesh) => mesh.triangles);
+    const triangles = meshes.flatMap((mesh) => mesh.triangles);
     const meshHulls = meshes
-      .filter((mesh) => mesh.triangles.length === 0 && mesh.vertices.length >= 3)
+      .filter(
+        (mesh) => mesh.triangles.length === 0 && mesh.vertices.length >= 3,
+      )
       .map((mesh) => convexHull(mesh.vertices))
       .filter((meshHull) => meshHull.length >= 3);
     const footprintPoints = [...triangles.flat(), ...meshHulls.flat()];
@@ -398,7 +499,12 @@ function loadChunkFootprints(zonesDir, chunks) {
           }
         : null;
     if (footprintPoints.length >= 3) {
-      footprints.set(chunk.toLowerCase(), { meshHulls, triangles, portals, bounds });
+      footprints.set(chunk.toLowerCase(), {
+        meshHulls,
+        triangles,
+        portals,
+        bounds,
+      });
     }
   }
   return footprints;
@@ -442,7 +548,12 @@ function parsePortals(text) {
     .slice(1)
     .map((line) => line.split(",").map((part) => Number(part.trim())))
     .filter((parts) => parts.length >= 4 && parts.every(Number.isFinite))
-    .map(([from, fromPortal, to, toPortal]) => ({ from, fromPortal, to, toPortal }));
+    .map(([from, fromPortal, to, toPortal]) => ({
+      from,
+      fromPortal,
+      to,
+      toPortal,
+    }));
 }
 
 function parseZoneJumps(text) {
@@ -476,7 +587,8 @@ function clusterLevels(places) {
     const last = clusters.at(-1);
     if (last && Math.abs(last.avg - z) <= 20) {
       last.values.push(z);
-      last.avg = last.values.reduce((sum, value) => sum + value, 0) / last.values.length;
+      last.avg =
+        last.values.reduce((sum, value) => sum + value, 0) / last.values.length;
     } else {
       clusters.push({ values: [z], avg: z });
     }
@@ -521,7 +633,10 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
   const footprintWorldPoints = places.flatMap((place) => {
     const footprint = footprints.get(place.name.toLowerCase());
     if (!footprint) return [{ x: place.x, y: place.y }];
-    const points = [...footprint.triangles.flat(), ...footprint.meshHulls.flat()];
+    const points = [
+      ...footprint.triangles.flat(),
+      ...footprint.meshHulls.flat(),
+    ];
     if (points.length === 0) return [{ x: place.x, y: place.y }];
     return points.map((point) => transformLocalPoint(place, point));
   });
@@ -530,8 +645,18 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
   const minY = Math.min(...footprintWorldPoints.map((p) => p.y));
   const maxY = Math.max(...footprintWorldPoints.map((p) => p.y));
   const zLevels = clusterLevels(places);
-  const zColor = new Map(zLevels.map((level, i) => [level.id, FLOOR_COLORS[i % FLOOR_COLORS.length]]));
-  const zBandSummary = zLevels.map((level) => `${level.label}:${places.filter((place) => levelFor(place.z, zLevels).id === level.id).length}`).join(" ");
+  const zColor = new Map(
+    zLevels.map((level, i) => [
+      level.id,
+      FLOOR_COLORS[i % FLOOR_COLORS.length],
+    ]),
+  );
+  const zBandSummary = zLevels
+    .map(
+      (level) =>
+        `${level.label}:${places.filter((place) => levelFor(place.z, zLevels).id === level.id).length}`,
+    )
+    .join(" ");
 
   const width = maxX - minX || 1;
   const height = maxY - minY || 1;
@@ -564,7 +689,9 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
 
   const jumpIndexes = new Map(zoneJumps.map((jump) => [jump.placeIndex, jump]));
   const portalWorldPoint = (place, portalId) => {
-    const local = footprints.get(place.name.toLowerCase())?.portals?.get(portalId);
+    const local = footprints
+      .get(place.name.toLowerCase())
+      ?.portals?.get(portalId);
     if (!local) return null;
     const rotated = rotatePoint(local, place.angle);
     return { x: place.x + rotated.x, y: place.y + rotated.y };
@@ -580,42 +707,57 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
       const a = projectPoint(fromPortal);
       const b = projectPoint(toPortal);
       const sameLevel = Math.abs(from.z - to.z) < 10;
-      const worldDistance = Math.hypot(fromPortal.x - toPortal.x, fromPortal.y - toPortal.y);
+      const worldDistance = Math.hypot(
+        fromPortal.x - toPortal.x,
+        fromPortal.y - toPortal.y,
+      );
       if (!sameLevel || worldDistance > 1400) return "";
       return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="white" stroke-width="54"/>`;
     })
     .join("\n");
 
   const placeGeometrySvg = (place, fill = "white", opacity = 1) => {
-      const footprint = footprints.get(place.name.toLowerCase());
-      if (!footprint) return "";
-      if (footprint.triangles.length > 0) {
-        const triangleSvg = footprint.triangles
-          .map((triangle) => {
-            const points = triangle.map((point) => projectPoint(transformLocalPoint(place, point)));
-            const d = points
-              .map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(2)},${point.y.toFixed(2)}`)
-              .join(" ");
-            return `<path d="${d} Z" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="${opacity}" stroke-width="1.25"/>`;
-          })
-          .join("\n");
-        const hullSvg = footprint.meshHulls
-          .map((meshHull) => {
-            const points = meshHull.map((point) => projectPoint(transformLocalPoint(place, point)));
-            const d = points
-              .map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(2)},${point.y.toFixed(2)}`)
-              .join(" ");
-            return `<path d="${d} Z" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="${opacity}" stroke-width="1.25"/>`;
-          })
-          .join("\n");
-        return `${triangleSvg}\n${hullSvg}`;
-      }
-      return "";
+    const footprint = footprints.get(place.name.toLowerCase());
+    if (!footprint) return "";
+    if (footprint.triangles.length > 0) {
+      const triangleSvg = footprint.triangles
+        .map((triangle) => {
+          const points = triangle.map((point) =>
+            projectPoint(transformLocalPoint(place, point)),
+          );
+          const d = points
+            .map(
+              (point, index) =>
+                `${index === 0 ? "M" : "L"}${point.x.toFixed(2)},${point.y.toFixed(2)}`,
+            )
+            .join(" ");
+          return `<path d="${d} Z" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="${opacity}" stroke-width="1.25"/>`;
+        })
+        .join("\n");
+      const hullSvg = footprint.meshHulls
+        .map((meshHull) => {
+          const points = meshHull.map((point) =>
+            projectPoint(transformLocalPoint(place, point)),
+          );
+          const d = points
+            .map(
+              (point, index) =>
+                `${index === 0 ? "M" : "L"}${point.x.toFixed(2)},${point.y.toFixed(2)}`,
+            )
+            .join(" ");
+          return `<path d="${d} Z" fill="${fill}" fill-opacity="${opacity}" stroke="${fill}" stroke-opacity="${opacity}" stroke-width="1.25"/>`;
+        })
+        .join("\n");
+      return `${triangleSvg}\n${hullSvg}`;
+    }
+    return "";
   };
 
   const layeredFootprintSvg = zLevels
     .map((level, index) => {
-      const floorPlaces = places.filter((place) => levelFor(place.z, zLevels).id === level.id);
+      const floorPlaces = places.filter(
+        (place) => levelFor(place.z, zLevels).id === level.id,
+      );
       const opacity = (0.62 + index * 0.04).toFixed(2);
       return `<g opacity="${opacity}">${floorPlaces.map((place) => placeGeometrySvg(place, "#d9e4e2", 1)).join("\n")}</g>`;
     })
@@ -648,7 +790,9 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
     </radialGradient>
     ${zLevels
       .map(
-        (level) => `<radialGradient id="floorGradient-${level.id}" cx="42%" cy="35%" r="78%">
+        (
+          level,
+        ) => `<radialGradient id="floorGradient-${level.id}" cx="42%" cy="35%" r="78%">
       <stop offset="0%" stop-color="#8c9492"/>
       <stop offset="44%" stop-color="${zColor.get(level.id)}"/>
       <stop offset="100%" stop-color="#3e4646"/>
@@ -704,15 +848,23 @@ function buildSvg({ zone, places, portals, zoneJumps, footprints }) {
 async function renderJpeg(svg, outPath) {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: CANVAS_SIZE, height: CANVAS_SIZE }, deviceScaleFactor: 1 });
-  await page.setContent(`<body style="margin:0;background:#3d2819">${svg}</body>`);
+  const page = await browser.newPage({
+    viewport: { width: CANVAS_SIZE, height: CANVAS_SIZE },
+    deviceScaleFactor: 1,
+  });
+  await page.setContent(
+    `<body style="margin:0;background:#3d2819">${svg}</body>`,
+  );
   await page.screenshot({ path: outPath, type: "jpeg", quality: 94 });
   await browser.close();
 }
 
 async function main() {
   const args = parseArgs(process.argv);
-  const zoneDir = path.join(args.zonesDir, `zone${String(args.zone).padStart(3, "0")}`);
+  const zoneDir = path.join(
+    args.zonesDir,
+    `zone${String(args.zone).padStart(3, "0")}`,
+  );
   const mpkPath = path.join(zoneDir, `dat${args.zone}.mpk`);
 
   const files = inflateMpk(mpkPath);
@@ -727,8 +879,12 @@ async function main() {
       (args.zMax === null || place.z <= args.zMax),
   );
   const renderIndexes = new Set(renderPlaces.map((place) => place.index));
-  const renderPortals = portals.filter((portal) => renderIndexes.has(portal.from) && renderIndexes.has(portal.to));
-  const renderZoneJumps = zoneJumps.filter((jump) => renderIndexes.has(jump.placeIndex));
+  const renderPortals = portals.filter(
+    (portal) => renderIndexes.has(portal.from) && renderIndexes.has(portal.to),
+  );
+  const renderZoneJumps = zoneJumps.filter((jump) =>
+    renderIndexes.has(jump.placeIndex),
+  );
   const svg = buildSvg({
     zone: args.zone,
     places: renderPlaces,

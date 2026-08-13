@@ -1,6 +1,6 @@
 import "./../shared.css";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { useEffect, useMemo } from "react";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
@@ -55,7 +55,8 @@ const getQuestProgress = (quest: Quest) => {
 };
 
 function QuestLog() {
-  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
+  const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
+    useGetQuests();
 
   useEffect(() => {
     const updateClickThrough = () => {
@@ -98,12 +99,12 @@ function QuestLog() {
   }, [quests]);
 
   const onWebsocketMessage = (message: any) => {
-    const type = message?.payload?.Type ?? message?.Type;
-    if (
-      type === MessageType.RefetchQuests ||
-      type === MessageType.UpdateQuestProgress
-    ) {
+    const payload = message?.payload ?? message;
+    const type = payload?.Type;
+    if (type === MessageType.RefetchQuests) {
       refetchQuests();
+    } else if (type === MessageType.UpdateQuestProgress) {
+      updateQuestProgress(payload.Data);
     }
   };
 

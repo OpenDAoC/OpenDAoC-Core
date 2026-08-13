@@ -6,18 +6,26 @@ import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { abandonQuest, completeQuest } from "../api/player";
+import { completeQuest } from "../api/player";
+import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import QuestRewardTooltip from "./QuestRewardTooltip";
+import { isBTUIRuntime } from "../../http/http";
+import { HEATMAP_ACTIVE_ICON_FILTER } from "../map/QuestPanel";
 
 interface Props {
   quest?: Quest;
   inventoryItems: InventoryItem[];
   refetchQuests: () => void;
   onClickBack: () => void;
+  isHeatmapEnabled?: boolean;
+  onToggleHeatmap?: (quest: Quest) => void;
 }
 
 export default function DetailedQuest({
@@ -25,9 +33,12 @@ export default function DetailedQuest({
   inventoryItems,
   refetchQuests,
   onClickBack,
+  isHeatmapEnabled,
+  onToggleHeatmap,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
+  const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
   const renderStepDescription = (step: QuestStep) => {
     if (true) {
       return (
@@ -96,9 +107,12 @@ export default function DetailedQuest({
   };
   const onAbandonQuest = async () => {
     setShowAbandonDialog(false);
-    await abandonQuest(quest!.id);
-    onClickBack();
-    await refetchQuests();
+    try {
+      await abandonQuestAndSync(quest!.id, refetchQuests);
+      onClickBack();
+    } catch (error) {
+      console.error("[Quest] Failed to abandon quest", error);
+    }
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
   const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
@@ -140,6 +154,7 @@ export default function DetailedQuest({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
@@ -171,6 +186,10 @@ export default function DetailedQuest({
   const currentStep = quest?.steps?.find(
     (step) => step.id === quest?.currentStepId,
   );
+  const showAbandonButton =
+    quest.finishType === 1 && !allStepsComplete && !quest.isFinished;
+  const showHeatmapToggle =
+    !!onToggleHeatmap && !!quest.playerHas && !quest.isFinished;
   return (
     <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
       {showAbandonDialog && (
@@ -214,12 +233,49 @@ export default function DetailedQuest({
           )}
         </div>
 
-        {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
-          <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
-            onClick={tryAbandonQuest}
-          >
-            Abandon
+        {(showHeatmapToggle || showAbandonButton) && (
+          <div className="ml-auto mr-[10px] flex shrink-0 items-center gap-5">
+            {showHeatmapToggle && (
+              <Tooltip
+                overlayClassName="pop-in pointer-events-none"
+                destroyTooltipOnHide={true}
+                placement="top"
+                trigger={["hover"]}
+                getTooltipContainer={() => document.body}
+                overlay={
+                  <div className="px-2 py-1 bg-black text-white">
+                    {isHeatmapEnabled
+                      ? "Hide this quest's heatmap."
+                      : "Show this quest's heatmap on the map. Several quests can be shown at once."}
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleHeatmap!(quest)}
+                  className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+                >
+                  <img
+                    src="/client/ui/eye.webp"
+                    alt="Toggle quest heatmap"
+                    draggable={false}
+                    className={`h-[22px] w-[22px] object-contain ${
+                      isHeatmapEnabled
+                        ? HEATMAP_ACTIVE_ICON_FILTER
+                        : "opacity-60 hover:opacity-100"
+                    }`}
+                  />
+                </button>
+              </Tooltip>
+            )}
+            {showAbandonButton && (
+              <div
+                className="cursor-pointer text-[12px] text-red-400 hover:text-red-300"
+                onClick={tryAbandonQuest}
+              >
+                Abandon
+              </div>
+            )}
           </div>
         )}
         {/*{quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
@@ -253,6 +309,7 @@ export default function DetailedQuest({
           <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
             <div className=" mb-1 font-bold ysabeauBold">
               Current Objective:
+              <QuestStepCount quest={quest} />
             </div>
             {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                         <div className='flex justify-start items-center gap-2' >
@@ -338,19 +395,10 @@ export default function DetailedQuest({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {quest.finalRewards.map((reward, index) => (
-                      <Tooltip
+                      <QuestRewardTooltip
                         key={index}
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo ? playerInfo.level : 12}
-                            showIcon={false}
-                            item={reward}
-                          />
-                        }
+                        item={reward}
+                        compareItems={getCompareItems(reward)}
                       >
                         <div className="flex flex-col items-center">
                           <div
@@ -367,7 +415,7 @@ export default function DetailedQuest({
                             {reward.name}
                           </div>
                         </div>
-                      </Tooltip>
+                      </QuestRewardTooltip>
                     ))}
                   </div>
                 </div>
@@ -381,7 +429,7 @@ export default function DetailedQuest({
                     {quest.numOptionalRewardsChoice || 0} of{" "}
                     {quest.optionalRewards.length}):
                   </div>
-                  <div className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden pb-1">
+                  <div className="custom-scrollbar grid max-h-[152px] grid-cols-4 gap-2 overflow-y-auto pb-1">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
                         reward.id_nb,
@@ -390,22 +438,13 @@ export default function DetailedQuest({
                         selectedOptionalRewards.length <
                         (quest.numOptionalRewardsChoice || 0);
                       return (
-                        <Tooltip
+                        <QuestRewardTooltip
                           key={index}
-                          overlayClassName="pop-in pointer-events-none"
-                          destroyTooltipOnHide={true}
-                          placement="top"
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo ? playerInfo.level : 12}
-                              showIcon={false}
-                              item={reward}
-                            />
-                          }
+                          item={reward}
+                          compareItems={getCompareItems(reward)}
                         >
                           <div
-                            className={`flex shrink-0 flex-col items-center cursor-pointer ${
+                            className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
@@ -424,17 +463,17 @@ export default function DetailedQuest({
                                   iconVersion,
                                 ),
                               }}
-                              className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
+                              className={`relative rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected
                                   ? "border-purple-500"
                                   : "border-neutral-600"
                               }`}
                             />
-                            <div className="text-xs text-center mt-1 max-w-[48px] truncate">
+                            <div className="text-xs text-center mt-1 w-full truncate">
                               {reward.name}
                             </div>
                           </div>
-                        </Tooltip>
+                        </QuestRewardTooltip>
                       );
                     })}
                   </div>

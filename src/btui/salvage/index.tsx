@@ -10,9 +10,9 @@ import craftDataStatic from "../../data/crafting/craft_weaponcraft.json";
 import { InventoryItem } from "../auctionhouse";
 import { salvageItems } from "../api/inventory";
 import { PlayerInfo } from "../api/player";
-import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 interface Props {
   chosenCraftSkill: eCraftingSkill;
@@ -229,18 +229,11 @@ function Salvage({ inventoryItems, playerInfo, refetchInventory }: Props) {
                       )}
                       {item && (
                         <>
-                          <Tooltip
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
+                          <OverlayItemTooltip
                             placement="top"
-                            trigger={["hover"]}
-                            overlay={
-                              <ItemTooltip
-                                playerLevel={playerInfo?.level || 1}
-                                showIcon={false}
-                                item={item}
-                              />
-                            }
+                            playerLevel={playerInfo?.level || 1}
+                            showIcon={false}
+                            item={item}
                           >
                             <div
                               className="flex justify-start items-center"
@@ -266,7 +259,7 @@ function Salvage({ inventoryItems, playerInfo, refetchInventory }: Props) {
                                   : item.name}
                               </div>
                             </div>
-                          </Tooltip>
+                          </OverlayItemTooltip>
                         </>
                       )}
                     </button>

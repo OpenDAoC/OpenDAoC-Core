@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { listen } from "../runtime";
 import { MessageType } from "../websockets/MessageType";
 import { handleServerMessage } from "./serverMessageRouter";
 import {
@@ -29,6 +29,7 @@ export class WebSocketService {
       autoLogin: false,
     },
     uiOptions: {
+      disableMapPatching: false,
       keepBtuiVisibleOnBlur: false,
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
@@ -98,11 +99,11 @@ export class WebSocketService {
   private setupMessageListener(): void {
     this.cleanupEventListeners();
 
-    if (isTauri) {
-      console.info("[WS Svc] setting up Tauri event listeners");
+    if (isTauri || window.blackthorn) {
+      console.info("[WS Svc] setting up launcher event listeners");
       listen<string>("open-window", async (event) => {
         if (!this.pendingKeybind && !this.typing) {
-          console.debug(`[WS Svc] got open window from rust ${event.payload}`);
+          console.debug(`[WS Svc] got open window from host ${event.payload}`);
           const parsed = JSON.parse(event.payload);
           handleServerMessage(parsed);
           this.pendingKeybind = true;
@@ -113,7 +114,7 @@ export class WebSocketService {
         }, 15000);
       }).then((unlisten) => this.eventUnlisteners.push(unlisten));
       listen<string>("typing-chatbox", async (event) => {
-        console.debug(`[WS Svc] got ${event.event} from rust`);
+        console.debug(`[WS Svc] got ${event.event} from host`);
         if (!this.gotTyping) {
           this.typing = !this.typing;
           this.gotTyping = true;
@@ -123,7 +124,9 @@ export class WebSocketService {
         }, 2500);
       }).then((unlisten) => this.eventUnlisteners.push(unlisten));
     } else {
-      console.info("[WS Svc] skipped Tauri event listeners outside Tauri");
+      console.info(
+        "[WS Svc] skipped host event listeners outside the launcher",
+      );
     }
   }
 

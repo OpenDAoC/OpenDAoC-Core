@@ -1,5 +1,5 @@
 ﻿import DAoCButton from "../../btui/components/DAoCButton";
-import { open as openShell } from "@tauri-apps/plugin-shell";
+import { openExternal as openShell } from "../../runtime";
 import { Config } from "../../models/config";
 import { LoginState } from "../../types/login";
 

@@ -1,0 +1,555 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import test from "node:test";
+import type { ChildProcess } from "node:child_process";
+import {
+  CefLifecycle,
+  CefRuntimeInstaller,
+  isValidCefRuntime,
+  prepareCefRegistry,
+} from "./cef-lifecycle.ts";
+import { REQUIRED_CEF_RUNTIME_FILES } from "./cef-coordinator.ts";
+import type { ProcessAdapter, ProcessRecord } from "./types.ts";
+
+const runtimeManifest = {
+  version: "1.2.3",
+  platform: "windows" as const,
+  architecture: "x86" as const,
+  protocolVersion: 3,
+  registryVersion: 6,
+  archiveUrl: "https://example.test/cef.zip",
+  sha256: "a".repeat(64),
+};
+
+test("production CEF runtime excludes client-distributed bridge tools", () => {
+  const requiredFiles: readonly string[] = REQUIRED_CEF_RUNTIME_FILES;
+  assert.equal(requiredFiles.includes("btui_game_bridge.dll"), false);
+  assert.equal(requiredFiles.includes("btui_game_patcher.exe"), false);
+});
+
+const windows = {
+  version: 1,
+  windows: [
+    { key: "map", path: "/btui/map", width: 100, height: 100, x: 1, y: 2 },
+    {
+      key: "craft",
+      path: "/btui/craft",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "minimenu",
+      path: "/btui/minimenu",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "inventory",
+      path: "/btui/inventory",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+    {
+      key: "group",
+      path: "/btui/group",
+      width: 100,
+      height: 100,
+      x: 1,
+      y: 2,
+    },
+  ],
+};
+
+test("CEF lifecycle reuses a registry locked by the running game", async () => {
+  const registryPath = "C:\\Blackthorn\\btui-mvp.registry";
+  const warnings: Array<{ message: string; details: unknown }> = [];
+  const result = await prepareCefRegistry(registryPath, {
+    remove: async () => {
+      throw Object.assign(new Error("resource busy or locked"), {
+        code: "EBUSY",
+      });
+    },
+    logger: {
+      debug() {},
+      info() {},
+      warn: (message, details) => warnings.push({ message, details }),
+      error() {},
+    },
+  });
+
+  assert.equal(result, "reused");
+  assert.deepEqual(warnings, [
+    {
+      message:
+        "[CEF lifecycle] registry is held by the running game; reusing it",
+      details: { registryPath },
+    },
+  ]);
+});
+
+test("CEF lifecycle does not hide unrelated registry removal failures", async () => {
+  await assert.rejects(
+    () =>
+      prepareCefRegistry("denied.registry", {
+        remove: async () => {
+          throw Object.assign(new Error("access denied"), { code: "EACCES" });
+        },
+      }),
+    { code: "EACCES" },
+  );
+});
+
+async function writeRuntime(directory: string): Promise<void> {
+  await mkdir(path.join(directory, "locales"), { recursive: true });
+  await Promise.all(
+    REQUIRED_CEF_RUNTIME_FILES.map((file) =>
+      writeFile(path.join(directory, file), file),
+    ),
+  );
+}
+
+async function writeRuntimeReceipt(
+  directory: string,
+  manifest = runtimeManifest,
+): Promise<void> {
+  await writeFile(
+    path.join(directory, ".btui-runtime.json"),
+    JSON.stringify({
+      version: manifest.version,
+      target: "windows-x86",
+      sha256: manifest.sha256,
+    }),
+  );
+}
+
+test("CEF runtime installer downloads, validates and atomically activates cache", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-"));
+  let downloads = 0;
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        downloads++;
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+  const runtime = await installer.ensure();
+  assert.equal(await isValidCefRuntime(runtime), true);
+  assert.equal(
+    await readFile(path.join(cache, "active-version.txt"), "utf8"),
+    `1.2.3-${"a".repeat(12)}`,
+  );
+  assert.equal(await installer.ensure(), runtime);
+  assert.equal(downloads, 1);
+  assert.equal(
+    (await stat(path.join(runtime, "btui_cef_host.exe"))).isFile(),
+    true,
+  );
+});
+
+test("CEF runtime manifest requests bypass Electron's HTTP cache", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cache-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime);
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  let requestUrl: URL | undefined;
+  let requestInit: RequestInit | undefined;
+  const installer = CefRuntimeInstaller.withSystemAdapters({
+    cacheRoot: cache,
+    manifestUrl: "https://example.test/manifest.json?channel=stable",
+    processes: {
+      async run() {
+        throw new Error("The cached runtime should not invoke a process.");
+      },
+    },
+    fetch: (async (input, init) => {
+      requestUrl = new URL(String(input));
+      requestInit = init;
+      return new Response(JSON.stringify(runtimeManifest), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof globalThis.fetch,
+  });
+
+  assert.equal(await installer.ensure(), runtime);
+  assert.equal(requestUrl?.searchParams.get("channel"), "stable");
+  assert.ok(requestUrl?.searchParams.get("btuiNoCache"));
+  assert.equal(requestInit?.cache, "no-store");
+  assert.equal(
+    new Headers(requestInit?.headers).get("cache-control"),
+    "no-cache",
+  );
+});
+
+test("CEF runtime installer replaces a same-version cache when SHA changes", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-sha-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime, {
+    ...runtimeManifest,
+    sha256: "b".repeat(64),
+  });
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  let downloads = 0;
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        downloads++;
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  assert.notEqual(installed, runtime);
+  assert.equal(installed, path.join(cache, `1.2.3-${"a".repeat(12)}`));
+  assert.equal(downloads, 1);
+  assert.deepEqual(
+    JSON.parse(
+      await readFile(path.join(installed, ".btui-runtime.json"), "utf8"),
+    ),
+    {
+      version: runtimeManifest.version,
+      target: "windows-x86",
+      sha256: runtimeManifest.sha256,
+    },
+  );
+});
+
+test("CEF runtime installer falls back to a valid active runtime during an outage", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-fallback-"));
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime);
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        throw new Error("temporary outage");
+      },
+      async downloadArchive() {
+        throw new Error("download must not run");
+      },
+      async extractArchive() {
+        throw new Error("extract must not run");
+      },
+    },
+  );
+
+  assert.equal(await installer.ensure(), runtime);
+});
+
+test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+  const runtime = await installer.ensure();
+  const hostExecutable = path.join(runtime, "btui_cef_host.exe");
+  const staleRegistry = path.join(runtime, "btui-mvp.registry");
+  const runningGameSession = "12345678-abcd";
+  await writeFile(path.join(runtime, "active-session.txt"), runningGameSession);
+  await writeFile(staleRegistry, "stale");
+  let records: ProcessRecord[] = [
+    {
+      pid: 99,
+      name: "btui_cef_host.exe",
+      executable: hostExecutable,
+      commandLine: hostExecutable,
+    },
+    { pid: 77, name: "game1127.dll" },
+  ];
+  const calls: string[][] = [];
+  let spawnedArgs: string[] = [];
+  let firstProbe = true;
+  let heartbeat = 0;
+  const hostStdout = new PassThrough();
+  const hostStderr = new PassThrough();
+  const child = Object.assign(new EventEmitter(), {
+    pid: 100,
+    exitCode: null as number | null,
+    stdout: hostStdout,
+    stderr: hostStderr,
+    kill() {
+      this.exitCode = 0;
+      records = records.filter((item) => item.pid !== 100);
+      return true;
+    },
+  }) as unknown as ChildProcess;
+  const processes: ProcessAdapter = {
+    async list() {
+      return records;
+    },
+    async commandExists() {
+      return true;
+    },
+    async run(command, args) {
+      calls.push([command, ...args]);
+      if (args.includes("@auth") && firstProbe) {
+        firstProbe = false;
+        return { stdout: "", stderr: "old", exitCode: 1 };
+      }
+      if (args.includes("@bridge"))
+        return { stdout: String(++heartbeat), stderr: "", exitCode: 0 };
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn(command, args) {
+      spawnedArgs = [...args];
+      records.push({
+        pid: 100,
+        name: "btui_cef_host.exe",
+        executable: command,
+        commandLine: [command, ...args].join(" "),
+      });
+      return child;
+    },
+  };
+  const terminated: number[] = [];
+  const logEntries: Array<{
+    level: string;
+    message: string;
+    details: unknown;
+  }> = [];
+  const lifecycle = new CefLifecycle({
+    installer,
+    processes,
+    windows,
+    terminate: async (pid) => {
+      terminated.push(pid);
+      records = records.filter((item) => item.pid !== pid);
+    },
+    healthPollMs: 1000,
+    injectorPollMs: 1,
+    logger: {
+      debug: (message, details) =>
+        logEntries.push({ level: "debug", message, details }),
+      info: (message, details) =>
+        logEntries.push({ level: "info", message, details }),
+      warn: (message, details) =>
+        logEntries.push({ level: "warn", message, details }),
+      error: (message, details) =>
+        logEntries.push({ level: "error", message, details }),
+    },
+  });
+  const started = await lifecycle.start("token");
+  // Legacy runtime-root registries are no longer session registries and are
+  // left untouched; the bridge no longer discovers them implicitly.
+  assert.equal((await stat(staleRegistry)).isFile(), true);
+  assert.deepEqual(terminated, [99]);
+  assert.equal(started.running, true);
+  assert.deepEqual(
+    spawnedArgs
+      .filter((arg) => arg.startsWith("--window="))
+      .map((arg) => arg.slice("--window=".length).split("|", 1)[0]),
+    ["map", "craft", "minimenu", "inventory"],
+  );
+  assert.ok(spawnedArgs.some((arg) => arg.endsWith("btui-cef-native.log")));
+  hostStderr.write("renderer btuiRelayToken=secret-value");
+  hostStderr.write("&next=1\n*** stack smashing detected ***: terminated\n");
+  hostStderr.write("*** stack smashing detected ***: terminated\n");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(
+    logEntries.filter(
+      (entry) => entry.message === "[CEF crash signature detected]",
+    ).length,
+    1,
+  );
+  assert.doesNotMatch(JSON.stringify(logEntries), /secret-value/u);
+  assert.match(JSON.stringify(logEntries), /\[redacted\]/u);
+  const crashReport = await readFile(
+    path.join(
+      path.dirname(
+        spawnedArgs
+          .find((arg) => arg.endsWith("btui-cef-native.log"))!
+          .split("=", 2)[1],
+      ),
+      "btui-cef-crashes.jsonl",
+    ),
+    "utf8",
+  );
+  assert.match(crashReport, /stack smashing detected/u);
+  assert.doesNotMatch(crashReport, /secret-value/u);
+  assert.ok(
+    calls.every((call) => !call.some((arg) => arg.includes("injector"))),
+  );
+  assert.ok(calls.some((call) => call.includes("refresh")));
+  assert.equal((await lifecycle.status()).bridgeReady, true);
+  const sessionRegistryArg = spawnedArgs.find((arg) =>
+    arg.startsWith("--registry="),
+  );
+  assert.equal(
+    sessionRegistryArg,
+    `--registry=${path.join(runtime, "sessions", runningGameSession, "btui-mvp.registry")}`,
+  );
+  await lifecycle.control("map", "show");
+  assert.ok(calls.some((call) => call.includes("show")));
+  await lifecycle.shutdown();
+});
+
+/**
+ * A window is built the first time anyone asks for it, and the ask that builds
+ * it is the one that fails: the show runs before the surface exists, so the
+ * lifecycle falls through to a create. Until the show is repeated afterwards,
+ * a window's first open leaves it built but never raised — which the player
+ * sees as having to open everything twice.
+ */
+test("CEF lifecycle raises a surface it had to create first", async () => {
+  const runtime = await mkdtemp(path.join(os.tmpdir(), "btui-create-show-"));
+  const calls: string[][] = [];
+  const existing = new Set<string>();
+
+  const lifecycle = new CefLifecycle({
+    installer: {
+      async ensure() {
+        return runtime;
+      },
+    } as never,
+    processes: {
+      async list() {
+        return [];
+      },
+      async commandExists() {
+        return true;
+      },
+      async run(_command: string, args: string[]) {
+        calls.push([...args]);
+        const key = args[1] ?? "";
+        // The real control command fails until the host has picked the create
+        // command up off the registry queue and built the browser.
+        if (args.includes("@create")) {
+          existing.add(args[2] ?? "");
+          return { stdout: "", stderr: "", exitCode: 0 };
+        }
+        return existing.has(key)
+          ? { stdout: "", stderr: "", exitCode: 0 }
+          : { stdout: "", stderr: "", exitCode: 1 };
+      },
+      spawn() {
+        return new EventEmitter() as never;
+      },
+    } as unknown as ProcessAdapter,
+    windows,
+    terminate: async () => {},
+    delay: async () => {},
+    createShowRetryDelayMs: 0,
+  } as never);
+
+  // Skips start(), which would download and spawn a host this test has no use
+  // for. control() only needs to know where the runtime lives.
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  await lifecycle.control("map", "show");
+
+  const actions = calls.map((call) => call.join(" "));
+  const createIndex = actions.findIndex((call) => call.includes("@create"));
+  const showAfterCreate = actions.findIndex(
+    (call, index) => index > createIndex && call.includes("show"),
+  );
+
+  assert.ok(createIndex >= 0, "expected the missing surface to be created");
+  assert.ok(
+    showAfterCreate > createIndex,
+    "expected a show to follow the create so the window is actually raised",
+  );
+});
+
+/**
+ * The sweep to character select is one command that reports what it put away,
+ * not one command per configured window. The caller relies on that report to
+ * raise the same stack again, so anything the host did not name — a window
+ * that was already down, or a key this build does not configure — must not
+ * come back on the way into the next world.
+ */
+test("CEF lifecycle hides every surface at once and reports what was up", async () => {
+  const runtime = await mkdtemp(path.join(os.tmpdir(), "btui-hide-all-"));
+  const calls: string[][] = [];
+
+  const lifecycle = new CefLifecycle({
+    installer: {
+      async ensure() {
+        return runtime;
+      },
+    } as never,
+    processes: {
+      async list() {
+        return [];
+      },
+      async commandExists() {
+        return true;
+      },
+      async run(_command: string, args: string[]) {
+        calls.push([...args]);
+        return {
+          stdout: "map\ncraft\nretired-window\n",
+          stderr: "",
+          exitCode: 0,
+        };
+      },
+      spawn() {
+        return new EventEmitter() as never;
+      },
+    } as unknown as ProcessAdapter,
+    windows,
+    terminate: async () => {},
+    delay: async () => {},
+  } as never);
+
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  const hidden = await lifecycle.hideAllWindows();
+
+  assert.deepEqual(hidden, ["map", "craft"]);
+  assert.equal(calls.length, 1, "expected a single sweep command");
+  assert.ok(calls[0]?.includes("@windows"));
+  assert.ok(calls[0]?.includes("hide_all"));
+});

@@ -2,8 +2,6 @@ import { MapMarkerType } from "../components/MapMarker";
 
 export type MarkerVisibilitySettings = Partial<Record<MapMarkerType, boolean>>;
 
-export const MAP_MARKER_VISIBILITY_STORAGE_KEY = "btui-map-marker-visibility";
-
 export const markerTypeLabels: Record<MapMarkerType, string> = {
   [MapMarkerType.QuestAccept]: "Quest Starts",
   [MapMarkerType.QuestFinish]: "Quest Turn-ins",
@@ -73,17 +71,34 @@ export const defaultMarkerVisibility: MarkerVisibilitySettings =
     return settings;
   }, {});
 
-export const readMarkerVisibilitySettings = (): MarkerVisibilitySettings => {
-  try {
-    const raw = localStorage.getItem(MAP_MARKER_VISIBILITY_STORAGE_KEY);
-    if (!raw) return defaultMarkerVisibility;
-    const parsed = JSON.parse(raw) as MarkerVisibilitySettings;
-    if (!parsed || typeof parsed !== "object") return defaultMarkerVisibility;
-    return {
-      ...defaultMarkerVisibility,
-      ...parsed,
-    };
-  } catch {
-    return defaultMarkerVisibility;
+export interface MarkerNameSettings {
+  showTownNames: boolean;
+  showKeepNames: boolean;
+  showDungeonNames: boolean;
+}
+
+/** Only these three marker types render a name label. */
+export const isMarkerNameVisible = (
+  type: MapMarkerType,
+  settings: MarkerNameSettings,
+): boolean => {
+  switch (type) {
+    case MapMarkerType.Town:
+      return settings.showTownNames;
+    case MapMarkerType.Keep:
+      return settings.showKeepNames;
+    case MapMarkerType.Dungeon:
+      return settings.showDungeonNames;
+    default:
+      return false;
   }
 };
+
+/** Saved visibility over the defaults, so a marker type added after the player
+ *  last changed these settings still starts out visible. */
+export const normalizeMarkerVisibility = (
+  saved: Record<string, boolean> | undefined,
+): MarkerVisibilitySettings =>
+  saved && typeof saved === "object"
+    ? { ...defaultMarkerVisibility, ...saved }
+    : defaultMarkerVisibility;

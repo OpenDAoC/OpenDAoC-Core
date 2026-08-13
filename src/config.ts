@@ -46,6 +46,10 @@ export const CONFIG = {
     true,
   ),
   SKIP_CLIENT_PATCHER: readBoolean(env.VITE_SKIP_CLIENT_PATCHING, false),
+  SKIP_LAUNCHER_AUTO_UPDATE: readBoolean(
+    env.VITE_SKIP_LAUNCHER_AUTO_UPDATE,
+    false,
+  ),
 };
 
 export const getApiUrl = (path: string): string => {
@@ -57,6 +61,11 @@ export const getApiUrl = (path: string): string => {
 
 export const getLauncherHubUrl = (): string => getApiUrl("launcherhub");
 
+export const getGameServerAddress = (serverAddress?: string): string =>
+  CONFIG.ENVIRONMENT === "local"
+    ? CONFIG.SERVER_GAME_IP
+    : serverAddress || CONFIG.SERVER_GAME_IP;
+
 export const shouldSkipLauncherAutoUpdate = (): boolean => {
-  return CONFIG.ENVIRONMENT === "local";
+  return CONFIG.SKIP_LAUNCHER_AUTO_UPDATE;
 };

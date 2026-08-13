@@ -2,7 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 import BTUIWindow from "../components/BTUIWindow";
 import { JSX, useMemo, useState } from "react";
 import BoringCheckbox from "../components/BoringCheckbox";
@@ -34,7 +34,7 @@ class QuestStep {
 }*/
 function Journal() {
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
-  const { quests, refetchQuests } = useGetQuests();
+  const { quests, refetchQuests, updateQuestProgress } = useGetQuests();
 
   console.log("[Journal] Wehave quests", quests);
   /*
@@ -100,7 +100,7 @@ function Journal() {
     } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
       console.log("[Journal] updating quest progress", message);
 
-      refetchQuests();
+      updateQuestProgress(message.payload.Data);
       /*
       const { questId, steps, currentStepId } = message.payload.Data;
       const newQuests = [...quests];

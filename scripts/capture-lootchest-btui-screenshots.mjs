@@ -48,7 +48,12 @@ const startServer = () => {
   return spawn(
     process.platform === "win32" ? "cmd.exe" : "npx",
     process.platform === "win32"
-      ? ["/d", "/s", "/c", `npx vite --host 127.0.0.1 --port ${port} --strictPort`]
+      ? [
+          "/d",
+          "/s",
+          "/c",
+          `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
+        ]
       : ["vite", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
     {
       cwd: launcherRoot,
@@ -97,9 +102,12 @@ const run = async () => {
     await page.locator(".bg_61pN").first().waitFor({ timeout: 12000 });
     await page.getByText("Crawler Clogs").first().click();
     await page.waitForTimeout(350);
-    await page.locator(".bg_61pN").first().screenshot({
-      path: path.join(outputDir, "01-loot-window.png"),
-    });
+    await page
+      .locator(".bg_61pN")
+      .first()
+      .screenshot({
+        path: path.join(outputDir, "01-loot-window.png"),
+      });
 
     await browser.close();
   } finally {

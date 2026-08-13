@@ -10,21 +10,17 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
 
-import icon_data from "../../data/icon_data.json";
 import { useListen } from "../../hooks/useListen";
-import { MessageType } from "../../websockets/MessageType";
 import {
-  renderItemIcon,
-  renderStyleIcon,
-  renderSpellIcon,
-  iconBgCss,
-  BORDER_COLOR,
-  getItemImageUrl2,
-  WindowType,
-  type IconVersion,
-} from "../../util";
+  distinctSpellIcons,
+  iconBackground,
+  iconSprite,
+  type IconKind,
+} from "../../icons";
+import { MessageType } from "../../websockets/MessageType";
+import { BORDER_COLOR, WindowType, type IconVersion } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -40,6 +36,8 @@ import {
 } from "../api/macroEditor";
 import { createSequence, deleteSequence } from "../api/macros";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { SEQUENCES_WINDOW_SIZE } from "./windowSize";
+import { BTTooltip } from "../design-system";
 
 export class Sequence {
   objectId?: string;
@@ -69,22 +67,31 @@ interface PopularSequenceTemplate {
 
 interface BuilderSkillOption extends SequenceEditorSkill {
   builderType: ActionBuilderTab;
-  iconLocation?: number; // set for styles (Style.ID = iconLocation directly)
   weaponSlot?: string; // set for weapons: "righthand" | "lefthand" | "twohand"
   chargeIndex?: 1 | 2; // set for charges
 }
 
+/**
+ * Which table a skill's `icon` is a row in.
+ *
+ * The server says so on every row it sends, which is the only reliable answer —
+ * an ability icon is usually an icons.csv row but is a spell id when it is too
+ * large to be one. The builder type is the fallback for the rows the launcher
+ * makes up locally (the weapon slots) and for a server too old to say.
+ */
+const skillIconKind = (skill: BuilderSkillOption): IconKind =>
+  skill.iconKind ?? (skill.builderType === "styles" ? "style" : "spell");
+
 // ── Spell overlay badge (bottom-right corner of spell icons) ─────────────────
 function SpellBadgeOverlay({
-  spellId,
+  skill,
   size,
 }: {
-  spellId: number;
+  skill: BuilderSkillOption;
   size: number;
 }) {
-  const overlay =
-    (icon_data.find((e) => e.spellId === spellId) as any)?.spellOverlay ?? -1;
-  if (overlay < 100) return null;
+  const overlay = iconSprite(skillIconKind(skill), skill.icon, size)?.overlay;
+  if (overlay === undefined || overlay < 100) return null;
   const COLS = 7;
   const SCALE = size / 36;
   const CELL_W = 20 * SCALE;
@@ -111,54 +118,16 @@ function SpellBadgeOverlay({
   );
 }
 
-// Returns the borderId for a skill from icon_data (used for box-shadow color).
-const getSkillBorderId = (skill: BuilderSkillOption): number => {
-  if (skill.builderType === "spells" || skill.builderType === "charges") {
-    return icon_data.find((e) => e.spellId === skill.id)?.borderId ?? -1;
-  }
-  if (skill.builderType === "styles") {
-    return (
-      (icon_data as any[]).find(
-        (e) => e.type === "style" && e.styleId === skill.id,
-      )?.borderId ?? -1
-    );
-  }
-  // abilities: look up by skill.icon as spellId
-  return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
-};
+/** The border colour a skill's icon carries, or -1 for none. */
+const getSkillBorderId = (skill: BuilderSkillOption): number =>
+  iconSprite(skillIconKind(skill), skill.icon, 1)?.borderId ?? -1;
 
 // ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
 
 const DEFAULT_ICON = 14347;
 const SEQUENCE_SLOT_COUNT = 13;
-const ICON_CHOICES = Array.from(
-  new Map(
-    (
-      icon_data as Array<{
-        type?: string;
-        spellId?: number;
-        iconLocation?: number;
-        borderId: number;
-      }>
-    )
-      .filter((e) => {
-        if (e.type !== undefined) return false; // exclude style/other entries
-        if (typeof e.spellId !== "number") return false;
-        if (typeof e.iconLocation !== "number" || e.iconLocation <= 0)
-          return false;
-        // Keep every iconLocation that resolveSheet can actually render:
-        //   spl_0..spl_400   →  page 0–400
-        //   skl_1600         →  page 1600
-        //   spl_1800         →  page 1800
-        const page = Math.floor(e.iconLocation / 100) * 100;
-        return (page >= 0 && page <= 400) || page === 1600 || page === 1800;
-      })
-      .map((e) => [
-        e.iconLocation,
-        e as { spellId: number; iconLocation: number; borderId: number },
-      ]),
-  ).values(),
-);
+/** One entry per distinct sprite, for the icon picker grid. */
+const ICON_CHOICES = distinctSpellIcons();
 const POPULAR_SEQUENCES: PopularSequenceTemplate[] = [
   {
     id: "burst-sequence",
@@ -250,56 +219,21 @@ const getEditableSequenceSlots = (command: string) => {
   );
 };
 
+/** A sequence's own icon, which is stored as a spell id. */
 const getIconBackground = (
   spellId?: number,
   sizeInPx: number = 32,
   version: IconVersion = "old",
-) => {
-  const location = icon_data.find(
-    (icon) => icon.spellId === spellId,
-  )?.iconLocation;
-  if (location === undefined) return undefined;
-  return iconBgCss(location, sizeInPx, version) ?? undefined;
-};
-
-// Returns iconLocation from icon_data.json for any skill type.
-// Spells: keyed by spellId. Styles: keyed by styleId (icon_data styleId === skill.id).
-const getSkillIconLocation = (
-  skill: BuilderSkillOption,
-): number | undefined => {
-  if (skill.builderType === "spells" || skill.builderType === "charges") {
-    return icon_data.find((e) => e.spellId === skill.id)?.iconLocation;
-  }
-  if (skill.builderType === "styles") {
-    // icon_data style entries have iconLocation already in 500–899 range
-    return (
-      (icon_data as any[]).find(
-        (e) => e.type === "style" && e.styleId === skill.id,
-      )?.iconLocation ??
-      (skill.iconLocation !== undefined ? skill.iconLocation + 500 : undefined)
-    );
-  }
-  // abilities: skill.icon from the server is a spellId — look it up in the
-  // regular spell entries first. Fall back to iconId lookup in "other" entries
-  // for abilities that use a raw ability-icon ID instead.
-  return (
-    icon_data.find((e) => e.spellId === skill.icon)?.iconLocation ??
-    (icon_data as any[]).find(
-      (e) => e.iconId === skill.icon && e.type === "other",
-    )?.iconLocation
-  );
-};
+) =>
+  spellId === undefined
+    ? undefined
+    : iconBackground("spell", spellId, sizeInPx, version);
 
 const getSkillIconBackground = (
   skill: BuilderSkillOption,
   sizeInPx: number,
   version: IconVersion = "old",
-) => {
-  const location = getSkillIconLocation(skill);
-  if (location !== undefined)
-    return iconBgCss(location, sizeInPx, version) ?? undefined;
-  return undefined;
-};
+) => iconBackground(skillIconKind(skill), skill.icon, sizeInPx, version);
 
 // Resolves an icon for any sequence line (skill, useitem, itemcharge)
 const getSlotIconBackground = (
@@ -312,12 +246,11 @@ const getSlotIconBackground = (
 ): string | undefined => {
   if (skill) return getSkillIconBackground(skill, sizeInPx, version);
   const trimmed = slot.trim();
-  const itemScale = sizeInPx / 32;
-  // useitem|itemId — item.icon is a model ID, look up via icon_data.json
+  // useitem|itemId — item.icon is a model id, not an icon id
   if (trimmed.startsWith("useitem|")) {
     const itemId = trimmed.slice("useitem|".length);
     const item = items.find((i) => i.id === itemId);
-    if (item) return getItemImageUrl2(item.icon, itemScale);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
   }
   // itemcharge|itemId|chargeIndex — show the charge's spell icon
   if (trimmed.startsWith("itemcharge|")) {
@@ -328,10 +261,10 @@ const getSlotIconBackground = (
     const charge = charges.find(
       (c) => c.itemId === itemId && c.chargeIndex === chargeIndex,
     );
-    if (charge) return getIconBackground(charge.icon, sizeInPx);
+    if (charge) return getIconBackground(charge.icon, sizeInPx, version);
     // fallback to item icon if charge not found
     const item = items.find((i) => i.id === itemId);
-    if (item) return getItemImageUrl2(item.icon, itemScale);
+    if (item) return iconBackground("item", item.icon, sizeInPx, version);
   }
   return undefined;
 };
@@ -557,7 +490,6 @@ function Sequences() {
     ...styles.map((item) => ({
       ...item,
       builderType: "styles" as const,
-      iconLocation: item.icon,
     })),
     ...WEAPON_SLOTS.map((w) => ({
       id: 0,
@@ -878,8 +810,8 @@ function Sequences() {
     <BTUIWindow
       containerClassName="bg_152p w-[1092px] h-[756px]"
       type={WindowType.Sequences}
-      width={1092}
-      height={756}
+      width={SEQUENCES_WINDOW_SIZE.width}
+      height={SEQUENCES_WINDOW_SIZE.height}
       authStatus={authStatus}
     >
       <div id="mainBTUI">
@@ -947,7 +879,7 @@ function Sequences() {
               <div className="flex-1 flex gap-4 min-h-0">
                 <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
                   <div className="flex items-center justify-between mb-3 shrink-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                    <span className="text-[10px] font-semibold uppercase text-neutral-300">
                       My Sequences
                     </span>
                     <DAoCButton
@@ -1010,16 +942,17 @@ function Sequences() {
                               </div>
                             </div>
                           </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void onDeleteSequence(seq.objectId!);
-                            }}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
-                            title="Delete sequence"
-                          >
-                            ×
-                          </button>
+                          <BTTooltip tooltip="Delete sequence">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void onDeleteSequence(seq.objectId!);
+                              }}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
+                            >
+                              ×
+                            </button>
+                          </BTTooltip>
                         </div>
                       );
                     })}
@@ -1043,22 +976,24 @@ function Sequences() {
                     <>
                       {/* Sequence header */}
                       <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
-                        <button
-                          onClick={() => {
-                            setIconSearch("");
-                            setIsChangingIcon(true);
-                          }}
-                          title="Change icon"
-                          className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
-                          style={{
-                            background: getIconBackground(
-                              currentSequence.icon,
-                              46,
-                              iconVersion,
-                            ),
-                            imageRendering: "pixelated",
-                          }}
-                        />
+                        <BTTooltip tooltip="Change icon">
+                          <button
+                            aria-label="Change icon"
+                            onClick={() => {
+                              setIconSearch("");
+                              setIsChangingIcon(true);
+                            }}
+                            className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
+                            style={{
+                              background: getIconBackground(
+                                currentSequence.icon,
+                                46,
+                                iconVersion,
+                              ),
+                              imageRendering: "pixelated",
+                            }}
+                          />
+                        </BTTooltip>
                         <div className="flex-1 min-w-0">
                           <input
                             value={currentSequence.name}
@@ -1074,7 +1009,7 @@ function Sequences() {
                             }
                             className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
                           />
-                          <div className="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">
+                          <div className="text-xs text-neutral-400 uppercase mt-0.5">
                             {getSequenceLines(currentSequence.command).length}{" "}
                             actions
                             {currentSequence.dirty ? " · unsaved" : ""}
@@ -1090,7 +1025,7 @@ function Sequences() {
 
                       {/* Sequence slots */}
                       <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-300 mb-2 shrink-0">
+                        <div className="text-[10px] uppercase text-neutral-300 mb-2 shrink-0">
                           Execution Sequence
                         </div>
                         <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
@@ -1224,7 +1159,7 @@ function Sequences() {
                                           )}
                                       </div>
                                       <div
-                                        className={`text-[9px] uppercase tracking-wide ${toneColor}`}
+                                        className={`text-[9px] uppercase ${toneColor}`}
                                       >
                                         {tone}
                                       </div>
@@ -1235,16 +1170,17 @@ function Sequences() {
                                     </div>
                                   )}
                                   {isFilled && (
-                                    <button
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        clearSlot(index);
-                                      }}
-                                      title="Remove from sequence"
-                                      className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
-                                    >
-                                      ×
-                                    </button>
+                                    <BTTooltip tooltip="Remove from sequence">
+                                      <button
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          clearSlot(index);
+                                        }}
+                                        className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
+                                      >
+                                        ×
+                                      </button>
+                                    </BTTooltip>
                                   )}
                                 </div>
                               );
@@ -1276,7 +1212,7 @@ function Sequences() {
                   {/* Filters + search */}
                   <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 shrink-0">
                     <div className="flex items-center mb-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                      <span className="text-[10px] font-semibold uppercase text-neutral-300">
                         Action Library
                       </span>
                     </div>
@@ -1294,7 +1230,7 @@ function Sequences() {
                         <button
                           key={tab}
                           onClick={() => setBuilderTab(tab)}
-                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide border transition-all ${
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase border transition-all ${
                             builderTab === tab
                               ? tab === "spells"
                                 ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
@@ -1335,7 +1271,7 @@ function Sequences() {
                   {/* Skill list or Command input */}
                   {builderTab === "command" ? (
                     <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-4 flex flex-col gap-3">
-                      <div className="text-[10px] uppercase tracking-widest text-neutral-300">
+                      <div className="text-[10px] uppercase text-neutral-300">
                         Custom Command
                       </div>
                       <div className="text-xs text-neutral-400">
@@ -1428,7 +1364,7 @@ function Sequences() {
                                     />
                                     {skill.builderType === "spells" && (
                                       <SpellBadgeOverlay
-                                        spellId={skill.id}
+                                        skill={skill}
                                         size={38}
                                       />
                                     )}
@@ -1506,7 +1442,7 @@ function Sequences() {
                         {template.tags.map((tag) => (
                           <div
                             key={tag}
-                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase tracking-wide text-neutral-300"
+                            className="px-2 py-1 rounded-full bg-neutral-950 border border-neutral-700 text-[11px] uppercase text-neutral-300"
                           >
                             {tag}
                           </div>
@@ -1584,18 +1520,18 @@ function Sequences() {
               {/* Grid */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-8 gap-2">
-                  {ICON_CHOICES.filter((spell) => {
+                  {ICON_CHOICES.filter((choice) => {
                     if (!iconSearch.trim()) return true;
-                    return String(spell.spellId).includes(iconSearch.trim());
-                  }).map((spell) => {
-                    const isSelected = currentSequence.icon === spell.spellId;
+                    return String(choice.spellId).includes(iconSearch.trim());
+                  }).map((choice) => {
+                    const isSelected = currentSequence.icon === choice.spellId;
                     return (
                       <button
-                        key={spell.spellId}
+                        key={choice.spellId}
                         onClick={() => {
                           updateSequence(currentSequence.objectId, (seq) => ({
                             ...seq,
-                            icon: spell.spellId,
+                            icon: choice.spellId,
                             dirty: true,
                           }));
                           setIsChangingIcon(false);
@@ -1606,8 +1542,9 @@ function Sequences() {
                             : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
                         }`}
                         style={{
-                          background: renderSpellIcon(
-                            spell.iconLocation,
+                          background: iconBackground(
+                            "spell",
+                            choice.spellId,
                             52,
                             iconVersion,
                           ),

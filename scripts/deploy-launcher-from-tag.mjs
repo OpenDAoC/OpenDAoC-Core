@@ -1,316 +1,108 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const defaultOptions = {
-  level: 'patch',
-  remote: 'origin',
-  pipelinesOwner: 'daoc-blackthorn',
-  pipelinesRepo: 'pipelines',
-  workflowFile: 'stop-deploy-start.yaml',
-  workflowRef: 'main',
-  tauriConfigPath: path.resolve(__dirname, '../src-tauri/tauri.conf.json'),
-  githubApiBaseUrl: 'https://api.github.com',
-  token: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '',
-  dryRun: false,
-};
-
-function printHelp() {
-  console.log(`Usage: node ./scripts/deploy-launcher-from-tag.mjs [options]
-
-Creates the next launcher release tag, pushes it, and dispatches the pipelines
-deployment workflow with that tag.
-
-Options:
-  --level <patch|minor|major>    Semver component to increment. Default: ${defaultOptions.level}
-  --remote <name>                Git remote to push to. Default: ${defaultOptions.remote}
-  --pipelines-owner <owner>      Pipelines repo owner. Default: ${defaultOptions.pipelinesOwner}
-  --pipelines-repo <repo>        Pipelines repo name. Default: ${defaultOptions.pipelinesRepo}
-  --workflow-file <file>         Workflow file to dispatch. Default: ${defaultOptions.workflowFile}
-  --workflow-ref <ref>           Ref used to dispatch the workflow. Default: ${defaultOptions.workflowRef}
-  --tauri-config-path <path>     Path to tauri.conf.json
-  --github-api-base-url <url>    Base GitHub API URL. Default: ${defaultOptions.githubApiBaseUrl}
-  --token <token>                GitHub token. Defaults to GITHUB_TOKEN or GH_TOKEN
-  --dry-run                      Print planned actions without changing git or calling GitHub
-  --help                         Show this help text
-`);
-}
+const repositoryRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
 
 function parseArgs(argv) {
-  const options = { ...defaultOptions };
-
+  const options = { level: "patch", remote: "origin", dryRun: false };
   for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
+    const value = argv[index];
+    if (value === "--help" || value === "-h") {
+      console.log(`Usage: npm run deploy:launcher -- [--level patch|minor|major] [--remote origin] [--dry-run]
 
-    if (arg === '--help' || arg === '-h') {
-      printHelp();
+Bumps package.json/package-lock.json, commits the release, and pushes a v-prefixed
+tag. The Electron Launcher Release workflow builds the Windows and Linux update
+artifacts automatically from that tag.`);
       process.exit(0);
     }
-
-    if (arg === '--dry-run') {
+    if (value === "--dry-run") {
       options.dryRun = true;
       continue;
     }
-
-    if (!arg.startsWith('--')) {
-      throw new Error(`Unexpected argument: ${arg}`);
+    if (value === "--level" || value === "--remote") {
+      const argument = argv[++index];
+      if (!argument) throw new Error(`Missing value for ${value}`);
+      options[value.slice(2)] = argument;
+      continue;
     }
-
-    const key = arg.slice(2);
-    const value = argv[index + 1];
-
-    if (!value || value.startsWith('--')) {
-      throw new Error(`Missing value for argument: ${arg}`);
-    }
-
-    switch (key) {
-      case 'level':
-        options.level = value;
-        break;
-      case 'remote':
-        options.remote = value;
-        break;
-      case 'pipelines-owner':
-        options.pipelinesOwner = value;
-        break;
-      case 'pipelines-repo':
-        options.pipelinesRepo = value;
-        break;
-      case 'workflow-file':
-        options.workflowFile = value;
-        break;
-      case 'workflow-ref':
-        options.workflowRef = value;
-        break;
-      case 'tauri-config-path':
-        options.tauriConfigPath = path.resolve(process.cwd(), value);
-        break;
-      case 'github-api-base-url':
-        options.githubApiBaseUrl = value.replace(/\/+$/, '');
-        break;
-      case 'token':
-        options.token = value;
-        break;
-      default:
-        throw new Error(`Unknown argument: ${arg}`);
-    }
-
-    index += 1;
+    throw new Error(`Unknown argument: ${value}`);
   }
-
-  if (!['patch', 'minor', 'major'].includes(options.level)) {
-    throw new Error(`Unsupported --level '${options.level}'. Use patch, minor, or major.`);
-  }
-
+  if (!new Set(["patch", "minor", "major"]).has(options.level))
+    throw new Error("--level must be patch, minor, or major");
   return options;
 }
 
-function runCommand(command, args, { captureStdout = false } = {}) {
-  const result = spawnSync(command, args, {
-    cwd: path.resolve(__dirname, '..'),
-    encoding: 'utf8',
-    stdio: captureStdout ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+function git(args, capture = false) {
+  const result = spawnSync("git", args, {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+    stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
   });
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  if (result.status !== 0) {
-    throw new Error(`Command failed: ${command} ${args.join(' ')}`);
-  }
-
-  return captureStdout ? (result.stdout || '').trim() : '';
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed`);
+  return String(result.stdout ?? "").trim();
 }
 
-function runGit(args, options = {}) {
-  return runCommand('git', args, options);
+function parseVersion(value) {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(value).trim());
+  return match ? match.slice(1).map(Number) : null;
 }
 
-function parseSemver(input) {
-  const match = String(input).trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
-  if (!match) {
-    return null;
-  }
-
-  return {
-    major: Number.parseInt(match[1], 10),
-    minor: Number.parseInt(match[2], 10),
-    patch: Number.parseInt(match[3], 10),
-  };
+function compare(left, right) {
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
-function compareSemver(left, right) {
-  if (left.major !== right.major) return left.major - right.major;
-  if (left.minor !== right.minor) return left.minor - right.minor;
-  return left.patch - right.patch;
+function bump(version, level) {
+  if (level === "major") return [version[0] + 1, 0, 0];
+  if (level === "minor") return [version[0], version[1] + 1, 0];
+  return [version[0], version[1], version[2] + 1];
 }
 
-function formatSemver(version) {
-  return `${version.major}.${version.minor}.${version.patch}`;
-}
+const options = parseArgs(process.argv.slice(2));
+if (git(["status", "--short"], true))
+  throw new Error("Working tree is not clean. Commit or stash changes first.");
+git(["fetch", "--tags", options.remote]);
 
-function bumpSemver(version, level) {
-  if (level === 'major') {
-    return { major: version.major + 1, minor: 0, patch: 0 };
-  }
+const packageFile = path.join(repositoryRoot, "package.json");
+const lockFile = path.join(repositoryRoot, "package-lock.json");
+const manifest = JSON.parse(readFileSync(packageFile, "utf8"));
+const current = parseVersion(manifest.version);
+if (!current)
+  throw new Error(`Unsupported package version '${manifest.version}'`);
+const tags = git(["tag", "--list", "v*"], true)
+  .split(/\r?\n/)
+  .map(parseVersion)
+  .filter(Boolean);
+const highest = tags.reduce(
+  (candidate, version) =>
+    compare(version, candidate) > 0 ? version : candidate,
+  current,
+);
+const next = bump(highest, options.level).join(".");
+const tag = `v${next}`;
+if (git(["tag", "--list", tag], true) === tag)
+  throw new Error(`Tag '${tag}' already exists.`);
 
-  if (level === 'minor') {
-    return { major: version.major, minor: version.minor + 1, patch: 0 };
-  }
+console.log(`Release: ${manifest.version} -> ${next} (${tag})`);
+if (options.dryRun) process.exit(0);
 
-  return { major: version.major, minor: version.minor, patch: version.patch + 1 };
-}
+manifest.version = next;
+writeFileSync(packageFile, `${JSON.stringify(manifest, null, 2)}\n`);
+const lock = JSON.parse(readFileSync(lockFile, "utf8"));
+lock.version = next;
+lock.packages[""].version = next;
+writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
 
-function readJson(filePath) {
-  return JSON.parse(readFileSync(filePath, 'utf8'));
-}
-
-function writeJson(filePath, value) {
-  writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-}
-
-function getHighestKnownVersion(tauriVersion, tagVersions) {
-  const versions = [tauriVersion, ...tagVersions].filter(Boolean);
-
-  if (versions.length === 0) {
-    throw new Error('Could not determine a starting version from tauri.conf.json or git tags.');
-  }
-
-  return versions.reduce((highest, current) => {
-    if (!highest) {
-      return current;
-    }
-
-    return compareSemver(current, highest) > 0 ? current : highest;
-  }, null);
-}
-
-function getLatestSemverTags() {
-  const output = runGit(['tag', '--list', 'v*'], { captureStdout: true });
-
-  return output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((tag) => ({ tag, version: parseSemver(tag) }))
-    .filter((entry) => entry.version !== null);
-}
-
-function ensureCleanWorktree() {
-  const status = runGit(['status', '--short'], { captureStdout: true });
-
-  if (status) {
-    throw new Error(
-      'Working tree is not clean. Commit or stash your changes before creating a deploy tag.'
-    );
-  }
-}
-
-function ensureTagDoesNotExist(tagName) {
-  const output = runGit(['tag', '--list', tagName], { captureStdout: true });
-
-  if (output.trim() === tagName) {
-    throw new Error(`Tag '${tagName}' already exists.`);
-  }
-}
-
-function fetchRemoteTags(remote) {
-  console.log(`Fetching latest tags from ${remote}...`);
-  runGit(['fetch', '--tags', remote]);
-}
-
-async function dispatchWorkflow(options, tagName) {
-  const workflowPath = `/repos/${options.pipelinesOwner}/${options.pipelinesRepo}/actions/workflows/${options.workflowFile}/dispatches`;
-  const url = new URL(workflowPath, `${options.githubApiBaseUrl}/`);
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      Authorization: `Bearer ${options.token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      ref: options.workflowRef,
-      inputs: {
-        tag: tagName,
-      },
-    }),
-  });
-
-  if (response.ok) {
-    return;
-  }
-
-  const errorText = await response.text();
-  throw new Error(
-    `GitHub workflow dispatch failed (${response.status} ${response.statusText}): ${errorText}`
-  );
-}
-
-async function main() {
-  const options = parseArgs(process.argv.slice(2));
-
-  if (!options.token) {
-    throw new Error('A GitHub token is required. Set GITHUB_TOKEN or GH_TOKEN, or pass --token.');
-  }
-
-  ensureCleanWorktree();
-  fetchRemoteTags(options.remote);
-
-  const tauriConfig = readJson(options.tauriConfigPath);
-  const tauriVersion = parseSemver(tauriConfig.version);
-
-  if (!tauriVersion) {
-    throw new Error(`Unsupported Tauri version '${tauriConfig.version}'. Expected semver like 0.13.6.`);
-  }
-
-  const semverTags = getLatestSemverTags();
-  const highestVersion = getHighestKnownVersion(
-    tauriVersion,
-    semverTags.map((entry) => entry.version)
-  );
-  const nextVersion = bumpSemver(highestVersion, options.level);
-  const nextVersionString = formatSemver(nextVersion);
-  const nextTagName = `v${nextVersionString}`;
-
-  ensureTagDoesNotExist(nextTagName);
-
-  console.log(`Highest known version: ${formatSemver(highestVersion)}`);
-  console.log(`Next version: ${nextVersionString}`);
-  console.log(`Tag to create: ${nextTagName}`);
-
-  if (options.dryRun) {
-    console.log('Dry run enabled. No files, commits, tags, pushes, or workflow dispatches were performed.');
-    return;
-  }
-
-  tauriConfig.version = nextVersionString;
-  writeJson(options.tauriConfigPath, tauriConfig);
-
-  runGit(['add', options.tauriConfigPath]);
-  runGit(['commit', '-m', `chore: release ${nextTagName}`]);
-  runGit(['tag', nextTagName]);
-  runGit(['push', options.remote, 'HEAD']);
-  runGit(['push', options.remote, nextTagName]);
-
-  await dispatchWorkflow(options, nextTagName);
-
-  console.log(
-    `Dispatched ${options.pipelinesOwner}/${options.pipelinesRepo}/${options.workflowFile} for ${nextTagName}.`
-  );
-}
-
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-}
+git(["add", "--", "package.json", "package-lock.json"]);
+git(["commit", "-m", `chore: release ${tag}`]);
+git(["tag", tag]);
+git(["push", options.remote, "HEAD"]);
+git(["push", options.remote, tag]);
+console.log(`Pushed ${tag}; the Electron release workflow is now building it.`);

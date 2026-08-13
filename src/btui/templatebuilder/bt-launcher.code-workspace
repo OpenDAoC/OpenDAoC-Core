@@ -1,11 +1,11 @@
 {
-	"folders": [
-		{
-			"path": "../../.."
-		},
-		{
-			"path": "../../../../../C#/blackthorn-core"
-		}
-	],
-	"settings": {}
+  "folders": [
+    {
+      "path": "../../..",
+    },
+    {
+      "path": "../../../../../C#/blackthorn-core",
+    },
+  ],
+  "settings": {},
 }

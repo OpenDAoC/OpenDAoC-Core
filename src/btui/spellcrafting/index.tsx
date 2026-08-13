@@ -2,7 +2,13 @@ import { useEffect, useState, useCallback } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { eCraftingSkill, getItemImageUrl2 } from "../../util";
-import DAoCButton from "../components/DAoCButton";
+import {
+  BTContentWell,
+  BTEmptyState,
+  BTItemSlot,
+  BTListRowButton,
+  BTTextButton,
+} from "../design-system";
 
 import "react-toastify/dist/ReactToastify.css";
 
@@ -10,9 +16,9 @@ import { InventoryItem } from "../auctionhouse";
 import { getSpellcraftableArmor } from "../api/inventory";
 import { PlayerInfo } from "../api/player";
 import { useCharacterChange } from "../hooks/useCharacterChange";
-import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
+import { getCurrentWebviewWindow } from "../../runtime";
 
 interface SpellcraftableArmorItem {
   objectId: string;
@@ -212,11 +218,9 @@ function SpellCrafting({ playerInfo }: Props) {
 
   if (loading) {
     return (
-      <div className="h-full w-full flex flex-col justify-center items-center">
-        <div className="text-white text-center">
-          <div className="text-lg">Loading spellcraftable armor...</div>
-        </div>
-      </div>
+      <BTEmptyState className="h-full w-full">
+        Loading spellcraftable armor...
+      </BTEmptyState>
     );
   }
 
@@ -233,167 +237,153 @@ function SpellCrafting({ playerInfo }: Props) {
       <div className="h-full w-full flex flex-col">
         <div
           data-tauri-drag-region
-          className=" overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
+          className="relative flex h-[34px] shrink-0 items-center justify-between px-3"
         >
-          <Tooltip
-            overlayClassName="pop-in pointer-events-none"
-            destroyTooltipOnHide={true}
-            placement="top"
-            trigger={["hover"]}
-            overlay={
-              <div className="px-2 py-1 bg-black text-white">
-                Click to refresh your items
-              </div>
-            }
-          >
-            <div
-              className="text-lg font-bold ysabeauBold"
-              onClick={fetchSpellcraftableArmor}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Tooltip
+              overlayClassName="pop-in pointer-events-none"
+              destroyTooltipOnHide={true}
+              placement="top"
+              trigger={["hover"]}
+              overlay={
+                <div className="bt-border bg-black/95 px-2 py-1 text-[13px] text-white">
+                  Click to refresh your items
+                </div>
+              }
             >
-              Spellcrafting
-            </div>
-          </Tooltip>
+              <div
+                className="ysabeauBold pointer-events-auto cursor-pointer text-lg text-white outlineText"
+                onClick={fetchSpellcraftableArmor}
+              >
+                Spellcrafting
+              </div>
+            </Tooltip>
+          </div>
         </div>
 
         <div className="p-2 py-2">
           {spellcraftableArmor.length === 0 && (
-            <div className="text-center text-neutral-400 my-32">
+            <BTEmptyState className="my-32">
               Your inventory does not contain any spellcraftable armor items
-            </div>
+            </BTEmptyState>
           )}
 
           {spellcraftableArmor.length > 0 && (
             <>
-              <div className="max-h-[430px] overflow-y-auto w-[500px] gap-0">
+              <BTContentWell className="max-h-[430px] w-[500px] overflow-y-auto">
                 {slots.map((slot) => {
                   const item = spellcraftableArmor[slot];
+                  if (!item) {
+                    return (
+                      <div
+                        key={slot}
+                        className="flex min-h-[34px] items-center px-3 py-2"
+                      >
+                        <BTItemSlot surface="flat" />
+                      </div>
+                    );
+                  }
+                  const isSelected = selectedItemIds.includes(item.objectId);
                   return (
-                    <button
-                      key={item?.objectId || slot}
-                      className="flex justify-start items-center mt-1 w-full"
+                    <BTListRowButton
+                      key={item.objectId}
+                      surface="flat"
+                      selected={isSelected}
                       onClick={() => handleSingleClick(item)}
                       onDoubleClick={() => onDoubleClickItem(item)}
+                      style={{
+                        filter: `brightness(${getBrightnessAmountForItem(
+                          item,
+                        )}%)`,
+                      }}
                     >
-                      {!item && (
-                        <div className="w-[32px] h-[32px] border border-neutral-500 rounded-full"></div>
-                      )}
-                      {item && (
-                        <>
-                          <Tooltip
-                            overlayClassName="pop-in pointer-events-none"
-                            destroyTooltipOnHide={true}
-                            placement="top"
-                            trigger={["hover"]}
-                            overlay={
-                              <ItemTooltip
-                                playerLevel={playerInfo?.level || 1}
-                                showIcon={false}
-                                item={convertToInventoryItem(item)}
-                              />
-                            }
-                          >
-                            <div
-                              className="flex justify-start items-center w-full text-left"
-                              style={{
-                                filter: `brightness(${getBrightnessAmountForItem(
-                                  item,
-                                )}%)`,
-                              }}
-                            >
-                              <button
-                                style={{
-                                  background: getItemImageUrl2(
-                                    item?.model || 0,
-                                    1,
-                                  ),
-                                }}
-                                className={`${
-                                  selectedItemIds.includes(item.objectId)
-                                    ? "border-2 border-neutral-100"
-                                    : ""
-                                } relative rounded-sm cursor-pointer w-[32px] h-[32px]`}
-                              >
-                                {selectedItemIds.includes(item.objectId) && (
-                                  <div className="absolute border-2 border-yellow-300 inset-0 w-full h-full rounded-sm"></div>
+                      <OverlayItemTooltip
+                        placement="top"
+                        playerLevel={playerInfo?.level || 1}
+                        showIcon={false}
+                        item={convertToInventoryItem(item)}
+                      >
+                        <div className="flex w-full items-center gap-2 text-left">
+                          <BTItemSlot
+                            surface="flat"
+                            background={getItemImageUrl2(item.model || 0, 1)}
+                            className={`shrink-0 ${
+                              isSelected ? "border-yellow-300" : ""
+                            }`}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between">
+                              <div className="ysabeauBold truncate text-sm text-white">
+                                {item.name}
+                                {item.isEquipped && (
+                                  <span className="ml-2 text-[13px] text-green-400">
+                                    (Equipped)
+                                  </span>
                                 )}
-                              </button>
-                              <div className="ml-2 flex-1">
-                                <div className="flex justify-between items-center">
-                                  <div>
-                                    {item.name}
-                                    {item.isEquipped && (
-                                      <span className="ml-2 text-green-400 text-sm">
-                                        (Equipped)
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-sm text-neutral-400">
-                                    {item.slot}
-                                  </div>
-                                </div>
-                                <div className="text-sm text-neutral-500 flex justify-between">
-                                  <span>
-                                    {item.armorType} • Level {item.level} •
-                                    Quality {item.quality}%
-                                  </span>
-                                  <span>
-                                    {item.currentBonuses.length}/4 bonuses •{" "}
-                                    {item.maxImbuePoints} points
-                                  </span>
-                                </div>
+                              </div>
+                              <div className="shrink-0 text-[13px] text-neutral-400">
+                                {item.slot}
                               </div>
                             </div>
-                          </Tooltip>
-                        </>
-                      )}
-                    </button>
+                            <div className="flex justify-between text-[13px] text-neutral-500">
+                              <span>
+                                {item.armorType} • Level {item.level} • Quality{" "}
+                                {item.quality}%
+                              </span>
+                              <span>
+                                {item.currentBonuses.length}/4 bonuses •{" "}
+                                {item.maxImbuePoints} points
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </OverlayItemTooltip>
+                    </BTListRowButton>
                   );
                 })}
-              </div>
+              </BTContentWell>
 
               {selectedItems.length > 0 && (
                 <>
-                  <div className="text-left mt-4 mb-2 text-yellow-500">
+                  <div className="ysabeauBold mb-2 mt-4 text-left text-base text-btgold">
                     Selected items for spellcrafting:
                   </div>
-                  <div className="w-[500px] h-[100px] overflow-y-auto gap-0">
+                  <BTContentWell className="h-[100px] w-[500px] overflow-y-auto">
                     {selectedItems.map((item) => (
                       <div
                         key={item.objectId}
-                        className="flex justify-start items-center mb-1"
+                        className="flex min-h-[27px] items-center gap-2 px-2 py-[3px]"
                       >
-                        <div
-                          style={{
-                            background: getItemImageUrl2(item?.model || 0, 1),
-                          }}
-                          className="relative rounded-sm w-[24px] h-[24px]"
-                        >
-                          <div className="absolute border-2 border-yellow-300 inset-0 w-full h-full rounded-sm"></div>
-                        </div>
-                        <div className="pl-2 text-sm">
+                        <BTItemSlot
+                          surface="flat"
+                          size={24}
+                          background={getItemImageUrl2(item.model || 0, 1)}
+                          className="shrink-0 border-yellow-300"
+                        />
+                        <div className="text-sm text-neutral-300">
                           {item.name} - {item.maxImbuePoints} imbue points
                           available
                         </div>
                       </div>
                     ))}
-                  </div>
+                  </BTContentWell>
                 </>
               )}
             </>
           )}
         </div>
 
-        <div className="mt-8 flex justify-end items-center w-full p-2 pr-0 mt-auto">
-          <DAoCButton
+        <div className="mt-auto flex w-full items-center justify-end p-2">
+          <BTTextButton
+            className="w-32"
             disabled={selectedItemIds.length === 0}
             onClick={() => {
               console.log("Spellcraft selected items:", selectedItems);
               // TODO: Implement spellcrafting functionality
             }}
-            className="ml-4 w-32"
           >
             Spellcraft
-          </DAoCButton>
+          </BTTextButton>
         </div>
       </div>
     </div>

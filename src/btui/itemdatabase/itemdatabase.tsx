@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -6,22 +6,26 @@ import {
   WindowType,
   eInventorySlot,
   eObjectType,
+  normalizeRealm,
 } from "../../util";
-import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
 
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
-import { httpPost, isTauri } from "../../http/http";
+import { httpPost, isBTUIRuntime } from "../../http/http";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import {
+  emitItemDbHover,
+  emitItemDbSelection,
+} from "../templatebuilder/itemDbHandoff";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
+import { readWindowExtraData, clearWindowExtraData } from "../windowExtraData";
 import CategoryMenu from "../auctionhouse/CategoryMenu";
 import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
 import SaveFilterModal from "../auctionhouse/SaveFilterModal";
@@ -35,8 +39,12 @@ import {
   type SavedSearchFilter,
 } from "../auctionhouse/savedFilters";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
+import { BTSearchField, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
+
+const COMPARE_TOOLTIPS_KEY = "bt_itemdb_compare_tooltips";
 
 // Zone names excluded from the item database zone filter
 const EXCLUDED_ZONE_NAMES = new Set([
@@ -77,12 +85,47 @@ const EXCLUDED_ZONE_NAMES = new Set([
   "Thidranki",
 ]);
 
+// Frontier (RvR) zones drop items for every realm. When choosing which zone to
+// display for an item, they're only used as a fallback — a realm-matching PvE
+// zone is always preferred over a frontier one.
+const FRONTIER_ZONE_NAMES_RAW = [
+  // Albion
+  "Hadrian's Wall",
+  "Pennine Mountains",
+  "Forest Sauvage",
+  "Snowdonia",
+  // Midgard
+  "Odin's Gate",
+  "Jamtland Mountains",
+  "Yggdra Forest",
+  "Uppland",
+  // Hibernia
+  "Emain Macha",
+  "Breifine",
+  "Cruachan Gorge",
+  "Mount Collory",
+];
+
+// Depth-first search for a menu by name, including nested submenus
+// (e.g. "Instrument" lives under the top-level "Weapons" menu).
+function findMenuByName(menus: Menu[], name: string): Menu | undefined {
+  for (const menu of menus) {
+    if (menu.name === name) return menu;
+    if (menu.children) {
+      const found = findMenuByName(menu.children, name);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
 interface Props {
   onItemSelect?: (item: InventoryItem) => void;
   itemTypeToFind?: eInventorySlot | null;
   objectTypeToFind?: eObjectType | null;
   defaultMenuName?: string;
   templateRealm?: number;
+  characterClass?: number;
 }
 
 type ItemDbZone = {
@@ -98,6 +141,7 @@ type TemplateBuilderItemDbFilter = {
   objectTypeToFind: eObjectType | null;
   defaultMenuName: string | undefined;
   templateRealm?: number;
+  characterClass?: number;
 };
 
 function ItemDatabase({
@@ -106,6 +150,7 @@ function ItemDatabase({
   objectTypeToFind,
   defaultMenuName,
   templateRealm,
+  characterClass,
 }: Props) {
   const [menus, setMenus] = useState<Menu[]>([]);
 
@@ -125,12 +170,19 @@ function ItemDatabase({
     Map<string, { items: InventoryItem[]; timestamp: number }>
   >(new Map());
 
+  // Key of the last template-builder filter applied. Re-opening the search for
+  // the same slot yields identical params, so we skip re-applying (which would
+  // clear results without the menu-selection effect re-running a search).
+  const lastAppliedFilterRef = useRef<string | null>(null);
+
   const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
-  const [searchFilter, setSearchFilter] =
-    useState<SearchFilter>(DefaultSearchFilter);
+  const [searchFilter, setSearchFilter] = useState<SearchFilter>(() => ({
+    ...DefaultSearchFilter,
+    characterClass: characterClass ?? 0,
+  }));
 
   // Filter save/load state
   const [showSaveFilterModal, setShowSaveFilterModal] =
@@ -141,6 +193,16 @@ function ItemDatabase({
 
   const [zoneData, setZoneData] = useState<ItemDbZone[]>([]);
   const { playerInfo } = usePlayerInfo();
+
+  // Tooltip comparison against equipped gear; on by default.
+  const [compareTooltips, setCompareTooltipsState] = useState(
+    () => localStorage.getItem(COMPARE_TOOLTIPS_KEY) !== "0",
+  );
+  const setCompareTooltips = (on: boolean) => {
+    localStorage.setItem(COMPARE_TOOLTIPS_KEY, on ? "1" : "0");
+    setCompareTooltipsState(on);
+  };
+  const getCompareItems = useTooltipCompareItems(compareTooltips);
 
   // When opened as a standalone window from Template Builder, listen for filter
   // instructions and emit selected items back.
@@ -162,27 +224,6 @@ function ItemDatabase({
   const effectiveItemTypeToFind = itemTypeToFind ?? storedItemTypeToFind;
   const effectiveObjectTypeToFind = objectTypeToFind ?? storedObjectTypeToFind;
   const effectiveDefaultMenuName = defaultMenuName ?? storedDefaultMenuName;
-  const normalizeRealm = (value: unknown): number => {
-    if (typeof value === "number" && Number.isFinite(value)) {
-      if (value >= 1 && value <= 3) return value;
-      return 0;
-    }
-
-    if (typeof value === "string") {
-      const v = value.trim().toLowerCase();
-      if (!v) return 0;
-      if (v === "1" || v === "albion" || v === "alb") return 1;
-      if (v === "2" || v === "midgard" || v === "mid") return 2;
-      if (v === "3" || v === "hibernia" || v === "hib") return 3;
-      const parsed = Number(v);
-      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3) {
-        return parsed;
-      }
-    }
-
-    return 0;
-  };
-
   const normalizeZoneName = (value: unknown): string => {
     if (typeof value !== "string") return "";
     return value
@@ -239,6 +280,45 @@ function ItemDatabase({
     }
     return map;
   }, []);
+
+  const frontierZoneNames = useMemo(
+    () => new Set(FRONTIER_ZONE_NAMES_RAW.map((n) => normalizeZoneName(n))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Choose which mob drop's zone to display for an item row. Prefer the first
+  // drop whose zone belongs to the active realm; frontier zones (valid for all
+  // realms) are only used when no realm-matching zone drops the item. Items
+  // already flagged to a realm skip the search entirely for efficiency.
+  const getDisplayDrop = useCallback(
+    (item: InventoryItem) => {
+      const drops = item.mobsThatDrop;
+      if (!drops || drops.length === 0) return undefined;
+      if (!effectiveRealm || effectiveRealm <= 0) return drops[0];
+
+      const itemRealm = normalizeRealm(
+        (item as any).realm ?? (item as any).realmId ?? (item as any).Realm,
+      );
+      if (itemRealm > 0) return drops[0];
+
+      let frontierMatch: (typeof drops)[number] | undefined;
+      for (const drop of drops) {
+        if (frontierZoneNames.has(normalizeZoneName(drop.zoneName))) {
+          if (!frontierMatch) frontierMatch = drop;
+          continue;
+        }
+        if (
+          canonicalZoneRealmById.get(Number(drop.zoneID)) === effectiveRealm
+        ) {
+          return drop;
+        }
+      }
+      return frontierMatch ?? drops[0];
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effectiveRealm, canonicalZoneRealmById, frontierZoneNames],
+  );
 
   /**
    * If `value` looks like a tome-unlock string (e.g. "Required Tome of Llyn Barfog"),
@@ -383,12 +463,19 @@ function ItemDatabase({
         setToggledType(newMenu.key);
         search(1, undefined, newMenu);
       } else if (effectiveDefaultMenuName) {
-        // fallback: select top-level menu by name (e.g. "Weapons") and inject itemTypeToFind
-        const fallback = menus.find((m) => m.name === effectiveDefaultMenuName);
+        // fallback: select a menu by name (e.g. "Weapons", or a submenu like
+        // "Instrument") and, for top-level menus, inject itemTypeToFind.
+        const isTopLevel = menus.some(
+          (m) => m.name === effectiveDefaultMenuName,
+        );
+        const fallback = findMenuByName(menus, effectiveDefaultMenuName);
         if (fallback) {
-          const overrideSearchData = effectiveItemTypeToFind
-            ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
-            : fallback.searchData;
+          // Submenus carry their own objectType (e.g. Instrument), so search on
+          // that alone rather than forcing the slot's itemType.
+          const overrideSearchData =
+            isTopLevel && effectiveItemTypeToFind
+              ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
+              : fallback.searchData;
           const overrideMenu = { ...fallback, searchData: overrideSearchData };
           setSelectedMenu(fallback);
           setToggledType(fallback.key);
@@ -411,13 +498,13 @@ function ItemDatabase({
     try {
       let filter = overrideFilter ?? null;
       if (!filter) {
-        const stored = localStorage.getItem("WindowExtraData");
+        const stored = readWindowExtraData<TemplateBuilderItemDbFilter>();
         if (!stored) {
           // No new payload available; keep current template context until explicitly replaced.
           return;
         }
-        filter = JSON.parse(stored) as TemplateBuilderItemDbFilter;
-        localStorage.removeItem("WindowExtraData");
+        filter = stored;
+        clearWindowExtraData();
       }
       if (
         !filter?.openedFromTemplateBuilder ||
@@ -428,6 +515,7 @@ function ItemDatabase({
         setStoredObjectTypeToFind(null);
         setStoredDefaultMenuName(undefined);
         setStoredTemplateRealm(null);
+        lastAppliedFilterRef.current = null;
         return;
       }
       setOpenedByTemplateBuilder(true);
@@ -436,7 +524,16 @@ function ItemDatabase({
         objectTypeToFind: otf,
         defaultMenuName: dmn,
         templateRealm: tr,
+        characterClass: cc,
       } = filter;
+      // Re-opening the same slot carries identical params. The menu-selection
+      // effect keys off the stored values, so it won't re-run — meaning a reset
+      // here would just blank the results. Keep the existing search instead.
+      const filterKey = JSON.stringify({ itf, otf, dmn, tr, cc });
+      if (lastAppliedFilterRef.current === filterKey) {
+        return;
+      }
+      lastAppliedFilterRef.current = filterKey;
       searchCacheRef.current.clear();
       setResults(null);
       setCurrentPage(1);
@@ -448,10 +545,40 @@ function ItemDatabase({
       setStoredTemplateRealm(
         parsedTemplateRealm > 0 ? parsedTemplateRealm : null,
       );
+      const parsedCharacterClass =
+        typeof cc === "number" && Number.isFinite(cc) ? cc : 0;
+      // Opening from the template builder must start from a clean slate — stale
+      // advanced options left over from a previous search can silently filter out
+      // every result for the new slot.
       setSearchFilter((prev) => ({
         ...prev,
+        // Seed the "Search for Class" dropdown from the template's class so the
+        // search is scoped to it, while remaining user-editable/resettable.
+        characterClass: parsedCharacterClass,
+        minQuality: DefaultSearchFilter.minQuality,
+        // Template-builder searches target a specific class/slot, so only items
+        // the character can actually use are relevant.
+        useableOnly: false,
+        handFilter: 0,
+        useableInLeftHandOnly: false,
+        btProcType: undefined,
+        btChargeType: undefined,
+        btBonus1: undefined,
+        btBonus1Value: undefined,
+        btBonus2: undefined,
+        btBonus2Value: undefined,
+        btBonus3: undefined,
+        btBonus3Value: undefined,
         unlockedItems: false,
       }));
+      // The stat selections live in DOM refs that search() reads directly, so they
+      // must be cleared alongside the searchFilter state.
+      if (stat1Ref.current) stat1Ref.current.value = "";
+      if (stat1TypeRef.current) stat1TypeRef.current.value = 0;
+      if (stat2Ref.current) stat2Ref.current.value = "";
+      if (stat2TypeRef.current) stat2TypeRef.current.value = 0;
+      if (stat3Ref.current) stat3Ref.current.value = "";
+      if (stat3TypeRef.current) stat3TypeRef.current.value = 0;
     } catch {}
   };
 
@@ -477,14 +604,14 @@ function ItemDatabase({
   }, [isStandalone]);
 
   const handleStandaloneItemSelect = async (item: InventoryItem) => {
-    if (isTauri) {
-      await tauriEmit("tb-item-selected", item);
-      getCurrentWebviewWindow().hide();
-    }
+    if (!isBTUIRuntime) return;
+    emitItemDbSelection(item);
+    emitItemDbHover(null);
+    await hideCurrentBTUIWindow();
   };
 
   const handleItemHover = (item: InventoryItem | null) => {
-    if (!openedByTemplateBuilder || !isTauri) return;
+    if (!openedByTemplateBuilder || !isBTUIRuntime) return;
     if (item) {
       // Only preview items that actually fit the opened slot
       if (
@@ -497,9 +624,9 @@ function ItemDatabase({
         item.object_type !== effectiveObjectTypeToFind
       )
         return;
-      tauriEmit("tb-item-hovered", item);
+      emitItemDbHover(item);
     } else {
-      tauriEmit("tb-item-hover-end", {});
+      emitItemDbHover(null);
     }
   };
 
@@ -871,9 +998,6 @@ function ItemDatabase({
     });
   };
 
-  const daocInputClasses = "daocInput focus:outline-none ";
-  const daocSmallInputClasses = "daocInputSmall focus:outline-none ";
-
   // Local editable string state for level inputs so users can clear the field
   // while typing. We commit the numeric value to `searchFilter` on blur.
   const [minLevelInput, setMinLevelInput] = useState<string>(
@@ -896,10 +1020,10 @@ function ItemDatabase({
     const parsed = Number(trimmed);
     const final =
       trimmed === ""
-        ? 1
+        ? 0
         : Number.isFinite(parsed)
-          ? Math.max(1, Math.min(51, Math.floor(parsed)))
-          : 1;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 0;
     setMinLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, minLevel: final }));
   };
@@ -909,10 +1033,10 @@ function ItemDatabase({
     const parsed = Number(trimmed);
     const final =
       trimmed === ""
-        ? 51
+        ? 90
         : Number.isFinite(parsed)
-          ? Math.max(1, Math.min(51, Math.floor(parsed)))
-          : 51;
+          ? Math.max(0, Math.min(90, Math.floor(parsed)))
+          : 90;
     setMaxLevelInput(String(final));
     setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
   };
@@ -920,40 +1044,6 @@ function ItemDatabase({
   const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">(
     "browse",
   );
-
-  const [minPrice] = useState<{
-    silver: number;
-    gold: number;
-    platinum: number;
-  }>({
-    silver: 0,
-    gold: 0,
-    platinum: 0,
-  });
-
-  const [maxPrice, setMaxPrice] = useState<{
-    silver: number;
-    gold: number;
-    platinum: number;
-  }>({
-    silver: 0,
-    gold: 0,
-    platinum: 0,
-  });
-
-  useEffect(() => {
-    setSearchFilter((prev) => ({
-      ...prev,
-      minPrice:
-        minPrice.platinum * 100000 +
-        minPrice.gold * 10000 +
-        minPrice.silver * 100,
-      maxPrice:
-        maxPrice.platinum * 100000 +
-        maxPrice.gold * 10000 +
-        maxPrice.silver * 100,
-    }));
-  }, [minPrice, maxPrice]);
 
   const stat1Ref = useRef<HTMLInputElement>(null);
   const stat1TypeRef = useRef<{
@@ -1003,7 +1093,7 @@ function ItemDatabase({
         <div className="h-[620px] rounded-md rounded-bl-none">
           <div
             data-tauri-drag-region
-            className="font-bold rounded-lg py-1 text-center outlineText"
+            className="ysabeauBold rounded-lg py-1 text-center text-lg outlineText"
           >
             Item Database
           </div>
@@ -1012,8 +1102,9 @@ function ItemDatabase({
           <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
             <div>
               <div className="mb-px text-neutral-200">Name</div>
-              <BTInput
-                className={`px-2 ${daocInputClasses}`}
+              <BTSearchField
+                containerClassName="w-[204px]"
+                placeholder="Search by name"
                 value={searchFilter.searchTerm}
                 onChange={(e) =>
                   setSearchFilter({
@@ -1021,119 +1112,66 @@ function ItemDatabase({
                     searchTerm: e.target.value,
                   })
                 }
+                onSearch={() => search()}
               />
             </div>
             <div>
               <div className="mb-px text-neutral-200">Level Range</div>
-              <div className="flex justify-start items-start gap-2">
+              <div className="flex justify-start items-center gap-2">
                 <BTInput
-                  className={`px-2 ${daocSmallInputClasses}`}
+                  className="bt-field w-[52px] text-center"
                   type="number"
                   value={minLevelInput}
                   onChange={(e) => setMinLevelInput(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   onBlur={commitMinLevel}
-                  min={1}
-                  max={51}
+                  min={0}
+                  max={90}
                 />
                 <div>-</div>
                 <BTInput
-                  className={`px-2 ${daocSmallInputClasses}`}
+                  className="bt-field w-[52px] text-center"
                   type="number"
                   value={maxLevelInput}
                   onChange={(e) => setMaxLevelInput(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                   onBlur={commitMaxLevel}
-                  min={1}
-                  max={51}
+                  min={0}
+                  max={90}
                 />
               </div>
             </div>
 
-            <div>
-              <div className="mb-px text-neutral-200">Max Price</div>
-              <div className="flex justify-start items-center gap-px">
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.platinum}
-                  max={999}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 99) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      platinum: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className={`daocInputSmaller`}
-                />
-                <img
-                  src="/client/platinum.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.gold}
-                  max={999}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 999) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      gold: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className={`daocInputSmaller`}
-                />
-                <img
-                  src="/client/gold.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-                <BTInput
-                  type="number"
-                  min={0}
-                  value={maxPrice.silver}
-                  max={99}
-                  onChange={(e) => {
-                    if (e.target.valueAsNumber > 99) return;
-                    setMaxPrice({
-                      ...maxPrice,
-                      silver: isNaN(e.target.valueAsNumber)
-                        ? 0
-                        : e.target.valueAsNumber,
-                    });
-                  }}
-                  className="daocInputSmaller"
-                />
-                <img
-                  src="/client/silver.webp"
-                  className="w-[12px] h-[8px] mr-2"
-                />
-              </div>
-            </div>
-            <div className="ml-auto mt-8">
-              <DAoCButton onClick={search} className="w-[150px]">
-                SEARCH
-              </DAoCButton>
+            <div className="ml-auto mt-8 flex items-center gap-3">
+              <DAoCCheckbox
+                checked={compareTooltips}
+                onToggled={setCompareTooltips}
+              >
+                <div className="text-sm whitespace-nowrap">
+                  Compare Equipped
+                </div>
+              </DAoCCheckbox>
+              <BTTextButton onClick={() => search()} className="w-[150px]">
+                Search
+              </BTTextButton>
             </div>
           </div>
 
           {/* Main Content Area */}
-          <div className="flex items-stretch py-0 mb-4">
-            <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
+          <div className="flex items-stretch py-0">
+            <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700 flex flex-col">
               <CategoryMenu
                 menus={menus}
                 toggledType={toggledType}
                 setToggledType={setToggledType}
                 setToggledMenu={setToggledMenu}
                 setSelectedMenu={setSelectedMenu}
+                heightClassName="h-[280px]"
               />
 
               {realmScopedZones.length > 0 && (
-                <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
-                  <div className="text-xs text-neutral-400 mb-1">
+                <div className="bt-border -mt-[10px] mb-2 px-2 py-1 bg-black/40">
+                  <div className="text-sm text-neutral-400 mb-1">
                     Zone Filter
                   </div>
                   <select
@@ -1159,19 +1197,18 @@ function ItemDatabase({
                         setTimeout(() => search(1, updatedFilter), 50);
                       }
                     }}
-                    className="w-full bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
+                    className="bt-field w-full"
                   >
-                    <option
-                      value=""
-                      className="bg-neutral-800 text-neutral-200"
-                    >
-                      All Zones
-                    </option>
+                    <option value="">All Zones</option>
                     {realmScopedZones.map((zone) => (
                       <option
                         key={zone.id}
                         value={zone.id}
-                        className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
+                        className={
+                          zone.unlocked
+                            ? "ysabeauBold text-neutral-200"
+                            : "text-neutral-500"
+                        }
                       >
                         {zone.name}
                       </option>
@@ -1196,12 +1233,14 @@ function ItemDatabase({
                 </div>
               )}
 
-              <DAoCButton
-                className={`w-full ${showAdvancedFilters ? "current" : ""}`}
+              <BTTextButton
+                className="mt-auto"
+                fullWidth
+                active={showAdvancedFilters}
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
               >
-                ADVANCED
-              </DAoCButton>
+                Advanced
+              </BTTextButton>
             </div>
 
             <AdvancedFiltersPanel
@@ -1215,6 +1254,7 @@ function ItemDatabase({
               stat3Ref={stat3Ref}
               stat3TypeRef={stat3TypeRef}
               realm={effectiveRealm}
+              showClassFilter={true}
             />
             <ItemDBSearchResultsPanel
               visible={!showAdvancedFilters}
@@ -1232,6 +1272,8 @@ function ItemDatabase({
               onSort={handleSort}
               onZoneClick={handleZoneClick}
               onItemHover={handleItemHover}
+              getCompareItems={getCompareItems}
+              getDisplayDrop={getDisplayDrop}
             />
           </div>
 

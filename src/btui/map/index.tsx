@@ -5,40 +5,31 @@ import zoneData from "../../data/zone_data.json";
 import regionData from "../../data/region_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { useQuery } from "@tanstack/react-query";
-import BTUIWindow, { useBTUIWindowLayout } from "../components/BTUIWindow";
-import {
-  Suspense,
-  lazy,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
+import { readWindowExtraData } from "../windowExtraData";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { MapZone } from "../../models/MapZone";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest } from "../../models/Quest";
-import { useInterval } from "../../hooks/useInterval";
 import {
   getEchoesOfZone,
   getLootRecommendations,
-  LootRecommendation,
   requestDynamicMapUpdate,
+  LootRecommendation,
   ZoneEchoMob,
   getQuestMapMarkers,
   NamedTomeStatus,
   TomeRedeemerInfo,
 } from "../api/player";
 import SelectedMapMarker from "../components/SelectedMapMarker";
-import { useLocalStorage } from "@uidotdev/usehooks";
 import {
   FULL_SIZE,
   ONLY_MAP_SIZE,
@@ -47,24 +38,32 @@ import {
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
+import { getNpcLocationKey } from "./questMarkerDiscovery";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
-import { httpGet } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
-import type { ActivePosting, ActivePostingsResponse } from "../lfg";
 import {
-  MAP_MARKER_VISIBILITY_STORAGE_KEY,
   MarkerVisibilitySettings,
-  readMarkerVisibilitySettings,
+  normalizeMarkerVisibility,
   configurableMarkerTypes,
 } from "./markerSettings";
-import { getCachedExplorationPolygons } from "./exploration";
+import { DEFAULT_MAP_SETTINGS } from "./mapSettings";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import {
+  getCachedExplorationPolygons,
+  invalidateExplorationPolygonsCache,
+} from "./exploration";
+import { buildTownClusters, TownCluster } from "./townClustering";
+import { BTWindowShell, BTTooltip } from "../design-system";
+import { usePlayerPosition } from "../../hooks/usePlayerPosition";
+import { applyLivePlayerCoordinates } from "./livePlayerMarker";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
 const MapControls = lazy(() => import("./MapControls"));
 const QuestDetailView = lazy(() => import("./QuestDetailView"));
 const RightSidePanel = lazy(() => import("./RightSidePanel"));
+const NpcQuestList = lazy(() => import("./NpcQuestList"));
 
 interface SharedLocationPayload {
   id?: string;
@@ -75,10 +74,12 @@ interface SharedLocationPayload {
   z?: number;
 }
 
+// Where the map was left, as opposed to how it is configured. This is view
+// state for the session — the settings themselves live in config.json.
 interface PersistedMapView {
   showRealmOverview?: boolean;
-  showQuestsPanel?: boolean;
   overrideZoneId?: number;
+  characterName?: string;
   selectedMarkerId?: string;
   focusedMarkerId?: string;
   mapTransform?: { x: number; y: number; scale: number };
@@ -96,49 +97,8 @@ interface MapPingContextMenu {
 const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
 const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
 const BASE_MAP_SIZE = 588;
-const MAP_SIZE_PRESETS = [
-  { label: "Tiny 200", value: "-388" },
-  { label: "Small 300", value: "-288" },
-  { label: "Compact 500", value: "-88" },
-  { label: "Default 588", value: "0" },
-  { label: "Large 700", value: "112" },
-  { label: "Huge 820", value: "232" },
-] as const;
-const SHOW_MAP_SIZE_SELECTOR = false;
 const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
 const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
-
-interface MapWindowLayoutRenderProps {
-  mapSize: number;
-  mapScale: number;
-  selectedMapSizePreset: string;
-  setUniformResizeDelta: (delta: number) => void | Promise<void>;
-}
-
-const MapWindowLayout = ({
-  children,
-}: {
-  children: (props: MapWindowLayoutRenderProps) => ReactNode;
-}) => {
-  const { setUniformResizeDelta, uniformResizeDelta } = useBTUIWindowLayout();
-  const mapSize = BASE_MAP_SIZE + uniformResizeDelta;
-  const mapScale = mapSize / BASE_MAP_SIZE;
-  const selectedMapSizePreset =
-    MAP_SIZE_PRESETS.find(
-      (preset) => Number(preset.value) === uniformResizeDelta,
-    )?.value ?? "custom";
-
-  return (
-    <>
-      {children({
-        mapSize,
-        mapScale,
-        selectedMapSizePreset,
-        setUniformResizeDelta,
-      })}
-    </>
-  );
-};
 
 const readPersistedMapView = (): PersistedMapView => {
   try {
@@ -160,14 +120,9 @@ const writePersistedMapView = (view: PersistedMapView): void => {
 };
 
 const readSharedLocationPayload = (): SharedLocationPayload | null => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return normalizeSharedLocationPayload(parsed);
-  } catch {
-    return null;
-  }
+  const parsed = readWindowExtraData();
+  if (parsed == null) return null;
+  return normalizeSharedLocationPayload(parsed);
 };
 
 const normalizeSharedLocationPayload = (
@@ -208,6 +163,30 @@ const normalizeSharedLocationPayload = (
   };
 };
 
+const getQuestSortLevel = (quest: Quest) =>
+  quest.recommendedLevel ?? quest.minLevel ?? 0;
+
+/**
+ * Every quest handed out by the NPC a quest marker sits on, hardest first. The
+ * clicked quest is always included even when its own marker came from a source
+ * that doesn't line up with the NPC's other quest markers.
+ */
+const getQuestsOfferedAtMarker = (marker: MapMarker, questList: Quest[]) => {
+  const locationKey = getNpcLocationKey(marker);
+
+  return questList
+    .filter(
+      (quest) =>
+        quest.id === marker.questId ||
+        quest.markers?.some(
+          (questMarker) =>
+            questMarker.type === MapMarkerType.QuestAccept &&
+            getNpcLocationKey(questMarker) === locationKey,
+        ),
+    )
+    .sort((a, b) => getQuestSortLevel(b) - getQuestSortLevel(a));
+};
+
 const getTransformForSelectedMap = (map: MapZone) =>
   map.ZoneName === "Overview" && map.ZoneType === "frontiers"
     ? FRONTIERS_OVERVIEW_TRANSFORM
@@ -235,66 +214,16 @@ const getRealmForMap = (
   return Number.isFinite(realm) && realm > 0 ? realm : fallbackRealm;
 };
 
-const getAcceptedGroupSize = (posting: ActivePosting) =>
-  Math.max(posting.currentSize || 0, posting.creatorCharacterId ? 1 : 0);
-
-const getOpenSlotCount = (posting: ActivePosting) =>
-  Math.max(
-    0,
-    (posting.neededRoles || []).reduce(
-      (count, role) =>
-        count +
-        Math.max(
-          0,
-          (role.dbRole?.countNeeded || 0) -
-            role.joinRequests.filter((request) => request.isAccepted).length,
-        ),
-      0,
-    ),
-  );
-
-const isPostingExpired = (posting: ActivePosting) => {
-  if (typeof posting.minutesUntilExpiration === "number") {
-    return posting.minutesUntilExpiration <= 0;
-  }
-
-  const expiresAt = new Date(posting.expiresAt);
-  if (Number.isNaN(expiresAt.getTime())) {
-    return false;
-  }
-
-  return expiresAt.getTime() <= Date.now();
-};
-
-const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
-  try {
-    return await httpGet("lfg/active-postings");
-  } catch (_err) {
-    return {
-      success: false,
-      count: 0,
-      realm: 0,
-      postings: [],
-    };
-  }
-};
-
 function Map() {
   const persistedMapView = useMemo(readPersistedMapView, []);
-  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
+  const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
+    useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const playerPosition = usePlayerPosition();
   const { showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems } = usePlayerInventory();
-  const { data: activePostings } = useQuery({
-    queryKey: ["lfg-active-postings"],
-    queryFn: fetchActivePostings,
-    enabled: !!playerInfo,
-    refetchInterval: 30000,
-    staleTime: 15000,
-  });
-
   // Fetch entity influences data when component loads
   useEffect(() => {
     refetchEntityInfluences();
@@ -358,30 +287,26 @@ function Map() {
     window.addEventListener("fog-area-hover", handler);
     return () => window.removeEventListener("fog-area-hover", handler);
   }, []);
-  const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
-    "showAreaRegions",
-    true,
+  const [mapSettings, updateMapSettings] = useWindowSettings(
+    "mapSettings",
+    DEFAULT_MAP_SETTINGS,
   );
-  const [showAreaLabels, setShowAreaLabels] = useLocalStorage(
-    "showAreaLabels",
-    false,
+  const {
+    showAreaRegions,
+    showAreaLabels,
+    onlyShowMyQuests,
+    showMonsterThreat,
+    showTownNames,
+    showKeepNames,
+    showDungeonNames,
+    showQuestsPanel,
+  } = mapSettings;
+  const markerVisibility = useMemo<MarkerVisibilitySettings>(
+    () => normalizeMarkerVisibility(mapSettings.markerVisibility),
+    [mapSettings.markerVisibility],
   );
-  const [markerVisibility, setMarkerVisibility] =
-    useLocalStorage<MarkerVisibilitySettings>(
-      MAP_MARKER_VISIBILITY_STORAGE_KEY,
-      readMarkerVisibilitySettings(),
-    );
-  const [onlyShowMyQuests, setOnlyShowMyQuests] = useLocalStorage(
-    "btui-map-only-show-my-quests",
-    false,
-  );
-  const [showMonsterThreat, setShowMonsterThreat] = useLocalStorage(
-    "btui-map-show-monster-threat",
-    true,
-  );
-  const [showQuestsPanel, setShowQuestsPanel] = useState(
-    persistedMapView.showQuestsPanel ?? true,
-  );
+  const setMarkerVisibility = (value: MarkerVisibilitySettings) =>
+    updateMapSettings({ markerVisibility: value as Record<string, boolean> });
   const [parentSizes, setParentSizes] = useState(0);
   const allZones: MapZone[] = zoneData;
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(
@@ -410,15 +335,40 @@ function Map() {
   );
   const [mapPingContextMenu, setMapPingContextMenu] =
     useState<MapPingContextMenu | null>(null);
+  // The quest marker whose NPC offers several quests, so the panel can list
+  // them instead of jumping straight into one of them.
+  const [npcQuestMarker, setNpcQuestMarker] = useState<MapMarker | null>(null);
 
   // When the player changes zone, clear manual overrides unless this map was
-  // opened from a shared chat location.
+  // opened from a shared chat location. The first time we learn who's
+  // actually logged in, only keep a persisted override if it was left by
+  // this same character - otherwise it's a stale zone from a previous
+  // login/character and should be discarded so the map syncs to the
+  // player's real zone.
+  const hasSyncedZoneOnLoginRef = useRef(false);
   useEffect(() => {
     if (sharedLocationMarker) return;
-    if (persistedMapView.overrideZoneId != null) return;
+    if (!playerInfo?.isValid) return;
+
+    if (!hasSyncedZoneOnLoginRef.current) {
+      hasSyncedZoneOnLoginRef.current = true;
+      const persistedCharacterName = persistedMapView.characterName
+        ?.trim()
+        .toLowerCase();
+      const currentCharacterName = playerInfo.name?.trim().toLowerCase();
+      if (
+        persistedMapView.overrideZoneId != null &&
+        persistedCharacterName != null &&
+        persistedCharacterName === currentCharacterName
+      ) {
+        return;
+      }
+    }
+
     setOverrideMapZone(undefined);
   }, [
-    persistedMapView.overrideZoneId,
+    playerInfo?.isValid,
+    playerInfo?.name,
     playerInfo?.zoneId,
     sharedLocationMarker,
   ]);
@@ -449,7 +399,19 @@ function Map() {
   const { stateMarkers } = useMapWebsocket(
     setEntityInfluences,
     refetchQuests,
+    updateQuestProgress,
     setPlayerInfo,
+  );
+  const liveStateMarkers = useMemo(
+    () => applyLivePlayerCoordinates(stateMarkers, allZones, playerPosition),
+    [allZones, playerPosition, stateMarkers],
+  );
+
+  // Live position, which stays correct even while the map is showing another
+  // zone - unlike the zone-filtered marker lists further down.
+  const playerMarker = useMemo(
+    () => liveStateMarkers.find((m) => m.type === MapMarkerType.MainPlayer),
+    [liveStateMarkers],
   );
 
   // Use zone data hook
@@ -460,13 +422,20 @@ function Map() {
       playerInfo,
     });
 
-  const handleShowMissingExploration = async () => {
+  const handleShowMissingExploration = async (options?: {
+    force?: boolean;
+    silent?: boolean;
+  }) => {
     if (!currentMap) return;
 
     setShowMissingExploration(true);
-    setMissingExplorationLoading(true);
+    if (!options?.silent) {
+      setMissingExplorationLoading(true);
+    }
     try {
-      const response = await getCachedExplorationPolygons(currentMap.ZoneID);
+      const response = await getCachedExplorationPolygons(currentMap.ZoneID, {
+        force: options?.force,
+      });
       const items = (response?.polygons ?? []).flatMap((polygon) =>
         (polygon.progress?.missing ?? []).map((missing) => ({
           type: missing.type,
@@ -477,17 +446,28 @@ function Map() {
       setMissingExplorationItems(items);
     } catch (error) {
       console.error("[Map] Failed to load missing exploration", error);
-      setMissingExplorationItems([]);
+      if (!options?.silent) {
+        setMissingExplorationItems([]);
+      }
     } finally {
       setMissingExplorationLoading(false);
     }
   };
 
+  // The exploration tab stays open across zone changes, so its list has to
+  // follow the zone the map is showing.
+  useEffect(() => {
+    if (!showMissingExploration || !currentMap) return;
+    void handleShowMissingExploration();
+  }, [currentMap?.ZoneID]);
+
   const loadNamedTomeProgress = async (
     zoneId: number,
-    options?: { highlight?: boolean },
+    options?: { highlight?: boolean; silent?: boolean },
   ) => {
-    setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    if (!options?.silent) {
+      setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+    }
     try {
       const response = await getCachedExplorationPolygons(zoneId);
       const polygons = response?.polygons ?? [];
@@ -560,11 +540,58 @@ function Map() {
     loadNamedTomeProgress(currentMap.ZoneID);
   }, [currentMap?.ZoneID]);
 
+  // The server pushes new explore counts when something gets credited - a named
+  // kill in a dungeon, an area discovered - but not the entries that dropped off
+  // the missing list, so re-pull the polygons whenever the count moves.
+  const lastExploreProgressRef = useRef<{
+    zoneId: number;
+    current: number;
+    max: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!currentMap) return;
+
+    const previous = lastExploreProgressRef.current;
+    lastExploreProgressRef.current = {
+      zoneId: currentMap.ZoneID,
+      current: zoneExploreProgress.current,
+      max: zoneExploreProgress.max,
+    };
+
+    // Zone changes are already covered by the effects keyed on the zone id.
+    if (!previous || previous.zoneId !== currentMap.ZoneID) return;
+    if (
+      previous.current === zoneExploreProgress.current &&
+      previous.max === zoneExploreProgress.max
+    ) {
+      return;
+    }
+
+    invalidateExplorationPolygonsCache(currentMap.ZoneID);
+    if (showMissingExploration) {
+      void handleShowMissingExploration({ force: true, silent: true });
+    }
+    if (currentMap.ZoneName !== "Overview") {
+      void loadNamedTomeProgress(currentMap.ZoneID, {
+        highlight: highlightedNamedPolygonIds.length > 0,
+        silent: true,
+      });
+    }
+  }, [
+    currentMap?.ZoneID,
+    zoneExploreProgress.current,
+    zoneExploreProgress.max,
+  ]);
+
   // Use quest logic hoo k
   const {
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    heatmapMarkers,
+    heatmapQuestIds,
+    toggleQuestHeatmap,
+    clearQuestHeatmaps,
     selectedMarker,
     setSelectedMarker,
     visibleQuests,
@@ -578,6 +605,7 @@ function Map() {
     quests,
     onlyShowMyQuests,
     playerInfo,
+    playerMarker,
     realmXZones,
     setOverrideMapZone,
   });
@@ -600,7 +628,7 @@ function Map() {
     showRealmOverview,
     showingFrontiers,
     playerInfo,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     allZones,
     overviewRealm,
     overviewFocusZoneId,
@@ -788,7 +816,7 @@ function Map() {
     questMapMarkers,
     currentMap,
     selectedQuestId,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     showRealmOverview,
     showingFrontiers,
     lootRecommendationsMapMarkers,
@@ -835,30 +863,40 @@ function Map() {
     );
   }, [visibleMapMarkers, markerSearch, customRightSide]);
 
-  const activeGroupsNeedingPlayers = useMemo(() => {
-    const playerLevel = playerInfo?.level ?? 0;
-
-    if (playerLevel <= 0) {
-      return [];
+  // Clustering lives here rather than in the map view because the town detail
+  // panel lists the same members the map stops drawing. Overview maps show only
+  // strategic markers, so there is nothing to gather into a town there.
+  const { visibleMarkers: drawableMapMarkers, townClusters } = useMemo(() => {
+    if (showRealmOverview || showingFrontiers) {
+      return {
+        visibleMarkers: searchFilteredMapMarkers,
+        townClusters: [] as TownCluster[],
+      };
     }
 
-    return (activePostings?.postings || [])
-      .filter((posting) => {
-        if (posting.isFull || isPostingExpired(posting)) {
-          return false;
-        }
+    const { visibleMarkers, clusters } = buildTownClusters(
+      searchFilteredMapMarkers,
+      currentMap,
+      { focusedMarkerId },
+    );
+    return { visibleMarkers, townClusters: clusters };
+  }, [
+    searchFilteredMapMarkers,
+    currentMap,
+    focusedMarkerId,
+    showRealmOverview,
+    showingFrontiers,
+  ]);
 
-        if (getOpenSlotCount(posting) <= 0) {
-          return false;
-        }
-
-        return (
-          playerLevel >= posting.minLevel && playerLevel <= posting.maxLevel
-        );
-      })
-      .sort((a, b) => getAcceptedGroupSize(b) - getAcceptedGroupSize(a))
-      .slice(0, 5);
-  }, [activePostings, playerInfo?.level]);
+  // Everything that belongs to the town currently open in the detail panel.
+  const selectedTownMarkers = useMemo(() => {
+    if (selectedMarker?.type !== MapMarkerType.Town) return [];
+    return (
+      townClusters
+        .find((cluster) => cluster.town.id === selectedMarker.id)
+        ?.members.map((member) => member.marker) ?? []
+    );
+  }, [selectedMarker, townClusters]);
 
   useEffect(() => {
     if (hasRestoredPersistedMarker) {
@@ -909,8 +947,8 @@ function Map() {
 
     writePersistedMapView({
       showRealmOverview,
-      showQuestsPanel,
       overrideZoneId: overrideMapZone?.ZoneID,
+      characterName: playerInfo?.isValid ? playerInfo.name : undefined,
       selectedMarkerId: selectedMarker?.id,
       focusedMarkerId: focusedMarkerId ?? undefined,
       mapTransform,
@@ -920,23 +958,25 @@ function Map() {
     hasRestoredPersistedMarker,
     mapTransform,
     overrideMapZone?.ZoneID,
+    playerInfo?.isValid,
+    playerInfo?.name,
     selectedMarker?.id,
     showRealmOverview,
-    showQuestsPanel,
   ]);
 
   const onSelectMap = (map: MapZone) => {
     setSharedLocationMarker(null);
     setFocusedMarkerId(null);
     setSelectedMarker(undefined);
+    setNpcQuestMarker(null);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
     setMapTransform(getTransformForSelectedMap(map));
   };
 
-  // QuestAccept markers don't get their own detail view. Selecting one should
-  // open the associated quest in the quest panel instead, which already renders
-  // everything we want to show for a quest start.
+  // QuestAccept markers don't get their own detail view. An NPC handing out
+  // several quests shows them as a list first - one marker now stands in for
+  // all of them - and a lone quest opens its detail straight away.
   const selectQuestFromMarker = (marker: MapMarker): boolean => {
     if (marker.type !== MapMarkerType.QuestAccept) {
       return false;
@@ -949,6 +989,15 @@ function Map() {
 
     setCustomRightSide("");
     setFocusedMarkerId(marker.id);
+
+    if (getQuestsOfferedAtMarker(marker, visibleQuests).length > 1) {
+      setNpcQuestMarker(marker);
+      setSelectedMarker(undefined);
+      setSelectedQuestId(-1);
+      return true;
+    }
+
+    setNpcQuestMarker(null);
     onSelectQuest(quest);
     return true;
   };
@@ -959,6 +1008,7 @@ function Map() {
     }
     setFocusedMarkerId(marker.id);
     setCustomRightSide("");
+    setNpcQuestMarker(null);
     // Align the selected quest with this marker so dismissing the marker
     // doesn't fall back to a previously selected quest's detail view.
     setSelectedQuestId(marker.questId ?? -1);
@@ -980,8 +1030,43 @@ function Map() {
     }
 
     setCustomRightSide("");
+    setNpcQuestMarker(null);
     setSelectedQuestId(marker.questId ?? -1);
     setSelectedMarker(marker);
+  };
+
+  // Clicking empty map drops the current selection, so the right-side panel
+  // returns to the quest list without hunting for a close button. Selecting a
+  // marker also aligns selectedQuestId with it, which has to be reset here or
+  // the quest detail view takes over the panel instead of the list. The zone
+  // stays put - a click on the map shouldn't move the view somewhere else.
+  const clearMarkerSelection = () => {
+    if (!selectedMarker && !focusedMarkerId) return;
+    setSelectedMarker(undefined);
+    setFocusedMarkerId(null);
+    setNpcQuestMarker(null);
+    setSelectedQuestId(-1);
+  };
+
+  const npcOfferedQuests = useMemo(
+    () =>
+      npcQuestMarker
+        ? getQuestsOfferedAtMarker(npcQuestMarker, visibleQuests)
+        : [],
+    [npcQuestMarker, visibleQuests],
+  );
+  const showNpcQuestList = !!npcQuestMarker && npcOfferedQuests.length > 1;
+
+  // Picking a quest from the main list leaves the NPC context behind; picking
+  // one from the NPC's own list keeps it so Back returns to that list.
+  const onSelectQuestFromPanel = (quest: Quest) => {
+    setNpcQuestMarker(null);
+    onSelectQuest(quest);
+  };
+
+  const closeNpcQuestList = () => {
+    setNpcQuestMarker(null);
+    setFocusedMarkerId(null);
   };
 
   const setSelectedMarkerAndFocus = (marker: MapMarker | undefined) => {
@@ -992,8 +1077,13 @@ function Map() {
   };
 
   // Leaving the quest detail view should also drop any marker highlight that
-  // redirected us here (e.g. clicking a QuestAccept marker).
+  // redirected us here (e.g. clicking a QuestAccept marker). When the quest was
+  // opened from an NPC's quest list, Back only goes up one level to that list.
   const handleQuestBackAndClearMarker = () => {
+    if (showNpcQuestList) {
+      setSelectedQuestId(-1);
+      return;
+    }
     setFocusedMarkerId(null);
     handleQuestBack();
   };
@@ -1046,35 +1136,25 @@ function Map() {
 
   useEffect(() => {
     localStorage.removeItem(LEGACY_MAP_OBJECT_STORAGE_KEY);
-    requestDynamicMapUpdate(true);
-  }, []);
+    void signalRService.setWindowOpen("Map", true).catch((error) => {
+      console.warn("[Map] Failed to announce open map window", error);
+    });
 
-  // Use effect to track component mount state
-  const [isMapMounted, setIsMapMounted] = useState(true);
-
-  // Effect to set mounted state to false when component unmounts
-  useEffect(() => {
     return () => {
-      setIsMapMounted(false);
+      void signalRService.setWindowOpen("Map", false).catch((error) => {
+        console.warn("[Map] Failed to announce closed map window", error);
+      });
     };
   }, []);
 
-  // Only run the interval when the map is mounted
-  useInterval(
-    () => {
-      if (isMapMounted) {
-        requestDynamicMapUpdate();
-      }
-    },
-    isMapMounted ? 5000 : null,
-  );
+  // The map window is never remounted on a character switch, so explicitly
+  // refresh character-specific markers when the active character changes.
+  useCharacterChange(() => {
+    requestDynamicMapUpdate(true);
+  });
 
-  const MapWindowContent = ({
-    mapSize,
-    mapScale,
-    selectedMapSizePreset,
-    setUniformResizeDelta,
-  }: MapWindowLayoutRenderProps) => {
+  const renderMapWindowContent = () => {
+    const mapSize = BASE_MAP_SIZE;
     const handleMapPingContextMenu = (ping: {
       zoneId: number;
       x: number;
@@ -1097,45 +1177,9 @@ function Map() {
             className="absolute left-[0px] top-0 h-[20px] w-[20px] cursor-move"
           ></button>
           <button
-            onClick={() => getCurrentWebviewWindow().hide()}
+            onClick={() => void hideCurrentBTUIWindow()}
             className="absolute right-[0px] top-0 h-[30px] w-[30px]"
           ></button>
-
-          {SHOW_MAP_SIZE_SELECTOR && (
-            <label className="absolute right-[36px] top-[18px] z-[45] flex items-center gap-2 bg-black/75 px-2 py-1 text-[12px] text-[#cdbd9b] shadow-[0_0_0_1px_rgba(74,69,64,0.55)]">
-              <span className="whitespace-nowrap">Map Size</span>
-              <select
-                aria-label="Map size"
-                className="h-[25px] min-w-[126px] border border-[#4a4540]/70 bg-black/85 px-2 text-[12px] text-[#f0e2b6] outline-none"
-                value={selectedMapSizePreset}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  if (nextValue === "custom") {
-                    return;
-                  }
-
-                  void setUniformResizeDelta(Number(nextValue));
-                }}
-              >
-                {MAP_SIZE_PRESETS.map((preset) => (
-                  <option
-                    key={preset.value}
-                    value={preset.value}
-                    className="bg-neutral-900 text-[#f0e2b6]"
-                  >
-                    {preset.label}
-                  </option>
-                ))}
-                <option
-                  value="custom"
-                  disabled
-                  className="bg-neutral-900 text-[#c5b58f]"
-                >
-                  Custom
-                </option>
-              </select>
-            </label>
-          )}
 
           <div className="flex w-full items-start justify-start gap-2 ysabeau">
             <div
@@ -1149,15 +1193,39 @@ function Map() {
                   playerInfo={playerInfo}
                   currentMap={currentMap}
                   showQuestsPanel={showQuestsPanel}
-                  setShowQuestsPanel={setShowQuestsPanel}
+                  setShowQuestsPanel={(value) =>
+                    updateMapSettings({ showQuestsPanel: value })
+                  }
                   onlyShowMyQuests={onlyShowMyQuests}
-                  setOnlyShowMyQuests={setOnlyShowMyQuests}
-                  showMonsterThreat={showMonsterThreat as boolean}
-                  setShowMonsterThreat={setShowMonsterThreat}
+                  setOnlyShowMyQuests={(value) =>
+                    updateMapSettings({ onlyShowMyQuests: value })
+                  }
+                  showAllQuests={showAllQuests}
+                  setShowAllQuests={setShowAllQuests}
+                  showMonsterThreat={showMonsterThreat}
+                  setShowMonsterThreat={(value) =>
+                    updateMapSettings({ showMonsterThreat: value })
+                  }
                   showAreaRegions={showAreaRegions}
-                  setShowAreaRegions={setShowAreaRegions}
+                  setShowAreaRegions={(value) =>
+                    updateMapSettings({ showAreaRegions: value })
+                  }
                   showAreaLabels={showAreaLabels}
-                  setShowAreaLabels={setShowAreaLabels}
+                  setShowAreaLabels={(value) =>
+                    updateMapSettings({ showAreaLabels: value })
+                  }
+                  showTownNames={showTownNames}
+                  setShowTownNames={(value) =>
+                    updateMapSettings({ showTownNames: value })
+                  }
+                  showKeepNames={showKeepNames}
+                  setShowKeepNames={(value) =>
+                    updateMapSettings({ showKeepNames: value })
+                  }
+                  showDungeonNames={showDungeonNames}
+                  setShowDungeonNames={(value) =>
+                    updateMapSettings({ showDungeonNames: value })
+                  }
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1175,30 +1243,33 @@ function Map() {
                 {showQuestsPanel &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !selectedMarker && (
-                    <button
-                      onClick={() =>
-                        setCustomRightSide(
-                          customRightSide === "markers" ? "" : "markers",
-                        )
-                      }
-                      className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
-                        customRightSide === "markers"
-                          ? "border-neutral-400 bg-neutral-800"
-                          : "border-neutral-700"
-                      }`}
-                      title={
+                    <BTTooltip
+                      tooltip={
                         customRightSide === "markers"
                           ? "Hide markers"
                           : "Show markers"
                       }
                     >
-                      <img
-                        src="/client/ui/map-markers-icon.webp"
-                        alt=""
-                        className="h-[30px] w-[30px]"
-                        draggable={false}
-                      />
-                    </button>
+                      <button
+                        onClick={() =>
+                          setCustomRightSide(
+                            customRightSide === "markers" ? "" : "markers",
+                          )
+                        }
+                        className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
+                          customRightSide === "markers"
+                            ? "border-neutral-400 bg-neutral-800"
+                            : "border-neutral-700"
+                        }`}
+                      >
+                        <img
+                          src="/client/ui/map-markers-icon.webp"
+                          alt=""
+                          className="h-[30px] w-[30px]"
+                          draggable={false}
+                        />
+                      </button>
+                    </BTTooltip>
                   )}
                 {!playerInfo ? (
                   "Awaiting Player Info"
@@ -1210,8 +1281,6 @@ function Map() {
                     <div
                       style={{
                         height: `${BASE_MAP_SIZE}px`,
-                        transform: `scale(${mapScale})`,
-                        transformOrigin: "top left",
                         width: `${BASE_MAP_SIZE}px`,
                       }}
                     >
@@ -1224,7 +1293,8 @@ function Map() {
                           overviewFrontiersOnly={overviewFrontiersOnly}
                           currentMap={currentMap}
                           allZones={allZones}
-                          mapMarkersToDraw={searchFilteredMapMarkers}
+                          mapMarkersToDraw={drawableMapMarkers}
+                          townClusters={townClusters}
                           mapTransform={mapTransform}
                           isDragging={isDragging}
                           onSelectMap={onSelectMap}
@@ -1240,15 +1310,17 @@ function Map() {
                           innerTransformRef={innerTransformRef}
                           showAreaRegions={showAreaRegions}
                           showAreaLabels={showAreaLabels}
-                          quests={quests}
-                          selectedQuest={selectedQuest}
-                          questMapMarkers={questMapMarkers}
+                          showTownNames={showTownNames}
+                          showKeepNames={showKeepNames}
+                          showDungeonNames={showDungeonNames}
+                          heatmapMarkers={heatmapMarkers}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
                           highlightedNamedPolygonIds={
                             highlightedNamedPolygonIds
                           }
                           onPingToGroup={handleMapPingContextMenu}
+                          onClearSelection={clearMarkerSelection}
                         />
                       </Suspense>
                     </div>
@@ -1285,27 +1357,53 @@ function Map() {
             </div>
             {showQuestsPanel && (
               <div className="relative w-[372px]">
-                {(!selectedQuestId || selectedQuestId <= 0) &&
+                {showNpcQuestList &&
+                  (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
-                  !selectedMarker &&
-                  !showMissingExploration && (
+                  !selectedMarker && (
+                    <Suspense fallback={null}>
+                      <NpcQuestList
+                        npcName={npcQuestMarker?.name || "Quests"}
+                        quests={npcOfferedQuests}
+                        onSelectQuest={onSelectQuest}
+                        onClickBack={closeNpcQuestList}
+                      />
+                    </Suspense>
+                  )}
+                {!showNpcQuestList &&
+                  (!selectedQuestId || selectedQuestId <= 0) &&
+                  !customRightSide &&
+                  !selectedMarker && (
                     <div className="flex flex-col">
                       <Suspense fallback={null}>
                         <QuestPanel
+                          activeTab={
+                            showMissingExploration ? "exploration" : "quests"
+                          }
+                          onSelectTab={(tab) => {
+                            if (tab === "exploration") {
+                              void handleShowMissingExploration();
+                            } else {
+                              setShowMissingExploration(false);
+                            }
+                          }}
                           questCategories={questCategories}
                           selectedQuestId={selectedQuestId}
-                          onSelectQuest={onSelectQuest}
+                          onSelectQuest={onSelectQuestFromPanel}
+                          heatmapQuestIds={heatmapQuestIds}
+                          onToggleQuestHeatmap={toggleQuestHeatmap}
+                          onClearQuestHeatmaps={clearQuestHeatmaps}
                           isFetching={isFetching}
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
-                          activeGroupsNeedingPlayers={
-                            activeGroupsNeedingPlayers
-                          }
                           zoneExploreProgress={zoneExploreProgress}
-                          onShowMissingExploration={
-                            handleShowMissingExploration
-                          }
+                          missingExploration={{
+                            items: missingExplorationItems,
+                            loading: missingExplorationLoading,
+                            zoneName:
+                              currentMap?.ZoneName ?? playerInfo?.zoneName,
+                          }}
                           namedTomeProgress={{
                             current: namedTomeProgress.current,
                             max: namedTomeProgress.max,
@@ -1316,75 +1414,14 @@ function Map() {
                             redeemer: namedTomeProgress.redeemer,
                           }}
                           onToggleNamedTomeHighlight={handleNamedTomeClick}
-                          showAllQuests={showAllQuests}
-                          setShowAllQuests={setShowAllQuests}
                         />
                       </Suspense>
-                    </div>
-                  )}
-                {showMissingExploration &&
-                  !customRightSide &&
-                  !selectedMarker && (
-                    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
-                      <div className="flex h-[34px] items-center justify-between border-b border-neutral-800 bg-black px-3">
-                        <span className="ysabeauBold text-base text-btgold">
-                          Exploration
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowMissingExploration(false)}
-                          className="-mr-2 border border-neutral-700 px-2 py-1 text-xs text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
-                        >
-                          Back
-                        </button>
-                      </div>
-                      <div className="border-b border-neutral-800 bg-black px-3 py-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-neutral-400">
-                            {currentMap?.ZoneName ?? playerInfo?.zoneName}
-                          </span>
-                          <span className="text-neutral-500">
-                            Exploration Areas Discovered
-                          </span>
-                        </div>
-                      </div>
-                      <div className="custom-scrollbar h-[586px] overflow-y-auto bg-neutral-950/90">
-                        {missingExplorationLoading ? (
-                          <div className="px-3 py-4 text-sm text-neutral-400">
-                            Loading...
-                          </div>
-                        ) : missingExplorationItems.length === 0 ? (
-                          <div className="px-3 py-4 text-sm text-neutral-300">
-                            Everything in this zone has been explored.
-                          </div>
-                        ) : (
-                          missingExplorationItems.map((item, index) => (
-                            <div
-                              key={`${item.type}-${item.name}-${item.area}-${index}`}
-                              className="border-b border-neutral-900 bg-black/55 px-3 py-2 last:border-b-0"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="min-w-0 truncate text-sm text-neutral-200">
-                                  {item.name}
-                                </span>
-                                <span className="shrink-0 border border-neutral-700 bg-black px-1.5 py-0.5 text-[10px] uppercase leading-none text-neutral-400">
-                                  {item.type}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 truncate text-xs text-neutral-500">
-                                {item.area}
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
                     </div>
                   )}
                 {selectedQuestId >= 0 &&
                   selectedQuest &&
                   !selectedMarker &&
-                  !customRightSide &&
-                  !showMissingExploration && (
+                  !customRightSide && (
                     <Suspense fallback={null}>
                       <QuestDetailView
                         selectedQuest={selectedQuest}
@@ -1392,11 +1429,13 @@ function Map() {
                         onClickBack={handleQuestBackAndClearMarker}
                         inventoryItems={inventoryItems}
                         questMapMarkers={questMapMarkers}
-                        onSelectQuest={onSelectQuest}
+                        onSelectQuest={onSelectQuestFromPanel}
                         playerInfo={playerInfo}
                         allZones={allZones}
                         allQuests={quests || []}
                         setOverrideMapZone={setOverrideMapZone}
+                        heatmapQuestIds={heatmapQuestIds}
+                        onToggleQuestHeatmap={toggleQuestHeatmap}
                       />
                     </Suspense>
                   )}
@@ -1415,6 +1454,7 @@ function Map() {
                         ) as MapMarker[]),
                       ]}
                       allZones={allZones}
+                      townMarkers={selectedTownMarkers}
                       getInfluence={getInfluence}
                       onFocusMarker={onFocusMarker}
                       setCustomRightSide={setCustomRightSide}
@@ -1430,32 +1470,32 @@ function Map() {
                       {hoveredFogArea.name}
                     </div>
                     {hoveredFogArea.progress && (
-                      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+                      <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
                         <span className="text-neutral-500">
                           Exploration Areas Discovered
                         </span>
-                        <span className="font-semibold text-neutral-300">
+                        <span className="ysabeauBold text-neutral-300">
                           {hoveredFogArea.progress.percent}% (
                           {hoveredFogArea.progress.current}/
                           {hoveredFogArea.progress.max})
                         </span>
                       </div>
                     )}
-                    <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
+                    <div className="mb-2 grid grid-cols-2 gap-2 text-[13px]">
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Area Quests
                         </div>
-                        <div className="font-semibold text-yellow-200">
+                        <div className="ysabeauBold text-yellow-200">
                           {hoveredFogArea.areaQuestDiscoveredCount ?? 0}/
                           {hoveredFogArea.areaQuestCount ?? 0}
                         </div>
                       </div>
                       <div className="border border-[#4a4540]/30 bg-neutral-950/80 px-2 py-1">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="text-[13px] uppercase text-neutral-500">
                           Named Killed
                         </div>
-                        <div className="font-semibold text-red-200">
+                        <div className="ysabeauBold text-red-200">
                           {hoveredFogArea.namedMonsterKilledCount ?? 0}/
                           {hoveredFogArea.namedMonsterCount ?? 0}
                         </div>
@@ -1463,7 +1503,7 @@ function Map() {
                     </div>
                     {hoveredFogArea.composition && (
                       <>
-                        <div className="mb-1 text-[10px] uppercase tracking-widest text-neutral-500">
+                        <div className="mb-1 text-[13px] uppercase text-neutral-500">
                           Monster Threat
                         </div>
                         <div
@@ -1487,7 +1527,7 @@ function Map() {
                           )}
                         </div>
                         <div
-                          className="text-xs font-semibold"
+                          className="text-[13px] ysabeauBold"
                           style={{
                             color: hoveredFogArea.composition.dominantColor,
                           }}
@@ -1507,28 +1547,19 @@ function Map() {
   };
 
   return (
-    <BTUIWindow
+    <BTWindowShell
       parentSizes={parentSizes}
       width={windowSize.Width}
       height={windowSize.Height}
-      type={WindowType.Journal}
-      resizeConfig={{
-        mode: "uniform-delta",
-        defaultDelta: 0,
-        minDelta: -388,
-        maxDelta: 500,
-      }}
+      background="none"
+      type={WindowType.Map}
       onWebsocketMessage={onWebsocketMessage}
-      containerClassName=""
+      contentClassName="relative h-full w-full overflow-hidden p-0"
       showCornerIcons
-      style={{
-        width: `${windowSize.Width}px`,
-        height: `${windowSize.Height}px`,
-      }}
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
-      <MapWindowLayout>{MapWindowContent}</MapWindowLayout>
-    </BTUIWindow>
+      {renderMapWindowContent()}
+    </BTWindowShell>
   );
 }
 export default Map;

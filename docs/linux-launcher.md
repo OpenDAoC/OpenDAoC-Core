@@ -1,165 +1,95 @@
-# Linux Launcher Compatibility
+# Linux launcher
 
-This branch makes Linux support an explicit launcher mode instead of trying to reuse the Windows overlay path everywhere.
+The desktop launcher uses Electron on Linux. Chromium is bundled with the app,
+so rendering no longer depends on the distribution's WebKitGTK version.
 
-## Runtime Model
+## Build
 
-- Windows keeps the current WebView2 overlay behavior, no-activate focus handoff, runtime hotkeys, chat sending, and inputbot path.
-- Linux defaults to manual game launch and BTUI companion windows: opaque, decorated, resizable, and shown as normal desktop windows.
-- Linux has an experimental X11 overlay mode for transparent, borderless, always-on-top BTUI windows. It is only offered when an X11 display is detected.
-- Wayland stays on companion mode. Wayland does not provide a reliable global focus and click-through overlay model for this launcher without a compositor-specific protocol or portal-based redesign.
-
-## Game Launching
-
-Linux manual mode is the default. In manual mode the launcher resolves login details, waits for `game1127.dll`, and attaches BTUI after the user starts the game through their own Wine, umu, Steam, or Proton setup.
-
-Automatic Linux launch remains experimental. It uses the native `nix_help` path and resolves a runner in this order:
-
-1. the launcher setting `Custom command`
-2. `BT_LAUNCHER_GAME_RUNNER`
-3. `umu-run`
-4. `wine`
-
-When `Custom command` is set, the launcher executes it through `sh -lc`, so shell syntax such as environment assignments and `$HOME` expansion works the same way it does in a terminal.
-
-If no runner is found in automatic mode, the launcher returns a clear UI error instead of a generic administrator prompt.
-
-## Webview Notes
-
-Tauri on Linux uses WebKitGTK, not WebView2. The launcher now avoids Windows-only overlay assumptions on Linux:
-
-- no `WS_EX_NOACTIVATE`
-- no Windows click-through title-region behavior
-- no WebView2 focus workaround calls
-- platform-specific Tauri config makes the static windows normal Linux windows
-
-The safe release target is companion mode on both X11 and Wayland. X11 overlay mode should be treated as experimental until it is tested on real Linux machines with the game running through Wine or umu.
-
-## Release Plan
-
-1. CI gate: require `npm run build`, `cargo check`, and `npx tauri build --no-bundle --ci` on Ubuntu.
-2. Smoke test on Ubuntu 24.04 X11:
-   - launcher opens
-   - patch/version checks work
-   - login enters manual launch wait mode by default
-   - BTUI companion windows open, close, resize, and survive focus changes
-3. Smoke test on Ubuntu 24.04 Wayland:
-   - companion mode remains the only supported mode
-   - the settings panel reports Wayland and runner availability correctly
-4. Experimental pass on X11 overlay mode:
-   - transparent windows render
-   - always-on-top behavior is usable
-   - focus handoff does not trap keyboard input away from the game
-5. Game-memory pass:
-   - manual process detection finds `game1127.dll`
-   - encryption and char-select patches apply under the selected runner
-   - failures surface as actionable launcher errors
-6. Package a Linux prerelease build and label it beta until X11 overlay and Wine/umu patching have been validated by at least two machines.
-
-## Testing Playbook
-
-Use three levels of testing. Each level answers a different question.
-
-### Level 1: Ubuntu Build Gate
-
-Run this in GitHub Actions and on one clean Ubuntu 24.04 VM:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y \
-  build-essential \
-  curl \
-  file \
-  libayatana-appindicator3-dev \
-  libayatana-appindicator3-1 \
-  librsvg2-dev \
-  libssl-dev \
-  libwebkit2gtk-4.1-dev \
-  libxdo-dev \
-  wget
-
-npm ci
-npm run build
-(cd src-tauri && cargo check)
-npx tauri build --no-bundle --ci
-```
-
-This proves the WebKitGTK/Tauri Linux target compiles. It does not prove launch, patching, or overlay behavior.
-
-### Level 2: Linux Desktop Smoke
-
-Run on a real graphical Linux session or a VM with desktop acceleration:
+Use Node.js 24 and install the locked dependency tree:
 
 ```bash
 npm ci
-npm run local
+npm run electron:dist:linux
 ```
 
-Check:
+The release build must produce AppImage and standalone `.tar.gz` packages under
+`artifacts/electron/<version>/`. Debian and RPM packages are optional
+conveniences; they must never be the only Linux downloads. CI runs the same
+packaging flow and uploads all supported artifacts.
 
-- launcher opens without transparent-window artifacts
-- settings reports display server and runner status
-- BTUI mode defaults to Companion
-- Companion windows open as normal decorated Linux windows
-- windows can be resized, closed, reopened, and moved
-- right-click/context menus still work in WebKitGTK
-- Wayland does not offer X11 Overlay unless `DISPLAY` is available
+Linux artifacts must be built in Linux. Windows developers can reproduce the
+build through Docker Desktop or WSL2, but the packaging command must run inside
+a pinned Linux environment. The release workflow should pin Node.js, Electron,
+Electron Builder, and its container/toolchain rather than depending on mutable
+runner defaults. Native Node dependencies must either provide Linux-compatible
+prebuilt binaries or compile inside that Linux environment.
 
-Run this once under a Wayland session and once under an X11 session. For Ubuntu, the login screen gear menu can switch between "Ubuntu" and "Ubuntu on Xorg".
+Publishing only a `.deb` does not qualify as Linux support. The AppImage and
+`.tar.gz` artifacts are release requirements and must not require `apt`,
+`dpkg`, `dnf`, `rpm`, `snapd`, systemd, root access, or installation into a
+system directory.
 
-### Level 3: DAoC Runner Smoke
+## Runtime
 
-Install one supported runner:
+The Electron launcher always runs natively on Linux. Wine is used only for
+DAoC and its Windows integration helpers. The Wine executable is selected in
+this order:
+
+1. the Wine executable configured in launcher settings;
+2. `BT_LAUNCHER_WINE_BINARY`, when set;
+3. `wine` from `PATH`.
+
+Native file and directory choosers prefer the XDG desktop portal, including
+portal version 1 implementations, so the launcher does not depend on GTK's X11
+shared-memory rendering path. On older portals the chooser may open at its
+default location instead of the currently configured game path.
+
+The configured executable and `WINEPREFIX` are used for DAoC and its Win32
+helpers. The target BTUI architecture runs CEF OSR natively on Linux; the
+pre-patched game loads the x86 bridge itself, so no injector is part of the
+Linux lifecycle. See
+[`linux-btui-cef-strategy.md`](linux-btui-cef-strategy.md) for the native/Wine
+session path contract.
+umu, Lutris, Bottles, and Proton are optional user-managed wrappers; the
+launcher does not require or automatically prefer them.
+
+Launcher configuration is stored in the XDG config directory. An existing
+portable launcher configuration is retained and migrated rather than silently
+discarded.
+
+Configuration, persistent data, caches, logs, and downloaded runtimes must
+follow the XDG Base Directory convention, including standard per-user fallbacks
+when an `XDG_*` variable is unset. Downloaded runtimes must live outside DAoC
+directories so multiple installations and reinstalls share the same cache.
+The BTUI runtime location is `$XDG_DATA_HOME/blackthorn/btui-cef`, falling back
+to `~/.local/share/blackthorn/btui-cef` when `XDG_DATA_HOME` is unset. Linux
+paths must never depend on Windows `APPDATA` or `LOCALAPPDATA` variables.
+
+Do not hard-code Debian library paths, package-manager commands, a desktop
+environment, a systemd service, Steam, or a particular Wine prefix. Detect
+Wine, retain an explicit custom-runner option, and keep normal
+launcher/companion-window behavior usable on both X11
+and Wayland. Any X11-only overlay behavior must remain optional and clearly
+labelled.
+
+## Validation
+
+Before publishing a Linux build, run:
 
 ```bash
-wine --version
-umu-run --version
+npm run electron:check
+npm run test:node
+npm run electron:dist:linux
 ```
 
-If using a custom runner wrapper:
+Then test the packaged AppImage and `.tar.gz`, not only the development build,
+on current Ubuntu/Mint, Fedora-family, and Arch-family systems. The minimum
+matrix includes an X11 session, a Wayland session, first launch without existing
+Blackthorn data, cache reuse across multiple DAoC directories, and a real game
+automatic launch and manual attach through plain Wine on at least one machine.
 
-```bash
-export BT_LAUNCHER_GAME_RUNNER=/absolute/path/to/runner
-npm run local
-```
-
-Check:
-
-- manual mode waits for a user-started `game1127.dll`
-- automatic mode missing runner produces a clear launcher error
-- selected runner starts `game1127.dll`
-- launcher detects the game process
-- launcher minimizes while game runs and restores when the runner exits
-- encryption patch logs success or an actionable failure
-- character select/class button patches use the offsets from launcher config
-
-### Level 4: Experimental X11 Overlay
-
-Only run this on X11:
-
-```bash
-echo "$XDG_SESSION_TYPE"
-echo "$DISPLAY"
-```
-
-Then select X11 Overlay in settings and check:
-
-- BTUI windows are transparent and borderless
-- windows remain above the game
-- clicking BTUI does not permanently steal keyboard focus from DAoC
-- closing/hiding overlays restores focus to the game
-- no blank WebKitGTK window appears after repeated open/close cycles
-
-Failing this level should not block a Linux beta release. Companion mode is the supported Linux path.
-
-## Practical Test Matrix
-
-Minimum beta signoff:
-
-| Environment                         | Required     | Purpose                            |
-| ----------------------------------- | ------------ | ---------------------------------- |
-| GitHub Actions Ubuntu 24.04         | Yes          | Build gate                         |
-| Ubuntu 24.04 Wayland VM             | Yes          | Default Linux desktop behavior     |
-| Ubuntu 24.04 X11 VM                 | Yes          | X11 detection and optional overlay |
-| Real Linux machine with Wine or umu | Yes          | Game launch and patch path         |
-| Steam Deck desktop mode             | Nice to have | Proton-adjacent user environment   |
+Smoke-test login, client update, game launch, tray behavior, external-link
+handling, and a launcher update. Linux selects and downloads the native x64 CEF
+runtime; Windows selects the native x86 CEF runtime. Only DAoC, the preloaded
+x86 bridge, and the PE32 bootstrap helper run through Wine. Validate composition
+with both DXVK and WineD3D.

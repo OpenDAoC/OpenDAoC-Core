@@ -15,9 +15,6 @@ const InventoryWindow = lazy(() => import("../btui/inventory"));
 const MerchantWindow = lazy(() => import("../btui/merchant"));
 const ItemDatabaseWindow = lazy(() => import("../btui/itemdatabase"));
 const MapPage = lazy(() => import("../btui/map"));
-const TemplateBuilderContainer = lazy(
-  () => import("../btui/templatebuilder/container"),
-);
 const LFGContainer = lazy(() => import("../btui/lfg/container"));
 const GuildFinderContainer = lazy(
   () => import("../btui/guildfinder/container"),
@@ -31,8 +28,6 @@ const GmNpcWindow = lazy(() => import("../btui/gmnpc"));
 const LoyaltyWindow = lazy(() => import("../btui/loyalty"));
 const PatternsWindow = lazy(() => import("../btui/patterns"));
 const CommandCenter = lazy(() => import("../btui/commandcenter"));
-const KeyBindingsWindow = lazy(() => import("../btui/keybindings"));
-const KeepReforgeWindow = lazy(() => import("../btui/keepreforge"));
 
 export interface WebShellPageDefinition {
   label: string;
@@ -71,11 +66,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Market Explorer",
     path: "/btui/auctionhouse",
     Component: AuctionHouse,
-  },
-  {
-    label: "Template Builder",
-    path: "/btui/template",
-    Component: TemplateBuilderContainer,
   },
   {
     label: "Character Customiser",
@@ -137,17 +127,6 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     path: "/btui/commandcenter",
     Component: CommandCenter,
     hidden: true, // !(import.meta.env.DEV && true)
-  },
-  {
-    label: "Keybindings",
-    path: "/btui/keybindings",
-    Component: KeyBindingsWindow,
-    hidden: true, // !(import.meta.env.DEV && true)
-  },
-  {
-    label: "Keep Reforge",
-    path: "/btui/keepreforge",
-    Component: KeepReforgeWindow,
   },
   {
     label: "Form",

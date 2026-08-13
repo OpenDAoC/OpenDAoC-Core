@@ -5,7 +5,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
-import icon_data from "../../data/icon_data.json";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   addGmNpcAbility,
   getGmNpc,
@@ -16,7 +16,8 @@ import {
   removeGmNpcAbility,
   searchGmNpcAbilities,
 } from "../api/gmNpc";
-import { iconBgCss, WindowType, type IconVersion } from "../../util";
+import { iconBackground } from "../../icons";
+import { WindowType, type IconVersion } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 
 const SIZE = {
@@ -44,13 +45,12 @@ const getNpcIdFromUrl = () => {
 
 const getNpcIdFromWindowExtra = () => {
   try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) {
-      console.info("[GmNpcWindow] no WindowExtraData in localStorage");
+    const data = readWindowExtraData();
+    if (!data) {
+      console.info("[GmNpcWindow] no WindowExtraData");
       return undefined;
     }
 
-    const data = JSON.parse(raw);
     const npcId =
       data?.npcId ||
       data?.gameNpcId ||
@@ -85,48 +85,27 @@ const toNumericId = (value?: string | number) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-const getAbilityIconLocation = (
-  ability: GmNpcAbility,
-  kind: GmNpcAbilityKind,
-) => {
-  const abilityId = toNumericId(ability.id);
-  const iconId = toNumericId(ability.icon);
-
-  if (kind === "spell") {
-    return (
-      icon_data.find((entry) => entry.spellId === abilityId)?.iconLocation ??
-      icon_data.find((entry) => entry.spellId === iconId)?.iconLocation ??
-      ability.iconLocation
-    );
-  }
-
-  return (
-    (
-      icon_data as Array<{
-        type?: string;
-        styleId?: number;
-        iconLocation?: number;
-      }>
-    ).find((entry) => entry.type === "style" && entry.styleId === abilityId)
-      ?.iconLocation ??
-    (ability.iconLocation !== undefined
-      ? ability.iconLocation + 500
-      : undefined)
-  );
-};
-
+/**
+ * The route sends `icon` as a spells.csv row for a spell and a styles.csv row
+ * for a style, so the tab the ability came from is what says how to read it.
+ * (`iconLocation` on the payload is a duplicate of `icon` under a misleading
+ * name — it is not a sprite location and must not be drawn as one.)
+ */
 const getAbilityIconBackground = (
   ability: GmNpcAbility,
   kind: GmNpcAbilityKind,
   sizeInPx: number,
   version: IconVersion,
 ) => {
-  const location = getAbilityIconLocation(ability, kind);
-  if (location === undefined) {
-    return undefined;
-  }
+  const icon = toNumericId(ability.icon) ?? toNumericId(ability.id);
+  if (icon === undefined) return undefined;
 
-  return iconBgCss(location, sizeInPx, version) ?? undefined;
+  return iconBackground(
+    kind === "style" ? "style" : "spell",
+    icon,
+    sizeInPx,
+    version,
+  );
 };
 
 export function GmNpcContent() {

@@ -1,0 +1,338 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { WindowsChatInput } from "./chat-input.ts";
+import { applyLiveGameBranding } from "./game-branding.ts";
+import { applyNameplatePatch } from "./nameplate-patch.ts";
+import {
+  applyNameplateTablePatch,
+  buildNameplateTablePatchPlan,
+  NAMEPLATE_TABLE_BYTES,
+} from "./nameplate-table-patch.ts";
+import { WindowsProcessMemory } from "./process-memory.ts";
+import { buildWindowsDaocCommandLine } from "./windows-game-launch.ts";
+import type {
+  NativeHandle,
+  ProcessModule,
+  VirtualMemoryRegion,
+  Win32Api,
+  WindowRect,
+} from "./win32-types.ts";
+import {
+  WindowsWindowControl,
+  WS_EX_NOACTIVATE,
+  WS_EX_TRANSPARENT,
+} from "./window-control.ts";
+import { PowerShellWmiQuery, type CommandExecutor } from "./wmi.ts";
+
+test("Windows DAoC command line omits an unset quick-select pair", () => {
+  const base = {
+    gamePath: "C:\\Dark Age of Camelot\\game1127.dll",
+    ip: "1.2.3.4",
+    port: 10300,
+    account: "user",
+    password: "secret",
+    iconPath: "C:\\icon.ico",
+  };
+  assert.equal(
+    buildWindowsDaocCommandLine(base),
+    '"C:\\Dark Age of Camelot\\game1127.dll" 1.2.3.4 10300 42 user secret',
+  );
+  assert.equal(
+    buildWindowsDaocCommandLine({
+      ...base,
+      character: "Hero",
+      realm: "Albion",
+    }).endsWith(" Hero Albion"),
+    true,
+  );
+});
+
+class FakeWin32 implements Win32Api {
+  readonly handle = {};
+  readonly memory = new Map<bigint, Buffer>();
+  readonly writes: { address: bigint; bytes: Buffer }[] = [];
+  readonly protections: bigint[] = [];
+  modules: ProcessModule[] = [{ name: "game1127.dll", baseAddress: 0x400000n }];
+  foreground: bigint | null = 7n;
+  windowPid = 42;
+  style = WS_EX_TRANSPARENT;
+  closeCount = 0;
+  shiftPressed = false;
+  captionDragCount = 0;
+  allocatedAddress = 0x3000000n;
+  title = "";
+  iconPath = "";
+
+  openProcess(): NativeHandle {
+    return this.handle;
+  }
+  closeHandle(): void {
+    this.closeCount++;
+  }
+  readProcessMemory(
+    _handle: NativeHandle,
+    address: bigint,
+    length: number,
+  ): Buffer {
+    const value = this.memory.get(address);
+    if (!value) throw new Error(`No fake memory at ${address.toString(16)}`);
+    return Buffer.from(value.subarray(0, length));
+  }
+  writeProcessMemory(
+    _handle: NativeHandle,
+    address: bigint,
+    bytes: Uint8Array,
+  ): void {
+    const value = Buffer.from(bytes);
+    this.writes.push({ address, bytes: value });
+    this.memory.set(address, value);
+  }
+  withWritableMemory<T>(
+    _h: NativeHandle,
+    address: bigint,
+    _length: number,
+    action: () => T,
+  ): T {
+    this.protections.push(address);
+    return action();
+  }
+  enumerateModules(): ProcessModule[] {
+    return this.modules;
+  }
+  queryVirtualMemory(
+    _handle: NativeHandle,
+    _address: bigint,
+  ): VirtualMemoryRegion | null {
+    return null;
+  }
+  allocateProcessMemory(): bigint {
+    return this.allocatedAddress;
+  }
+  getForegroundWindow(): bigint | null {
+    return this.foreground;
+  }
+  getWindowProcessId(): number {
+    return this.windowPid;
+  }
+  findTopLevelWindow(): bigint | null {
+    return 7n;
+  }
+  setForegroundWindow(): boolean {
+    return true;
+  }
+  getWindowRect(): WindowRect {
+    return { left: 1, top: 2, right: 101, bottom: 202 };
+  }
+  getExtendedWindowStyle(): bigint {
+    return this.style;
+  }
+  setExtendedWindowStyle(_hwnd: bigint, style: bigint): void {
+    this.style = style;
+  }
+  setWindowPosition(): void {}
+  isShiftPressed(): boolean {
+    return this.shiftPressed;
+  }
+  startCaptionDrag(): void {
+    this.captionDragCount++;
+  }
+  setWindowTitle(_hwnd: bigint, title: string): void {
+    this.title = title;
+  }
+  setWindowIconFromFile(_hwnd: bigint, iconPath: string): void {
+    this.iconPath = iconPath;
+  }
+  createSuspendedProcess(): never {
+    throw new Error("unused fake");
+  }
+  resumeThread(): void {}
+  pollProcessExit(): number | null {
+    return null;
+  }
+  terminateProcess(): void {}
+}
+
+class ScanningFakeWin32 extends FakeWin32 {
+  readonly block = Buffer.alloc(1024);
+
+  override queryVirtualMemory(
+    _handle: NativeHandle,
+    address: bigint,
+  ): VirtualMemoryRegion | null {
+    if (address === 0x10000n)
+      return {
+        baseAddress: 0x10000n,
+        size: BigInt(this.block.length),
+        state: 0x1000,
+        protection: 0x04,
+      };
+    return {
+      baseAddress: address,
+      size: 0x7fff0000n - address,
+      state: 0x10000,
+      protection: 0x01,
+    };
+  }
+
+  override readProcessMemory(
+    _handle: NativeHandle,
+    address: bigint,
+    length: number,
+  ): Buffer {
+    const offset = Number(address - 0x10000n);
+    if (offset < 0 || offset + length > this.block.length)
+      throw new Error("outside fake region");
+    return Buffer.from(this.block.subarray(offset, offset + length));
+  }
+}
+
+test("process memory always closes a handle when native reads fail", () => {
+  const fake = new FakeWin32();
+  const memory = new WindowsProcessMemory(fake);
+  assert.throws(() => memory.read(42, 0x1234n, 4), /No fake memory/);
+  assert.equal(fake.closeCount, 1);
+});
+
+test("nameplate patch validates original hook and writes cave before hook", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(
+    0x488ea1n,
+    Buffer.from([
+      0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9,
+      0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24,
+      0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    ]),
+  );
+  const result = applyNameplatePatch(fake, 42, 2500);
+  assert.equal(result.status, "installed hook");
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [0x5dfbaen, 0x488ea1n],
+  );
+  assert.equal(fake.writes[0].bytes.readFloatLE(0x3e), 2500);
+  assert.equal(fake.closeCount, 1);
+});
+
+test("nameplate patch refuses unknown hook bytes without writing", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(0x488ea1n, Buffer.alloc(31));
+  assert.throws(
+    () => applyNameplatePatch(fake, 42),
+    /Unexpected nameplate hook bytes/,
+  );
+  assert.equal(fake.writes.length, 0);
+  assert.equal(fake.closeCount, 1);
+});
+
+test("expanded nameplate table plan ports every validated Rust redirect", () => {
+  const plan = buildNameplateTablePatchPlan(0x3000000);
+  assert.equal(NAMEPLATE_TABLE_BYTES, 0xcd000);
+  assert.equal(plan.length, 36);
+  assert.equal(
+    plan.filter(({ label }) => label === "nameplate table base").length,
+    11,
+  );
+  assert.equal(plan.filter(({ label }) => label === "table count").length, 11);
+  assert.equal(
+    plan.find(({ address }) => address === 0x004898a5n)?.replacement,
+    0x400,
+  );
+});
+
+test("suspended startup patches use the known fixed image base before module enumeration", () => {
+  const fake = new FakeWin32();
+  fake.modules = [];
+  const plan = buildNameplateTablePatchPlan(Number(fake.allocatedAddress));
+  for (const patch of plan) {
+    const bytes = Buffer.alloc(4);
+    bytes.writeUInt32LE(patch.expected);
+    fake.memory.set(patch.address, bytes);
+  }
+  const result = applyNameplateTablePatch(fake, 42, 0x00400000n);
+  assert.equal(result.moduleBase, 0x00400000n);
+  assert.equal(result.patchesWritten, plan.length);
+});
+
+test("chat adapter honors MSVC small-string layout and updates length", () => {
+  const fake = new FakeWin32();
+  const adapter = 0x1000n;
+  const objectAddress = adapter + 8n;
+  const object = Buffer.alloc(0x1c);
+  Buffer.from("hello\0", "latin1").copy(object, 4);
+  object.writeUInt32LE(5, 0x14);
+  object.writeUInt32LE(15, 0x18);
+  fake.memory.set(objectAddress, object);
+  fake.memory.set(objectAddress + 4n, Buffer.from("hello\0padding", "latin1"));
+  const chat = new WindowsChatInput(fake);
+  assert.equal(chat.readAdapterText(42, adapter), "hello");
+  chat.writeAdapterText(42, adapter, "hi");
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [objectAddress + 4n, objectAddress + 0x14n],
+  );
+  assert.deepEqual(fake.writes[0].bytes, Buffer.from("hi\0", "latin1"));
+  assert.equal(fake.writes[1].bytes.readUInt32LE(), 2);
+  assert.equal(fake.closeCount, 2);
+});
+
+test("chat discovery scans committed readable regions for text and layout", () => {
+  const fake = new ScanningFakeWin32();
+  fake.block.writeInt32LE(30, 0);
+  fake.block.writeInt32LE(120, 4);
+  fake.block.writeInt32LE(350, 8);
+  fake.block.writeInt32LE(200, 12);
+  fake.block.writeInt32LE(350, 16);
+  fake.block.writeInt32LE(200, 20);
+  fake.block.writeInt32LE(312, 40);
+  Buffer.from("needle\0", "latin1").copy(fake.block, 100);
+  const chat = new WindowsChatInput(fake);
+  assert.equal(chat.getTopY(42), 120);
+  const found = chat.findTextAddress(42, "needle");
+  assert.equal(found?.address, 0x10000 + 100);
+  assert.equal(found?.encoding, "latin1");
+});
+
+test("window helpers preserve unrelated extended styles", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  windows.applyNoActivate(7n);
+  assert.equal(fake.style, WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
+  windows.makeInteractive(7n);
+  assert.equal(fake.style, 0n);
+  assert.equal(windows.isProcessForeground(42), true);
+});
+
+test("window drag requires the physical Shift state before sending a caption drag", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  assert.equal(windows.startShiftDrag(7n), false);
+  assert.equal(fake.captionDragCount, 0);
+  fake.shiftPressed = true;
+  assert.equal(windows.startShiftDrag(7n), true);
+  assert.equal(fake.captionDragCount, 1);
+});
+
+test("live game branding applies icon and title to the discovered game HWND", async () => {
+  const fake = new FakeWin32();
+  await applyLiveGameBranding(fake, 42, "C:\\icons\\game.ico", {
+    timeoutMs: 1,
+  });
+  assert.equal(fake.iconPath, "C:\\icons\\game.ico");
+  assert.equal(fake.title, "Blackthorn DAoC");
+});
+
+test("WMI adapter parses single-object and array JSON without interpolating WQL", async () => {
+  const calls: { file: string; args: readonly string[] }[] = [];
+  const executor: CommandExecutor = {
+    async run(file, args) {
+      calls.push({ file, args });
+      return { stdout: '{"ProcessorId":"cpu-1"}', stderr: "" };
+    },
+  };
+  const rows = await new PowerShellWmiQuery(executor).query(
+    "Select * From Win32_processor",
+  );
+  assert.deepEqual(rows, [{ ProcessorId: "cpu-1" }]);
+  assert.equal(calls[0].file, "powershell.exe");
+  assert.equal(calls[0].args.includes("Select * From Win32_processor"), false);
+});

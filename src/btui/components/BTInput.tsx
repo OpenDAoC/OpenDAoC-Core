@@ -13,10 +13,6 @@ const BTInput = forwardRef<HTMLInputElement, BTInputProps>(
       if (onFocus) {
         onFocus(e);
       }
-      /*
-    await invoke('dotnet_request', {
-      request: JSON.stringify({ controller: 'home', action: 'inInput', data: "true" })
-    })*/
       setIsInInput(true);
     };
 
@@ -25,14 +21,6 @@ const BTInput = forwardRef<HTMLInputElement, BTInputProps>(
       if (onBlur) {
         onBlur(e);
       }
-      /*
-    console.log("handleBlur BTInput");
-    await invoke('dotnet_request', {
-      request: JSON.stringify({ controller: 'home', action: 'inInput', data: "false" })
-    })*/
-      // await invoke('dotnet_request', {
-      //   request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName })
-      // })
       setIsInInput(false);
     };
 

@@ -63,7 +63,7 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
             </div>
             {amILeader && (
               <div className="lfg-subpanel px-3 py-2 flex items-center gap-2">
-                <span className="text-[11px] text-slate-300 font-bold uppercase tracking-[0.2em]">
+                <span className="text-[11px] text-slate-300 font-bold uppercase">
                   Security
                 </span>
                 <select className="rounded border border-neutral-600/80 bg-black/30 px-2 py-1 text-xs text-white outline-none focus:border-slate-400/60">

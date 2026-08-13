@@ -8,10 +8,27 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.cache/
 dist
 dist-ssr
+dist-electron
+artifacts/electron
+artifacts/coverage
+artifacts/playwright
+storybook-static
+build/native-tests
 *.local
+
+# tsc output for the referenced vite.config project. Vite resolves
+# vite.config.js ahead of vite.config.ts, so a committed copy would shadow the
+# real config.
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
 *CLAUDE.md
+native/btui-ingame/build*/
+src-tauri/target/
+src-tauri/gen/
 
 # Editor directories and files
 .vscode/*

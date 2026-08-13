@@ -1,9 +1,11 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import Tooltip from "rc-tooltip";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { isAreaRegionsEnabled } from "./MapConstants";
+import {
+  isAreaRegionsEnabled,
+  OVERVIEW_MARKER_LABEL_MIN_ZOOM,
+} from "./MapConstants";
 import {
   configurableMarkerTypes,
   defaultMarkerVisibility,
@@ -11,6 +13,7 @@ import {
   markerTypeLabels,
 } from "./markerSettings";
 import { MapMarkerType } from "../components/MapMarker";
+import { BTTooltip } from "../design-system";
 
 interface MapControlsProps {
   showingFrontiers: boolean;
@@ -21,12 +24,20 @@ interface MapControlsProps {
   setShowQuestsPanel: (value: boolean) => void;
   onlyShowMyQuests: boolean;
   setOnlyShowMyQuests: (value: boolean) => void;
+  showAllQuests: boolean;
+  setShowAllQuests: (value: boolean) => void;
   showMonsterThreat: boolean;
   setShowMonsterThreat: (value: boolean) => void;
   showAreaRegions: boolean;
   setShowAreaRegions: (value: boolean) => void;
   showAreaLabels: boolean;
   setShowAreaLabels: (value: boolean) => void;
+  showTownNames: boolean;
+  setShowTownNames: (value: boolean) => void;
+  showKeepNames: boolean;
+  setShowKeepNames: (value: boolean) => void;
+  showDungeonNames: boolean;
+  setShowDungeonNames: (value: boolean) => void;
   setShowRealmOverview: (value: boolean) => void;
   setOverrideMapZone: (zone: MapZone | undefined) => void;
   onSelectMap: (map: MapZone) => void;
@@ -68,12 +79,20 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowQuestsPanel,
   onlyShowMyQuests,
   setOnlyShowMyQuests,
+  showAllQuests,
+  setShowAllQuests,
   showMonsterThreat,
   setShowMonsterThreat,
   showAreaRegions,
   setShowAreaRegions,
   showAreaLabels,
   setShowAreaLabels,
+  showTownNames,
+  setShowTownNames,
+  showKeepNames,
+  setShowKeepNames,
+  showDungeonNames,
+  setShowDungeonNames,
   setShowRealmOverview,
   setOverrideMapZone,
   onSelectMap,
@@ -135,18 +154,41 @@ const MapControls: React.FC<MapControlsProps> = ({
             </>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 pr-[15px]">
+          <BTTooltip
+            tooltip={showQuestsPanel ? "Hide Quest Panel" : "Show Quest Panel"}
+          >
+            <button
+              onClick={() => setShowQuestsPanel(!showQuestsPanel)}
+              className="flex items-center px-2 py-1 text-xs border border-neutral-800 rounded-md bg-black text-gray-300 hover:bg-neutral-900 transition-colors"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-4 h-4"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d={
+                    showQuestsPanel
+                      ? "m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
+                      : "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
+                  }
+                />
+              </svg>
+            </button>
+          </BTTooltip>
           {isAreaRegionsEnabled && !showRealmOverview && !showingFrontiers && (
             <>
-              <Tooltip
-                overlayClassName="pop-in pointer-events-none"
-                destroyTooltipOnHide={true}
-                placement="top"
-                trigger={["hover"]}
-                overlay={
-                  <div className="px-2 py-1 bg-black text-white">
-                    Toggle Area Boundaries
-                  </div>
+              <BTTooltip
+                tooltip={
+                  showAreaRegions
+                    ? "Hide area boundaries"
+                    : "Show area boundaries"
                 }
               >
                 <button
@@ -156,11 +198,6 @@ const MapControls: React.FC<MapControlsProps> = ({
                       ? "bg-neutral-900 text-btgold hover:bg-neutral-700"
                       : "bg-black text-gray-300 hover:bg-neutral-900"
                   }`}
-                  title={
-                    showAreaRegions
-                      ? "Hide area boundaries"
-                      : "Show area boundaries"
-                  }
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -177,16 +214,10 @@ const MapControls: React.FC<MapControlsProps> = ({
                     />
                   </svg>
                 </button>
-              </Tooltip>
-              <Tooltip
-                overlayClassName="pop-in pointer-events-none"
-                destroyTooltipOnHide={true}
-                placement="top"
-                trigger={["hover"]}
-                overlay={
-                  <div className="px-2 py-1 bg-black text-white">
-                    Toggle Area Labels
-                  </div>
+              </BTTooltip>
+              <BTTooltip
+                tooltip={
+                  showAreaLabels ? "Hide area labels" : "Show area labels"
                 }
               >
                 <button
@@ -196,9 +227,6 @@ const MapControls: React.FC<MapControlsProps> = ({
                       ? "bg-neutral-900 text-btgold hover:bg-neutral-700"
                       : "bg-black text-gray-300 hover:bg-neutral-900"
                   }`}
-                  title={
-                    showAreaLabels ? "Hide area labels" : "Show area labels"
-                  }
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -220,7 +248,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                     />
                   </svg>
                 </button>
-              </Tooltip>
+              </BTTooltip>
             </>
           )}
 
@@ -360,27 +388,32 @@ const MapControls: React.FC<MapControlsProps> = ({
         </div>
       </div>
       <Menu as="div" className="absolute bottom-2 left-2 z-[9999]">
-        <MenuButton className="settings-icon-button" title="Map settings">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="size-3.5 text-[#9c9590]"
+        <BTTooltip tooltip="Map settings">
+          <MenuButton
+            className="settings-icon-button"
+            aria-label="Map settings"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
-            />
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-            />
-          </svg>
-        </MenuButton>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="size-3.5 text-[#9c9590]"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+              />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+              />
+            </svg>
+          </MenuButton>
+        </BTTooltip>
         <MenuItems className="absolute left-0 bottom-10 w-[330px] max-h-[460px] overflow-y-auto origin-bottom-left rounded-md bg-neutral-900 border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none p-3 text-white">
           <div className="ysabeauBold text-sm text-btgold border-b border-neutral-700 pb-1">
             Map Settings
@@ -403,6 +436,14 @@ const MapControls: React.FC<MapControlsProps> = ({
               <span className="ysabeauBold">Only Show My Quests</span>
             </DAoCCheckbox>
             <DAoCCheckbox
+              key={`all-quests-${showAllQuests}`}
+              defaultValue={showAllQuests}
+              onToggled={setShowAllQuests}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show All Quests (Grey)</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
               key={`monster-threat-${showMonsterThreat}`}
               defaultValue={showMonsterThreat}
               onToggled={setShowMonsterThreat}
@@ -410,6 +451,34 @@ const MapControls: React.FC<MapControlsProps> = ({
             >
               <span className="ysabeauBold">Show Monster Threat</span>
             </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`town-names-${showTownNames}`}
+              defaultValue={showTownNames}
+              onToggled={setShowTownNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Town Names</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`keep-names-${showKeepNames}`}
+              defaultValue={showKeepNames}
+              onToggled={setShowKeepNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Keep Names</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`dungeon-names-${showDungeonNames}`}
+              defaultValue={showDungeonNames}
+              onToggled={setShowDungeonNames}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Dungeon Names</span>
+            </DAoCCheckbox>
+            <div className="mt-1 pl-6 text-sm leading-tight text-neutral-500">
+              On overview maps, names appear once zoomed past{" "}
+              {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
+            </div>
           </div>
           <div className="pt-2">
             <div className="mb-2 flex items-center justify-between gap-2">

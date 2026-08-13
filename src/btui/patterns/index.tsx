@@ -9,8 +9,9 @@ import {
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
-import DAoCButton from "../components/DAoCButton";
+import { BTTextButton, BTTooltip } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   applyPattern,
   clearPatternVisualPreview,
@@ -23,7 +24,8 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import InventoryItemList from "../inventory/InventoryItemList";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow } from "../../runtime";
+import { getPatternObjectId } from "./patternWindowData";
 
 const SIZE = {
   Width: 440,
@@ -216,28 +218,13 @@ const getMockPatternPreview = (targetObjectId?: string): PatternPreview => {
   };
 };
 
-const readPatternObjectId = () => {
-  try {
-    const raw = localStorage.getItem("WindowExtraData");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    return (
-      parsed?.patternObjectId ||
-      parsed?.payload?.patternObjectId ||
-      parsed?.pattern?.objectId ||
-      ""
-    );
-  } catch {
-    return "";
-  }
-};
+const readPatternObjectId = (data: unknown = readWindowExtraData()) =>
+  getPatternObjectId(data);
 
 const PANEL_CLASS =
-  "border border-neutral-700/65 bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
-const PANEL_HEADER_CLASS =
-  "border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1 text-[13px] uppercase tracking-[0.16em] text-neutral-400";
+  "bt-border bg-neutral-950/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.45)]";
 const SLOT_CLASS =
-  "flex items-center justify-center border border-neutral-600/85 bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
+  "flex items-center justify-center bt-border-strong bg-black/65 shadow-[inset_0_1px_3px_rgba(0,0,0,0.9)]";
 const OPTION_BUTTON_CLASS =
   "rounded border border-neutral-700/85 bg-black/[0.18] text-neutral-300 outline-none ring-0 transition hover:border-cyan-200/45 hover:bg-cyan-950/[0.15] focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus:border-cyan-200/60 focus-visible:border-cyan-200/60";
 const OPTION_SELECTED_CLASS =
@@ -458,8 +445,12 @@ function PatternsWindow() {
   }, [patternObjectId]);
 
   useEffect(() => {
-    const syncWindowData = () => {
-      const next = readPatternObjectId();
+    const syncWindowData = (event: Event) => {
+      // Warm CEF surfaces receive their state on this event. Use its targeted
+      // payload directly: same-origin localStorage is shared by all preloaded
+      // BTUI surfaces and may already have been changed by another window.
+      const detail = (event as CustomEvent<unknown>).detail;
+      const next = readPatternObjectId(detail ?? readWindowExtraData());
       if (next && next !== patternObjectId) {
         consumedPatternObjectIdRef.current = "";
         clearVisualPreview();
@@ -630,11 +621,11 @@ function PatternsWindow() {
           <div className="absolute inset-0 px-[2px] pt-[4px] text-sm">
             <div className="flex h-full flex-col pb-[46px]">
               <div className={`${PANEL_CLASS} mb-2`}>
-                <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                  <div className="ml-[30px] text-[13px] uppercase tracking-[0.16em] text-neutral-400">
+                <div className="flex items-center justify-between bt-border-b bg-black/[0.18] px-2.5 py-1">
+                  <div className="ml-[30px] text-[13px] uppercase text-neutral-400">
                     Preview
                   </div>
-                  <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-500">
+                  <div className="mr-[60px] max-w-[235px] truncate text-[13px] text-neutral-400">
                     {selected?.item?.name || "Choose a compatible item"}
                   </div>
                 </div>
@@ -642,13 +633,13 @@ function PatternsWindow() {
                   <div className="grid w-[140px] shrink-0 grid-cols-2 gap-2 border-r border-neutral-700/45 pr-3">
                     <div className="flex flex-col items-center text-center">
                       <ItemIcon item={selected?.item} size={46} />
-                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                      <div className="mt-1 text-[13px] uppercase text-neutral-500">
                         Item
                       </div>
                     </div>
                     <div className="flex flex-col items-center text-center">
                       <ItemIcon item={preview?.pattern} size={46} />
-                      <div className="mt-1 text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                      <div className="mt-1 text-[13px] uppercase text-neutral-500">
                         Pattern
                       </div>
                     </div>
@@ -707,8 +698,8 @@ function PatternsWindow() {
 
               {hasOptionPicker && (
                 <div className={`${PANEL_CLASS} mb-2`}>
-                  <div className="flex items-center justify-between border-b border-neutral-700/55 bg-black/[0.18] px-2.5 py-1">
-                    <div className="text-[13px] uppercase tracking-[0.1em] text-neutral-300">
+                  <div className="flex items-center justify-between bt-border-b bg-black/[0.18] px-2.5 py-1">
+                    <div className="text-[13px] uppercase text-neutral-300">
                       {requiresSkinOption ? "Skin Options" : "Glow Options"}
                     </div>
                     <div className="flex items-center gap-2">
@@ -718,7 +709,7 @@ function PatternsWindow() {
                         </div>
                       )}
                       <button
-                        className="text-[13px] uppercase tracking-[0.1em] text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
+                        className="text-[13px] uppercase text-neutral-400 hover:text-neutral-100 disabled:opacity-35"
                         disabled={!selectedSkinModelId && !selectedGlowEffectId}
                         onClick={clearVisualPreview}
                       >
@@ -764,39 +755,44 @@ function PatternsWindow() {
                         const selectedOption =
                           selectedGlowEffectId === option.effect;
                         return (
-                          <button
+                          <BTTooltip
                             key={`${option.id}-${option.effect}`}
-                            disabled={option.canApply === false}
-                            className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
-                              selectedOption ? OPTION_SELECTED_CLASS : ""
-                            } ${
-                              option.canApply === false
-                                ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
-                                : ""
-                            }`}
-                            title={option.failureReason}
-                            onClick={() => onSelectGlowOption(option)}
+                            tooltip={option.failureReason}
                           >
-                            <span
-                              className={`shrink-0 rounded border px-1 text-[13px] ${
-                                selectedOption
-                                  ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
-                                  : "border-neutral-600 bg-neutral-950 text-neutral-400"
-                              }`}
-                            >
-                              {option.effect}
+                            <span className="grid">
+                              <button
+                                disabled={option.canApply === false}
+                                className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
+                                  selectedOption ? OPTION_SELECTED_CLASS : ""
+                                } ${
+                                  option.canApply === false
+                                    ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
+                                    : ""
+                                }`}
+                                onClick={() => onSelectGlowOption(option)}
+                              >
+                                <span
+                                  className={`shrink-0 rounded border px-1 text-[13px] ${
+                                    selectedOption
+                                      ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
+                                      : "border-neutral-600 bg-neutral-950 text-neutral-400"
+                                  }`}
+                                >
+                                  {option.effect}
+                                </span>
+                                <span className="min-w-0 truncate text-[13px]">
+                                  {option.name}
+                                </span>
+                              </button>
                             </span>
-                            <span className="min-w-0 truncate text-[13px]">
-                              {option.name}
-                            </span>
-                          </button>
+                          </BTTooltip>
                         );
                       })}
                   </div>
                 </div>
               )}
 
-              <div className="mb-1 flex items-center justify-between px-1 text-[13px] uppercase tracking-[0.1em] text-neutral-400">
+              <div className="mb-1 flex items-center justify-between px-1 text-[13px] uppercase text-neutral-400">
                 <span>Compatible Items</span>
                 <span>
                   {preview?.items?.filter((entry) => entry.canApply).length ||
@@ -805,7 +801,7 @@ function PatternsWindow() {
                 </span>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto border border-neutral-700/60 bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
+              <div className="min-h-0 flex-1 overflow-y-auto bt-border bg-black/[0.12] p-1 shadow-[inset_0_1px_8px_rgba(0,0,0,0.25)]">
                 <InventoryItemList
                   items={sortedPreviewItems.map((entry) => entry.item)}
                   selectedIds={selectedObjectId ? [selectedObjectId] : []}
@@ -851,16 +847,15 @@ function PatternsWindow() {
                   {footerMessage}
                 </div>
               </div>
-              <DAoCButton
+              <BTTextButton
                 disabled={
                   !selected?.canApply || isApplying || needsOptionSelection
                 }
                 onClick={onApply}
-                type="ingame"
-                className="mr-[10px] w-[92px] shrink-0 ysabeauBold"
+                className="mr-[10px] w-[92px] shrink-0"
               >
                 {isApplying ? "Applying" : "Apply"}
-              </DAoCButton>
+              </BTTextButton>
             </div>
           </div>
 
@@ -868,7 +863,7 @@ function PatternsWindow() {
             <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">
               <div className="w-full border border-neutral-600/80 bg-neutral-950/90 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.75)]">
                 <div
-                  className={`text-[13px] uppercase tracking-[0.18em] ${
+                  className={`text-[13px] uppercase ${
                     applyResult.tone === "success"
                       ? "text-cyan-100/80"
                       : "text-red-200/85"
@@ -883,13 +878,12 @@ function PatternsWindow() {
                   {applyResult.message}
                 </div>
                 <div className="mt-4 flex justify-center">
-                  <DAoCButton
-                    type="ingame"
-                    className="w-[110px] ysabeauBold"
+                  <BTTextButton
+                    className="w-[110px]"
                     onClick={() => setApplyResult(null)}
                   >
                     Continue
-                  </DAoCButton>
+                  </BTTextButton>
                 </div>
               </div>
             </div>

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { invoke } from "../../runtime";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import dungeonData from "../../data/zone_dungeons.json";
 import { MapMarker, Quest } from "../../models/Quest";
-import { MapMarkerType } from "../components/MapMarker";
+import { MapMarkerType, npcMarkerTypes } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
 import { getAllBundledZoneBounds } from "./mapCoordinates";
 import type { ZoneBounds } from "./mapCoordinates";
@@ -11,7 +11,14 @@ import {
   defaultMarkerVisibility,
   MarkerVisibilitySettings,
 } from "./markerSettings";
-import { isQuestReadyToFinish } from "../questState";
+import { isAreaTaskQuestStart, isQuestReadyToFinish } from "../questState";
+import {
+  getNpcLocationKey,
+  getQuestStartDiscoveryVersion,
+  getRememberedQuestStarts,
+  isMarkerHiddenUntilFound,
+  subscribeQuestStartDiscoveries,
+} from "./questMarkerDiscovery";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
@@ -47,17 +54,64 @@ const getUniqueDrawableMarkers = (markers: MapMarker[]) => {
   });
 };
 
+// Markers that share an NPC compete for a single icon; the highest rank wins.
+// Rank 0 opts out entirely - players, towns, keeps, pings and the like always
+// keep their own marker even when an NPC stands on the same spot.
+const getNpcCollapseRank = (marker: MapMarker) => {
+  if (marker.type === MapMarkerType.QuestFinish) return 3;
+  if (marker.type === MapMarkerType.QuestAccept) return 2;
+  if (npcMarkerTypes.has(marker.type)) return 1;
+  return 0;
+};
+
+/**
+ * Collapse every quest/NPC marker standing on the same spot down to one icon:
+ * several quests on a single NPC show one quest marker, and a quest marker
+ * hides that NPC's service icon. A focused marker always survives so selecting
+ * one from the marker list can't make it disappear.
+ */
+const collapseMarkersPerNpc = (
+  markers: MapMarker[],
+  focusedMarkerId?: string | null,
+) => {
+  const winnerByLocation = new Map<string, MapMarker>();
+
+  for (const marker of markers) {
+    if (getNpcCollapseRank(marker) === 0) continue;
+    const key = getNpcLocationKey(marker);
+    const current = winnerByLocation.get(key);
+    if (!current) {
+      winnerByLocation.set(key, marker);
+      continue;
+    }
+    if (current.id === focusedMarkerId) continue;
+    if (
+      marker.id === focusedMarkerId ||
+      getNpcCollapseRank(marker) > getNpcCollapseRank(current)
+    ) {
+      winnerByLocation.set(key, marker);
+    }
+  }
+
+  return markers.filter(
+    (marker) =>
+      getNpcCollapseRank(marker) === 0 ||
+      winnerByLocation.get(getNpcLocationKey(marker)) === marker,
+  );
+};
+
 const isVisibleMarkerType = (
   marker: MapMarker,
   markerVisibility: MarkerVisibilitySettings,
 ) =>
   markerVisibility[marker.type] ?? defaultMarkerVisibility[marker.type] ?? true;
 
-const isBTMapVisibleMarker = (marker: MapMarker) =>
-  marker.type !== MapMarkerType.BindStone;
+const isBTMapVisibleMarker = (_marker: MapMarker) => true; //_marker.type !== MapMarkerType.BindStone; //left commented out in case we want to restore this.
 
-const isAreaQuestValue = (value: unknown) =>
-  String(value ?? "").toLowerCase() === "areaquest";
+// Quest starts the player has never been near are dropped here rather than at
+// each push site, so the marker list and the map agree on what has been found.
+const isBrowsableMarker = (marker: MapMarker) =>
+  isBTMapVisibleMarker(marker) && !isMarkerHiddenUntilFound(marker);
 
 /**
  * Stamp dungeon bounds onto markers that lack their own mapArea fields,
@@ -83,18 +137,6 @@ const applyDungeonBounds = (
     };
   });
 };
-
-const isAreaTaskQuestStart = (marker: MapMarker, quest: Quest) =>
-  marker.type === MapMarkerType.QuestAccept &&
-  (quest.isAreaQuest === true ||
-    isAreaQuestValue(quest.type) ||
-    isAreaQuestValue(quest.questType) ||
-    isAreaQuestValue(quest.category) ||
-    isAreaQuestValue(quest.customDesign) ||
-    marker.metadata?.isAreaTask === true ||
-    marker.metadata?.isAreaQuest === true ||
-    isAreaQuestValue(marker.metadata?.type) ||
-    isAreaQuestValue(marker.metadata?.questType));
 
 const isGreyQuestForPlayer = (quest: Quest, playerLevel?: number) => {
   if (quest.nameColor === "daoc-gray") {
@@ -199,6 +241,13 @@ export const useMapMarkers = ({
   markerVisibility,
   playerLevel,
 }: UseMapMarkersProps) => {
+  // Finding a new quest start has to redraw the map even though no quest,
+  // marker or player prop changed.
+  const questStartDiscoveryVersion = useSyncExternalStore(
+    subscribeQuestStartDiscoveries,
+    getQuestStartDiscoveryVersion,
+  );
+
   // Fetch dungeon bounds for the currently viewed zone so icons render correctly
   // even when the player is in a different (non-dungeon) zone.
   const [viewedZoneBounds, setViewedZoneBounds] = useState<ZoneBounds | null>(
@@ -294,7 +343,7 @@ export const useMapMarkers = ({
               z: dungeon.Z,
               zoneId: dungeon.ZoneID,
               metadata: { regionId: dungeon.Region, info: dungeon.Info },
-              imagePath: "dungeon_icon.png",
+              imagePath: "dungeon_icon.webp",
             }))
         : [],
     [currentMap?.ZoneID, showRealmOverview, showingFrontiers],
@@ -329,16 +378,17 @@ export const useMapMarkers = ({
     if (showRealmOverview || showingFrontiers) {
       addWorldMarkers();
       return getUniqueDrawableMarkers(
-        applyDungeonBounds(markers, viewedZoneBounds).filter(
-          isBTMapVisibleMarker,
-        ),
+        applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
       );
     }
 
     if (quests && selectedQuestId > 0) {
       const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
-        for (let marker of selectedQuest.markers) {
+        for (let marker of [
+          ...selectedQuest.markers,
+          ...getRememberedQuestStarts(selectedQuest),
+        ]) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
@@ -384,7 +434,10 @@ export const useMapMarkers = ({
     } else if (quests) {
       for (let quest of visibleQuests) {
         let hasVisibleFinishMarker = false;
-        for (let marker of quest.markers) {
+        for (let marker of [
+          ...quest.markers,
+          ...getRememberedQuestStarts(quest),
+        ]) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
@@ -418,11 +471,10 @@ export const useMapMarkers = ({
     addWorldMarkers();
 
     return getUniqueDrawableMarkers(
-      applyDungeonBounds(markers, viewedZoneBounds).filter(
-        isBTMapVisibleMarker,
-      ),
+      applyDungeonBounds(markers, viewedZoneBounds).filter(isBrowsableMarker),
     );
   }, [
+    questStartDiscoveryVersion,
     quests,
     visibleQuests,
     questMapMarkers,
@@ -439,10 +491,17 @@ export const useMapMarkers = ({
 
   const mapMarkersToDraw = useMemo(
     () =>
-      markerBrowserMarkers.filter(
-        (marker) =>
-          isVisibleMarkerType(marker, markerVisibility) ||
-          marker.id === focusedMarkerId,
+      collapseMarkersPerNpc(
+        markerBrowserMarkers.filter(
+          (marker) =>
+            // A quest handed in with /finish has no location of its own, so its
+            // marker is stamped at the player and would just sit under the
+            // player arrow. The marker list still carries it.
+            !marker.metadata?.isFinishCommand &&
+            (isVisibleMarkerType(marker, markerVisibility) ||
+              marker.id === focusedMarkerId),
+        ),
+        focusedMarkerId,
       ),
     [markerBrowserMarkers, focusedMarkerId, markerVisibility],
   );

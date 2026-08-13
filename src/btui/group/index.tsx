@@ -21,6 +21,7 @@ import {
   GiMagicPalm,
 } from "react-icons/gi";
 import { type IconType } from "react-icons";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -40,6 +41,7 @@ import {
   BTChip,
   BTContentWell,
   BTEmptyState,
+  BTIconTextButton,
   BTMenuButton,
   BTMenuItemButton,
   BTMenuItems,
@@ -49,14 +51,16 @@ import {
   BTText,
   BTTextField,
   BTWindowShell,
+  BTTooltip,
 } from "../design-system";
+import { GROUP_WINDOW_SIZE } from "./windowSize";
 
 const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
 
 const SIZE = {
-  Width: 825,
-  Height: 535,
+  Width: GROUP_WINDOW_SIZE.width,
+  Height: GROUP_WINDOW_SIZE.height,
 };
 
 const GROUP_CAPACITY = 8;
@@ -163,7 +167,7 @@ const MIDGARD_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
 
 const HIBERNIA_CLASS_SPRITE =
   "/client/btui/group-icons/hibernia-class-sprite.webp";
-const HIBERNIA_CLASS_SPRITE_COLUMNS = 12;
+const HIBERNIA_CLASS_SPRITE_COLUMNS = 13;
 const HIBERNIA_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
   [eCharacterClass.Animist]: 0,
   [eCharacterClass.Nightshade]: 1,
@@ -177,6 +181,7 @@ const HIBERNIA_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {
   [eCharacterClass.Blademaster]: 9,
   [eCharacterClass.Ranger]: 10,
   [eCharacterClass.Warden]: 11,
+  [eCharacterClass.Valewalker]: 12,
 };
 
 type ClassGlyph = {
@@ -505,37 +510,37 @@ function CandidateRow({
           </BTText>
         ) : null}
       </div>
-      <div
-        className="text-left"
-        title="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped."
-      >
-        <BTText as="div" tone="subtle" size="text-sm">
-          Buffer
-        </BTText>
-        <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
-          {paused ? "Paused" : formatBufferPercent(candidate.lfgBufferPercent)}
-        </BTText>
-      </div>
-      <div
-        className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]"
-        title={bonusFormula}
-      >
-        <BTText
-          tone="success"
-          bold
-          className="text-center text-[15px] leading-none"
-        >
-          +{formatPercent(candidate.bonusDeltaPercent)}
-        </BTText>
-        <div className="text-[13px] leading-[16px] text-neutral-400">
-          <div>
-            Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
-          </div>
-          <div>
-            Class {formatPercent(projectedBreakdown?.uniqueClassBonusPercent)}
+      <BTTooltip tooltip="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped.">
+        <div className="text-left">
+          <BTText as="div" tone="subtle" size="text-sm">
+            Buffer
+          </BTText>
+          <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
+            {paused
+              ? "Paused"
+              : formatBufferPercent(candidate.lfgBufferPercent)}
+          </BTText>
+        </div>
+      </BTTooltip>
+      <BTTooltip tooltip={bonusFormula}>
+        <div className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]">
+          <BTText
+            tone="success"
+            bold
+            className="text-center text-[15px] leading-none"
+          >
+            +{formatPercent(candidate.bonusDeltaPercent)}
+          </BTText>
+          <div className="text-[13px] leading-[16px] text-neutral-400">
+            <div>
+              Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
+            </div>
+            <div>
+              Class {formatPercent(projectedBreakdown?.uniqueClassBonusPercent)}
+            </div>
           </div>
         </div>
-      </div>
+      </BTTooltip>
       <BTButton
         variant="primary"
         colorScheme="yellow"
@@ -618,92 +623,99 @@ function CharacterFlagRow({
     disabled || character.canFlagLfg === false || !!unavailableReason;
 
   return (
-    <div
-      role="button"
-      aria-disabled={rowDisabled}
-      aria-pressed={selected}
-      title={unavailableReason || undefined}
-      tabIndex={rowDisabled ? -1 : 0}
-      onClick={() => {
-        if (!rowDisabled) onToggle();
-      }}
-      onKeyDown={(event) => {
-        if (rowDisabled || (event.key !== "Enter" && event.key !== " ")) return;
-        event.preventDefault();
-        onToggle();
-      }}
-      className={cx(
-        "mb-[6px] flex flex-col gap-[8px] border px-[10px] py-[8px] text-left transition-colors last:mb-0",
-        selected
-          ? "border-[#6a8d42]/70 bg-[#141d0f]/70"
-          : "border-neutral-800 bg-black/35 hover:border-neutral-700",
-        rowDisabled && "cursor-not-allowed opacity-50",
-      )}
-    >
-      <div className="flex items-center gap-[10px]">
-        <IconTile classId={character.classId} />
-        <div className="min-w-0 flex-1">
-          <BTText as="div" tone="gold" size="text-sm" truncate>
-            {character.name}
-            {character.isCurrent ? " (Current)" : ""}
-          </BTText>
-          <BTText as="div" tone="muted" size="text-sm" truncate>
-            Level {character.level} {getClassName(character.classId)}
-          </BTText>
+    <BTTooltip tooltip={unavailableReason || undefined}>
+      <div
+        role="button"
+        aria-disabled={rowDisabled}
+        aria-pressed={selected}
+        tabIndex={rowDisabled ? -1 : 0}
+        onClick={() => {
+          if (!rowDisabled) onToggle();
+        }}
+        onKeyDown={(event) => {
+          if (rowDisabled || (event.key !== "Enter" && event.key !== " "))
+            return;
+          event.preventDefault();
+          onToggle();
+        }}
+        className={cx(
+          "mb-[6px] flex flex-col gap-[8px] border px-[10px] py-[8px] text-left transition-colors last:mb-0",
+          selected
+            ? "border-[#6a8d42]/70 bg-[#141d0f]/70"
+            : "border-neutral-800 bg-black/35 hover:border-neutral-700",
+          rowDisabled && "cursor-not-allowed opacity-50",
+        )}
+      >
+        <div className="flex items-center gap-[10px]">
+          <IconTile classId={character.classId} />
+          <div className="min-w-0 flex-1">
+            <BTText as="div" tone="gold" size="text-sm" truncate>
+              {character.name}
+              {character.isCurrent ? " (Current)" : ""}
+            </BTText>
+            <BTText as="div" tone="muted" size="text-sm" truncate>
+              Level {character.level} {getClassName(character.classId)}
+            </BTText>
+          </div>
+          <div className="shrink-0 text-right">
+            {unavailableReason ? (
+              <BTText size="text-sm" tone="subtle" truncate>
+                {character.isGrouped ? "Grouped" : unavailableReason}
+              </BTText>
+            ) : selected ? (
+              <BTChip
+                surface="flat"
+                tone="highlight"
+                className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[13px] text-[#8fd36f]"
+              >
+                <FaUserCheck size={10} />
+                LFG ON
+              </BTChip>
+            ) : (
+              <BTText
+                size="text-sm"
+                tone="subtle"
+                className="inline-flex items-center gap-[5px]"
+              >
+                Available
+                <FaUserPlus size={11} />
+              </BTText>
+            )}
+            {selected && !unavailableReason && (
+              <BTText
+                as="div"
+                size="text-sm"
+                tone="subtle"
+                className="mt-[3px]"
+              >
+                {paused
+                  ? "Paused"
+                  : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
+              </BTText>
+            )}
+          </div>
         </div>
-        <div className="shrink-0 text-right">
-          {unavailableReason ? (
-            <BTText size="text-sm" tone="subtle" truncate>
-              {character.isGrouped ? "Grouped" : unavailableReason}
-            </BTText>
-          ) : selected ? (
-            <BTChip
-              surface="flat"
-              tone="highlight"
-              className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[13px] text-[#8fd36f]"
-            >
-              <FaUserCheck size={10} />
-              LFG ON
-            </BTChip>
-          ) : (
-            <BTText
-              size="text-sm"
-              tone="subtle"
-              className="inline-flex items-center gap-[5px]"
-            >
-              Available
-              <FaUserPlus size={11} />
-            </BTText>
-          )}
-          {selected && !unavailableReason && (
-            <BTText as="div" size="text-sm" tone="subtle" className="mt-[3px]">
-              {paused
-                ? "Paused"
-                : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
-            </BTText>
-          )}
-        </div>
+        {selected && (
+          <BTTextField
+            value={note}
+            disabled={rowDisabled}
+            maxLength={120}
+            surface="flat"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              }
+            }}
+            onChange={(event) => onNoteChange(event.target.value)}
+            onBlur={onNoteCommit}
+            placeholder="Add a note other players will see..."
+            className="h-[26px] w-full border px-[8px] text-[13px]"
+          />
+        )}
       </div>
-      {selected && (
-        <BTTextField
-          value={note}
-          disabled={rowDisabled}
-          maxLength={120}
-          surface="flat"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.key === "Enter") {
-              event.currentTarget.blur();
-            }
-          }}
-          onChange={(event) => onNoteChange(event.target.value)}
-          onBlur={onNoteCommit}
-          placeholder="Add a note other players will see..."
-          className="h-[26px] w-full border px-[8px] text-[13px]"
-        />
-      )}
-    </div>
+    </BTTooltip>
   );
 }
 
@@ -750,7 +762,8 @@ export default function GroupWindow() {
         minLevel: normalizedLevelFilter.min,
         maxLevel: normalizedLevelFilter.max,
       }),
-    refetchInterval: 20000,
+    enabled: authStatus === AuthStatus.Valid,
+    refetchInterval: 180000,
   });
 
   useEffect(() => {
@@ -1023,21 +1036,16 @@ export default function GroupWindow() {
                 }
               />
               <div className="flex items-center gap-[8px] pr-[6px]">
-                <BTButton
-                  variant="toolbar"
-                  surface="flat"
+                <BTIconTextButton
+                  height={30}
+                  icon={
+                    <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
+                  }
                   onClick={() => void refetch()}
-                  className="h-[30px] min-w-0 px-[10px] text-[13px]"
                   title="Refresh List"
                 >
-                  <FaSyncAlt
-                    size={11}
-                    className={isFetching ? "animate-spin" : ""}
-                  />
-                  <span className="ml-[6px]">
-                    {isFetching ? "Refreshing" : "Refresh"}
-                  </span>
-                </BTButton>
+                  {isFetching ? "Refreshing" : "Refresh"}
+                </BTIconTextButton>
                 <BTProgressBar
                   percent={(members.length / GROUP_CAPACITY) * 100}
                   surface="embedded"
@@ -1059,12 +1067,7 @@ export default function GroupWindow() {
               className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between px-[4px] pb-[6px]">
-                <BTText
-                  bold
-                  size="text-sm"
-                  tone="gold"
-                  className="uppercase tracking-[0.12em]"
-                >
+                <BTText bold size="text-sm" tone="gold" className="uppercase">
                   My Group
                 </BTText>
                 <BTChip
@@ -1088,18 +1091,14 @@ export default function GroupWindow() {
                       />
                     ))
                   ) : (
-                    <BTEmptyState className="h-full" style={{ fontSize: 14 }}>
+                    <BTEmptyState className="h-full">
                       Not in a group yet.
                     </BTEmptyState>
                   )}
                 </div>
               </BTContentWell>
               <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
-                <BTText
-                  size="text-sm"
-                  tone="muted"
-                  className="uppercase tracking-[0.1em]"
-                >
+                <BTText size="text-sm" tone="muted" className="uppercase">
                   Group XP Bonus
                 </BTText>
                 <div className="mt-[4px] flex items-end gap-[8px]">
@@ -1117,27 +1116,28 @@ export default function GroupWindow() {
                     </BTText>
                   ) : null}
                 </div>
-                <div
-                  className="mt-[8px] grid grid-cols-2 gap-[6px]"
-                  title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+                <BTTooltip
+                  tooltip={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
                 >
-                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-sm">
-                      Size
-                    </BTText>
-                    <BTText as="div" tone="default" size="text-sm">
-                      {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
-                    </BTText>
+                  <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
+                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                      <BTText as="div" tone="subtle" size="text-sm">
+                        Size
+                      </BTText>
+                      <BTText as="div" tone="default" size="text-sm">
+                        {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
+                      </BTText>
+                    </div>
+                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                      <BTText as="div" tone="subtle" size="text-sm">
+                        Class
+                      </BTText>
+                      <BTText as="div" tone="default" size="text-sm">
+                        {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
+                      </BTText>
+                    </div>
                   </div>
-                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-sm">
-                      Class
-                    </BTText>
-                    <BTText as="div" tone="default" size="text-sm">
-                      {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
-                    </BTText>
-                  </div>
-                </div>
+                </BTTooltip>
               </div>
               {data?.group?.isLeader && (
                 <div className="mt-[8px] border-t border-neutral-800 pt-[8px]">
@@ -1145,7 +1145,7 @@ export default function GroupWindow() {
                     as="div"
                     size="text-sm"
                     tone="muted"
-                    className="mb-[5px] uppercase tracking-[0.1em]"
+                    className="mb-[5px] uppercase"
                   >
                     Group Visibility
                   </BTText>
@@ -1162,7 +1162,7 @@ export default function GroupWindow() {
                         surface="flat"
                         disabled={visibilityMutation.isPending}
                         onClick={() => visibilityMutation.mutate(isPublic)}
-                        className="h-[24px] flex-1 min-w-0 px-[4px] text-[13px]"
+                        className="h-[24px] flex-1 min-w-0 px-[4px]"
                         title={
                           isPublic
                             ? "Visible to LFG players"
@@ -1258,10 +1258,7 @@ export default function GroupWindow() {
                               </BTMenuItemButton>
                             ))
                           ) : (
-                            <BTEmptyState
-                              className="h-[32px]"
-                              style={{ fontSize: 14 }}
-                            >
+                            <BTEmptyState className="h-[32px]">
                               Realm unavailable
                             </BTEmptyState>
                           )}
@@ -1341,7 +1338,7 @@ export default function GroupWindow() {
                                   max: MAX_LEVEL,
                                 })
                               }
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Reset
                             </BTButton>
@@ -1350,7 +1347,7 @@ export default function GroupWindow() {
                               colorScheme="yellow"
                               surface="flat"
                               onClick={() => setOpenFilter(null)}
-                              className="h-[24px] flex-1 min-w-0 px-0 text-[13px]"
+                              className="h-[24px] flex-1 min-w-0 px-0"
                             >
                               Done
                             </BTButton>
@@ -1360,7 +1357,7 @@ export default function GroupWindow() {
                     </div>
                   </div>
 
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div />
                     <div>Players Looking for Group</div>
                     <div>Buffer</div>
@@ -1379,10 +1376,7 @@ export default function GroupWindow() {
                   >
                     <div className="h-full overflow-y-auto">
                       {isLoading ? (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Searching...
                         </BTEmptyState>
                       ) : filteredCandidates.length ? (
@@ -1401,10 +1395,7 @@ export default function GroupWindow() {
                           />
                         ))
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           No players match these filters.
                         </BTEmptyState>
                       )}
@@ -1424,7 +1415,7 @@ export default function GroupWindow() {
                       {`${publicGroups.length} available`}
                     </BTText>
                   </div>
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase tracking-[0.08em] text-neutral-500">
+                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
                     <div>Group / Leader Zone</div>
                     <div>Levels</div>
                     <div className="text-right">Members</div>
@@ -1455,10 +1446,7 @@ export default function GroupWindow() {
                             />
                           ))
                         ) : (
-                          <BTEmptyState
-                            className="h-full"
-                            style={{ fontSize: 14 }}
-                          >
+                          <BTEmptyState className="h-full">
                             No public groups are recruiting right now.
                           </BTEmptyState>
                         )}
@@ -1486,7 +1474,7 @@ export default function GroupWindow() {
                             as="div"
                             tone="subtle"
                             size="text-sm"
-                            className="mb-[7px] mt-[10px] uppercase tracking-[0.08em]"
+                            className="mb-[7px] mt-[10px] uppercase"
                           >
                             Members ({selectedPublicGroupMembers.length})
                           </BTText>
@@ -1522,10 +1510,7 @@ export default function GroupWindow() {
                           </div>
                         </>
                       ) : (
-                        <BTEmptyState
-                          className="h-full"
-                          style={{ fontSize: 14 }}
-                        >
+                        <BTEmptyState className="h-full">
                           Select a group to view its members.
                         </BTEmptyState>
                       )}

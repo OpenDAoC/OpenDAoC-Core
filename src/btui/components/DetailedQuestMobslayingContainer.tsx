@@ -4,12 +4,8 @@ import BoringCheckbox from "./BoringCheckbox";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import {
-  abandonQuest,
-  completeQuest,
-  getMobSlayingGroups,
-  PlayerInfo,
-} from "../api/player";
+import { completeQuest, getMobSlayingGroups, PlayerInfo } from "../api/player";
+import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
@@ -113,8 +109,11 @@ export default function DetailedQuestMobslayingContainer({
   };
   const onAbandonQuest = async () => {
     setShowAbandonDialog(false);
-    await abandonQuest(quest!.id);
-    await refetchQuests();
+    try {
+      await abandonQuestAndSync(quest!.id, refetchQuests);
+    } catch (error) {
+      console.error("[Quest] Failed to abandon quest", error);
+    }
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
   const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
@@ -155,6 +154,7 @@ export default function DetailedQuestMobslayingContainer({
         selectedOptionalRewards,
       );
       await refetchQuests();
+      onClickBack();
     }
   };
 
@@ -230,7 +230,7 @@ export default function DetailedQuestMobslayingContainer({
 
         {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
           <div
-            className="ml-auto shrink-0 cursor-pointer text-[11px] text-red-400 hover:text-red-300"
+            className="ml-auto mr-[10px] shrink-0 cursor-pointer text-[12px] text-red-400 hover:text-red-300"
             onClick={tryAbandonQuest}
           >
             Abandon

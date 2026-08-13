@@ -81,6 +81,59 @@ export function getCraftSkill(
   return playerInfo?.craftSkills[eCraftingSkill[chosenCraftSkill]] || 1;
 }
 
+export interface OrderCancelState {
+  canCancel: boolean;
+  minutesRemaining: number | null;
+  statusLabel: string;
+}
+
+function toMinutes(raw: any): number {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+  if (typeof raw === "string" && raw.trim() !== "") return Number(raw);
+  return NaN;
+}
+
+function formatCancelDelay(minutes: number): string {
+  const remaining = Math.max(1, Math.ceil(minutes));
+  const hours = Math.floor(remaining / 60);
+  const rest = remaining % 60;
+  return hours > 0 ? `${hours}h ${rest}m` : `${rest}m`;
+}
+
+export function getAssignedOrderCancelState(order: any): OrderCancelState {
+  const minutes = toMinutes(
+    order?.cancelMinutesRemaining ?? order?.cancel_minutes_remaining,
+  );
+
+  if (Number.isNaN(minutes)) {
+    return {
+      canCancel: false,
+      minutesRemaining: null,
+      statusLabel: "Cancel availability unavailable",
+    };
+  }
+  if (minutes <= 0) {
+    return {
+      canCancel: true,
+      minutesRemaining: 0,
+      statusLabel: "You can cancel this order now.",
+    };
+  }
+  return {
+    canCancel: false,
+    minutesRemaining: minutes,
+    statusLabel: `Cancelable in ${formatCancelDelay(minutes)}`,
+  };
+}
+
+export function getCancelOrderErrorMessage(res: any): string {
+  const minutes = toMinutes(res?.minutesRemaining ?? res?.minutes_remaining);
+  if (!Number.isNaN(minutes) && minutes > 0) {
+    return `You can cancel this order in ${formatCancelDelay(minutes)}.`;
+  }
+  return res?.error ?? "Failed to cancel order";
+}
+
 export async function buyQueueIngredients(
   calculateQueueIngredients: any[],
   buyIngredients: any,

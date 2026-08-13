@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { listen } from "../runtime";
 import { useEffect, useRef } from "react";
 import { isTauri } from "../http/http";
 
@@ -11,7 +11,7 @@ export function useListen(key: string, callback: (param: any) => void) {
     let unlisten: (() => void) | null = null;
     let isCancelled = false;
 
-    if (isTauri) {
+    if (isTauri || window.blackthorn) {
       // Tauri mode: use Tauri's event system
       const setup = async () => {
         try {

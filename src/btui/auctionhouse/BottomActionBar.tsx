@@ -1,5 +1,5 @@
-import DAoCButton from "../components/DAoCButton";
-import { SearchFilter, DefaultSearchFilter } from "./types";
+import { BTPagination, BTTextButton, BTTooltip } from "../design-system";
+import { SearchFilter, DefaultSearchFilter, InventoryItem } from "./types";
 import { GetShortString } from "../../util";
 
 interface SavedFilter {
@@ -17,6 +17,10 @@ interface BottomActionBarProps {
   showLoadFilterMenu: boolean;
   setShowLoadFilterMenu: (show: boolean) => void;
   selectedItemExists: boolean;
+  currentPage: number;
+  isLastPage: boolean;
+  onPageChange: (page: number) => void;
+  results: InventoryItem[] | null;
 }
 
 function getFilterDescription(filter: SearchFilter): string {
@@ -48,10 +52,10 @@ function getFilterDescription(filter: SearchFilter): string {
   }
 
   const handFilter =
-    filter.handFilter ?? (filter.useableInLeftHandOnly ? 1 : 0);
-  if (handFilter === 1) {
+    filter.handFilter ?? (filter.useableInLeftHandOnly ? 2 : 0);
+  if (handFilter === 2) {
     parts.push("Left Hand");
-  } else if (handFilter === 2) {
+  } else if (handFilter === 1) {
     parts.push("Two-Handed");
   }
 
@@ -75,33 +79,39 @@ export default function BottomActionBar({
   showLoadFilterMenu,
   setShowLoadFilterMenu,
   selectedItemExists,
+  currentPage,
+  isLastPage,
+  onPageChange,
+  results,
 }: BottomActionBarProps) {
   return (
-    <div className="py-2 bg-[#212121] rounded-md text-center flex justify-between items-center border-t border-neutral-700">
+    <div className="relative py-2 pr-2 text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
         <div className="relative">
-          <button
-            className="charCreationButton h-[32px] px-4 text-xs flex items-center gap-2"
+          <BTTextButton
+            active={showLoadFilterMenu}
             onClick={(e) => {
               e.stopPropagation();
               setShowLoadFilterMenu(!showLoadFilterMenu);
             }}
           >
-            <div className="text outlineText">Filter Presets</div>
-            <svg
-              className={`w-3 h-3 transition-transform ${showLoadFilterMenu ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 15l7-7 7 7"
-              />
-            </svg>
-          </button>
+            <span className="flex items-center gap-2">
+              Filter Presets
+              <svg
+                className={`w-3 h-3 transition-transform ${showLoadFilterMenu ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 15l7-7 7 7"
+                />
+              </svg>
+            </span>
+          </BTTextButton>
 
           {showLoadFilterMenu && (
             <div
@@ -159,7 +169,7 @@ export default function BottomActionBar({
               {/* Saved Filters Section */}
               {savedFilters.length > 0 ? (
                 <div>
-                  <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                  <div className="px-3 py-1.5 text-[13px] uppercase text-neutral-500 bg-neutral-800/50">
                     Saved Presets
                   </div>
                   {savedFilters.map((filter, idx) => {
@@ -176,41 +186,43 @@ export default function BottomActionBar({
                             setShowLoadFilterMenu(false);
                           }}
                         >
-                          <div className="font-medium">{filter.name}</div>
+                          <div className="ysabeauBold">{filter.name}</div>
                           {description !== "Default settings" && (
-                            <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                            <div className="text-sm text-neutral-400 mt-0.5 leading-tight">
                               {description}
                             </div>
                           )}
                         </button>
-                        <button
-                          className="ml-2 text-neutral-500 hover:text-red-400 text-xs p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteFilter(filter.name);
-                          }}
-                          title="Delete preset"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                        <BTTooltip tooltip="Delete preset">
+                          <button
+                            aria-label="Delete preset"
+                            className="ml-2 text-neutral-500 hover:text-red-400 text-sm p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteFilter(filter.name);
+                            }}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
+                            <svg
+                              className="w-3.5 h-3.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
+                            </svg>
+                          </button>
+                        </BTTooltip>
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <div className="px-3 py-4 text-xs text-neutral-500 text-center italic">
+                <div className="px-3 py-4 text-sm text-neutral-500 text-center italic">
                   No saved presets yet
                 </div>
               )}
@@ -218,13 +230,25 @@ export default function BottomActionBar({
           )}
         </div>
       </div>
-      <DAoCButton
-        className="w-[150px] text-xs mr-4"
+
+      {/* Pagination Controls — centered horizontally in the window */}
+      {results && results.length > 0 && (
+        <BTPagination
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          currentPage={currentPage}
+          isLastPage={isLastPage}
+          itemCount={results.length}
+          onPageChange={onPageChange}
+        />
+      )}
+
+      <BTTextButton
+        className="w-[150px] mr-4"
         disabled={!selectedItemExists}
         onClick={onBuyItem}
       >
         Buy Item
-      </DAoCButton>
+      </BTTextButton>
     </div>
   );
 }

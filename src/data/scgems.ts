@@ -9597,20 +9597,6 @@ export const scgems = [
     Realm: 1,
   },
   {
-    Id_nb: "raw_Finesse_Nature_Spell_Stone",
-    NAME: "raw Finesse Nature Spell Stone",
-    Bonus1Type: 163,
-    Bonus1: 1,
-    Realm: 1,
-  },
-  {
-    Id_nb: "raw_Finesse_Nature_Spell_Stone2",
-    NAME: "raw Finesse Nature Spell Stone",
-    Bonus1Type: 163,
-    Bonus1: 1,
-    Realm: 2,
-  },
-  {
     Id_nb: "raw_Finesse_Nature_Spell_Stone3",
     NAME: "raw Finesse Nature Spell Stone",
     Bonus1Type: 163,
@@ -9637,20 +9623,6 @@ export const scgems = [
     Bonus1Type: 164,
     Bonus1: 1,
     Realm: 1,
-  },
-  {
-    Id_nb: "raw_Finesse_War_Spell_Stone",
-    NAME: "raw Finesse War Spell Stone",
-    Bonus1Type: 164,
-    Bonus1: 1,
-    Realm: 1,
-  },
-  {
-    Id_nb: "raw_Finesse_War_Spell_Stone2",
-    NAME: "raw Finesse War Spell Stone",
-    Bonus1Type: 164,
-    Bonus1: 1,
-    Realm: 2,
   },
   {
     Id_nb: "raw_Finesse_War_Spell_Stone3",

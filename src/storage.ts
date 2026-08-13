@@ -1,8 +1,8 @@
-import { BaseDirectory } from "@tauri-apps/plugin-fs";
+import { BaseDirectory } from "./runtime/fs";
 import { isLinuxLauncher } from "./platform";
 
 export function launcherConfigBaseDir(): BaseDirectory {
-  return isLinuxLauncher() ? BaseDirectory.AppConfig : BaseDirectory.Resource;
+  return BaseDirectory.AppConfig;
 }
 
 export function launcherDataBaseDir(): BaseDirectory {

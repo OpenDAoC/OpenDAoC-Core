@@ -1,0 +1,241 @@
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { BtuiRendererOptions } from "../../src/models/config.ts";
+import type { Environment, Platform } from "./types.ts";
+
+/**
+ * config.json as the launcher process sees it. The fields below are the ones it
+ * reads and validates; `BtuiRendererOptions` covers the BTUI settings only the
+ * renderer reads — effect window layouts, menu layout, auto-open windows. Those
+ * are stored and handed back exactly as they arrived, since the renderer
+ * normalizes them itself where it uses them and a second set of checks here
+ * would only be one more thing to drift.
+ *
+ * Carrying them through is the point: a save used to rebuild this object from
+ * its own field list, which silently dropped every BTUI setting on disk.
+ */
+export interface LauncherConfig {
+  gamePath: string;
+  lastPatchVersion?: string;
+  autoLogin?: boolean;
+  devOptions: { logLevel: string; localServer: boolean };
+  keyBindings: Record<string, string>;
+  loginOptions: {
+    token?: string | null;
+    autoLogin: boolean;
+    character?: string | null;
+    realm?: number | null;
+  };
+  uiOptions: Partial<BtuiRendererOptions> & {
+    iconVersion?: "old" | "new";
+    disableMapPatching: boolean;
+    keepBtuiVisibleOnBlur: boolean;
+    btuiWindowMode: string;
+    linuxGameLaunchMode: string;
+    linuxGameLaunchModeConfigured: boolean;
+    linuxGameCustomCommand: string;
+    linuxWineExecutable: string;
+    linuxWinePrefix: string;
+    linuxWinePrefixPrompted: boolean;
+    floatingUiPosition?: { x: number; y: number } | null;
+    nameplateDistancePatch: {
+      enabled: boolean;
+      playerRange: number;
+      monsterRange: number;
+    };
+  };
+}
+
+export const defaultLauncherConfig: LauncherConfig = {
+  gamePath: "",
+  devOptions: { logLevel: "info", localServer: false },
+  keyBindings: {},
+  loginOptions: { token: null, autoLogin: false, character: null, realm: null },
+  uiOptions: {
+    disableMapPatching: false,
+    keepBtuiVisibleOnBlur: false,
+    btuiWindowMode: "companion",
+    linuxGameLaunchMode: "auto",
+    linuxGameLaunchModeConfigured: true,
+    linuxGameCustomCommand: "",
+    linuxWineExecutable: "",
+    linuxWinePrefix: "",
+    linuxWinePrefixPrompted: false,
+    floatingUiPosition: null,
+    nameplateDistancePatch: {
+      enabled: true,
+      playerRange: 1200,
+      monsterRange: 1200,
+    },
+  },
+};
+
+async function exists(file: string): Promise<boolean> {
+  return stat(file).then(
+    () => true,
+    () => false,
+  );
+}
+
+export async function resolveLauncherConfigPath(options: {
+  executableDirectory: string;
+  platform?: Platform;
+  environment?: Environment;
+}): Promise<string> {
+  const platform = options.platform ?? process.platform;
+  const environment = options.environment ?? process.env;
+  const portable = path.join(options.executableDirectory, "config.json");
+  if (platform !== "linux") return portable;
+  const home =
+    environment.XDG_CONFIG_HOME ||
+    (environment.HOME ? path.join(environment.HOME, ".config") : undefined);
+  if (!home) return portable;
+  const userConfig = path.join(home, "com.blackthorn", "config.json");
+  if (await exists(userConfig)) return userConfig;
+  if (await exists(portable)) return portable;
+  return userConfig;
+}
+
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+export function normalizeLauncherConfig(value: unknown): LauncherConfig {
+  const root = object(value);
+  const dev = object(root.devOptions);
+  const login = object(root.loginOptions);
+  const ui = object(root.uiOptions);
+  const nameplate = object(ui.nameplateDistancePatch);
+  // The one place the launcher takes the file at its word. Every key it does
+  // validate is written over this, so a field the launcher owns is still
+  // exactly what the checks below make of it.
+  const btuiOptions = ui as Partial<BtuiRendererOptions>;
+  return {
+    gamePath: typeof root.gamePath === "string" ? root.gamePath : "",
+    lastPatchVersion:
+      typeof root.lastPatchVersion === "string"
+        ? root.lastPatchVersion
+        : undefined,
+    autoLogin: typeof root.autoLogin === "boolean" ? root.autoLogin : undefined,
+    devOptions: {
+      logLevel: typeof dev.logLevel === "string" ? dev.logLevel : "info",
+      localServer:
+        typeof dev.localServer === "boolean" ? dev.localServer : false,
+    },
+    keyBindings: Object.fromEntries(
+      Object.entries(object(root.keyBindings)).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+    loginOptions: {
+      token: typeof login.token === "string" ? login.token : null,
+      autoLogin: typeof login.autoLogin === "boolean" ? login.autoLogin : false,
+      character: typeof login.character === "string" ? login.character : null,
+      realm: typeof login.realm === "number" ? login.realm : null,
+    },
+    uiOptions: {
+      ...btuiOptions,
+      iconVersion:
+        ui.iconVersion === "old" || ui.iconVersion === "new"
+          ? ui.iconVersion
+          : undefined,
+      disableMapPatching:
+        typeof ui.disableMapPatching === "boolean"
+          ? ui.disableMapPatching
+          : false,
+      keepBtuiVisibleOnBlur:
+        typeof ui.keepBtuiVisibleOnBlur === "boolean"
+          ? ui.keepBtuiVisibleOnBlur
+          : false,
+      btuiWindowMode:
+        typeof ui.btuiWindowMode === "string" ? ui.btuiWindowMode : "companion",
+      linuxGameLaunchMode:
+        typeof ui.linuxGameLaunchMode === "string"
+          ? ui.linuxGameLaunchMode
+          : "auto",
+      linuxGameLaunchModeConfigured:
+        typeof ui.linuxGameLaunchModeConfigured === "boolean"
+          ? ui.linuxGameLaunchModeConfigured
+          : false,
+      linuxGameCustomCommand:
+        typeof ui.linuxGameCustomCommand === "string"
+          ? ui.linuxGameCustomCommand
+          : "",
+      linuxWineExecutable:
+        typeof ui.linuxWineExecutable === "string"
+          ? ui.linuxWineExecutable.trim()
+          : "",
+      linuxWinePrefix:
+        typeof ui.linuxWinePrefix === "string" ? ui.linuxWinePrefix.trim() : "",
+      linuxWinePrefixPrompted:
+        typeof ui.linuxWinePrefixPrompted === "boolean"
+          ? ui.linuxWinePrefixPrompted
+          : typeof ui.linuxWinePrefix === "string" &&
+            Boolean(ui.linuxWinePrefix.trim()),
+      floatingUiPosition:
+        typeof object(ui.floatingUiPosition).x === "number" &&
+        typeof object(ui.floatingUiPosition).y === "number"
+          ? {
+              x: object(ui.floatingUiPosition).x as number,
+              y: object(ui.floatingUiPosition).y as number,
+            }
+          : null,
+      nameplateDistancePatch: {
+        enabled:
+          typeof nameplate.enabled === "boolean" ? nameplate.enabled : true,
+        playerRange:
+          typeof nameplate.playerRange === "number"
+            ? nameplate.playerRange
+            : 1200,
+        monsterRange:
+          typeof nameplate.monsterRange === "number"
+            ? nameplate.monsterRange
+            : 1200,
+      },
+    },
+  };
+}
+
+export class ConfigStore {
+  readonly file: string;
+
+  constructor(file: string) {
+    this.file = file;
+  }
+
+  async load(): Promise<LauncherConfig> {
+    try {
+      return normalizeLauncherConfig(
+        JSON.parse(await readFile(this.file, "utf8")),
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        return structuredClone(defaultLauncherConfig);
+      throw new Error(
+        `Failed to load launcher config '${this.file}': ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
+  }
+
+  async save(config: LauncherConfig): Promise<void> {
+    await mkdir(path.dirname(this.file), { recursive: true });
+    const temporary = `${this.file}.${process.pid}.tmp`;
+    await writeFile(
+      temporary,
+      `${JSON.stringify(normalizeLauncherConfig(config), null, 2)}\n`,
+      { encoding: "utf8", mode: 0o600 },
+    );
+    await rename(temporary, this.file);
+  }
+}
+
+export class RuntimeState {
+  token = "";
+  daocPid = 0;
+  daocActive = false;
+  btuiActive = false;
+  activeWindows: string[] = [];
+}

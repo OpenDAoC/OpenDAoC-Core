@@ -1,0 +1,247 @@
+import { execFile, spawn, type SpawnOptions } from "node:child_process";
+import { constants } from "node:fs";
+import { access, readdir, readFile, readlink } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import type {
+  CommandResult,
+  Environment,
+  Platform,
+  ProcessAdapter,
+  ProcessRecord,
+} from "./types.ts";
+
+const execFileAsync = promisify(execFile);
+const DAOC_PROCESS_NAME = "game1127.dll";
+const CAMELOT_PROCESS_NAMES = new Set(["camelot.exe", "camelot.bin"]);
+
+/**
+ * Resolve Windows' built-in process listing utility without relying on the
+ * launcher's inherited PATH. Packaged Electron apps can be started with a
+ * restricted PATH, while SystemRoot is still provided by Windows.
+ */
+export function resolveWindowsTasklistPath(
+  environment: Environment = process.env,
+): string {
+  const systemRoot = environment.SystemRoot ?? environment.windir;
+  return systemRoot
+    ? path.win32.join(systemRoot, "System32", "tasklist.exe")
+    : "tasklist.exe";
+}
+
+function parseTasklistCsv(text: string): ProcessRecord[] {
+  const records: ProcessRecord[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^"((?:[^"]|"")*)","(\d+)"/.exec(line.trim());
+    if (match)
+      records.push({
+        name: match[1].replaceAll('""', '"'),
+        pid: Number(match[2]),
+      });
+  }
+  return records;
+}
+
+function parsePs(text: string): ProcessRecord[] {
+  const records: ProcessRecord[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*(\d+)\s+(\S+)\s*(.*)$/.exec(line);
+    if (!match) continue;
+    const commandLine = match[3].trim();
+    records.push({
+      pid: Number(match[1]),
+      name: path.basename(match[2]),
+      executable: match[2],
+      commandLine,
+    });
+  }
+  return records;
+}
+
+async function listProcfs(): Promise<ProcessRecord[]> {
+  const entries = await readdir("/proc", { withFileTypes: true });
+  const records = await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
+      .map(async (entry): Promise<ProcessRecord | undefined> => {
+        const pid = Number(entry.name);
+        const base = path.join("/proc", entry.name);
+        try {
+          const [name, commandLine, executable] = await Promise.all([
+            readFile(path.join(base, "comm"), "utf8").then((value) =>
+              value.trim(),
+            ),
+            readFile(path.join(base, "cmdline"), "utf8")
+              .then((value) => value.replaceAll("\0", " ").trim())
+              .catch(() => ""),
+            readlink(path.join(base, "exe")).catch(() => undefined),
+          ]);
+          return { pid, name, commandLine, executable };
+        } catch {
+          // Processes may exit or be inaccessible while /proc is enumerated.
+          return undefined;
+        }
+      }),
+  );
+  return records.filter((value): value is ProcessRecord => Boolean(value));
+}
+
+export function createSystemProcessAdapter(
+  platform: Platform = process.platform,
+  environment: Environment = process.env,
+): ProcessAdapter {
+  return {
+    async list() {
+      if (platform === "win32") {
+        const { stdout } = await execFileAsync(
+          resolveWindowsTasklistPath(environment),
+          ["/FO", "CSV", "/NH"],
+          { windowsHide: true },
+        );
+        return parseTasklistCsv(stdout);
+      }
+      try {
+        const { stdout } = await execFileAsync("ps", [
+          "-eo",
+          "pid=,comm=,args=",
+        ]);
+        return parsePs(stdout);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        return listProcfs();
+      }
+    },
+    async commandExists(command) {
+      const accessMode = platform === "win32" ? constants.F_OK : constants.X_OK;
+      if (path.isAbsolute(command))
+        return access(command, accessMode).then(
+          () => true,
+          () => false,
+        );
+      const separator = platform === "win32" ? ";" : ":";
+      const extensions =
+        platform === "win32"
+          ? (environment.PATHEXT ?? ".EXE;.CMD;.BAT;.COM").split(";")
+          : [""];
+      for (const folder of (environment.PATH ?? "")
+        .split(separator)
+        .filter(Boolean)) {
+        for (const extension of extensions) {
+          if (
+            await access(
+              path.join(folder, command + extension.toLowerCase()),
+              accessMode,
+            ).then(
+              () => true,
+              () => false,
+            )
+          )
+            return true;
+          if (
+            await access(
+              path.join(folder, command + extension.toUpperCase()),
+              accessMode,
+            ).then(
+              () => true,
+              () => false,
+            )
+          )
+            return true;
+        }
+      }
+      return false;
+    },
+    async run(command, args, options) {
+      try {
+        const result = await execFileAsync(command, [...args], {
+          windowsHide: platform === "win32",
+          ...options,
+          encoding: "utf8",
+        });
+        return { stdout: result.stdout, stderr: result.stderr, exitCode: 0 };
+      } catch (error) {
+        const failure = error as Error & {
+          stdout?: string;
+          stderr?: string;
+          code?: number;
+        };
+        return {
+          stdout: failure.stdout ?? "",
+          stderr: failure.stderr ?? failure.message,
+          exitCode: failure.code ?? 1,
+        };
+      }
+    },
+    spawn(command, args, options: SpawnOptions = {}) {
+      return spawn(command, [...args], {
+        stdio: ["ignore", "pipe", "pipe"],
+        windowsHide: platform === "win32",
+        ...options,
+      });
+    },
+  };
+}
+
+function normalizedNames(record: ProcessRecord): string[] {
+  return [
+    record.name,
+    record.executable ? path.basename(record.executable) : undefined,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => value.toLowerCase());
+}
+
+export function findDaocProcess(
+  records: readonly ProcessRecord[],
+  excludedPids: ReadonlySet<number> = new Set(),
+): ProcessRecord | undefined {
+  const exact = records.find(
+    (record) =>
+      !excludedPids.has(record.pid) &&
+      normalizedNames(record).includes(DAOC_PROCESS_NAME),
+  );
+  if (exact) return exact;
+  return records.find(
+    (record) =>
+      !excludedPids.has(record.pid) &&
+      record.commandLine?.toLowerCase().includes(DAOC_PROCESS_NAME),
+  );
+}
+
+export function isCamelotRunning(records: readonly ProcessRecord[]): boolean {
+  return records.some((record) =>
+    normalizedNames(record).some((name) => CAMELOT_PROCESS_NAMES.has(name)),
+  );
+}
+
+export async function waitForDaocProcess(
+  adapter: Pick<ProcessAdapter, "list">,
+  options: {
+    timeoutMs?: number;
+    pollMs?: number;
+    signal?: AbortSignal;
+    delay?: (ms: number) => Promise<void>;
+    excludePids?: readonly number[];
+  } = {},
+): Promise<ProcessRecord> {
+  const timeoutMs = options.timeoutMs ?? 60_000;
+  const pollMs = options.pollMs ?? 500;
+  const delay =
+    options.delay ??
+    ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const deadline = Date.now() + timeoutMs;
+  do {
+    options.signal?.throwIfAborted();
+    const match = findDaocProcess(
+      await adapter.list(),
+      new Set(options.excludePids ?? []),
+    );
+    if (match) return match;
+    await delay(pollMs);
+  } while (Date.now() < deadline);
+  throw new Error(
+    `Timed out after ${Math.ceil(timeoutMs / 1000)}s waiting for ${DAOC_PROCESS_NAME} to start.`,
+  );
+}
+
+export const processParsers = { parseTasklistCsv, parsePs };

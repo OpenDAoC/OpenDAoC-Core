@@ -1,6 +1,6 @@
 import { httpPost, isTauri } from "../http/http";
-import { getVersion } from "@tauri-apps/api/app";
-import { error as tauriLogError } from "@tauri-apps/plugin-log";
+import { getVersion } from "../runtime";
+import { error as tauriLogError } from "../runtime/log";
 
 interface ErrorReport {
   message: string;

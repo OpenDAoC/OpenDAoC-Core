@@ -1,24 +1,22 @@
-import { useState } from "react";
 import {
-  DEFAULT_INVENTORY_LAYOUT,
   isInventoryLayoutMode,
   type InventoryLayoutMode,
 } from "../inventory/layouts";
-
-export const INVENTORY_LAYOUT_KEY = "bt_inventory_layout_mode";
+import { DEFAULT_INVENTORY_SETTINGS } from "../inventory/inventorySettings";
+import { useWindowSettings } from "./useWindowSettings";
 
 export function useInventoryLayout() {
-  const [layoutMode, setLayoutModeState] = useState<InventoryLayoutMode>(() => {
-    const rawStored = localStorage.getItem(INVENTORY_LAYOUT_KEY);
-    return isInventoryLayoutMode(rawStored)
-      ? rawStored
-      : DEFAULT_INVENTORY_LAYOUT;
-  });
+  const [settings, updateSettings] = useWindowSettings(
+    "inventorySettings",
+    DEFAULT_INVENTORY_SETTINGS,
+  );
 
-  const setLayoutMode = (mode: InventoryLayoutMode) => {
-    localStorage.setItem(INVENTORY_LAYOUT_KEY, mode);
-    setLayoutModeState(mode);
-  };
+  const layoutMode: InventoryLayoutMode = isInventoryLayoutMode(settings.layout)
+    ? settings.layout
+    : DEFAULT_INVENTORY_SETTINGS.layout;
+
+  const setLayoutMode = (mode: InventoryLayoutMode) =>
+    updateSettings({ layout: mode });
 
   return { layoutMode, setLayoutMode };
 }

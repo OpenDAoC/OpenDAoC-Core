@@ -13,7 +13,7 @@ function CharacterPageHeader({ playerInfo }: CharacterPageHeaderProps) {
           <div className="text-[20px] font-serif leading-none text-[#e5c56d]">
             {playerInfo.name || "Character"}
           </div>
-          <div className="mt-1 text-[12px] uppercase tracking-[0.22em] text-[#9c8450]">
+          <div className="mt-1 text-[12px] uppercase text-[#9c8450]">
             {playerInfo.className} · {getRealmName(playerInfo.realm)}
           </div>
         </div>

@@ -1,0 +1,344 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { deflateSync } from "node:zlib";
+import {
+  LIVE_SIGNATURE_ID,
+  LiveClientUpdater,
+  liveFileUrl,
+  parseLiveFileManifest,
+  parseLiveProductManifest,
+  recoverLiveDigest,
+} from "./live-client.ts";
+
+test("live CDN URLs reproduce the Mythic path hash", () => {
+  const repo = new URL(
+    "http://patch.ak-cdn.eamythic.com/daocpatch/322/live/daoc/files/",
+  );
+  assert.equal(
+    liveFileUrl(repo, "base", "game.dll").toString(),
+    "http://patch.ak-cdn.eamythic.com/daocpatch/322/live/daoc/files/base/unpacked/0a3974a404406bd3",
+  );
+  assert.equal(
+    liveFileUrl(repo, "base", "items/B_Shield_LBlock.NIF").toString(),
+    "http://patch.ak-cdn.eamythic.com/daocpatch/322/live/daoc/files/base/unpacked/5961131281c9463b",
+  );
+  assert.equal(
+    liveFileUrl(
+      repo,
+      "base",
+      "effects/sfx_epic_friar_staff&crush.nif",
+    ).toString(),
+    "http://patch.ak-cdn.eamythic.com/daocpatch/322/live/daoc/files/base/unpacked/c36ae6fd51347317",
+  );
+});
+
+test("live XML parsers preserve repositories, package stages, and entities", () => {
+  const product = parseLiveProductManifest(`
+    <MythicMFT><product>
+      <manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos>
+      <filerepos><repo url="http://example.test/files/" /></filerepos>
+      <stages><stage name="notes" verifyunpacked="0"><packages>
+        <package rpath="notes"><manifest n="pkg.mft" /></package>
+      </packages></stage></stages>
+    </product></MythicMFT>
+  `);
+  assert.equal(product.packages[0]?.rpath, "notes");
+  assert.equal(product.packages[0]?.verifyUnpacked, false);
+
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const file = parseLiveFileManifest(
+    `<MythicMFT><files><f n="effects/sfx&amp;crush.nif" ul="10"><sig id="30" v="${signature}" /></f></files></MythicMFT>`,
+    product.packages[0]!,
+  );
+  assert.equal(file[0]?.path, "effects/sfx&crush.nif");
+  assert.equal(file[0]?.signatureId, LIVE_SIGNATURE_ID);
+});
+
+test("official RSA signatures recover the expected SHA-256 digest", () => {
+  const signature = Buffer.from(
+    "AIDldoR6QjSFefGSP2X1Ep5mYJHoTCq+jLi6sGDmnichELZQavlxXLBz+Jmzv9xXZRl7ABfJyEDanHcaJH6prldHVdK6yOP+/onRCU3WDsw8FA6DrCWWRTeg7ng8FynEyTbUGaUSJYXNnlSr7HyyhaGTLGScVWXKJ9ReT9fcw6caNw==",
+    "base64",
+  );
+  assert.equal(
+    recoverLiveDigest({
+      path: "notes/english/patcher.css",
+      signatureId: LIVE_SIGNATURE_ID,
+      signature,
+    }),
+    "1d9ee3128cf101c2385ddad736875b354bd8b5de35ee2e89e6a227d39b27d862",
+  );
+});
+
+test("live preflight ignores an already-present unpacked official file", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-preflight-"));
+  await writeFile(path.join(root, "game.dll"), "local file");
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="game.dll" ul="a"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+  const plan = await new LiveClientUpdater(fetcher).prepare({
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+  });
+  assert.equal(plan.totalFiles, 1);
+  assert.equal(plan.presentFiles, 1);
+  assert.equal(plan.downloads.length, 0);
+});
+
+test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-overlap-"));
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="blackthorn.dll" ul="a"><sig id="30" v="${signature}" /></f><f n="live.dll" ul="a"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const plan = await new LiveClientUpdater(fetcher).prepare({
+    gamePath: root,
+    blackthornManifest: [
+      { path: "BLACKTHORN.DLL", hash: "0".repeat(64), size: 10 },
+    ],
+    deleteManifest: { files: [], folders: [] },
+  });
+
+  assert.equal(plan.totalFiles, 1);
+  assert.equal(plan.presentFiles, 0);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["live.dll"],
+  );
+});
+
+test("live repair skips ui/maps while still repairing other files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-maps-"));
+  await mkdir(path.join(root, "ui", "maps"), { recursive: true });
+  await writeFile(path.join(root, "ui", "maps", "keep.map"), "keep");
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="ui/maps/new.map" ul="3"><sig id="30" v="${signature}" /></f><f n="live.dll" ul="4"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) return new Response("live");
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const updater = new LiveClientUpdater(fetcher);
+  const plan = await updater.prepare({
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+    disableMapPatching: true,
+  });
+  assert.equal(plan.totalFiles, 1);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["live.dll"],
+  );
+  await updater.update(plan, { gamePath: root });
+
+  assert.equal(
+    await readFile(path.join(root, "ui", "maps", "keep.map"), "utf8"),
+    "keep",
+  );
+  await assert.rejects(() =>
+    readFile(path.join(root, "ui", "maps", "new.map")),
+  );
+  assert.equal(await readFile(path.join(root, "live.dll"), "utf8"), "live");
+});
+
+test("live status does not request live repair for Blackthorn-only missing files", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "bt-live-blackthorn-only-"),
+  );
+  await writeFile(path.join(root, "live.dll"), "x".repeat(10));
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="live.dll" ul="a"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const status = await new LiveClientUpdater(fetcher).status({
+    gamePath: root,
+    blackthornManifest: [
+      { path: "blackthorn.dll", hash: "0".repeat(64), size: 10 },
+    ],
+    deleteManifest: { files: [], folders: [] },
+  });
+
+  assert.equal(status.missingFiles, 0);
+  assert.equal(status.blackthornMissingFiles, 1);
+  assert.equal(status.needsInstall, false);
+  assert.equal(status.needsLiveRepair, false);
+});
+
+test("live preflight excludes files and folders listed by delete.json", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-delete-filter-"));
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="deleted.dll" ul="a"><sig id="30" v="${signature}" /></f><f n="old/live.dll" ul="a"><sig id="30" v="${signature}" /></f><f n="current.dll" ul="a"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const plan = await new LiveClientUpdater(fetcher).prepare({
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: {
+      files: ["deleted.dll"],
+      folders: ["old"],
+    },
+  });
+
+  assert.equal(plan.totalFiles, 1);
+  assert.equal(plan.presentFiles, 0);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["current.dll"],
+  );
+});
+
+test("live manifest trees are cached for repeated preflight checks", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-cache-"));
+  let productRequests = 0;
+  let packageRequests = 0;
+  let fileManifestRequests = 0;
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod")) {
+      productRequests++;
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    }
+    if (url.endsWith("/base/pkg.mft")) {
+      packageRequests++;
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    }
+    if (url.endsWith("/base/files.mft")) {
+      fileManifestRequests++;
+      return new Response("<MythicMFT></MythicMFT>");
+    }
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const updater = new LiveClientUpdater(fetcher);
+  const options = {
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+  };
+  await updater.prepare(options);
+  await updater.prepare(options);
+
+  assert.equal(productRequests, 2);
+  assert.equal(packageRequests, 1);
+  assert.equal(fileManifestRequests, 1);
+});
+
+test("live update decompresses compressed Mythic payloads before installing", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-compressed-"));
+  const content = Buffer.from("compressed");
+  const compressed = deflateSync(content);
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="compressed.dll" ul="${content.length.toString(16)}" cl="${compressed.length.toString(16)}" ct="1"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) return new Response(compressed);
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const updater = new LiveClientUpdater(fetcher);
+  const plan = await updater.prepare({
+    gamePath: root,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+  });
+  await updater.update(plan, { gamePath: root });
+
+  assert.deepEqual(
+    [...(await readFile(path.join(root, "compressed.dll")))],
+    [...content],
+  );
+});

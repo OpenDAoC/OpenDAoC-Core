@@ -1,0 +1,27 @@
+export {};
+
+declare global {
+  interface Window {
+    btuiHost?: {
+      startDragging(): boolean;
+      centerWindowX(): boolean;
+      setWindowAnchor(anchor: number): boolean;
+      setWindowPosition(x: number, y: number): boolean;
+      setKeyboardCapture(capture: boolean): boolean;
+      setVisible(visible: boolean): boolean;
+      setWindowSize(width: number, height: number): boolean;
+      openExternal(url: string): boolean;
+      requestWindow(
+        routePath: string,
+        forceShow: boolean,
+        signature: string,
+        key?: string,
+        width?: number,
+        height?: number,
+        x?: number,
+        y?: number,
+        extraDataJson?: string,
+      ): boolean;
+    };
+  }
+}

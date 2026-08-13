@@ -1,0 +1,326 @@
+import path from "node:path";
+import { blake3File } from "./blake3.ts";
+import { ClientBootstrapInstaller } from "./client-bootstrap.ts";
+import {
+  applyDeleteManifest,
+  ClientPatcher,
+  fetchClientPatchManifests,
+  filterClientManifest,
+  filterDeleteManifest,
+  HttpsClientFileSource,
+  type ClientPatchProgress,
+  type ClientPatchResult,
+} from "./client-patcher.ts";
+import { LiveClientUpdater, type LiveClientStatus } from "./live-client.ts";
+import type { ConfigStore } from "./config.ts";
+import { resolveLinuxGameRunner } from "./platform-runtime.ts";
+import type { Environment, Platform, ProcessAdapter } from "./types.ts";
+import type { SpawnOptions } from "node:child_process";
+
+const DEVELOPMENT_BRIDGE_PATH = "btui_game_bridge.dll";
+
+function withoutDevelopmentBridge<T extends { path: string }>(
+  entries: T[],
+): T[] {
+  return entries.filter(
+    (entry) => entry.path.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+  );
+}
+
+export type ClientOperationProgress =
+  | { event: "install-status"; status: "installing" | "launching" | "complete" }
+  | ClientPatchProgress;
+
+export class ClientOperations {
+  private readonly patcher: ClientPatcher;
+  private readonly liveUpdater: LiveClientUpdater;
+  private readonly options: {
+    config: ConfigStore;
+    bootstrap: ClientBootstrapInstaller;
+    processes: ProcessAdapter;
+    patchBaseUrl?: string;
+    fetch?: typeof globalThis.fetch;
+    patcher?: ClientPatcher;
+    bootstrapRetryDelayMs?: number;
+    platform?: Platform;
+    environment?: Environment;
+  };
+
+  constructor(options: {
+    config: ConfigStore;
+    bootstrap: ClientBootstrapInstaller;
+    processes: ProcessAdapter;
+    patchBaseUrl?: string;
+    fetch?: typeof globalThis.fetch;
+    patcher?: ClientPatcher;
+    bootstrapRetryDelayMs?: number;
+    platform?: Platform;
+    environment?: Environment;
+  }) {
+    this.options = options;
+    this.patcher =
+      options.patcher ??
+      new ClientPatcher({
+        hashFile: blake3File,
+        source: new HttpsClientFileSource(
+          options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
+          options.fetch,
+        ),
+      });
+    this.liveUpdater = new LiveClientUpdater(options.fetch);
+  }
+
+  async installGame(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ installed: boolean; processId?: number }> {
+    options.signal?.throwIfAborted();
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    options.onProgress?.({ event: "install-status", status: "installing" });
+    const installed = await this.options.bootstrap.ensure(
+      gamePath,
+      options.signal,
+      { disableMapPatching },
+    );
+    options.signal?.throwIfAborted();
+    options.onProgress?.({ event: "install-status", status: "launching" });
+    const command = await this.bootstrapCommand(gamePath);
+    const child = await this.spawnBootstrap(
+      command.command,
+      command.args,
+      command.cwd,
+      command.env,
+    );
+    options.onProgress?.({ event: "install-status", status: "complete" });
+    return { installed: installed.installed, processId: child.pid };
+  }
+
+  async patchClient(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ processId?: number }> {
+    options.signal?.throwIfAborted();
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    await this.options.bootstrap.ensure(gamePath, options.signal, {
+      disableMapPatching,
+    });
+    options.signal?.throwIfAborted();
+    const command = await this.bootstrapCommand(gamePath);
+    const child = await this.spawnBootstrap(
+      command.command,
+      command.args,
+      command.cwd,
+      command.env,
+    );
+    return { processId: child.pid };
+  }
+
+  async clientUpdate(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<ClientPatchResult> {
+    options.signal?.throwIfAborted();
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    const manifests = await fetchClientPatchManifests({
+      baseUrl:
+        this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
+      fetch: this.options.fetch,
+      signal: options.signal,
+    });
+    const developmentBridgeActive = Boolean(
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim(),
+    );
+    const clientManifest = filterClientManifest(
+      manifests.client,
+      disableMapPatching,
+    );
+    const baseDeleteManifest = developmentBridgeActive
+      ? {
+          ...manifests.delete,
+          files: manifests.delete.files.filter(
+            (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+          ),
+        }
+      : manifests.delete;
+    const deleteManifest = filterDeleteManifest(
+      baseDeleteManifest,
+      disableMapPatching,
+    );
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
+    options.onProgress?.({ event: "stage", stage: "Installing" });
+    const livePlan = await this.liveUpdater.prepare({
+      gamePath,
+      blackthornManifest: clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+    });
+    await this.liveUpdater.update(livePlan, {
+      gamePath,
+      signal: options.signal,
+      onProgress: options.onProgress,
+    });
+    options.onProgress?.({ event: "stage", stage: "Patching" });
+    return this.patcher.update({
+      gamePath,
+      manifest: developmentBridgeActive
+        ? withoutDevelopmentBridge(clientManifest)
+        : clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+      onProgress: (progress) => options.onProgress?.(progress),
+    });
+  }
+
+  async checkLiveClient(
+    options: { signal?: AbortSignal } = {},
+  ): Promise<LiveClientStatus> {
+    const { gamePath, disableMapPatching } = await this.clientSettings();
+    const manifests = await fetchClientPatchManifests({
+      baseUrl:
+        this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
+      fetch: this.options.fetch,
+      signal: options.signal,
+    });
+    const baseDeleteManifest =
+      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
+        ? {
+            ...manifests.delete,
+            files: manifests.delete.files.filter(
+              (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+            ),
+          }
+        : manifests.delete;
+    const clientManifest = filterClientManifest(
+      manifests.client,
+      disableMapPatching,
+    );
+    const deleteManifest = filterDeleteManifest(
+      baseDeleteManifest,
+      disableMapPatching,
+    );
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
+    return this.liveUpdater.status({
+      gamePath,
+      blackthornManifest: clientManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+    });
+  }
+
+  private async clientSettings(): Promise<{
+    gamePath: string;
+    disableMapPatching: boolean;
+  }> {
+    const config = await this.options.config.load();
+    const gamePath = config.gamePath.trim();
+    if (!gamePath) throw new Error("Game path is empty.");
+    return {
+      gamePath,
+      disableMapPatching: config.uiOptions.disableMapPatching,
+    };
+  }
+
+  private async bootstrapCommand(gamePath: string) {
+    const command = this.options.bootstrap.camelotLaunchCommand(gamePath);
+    if ((this.options.platform ?? process.platform) !== "linux") return command;
+    const config = await this.options.config.load();
+    const runner =
+      config.uiOptions.linuxWineExecutable?.trim() ||
+      (await resolveLinuxGameRunner(
+        this.options.processes,
+        this.options.environment ?? process.env,
+      ));
+    return {
+      command: runner,
+      args: [command.command, ...command.args],
+      cwd: command.cwd,
+      env: {
+        ...process.env,
+        ...(this.options.environment ?? process.env),
+        ...(config.uiOptions.linuxWinePrefix?.trim()
+          ? { WINEPREFIX: config.uiOptions.linuxWinePrefix.trim() }
+          : {}),
+      },
+    };
+  }
+
+  private async spawnBootstrap(
+    command: string,
+    args: readonly string[],
+    cwd?: string,
+    env?: SpawnOptions["env"],
+  ): Promise<{ pid?: number }> {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      // camelot.exe is an interactive patcher. Hiding the child process on
+      // Windows also hides its patcher window, making Install Game appear to
+      // do nothing.
+      const child = this.options.processes.spawn(command, args, {
+        cwd,
+        env,
+        windowsHide: false,
+      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          child.once("spawn", resolve);
+          child.once("error", reject);
+        });
+        return child;
+      } catch (error) {
+        lastError = error;
+        if ((error as NodeJS.ErrnoException).code !== "EACCES" || attempt === 3)
+          break;
+        await new Promise((resolve) =>
+          setTimeout(resolve, this.options.bootstrapRetryDelayMs ?? 750),
+        );
+      }
+    }
+    if ((this.options.platform ?? process.platform) === "win32") {
+      const shellResult = await this.launchWithWindowsShell(command, cwd);
+      if (shellResult) return shellResult;
+    }
+    const detail =
+      lastError instanceof Error ? lastError.message : String(lastError);
+    const platform = this.options.platform ?? process.platform;
+    const message =
+      platform === "win32"
+        ? `Windows denied access while starting '${command}'. Check the folder permissions and antivirus quarantine, then try again. (${detail})`
+        : `Failed to start the client bootstrap with '${command}'. Check the configured Wine executable and folder permissions, then try again. (${detail})`;
+    throw new Error(message, { cause: lastError });
+  }
+
+  private async launchWithWindowsShell(
+    command: string,
+    cwd?: string,
+  ): Promise<{ pid?: number } | undefined> {
+    const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+    const script = [
+      `$process = Start-Process -FilePath ${quote(command)}`,
+      cwd ? `-WorkingDirectory ${quote(cwd)}` : "",
+      "-PassThru -ErrorAction Stop; [Console]::Out.Write($process.Id)",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const result = await this.options.processes.run(
+      "powershell.exe",
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+      { windowsHide: true },
+    );
+    if (result.exitCode !== 0) return undefined;
+    const pid = Number.parseInt(result.stdout.trim(), 10);
+    return { pid: Number.isSafeInteger(pid) && pid > 0 ? pid : undefined };
+  }
+}

@@ -5,13 +5,18 @@ import type {
   ForwardedRef,
   HTMLAttributes,
   InputHTMLAttributes,
+  ReactElement,
   ReactNode,
+  Ref,
   TextareaHTMLAttributes,
 } from "react";
 import { forwardRef } from "react";
+import Tooltip from "rc-tooltip";
+import "../components/tooltip.css";
 import type { AuthStatus } from "../../hooks/usePlayerInfo";
 import type { WindowType } from "../../util";
 import BTUIWindow from "../components/BTUIWindow";
+import BTInput from "../components/BTInput";
 
 const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
@@ -344,9 +349,121 @@ export type BTTextSize =
   | "text-8xl"
   | "text-9xl";
 
+export type BTTooltipPlacement = "top" | "bottom" | "left" | "right";
+
+/** The BTUI tooltip surface. Shared so the overlay window draws the same box. */
+export const BT_TOOLTIP_SURFACE_CLASS =
+  "border border-neutral-700/70 bg-black/95 px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300 shadow-[0_8px_18px_rgba(0,0,0,0.55)]";
+
+// Keep every tooltip inside the window instead of letting it hang off an edge.
+//
+// rc-tooltip's stock `top`/`bottom` config is `{ shiftX: 64, adjustY: 1 }`, and
+// that 64 is not a shift budget — it is a threshold that gives the shift *back*:
+// having slid the tooltip inside, useAlign undoes part of it whenever the
+// trigger itself sits within 64px of that edge, so a control in the corner of a
+// BTUI window (the map's settings button is 8px from the left) keeps a tooltip
+// that overhangs. A BTUI window is sized exactly to its frame and clips
+// anything outside it, so the overhang is simply lost.
+//
+// `shiftX: true` makes the shift unbounded, which zeroes that threshold and
+// keeps the full correction. This replaces `overflow` wholesale — useAlign
+// shallow-merges `align` over the placement — while `points` and `offset` still
+// come from the placement.
+const BT_TOOLTIP_ALIGN = {
+  overflow: { adjustX: 1, adjustY: 1, shiftX: true, shiftY: true },
+};
+
+/**
+ * Wraps `children` in the shared BTUI hover tooltip. The child must be a single
+ * element that can receive a ref (a DOM element or ref-forwarding component).
+ */
+export function BTTooltip({
+  children,
+  tooltip,
+  placement = "top",
+}: {
+  children: ReactElement;
+  tooltip: ReactNode;
+  placement?: BTTooltipPlacement;
+}) {
+  // Tips are routinely computed, so an absent one has to mean "no tooltip"
+  // rather than an empty box on hover.
+  if (tooltip == null || tooltip === "" || tooltip === false) return children;
+
+  return (
+    <Tooltip
+      align={BT_TOOLTIP_ALIGN}
+      overlayClassName="pop-in pointer-events-none"
+      destroyTooltipOnHide={true}
+      placement={placement}
+      trigger={["hover"]}
+      overlay={<div className={BT_TOOLTIP_SURFACE_CLASS}>{tooltip}</div>}
+    >
+      {children}
+    </Tooltip>
+  );
+}
+
+export interface BTTooltipTargetProps {
+  tooltip?: ReactNode;
+  tooltipPlacement?: BTTooltipPlacement;
+}
+
+/**
+ * Shared `tooltip` / `title` handling for the primitives. A native
+ * `title` is drawn by the OS: it ignores BTUI styling, and in the in-game CEF
+ * host it is a real window the compositor keeps on screen, which pushes a
+ * window sitting against a screen edge inward. So `title` is promoted into the
+ * styled tooltip and never reaches the DOM — and a string tip supplies the
+ * accessible name an icon-only button would otherwise lose along with it.
+ */
+function resolveTooltip({
+  ariaLabel,
+  disabled,
+  fullWidth,
+  placement,
+  title,
+  tooltip,
+}: {
+  ariaLabel?: string;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  placement: BTTooltipPlacement;
+  title?: string;
+  tooltip?: ReactNode;
+}) {
+  const tip = tooltip ?? title;
+  const hasTip = tip != null && tip !== "";
+
+  return {
+    ariaLabel:
+      ariaLabel ?? (typeof tip === "string" && tip !== "" ? tip : undefined),
+    wrap: (button: ReactElement) => {
+      if (!hasTip) return button;
+
+      return (
+        <BTTooltip tooltip={tip} placement={placement}>
+          {/* A disabled button fires no mouse events in Chromium, so a tooltip
+              explaining why it is disabled would never show. Only then does the
+              hover need its own element. */}
+          {disabled ? (
+            <span className={fullWidth ? "block w-full" : "inline-block"}>
+              {button}
+            </span>
+          ) : (
+            button
+          )}
+        </BTTooltip>
+      );
+    },
+  };
+}
+
 export interface BTTextProps extends Omit<TextProps, "variant"> {
   bold?: boolean;
   size?: BTTextSize;
+  tooltip?: ReactNode;
+  tooltipPlacement?: BTTooltipPlacement;
 }
 
 const TEXT_VARIANT_CLASS: Record<TextVariant, string> = {
@@ -418,11 +535,16 @@ export function BTText({
   children,
   className,
   size = "text-base",
+  title,
   tone,
+  tooltip,
+  tooltipPlacement = "top",
   truncate = false,
   ...props
 }: BTTextProps) {
-  return (
+  const tip = tooltip ?? title;
+
+  const element = (
     <Component
       {...props}
       className={cx(
@@ -437,24 +559,46 @@ export function BTText({
       {children}
     </Component>
   );
+
+  if (tip == null || tip === "") return element;
+
+  return (
+    <BTTooltip tooltip={tip} placement={tooltipPlacement}>
+      {element}
+    </BTTooltip>
+  );
 }
 
 export interface BTIconButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    BTTooltipTargetProps {
   selected?: boolean;
   surface?: "flat" | "ghost";
 }
 
 export function BTIconButton({
+  "aria-label": ariaLabel,
   children,
   className,
   selected = false,
   surface = "flat",
+  title,
+  tooltip,
+  tooltipPlacement = "top",
   ...props
 }: BTIconButtonProps) {
-  return (
+  const tip = resolveTooltip({
+    ariaLabel,
+    disabled: props.disabled,
+    placement: tooltipPlacement,
+    title,
+    tooltip,
+  });
+
+  return tip.wrap(
     <button
       {...props}
+      aria-label={tip.ariaLabel}
       className={cx(
         "inline-grid h-[28px] w-[30px] place-items-center rounded-none text-neutral-400 transition-colors focus:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(226,191,129,0.78)] disabled:cursor-default disabled:opacity-45",
         surface === "flat"
@@ -465,7 +609,7 @@ export function BTIconButton({
       )}
     >
       {children}
-    </button>
+    </button>,
   );
 }
 
@@ -537,7 +681,7 @@ export function BTEmptyState({
     <div
       {...props}
       className={cx(
-        "flex items-center justify-center px-4 text-center text-xs text-neutral-500",
+        "flex items-center justify-center px-4 text-center text-sm text-neutral-500",
         className,
       )}
     >
@@ -551,7 +695,8 @@ type BTButtonNativeType = NonNullable<
 >;
 
 export interface BTButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type">,
+    BTTooltipTargetProps {
   active?: boolean;
   colorScheme?: "default" | "yellow";
   fullWidth?: boolean;
@@ -566,6 +711,7 @@ export interface BTButtonProps
 
 export function BTButton({
   active = false,
+  "aria-label": ariaLabel,
   colorScheme = "default",
   children,
   className,
@@ -575,12 +721,26 @@ export function BTButton({
   size = "default",
   sizing = "normal",
   surface = "default",
+  title,
+  tooltip,
+  tooltipPlacement = "top",
   type = "button",
   variant = "action",
   ...props
 }: BTButtonProps) {
   const iconOnly = sizing === "icon" || type === "icon";
   const buttonType: BTButtonNativeType = type === "icon" ? "button" : type;
+  const tip = resolveTooltip({
+    ariaLabel,
+    disabled: props.disabled,
+    fullWidth,
+    placement: tooltipPlacement,
+    title,
+    tooltip,
+  });
+  // A button with a visible label already has its accessible name; only an
+  // icon-only one needs the tip promoted into `aria-label`.
+  const buttonAriaLabel = iconOnly ? tip.ariaLabel : ariaLabel;
   const renderedIcon =
     typeof icon === "string" ? (
       <img className="btui-button-icon" src={icon} alt="" />
@@ -591,12 +751,13 @@ export function BTButton({
     ) : null;
 
   if (surface !== "default") {
-    return (
+    return tip.wrap(
       <button
         {...props}
+        aria-label={buttonAriaLabel}
         type={buttonType}
         className={cx(
-          "inline-flex items-center justify-center gap-[6px] rounded-none text-[11px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          "inline-flex items-center justify-center gap-[6px] rounded-none text-[13px] font-semibold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-45",
           iconOnly
             ? "min-h-[32px] min-w-[32px] px-0"
             : "min-h-[24px] min-w-[64px] px-[10px]",
@@ -617,13 +778,14 @@ export function BTButton({
         )}
       >
         {iconOnly ? (renderedIcon ?? children) : children}
-      </button>
+      </button>,
     );
   }
 
-  return (
+  return tip.wrap(
     <button
       {...props}
+      aria-label={buttonAriaLabel}
       type={buttonType}
       className={cx(
         "btui-button",
@@ -661,11 +823,191 @@ export function BTButton({
           </>
         )}
       </span>
-    </button>
+    </button>,
   );
 }
 
-export interface BTChipProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BTTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "icon" | "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+}
+
+/**
+ * Text-only action button. Pass a width through `className` (or `fullWidth`
+ * inside a grid/flex row) when several buttons need to match; with neither it
+ * sizes to its own label.
+ *
+ * `height` overrides the shared default for a one-off. It has to be applied as
+ * a custom property rather than a Tailwind `h-*` class, because shared.css is
+ * unlayered and outranks `@layer utilities` — see `.btui-text-button`.
+ */
+export function BTTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  style,
+  ...props
+}: BTTextButtonProps) {
+  return (
+    <BTButton
+      {...props}
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+}
+
+export interface BTIconTextButtonProps
+  extends Omit<
+    BTButtonProps,
+    "iconPosition" | "size" | "sizing" | "surface" | "type"
+  > {
+  height?: number;
+}
+
+/**
+ * Text action button with an icon to the left of the label. Shares
+ * `BTTextButton`'s look — pass a react-icons element (or an image `src` string)
+ * as `icon`. Width and `height` behave the same way as on `BTTextButton`.
+ */
+export function BTIconTextButton({
+  children,
+  className,
+  fullWidth = false,
+  height,
+  icon,
+  style,
+  ...props
+}: BTIconTextButtonProps) {
+  return (
+    <BTButton
+      {...props}
+      icon={icon}
+      iconPosition="start"
+      fullWidth={fullWidth}
+      className={cx("btui-text-button ysabeauBold", className)}
+      style={
+        height == null
+          ? style
+          : ({
+              ...style,
+              "--btui-button-height": `${height}px`,
+            } as CSSProperties)
+      }
+    >
+      {children}
+    </BTButton>
+  );
+}
+
+export interface BTPaginationProps {
+  currentPage: number;
+  isLastPage: boolean;
+  itemCount: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}
+
+function BTPaginationButton({
+  children,
+  disabled,
+  label,
+  onClick,
+}: {
+  children: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <BTTooltip tooltip={label}>
+      <span className="inline-flex">
+        <button
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={label}
+          className={cx(
+            "flex h-[32px] min-w-[32px] items-center justify-center px-[6px] text-xl leading-none",
+            disabled
+              ? "text-neutral-500 cursor-not-allowed"
+              : "text-white hover:text-yellow-500",
+          )}
+        >
+          {children}
+        </button>
+      </span>
+    </BTTooltip>
+  );
+}
+
+/**
+ * First/prev/next pager with a "Page N (M items)" readout. Server-side paging
+ * only knows it has reached the end when a page returns fewer than a full set,
+ * so forward navigation is gated on `isLastPage` rather than a total count.
+ */
+export function BTPagination({
+  currentPage,
+  isLastPage,
+  itemCount,
+  onPageChange,
+  className,
+}: BTPaginationProps) {
+  const goToPage = (page: number) => {
+    if (page >= 1 && (page <= currentPage || !isLastPage)) {
+      onPageChange(page);
+    }
+  };
+
+  return (
+    <div className={cx("flex items-center justify-center gap-2", className)}>
+      <BTPaginationButton
+        label="First page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(1)}
+      >
+        ««
+      </BTPaginationButton>
+      <BTPaginationButton
+        label="Previous page"
+        disabled={currentPage === 1}
+        onClick={() => goToPage(currentPage - 1)}
+      >
+        «
+      </BTPaginationButton>
+
+      <span className="text-[15px] text-neutral-300 px-2">
+        Page {currentPage}
+      </span>
+      <span className="text-[15px] text-neutral-500">({itemCount} items)</span>
+
+      <BTPaginationButton
+        label="Next page"
+        disabled={isLastPage}
+        onClick={() => goToPage(currentPage + 1)}
+      >
+        »
+      </BTPaginationButton>
+    </div>
+  );
+}
+
+export interface BTChipProps
+  extends HTMLAttributes<HTMLSpanElement>,
+    BTTooltipTargetProps {
   surface?: "default" | "flat";
   tone?: "default" | "soft" | "highlight";
 }
@@ -674,11 +1016,20 @@ export function BTChip({
   children,
   className,
   surface = "default",
+  title,
   tone = "default",
+  tooltip,
+  tooltipPlacement = "top",
   ...props
 }: BTChipProps) {
+  const tip = resolveTooltip({
+    placement: tooltipPlacement,
+    title,
+    tooltip,
+  });
+
   if (surface === "flat") {
-    return (
+    return tip.wrap(
       <span
         {...props}
         className={cx(
@@ -688,11 +1039,11 @@ export function BTChip({
         )}
       >
         {children}
-      </span>
+      </span>,
     );
   }
 
-  return (
+  return tip.wrap(
     <span
       {...props}
       className={cx(
@@ -703,7 +1054,7 @@ export function BTChip({
       )}
     >
       {children}
-    </span>
+    </span>,
   );
 }
 
@@ -717,6 +1068,10 @@ export interface BTUITabItem {
   disabled?: boolean;
   title?: string;
   className?: string;
+  /** Amber dot, top-right: the tab holds something awaiting a decision. */
+  badgeReview?: boolean;
+  /** Green dot, top-left: the tab holds active work. */
+  badgeActive?: boolean;
 }
 
 const renderBTTabsButton = (
@@ -735,23 +1090,35 @@ const renderBTTabsButton = (
     ) : null;
 
   return (
-    <button
-      key={tab.value}
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      disabled={tab.disabled}
-      title={tab.title}
-      className={cx("btui-tab", selected && "btui-tab-active", tab.className)}
-      onClick={() => {
-        if (!tab.disabled && tab.value !== value) {
-          onValueChange(tab.value);
-        }
-      }}
-    >
-      {icon}
-      <span className="btui-tab-label">{tab.label}</span>
-    </button>
+    <BTTooltip key={tab.value} tooltip={tab.title}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        aria-disabled={tab.disabled || undefined}
+        className={cx("btui-tab", selected && "btui-tab-active", tab.className)}
+        onClick={() => {
+          if (!tab.disabled && tab.value !== value) {
+            onValueChange(tab.value);
+          }
+        }}
+      >
+        {icon}
+        <span className="btui-tab-label">{tab.label}</span>
+        {tab.badgeReview && (
+          <span
+            className="btui-tab-badge-review btui-badge-dot btui-badge-dot-review"
+            aria-hidden="true"
+          />
+        )}
+        {tab.badgeActive && (
+          <span
+            className="btui-tab-badge-active btui-badge-dot btui-badge-dot-active"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    </BTTooltip>
   );
 };
 
@@ -844,27 +1211,39 @@ const renderBTTabsNButton = (
     ) : null;
 
   return (
-    <button
-      key={tab.value}
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      disabled={tab.disabled}
-      title={tab.title}
-      className={cx(
-        "btui-tabs-n-tab",
-        selected && "btui-tabs-n-tab-active",
-        tab.className,
-      )}
-      onClick={() => {
-        if (!tab.disabled && tab.value !== value) {
-          onValueChange(tab.value);
-        }
-      }}
-    >
-      {icon}
-      <span className="btui-tabs-n-tab-label">{tab.label}</span>
-    </button>
+    <BTTooltip key={tab.value} tooltip={tab.title}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        aria-disabled={tab.disabled || undefined}
+        className={cx(
+          "btui-tabs-n-tab",
+          selected && "btui-tabs-n-tab-active",
+          tab.className,
+        )}
+        onClick={() => {
+          if (!tab.disabled && tab.value !== value) {
+            onValueChange(tab.value);
+          }
+        }}
+      >
+        {icon}
+        <span className="btui-tabs-n-tab-label">{tab.label}</span>
+        {tab.badgeReview && (
+          <span
+            className="btui-tabs-n-tab-badge-review btui-badge-dot btui-badge-dot-review"
+            aria-hidden="true"
+          />
+        )}
+        {tab.badgeActive && (
+          <span
+            className="btui-tabs-n-tab-badge-active btui-badge-dot btui-badge-dot-active"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    </BTTooltip>
   );
 };
 
@@ -1259,10 +1638,8 @@ function BTMenuButtonBase(
         {...props}
         ref={ref}
         className={cx(
-          "inline-flex items-center justify-center gap-[5px] rounded-none text-neutral-200 transition-colors hover:text-white disabled:cursor-default disabled:opacity-50",
-          compact
-            ? "min-h-[24px] px-[7px] text-[11px]"
-            : "min-h-[28px] px-[9px] text-[12px]",
+          "inline-flex items-center justify-center gap-[5px] rounded-none text-[13px] text-neutral-200 transition-colors hover:text-white disabled:cursor-default disabled:opacity-50",
+          compact ? "min-h-[24px] px-[7px]" : "min-h-[28px] px-[9px]",
           surface === "ghost"
             ? "border-0 bg-transparent"
             : "border border-neutral-700/90 bg-black/80 hover:border-neutral-500 hover:bg-neutral-900",
@@ -1358,6 +1735,66 @@ export function BTTextField({
         className,
       )}
     />
+  );
+}
+
+export interface BTSearchFieldProps
+  extends InputHTMLAttributes<HTMLInputElement> {
+  containerClassName?: string;
+  onSearch?: (value: string) => void;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/**
+ * Search box with the magnifier sitting inside the field. Give the width to
+ * `containerClassName` — the input fills it.
+ *
+ * `onSearch` fires on Enter. Omit it for a field that filters as you type;
+ * pass it when the search only runs on demand.
+ */
+export function BTSearchField({
+  className,
+  containerClassName,
+  onKeyDown,
+  onSearch,
+  placeholder = "Search",
+  ...props
+}: BTSearchFieldProps) {
+  return (
+    <div className={cx("relative", containerClassName)}>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[12px] top-1/2 z-[1] h-[18px] w-[18px] -translate-y-1/2 text-neutral-500"
+      >
+        <circle
+          cx="11"
+          cy="11"
+          r="6.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M16 16l4 4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <BTInput
+        {...props}
+        placeholder={placeholder}
+        className={cx("bt-field w-full pl-[38px]", className)}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.key === "Enter" && !event.defaultPrevented) {
+            onSearch?.(event.currentTarget.value);
+          }
+        }}
+      />
+    </div>
   );
 }
 

@@ -1,13 +1,13 @@
 import "../shared.css";
 import { useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { LogicalPosition } from "@tauri-apps/api/dpi";
-import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
+import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
+import { LogicalPosition } from "../../runtime/geometry";
+import { saveWindowGeometry, StateFlags } from "../windowState";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { signalRService } from "../../services/signalRService";
-import { BTWindowShell } from "../design-system";
+import { BTWindowShell, BTTooltip } from "../design-system";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 
 const SIZE = {
@@ -91,136 +91,136 @@ function MiniMenuToggle() {
       showResizeHandle={false}
       type={WindowType.MiniMenuToggle}
     >
-      <button
-        type="button"
-        className="group relative z-20 grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
-        onPointerDown={(event) => {
-          if (!isTauri || event.button !== 0) {
-            return;
-          }
-
-          const pointerId = event.pointerId;
-          dragStateRef.current = {
-            pointerId: event.pointerId,
-            startScreenX: event.screenX,
-            startScreenY: event.screenY,
-            startWindowX: 0,
-            startWindowY: 0,
-            scaleFactor: 1,
-            ready: false,
-            dragging: false,
-          };
-
-          try {
-            event.currentTarget.setPointerCapture(event.pointerId);
-          } catch {}
-
-          void (async () => {
-            try {
-              const window = getCurrentWebviewWindow();
-              const [position, scaleFactor] = await Promise.all([
-                window.outerPosition(),
-                window.scaleFactor(),
-              ]);
-              const dragState = dragStateRef.current;
-              if (!dragState || dragState.pointerId !== pointerId) {
-                return;
-              }
-
-              dragState.startWindowX = position.x / scaleFactor;
-              dragState.startWindowY = position.y / scaleFactor;
-              dragState.scaleFactor = scaleFactor;
-              dragState.ready = true;
-            } catch {
-              dragStateRef.current = null;
+      <BTTooltip tooltip="/btm toggles this button. Click to open the mini menu. Drag to move. Right-click to hide.">
+        <button
+          type="button"
+          className="group relative z-20 grid h-full w-full cursor-grab place-items-center border-0 bg-transparent p-0 focus:outline-none active:cursor-grabbing active:[&>img]:translate-y-px active:[&>img]:scale-[0.97]"
+          onPointerDown={(event) => {
+            if (!isTauri || event.button !== 0) {
+              return;
             }
-          })();
-        }}
-        onPointerMove={(event) => {
-          const dragState = dragStateRef.current;
-          if (!dragState || event.buttons !== 1) {
-            return;
-          }
 
-          const movedX = event.screenX - dragState.startScreenX;
-          const movedY = event.screenY - dragState.startScreenY;
-          if (
-            !dragState.dragging &&
-            Math.hypot(movedX, movedY) < DRAG_THRESHOLD_PX
-          ) {
-            return;
-          }
+            const pointerId = event.pointerId;
+            dragStateRef.current = {
+              pointerId: event.pointerId,
+              startScreenX: event.screenX,
+              startScreenY: event.screenY,
+              startWindowX: 0,
+              startWindowY: 0,
+              scaleFactor: 1,
+              ready: false,
+              dragging: false,
+            };
 
-          if (!dragState.ready) {
-            return;
-          }
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {}
 
-          dragState.dragging = true;
-          suppressNextClickRef.current = true;
-          event.preventDefault();
+            void (async () => {
+              try {
+                const window = getCurrentWebviewWindow();
+                const [position, scaleFactor] = await Promise.all([
+                  window.outerPosition(),
+                  window.scaleFactor(),
+                ]);
+                const dragState = dragStateRef.current;
+                if (!dragState || dragState.pointerId !== pointerId) {
+                  return;
+                }
 
-          const nextX = Math.round(dragState.startWindowX + movedX);
-          const nextY = Math.round(dragState.startWindowY + movedY);
-          void getCurrentWebviewWindow().setPosition(
-            new LogicalPosition(nextX, nextY),
-          );
-        }}
-        onPointerUp={(event) => {
-          const wasDragging = Boolean(dragStateRef.current?.dragging);
-          dragStateRef.current = null;
+                dragState.startWindowX = position.x / scaleFactor;
+                dragState.startWindowY = position.y / scaleFactor;
+                dragState.scaleFactor = scaleFactor;
+                dragState.ready = true;
+              } catch {
+                dragStateRef.current = null;
+              }
+            })();
+          }}
+          onPointerMove={(event) => {
+            const dragState = dragStateRef.current;
+            if (!dragState || event.buttons !== 1) {
+              return;
+            }
 
-          if (wasDragging) {
+            const movedX = event.screenX - dragState.startScreenX;
+            const movedY = event.screenY - dragState.startScreenY;
+            if (
+              !dragState.dragging &&
+              Math.hypot(movedX, movedY) < DRAG_THRESHOLD_PX
+            ) {
+              return;
+            }
+
+            if (!dragState.ready) {
+              return;
+            }
+
+            dragState.dragging = true;
             suppressNextClickRef.current = true;
-            clearClickSuppressionSoon();
-            saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
-          }
+            event.preventDefault();
 
-          try {
-            event.currentTarget.releasePointerCapture(event.pointerId);
-          } catch {}
-        }}
-        onPointerCancel={() => {
-          dragStateRef.current = null;
-        }}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          dragStateRef.current = null;
-          setShowContextMenu(true);
-        }}
-        onClick={(event) => {
-          if (suppressNextClickRef.current || event.shiftKey) {
+            const nextX = Math.round(dragState.startWindowX + movedX);
+            const nextY = Math.round(dragState.startWindowY + movedY);
+            void getCurrentWebviewWindow().setPosition(
+              new LogicalPosition(nextX, nextY),
+            );
+          }}
+          onPointerUp={(event) => {
+            const wasDragging = Boolean(dragStateRef.current?.dragging);
+            dragStateRef.current = null;
+
+            if (wasDragging) {
+              suppressNextClickRef.current = true;
+              clearClickSuppressionSoon();
+            }
+
+            try {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            } catch {}
+          }}
+          onPointerCancel={() => {
+            dragStateRef.current = null;
+          }}
+          onContextMenu={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            suppressNextClickRef.current = false;
-            return;
-          }
+            dragStateRef.current = null;
+            setShowContextMenu(true);
+          }}
+          onClick={(event) => {
+            if (suppressNextClickRef.current || event.shiftKey) {
+              event.preventDefault();
+              event.stopPropagation();
+              suppressNextClickRef.current = false;
+              return;
+            }
 
-          if (showContextMenu) {
-            event.preventDefault();
-            event.stopPropagation();
-            setShowContextMenu(false);
-            return;
-          }
+            if (showContextMenu) {
+              event.preventDefault();
+              event.stopPropagation();
+              setShowContextMenu(false);
+              return;
+            }
 
-          openMiniMenu();
-        }}
-        aria-label="Open mini menu"
-        title="/btm toggles this button. Click to open the mini menu. Drag to move. Right-click to hide."
-      >
-        <img
-          className="relative z-[1] h-[64px] w-[58px] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
-          src={B_LOGO_SRC}
-          alt=""
-          draggable={false}
-        />
-        <img
-          className="pointer-events-none absolute inset-0 z-[2] m-auto h-[64px] w-[58px] object-contain opacity-0 drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
-          src={B_LOGO_GLOW_SRC}
-          alt=""
-          draggable={false}
-        />
-      </button>
+            openMiniMenu();
+          }}
+          aria-label="Open mini menu"
+        >
+          <img
+            className="relative z-[1] h-[64px] w-[58px] object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            src={B_LOGO_SRC}
+            alt=""
+            draggable={false}
+          />
+          <img
+            className="pointer-events-none absolute inset-0 z-[2] m-auto h-[64px] w-[58px] object-contain opacity-0 drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)] transition duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            src={B_LOGO_GLOW_SRC}
+            alt=""
+            draggable={false}
+          />
+        </button>
+      </BTTooltip>
       {showContextMenu && (
         <div
           className="absolute left-[8px] top-[18px] z-30 w-[56px] overflow-hidden border border-[#514a42] bg-[#090807]/95 shadow-[0_8px_14px_rgba(0,0,0,0.78)]"
