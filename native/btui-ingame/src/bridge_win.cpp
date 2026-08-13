@@ -508,7 +508,10 @@ bool ApplyLiveChatLayouts(
     const auto find_chat = reinterpret_cast<FindChatWindowFn>(find_address);
     bool in_panels = false;
     bool found_layout = false;
-    bool all_applied = true;
+    bool any_applied = false;
+    std::uint32_t applied_count{};
+    std::uint32_t unavailable_count{};
+    std::uint32_t failed_count{};
     std::string line;
     while (std::getline(input, line))
     {
@@ -546,10 +549,44 @@ bool ApplyLiveChatLayouts(
                     reinterpret_cast<std::uintptr_t>(tab) +
                     kChatTabParentOffset);
         }
-        all_applied = ApplyChatLayoutLine(
-            tab, parent, values.data(), apply_address) && all_applied;
+        const std::wstring wide_name(name.begin(), name.end());
+        if (tab == nullptr || parent == nullptr)
+        {
+            ++unavailable_count;
+            std::wostringstream message;
+            message << L"Profile INI chat layout skipped unavailable window '"
+                    << wide_name << L"'.";
+            DebugMessage(message.str().c_str());
+            continue;
+        }
+        if (ApplyChatLayoutLine(tab, parent, values.data(), apply_address))
+        {
+            any_applied = true;
+            ++applied_count;
+            std::wostringstream message;
+            message << L"Profile INI chat layout applied to '" << wide_name
+                    << L"'.";
+            DebugMessage(message.str().c_str());
+        }
+        else
+        {
+            ++failed_count;
+            std::wostringstream message;
+            message << L"Profile INI chat layout guarded failure for '"
+                    << wide_name << L"'.";
+            DebugMessage(message.str().c_str());
+        }
     }
-    return found_layout && all_applied;
+    std::wostringstream summary;
+    summary << L"Profile INI chat layout complete: found="
+            << (found_layout ? 1 : 0) << L" applied=" << applied_count
+            << L" unavailable=" << unavailable_count
+            << L" failed=" << failed_count << L".";
+    DebugMessage(summary.str().c_str());
+    // A snapshot can contain tab rows which the target character has not
+    // created. Those rows are intentionally ignored; successfully applying at
+    // least one live chat container makes the reload a success.
+    return found_layout && any_applied;
 }
 
 bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
