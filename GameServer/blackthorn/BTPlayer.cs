@@ -3278,10 +3278,13 @@ namespace DOL.GS
             }
             else
             {
-                //Porting out of thid, remove all buffs
+                // Porting out of Thidranki removes ordinary effects. Let the
+                // zone-restricted bolster effect decide whether it remains active
+                // in the destination zone; ending it here happens before the
+                // destination zone is assigned and can corrupt quickbars.
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    StopAllEffects(true);
+                    StopAllEffects(false);
                 }
             }
 

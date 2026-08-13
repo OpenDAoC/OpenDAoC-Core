@@ -4882,7 +4882,7 @@ namespace DOL.GS
 
         public void ForceGainExperience(long expTotal)
         {
-            if (!GainXP && expTotal > 0)
+            if (!GainXP && expTotal >= 0)
                 return;
 
             if (IsLevelSecondStage)
@@ -4936,7 +4936,9 @@ namespace DOL.GS
             double zoneXpPercent = 0;
             double relicXpPercent = 0;
 
-            if (!GainXP && expTotal > 0)
+            // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
+            // those calls from leveling a character whose bar is already full.
+            if (!GainXP && expTotal >= 0)
                 return;
 
             if (HCFlag && this.Group != null)
