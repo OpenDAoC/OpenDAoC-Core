@@ -13,13 +13,14 @@
 
 int main(int argc, char* argv[])
 {
-    if (argc != 4 && argc != 11)
+    if (argc != 4 && argc != 5 && argc != 11)
     {
         std::cerr << "Usage: btui_window_control <registry> <key> <toggle|show|hide>\n"
                   << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface> <native-surface>\n"
                   << "       btui_window_control <registry> @auth refresh\n"
                   << "       btui_window_control <registry> @windows hide_all\n"
-                  << "       btui_window_control <registry> @nameplates <1200-4000>\n";
+                  << "       btui_window_control <registry> @nameplates <1200-4000>\n"
+                  << "       btui_window_control <registry> @profile <save|reload> <character>\n";
         return 2;
     }
 
@@ -34,6 +35,40 @@ int main(int argc, char* argv[])
 
     const std::string key = argv[2];
     const std::string action = argv[3];
+    if (key == "@profile")
+    {
+        if (argc != 5)
+        {
+            std::cerr << "Profile INI control requires an operation and character.\n";
+            return 6;
+        }
+        const auto operation = action == "save"
+            ? btui::protocol::ProfileIniOperation::Save
+            : action == "reload"
+                ? btui::protocol::ProfileIniOperation::Reload
+                : static_cast<btui::protocol::ProfileIniOperation>(0U);
+        const std::uint32_t sequence = registry.RequestProfileIni(operation, argv[4]);
+        if (sequence == 0U)
+        {
+            std::cerr << "Profile INI operation or character is invalid.\n";
+            return 8;
+        }
+        const auto deadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(5);
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            const btui::ProfileIniRequestState state = registry.GetProfileIniRequest();
+            if (state.applied_sequence == sequence)
+            {
+                if (state.status == 1U) return 0;
+                std::cerr << "The BTUI bridge rejected the profile INI request.\n";
+                return 10;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        std::cerr << "Timed out waiting for the BTUI bridge to apply the profile INI request.\n";
+        return 11;
+    }
     if (key == "@nameplates")
     {
         char* end = nullptr;

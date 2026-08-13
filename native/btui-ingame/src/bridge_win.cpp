@@ -62,6 +62,10 @@ constexpr std::uintptr_t kNameplatePlayerConstantVa = 0x005dfbe8U;
 constexpr std::uintptr_t kNameplateMonsterConstantVa = 0x005dfbecU;
 constexpr std::uintptr_t kNameplateCallTargetVa = 0x004742abU;
 constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
+constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
+constexpr std::uintptr_t kSaveCharacterIniVa = 0x004c1844U;
+constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
+constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr float kPlayerNameplateRange = 1200.0f;
 
 using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
@@ -185,6 +189,16 @@ std::atomic_uint32_t g_pointer_window{};
 std::atomic_bool g_registry_failure_logged{};
 std::atomic_bool g_bridge_started{};
 std::uint32_t g_nameplate_request_sequence{};
+std::uint32_t g_profile_ini_request_sequence{};
+struct PendingProfileIniRequest
+{
+    std::uint32_t sequence{};
+    btui::protocol::ProfileIniOperation operation{
+        btui::protocol::ProfileIniOperation::Save};
+    std::string character_name;
+};
+std::mutex g_profile_ini_mutex;
+std::optional<PendingProfileIniRequest> g_pending_profile_ini;
 // BTUI positions are expressed in the same pixel coordinate space as the D3D
 // overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
 // back buffer, which used to clamp windows before the visual bottom/right edge.
@@ -435,6 +449,61 @@ std::uintptr_t GameAddress(std::uintptr_t va)
     const HMODULE game = GetModuleHandleW(kGameModuleName);
     return game == nullptr ? 0U :
         reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+}
+
+bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
+{
+    const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
+    const std::uintptr_t reload_address = GameAddress(kReloadCharacterIniVa);
+    const std::uintptr_t singleton_address = GameAddress(kUiSingletonVa);
+    if (save_address == 0U || reload_address == 0U || singleton_address == 0U)
+        return false;
+
+    // Refuse to call through offsets from a different client build.
+    const auto* save_prefix = reinterpret_cast<const std::uint8_t*>(save_address);
+    const auto* reload_prefix = reinterpret_cast<const std::uint8_t*>(reload_address);
+    if (save_prefix[0] != 0x55U || save_prefix[1] != 0x8bU ||
+        save_prefix[2] != 0xecU || reload_prefix[0] != 0xa1U ||
+        reload_prefix[5] != 0x85U || reload_prefix[6] != 0xc0U)
+        return false;
+
+    if (request.operation == btui::protocol::ProfileIniOperation::Save)
+    {
+        void* ui_manager = *reinterpret_cast<void**>(singleton_address);
+        if (ui_manager == nullptr) return false;
+        using SaveFn = void(__stdcall*)(void*, const char*);
+        reinterpret_cast<SaveFn>(save_address)(
+            ui_manager, request.character_name.c_str());
+        return true;
+    }
+    if (request.operation == btui::protocol::ProfileIniOperation::Reload)
+    {
+        using ReloadFn = void(__cdecl*)(const char*);
+        reinterpret_cast<ReloadFn>(reload_address)(request.character_name.c_str());
+        return true;
+    }
+    return false;
+}
+
+void RefreshProfileIniRequest()
+{
+    if (!g_registry || !g_registry->IsOpen() || g_game_window == nullptr) return;
+    const btui::ProfileIniRequestState request = g_registry->GetProfileIniRequest();
+    if (request.request_sequence == 0U ||
+        request.request_sequence == g_profile_ini_request_sequence)
+        return;
+    g_profile_ini_request_sequence = request.request_sequence;
+    {
+        std::scoped_lock lock(g_profile_ini_mutex);
+        g_pending_profile_ini = PendingProfileIniRequest{
+            request.request_sequence, request.operation, request.character_name};
+    }
+    if (!PostMessageW(g_game_window, kProfileIniMessage, 0U, 0U))
+    {
+        std::scoped_lock lock(g_profile_ini_mutex);
+        g_pending_profile_ini.reset();
+        g_registry->CompleteProfileIniRequest(request.request_sequence, false);
+    }
 }
 
 // Group labels are selected by display-row index. The removed spacer shifts
@@ -1688,6 +1757,21 @@ btui::protocol::MouseButton ButtonForMessage(UINT message)
 
 LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
 {
+    if (message == kProfileIniMessage)
+    {
+        std::optional<PendingProfileIniRequest> request;
+        {
+            std::scoped_lock lock(g_profile_ini_mutex);
+            request = std::move(g_pending_profile_ini);
+            g_pending_profile_ini.reset();
+        }
+        if (request && g_registry)
+        {
+            const bool success = ApplyProfileIniRequest(*request);
+            g_registry->CompleteProfileIniRequest(request->sequence, success);
+        }
+        return 0;
+    }
     const bool app_deactivated = message == WM_ACTIVATEAPP && w_param == FALSE;
     const bool window_deactivated = message == WM_ACTIVATE && LOWORD(w_param) == WA_INACTIVE;
     if (message == WM_KILLFOCUS || message == WM_CANCELMODE ||
@@ -2852,6 +2936,7 @@ DWORD WINAPI InitializeBridge(void*)
                 EnsureBridgeKeyboardDisplayOrder();
                 if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshNameplateRequest();
+                RefreshProfileIniRequest();
                 RefreshWindows();
                 Sleep(250);
             }

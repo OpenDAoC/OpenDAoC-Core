@@ -283,6 +283,25 @@ int main()
         passed &= Check(!writer.RequestNameplateRange(5000U),
             "invalid nameplate range is rejected");
 
+        const std::uint32_t profile_sequence = writer.RequestProfileIni(
+            btui::protocol::ProfileIniOperation::Save, "Hero");
+        const btui::ProfileIniRequestState profile = reader.GetProfileIniRequest();
+        passed &= Check(profile_sequence != 0U &&
+                profile.request_sequence == profile_sequence &&
+                profile.operation == btui::protocol::ProfileIniOperation::Save &&
+                profile.character_name == "Hero",
+            "profile INI request round-trips");
+        passed &= Check(reader.CompleteProfileIniRequest(profile_sequence, true),
+            "profile INI request completes");
+        const btui::ProfileIniRequestState completed_profile =
+            writer.GetProfileIniRequest();
+        passed &= Check(completed_profile.applied_sequence == profile_sequence &&
+                completed_profile.status == 1U,
+            "profile INI completion round-trips");
+        passed &= Check(!writer.RequestProfileIni(
+                btui::protocol::ProfileIniOperation::Reload, std::string(64, 'x')),
+            "oversized profile character is rejected");
+
         const std::filesystem::path map_path =
             std::filesystem::temp_directory_path() / "btui-map.surface";
         const std::filesystem::path map_native_path =

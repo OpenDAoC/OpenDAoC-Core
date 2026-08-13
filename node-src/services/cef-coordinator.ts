@@ -468,6 +468,31 @@ export function buildCefNameplateCommand(options: {
   };
 }
 
+export function buildCefProfileIniCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+  operation: "save" | "reload";
+  characterName: string;
+}): CommandSpec {
+  if (!/^[\x20-\x7e]{1,63}$/u.test(options.characterName))
+    throw new Error("Character name must be 1-63 ASCII characters.");
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [
+      options.session.nativeRegistry,
+      "@profile",
+      options.operation,
+      options.characterName,
+    ],
+    cwd: options.runtime,
+  };
+}
+
 export function cefWindowCommandForRoute(options: {
   runtime: string;
   manifest: CefWindowManifest;

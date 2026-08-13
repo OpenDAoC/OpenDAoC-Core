@@ -300,12 +300,24 @@ export function createLauncherServiceHandlers(
       newSpecSwapId: number,
       directory?: string,
     ) => {
+      const processId = context.state.daocPid;
+      if (!processId) throw new Error("DAoC process is not running.");
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const liveOptions = {
+        processId,
+        saveActiveIni: (name: string) =>
+          options.cefLifecycle!.requestProfileIni("save", name),
+        reloadActiveIni: (name: string) =>
+          options.cefLifecycle!.requestProfileIni("reload", name),
+      };
       if (directory)
         return handleSpecSwapIni({
           directory,
           characterName,
           previousSpecSwapId,
           newSpecSwapId,
+          ...liveOptions,
         });
 
       return context.config.load().then((config) => {
@@ -319,6 +331,7 @@ export function createLauncherServiceHandlers(
           characterName,
           previousSpecSwapId,
           newSpecSwapId,
+          ...liveOptions,
         });
       });
     },

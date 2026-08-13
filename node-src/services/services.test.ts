@@ -14,6 +14,7 @@ import {
 import {
   buildCefHostCommand,
   buildCefNameplateCommand,
+  buildCefProfileIniCommand,
   cefCacheRoot,
   cefRuntimeTarget,
   cefWindowCommandForRoute,
@@ -529,6 +530,16 @@ test("CEF runtime selection uses isolated ephemeral session paths", () => {
       monsterRange: 2500,
     }).args,
     [session.nativeRegistry, "@nameplates", "2500"],
+  );
+  assert.deepEqual(
+    buildCefProfileIniCommand({
+      runtime: "/data/runtime",
+      target: "linux-x64",
+      session,
+      operation: "reload",
+      characterName: "Hero",
+    }).args,
+    [session.nativeRegistry, "@profile", "reload", "Hero"],
   );
   assert.throws(
     () =>
