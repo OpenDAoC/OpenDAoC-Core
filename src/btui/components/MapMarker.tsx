@@ -282,8 +282,6 @@ export default function UIMapMarker({
   const { playerInfo } = usePlayerInfo();
   const markerWidth = width * sizeScale;
   const scaledSize = (size: number) => size * sizeScale;
-  // Tracks accumulated rotation (unbounded degrees) to ensure the shortest-path
-  // CSS transition is taken across the 0°/360° boundary.
   const accumulatedRotationRef = useRef<number | null>(null);
   //const [toggled, setToggled] = useState<boolean>(defaultValue ? defaultValue : false);
   const drawCoords = useMemo(() => {
@@ -318,23 +316,17 @@ export default function UIMapMarker({
     switch (marker.type) {
       case MapMarkerType.MainPlayer: {
         const rawRotation = getPlayerMarkerRotation(marker.heading);
-
-        // Shortest-path rotation: prevents wrap-around spinning (e.g. 359° → 1°
-        // animating backwards 358° instead of forwards 2°). We accumulate an
-        // unbounded degree value so the CSS transition always takes the short arc.
-        let rotation: number;
+        let rotation = accumulatedRotationRef.current ?? rawRotation;
         if (Number.isFinite(marker.heading)) {
-          if (accumulatedRotationRef.current !== null) {
-            const prev = accumulatedRotationRef.current;
-            let delta = (((rawRotation - prev) % 360) + 360) % 360;
-            if (delta > 180) delta -= 360;
-            rotation = prev + delta;
-          } else {
+          const previous = accumulatedRotationRef.current;
+          if (previous == null) {
             rotation = rawRotation;
+          } else {
+            let delta = (((rawRotation - previous) % 360) + 360) % 360;
+            if (delta > 180) delta -= 360;
+            rotation = previous + delta;
           }
           accumulatedRotationRef.current = rotation;
-        } else {
-          rotation = accumulatedRotationRef.current ?? 0;
         }
 
         const markerSize = markerWidth * 0.28;
@@ -364,7 +356,8 @@ export default function UIMapMarker({
                 style={{
                   transform: `rotate(${rotation}deg)`,
                   transformOrigin: "50% 50%",
-                  transition: "transform 0.18s linear",
+                  transition: "transform 90ms linear",
+                  willChange: "transform",
                 }}
                 aria-label="Player direction"
               >

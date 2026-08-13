@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import zoneData from "../../data/zone_data.json";
 import { useGetQuests } from "../../hooks/useGetQuests";
+import { usePlayerPosition } from "../../hooks/usePlayerPosition";
+import type { MapZone } from "../../models/MapZone";
 import { MapMarker, Quest } from "../../models/Quest";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { MapMarkerType } from "../components/MapMarker";
 import { useMapWebsocket } from "../map/useMapWebsocket";
+import { applyLivePlayerCoordinates } from "../map/livePlayerMarker";
 import {
   getQuestStartDiscoveryVersion,
   getRememberedQuestStarts,
@@ -70,6 +74,7 @@ const MARKER_PRIORITY: Partial<Record<MapMarkerType, number>> = {
 };
 
 const DEFAULT_PRIORITY = 10;
+const ALL_ZONES = zoneData as MapZone[];
 
 const isPlaceable = (marker: MapMarker) =>
   marker != null && Number.isFinite(marker.x) && Number.isFinite(marker.y);
@@ -147,6 +152,7 @@ const noop = () => {};
  */
 export const useCompassMarkers = (): CompassFeed => {
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const playerPosition = usePlayerPosition();
   const { quests, refetchQuests, updateQuestProgress } = useGetQuests();
   const { stateMarkers } = useMapWebsocket(
     noop,
@@ -162,13 +168,25 @@ export const useCompassMarkers = (): CompassFeed => {
     getQuestStartDiscoveryVersion,
   );
 
+  const liveStateMarkers = useMemo(
+    () =>
+      applyLivePlayerCoordinates(stateMarkers, ALL_ZONES, playerPosition).map(
+        (marker) =>
+          marker.type === MapMarkerType.MainPlayer &&
+          playerPosition.heading != null
+            ? { ...marker, heading: playerPosition.heading }
+            : marker,
+      ),
+    [playerPosition, stateMarkers],
+  );
+
   const livePlayer = useMemo(
     () =>
-      stateMarkers.find(
+      liveStateMarkers.find(
         (marker) =>
           marker.type === MapMarkerType.MainPlayer && isPlaceable(marker),
       ) ?? null,
-    [stateMarkers],
+    [liveStateMarkers],
   );
 
   // What another window heard, for the case where this one is not on the
@@ -211,7 +229,9 @@ export const useCompassMarkers = (): CompassFeed => {
 
     // A window drawing someone else's snapshot has no marker list of its own,
     // so it draws the markers that came with it.
-    const worldMarkers = livePlayer ? stateMarkers : (shared?.markers ?? []);
+    const worldMarkers = livePlayer
+      ? liveStateMarkers
+      : (shared?.markers ?? []);
 
     for (const marker of worldMarkers) {
       if (marker.type === MapMarkerType.MainPlayer) continue;
@@ -253,7 +273,7 @@ export const useCompassMarkers = (): CompassFeed => {
     quests,
     questStartDiscoveryVersion,
     shared,
-    stateMarkers,
+    liveStateMarkers,
     facingBearing,
   ]);
 
