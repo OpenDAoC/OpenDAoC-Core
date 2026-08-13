@@ -42,7 +42,7 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
   },
   {
     id: "compass",
-    label: "Compass",
+    label: "Compass - EXPERIMENTAL, INCOMPLETE FEATURE",
     description: "The in-game compass.",
   },
   {

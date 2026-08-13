@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 
 import { isTauri } from "../../http/http";
 import { invoke } from "../../runtime";
@@ -12,7 +12,6 @@ import {
   useClickThroughHitAreas,
 } from "../hooks/useClickThroughHitAreas";
 import CompassMarker from "./CompassMarker";
-import CompassSettingsPanel from "./CompassSettingsPanel";
 import {
   COMPASS_ICON_SIZE,
   formatCompassDistance,
@@ -20,6 +19,7 @@ import {
 } from "./compassLayout";
 import { buildCompassTicks } from "./compassMath";
 import { useCompassSettings } from "./compassSettings";
+import type { WindowSettingsLink } from "../runtime/windowSettingsSurface";
 import { useCompassMarkers } from "./useCompassMarkers";
 import "../shared.css";
 
@@ -41,20 +41,24 @@ const MARKER_LANE_HEIGHT = COMPASS_ICON_SIZE + 4;
 const DISTANCE_LANE_HEIGHT = 11;
 const NAME_LANE_HEIGHT = 12;
 
-const SETTINGS_PANEL_HEIGHT = 320;
-const SETTINGS_PANEL_MIN_WIDTH = 430;
-
 const MINOR_TICK_STEP_DEGREES = 15;
 
+// How the compass is drawn and what it points at is configured in the settings
+// window. The right-click settings panel is what a player reaches from the
+// ribbon, so it carries the way on to the rest.
+const COMPASS_SETTINGS_LINK: WindowSettingsLink = {
+  label: "Compass Settings",
+  windowName: "InGameSettings",
+  extraData: { category: "compass" },
+};
+
 export default function EzCompass() {
-  const { settings, updateSettings, setMarkerVisible, resetSettings } =
-    useCompassSettings();
+  const settings = useCompassSettings();
   const { player, facingBearing, targets, source } = useCompassMarkers();
-  const [showSettings, setShowSettings] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // The window is transparent apart from the ribbon, so only the ribbon (and
-  // the settings panel, while it is open) takes the mouse.
+  // The window is transparent apart from the ribbon, so only the ribbon takes
+  // the mouse.
   useClickThroughHitAreas(rootRef);
 
   // No frame art of its own, so the hairline Windows draws around the window
@@ -106,12 +110,7 @@ export default function EzCompass() {
     (settings.showDistances ? DISTANCE_LANE_HEIGHT : 0) +
     (settings.showNames ? NAME_LANE_HEIGHT : 0);
 
-  const base = {
-    width: showSettings
-      ? Math.max(settings.width, SETTINGS_PANEL_MIN_WIDTH)
-      : settings.width,
-    height: barHeight + (showSettings ? SETTINGS_PANEL_HEIGHT : 0),
-  };
+  const base = { width: settings.width, height: barHeight };
   // A native window sized exactly to its content, so every layout change has to
   // resize it too - BTUIWindow does that whenever these change.
   const windowSize = {
@@ -165,12 +164,6 @@ export default function EzCompass() {
     }
   };
 
-  const onBarContextMenu = (event: MouseEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setShowSettings((open) => !open);
-  };
-
   const renderBar = () => (
     <div
       {...{ [HIT_AREA_ATTRIBUTE]: "" }}
@@ -189,8 +182,7 @@ export default function EzCompass() {
           : undefined,
       }}
       onMouseDownCapture={startShiftDrag}
-      onContextMenu={onBarContextMenu}
-      title="Shift-drag to move. Right-click for settings."
+      // title="Shift-drag to move. Compass settings live in the settings window."
     >
       {/* Dead ahead. Everything on the ribbon is read against this line. */}
       <div
@@ -330,9 +322,10 @@ export default function EzCompass() {
       width={windowSize.Width}
       height={windowSize.Height}
       type={WindowType.EzCompass}
+      settingsLink={COMPASS_SETTINGS_LINK}
       // Every corner control BTUIWindow offers would land on the ribbon, which
       // starts at 0,0 and is only as tall as its icons. Shift-drag moves this
-      // window and a right-click on the ribbon opens its settings instead.
+      // window instead, and a right-click opens the settings panel.
       showDragHandle={false}
       showDefaultCloseButton={false}
       showResizeHandle={false}
@@ -349,24 +342,6 @@ export default function EzCompass() {
         }}
       >
         {renderBar()}
-        {showSettings && (
-          <div
-            className="absolute left-0"
-            style={{
-              top: `${barHeight}px`,
-              width: `${base.width}px`,
-              height: `${SETTINGS_PANEL_HEIGHT}px`,
-            }}
-          >
-            <CompassSettingsPanel
-              settings={settings}
-              onChange={updateSettings}
-              onMarkerVisibleChange={setMarkerVisible}
-              onReset={resetSettings}
-              onClose={() => setShowSettings(false)}
-            />
-          </div>
-        )}
       </div>
     </BTUIWindow>
   );
