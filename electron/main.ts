@@ -56,6 +56,7 @@ import {
 } from "../node-src/integration.ts";
 import { blake3Text, keyedBlake3Text } from "./hashing.js";
 import { registerRuntimeCommands } from "./runtime-commands.js";
+import { isCefNativeCommand } from "./cef-native-commands.js";
 import {
   dispatchProgressChannel,
   registerCompatibilityCommands,
@@ -408,29 +409,7 @@ async function registerServiceCommands(): Promise<void> {
             throw new Error("Invalid native command payload.");
           const nativeCommand = (payload as { command?: unknown }).command;
           const args = (payload as { args?: unknown }).args;
-          const allowed = new Set([
-            "runtime_fs_read_text",
-            "runtime_fs_write_text",
-            "get_config",
-            "set_config",
-            "set_icon_version",
-            "bt_store_get",
-            "bt_store_apply",
-            "get_player_position",
-            // Opens one fixed launcher window and takes no arguments: the
-            // in-game settings window offers the floating UI's position
-            // editor, which on the desktop is a launcher window.
-            "open_floating_ui_position_editor",
-            // Two numbers written to one field of config.json. The position is
-            // chosen in game, where the box being dragged is a surface, so the
-            // saving is asked for from there too.
-            "save_floating_ui_position",
-            "reset_floating_ui_position",
-            "list_panel_snapshots",
-            "snapshot_character_panels",
-            "apply_panel_snapshot",
-          ]);
-          if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
+          if (!isCefNativeCommand(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");
           const value = await invokeCommand(
             nativeCommand,
