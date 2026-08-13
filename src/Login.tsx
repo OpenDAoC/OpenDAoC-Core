@@ -129,6 +129,7 @@ function Login() {
     executableDirectory,
     pathError,
     setPathError,
+    configLoaded,
     saveConfig,
     reloadConfig,
     openSetGamePath,
@@ -504,6 +505,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            configLoaded={configLoaded}
             gameRunning={isGameRunning}
             liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
@@ -545,6 +547,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              configLoaded={configLoaded}
               gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
@@ -600,6 +603,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              configLoaded={configLoaded}
               gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}

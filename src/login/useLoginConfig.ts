@@ -89,6 +89,7 @@ export function useLoginConfig() {
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
   const [pathError, setPathError] = useState<string>("");
+  const [configLoaded, setConfigLoaded] = useState(false);
   // The login window lives for the whole session while the BTUI windows write
   // config.json of their own, so a save carries this window's changes over the
   // file as it stands rather than writing its startup copy back wholesale.
@@ -202,6 +203,7 @@ export function useLoginConfig() {
 
   const initialize = async (): Promise<InitResult> => {
     if (!isTauri) {
+      setConfigLoaded(true);
       return {
         config: DEFAULT_CONFIG,
         hwid: "",
@@ -354,6 +356,7 @@ export function useLoginConfig() {
     );
     writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     await saveConfig(conf);
+    setConfigLoaded(true);
 
     return { config: conf, hwid, lastUsername };
   };
@@ -399,6 +402,7 @@ export function useLoginConfig() {
     executableDirectory,
     pathError,
     setPathError,
+    configLoaded,
     saveConfig,
     reloadConfig,
     openSetGamePath,

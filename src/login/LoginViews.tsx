@@ -609,6 +609,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  configLoaded?: boolean;
   gameRunning: boolean;
   liveClientPreflight: LiveClientPreflightState;
   cefRuntimeProgress?: {
@@ -1109,6 +1110,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  configLoaded = true,
   gameRunning,
   liveClientPreflight,
   cefRuntimeProgress,
@@ -1154,6 +1156,7 @@ export function LoggedInView({
   const cefRuntimeCheckInProgress =
     cefRuntimeProgress != null && cefRuntimeProgress.phase !== "ready";
   const verificationInProgress =
+    !configLoaded ||
     activeUpdateState?.status === "checking" ||
     (activeUpdateState?.status !== "patching" &&
       (liveClientPreflight.status === "checking" || cefRuntimeCheckInProgress));
@@ -1449,6 +1452,14 @@ export function LoggedInView({
                     onConfirmVerification={onConfirmEmailVerification}
                   />
                 </div>
+              ) : isTauri && !configLoaded ? (
+                <button
+                  type="button"
+                  disabled
+                  className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
+                >
+                  Verifying files...
+                </button>
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>

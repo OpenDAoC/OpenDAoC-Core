@@ -46,7 +46,7 @@ Var BlackthornMigrationPath
 
 !macro preInit
   ${GetRoot} "$WINDIR" $BlackthornMigrationRoot
-  StrCpy $BlackthornMigrationRoot "$BlackthornMigrationRootBlackthorn"
+  StrCpy $BlackthornMigrationRoot "$BlackthornMigrationRoot\Blackthorn"
   StrCpy $BlackthornMigrationPath "$BlackthornMigrationRoot\Blackthorn Launcher"
   !insertmacro blackthornMigrateRootInstall HKLM
   !insertmacro blackthornMigrateRootInstall HKCU
@@ -58,7 +58,7 @@ Var BlackthornMigrationPath
 !macro customInit
   ${if} $perMachineInstallationFolder == ""
     ${GetRoot} "$WINDIR" $0
-    StrCpy $INSTDIR "$0Blackthorn"
+    StrCpy $INSTDIR "$0\Blackthorn"
   ${endif}
 !macroend
 
