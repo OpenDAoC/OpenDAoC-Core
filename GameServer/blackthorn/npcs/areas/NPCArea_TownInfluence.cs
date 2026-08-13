@@ -128,6 +128,8 @@ namespace Blackthorn.GS
 
         public override string DisplayMessage => $"Town Influence: {Name}";
 
+        protected override bool CountsAsExplorationPoint => false;
+
         public override bool AddToWorld()
         {
             Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  // Set flags to make it invisible to players
