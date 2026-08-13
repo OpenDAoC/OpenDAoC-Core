@@ -1761,7 +1761,7 @@ namespace DOL.GS
                     releaseCommand = eReleaseType.NewFrontiers;
                 else
                 {
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
 
                     // Battlegrounds caps.
                     if (Properties.BG_RELEASE_TO_PORTAL_KEEP && battleground != null && Level <= battleground.MaxLevel && RealmLevel <= battleground.MaxRealmLevel)
@@ -1905,7 +1905,7 @@ namespace DOL.GS
                 case eReleaseType.Battleground:
                 {
                     bool foundPortalKeep = false;
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
 
                     if (battleground != null && Properties.BG_RELEASE_TO_PORTAL_KEEP)
                     {
