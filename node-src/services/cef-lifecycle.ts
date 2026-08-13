@@ -816,6 +816,10 @@ export class CefLifecycle {
   ): Promise<void> {
     if (!this.runtime || !this.session)
       throw new Error("CEF lifecycle has not been started.");
+    this.options.logger?.info("[CEF profile INI] request started", {
+      operation,
+      characterName,
+    });
     await this.runChecked(
       buildCefProfileIniCommand({
         runtime: this.runtime,
@@ -825,6 +829,10 @@ export class CefLifecycle {
         characterName,
       }),
     );
+    this.options.logger?.info("[CEF profile INI] request completed", {
+      operation,
+      characterName,
+    });
   }
 
   async status(): Promise<CefLifecycleStatus> {

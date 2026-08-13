@@ -118,6 +118,7 @@ export function createLauncherServiceHandlers(
   options: {
     cef?: CefHandlerOptions;
     cefLifecycle?: CefLifecycle;
+    logger?: Logger;
     hwid?: { hashes: HwidHashes; inventory: () => Promise<HardwareInventory> };
   } = {},
 ) {
@@ -351,7 +352,7 @@ export function createLauncherServiceHandlers(
     listPanelSnapshots: () =>
       listPanelSnapshots(resolvePanelSnapshotDirectory(context.config.file)),
     snapshotCharacterPanels: async (characterName: string) => {
-      await activeDaocProcessId();
+      const pid = await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
       const config = await context.config.load();
@@ -360,15 +361,29 @@ export function createLauncherServiceHandlers(
         environment: context.environment,
         winePrefix: config.uiOptions.linuxWinePrefix,
       });
-      await options.cefLifecycle.requestProfileIni("save", characterName);
-      return snapshotCharacterPanels({
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      options.logger?.info("[INI panels] saving active character profile", {
+        characterName,
+        pid,
         iniDirectory,
-        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      options.logger?.info("[INI panels] writing panel snapshot", {
+        characterName,
+        snapshotDirectory,
+      });
+      const entry = await snapshotCharacterPanels({
+        iniDirectory,
+        snapshotDirectory,
         characterName,
       });
+      options.logger?.info("[INI panels] panel snapshot written", entry);
+      return entry;
     },
     applyPanelSnapshot: async (characterName: string, snapshotName: string) => {
-      await activeDaocProcessId();
+      const pid = await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
       const config = await context.config.load();
@@ -377,14 +392,38 @@ export function createLauncherServiceHandlers(
         environment: context.environment,
         winePrefix: config.uiOptions.linuxWinePrefix,
       });
-      await options.cefLifecycle.requestProfileIni("save", characterName);
-      await applyPanelSnapshot({
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      options.logger?.info("[INI panels] load started", {
+        characterName,
+        snapshotName,
+        pid,
         iniDirectory,
-        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        snapshotDirectory,
+      });
+      options.logger?.info("[INI panels] saving target character profile", {
+        characterName,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      options.logger?.info("[INI panels] replacing target [Panels] section", {
         characterName,
         snapshotName,
       });
+      await applyPanelSnapshot({
+        iniDirectory,
+        snapshotDirectory,
+        characterName,
+        snapshotName,
+      });
+      options.logger?.info("[INI panels] requesting live profile reload", {
+        characterName,
+      });
       await options.cefLifecycle.requestProfileIni("reload", characterName);
+      options.logger?.info("[INI panels] load completed", {
+        characterName,
+        snapshotName,
+      });
     },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>
       context.chatLog.watch(file, { signal }),

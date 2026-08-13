@@ -1,7 +1,6 @@
 const CEF_NATIVE_COMMANDS = new Set([
   "runtime_fs_read_text",
   "runtime_fs_write_text",
-  "runtime_dialog_ask",
   "get_config",
   "set_config",
   "set_icon_version",

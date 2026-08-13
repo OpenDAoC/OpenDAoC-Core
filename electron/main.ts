@@ -410,12 +410,34 @@ async function registerServiceCommands(): Promise<void> {
           const nativeCommand = (payload as { command?: unknown }).command;
           const args = (payload as { args?: unknown }).args;
           if (!isCefNativeCommand(nativeCommand))
-            throw new Error("Native command is not available to CEF windows.");
-          const value = await invokeCommand(
+            throw new Error(
+              `Native command '${String(nativeCommand)}' is not available to CEF windows.`,
+            );
+          const startedAt = Date.now();
+          console.info("[CEF native command] started", {
             nativeCommand,
             args,
-            getWindow("launcher")?.webContents.id ?? 0,
-          );
+          });
+          let value: unknown;
+          try {
+            value = await invokeCommand(
+              nativeCommand,
+              args,
+              getWindow("launcher")?.webContents.id ?? 0,
+            );
+            console.info("[CEF native command] completed", {
+              nativeCommand,
+              durationMs: Date.now() - startedAt,
+            });
+          } catch (error) {
+            console.error("[CEF native command] failed", {
+              nativeCommand,
+              args,
+              durationMs: Date.now() - startedAt,
+              error,
+            });
+            throw error;
+          }
           return { nativeCommand, value: value ?? null };
         }
         getWindow("launcher")?.webContents.send(
@@ -460,6 +482,7 @@ async function registerServiceCommands(): Promise<void> {
   }
   const handlers = createLauncherServiceHandlers(context, {
     cefLifecycle,
+    logger: console,
     hwid: {
       inventory: async () => {
         if (context.platform === "linux")

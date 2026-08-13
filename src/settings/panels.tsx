@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { invoke } from "../runtime";
 import { ask as confirm } from "../runtime/dialog";
-import { httpGet, httpPost, isTauri } from "../http/http";
+import { httpGet, httpPost, isCefInGame, isTauri } from "../http/http";
 import {
   BtuiMenuOrientation,
   Config,
@@ -1080,9 +1080,22 @@ function IniSettingsPanel() {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
+    console.info("[INI panels] listing saved panel snapshots");
     try {
-      setSnapshots(await invoke<PanelSnapshotEntry[]>("list_panel_snapshots"));
+      const entries = await invoke<PanelSnapshotEntry[]>(
+        "list_panel_snapshots",
+      );
+      console.info("[INI panels] loaded saved panel snapshots", {
+        count: entries.length,
+        snapshots: entries.map((entry) => ({
+          name: entry.name,
+          sourceCharacter: entry.sourceCharacter,
+          sizeBytes: entry.sizeBytes,
+        })),
+      });
+      setSnapshots(entries);
     } catch (error) {
+      console.error("[INI panels] failed to list panel snapshots", error);
       setIsError(true);
       setStatus(String(error));
     }
@@ -1094,14 +1107,17 @@ function IniSettingsPanel() {
 
   const snapshot = async () => {
     if (!characterName) return;
+    console.info("[INI panels] snapshot requested", { characterName });
     setBusy(true);
     setIsError(false);
     setStatus("");
     try {
       await invoke("snapshot_character_panels", { characterName });
+      console.info("[INI panels] snapshot completed", { characterName });
       setStatus(`Saved ${characterName}'s current panel layout.`);
       await refresh();
     } catch (error) {
+      console.error("[INI panels] snapshot failed", { characterName, error });
       setIsError(true);
       setStatus(String(error));
     } finally {
@@ -1111,19 +1127,25 @@ function IniSettingsPanel() {
 
   const apply = async (entry: PanelSnapshotEntry) => {
     if (!characterName) return;
-    const ok = await confirm(
-      `Replace ${characterName}'s current [Panels] settings with the snapshot from ${entry.sourceCharacter}? Quickbars, macros, chat settings, and other INI sections will not be changed.`,
-      {
-        title: "Apply panel snapshot?",
-        kind: "warning",
-      },
-    );
-    if (!ok) return;
+    console.info("[INI panels] load requested", {
+      characterName,
+      snapshotName: entry.name,
+      sourceCharacter: entry.sourceCharacter,
+      runtime: isCefInGame ? "cef" : "electron",
+    });
     setBusy(true);
     setIsError(false);
     setStatus("");
     try {
+      console.info("[INI panels] applying panel snapshot", {
+        characterName,
+        snapshotName: entry.name,
+      });
       await invoke("apply_panel_snapshot", {
+        characterName,
+        snapshotName: entry.name,
+      });
+      console.info("[INI panels] panel snapshot applied and reloaded", {
         characterName,
         snapshotName: entry.name,
       });
@@ -1131,6 +1153,11 @@ function IniSettingsPanel() {
         `Applied ${entry.sourceCharacter}'s panels to ${characterName}.`,
       );
     } catch (error) {
+      console.error("[INI panels] panel snapshot apply failed", {
+        characterName,
+        snapshotName: entry.name,
+        error,
+      });
       setIsError(true);
       setStatus(String(error));
     } finally {
