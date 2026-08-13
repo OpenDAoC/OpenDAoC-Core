@@ -42,6 +42,10 @@ import {
   type PieceResult,
   type GemPlacement,
 } from "./autoSpellcraftAlgo";
+import {
+  getCraftPieceLevelForSlot,
+  getDefaultArmorTypeForSlot,
+} from "../craftorder/craftData";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -314,6 +318,7 @@ function loadExcludedStatsForClass(
 function normalizeSlotQualities(
   raw: unknown,
   slotsToDefault: eInventorySlot[] = [],
+  defaultQuality: number = DEFAULT_QUALITY,
 ): Record<number, number> {
   const next: Record<number, number> = {};
 
@@ -337,7 +342,7 @@ function normalizeSlotQualities(
       next[slot] !== EXCLUDED_QUALITY &&
       !QUALITY_OPTIONS.includes(next[slot])
     ) {
-      next[slot] = DEFAULT_QUALITY;
+      next[slot] = defaultQuality;
     }
   }
 
@@ -356,9 +361,10 @@ function areSlotQualitiesEqual(
 
 function loadSlotQualitiesForClass(
   classId: number,
+  defaultQuality: number,
   templatePreferenceKey?: string,
 ): Record<number, number> {
-  const defaults = normalizeSlotQualities({}, ARMOR_SLOTS);
+  const defaults = normalizeSlotQualities({}, ARMOR_SLOTS, defaultQuality);
   if (typeof window === "undefined") return defaults;
 
   try {
@@ -368,7 +374,11 @@ function loadSlotQualitiesForClass(
     const legacyRaw =
       raw ?? localStorage.getItem(getQualityStorageKey(classId));
     if (!legacyRaw) return defaults;
-    return normalizeSlotQualities(JSON.parse(legacyRaw), ARMOR_SLOTS);
+    return normalizeSlotQualities(
+      JSON.parse(legacyRaw),
+      ARMOR_SLOTS,
+      defaultQuality,
+    );
   } catch {
     return defaults;
   }
@@ -445,6 +455,66 @@ function isSlotQualityExcluded(
   slot: eInventorySlot,
 ): boolean {
   return slotQualities[slot] === EXCLUDED_QUALITY;
+}
+
+/** The piece a slot is planned against: a crafted item already in the slot, or
+ *  nothing — in which case the template forges a fresh one at its own level. */
+function getPlannedPiece(
+  item: InventoryItem | null | undefined,
+): InventoryItem | null {
+  return item != null && isCraftableItem(item) ? item : null;
+}
+
+/** Imbue capacity scales with item level, so the piece in the slot sets it.
+ *  An empty slot is planned as the piece the template would forge for it. */
+function getSlotLevel(
+  item: InventoryItem | null | undefined,
+  slot: eInventorySlot,
+  templateLevel: number,
+  classId: number,
+): number {
+  return (
+    getPlannedPiece(item)?.level ||
+    getCraftPieceLevelForSlot(
+      slot,
+      templateLevel,
+      getRealmForClass(classId),
+      getDefaultArmorTypeForSlot(slot, classId),
+    )
+  );
+}
+
+/** The quality a slot's plan starts from — the item's own when it holds one,
+ *  otherwise the builder's default quality setting. */
+function getSlotSeedQuality(
+  item: InventoryItem | null | undefined,
+  defaultQuality: number,
+): number {
+  const quality = getPlannedPiece(item)?.quality;
+  if (!quality) return defaultQuality;
+  return Math.min(100, Math.max(94, Math.floor(quality)));
+}
+
+/**
+ * Pulls slot qualities back to what the pieces in the slots say. A slot keeps
+ * whatever the user picked for as long as its item is unchanged; once the item
+ * (or the default) moves, the seed wins again. Excluded slots stay excluded.
+ */
+function applySeedQualities(
+  current: Record<number, number>,
+  seeds: Record<number, number>,
+  appliedSeeds: Record<number, number> | null,
+): Record<number, number> {
+  const next = { ...current };
+  let changed = false;
+  for (const [slotKey, seed] of Object.entries(seeds)) {
+    const slot = Number(slotKey);
+    if (appliedSeeds?.[slot] === seed) continue;
+    if (next[slot] === EXCLUDED_QUALITY || next[slot] === seed) continue;
+    next[slot] = seed;
+    changed = true;
+  }
+  return changed ? next : current;
 }
 
 function extractGems(item: InventoryItem | null | undefined): GemPlacement[] {
@@ -838,6 +908,7 @@ interface Props {
   activeWeaponSet: "dual" | "twohand" | "ranged";
   disabledSlots: Set<eInventorySlot>;
   templateLevel: number;
+  defaultQuality: number;
   onApply: (results: PieceResult[]) => void;
   onClearSlots: (slots: eInventorySlot[]) => void;
 }
@@ -850,6 +921,7 @@ export function AutoSpellcraft({
   activeWeaponSet,
   disabledSlots,
   templateLevel,
+  defaultQuality,
   onApply,
   onClearSlots,
 }: Props) {
@@ -867,8 +939,15 @@ export function AutoSpellcraft({
     ),
   );
   const [slotQualities, setSlotQualities] = useState<Record<number, number>>(
-    () => loadSlotQualitiesForClass(builderClassId, templatePreferenceKey),
+    () =>
+      loadSlotQualitiesForClass(
+        builderClassId,
+        defaultQuality,
+        templatePreferenceKey,
+      ),
   );
+  const [reseedToken, setReseedToken] = useState(0);
+  const appliedSeedQualitiesRef = useRef<Record<number, number> | null>(null);
   const [results, setResults] = useState<PieceResult[] | null>(null);
   const [liveResults, setLiveResults] = useState<PieceResult[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -889,11 +968,13 @@ export function AutoSpellcraft({
     ),
   );
   const abortRef = useRef<AbortController | null>(null);
+  const bestSoFarRef = useRef<PieceResult[] | null>(null);
   const itemListRef = useRef<HTMLDivElement>(null);
 
   const cancelActiveCalculation = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    bestSoFarRef.current = null;
     setIsCalculating(false);
     setProgress(null);
     setLiveResults(null);
@@ -928,14 +1009,23 @@ export function AutoSpellcraft({
       ),
     );
     setSlotQualities(
-      loadSlotQualitiesForClass(builderClassId, templatePreferenceKey),
+      loadSlotQualitiesForClass(
+        builderClassId,
+        defaultQuality,
+        templatePreferenceKey,
+      ),
     );
+    // Freshly loaded preferences know nothing about the pieces in the slots —
+    // make the next seed pass apply to every slot again.
+    appliedSeedQualitiesRef.current = null;
+    setReseedToken((token) => token + 1);
     setResults(null);
     setLiveResults(null);
   }, [
     builderClassId,
     classBasePriorityList,
     templatePreferenceKey,
+    defaultQuality,
     cancelActiveCalculation,
   ]);
 
@@ -984,10 +1074,41 @@ export function AutoSpellcraft({
 
   useEffect(() => {
     setSlotQualities((prev) => {
-      const next = normalizeSlotQualities(prev, allSCSlots);
+      const next = normalizeSlotQualities(prev, allSCSlots, defaultQuality);
       return areSlotQualitiesEqual(prev, next) ? prev : next;
     });
-  }, [allSCSlots]);
+  }, [allSCSlots, defaultQuality]);
+
+  const slotLevels = useMemo(() => {
+    const levels: Record<number, number> = {};
+    for (const slot of allSCSlots) {
+      levels[slot] = getSlotLevel(
+        items[slot] as InventoryItem | null | undefined,
+        slot,
+        templateLevel,
+        builderClassId,
+      );
+    }
+    return levels;
+  }, [allSCSlots, items, templateLevel, builderClassId]);
+
+  const seedQualities = useMemo(() => {
+    const seeds: Record<number, number> = {};
+    for (const slot of allSCSlots) {
+      seeds[slot] = getSlotSeedQuality(
+        items[slot] as InventoryItem | null | undefined,
+        defaultQuality,
+      );
+    }
+    return seeds;
+  }, [allSCSlots, items, defaultQuality]);
+
+  useEffect(() => {
+    setSlotQualities((prev) =>
+      applySeedQualities(prev, seedQualities, appliedSeedQualitiesRef.current),
+    );
+    appliedSeedQualitiesRef.current = seedQualities;
+  }, [seedQualities, reseedToken]);
 
   const craftableSlots = useMemo(
     () =>
@@ -1144,11 +1265,13 @@ export function AutoSpellcraft({
     setProgress({ done: 0, total: 1 });
     setResults(null);
     setLiveResults(null);
+    bestSoFarRef.current = null;
 
     try {
       const best = await runAutoSpellcraftOptimal({
         craftableSlots,
         slotQualities,
+        slotLevels,
         fixedBonuses,
         priorityList: effectivePriorityList,
         realm,
@@ -1157,9 +1280,12 @@ export function AutoSpellcraft({
           if (isCurrentRun()) setProgress({ done, total });
         },
         // Keep preview separate from final output. Final results are committed
-        // only once the run completes.
+        // only once the run completes — or when Stop takes the best so far.
         onBestUpdate: (r) => {
-          if (isCurrentRun()) setLiveResults(clonePieceResultsSnapshot(r));
+          if (!isCurrentRun()) return;
+          const snapshot = clonePieceResultsSnapshot(r);
+          bestSoFarRef.current = snapshot;
+          setLiveResults(snapshot);
         },
         onCurrentUpdate: (r) => {
           if (isCurrentRun()) setLiveResults(clonePieceResultsSnapshot(r));
@@ -1180,11 +1306,25 @@ export function AutoSpellcraft({
   }, [
     craftableSlots,
     slotQualities,
+    slotLevels,
     fixedBonuses,
     effectivePriorityList,
     realm,
     cancelActiveCalculation,
   ]);
+
+  /** Ends the run early and keeps the best combination found so far. */
+  const handleStop = useCallback(() => {
+    const controller = abortRef.current;
+    if (!controller) return;
+    const best = bestSoFarRef.current;
+    controller.abort();
+    abortRef.current = null;
+    setIsCalculating(false);
+    setProgress(null);
+    setLiveResults(null);
+    setResults(best);
+  }, []);
 
   const handleApply = useCallback(() => {
     if (!results) return;
@@ -1401,6 +1541,13 @@ export function AutoSpellcraft({
                 "Calculate"
               )}
             </BTTextButton>
+            <BTTextButton
+              height={24}
+              onClick={handleStop}
+              disabled={!isCalculating}
+            >
+              Stop
+            </BTTextButton>
           </div>
         </div>
 
@@ -1416,7 +1563,8 @@ export function AutoSpellcraft({
               </span>
             </div>
             <div className="mb-1 text-[13px] text-neutral-500">
-              Changing quality/priority/excluded stats cancels the current run.
+              Stop keeps the best combination so far. Changing
+              quality/priority/excluded stats cancels the current run.
             </div>
             <BTProgressBar
               surface="flat"
@@ -1444,8 +1592,11 @@ export function AutoSpellcraft({
               const imbue = result
                 ? result.totalImbue
                 : totalImbueCostAlgo(displayGems.map((g) => g.imbue));
-              const quality = slotQualities[slot] ?? DEFAULT_QUALITY;
-              const budget = result ? result.budget : getItemBudget(quality);
+              const quality =
+                slotQualities[slot] ?? seedQualities[slot] ?? defaultQuality;
+              const budget = result
+                ? result.budget
+                : getItemBudget(quality, slotLevels[slot]);
               return (
                 <PieceCard
                   key={slot}

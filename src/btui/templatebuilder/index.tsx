@@ -136,6 +136,7 @@ import {
   gemCost,
   getArmorTypeOptionsForClass,
   getBestCraftRecipeForSelection,
+  getCraftPieceLevelForSlot,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
   getClassWeaponObjectTypes,
@@ -2217,6 +2218,42 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return "";
   };
 
+  // The recipe the inline slot editor forges from — it decides the piece's
+  // model, stats and, through its item level, how much imbue the piece holds.
+  const craftSelectedRecipe = useMemo(
+    () =>
+      craftSlot !== null && craftArmorType > 0
+        ? getBestCraftRecipeForSelection(
+            craftArmorType,
+            craftRecipeVariantKey,
+            craftSlot,
+            templateLevel,
+            getRealmForClass(builderClassId),
+          )
+        : null,
+    [
+      craftSlot,
+      craftArmorType,
+      craftRecipeVariantKey,
+      templateLevel,
+      builderClassId,
+    ],
+  );
+
+  // Imbue capacity scales with item level, so a template below 50 forges lower
+  // level pieces that hold proportionally less. Falls back to the tier the
+  // template would forge for the slot when no type is picked yet.
+  const craftPieceLevel =
+    craftSelectedRecipe?.item?.level ??
+    (craftSlot !== null
+      ? getCraftPieceLevelForSlot(
+          craftSlot,
+          templateLevel,
+          getRealmForClass(builderClassId),
+          getDefaultArmorTypeForSlot(craftSlot, builderClassId),
+        )
+      : effectiveCraftLevel(templateLevel));
+
   // Auto-apply crafted item to slot whenever effects change
   useEffect(() => {
     if (suppressAutoApplyRef.current) {
@@ -2272,19 +2309,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftedItem.objectId = `crafted_${craftSlot}`;
     craftedItem.name = craftItemName;
     craftedItem.slot = craftSlot;
-    const selectedRecipe =
-      craftArmorType > 0
-        ? getBestCraftRecipeForSelection(
-            craftArmorType,
-            craftRecipeVariantKey,
-            craftSlot,
-            templateLevel,
-            getRealmForClass(builderClassId),
-          )
-        : null;
+    const selectedRecipe = craftSelectedRecipe;
     craftedItem.model =
       selectedRecipe?.item?.model ?? getDefaultSlotModel(craftSlot);
-    craftedItem.level = 51;
+    craftedItem.level = craftPieceLevel;
     // The player's chosen quality is a floor — it's bumped up (never down) if
     // the bonuses picked need more room than it holds. Only armor and weapons
     // are spellcrafted, so only their quality answers to imbue.
@@ -2296,7 +2324,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         )
       : 0;
     const requiredQuality =
-      effectImbue > 0 ? getMinCraftQuality(effectImbue, 51) : null;
+      effectImbue > 0 ? getMinCraftQuality(effectImbue, craftPieceLevel) : null;
     const effectiveQuality = Math.max(
       craftQuality,
       requiredQuality ?? craftQuality,
@@ -2345,7 +2373,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftItemName,
     craftEffects,
     craftArmorType,
-    craftRecipeVariantKey,
+    craftSelectedRecipe,
+    craftPieceLevel,
     craftProcType,
     craftProcValue,
     craftChargeType,
@@ -2354,8 +2383,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
-    templateLevel,
-    builderClassId,
   ]);
 
   // Open craft state for a doll slot inline (no modal)
@@ -2553,12 +2580,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return totalImbueCost(costs);
   }, [craftEffects]);
 
-  // Imbue capacity for the inline slot editor's crafted item. Level is fixed
-  // at 51 (the only level this editor crafts at), but quality follows the
-  // player's selected craftQuality rather than always assuming 100%.
+  // Imbue capacity for the inline slot editor's crafted item — the level and
+  // quality of the piece actually in the slot, not an assumed level 51 / 100%.
   const craftImbueCapacity = useMemo(
-    () => maxImbue(51, craftQuality) + CRAFT_OVERCHARGE_MAX,
-    [craftQuality],
+    () => maxImbue(craftPieceLevel, craftQuality) + CRAFT_OVERCHARGE_MAX,
+    [craftPieceLevel, craftQuality],
   );
 
   // Per-effect contribution display follows the same weighting as total imbue:
@@ -2830,10 +2856,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   // ── Auto Spellcraft clear slots ─────────────────────────────────────────
+  // Only the spellcraft comes off. The piece itself — its name, type, quality
+  // and procs — is what the player already decided on, so it stays put.
   const handleAutoSpellcraftClearSlots = (slots: eInventorySlot[]) => {
     setItemsWithHistory((prev) => {
       const next = { ...prev };
-      for (const slot of slots) next[slot] = null;
+      for (const slot of slots) {
+        const existing = next[slot];
+        if (!existing) continue;
+        const stripped: any = { ...existing };
+        for (let i = 1; i <= 10; i++) {
+          delete stripped[`bonus${i}Type`];
+          delete stripped[`bonus${i}`];
+        }
+        stripped.utility = 0;
+        next[slot] = stripped;
+      }
       return next;
     });
   };
@@ -2841,30 +2879,53 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // ── Auto Spellcraft apply ────────────────────────────────────────────────
   const handleAutoSpellcraftApply = (scResults: PieceResult[]) => {
     const builderClassInfo = ALL_CLASSES.find((c) => c.id === builderClassId);
+    const realm = getRealmForClass(builderClassId);
     setItemsWithHistory((prev) => {
       const next = { ...prev };
       for (const piece of scResults) {
         if (piece.gems.length === 0) continue;
         const slot = piece.slot;
         const existing = prev[slot] as InventoryItem | null | undefined;
+        // Gems need a piece to sit in. A slot that was empty gets the one the
+        // template would forge for it, so the item reads as a real item.
+        const defaults = ARMOR_SLOT_SET.has(slot)
+          ? {
+              objectType: getDefaultArmorTypeForSlot(slot, builderClassId),
+              variantKey: "",
+            }
+          : getDefaultWeaponTypeForSlot(slot, builderClassId);
+        const objectType = existing?.object_type || defaults.objectType;
+        const recipe = getBestCraftRecipeForSelection(
+          objectType,
+          existing ? "" : defaults.variantKey,
+          slot,
+          templateLevel,
+          realm,
+        );
         const item = new InventoryItem();
         item.id_nb = `crafted_${slot}`;
         item.objectId = `crafted_${slot}`;
-        item.name = (existing as any)?.name ?? "";
+        item.name = existing?.name || recipe?.name || "";
         item.slot = slot;
-        item.model = getDefaultSlotModel(slot);
-        item.level = 51;
+        item.model =
+          existing?.model || recipe?.item?.model || getDefaultSlotModel(slot);
+        item.level = piece.level;
         item.quality = piece.quality;
         item.price = 0;
         item.secondsSinceList = 0;
         item.count = 1;
         item.isTradable = false;
         item.object_type =
-          (existing as any)?.object_type ?? builderClassInfo?.armorType ?? 0;
-        item.item_type = 0;
-        item.hand = 0;
-        item.dps_af = 0;
-        item.spd_abs = 0;
+          objectType ||
+          recipe?.item?.object_type ||
+          builderClassInfo?.armorType ||
+          0;
+        item.item_type = existing?.item_type || recipe?.item?.item_type || 0;
+        item.hand = existing?.hand || recipe?.item?.hand || 0;
+        item.dps_af = existing?.dps_af || recipe?.item?.dps_af || 0;
+        item.spd_abs = existing?.spd_abs || recipe?.item?.spd_abs || 0;
+        item.damage_type =
+          existing?.damage_type || recipe?.item?.damage_type || 0;
         item.conditionPercent = 100;
         item.craftedBy = "Template Builder";
         item.procType = (existing as any)?.procType;
@@ -3306,7 +3367,32 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         <div
           className={`relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden${isDisabled ? " opacity-40 grayscale" : ""}`}
         >
-          {/* Imbue fill overlay — icon area only */}
+          {item && !isFromChatlog ? (
+            <div
+              style={{
+                background: getItemImageUrl2(item.model, 1.125, iconVersion),
+                backgroundRepeat: "no-repeat",
+              }}
+              className="w-9 h-9"
+            />
+          ) : (
+            <div
+              style={{
+                background: getItemImageUrl2(
+                  getDefaultSlotModel(slot),
+                  1.125,
+                  iconVersion,
+                ),
+                backgroundRepeat: "no-repeat",
+              }}
+              className={`w-9 h-9 grayscale ${
+                isFromChatlog
+                  ? "opacity-40"
+                  : "opacity-25 group-hover:opacity-40 transition-opacity"
+              }`}
+            />
+          )}
+          {/* Imbue fill overlay — tints the icon area up to the imbue used */}
           {isCrafted && imbuePct > 0 && (
             <div
               className="absolute top-0 left-0 right-0 pointer-events-none"
@@ -3328,33 +3414,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                 background:
                   "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
               }}
-            />
-          )}
-          {item && !isCrafted && !isFromChatlog ? (
-            <div
-              style={{
-                background: getItemImageUrl2(item.model, 1.125, iconVersion),
-                backgroundRepeat: "no-repeat",
-              }}
-              className="w-9 h-9"
-            />
-          ) : (
-            <div
-              style={{
-                background: getItemImageUrl2(
-                  getDefaultSlotModel(slot),
-                  1.125,
-                  iconVersion,
-                ),
-                backgroundRepeat: "no-repeat",
-              }}
-              className={`w-9 h-9 grayscale ${
-                isFromChatlog
-                  ? "opacity-40"
-                  : isCrafted
-                    ? "opacity-25"
-                    : "opacity-25 group-hover:opacity-40 transition-opacity"
-              }`}
             />
           )}
           {hoveredStatProperty !== null &&
@@ -6589,8 +6648,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           />
                           {isCurrentItemSpellcrafted &&
                             craftTotalImbue > 0 &&
-                            getMinCraftQuality(craftTotalImbue, 51) ===
-                              null && (
+                            getMinCraftQuality(
+                              craftTotalImbue,
+                              craftPieceLevel,
+                            ) === null && (
                               <BTTooltip tooltip="These bonuses don't fit even at 100% quality">
                                 <span className="text-[13px] text-red-400 flex-shrink-0">
                                   over
@@ -8015,6 +8076,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           activeWeaponSet={activeWeaponSet}
           disabledSlots={disabledSlots}
           templateLevel={templateLevel}
+          defaultQuality={defaultCraftQuality}
           onApply={handleAutoSpellcraftApply}
           onClearSlots={handleAutoSpellcraftClearSlots}
         />

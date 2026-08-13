@@ -3,7 +3,6 @@ import {
   eInventorySlot,
   eObjectType,
   eProperty,
-  getItemConLevel,
 } from "../../util";
 import { scgems } from "../../data/scgems";
 import {
@@ -903,6 +902,11 @@ export const isCraftRecipeValidForSlot = (
 export const effectiveCraftLevel = (level: number): number =>
   level >= 50 ? 51 : level;
 
+/**
+ * The recipe a template of this level forges for a slot: the tier that matches
+ * the template's level, or — since the tiers skip levels — the first one above
+ * it. Only when a piece doesn't go that high does it fall back to its top tier.
+ */
 export const getBestCraftRecipeForSelection = (
   objectType: number,
   variantKey: string,
@@ -918,13 +922,30 @@ export const getBestCraftRecipeForSelection = (
     if (variantKey && getCraftRecipeVariantMeta(recipe).key !== variantKey) {
       return false;
     }
-    return getItemConLevel(recipe.item?.level, lookupLevel) !== "daoc-purple";
+    return true;
   });
 
   if (candidates.length === 0) return null;
-  candidates.sort((a, b) => b.item.level - a.item.level);
-  return candidates[0];
+  candidates.sort((a, b) => (a.item?.level ?? 0) - (b.item?.level ?? 0));
+  return (
+    candidates.find((recipe) => (recipe.item?.level ?? 0) >= lookupLevel) ??
+    candidates[candidates.length - 1]
+  );
 };
+
+/**
+ * The level of the piece a template forges for a slot — what its imbue budget
+ * is measured against. Pass the armor type when the class only wears one; the
+ * weapon tiers cover every level, so weapon slots can be left unconstrained.
+ */
+export const getCraftPieceLevelForSlot = (
+  slot: eInventorySlot,
+  templateLevel: number,
+  realm: number,
+  objectType = 0,
+): number =>
+  getBestCraftRecipeForSelection(objectType, "", slot, templateLevel, realm)
+    ?.item?.level ?? effectiveCraftLevel(templateLevel);
 
 /**
  * Every recipe matching a slot + type choice, lowest level first — the set the
