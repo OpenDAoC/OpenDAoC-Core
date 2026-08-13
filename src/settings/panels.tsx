@@ -1061,6 +1061,132 @@ function BackupsPanel() {
   );
 }
 
+// -- INI panel snapshots -----------------------------------------------------
+
+interface PanelSnapshotEntry {
+  name: string;
+  sourceCharacter: string;
+  createdAtMs: number;
+  sizeBytes: number;
+}
+
+function IniSettingsPanel() {
+  const { playerInfo } = usePlayerInfo();
+  const characterName =
+    playerInfo?.isValid && playerInfo.name ? playerInfo.name.trim() : "";
+  const [snapshots, setSnapshots] = useState<PanelSnapshotEntry[]>([]);
+  const [status, setStatus] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      setSnapshots(await invoke<PanelSnapshotEntry[]>("list_panel_snapshots"));
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const snapshot = async () => {
+    if (!characterName) return;
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      await invoke("snapshot_character_panels", { characterName });
+      setStatus(`Saved ${characterName}'s current panel layout.`);
+      await refresh();
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const apply = async (entry: PanelSnapshotEntry) => {
+    if (!characterName) return;
+    const ok = await confirm(
+      `Replace ${characterName}'s current [Panels] settings with the snapshot from ${entry.sourceCharacter}? Quickbars, macros, chat settings, and other INI sections will not be changed.`,
+      {
+        title: "Apply panel snapshot?",
+        kind: "warning",
+      },
+    );
+    if (!ok) return;
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      await invoke("apply_panel_snapshot", {
+        characterName,
+        snapshotName: entry.name,
+      });
+      setStatus(
+        `Applied ${entry.sourceCharacter}'s panels to ${characterName}.`,
+      );
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <SettingsSectionLabel>Current character panels</SettingsSectionLabel>
+      {characterName ? (
+        <SettingsText>
+          Logged in as <strong>{characterName}</strong>. Snapshot saves only the
+          complete [Panels] section from this character's active INI.
+        </SettingsText>
+      ) : (
+        <SettingsEmptyState>
+          Log into a character to snapshot or apply panel settings.
+        </SettingsEmptyState>
+      )}
+      <SettingsButton
+        disabled={busy || !characterName}
+        onClick={() => void snapshot()}
+      >
+        {busy ? "Working…" : "Snapshot Current Panels"}
+      </SettingsButton>
+      {status && (
+        <SettingsText tone={isError ? "danger" : "success"}>
+          {status}
+        </SettingsText>
+      )}
+
+      <SettingsSectionLabel>Saved panels</SettingsSectionLabel>
+      {snapshots.length === 0 ? (
+        <SettingsEmptyState>No panel snapshots saved yet.</SettingsEmptyState>
+      ) : (
+        snapshots.map((entry) => (
+          <SettingRow
+            key={entry.name}
+            title={entry.sourceCharacter}
+            description={new Date(entry.createdAtMs).toLocaleString()}
+            control={
+              <SettingsButton
+                disabled={busy || !characterName}
+                onClick={() => void apply(entry)}
+              >
+                Load
+              </SettingsButton>
+            }
+          />
+        ))
+      )}
+    </>
+  );
+}
+
 // -- Category renderer -------------------------------------------------------
 
 /**
@@ -1081,6 +1207,8 @@ export function SharedSettingsPanel({
       );
     case "gameplay":
       return <GameplayPanel config={config} onConfigChange={onConfigChange} />;
+    case "ini":
+      return <IniSettingsPanel />;
     case "interface":
       return <InterfacePanel config={config} onConfigChange={onConfigChange} />;
     case "minimenu":

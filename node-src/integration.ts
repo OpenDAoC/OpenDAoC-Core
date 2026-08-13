@@ -30,7 +30,11 @@ import {
   type CefLifecycle,
   deriveHwid,
   handleSpecSwapIni,
+  applyPanelSnapshot,
+  listPanelSnapshots,
+  resolvePanelSnapshotDirectory,
   resolveSpecSwapDirectory,
+  snapshotCharacterPanels,
   buildNameplatePatchPlan,
   shouldApplyNameplateForClientState,
   ZoneBoundsCache,
@@ -334,6 +338,46 @@ export function createLauncherServiceHandlers(
           ...liveOptions,
         });
       });
+    },
+    listPanelSnapshots: () =>
+      listPanelSnapshots(resolvePanelSnapshotDirectory(context.config.file)),
+    snapshotCharacterPanels: async (characterName: string) => {
+      if (!context.state.daocPid)
+        throw new Error("DAoC process is not running.");
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      return snapshotCharacterPanels({
+        iniDirectory,
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        characterName,
+      });
+    },
+    applyPanelSnapshot: async (characterName: string, snapshotName: string) => {
+      if (!context.state.daocPid)
+        throw new Error("DAoC process is not running.");
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      await applyPanelSnapshot({
+        iniDirectory,
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        characterName,
+        snapshotName,
+      });
+      await options.cefLifecycle.requestProfileIni("reload", characterName);
     },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>
       context.chatLog.watch(file, { signal }),
