@@ -121,6 +121,15 @@ export function createLauncherServiceHandlers(
     hwid?: { hashes: HwidHashes; inventory: () => Promise<HardwareInventory> };
   } = {},
 ) {
+  const activeDaocProcessId = async (): Promise<number> => {
+    if (context.state.daocPid) return context.state.daocPid;
+    const process = findDaocProcess(await context.processes.list());
+    if (!process) throw new Error("DAoC process is not running.");
+    context.state.daocPid = process.pid;
+    context.state.daocActive = true;
+    return process.pid;
+  };
+
   return {
     getLinuxRuntimeStatus: async () => {
       const config = await context.config.load();
@@ -342,8 +351,7 @@ export function createLauncherServiceHandlers(
     listPanelSnapshots: () =>
       listPanelSnapshots(resolvePanelSnapshotDirectory(context.config.file)),
     snapshotCharacterPanels: async (characterName: string) => {
-      if (!context.state.daocPid)
-        throw new Error("DAoC process is not running.");
+      await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
       const config = await context.config.load();
@@ -360,8 +368,7 @@ export function createLauncherServiceHandlers(
       });
     },
     applyPanelSnapshot: async (characterName: string, snapshotName: string) => {
-      if (!context.state.daocPid)
-        throw new Error("DAoC process is not running.");
+      await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
       const config = await context.config.load();

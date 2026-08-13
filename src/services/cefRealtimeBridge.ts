@@ -11,6 +11,17 @@ export type CefRealtimeCommandName =
 
 const CEF_NATIVE_COMMAND = "InvokeNative";
 
+export async function cefRelayFailure(
+  response: Response,
+  command: string,
+): Promise<Error> {
+  const detail = (await response.text()).trim();
+  return new Error(
+    detail ||
+      `CEF realtime command '${command}' failed with HTTP ${response.status}.`,
+  );
+}
+
 type ServerMessageListener = (message: unknown) => void;
 type BTStoreMessageListener = (message: unknown) => void;
 
@@ -146,9 +157,7 @@ async function postCefRelayCommand<T>(
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      throw new Error(
-        `CEF realtime command '${command}' failed with HTTP ${response.status}.`,
-      );
+      throw await cefRelayFailure(response, command);
     }
     const result =
       response.status === 204 ? undefined : ((await response.json()) as T);

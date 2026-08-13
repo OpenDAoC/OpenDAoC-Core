@@ -734,6 +734,48 @@ test("integration context exposes shell-neutral handlers", async () => {
   await assert.rejects(() => handlers.getHwid("x"), /not configured/);
 });
 
+test("panel snapshots recover the PID of an already-running DAoC client", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-panels-context-"));
+  const appData = path.join(directory, "appdata");
+  const iniDirectory = path.join(
+    appData,
+    "Electronic Arts",
+    "Dark Age of Camelot",
+    "Blackthorn",
+  );
+  await mkdir(iniDirectory, { recursive: true });
+  await writeFile(
+    path.join(iniDirectory, "Hero-5.ini"),
+    "[Panels]\nVersion=1\nQuickbar=10,20,1\n[Quickbar]\nHotkey_0=spell\n",
+  );
+  const context = await createLauncherServiceContext({
+    executableDirectory: directory,
+    platform: "win32",
+    environment: { APPDATA: appData },
+    processes: {
+      list: async () => [{ pid: 77, name: "game1127.dll" }],
+      commandExists: async () => false,
+      run: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+      spawn: () => {
+        throw new Error("not used");
+      },
+    },
+  });
+  const profileRequests: string[] = [];
+  const handlers = createLauncherServiceHandlers(context, {
+    cefLifecycle: {
+      async requestProfileIni(operation: string, characterName: string) {
+        profileRequests.push(`${operation}:${characterName}`);
+      },
+    } as never,
+  });
+  assert.equal(context.state.daocPid, 0);
+  const snapshot = await handlers.snapshotCharacterPanels("Hero");
+  assert.equal(context.state.daocPid, 77);
+  assert.equal(snapshot.sourceCharacter, "Hero");
+  assert.deepEqual(profileRequests, ["save:Hero"]);
+});
+
 test("CEF fixed surfaces match their pages' dimensions", async () => {
   const manifest = JSON.parse(
     await readFile(
