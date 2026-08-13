@@ -65,6 +65,8 @@ constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
 constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
 constexpr std::uintptr_t kSaveCharacterIniVa = 0x004c1844U;
 constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
+constexpr std::uintptr_t kChatLayoutGuardVa = 0x004cbe42U;
+constexpr std::uintptr_t kChatLayoutInitializedOffset = 0x000355fdU;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr float kPlayerNameplateRange = 1200.0f;
 
@@ -455,16 +457,26 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
 {
     const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
     const std::uintptr_t reload_address = GameAddress(kReloadCharacterIniVa);
+    const std::uintptr_t chat_layout_guard = GameAddress(kChatLayoutGuardVa);
     const std::uintptr_t singleton_address = GameAddress(kUiSingletonVa);
-    if (save_address == 0U || reload_address == 0U || singleton_address == 0U)
+    if (save_address == 0U || reload_address == 0U ||
+        chat_layout_guard == 0U || singleton_address == 0U)
         return false;
 
     // Refuse to call through offsets from a different client build.
     const auto* save_prefix = reinterpret_cast<const std::uint8_t*>(save_address);
     const auto* reload_prefix = reinterpret_cast<const std::uint8_t*>(reload_address);
+    const auto* chat_layout_guard_prefix =
+        reinterpret_cast<const std::uint8_t*>(chat_layout_guard);
     if (save_prefix[0] != 0x55U || save_prefix[1] != 0x8bU ||
         save_prefix[2] != 0xecU || reload_prefix[0] != 0xa1U ||
-        reload_prefix[5] != 0x85U || reload_prefix[6] != 0xc0U)
+        reload_prefix[5] != 0x85U || reload_prefix[6] != 0xc0U ||
+        chat_layout_guard_prefix[0] != 0x38U ||
+        chat_layout_guard_prefix[1] != 0x9fU ||
+        chat_layout_guard_prefix[2] != 0xfdU ||
+        chat_layout_guard_prefix[3] != 0x55U ||
+        chat_layout_guard_prefix[4] != 0x03U ||
+        chat_layout_guard_prefix[5] != 0x00U)
         return false;
 
     if (request.operation == btui::protocol::ProfileIniOperation::Save)
@@ -478,9 +490,18 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
     }
     if (request.operation == btui::protocol::ProfileIniOperation::Reload)
     {
+        void* ui_manager = *reinterpret_cast<void**>(singleton_address);
+        if (ui_manager == nullptr) return false;
+        auto* chat_layout_initialized = reinterpret_cast<std::uint8_t*>(
+            reinterpret_cast<std::uintptr_t>(ui_manager) +
+            kChatLayoutInitializedOffset);
+        // The normal profile loader skips ChatWindowN after initial login.
+        // Clearing its guarded initialization flag makes the same loader find
+        // the existing named chat windows and reapply their complete layout.
+        *chat_layout_initialized = 0U;
         using ReloadFn = void(__cdecl*)(const char*);
         reinterpret_cast<ReloadFn>(reload_address)(request.character_name.c_str());
-        return true;
+        return *chat_layout_initialized != 0U;
     }
     return false;
 }
