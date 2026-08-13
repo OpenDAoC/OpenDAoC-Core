@@ -10,8 +10,14 @@ import {
   type UpdaterState,
 } from "./contracts.js";
 import { getGameActivity, onGameActivityChanged } from "./game-activity.js";
+import { cloneSerializable } from "../node-src/services/clone.ts";
 
-const { autoUpdater } = electronUpdater;
+type AutoUpdater = typeof electronUpdater.autoUpdater;
+let autoUpdater: AutoUpdater | undefined;
+
+function getAutoUpdater(): AutoUpdater {
+  return (autoUpdater ??= electronUpdater.autoUpdater);
+}
 
 let state: UpdaterState = { phase: "idle", gameActivity: getGameActivity() };
 const subscribers = new Set<WebContents>();
@@ -32,8 +38,10 @@ function redactUpdaterLog(value: unknown): string {
 
 function safeFeedUrl(): string | null {
   try {
-    const value = autoUpdater.getFeedURL();
-    if (!value) return null;
+    const value = getAutoUpdater().getFeedURL();
+    // electron-updater 6 keeps this method for compatibility but returns this
+    // sentinel instead of the configured provider URL.
+    if (!value || value === "Deprecated. Do not use it.") return null;
     const url = new URL(value);
     url.username = "";
     url.password = "";
@@ -62,10 +70,10 @@ function updaterContext() {
     snap: Boolean(process.env.SNAP),
     supported: updatesSupported(),
     feedUrl: safeFeedUrl(),
-    channel: autoUpdater.channel,
-    allowPrerelease: autoUpdater.allowPrerelease,
-    autoDownload: autoUpdater.autoDownload,
-    autoInstallOnAppQuit: autoUpdater.autoInstallOnAppQuit,
+    channel: getAutoUpdater().channel,
+    allowPrerelease: getAutoUpdater().allowPrerelease,
+    autoDownload: getAutoUpdater().autoDownload,
+    autoInstallOnAppQuit: getAutoUpdater().autoInstallOnAppQuit,
   };
 }
 
@@ -126,7 +134,7 @@ function publish(patch: Partial<UpdaterState>): void {
   state = { ...state, ...patch, gameActivity: getGameActivity() };
   const event: UpdaterEvent = {
     type: "state-changed",
-    state: structuredClone(state),
+    state: cloneSerializable(state),
   };
   for (const contents of subscribers) {
     if (contents.isDestroyed()) subscribers.delete(contents);
@@ -149,11 +157,11 @@ export function initializeUpdater(): void {
     return;
   }
   initialized = true;
-  autoUpdater.autoDownload = false;
+  getAutoUpdater().autoDownload = false;
   // Stage downloads silently and apply them only after an ordinary launcher
   // exit. The renderer tells the user to restart once staging is complete.
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.logger = {
+  getAutoUpdater().autoInstallOnAppQuit = true;
+  getAutoUpdater().logger = {
     info: (message) =>
       console.info("[Updater:internal]", redactUpdaterLog(message)),
     warn: (message) =>
@@ -170,15 +178,15 @@ export function initializeUpdater(): void {
       updaterContext(),
     );
   }
-  autoUpdater.on("checking-for-update", () => {
+  getAutoUpdater().on("checking-for-update", () => {
     console.info("[Updater] checking for update", updaterContext());
     publish({ phase: "checking", error: undefined });
   });
-  autoUpdater.on("update-available", (info) => {
+  getAutoUpdater().on("update-available", (info) => {
     console.info("[Updater] update available", logSummary(info));
     publish({ phase: "available", update: summary(info), progress: undefined });
   });
-  autoUpdater.on("update-not-available", (info) => {
+  getAutoUpdater().on("update-not-available", (info) => {
     console.info("[Updater] update not available", logSummary(info));
     publish({
       phase: "not-available",
@@ -186,7 +194,7 @@ export function initializeUpdater(): void {
       progress: undefined,
     });
   });
-  autoUpdater.on("download-progress", (info) => {
+  getAutoUpdater().on("download-progress", (info) => {
     const now = Date.now();
     if (
       info.percent >= lastProgressLogPercent + 5 ||
@@ -198,7 +206,7 @@ export function initializeUpdater(): void {
     }
     publish({ phase: "downloading", progress: progress(info) });
   });
-  autoUpdater.on("update-downloaded", (info) => {
+  getAutoUpdater().on("update-downloaded", (info) => {
     if (process.platform === "win32" && app.isPackaged) {
       // The packaged launcher is already requireAdministrator. electron-builder
       // marks per-machine updates as admin-required, which makes
@@ -206,7 +214,7 @@ export function initializeUpdater(): void {
       // Let the already elevated launcher start the NSIS installer directly.
       // This keeps the normal per-machine install and its update semantics,
       // while limiting UAC to the launcher's initial start.
-      const internals = autoUpdater as unknown as {
+      const internals = getAutoUpdater() as unknown as {
         downloadedUpdateHelper?: {
           downloadedFileInfo?: {
             isAdminRightsRequired: boolean;
@@ -233,13 +241,13 @@ export function initializeUpdater(): void {
       progress: undefined,
     });
   });
-  autoUpdater.on("update-cancelled", (info) =>
+  getAutoUpdater().on("update-cancelled", (info) =>
     console.warn("[Updater] update cancelled", logSummary(info)),
   );
-  autoUpdater.on("appimage-filename-updated", (filename) =>
+  getAutoUpdater().on("appimage-filename-updated", (filename) =>
     console.info("[Updater] AppImage filename updated", { filename }),
   );
-  autoUpdater.on("error", (error, message) => {
+  getAutoUpdater().on("error", (error, message) => {
     logUpdaterError("updater event", error);
     if (message)
       console.error("[Updater] error detail", redactUpdaterLog(message));
@@ -264,7 +272,7 @@ export function subscribeToUpdater(contents: WebContents): () => void {
   }
   const event: UpdaterEvent = {
     type: "state-changed",
-    state: structuredClone(state),
+    state: cloneSerializable(state),
   };
   contents.send(IPC.updaterEvent, event);
   return () => {
@@ -277,7 +285,7 @@ export function subscribeToUpdater(contents: WebContents): () => void {
 }
 
 export function getUpdaterState(): UpdaterState {
-  return structuredClone(state);
+  return cloneSerializable(state);
 }
 
 export async function checkForUpdates(): Promise<UpdaterState> {
@@ -290,7 +298,7 @@ export async function checkForUpdates(): Promise<UpdaterState> {
   }
   console.info("[Updater] update check requested", updaterContext());
   try {
-    const result = await autoUpdater.checkForUpdates();
+    const result = await getAutoUpdater().checkForUpdates();
     console.info("[Updater] update check completed", {
       result: result ? logSummary(result.updateInfo) : null,
       phase: state.phase,
@@ -309,7 +317,7 @@ export async function downloadUpdate(): Promise<UpdaterState> {
   }
   console.info("[Updater] download requested", { update: state.update });
   try {
-    const files = await autoUpdater.downloadUpdate();
+    const files = await getAutoUpdater().downloadUpdate();
     console.info("[Updater] download call completed", {
       files: files.map((file) => redactUpdaterLog(file)),
       phase: state.phase,
@@ -331,5 +339,5 @@ export function installUpdate(): void {
   // Use the silent installer so the user sees the launcher's own restart
   // state rather than another native Windows dialog. The second argument
   // makes the updated launcher start again after installation.
-  autoUpdater.quitAndInstall(true, true);
+  getAutoUpdater().quitAndInstall(true, true);
 }

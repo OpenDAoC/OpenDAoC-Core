@@ -27,6 +27,8 @@ import {
   getClientVersion,
   PowerShellFileVersionAdapter,
   type ClientOperationProgress,
+  type ClientUpdateMode,
+  type LiveClientVerificationProgress,
   type CefLifecycle,
   deriveHwid,
   handleSpecSwapIni,
@@ -224,15 +226,26 @@ export function createLauncherServiceHandlers(
     clientUpdate: (
       onProgress?: (progress: ClientOperationProgress) => void,
       signal?: AbortSignal,
+      mode?: ClientUpdateMode,
     ) => {
       if (!context.clientOperations)
         throw new Error("Client operations are not configured.");
-      return context.clientOperations.clientUpdate({ onProgress, signal });
+      return context.clientOperations.clientUpdate({
+        onProgress,
+        signal,
+        mode,
+      });
     },
-    checkLiveClient: (signal?: AbortSignal) => {
+    checkLiveClient: (
+      signal?: AbortSignal,
+      onProgress?: (progress: LiveClientVerificationProgress) => void,
+    ) => {
       if (!context.clientOperations)
         throw new Error("Client operations are not configured.");
-      return context.clientOperations.checkLiveClient({ signal });
+      return context.clientOperations.checkLiveClient({
+        signal,
+        onProgress,
+      });
     },
     launchDaoc: async (
       request: DaocLaunchRequest,

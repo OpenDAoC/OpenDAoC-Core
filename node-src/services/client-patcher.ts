@@ -37,6 +37,10 @@ export interface HashCacheEntry {
 export type HashCache = Record<string, HashCacheEntry>;
 
 export interface SecondaryHashCacheEntry {
+  /**
+   * A previously verified live-file digest. Size/mtime are only cache
+   * invalidation hints; they are never the integrity check for a new file.
+   */
   version: number;
   size: number;
   mtimeMs: number;
@@ -285,6 +289,12 @@ export async function loadHashCache(gamePath: string): Promise<HashCache> {
   return (await loadCombinedHashCache(gamePath)).primary;
 }
 
+export async function loadHashCaches(
+  gamePath: string,
+): Promise<CombinedHashCache> {
+  return loadCombinedHashCache(gamePath);
+}
+
 export async function loadSecondaryHashCache(
   gamePath: string,
 ): Promise<SecondaryHashCache> {
@@ -383,22 +393,34 @@ export async function saveHashCache(
   gamePath: string,
   cache: HashCache,
 ): Promise<void> {
-  const current = await loadCombinedHashCache(gamePath);
-  await saveCombinedHashCache(gamePath, {
-    primary: cache,
-    secondary: current.secondary,
-  });
+  await saveHashCaches(gamePath, { primary: cache });
 }
 
 export async function saveSecondaryHashCache(
   gamePath: string,
   cache: SecondaryHashCache,
 ): Promise<void> {
+  await saveHashCaches(gamePath, { secondary: cache });
+}
+
+/** Persist both cache generations together so a verifier cannot overwrite the
+ * other cache while it is being updated. */
+export async function saveHashCaches(
+  gamePath: string,
+  caches: { primary?: HashCache; secondary?: SecondaryHashCache },
+): Promise<void> {
   const current = await loadCombinedHashCache(gamePath);
   await saveCombinedHashCache(gamePath, {
-    primary: current.primary,
-    secondary: cache,
+    primary: caches.primary ?? current.primary,
+    secondary: caches.secondary ?? current.secondary,
   });
+}
+
+export async function saveHashCacheSnapshot(
+  gamePath: string,
+  cache: CombinedHashCache,
+): Promise<void> {
+  await saveCombinedHashCache(gamePath, cache);
 }
 
 async function removeEmptyParents(root: string, start: string): Promise<void> {

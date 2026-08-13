@@ -2,7 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Open } from "unzipper";
 
@@ -15,6 +15,19 @@ export function hmacSha256Text(key: Uint8Array, text: string): string {
   if (key.byteLength !== 32)
     throw new Error("Hash key must contain exactly 32 bytes.");
   return createHmac("sha256", key).update(text, "utf8").digest("hex");
+}
+
+/** Accept both browser ReadableStreams and the Node streams returned by the
+ * Windows 8.1-compatible Electron network adapter. */
+export function toNodeReadable(body: unknown): Readable {
+  if (body && typeof (body as Readable).pipe === "function")
+    return body as Readable;
+  const readable = Readable as typeof Readable & {
+    fromWeb?: (value: unknown) => Readable;
+  };
+  if (typeof readable.fromWeb !== "function")
+    throw new Error("Readable web streams are unavailable in this runtime.");
+  return readable.fromWeb(body);
 }
 
 export async function sha256File(file: string): Promise<string> {
@@ -47,16 +60,17 @@ export async function downloadFile(options: {
   const temporary = `${options.destination}.part`;
   const total = Number(response.headers.get("content-length")) || undefined;
   let received = 0;
-  const progress = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
+  const progress = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
       received += chunk.byteLength;
       options.onProgress?.(received, total);
-      controller.enqueue(chunk);
+      callback(null, chunk);
     },
   });
   try {
     await pipeline(
-      Readable.fromWeb(response.body.pipeThrough(progress) as never),
+      toNodeReadable(response.body),
+      progress,
       createWriteStream(temporary),
     );
     if (options.expectedSha256) {

@@ -5,6 +5,7 @@ import {
   produceWithPatches,
   type Patch,
 } from "immer";
+import { cloneSerializable } from "../node-src/services/clone.ts";
 
 enablePatches();
 
@@ -90,7 +91,7 @@ export function validateBTStorePatches(value: unknown): Patch[] {
       throw new TypeError("BTStore patch operation is invalid.");
     if (patch.op !== "remove" && !isSerializableValue(patch.value))
       throw new TypeError("BTStore patch value must be serializable.");
-    return structuredClone(patch as Patch);
+    return cloneSerializable(patch as Patch);
   });
 }
 
@@ -109,7 +110,7 @@ export class BTStoreCoordinator {
       kind: "bt-store-snapshot",
       sessionId: this.sessionId,
       revision: this.revision,
-      state: structuredClone(this.state),
+      state: cloneSerializable(this.state),
     };
   }
 

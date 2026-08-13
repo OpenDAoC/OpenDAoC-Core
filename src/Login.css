@@ -1604,9 +1604,15 @@
 .li-action-btn--checking {
   --checking-progress: 0%;
   overflow: hidden;
+  isolation: isolate;
   cursor: default;
   opacity: 0.72;
   pointer-events: none;
+}
+
+.li-action-btn--checking > span {
+  position: relative;
+  z-index: 2;
 }
 
 .li-action-btn--checking::before {
@@ -1621,8 +1627,16 @@
     rgba(45, 30, 10, 0.9) 100%
   );
   box-shadow: inset 0 1px 0 rgba(220, 170, 80, 0.16);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    black 0%,
+    black 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, black 0%, black 82%, transparent 100%);
   transition: width 300ms ease;
   pointer-events: none;
+  z-index: 0;
 }
 
 .li-action-btn--checking::after {
@@ -1630,7 +1644,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 35%;
+  width: var(--checking-progress);
   height: 100%;
   background: linear-gradient(
     90deg,
@@ -1638,7 +1652,27 @@
     rgba(160, 100, 50, 0.14) 50%,
     transparent 100%
   );
-  animation: li-shimmer-sweep 2.4s ease-in-out infinite;
+  background-size: 45% 100%;
+  background-position: -100% 0;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    black 0%,
+    black 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, black 0%, black 82%, transparent 100%);
+  animation: li-progress-shimmer 1.8s linear infinite;
+  z-index: 1;
+}
+
+@keyframes li-progress-shimmer {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 300% 0;
+  }
 }
 
 @keyframes li-queue-ready-pulse {

@@ -188,6 +188,7 @@ function Login() {
     liveClientPreflight,
     markLiveClientReady,
   } = useCheckForClientUpdates();
+  const verifyAndPlayInFlight = useRef(false);
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -398,6 +399,17 @@ function Login() {
   };
 
   const verifyAndPlay = async () => {
+    // A click and a toast command can arrive in the same render frame. Do not
+    // start a second authoritative verification while the first one is still
+    // running.
+    if (verifyAndPlayInFlight.current) return;
+    if (
+      queueState.flowState === "queued" ||
+      queueState.flowState === "requesting_queue" ||
+      queueState.flowState === "launching"
+    )
+      return;
+    verifyAndPlayInFlight.current = true;
     setError("");
     try {
       // Enter the Realm always performs the authoritative live + Blackthorn
@@ -415,13 +427,20 @@ function Login() {
         error,
       );
       setError(
-        typeof error === "string"
-          ? error
-          : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+            ? error
+            : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
       );
+      verifyAndPlayInFlight.current = false;
       return;
     }
-    await playNow();
+    try {
+      await playNow();
+    } finally {
+      verifyAndPlayInFlight.current = false;
+    }
   };
 
   const onInstallGame = async () => {

@@ -1,9 +1,8 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { IPC, type WindowEventName } from "./contracts.js";
 
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+const moduleDir = __dirname;
 const preload = path.join(moduleDir, "preload.cjs");
 const windows = new Map<string, BrowserWindow>();
 let defaultIconPath: string | undefined;
@@ -40,13 +39,15 @@ function rendererUrl(route: string, label: string): string {
 }
 
 function hardenWindow(window: BrowserWindow): void {
-  window.webContents.on("console-message", (details) => {
-    const { level, message, lineNumber: line, sourceId } = details;
-    const output = `[renderer:${level}] ${message} (${sourceId}:${line})`;
-    if (level === "error") console.error(output);
-    else if (level === "warning") console.warn(output);
-    else console.log(output);
-  });
+  window.webContents.on(
+    "console-message",
+    (_event, level, message, line, sourceId) => {
+      const output = `[renderer:${level}] ${message} (${sourceId}:${line})`;
+      if (level >= 3) console.error(output);
+      else if (level >= 2) console.warn(output);
+      else console.log(output);
+    },
+  );
   window.webContents.on("render-process-gone", (_event, details) => {
     console.error("Renderer process exited", details);
   });

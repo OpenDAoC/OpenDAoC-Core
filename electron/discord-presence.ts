@@ -1,4 +1,4 @@
-import { Client, type SetActivity } from "@xhayper/discord-rpc";
+import type { SetActivity } from "@xhayper/discord-rpc";
 
 export const DISCORD_CLIENT_ID = "1516218666679533678";
 
@@ -18,7 +18,9 @@ export interface DiscordPresenceLogger {
   warn(message: string, error?: unknown): void;
 }
 
-export type DiscordPresenceClientFactory = () => DiscordPresenceClient;
+export type DiscordPresenceClientFactory = () =>
+  | DiscordPresenceClient
+  | Promise<DiscordPresenceClient>;
 
 const defaultLogger: DiscordPresenceLogger = {
   info: (message) => console.info(message),
@@ -72,7 +74,7 @@ export class DiscordPresenceService {
 
     let client: DiscordPresenceClient | undefined;
     try {
-      client = this.createClient();
+      client = await this.createClient();
       await client.login();
       if (!this.desiredPlaying) {
         await client.destroy().catch(() => undefined);
@@ -124,8 +126,11 @@ export class DiscordPresenceService {
 export function createDiscordPresenceService(
   logger: DiscordPresenceLogger = defaultLogger,
 ): DiscordPresenceService {
-  return new DiscordPresenceService(
-    () => new Client({ clientId: DISCORD_CLIENT_ID }),
-    logger,
-  );
+  return new DiscordPresenceService(async () => {
+    // @xhayper/discord-rpc currently pulls an undici release that requires
+    // Node 18 web globals. Load it only when presence is actually needed so
+    // the Windows 8.1-compatible Electron 22 launcher can still start.
+    const { Client } = await import("@xhayper/discord-rpc");
+    return new Client({ clientId: DISCORD_CLIENT_ID });
+  }, logger);
 }

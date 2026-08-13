@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
-  net,
   protocol,
   screen,
   session,
@@ -12,7 +11,6 @@ import {
 } from "electron";
 import path from "node:path";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   IPC,
   type UpdaterAction,
@@ -49,6 +47,7 @@ import {
   DEFAULT_CEF_MANIFEST_URLS,
   validateCefWindowManifest,
   type CefWindowManifest,
+  type LiveClientVerificationProgress,
 } from "../node-src/services/index.ts";
 import {
   createLauncherServiceContext,
@@ -69,6 +68,7 @@ import {
   type Win32Api,
   launchWindowsGameSuspended,
 } from "../node-src/native/index.ts";
+import { legacyFetch } from "./legacy-fetch.ts";
 import {
   checkForUpdates,
   downloadUpdate,
@@ -156,6 +156,7 @@ let cefUiServer: CefUiServer | undefined;
 let stopCefRecoveryListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
+const livePreflightControllers = new Map<number, AbortController>();
 const discordPresence = createDiscordPresenceService();
 subscribeBTStoreUpdates((update) => {
   sendRuntimeEvent("bt-store-update", update);
@@ -325,8 +326,7 @@ function registerCoreCommands(): void {
 }
 
 async function registerServiceCommands(): Promise<void> {
-  const electronFetch: typeof globalThis.fetch = (input, init) =>
-    net.fetch(input instanceof URL ? input.toString() : input, init);
+  const electronFetch: typeof globalThis.fetch = legacyFetch;
   // regions.dat is embedded into the Electron main bundle at build time. Keep
   // resourceRoot external because it still contains writable/bootstrap assets.
   const resourceRoot = app.isPackaged
@@ -615,78 +615,175 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("patch_client", () => handlers.patchClient());
-  registerCommand("check_live_client", (_args, sender) => {
-    const controller = new AbortController();
+  registerCommand("check_live_client", async (_args, sender) => {
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow)
       throw new Error("Live client check sender is unavailable");
+    livePreflightControllers
+      .get(sender.senderId)
+      ?.abort(new Error("Live client preflight superseded"));
+    const controller = new AbortController();
+    livePreflightControllers.set(sender.senderId, controller);
     const abort = () =>
       controller.abort(new Error("Live client check window closed"));
     senderWindow.webContents.once("destroyed", abort);
-    return handlers.checkLiveClient(controller.signal).finally(() => {
+    const startedAt = Date.now();
+    let lastProgressSentAt = 0;
+    let lastProgressPercent = -1;
+    console.info("[Client preflight] started");
+    const onProgress = (progress: LiveClientVerificationProgress) => {
+      if (livePreflightControllers.get(sender.senderId) !== controller) return;
+      const now = Date.now();
+      const terminal =
+        progress.phase === "verifying" &&
+        progress.checkedFiles >= progress.totalFiles;
+      const percent =
+        progress.phase === "verifying" && progress.totalFiles > 0
+          ? Math.floor((progress.checkedFiles / progress.totalFiles) * 100)
+          : -1;
+      const crossedMilestone =
+        percent >= 0 && percent >= lastProgressPercent + 5;
+      const enteredVerification =
+        progress.phase === "verifying" && lastProgressPercent < 0;
+      if (
+        terminal ||
+        enteredVerification ||
+        crossedMilestone ||
+        now - lastProgressSentAt >= 250
+      ) {
+        lastProgressSentAt = now;
+        if (percent >= 0) lastProgressPercent = percent;
+        sendRuntimeEvent("client-preflight-progress", progress, "launcher");
+      }
+    };
+    try {
+      const result = await handlers.checkLiveClient(
+        controller.signal,
+        onProgress,
+      );
+      console.info("[Client preflight] completed", {
+        ...result,
+        durationMs: Date.now() - startedAt,
+      });
+      return result;
+    } catch (error) {
+      console.error("[Client preflight] failed", {
+        durationMs: Date.now() - startedAt,
+        error,
+      });
+      throw error;
+    } finally {
       senderWindow.webContents.removeListener("destroyed", abort);
-    });
+      if (livePreflightControllers.get(sender.senderId) === controller)
+        livePreflightControllers.delete(sender.senderId);
+    }
   });
   registerCommand("client_update", async (args, sender) => {
     if (typeof args.channelId !== "string")
       throw new TypeError("channelId must be a string");
+    const mode =
+      args.mode === "installing" ||
+      args.mode === "repairing" ||
+      args.mode === "entering-realm"
+        ? args.mode
+        : "installing";
     const controller = new AbortController();
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow) throw new Error("Client update sender is unavailable");
     const abort = () =>
       controller.abort(new Error("Client update window closed"));
     senderWindow.webContents.once("destroyed", abort);
+    let lastVerificationProgressSentAt = 0;
+    let lastVerificationProgressPercent = -1;
     try {
-      return await handlers.clientUpdate((progress) => {
-        if (progress.event === "stage") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "stage",
-            data: { stage: progress.stage },
-          });
-        } else if (progress.event === "scanning") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "scanning",
-            data: {
-              file: progress.file,
-              fileNumber: progress.fileNumber,
-              total: progress.total,
-            },
-          });
-        } else if (progress.event === "download-plan") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "download-plan",
-            data: {
-              files: progress.files,
-              totalBytes: progress.totalBytes,
-            },
-          });
-        } else if (progress.event === "started") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "started",
-            data: {
-              file: progress.file,
-              fileNumber: progress.fileNumber,
-              total: progress.total,
-              contentLength: progress.contentLength,
-              stage: progress.stage,
-            },
-          });
-        } else if (progress.event === "progress") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "progress",
-            data: {
-              file: progress.file,
-              downloaded: progress.downloaded,
-              contentLength: progress.contentLength,
-            },
-          });
-        } else if (progress.event === "finished") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "finished",
-            data: { success: progress.success },
-          });
-        }
-      }, controller.signal);
+      return await handlers.clientUpdate(
+        (progress) => {
+          if (progress.event === "stage") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "stage",
+              data: { stage: progress.stage },
+            });
+          } else if (progress.event === "verification") {
+            const now = Date.now();
+            const terminal =
+              progress.phase === "verifying" &&
+              progress.checkedFiles >= progress.totalFiles;
+            const percent =
+              progress.phase === "verifying" && progress.totalFiles > 0
+                ? Math.floor(
+                    (progress.checkedFiles / progress.totalFiles) * 100,
+                  )
+                : -1;
+            const crossedMilestone =
+              percent >= 0 && percent >= lastVerificationProgressPercent + 5;
+            const enteredVerification =
+              progress.phase === "verifying" &&
+              lastVerificationProgressPercent < 0;
+            if (
+              !terminal &&
+              !enteredVerification &&
+              !crossedMilestone &&
+              now - lastVerificationProgressSentAt < 250
+            )
+              return;
+            lastVerificationProgressSentAt = now;
+            if (percent >= 0) lastVerificationProgressPercent = percent;
+            dispatchProgressChannel(args.channelId as string, {
+              event: "verification",
+              data: {
+                phase: progress.phase,
+                checkedFiles: progress.checkedFiles,
+                totalFiles: progress.totalFiles,
+                currentFile: progress.currentFile,
+              },
+            });
+          } else if (progress.event === "scanning") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "scanning",
+              data: {
+                file: progress.file,
+                fileNumber: progress.fileNumber,
+                total: progress.total,
+              },
+            });
+          } else if (progress.event === "download-plan") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "download-plan",
+              data: {
+                files: progress.files,
+                totalBytes: progress.totalBytes,
+              },
+            });
+          } else if (progress.event === "started") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "started",
+              data: {
+                file: progress.file,
+                fileNumber: progress.fileNumber,
+                total: progress.total,
+                contentLength: progress.contentLength,
+                stage: progress.stage,
+              },
+            });
+          } else if (progress.event === "progress") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "progress",
+              data: {
+                file: progress.file,
+                downloaded: progress.downloaded,
+                contentLength: progress.contentLength,
+              },
+            });
+          } else if (progress.event === "finished") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "finished",
+              data: { success: progress.success },
+            });
+          }
+        },
+        controller.signal,
+        mode,
+      );
     } finally {
       senderWindow.webContents.removeListener("destroyed", abort);
     }
@@ -911,10 +1008,7 @@ async function registerServiceCommands(): Promise<void> {
         },
         (pid) =>
           antiMacro.start(
-            path.join(
-              path.dirname(fileURLToPath(import.meta.url)),
-              "anti-macro-helper.cjs",
-            ),
+            path.join(__dirname, "anti-macro-helper.cjs"),
             pid,
             values[2],
             handlers.getToken(),
@@ -1125,20 +1219,22 @@ function startGameActivityMonitor(): () => void {
 async function installAppProtocol(): Promise<void> {
   if (process.env.ELECTRON_RENDERER_URL) return;
   const rendererRoot = path.join(app.getAppPath(), "dist");
-  protocol.handle("blackthorn", (request) => {
+  protocol.registerFileProtocol("blackthorn", (request, callback) => {
     const url = new URL(request.url);
     const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
     const candidate = path.resolve(rendererRoot, relative || "index.html");
     const allowed =
       candidate === rendererRoot ||
       candidate.startsWith(`${rendererRoot}${path.sep}`);
-    if (!allowed) return new Response("Forbidden", { status: 403 });
+    if (!allowed)
+      return callback({
+        data: Buffer.from("Forbidden"),
+        mimeType: "text/plain",
+      });
     const hasExtension = path.extname(candidate) !== "";
-    return net.fetch(
-      pathToFileURL(
-        hasExtension ? candidate : path.join(rendererRoot, "index.html"),
-      ).toString(),
-    );
+    callback({
+      path: hasExtension ? candidate : path.join(rendererRoot, "index.html"),
+    });
   });
 }
 

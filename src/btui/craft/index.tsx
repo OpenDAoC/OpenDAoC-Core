@@ -3074,7 +3074,7 @@ function Craft({
                                   style={{
                                     background: getItemImageUrl2(
                                       ingredient?.info?.model || 1,
-                                      1,
+                                      0.8125,
                                       iconVersion,
                                     ),
                                   }}

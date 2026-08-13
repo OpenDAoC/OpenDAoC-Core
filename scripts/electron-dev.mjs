@@ -3,12 +3,15 @@ import { createRequire } from "node:module";
 import process from "node:process";
 import waitOn from "wait-on";
 import { context } from "esbuild";
-import { esmRequireBanner } from "../electron/esbuild-shared.mjs";
 
 const require = createRequire(import.meta.url);
 
 const developmentEnv = {
   ...process.env,
+  // The renderer invokes its normal update check during startup. Development
+  // runs have no packaged app-update.yml, so leave that check opt-in.
+  VITE_SKIP_LAUNCHER_AUTO_UPDATE:
+    process.env.VITE_SKIP_LAUNCHER_AUTO_UPDATE ?? "true",
   ...(process.platform === "win32"
     ? {
         BTUI_CEF_MODE: process.env.BTUI_CEF_MODE ?? "1",
@@ -77,7 +80,7 @@ process.once("exit", () => {
 const shared = {
   bundle: true,
   platform: "node",
-  target: "node22",
+  target: "node16",
   sourcemap: true,
   loader: {
     ".dat": "text",
@@ -86,9 +89,8 @@ const shared = {
 const main = await context({
   ...shared,
   entryPoints: ["electron/main.ts"],
-  outfile: "dist-electron/main.js",
-  format: "esm",
-  banner: esmRequireBanner,
+  outfile: "dist-electron/main.cjs",
+  format: "cjs",
   external: [
     "electron",
     "electron-updater",
@@ -106,7 +108,7 @@ const preload = await context({
 });
 // A watch context does not guarantee that an existing output file has been
 // refreshed before Electron is spawned. Rebuild both entry points first so a
-// stale dist-electron/main.js cannot silently run old launcher behavior.
+// stale dist-electron/main.cjs cannot silently run old launcher behavior.
 await Promise.all([main.rebuild(), preload.rebuild()]);
 await Promise.all([main.watch(), preload.watch()]);
 

@@ -1,18 +1,19 @@
 import { build } from "esbuild";
 import { rm } from "node:fs/promises";
-import { esmRequireBanner } from "./esbuild-shared.mjs";
 
 await rm("dist-electron", { recursive: true, force: true });
 
 await Promise.all([
   build({
     entryPoints: ["electron/main.ts"],
-    outfile: "dist-electron/main.js",
+    outfile: "dist-electron/main.cjs",
     bundle: true,
     platform: "node",
-    target: "node22",
-    format: "esm",
-    banner: esmRequireBanner,
+    // Electron 22 embeds Node 16. Windows 8.1 support requires this runtime
+    // instead of the newer Electron releases, so do not emit newer Node
+    // syntax into the main process bundle.
+    target: "node16",
+    format: "cjs",
     minify: true,
     legalComments: "none",
     loader: {
@@ -34,7 +35,7 @@ await Promise.all([
     outfile: "dist-electron/preload.cjs",
     bundle: true,
     platform: "node",
-    target: "node22",
+    target: "node16",
     format: "cjs",
     minify: true,
     legalComments: "none",
@@ -45,7 +46,7 @@ await Promise.all([
     outfile: "dist-electron/anti-macro-helper.cjs",
     bundle: true,
     platform: "node",
-    target: "node22",
+    target: "node16",
     format: "cjs",
     minify: true,
     legalComments: "none",

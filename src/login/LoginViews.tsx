@@ -1160,6 +1160,32 @@ export function LoggedInView({
     activeUpdateState?.status === "checking" ||
     (activeUpdateState?.status !== "patching" &&
       (liveClientPreflight.status === "checking" || cefRuntimeCheckInProgress));
+  const activeVerification = activeUpdateState?.status === "checking";
+  const verificationPreparing =
+    !activeVerification &&
+    (!configLoaded ||
+      (activeUpdateState?.status === "checking" &&
+        activeUpdateState.stage === "Preparing") ||
+      (liveClientPreflight.status === "checking" &&
+        liveClientPreflight.phase === "preparing") ||
+      cefRuntimeCheckInProgress);
+  const verificationPercent = verificationPreparing
+    ? 0
+    : activeVerification
+      ? (activeUpdateState?.percent ?? 0)
+      : liveClientPreflight.totalFiles > 0
+        ? Math.min(
+            100,
+            Math.floor(
+              (liveClientPreflight.checkedFiles /
+                liveClientPreflight.totalFiles) *
+                100,
+            ),
+          )
+        : 0;
+  // Blackthorn files are repaired by the authoritative Enter the Realm
+  // update. This button is reserved for invalid/missing live-client files.
+  const clientRepairNeeded = liveClientPreflight.needsLiveRepair;
   const clientUpdateInProgress =
     (activeUpdateState != null && activeUpdateState.status !== "idle") ||
     liveClientPreflight.status === "checking" ||
@@ -1454,11 +1480,17 @@ export function LoggedInView({
                 </div>
               ) : isTauri && !configLoaded ? (
                 <button
+                  key="startup-verification-progress"
                   type="button"
                   disabled
-                  className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
+                  className="li-action-btn li-action-btn--checking"
+                  style={
+                    {
+                      "--checking-progress": `${verificationPercent}%`,
+                    } as React.CSSProperties
+                  }
                 >
-                  Verifying files...
+                  <span>Verifying Files {verificationPercent}%</span>
                 </button>
               ) : isTauri && !hasGamePath ? (
                 <>
@@ -1498,44 +1530,49 @@ export function LoggedInView({
                         className="li-action-btn li-action-btn--checking mx-auto text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]"
                         aria-live="polite"
                       >
-                        Playing...
+                        <span>Playing...</span>
                       </div>
                     ) : verificationInProgress ? (
                       <button
+                        key="verification-progress"
                         type="button"
                         disabled
-                        className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
+                        className="li-action-btn li-action-btn--checking"
+                        style={
+                          {
+                            "--checking-progress": `${verificationPercent}%`,
+                          } as React.CSSProperties
+                        }
                       >
-                        Verifying files...
+                        <span>Verifying Files {verificationPercent}%</span>
                       </button>
                     ) : activeUpdateState?.status === "patching" ? (
-                      <div className="li-patch-bar-wrap">
-                        <div className="li-patch-bar-track">
-                          <div
-                            className="li-patch-bar-fill"
-                            style={{
-                              width: `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
-                            }}
-                          />
-                          <div className="li-patch-bar-label">
-                            {activeUpdateState.operation === "repairing" ||
-                            (activeUpdateState.operation === "entering-realm" &&
-                              activeUpdateState.stage === "Installing")
-                              ? "Repairing"
-                              : activeUpdateState.stage === "Installing"
-                                ? "Installing"
-                                : "Patching"}{" "}
-                            {isNaN(activeUpdateState.percent)
-                              ? 0
-                              : activeUpdateState.percent}
-                            %
-                          </div>
-                        </div>
-                        <div className="li-patch-file-name">
-                          {activeUpdateState.currentFile || "Preparing…"}
-                        </div>
-                      </div>
-                    ) : liveClientPreflight.needsLiveRepair ? (
+                      <button
+                        key="patching-progress"
+                        type="button"
+                        disabled
+                        className="li-action-btn li-action-btn--checking"
+                        style={
+                          {
+                            "--checking-progress": `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <span>
+                          {activeUpdateState.operation === "repairing" ||
+                          (activeUpdateState.operation === "entering-realm" &&
+                            activeUpdateState.stage === "Installing")
+                            ? "Repairing"
+                            : activeUpdateState.stage === "Installing"
+                              ? "Installing"
+                              : "Patching"}{" "}
+                          {isNaN(activeUpdateState.percent)
+                            ? 0
+                            : activeUpdateState.percent}
+                          %
+                        </span>
+                      </button>
+                    ) : clientRepairNeeded ? (
                       <button
                         className="li-action-btn"
                         onClick={
@@ -1569,8 +1606,12 @@ export function LoggedInView({
                       </button>
                     ) : queueState.flowState === "requesting_queue" ||
                       queueState.flowState === "launching" ? (
-                      <button className="li-action-btn li-action-btn--checking">
-                        {queueStatusMessage}
+                      <button
+                        type="button"
+                        disabled
+                        className="li-action-btn li-action-btn--checking"
+                      >
+                        <span>{queueStatusMessage}</span>
                       </button>
                     ) : (
                       <button className="li-action-btn" onClick={onPlayNow}>

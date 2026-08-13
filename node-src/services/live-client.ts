@@ -2,24 +2,27 @@ import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { lstat, mkdir, rename, rm, stat, utimes } from "node:fs/promises";
 import path from "node:path";
-import { Readable, Transform } from "node:stream";
+import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createInflate, inflateSync } from "node:zlib";
 import {
   applyDeleteManifest,
   filterClientManifest,
   filterDeleteManifest,
-  loadSecondaryHashCache,
-  saveSecondaryHashCache,
+  loadHashCaches,
+  saveHashCacheSnapshot,
+  saveHashCaches,
   safeManifestPath,
   isMapPath,
   type ClientFileManifestEntry,
   type ClientPatchProgress,
   type DeleteManifest,
+  type HashCache,
+  type HashCacheEntry,
   type SecondaryHashCache,
   type SecondaryHashCacheEntry,
 } from "./client-patcher.ts";
-import { sha256File } from "./files.ts";
+import { sha256File, toNodeReadable } from "./files.ts";
 
 export const LIVE_PRODUCT_MANIFEST_URL =
   "http://patch.daoc.broadsword.com:1380/daocpatch/live/daoc/manifest/daoc-live.prod";
@@ -29,7 +32,11 @@ export const LIVE_CACHE_VERSION = 2;
 const LIVE_DOWNLOAD_CONCURRENCY = 4;
 const LIVE_PACKAGE_FETCH_CONCURRENCY = 2;
 const LIVE_MANIFEST_FETCH_CONCURRENCY = 8;
-const LIVE_VERIFY_CONCURRENCY = 4;
+const LIVE_VERIFY_CONCURRENCY = 32;
+const LIVE_HASH_CONCURRENCY = 4;
+const LIVE_BLACKTHORN_HASH_CONCURRENCY = 4;
+const CACHE_CHECKPOINT_BATCH_SIZE = 4096;
+const CACHE_CHECKPOINT_INTERVAL_MS = 5_000;
 const LIVE_MANIFEST_CACHE_TTL_MS = 30_000;
 const LIVE_RSA_EXPONENT = 65_537n;
 const LIVE_RSA_MODULUS = BigInt(
@@ -40,10 +47,21 @@ export interface LiveClientStatus {
   needsInstall: boolean;
   /** True only when an official live-client file needs to be downloaded. */
   needsLiveRepair: boolean;
+  /** True when Blackthorn files or delete.json still require the patcher. */
+  needsPatching: boolean;
   missingFiles: number;
   blackthornMissingFiles: number;
+  deletePendingFiles: number;
   presentFiles: number;
   totalFiles: number;
+  cachedFiles: number;
+}
+
+export interface LiveClientVerificationProgress {
+  phase: "manifests" | "verifying";
+  checkedFiles: number;
+  totalFiles: number;
+  currentFile: string;
 }
 
 interface LivePackage {
@@ -91,7 +109,10 @@ export interface LiveClientUpdatePlan {
   totalFiles: number;
   presentFiles: number;
   blackthornMissingFiles: number;
+  deletePendingFiles: number;
+  newHashCache?: HashCache;
   newCache: SecondaryHashCache;
+  cacheChanged: boolean;
   downloads: LiveFile[];
   fileRepo: URL;
 }
@@ -572,6 +593,39 @@ function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+function createConcurrencyLimiter(limit: number) {
+  const queue: Array<{
+    task: () => Promise<unknown>;
+    resolve: (value: unknown) => void;
+    reject: (reason?: unknown) => void;
+  }> = [];
+  let active = 0;
+
+  const drain = () => {
+    while (active < limit && queue.length > 0) {
+      const next = queue.shift()!;
+      active++;
+      void next
+        .task()
+        .then(next.resolve, next.reject)
+        .finally(() => {
+          active--;
+          drain();
+        });
+    }
+  };
+
+  return <T>(task: () => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      queue.push({
+        task: task as () => Promise<unknown>,
+        resolve: resolve as (value: unknown) => void,
+        reject,
+      });
+      drain();
+    });
+}
+
 async function fetchLiveManifest(
   fetcher: typeof globalThis.fetch,
   url: URL,
@@ -721,6 +775,34 @@ function liveCacheEntry(
   };
 }
 
+function sameSecondaryCacheEntry(
+  left: SecondaryHashCacheEntry | undefined,
+  right: SecondaryHashCacheEntry,
+): boolean {
+  return (
+    left?.version === right.version &&
+    left.size === right.size &&
+    left.mtimeMs === right.mtimeMs &&
+    left.uncompressedSize === right.uncompressedSize &&
+    left.compressedSize === right.compressedSize &&
+    left.timestamp === right.timestamp &&
+    left.sha256 === right.sha256 &&
+    left.signatureId === right.signatureId &&
+    left.signature === right.signature
+  );
+}
+
+function sameHashCacheEntry(
+  left: HashCacheEntry | undefined,
+  right: HashCacheEntry,
+): boolean {
+  return (
+    left?.size === right.size &&
+    left.mtimeMs === right.mtimeMs &&
+    left.hash === right.hash
+  );
+}
+
 async function assertNoSymlinkPath(
   root: string,
   relative: string,
@@ -742,6 +824,24 @@ async function assertNoSymlinkPath(
 
 function targetPath(root: string, relative: string): string {
   return path.join(root, ...safeManifestPath(relative).split("/"));
+}
+
+async function countPendingDeleteEntries(
+  gamePath: string,
+  manifest: DeleteManifest,
+  signal?: AbortSignal,
+): Promise<number> {
+  let pending = 0;
+  for (const relative of [...manifest.files, ...manifest.folders]) {
+    signal?.throwIfAborted();
+    try {
+      await lstat(targetPath(gamePath, relative));
+      pending += 1;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  return pending;
 }
 
 function hashingTransform(
@@ -829,7 +929,7 @@ async function downloadLiveFile(
         },
       });
       await pipeline(
-        Readable.fromWeb(response.body as never),
+        toNodeReadable(response.body),
         counter,
         createWriteStream(compressedTemporary),
       );
@@ -861,7 +961,7 @@ async function downloadLiveFile(
         }),
       );
       await pipeline(
-        Readable.fromWeb(response.body as never),
+        toNodeReadable(response.body),
         transformer,
         createWriteStream(temporary),
       );
@@ -907,25 +1007,37 @@ interface LiveFileVerificationResult {
   };
 }
 
+type LiveDigestResolver = (file: LiveFile) => string;
+
 async function verifyLiveFile(
   gamePath: string,
   oldCache: SecondaryHashCache,
   file: LiveFile,
   signal?: AbortSignal,
+  expectedDigest: LiveDigestResolver = recoverLiveDigest,
+  hashFile: (file: string) => Promise<string> = sha256File,
 ): Promise<LiveFileVerificationResult> {
   signal?.throwIfAborted();
   const destination = targetPath(gamePath, file.path);
   const local = await localFileStat(destination);
   const present = local !== undefined;
 
-  if (!file.package.verifyUnpacked) {
-    return local &&
-      local.size === file.uncompressedSize &&
-      timestampMatches(local.mtimeMs, file.timestamp)
-      ? { present }
-      : { present, download: file };
-  }
+  if (!local) return { present: false, download: file };
+  if (
+    local.size !== file.uncompressedSize ||
+    !timestampMatches(local.mtimeMs, file.timestamp)
+  )
+    return { present, download: file };
 
+  // The metadata check above is only a fast cache lookup gate. If there is no
+  // matching cache entry, the file bytes must still be hashed and compared
+  // with the digest recovered from the signed Mythic manifest.
+  // For verifyunpacked=0, the Mythic signature digest does not describe the
+  // unpacked local bytes. Hash those bytes for the cache, but only compare
+  // against the signed digest for stages whose manifest says to verify them.
+  const expectedSha256 = file.package.verifyUnpacked
+    ? (file.expectedSha256 ?? (file.expectedSha256 = expectedDigest(file)))
+    : undefined;
   const cacheKey = normalizedPath(file.path);
   const cached = cacheEntryDigest(
     oldCache[cacheKey] ?? oldCache[file.path],
@@ -941,19 +1053,18 @@ async function verifyLiveFile(
       },
     };
   }
-  if (!local) return { present: false, download: file };
-
   let digest: string;
   try {
-    digest = await sha256File(destination);
+    digest = await hashFile(destination);
   } catch {
     return { present, download: file };
   }
   signal?.throwIfAborted();
   await yieldToEventLoop();
-  const expectedSha256 =
-    file.expectedSha256 ?? (file.expectedSha256 = recoverLiveDigest(file));
-  if (digest.toLowerCase() !== expectedSha256.toLowerCase())
+  if (
+    expectedSha256 !== undefined &&
+    digest.toLowerCase() !== expectedSha256.toLowerCase()
+  )
     return { present, download: file };
 
   return {
@@ -965,11 +1076,65 @@ async function verifyLiveFile(
   };
 }
 
+interface BlackthornVerificationResult {
+  missing: boolean;
+  cache?: {
+    key: string;
+    entry: HashCacheEntry;
+  };
+}
+
+async function verifyBlackthornFile(options: {
+  gamePath: string;
+  oldCache: HashCache;
+  entry: ClientFileManifestEntry;
+  hashFile: (file: string) => Promise<string>;
+  signal?: AbortSignal;
+}): Promise<BlackthornVerificationResult> {
+  options.signal?.throwIfAborted();
+  await assertNoSymlinkPath(options.gamePath, options.entry.path);
+  const destination = targetPath(options.gamePath, options.entry.path);
+  const local = await localFileStat(destination);
+  if (!local || local.size !== options.entry.size) return { missing: true };
+
+  const cached =
+    options.oldCache[options.entry.path] ??
+    options.oldCache[options.entry.path.toLowerCase()];
+  if (
+    cached &&
+    cached.size === local.size &&
+    cached.mtimeMs === local.mtimeMs &&
+    cached.hash.toLowerCase() === options.entry.hash.toLowerCase()
+  ) {
+    return {
+      missing: false,
+      cache: { key: options.entry.path, entry: cached },
+    };
+  }
+
+  const hash = (await options.hashFile(destination)).toLowerCase();
+  options.signal?.throwIfAborted();
+  if (hash !== options.entry.hash.toLowerCase()) return { missing: true };
+
+  return {
+    missing: false,
+    cache: {
+      key: options.entry.path,
+      entry: { size: local.size, mtimeMs: local.mtimeMs, hash },
+    },
+  };
+}
+
 export class LiveClientUpdater {
   private readonly fetcher: typeof globalThis.fetch;
+  private readonly expectedDigest: LiveDigestResolver;
 
-  constructor(fetcher: typeof globalThis.fetch = globalThis.fetch) {
+  constructor(
+    fetcher: typeof globalThis.fetch = globalThis.fetch,
+    expectedDigest: LiveDigestResolver = recoverLiveDigest,
+  ) {
     this.fetcher = fetcher;
+    this.expectedDigest = expectedDigest;
   }
 
   async prepare(options: {
@@ -978,8 +1143,16 @@ export class LiveClientUpdater {
     deleteManifest: DeleteManifest;
     disableMapPatching?: boolean;
     signal?: AbortSignal;
+    onProgress?: (progress: LiveClientVerificationProgress) => void;
+    blackthornHashFile?: (file: string) => Promise<string>;
   }): Promise<LiveClientUpdatePlan> {
     options.signal?.throwIfAborted();
+    options.onProgress?.({
+      phase: "manifests",
+      checkedFiles: 0,
+      totalFiles: 0,
+      currentFile: "",
+    });
     const productBytes = await fetchBytes(
       this.fetcher,
       new URL(LIVE_PRODUCT_MANIFEST_URL),
@@ -999,48 +1172,151 @@ export class LiveClientUpdater {
       blackthornManifest.map((entry) => normalizedPath(entry.path)),
     );
     const deleteFilter = normalizeDeleteManifest(deleteManifest);
+    const deletePendingFiles = await countPendingDeleteEntries(
+      options.gamePath,
+      deleteManifest,
+      options.signal,
+    );
     const liveFiles = [...allFiles.values()].filter(
       (file) =>
         (!options.disableMapPatching || !isMapPath(file.path)) &&
         !blackthornPaths.has(normalizedPath(file.path)) &&
         !isDeletedPath(file.path, deleteFilter),
     );
-    const oldCache = await loadSecondaryHashCache(options.gamePath);
+    const blackthornEntries = options.blackthornHashFile
+      ? blackthornManifest
+      : [];
+    const totalVerificationFiles = liveFiles.length + blackthornEntries.length;
+    let checkedFiles = 0;
+    const reportVerification = (currentFile: string) =>
+      options.onProgress?.({
+        phase: "verifying",
+        checkedFiles,
+        totalFiles: totalVerificationFiles,
+        currentFile,
+      });
+    const loadedHashCaches = await loadHashCaches(options.gamePath);
+    const oldHashCache = options.blackthornHashFile
+      ? loadedHashCaches.primary
+      : undefined;
+    const newHashCache: HashCache | undefined = options.blackthornHashFile
+      ? {}
+      : undefined;
+    const oldCache = loadedHashCaches.secondary;
     const newCache: SecondaryHashCache = {};
     const downloads: LiveFile[] = [];
+    const hashFile = createConcurrencyLimiter(LIVE_HASH_CONCURRENCY);
+    const blackthornHashFile = options.blackthornHashFile
+      ? createConcurrencyLimiter(LIVE_BLACKTHORN_HASH_CONCURRENCY)
+      : undefined;
+    let changedEntries = 0;
+    let persistedChangedEntries = 0;
+    let lastCheckpointAt = Date.now();
+    let checkpointChain: Promise<void> = Promise.resolve();
+    const checkpointCache = async (force = false): Promise<void> => {
+      if (changedEntries === persistedChangedEntries) return;
+      const dueByBatch =
+        changedEntries - persistedChangedEntries >= CACHE_CHECKPOINT_BATCH_SIZE;
+      const dueByTime =
+        Date.now() - lastCheckpointAt >= CACHE_CHECKPOINT_INTERVAL_MS;
+      if (!force && !dueByBatch && !dueByTime) return;
+
+      persistedChangedEntries = changedEntries;
+      lastCheckpointAt = Date.now();
+      const snapshot = {
+        primary: {
+          ...(loadedHashCaches.primary ?? {}),
+          ...(newHashCache ?? {}),
+        },
+        secondary: { ...oldCache, ...newCache },
+      };
+      checkpointChain = checkpointChain.then(() =>
+        saveHashCacheSnapshot(options.gamePath, snapshot),
+      );
+      await checkpointChain;
+    };
     const [verification, blackthornPresence] = await Promise.all([
       mapWithConcurrency(
         liveFiles,
         LIVE_VERIFY_CONCURRENCY,
-        (file) =>
-          verifyLiveFile(options.gamePath, oldCache, file, options.signal),
+        async (file) => {
+          reportVerification(file.path);
+          const result = await verifyLiveFile(
+            options.gamePath,
+            oldCache,
+            file,
+            options.signal,
+            this.expectedDigest,
+            (filePath) => hashFile(() => sha256File(filePath)),
+          );
+          if (result.cache) {
+            newCache[result.cache.key] = result.cache.entry;
+            const previous = oldCache[result.cache.key] ?? oldCache[file.path];
+            if (!sameSecondaryCacheEntry(previous, result.cache.entry))
+              changedEntries++;
+          }
+          await checkpointCache();
+          checkedFiles += 1;
+          reportVerification(file.path);
+          return result;
+        },
         options.signal,
       ),
       mapWithConcurrency(
-        blackthornManifest,
+        blackthornEntries,
         LIVE_VERIFY_CONCURRENCY,
         async (entry) => {
+          reportVerification(entry.path);
           const entryPath = normalizedPath(entry.path);
           if (
             entryPath === "client.json" ||
             entryPath === "delete.json" ||
             isDeletedPath(entry.path, deleteFilter)
-          )
+          ) {
+            checkedFiles += 1;
+            reportVerification(entry.path);
             return false;
-          return (
-            (await localFileStat(targetPath(options.gamePath, entry.path))) ===
-            undefined
-          );
+          }
+          const verification = options.blackthornHashFile
+            ? await verifyBlackthornFile({
+                gamePath: options.gamePath,
+                oldCache: oldHashCache ?? {},
+                entry,
+                hashFile: (filePath) =>
+                  blackthornHashFile!(() =>
+                    options.blackthornHashFile!(filePath),
+                  ),
+                signal: options.signal,
+              })
+            : {
+                missing:
+                  (await localFileStat(
+                    targetPath(options.gamePath, entry.path),
+                  )) === undefined,
+              };
+          if (verification.cache && newHashCache) {
+            newHashCache[verification.cache.key] = verification.cache.entry;
+            const previous =
+              oldHashCache?.[verification.cache.key] ??
+              oldHashCache?.[entry.path];
+            if (!sameHashCacheEntry(previous, verification.cache.entry))
+              changedEntries++;
+          }
+          await checkpointCache();
+          checkedFiles += 1;
+          reportVerification(entry.path);
+          return verification.missing;
         },
         options.signal,
       ),
     ]);
 
+    await checkpointCache(true);
+
     let presentFiles = 0;
     for (const result of verification) {
       if (result.present) presentFiles++;
       if (result.download) downloads.push(result.download);
-      if (result.cache) newCache[result.cache.key] = result.cache.entry;
     }
     const blackthornMissingFiles = blackthornPresence.filter(Boolean).length;
 
@@ -1048,7 +1324,10 @@ export class LiveClientUpdater {
       totalFiles: liveFiles.length,
       presentFiles,
       blackthornMissingFiles,
+      deletePendingFiles,
+      newHashCache,
       newCache,
+      cacheChanged: changedEntries > 0,
       downloads,
       fileRepo: product.fileRepo,
     };
@@ -1064,7 +1343,6 @@ export class LiveClientUpdater {
   ): Promise<void> {
     const onProgress = options.onProgress ?? (() => {});
     options.signal?.throwIfAborted();
-    await saveSecondaryHashCache(options.gamePath, plan.newCache);
     onProgress({
       event: "download-plan",
       files: plan.downloads.length,
@@ -1084,6 +1362,7 @@ export class LiveClientUpdater {
           const file = plan.downloads[index];
           if (!file) return;
           options.signal?.throwIfAborted();
+          file.expectedSha256 ??= this.expectedDigest(file);
           const digest = await downloadLiveFile(
             this.fetcher,
             plan.fileRepo,
@@ -1107,7 +1386,10 @@ export class LiveClientUpdater {
       },
     );
     await Promise.all(workers);
-    await saveSecondaryHashCache(options.gamePath, plan.newCache);
+    await saveHashCaches(options.gamePath, {
+      primary: plan.newHashCache,
+      secondary: plan.newCache,
+    });
   }
 
   async status(options: {
@@ -1116,18 +1398,25 @@ export class LiveClientUpdater {
     deleteManifest: DeleteManifest;
     disableMapPatching?: boolean;
     signal?: AbortSignal;
+    onProgress?: (progress: LiveClientVerificationProgress) => void;
+    blackthornHashFile?: (file: string) => Promise<string>;
   }): Promise<LiveClientStatus> {
     await mkdir(options.gamePath, { recursive: true });
     const plan = await this.prepare(options);
     const needsLiveRepair = plan.downloads.length > 0;
-    await saveSecondaryHashCache(options.gamePath, plan.newCache);
+    const needsInstall = needsLiveRepair;
+    const needsPatching =
+      plan.blackthornMissingFiles > 0 || plan.deletePendingFiles > 0;
     return {
-      needsInstall: needsLiveRepair,
+      needsInstall,
       needsLiveRepair,
+      needsPatching,
       missingFiles: plan.downloads.length,
       blackthornMissingFiles: plan.blackthornMissingFiles,
+      deletePendingFiles: plan.deletePendingFiles,
       presentFiles: plan.presentFiles,
       totalFiles: plan.totalFiles,
+      cachedFiles: Object.keys(plan.newCache).length,
     };
   }
 }

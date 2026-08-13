@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, net } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { downloadFile } from "../node-src/services/index.ts";
 import { registerCommand } from "./command-registry.js";
 import { getAllWindows } from "./window-manager.js";
+import { legacyFetch } from "./legacy-fetch.ts";
 
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
@@ -125,7 +126,7 @@ export function registerRuntimeCommands(): void {
       args.options && typeof args.options === "object"
         ? (args.options as Record<string, unknown>)
         : {};
-    const headers = new Headers();
+    const headers: Array<[string, string]> = [];
     if (Array.isArray(options.headers)) {
       for (const entry of options.headers) {
         if (
@@ -134,10 +135,10 @@ export function registerRuntimeCommands(): void {
           typeof entry[0] === "string" &&
           typeof entry[1] === "string"
         )
-          headers.append(entry[0], entry[1]);
+          headers.push([entry[0], entry[1]]);
       }
     }
-    const response = await net.fetch(httpUrl(args.url), {
+    const response = await legacyFetch(httpUrl(args.url), {
       method: typeof options.method === "string" ? options.method : "GET",
       headers,
       body: typeof options.body === "string" ? options.body : undefined,

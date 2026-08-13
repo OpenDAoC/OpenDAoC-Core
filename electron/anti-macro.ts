@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
+import { legacyFetch } from "./legacy-fetch.ts";
 
 export interface InjectedInputEvent {
   type: "injected-input";
@@ -117,9 +118,12 @@ export class AntiMacroSupervisor {
         "https://game-prod.blackthorn-daoc.com/api"
       ).replace(/\/$/, "");
       try {
-        const response = await fetch(`${base}/account/current-character`, {
-          headers: { BT: this.token },
-        });
+        const response = await legacyFetch(
+          `${base}/account/current-character`,
+          {
+            headers: { BT: this.token },
+          },
+        );
         if (response.ok)
           character = (await response.json()) as Record<string, unknown>;
       } catch {}
@@ -182,7 +186,7 @@ export class AntiMacroSupervisor {
     };
     let messageId = previous?.messageId;
     if (messageId) {
-      const edited = await fetch(`${WEBHOOK}/messages/${messageId}`, {
+      const edited = await legacyFetch(`${WEBHOOK}/messages/${messageId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -190,7 +194,7 @@ export class AntiMacroSupervisor {
       if (!edited?.ok) messageId = undefined;
     }
     if (!messageId) {
-      const created = await fetch(`${WEBHOOK}?wait=true`, {
+      const created = await legacyFetch(`${WEBHOOK}?wait=true`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -198,7 +202,7 @@ export class AntiMacroSupervisor {
       if (created.ok)
         messageId = String(((await created.json()) as { id: string }).id);
       else
-        await fetch(WEBHOOK, {
+        await legacyFetch(WEBHOOK, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),

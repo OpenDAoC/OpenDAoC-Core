@@ -198,6 +198,18 @@ test("client operations compose bootstrap install, patch launch, update progress
     ["installing", "launching", "complete"],
   );
   await operations.patchClient();
+  const livePreflight = await operations.checkLiveClient();
+  assert.equal(livePreflight.needsLiveRepair, false);
+  assert.equal(livePreflight.needsPatching, true);
+  assert.equal(livePreflight.deletePendingFiles, 1);
+  assert.equal(
+    await readFile(path.join(game, "obsolete.dat"), "utf8"),
+    "obsolete",
+  );
+  assert.equal(
+    await readFile(path.join(game, "btui_game_bridge.dll"), "utf8"),
+    "development",
+  );
   const controller = new AbortController();
   const updateEvents: string[] = [];
   await operations.clientUpdate({
@@ -217,12 +229,11 @@ test("client operations compose bootstrap install, patch launch, update progress
   await assert.rejects(() => readFile(path.join(game, "obsolete.dat")), {
     code: "ENOENT",
   });
-  assert.deepEqual(updateEvents, [
-    "stage",
-    "download-plan",
-    "stage",
-    "complete",
-  ]);
+  assert.ok(updateEvents.includes("verification"));
+  assert.deepEqual(
+    updateEvents.filter((event) => event !== "verification"),
+    ["stage", "download-plan", "stage", "complete"],
+  );
   controller.abort();
   await assert.rejects(
     () => operations.clientUpdate({ signal: controller.signal }),

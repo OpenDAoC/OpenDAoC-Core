@@ -1,22 +1,38 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Channel } from "../runtime/progress";
 import { invoke } from "../runtime";
+import { useListen } from "../hooks/useListen";
 
 export type LiveClientPreflight = {
   needsInstall: boolean;
   needsLiveRepair: boolean;
+  needsPatching: boolean;
   missingFiles: number;
   blackthornMissingFiles: number;
+  deletePendingFiles: number;
   presentFiles: number;
   totalFiles: number;
+  cachedFiles?: number;
 };
 
 export type LiveClientPreflightState = LiveClientPreflight & {
   status: "idle" | "checking" | "ready" | "needs_install" | "error";
+  phase: "preparing" | "verifying";
+  checkedFiles: number;
+  currentFile: string;
 };
 
 type ClientFileDownloadEvent =
   | { event: "stage"; data: { stage: string } }
+  | {
+      event: "verification";
+      data: {
+        phase: "manifests" | "verifying";
+        checkedFiles: number;
+        totalFiles: number;
+        currentFile: string;
+      };
+    }
   | {
       event: "scanning";
       data: { file: string; fileNumber: number; total: number };
@@ -37,6 +53,15 @@ type ClientFileDownloadEvent =
       data: { file: string; downloaded: number; contentLength: number };
     }
   | { event: "finished"; data: { success: boolean } };
+
+type ClientUpdateResult =
+  | {
+      status: "live-repair-required";
+      missingFiles: number;
+      presentFiles: number;
+      totalFiles: number;
+    }
+  | { downloaded?: string[] };
 
 export type ClientUpdateState = {
   status: "idle" | "checking" | "patching";
@@ -59,32 +84,86 @@ const idleUpdateState = (): ClientUpdateState => ({
 });
 
 export function useCheckForClientUpdates() {
+  const livePreflightGeneration = useRef(0);
   const [liveClientPreflight, setLiveClientPreflight] =
     useState<LiveClientPreflightState>({
       status: "idle",
       needsInstall: false,
       needsLiveRepair: false,
+      needsPatching: false,
       missingFiles: 0,
       blackthornMissingFiles: 0,
+      deletePendingFiles: 0,
       presentFiles: 0,
       totalFiles: 0,
+      cachedFiles: 0,
+      phase: "preparing",
+      checkedFiles: 0,
+      currentFile: "",
     });
   const [clientUpdateState, setClientUpdateState] =
     useState<ClientUpdateState>(idleUpdateState);
 
+  useListen(
+    "client-preflight-progress",
+    (event: {
+      payload?: {
+        phase?: "manifests" | "verifying";
+        checkedFiles?: number;
+        totalFiles?: number;
+        currentFile?: string;
+      };
+    }) => {
+      const progress = event.payload;
+      if (
+        !progress ||
+        typeof progress.checkedFiles !== "number" ||
+        typeof progress.totalFiles !== "number"
+      )
+        return;
+
+      const checkedFiles =
+        progress.phase === "manifests" ? 0 : (progress.checkedFiles ?? 0);
+      const totalFiles =
+        progress.phase === "manifests" ? 0 : (progress.totalFiles ?? 0);
+
+      setLiveClientPreflight((previous) => ({
+        ...previous,
+        status: "checking",
+        phase: progress.phase === "manifests" ? "preparing" : "verifying",
+        checkedFiles,
+        totalFiles,
+        currentFile:
+          progress.currentFile ||
+          (progress.phase === "manifests" ? "Preparing..." : ""),
+      }));
+    },
+  );
+
   const checkLiveClient = async (): Promise<LiveClientPreflight> => {
+    const generation = ++livePreflightGeneration.current;
     setLiveClientPreflight((previous) => ({
       ...previous,
       status: "checking",
+      phase: "preparing",
+      checkedFiles: 0,
+      totalFiles: 0,
+      currentFile: "Preparing...",
     }));
     try {
       const result = await invoke<LiveClientPreflight>("check_live_client");
+      if (generation !== livePreflightGeneration.current) return result;
       setLiveClientPreflight({
         ...result,
+        cachedFiles: result.cachedFiles ?? 0,
         status: result.needsInstall ? "needs_install" : "ready",
+        phase: "verifying",
+        checkedFiles: result.totalFiles,
+        currentFile: "",
       });
       return result;
     } catch (error) {
+      if (generation !== livePreflightGeneration.current) throw error;
       setLiveClientPreflight((previous) => ({
         ...previous,
         status: "error",
@@ -99,8 +178,13 @@ export function useCheckForClientUpdates() {
       status: "ready",
       needsInstall: false,
       needsLiveRepair: false,
+      needsPatching: false,
       missingFiles: 0,
       blackthornMissingFiles: 0,
+      deletePendingFiles: 0,
+      phase: "verifying",
+      checkedFiles: previous.totalFiles,
+      currentFile: "",
     }));
   };
 
@@ -114,11 +198,10 @@ export function useCheckForClientUpdates() {
     // its UI in the repair/progress state while the backend prepares and
     // scans its manifests instead of flashing "Verifying files..." between
     // the live and Blackthorn stages.
-    const progressStatus = operation === "repairing" ? "patching" : "checking";
     setClientUpdateState({
       ...idleUpdateState(),
       operation,
-      status: progressStatus,
+      status: "checking",
     });
 
     const onEvent = new Channel<ClientFileDownloadEvent>();
@@ -159,7 +242,10 @@ export function useCheckForClientUpdates() {
         plannedFiles = 0;
         setClientUpdateState((previous) => ({
           ...previous,
-          status: progressStatus,
+          // The Installing stage begins with live-file verification. Keep the
+          // verification button visible until actual downloads or Blackthorn
+          // scanning start.
+          status: message.data.stage === "Patching" ? "patching" : "checking",
           operation,
           stage: message.data.stage,
           percent: activeStage === "patching" ? 50 : 0,
@@ -167,10 +253,34 @@ export function useCheckForClientUpdates() {
           fileNumber: 0,
           total: 0,
         }));
+      } else if (message.event === "verification") {
+        const percent =
+          message.data.totalFiles > 0
+            ? Math.min(
+                100,
+                Math.floor(
+                  (message.data.checkedFiles / message.data.totalFiles) * 100,
+                ),
+              )
+            : 0;
+        setClientUpdateState({
+          status: "checking",
+          operation,
+          stage:
+            message.data.phase === "manifests"
+              ? "Preparing"
+              : "Verifying Files",
+          percent,
+          currentFile:
+            message.data.currentFile ||
+            (message.data.phase === "manifests" ? "Preparing..." : ""),
+          fileNumber: message.data.checkedFiles,
+          total: message.data.totalFiles,
+        });
       } else if (message.event === "scanning") {
         activeStage = "patching";
         setClientUpdateState({
-          status: progressStatus,
+          status: "patching",
           operation,
           stage: "Patching",
           percent: 50,
@@ -228,7 +338,38 @@ export function useCheckForClientUpdates() {
 
     try {
       await onEvent.waitUntilReady();
-      await invoke("client_update", { channelId: onEvent.id });
+      const mode =
+        operation === "entering-realm"
+          ? "entering-realm"
+          : operation === "repairing"
+            ? "repairing"
+            : "installing";
+      const result = await invoke<ClientUpdateResult>("client_update", {
+        channelId: onEvent.id,
+        mode,
+      });
+      if (
+        result &&
+        "status" in result &&
+        result.status === "live-repair-required"
+      ) {
+        setLiveClientPreflight((previous) => ({
+          ...previous,
+          status: "needs_install",
+          needsInstall: true,
+          needsLiveRepair: true,
+          needsPatching: false,
+          missingFiles: result.missingFiles,
+          presentFiles: result.presentFiles,
+          totalFiles: result.totalFiles,
+          phase: "verifying",
+          checkedFiles: result.totalFiles,
+          currentFile: "",
+        }));
+        throw new Error(
+          "Live game files require repair before entering the realm.",
+        );
+      }
       markLiveClientReady();
     } catch (error) {
       console.error("[ClientUpdate] update failed:", error);

@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
+import { cloneSerializable } from "./clone.ts";
 
 /**
  * config.json as the launcher process sees it. The fields below are the ones it
@@ -212,7 +213,7 @@ export class ConfigStore {
       );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        return structuredClone(defaultLauncherConfig);
+        return cloneSerializable(defaultLauncherConfig);
       throw new Error(
         `Failed to load launcher config '${this.file}': ${(error as Error).message}`,
         { cause: error },

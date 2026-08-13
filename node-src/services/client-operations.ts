@@ -11,7 +11,11 @@ import {
   type ClientPatchProgress,
   type ClientPatchResult,
 } from "./client-patcher.ts";
-import { LiveClientUpdater, type LiveClientStatus } from "./live-client.ts";
+import {
+  LiveClientUpdater,
+  type LiveClientStatus,
+  type LiveClientVerificationProgress,
+} from "./live-client.ts";
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
@@ -29,11 +33,25 @@ function withoutDevelopmentBridge<T extends { path: string }>(
 
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
+  | ({ event: "verification" } & LiveClientVerificationProgress)
   | ClientPatchProgress;
+
+export type ClientUpdateMode = "installing" | "repairing" | "entering-realm";
+
+export type ClientUpdateResult =
+  | ClientPatchResult
+  | {
+      status: "live-repair-required";
+      missingFiles: number;
+      presentFiles: number;
+      totalFiles: number;
+    };
 
 export class ClientOperations {
   private readonly patcher: ClientPatcher;
   private readonly liveUpdater: LiveClientUpdater;
+  private readonly hashFile: (file: string) => Promise<string>;
+  private operationQueue: Promise<void> = Promise.resolve();
   private readonly options: {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
@@ -41,6 +59,7 @@ export class ClientOperations {
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
+    hashFile?: (file: string) => Promise<string>;
     bootstrapRetryDelayMs?: number;
     platform?: Platform;
     environment?: Environment;
@@ -53,15 +72,17 @@ export class ClientOperations {
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
+    hashFile?: (file: string) => Promise<string>;
     bootstrapRetryDelayMs?: number;
     platform?: Platform;
     environment?: Environment;
   }) {
     this.options = options;
+    this.hashFile = options.hashFile ?? blake3File;
     this.patcher =
       options.patcher ??
       new ClientPatcher({
-        hashFile: blake3File,
+        hashFile: this.hashFile,
         source: new HttpsClientFileSource(
           options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
           options.fetch,
@@ -70,7 +91,25 @@ export class ClientOperations {
     this.liveUpdater = new LiveClientUpdater(options.fetch);
   }
 
+  private withOperationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.operationQueue;
+    let release!: () => void;
+    this.operationQueue = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return previous.then(operation).finally(release);
+  }
+
   async installGame(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ installed: boolean; processId?: number }> {
+    return this.withOperationLock(() => this.installGameLocked(options));
+  }
+
+  private async installGameLocked(
     options: {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
@@ -103,6 +142,15 @@ export class ClientOperations {
       onProgress?: (progress: ClientOperationProgress) => void;
     } = {},
   ): Promise<{ processId?: number }> {
+    return this.withOperationLock(() => this.patchClientLocked(options));
+  }
+
+  private async patchClientLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ processId?: number }> {
     options.signal?.throwIfAborted();
     const { gamePath, disableMapPatching } = await this.clientSettings();
     await this.options.bootstrap.ensure(gamePath, options.signal, {
@@ -123,8 +171,19 @@ export class ClientOperations {
     options: {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
+      mode?: ClientUpdateMode;
     } = {},
-  ): Promise<ClientPatchResult> {
+  ): Promise<ClientUpdateResult> {
+    return this.withOperationLock(() => this.clientUpdateLocked(options));
+  }
+
+  private async clientUpdateLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+      mode?: ClientUpdateMode;
+    } = {},
+  ): Promise<ClientUpdateResult> {
     options.signal?.throwIfAborted();
     const { gamePath, disableMapPatching } = await this.clientSettings();
     const manifests = await fetchClientPatchManifests({
@@ -140,6 +199,9 @@ export class ClientOperations {
       manifests.client,
       disableMapPatching,
     );
+    const patchManifest = developmentBridgeActive
+      ? withoutDevelopmentBridge(clientManifest)
+      : clientManifest;
     const baseDeleteManifest = developmentBridgeActive
       ? {
           ...manifests.delete,
@@ -152,28 +214,52 @@ export class ClientOperations {
       baseDeleteManifest,
       disableMapPatching,
     );
-    await applyDeleteManifest(gamePath, deleteManifest, {
-      disableMapPatching,
-    });
     options.onProgress?.({ event: "stage", stage: "Installing" });
     const livePlan = await this.liveUpdater.prepare({
       gamePath,
-      blackthornManifest: clientManifest,
+      blackthornManifest: patchManifest,
       deleteManifest,
       disableMapPatching,
       signal: options.signal,
+      blackthornHashFile: this.hashFile,
+      onProgress: (progress) =>
+        options.onProgress?.({ event: "verification", ...progress }),
     });
+    if (options.mode === "entering-realm" && livePlan.downloads.length > 0) {
+      return {
+        status: "live-repair-required",
+        missingFiles: livePlan.downloads.length,
+        presentFiles: livePlan.presentFiles,
+        totalFiles: livePlan.totalFiles,
+      };
+    }
     await this.liveUpdater.update(livePlan, {
       gamePath,
       signal: options.signal,
       onProgress: options.onProgress,
     });
+    if (
+      livePlan.blackthornMissingFiles === 0 &&
+      livePlan.deletePendingFiles === 0
+    ) {
+      return {
+        downloaded: [],
+        unchanged: [],
+        deleted: [],
+        cacheHits: 0,
+        filesHashed: 0,
+      };
+    }
+    // delete.json is read during preflight, but it is only applied once the
+    // live files have passed (or have been repaired) and an actual patch is
+    // about to start.
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
     options.onProgress?.({ event: "stage", stage: "Patching" });
     return this.patcher.update({
       gamePath,
-      manifest: developmentBridgeActive
-        ? withoutDevelopmentBridge(clientManifest)
-        : clientManifest,
+      manifest: patchManifest,
       deleteManifest,
       disableMapPatching,
       signal: options.signal,
@@ -182,7 +268,19 @@ export class ClientOperations {
   }
 
   async checkLiveClient(
-    options: { signal?: AbortSignal } = {},
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: LiveClientVerificationProgress) => void;
+    } = {},
+  ): Promise<LiveClientStatus> {
+    return this.withOperationLock(() => this.checkLiveClientLocked(options));
+  }
+
+  private async checkLiveClientLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: LiveClientVerificationProgress) => void;
+    } = {},
   ): Promise<LiveClientStatus> {
     const { gamePath, disableMapPatching } = await this.clientSettings();
     const manifests = await fetchClientPatchManifests({
@@ -204,19 +302,24 @@ export class ClientOperations {
       manifests.client,
       disableMapPatching,
     );
+    const patchManifest = this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
+      ? withoutDevelopmentBridge(clientManifest)
+      : clientManifest;
     const deleteManifest = filterDeleteManifest(
       baseDeleteManifest,
       disableMapPatching,
     );
-    await applyDeleteManifest(gamePath, deleteManifest, {
-      disableMapPatching,
-    });
+    // Live preflight is read-only. The live updater excludes files listed by
+    // delete.json, and the actual delete is performed only by clientUpdate
+    // when Enter the Realm/Repair Game Files is executed.
     return this.liveUpdater.status({
       gamePath,
-      blackthornManifest: clientManifest,
+      blackthornManifest: patchManifest,
       deleteManifest,
       disableMapPatching,
       signal: options.signal,
+      onProgress: options.onProgress,
+      blackthornHashFile: this.hashFile,
     });
   }
 
