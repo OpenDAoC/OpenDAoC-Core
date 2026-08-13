@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { InventoryItem } from "../btui/auctionhouse";
 import { getInventoryItems } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
@@ -186,7 +186,7 @@ export function usePlayerInventory(includeVault: boolean = false) {
   // the account sits at character select, and the request itself can fail
   // outright. Neither shape carries an items array, so both are treated as an
   // empty inventory rather than pushed into state as undefined.
-  const refetch = async () => {
+  const refetch = useCallback(async () => {
     try {
       const response = await getInventoryItems(includeVault);
       console.log("[Hooks: Inv] getInventoryItems refetch", response);
@@ -198,7 +198,7 @@ export function usePlayerInventory(includeVault: boolean = false) {
       setItems([]);
       setError(e?.message || "Failed to load inventory.");
     }
-  };
+  }, [includeVault]);
 
   return {
     inventoryItems: items,

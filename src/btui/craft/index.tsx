@@ -14,6 +14,7 @@ import {
   getCraftSkillName,
   getItemImageUrl2,
   getRealmName,
+  type IconVersion,
 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 
@@ -70,7 +71,9 @@ import {
   onBuyIngredients,
 } from "../utils/craftUtils";
 const OrderCraftModal = React.lazy(() => import("./OrderCraftModal"));
-import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
+const NewCraftOrderModal = React.lazy(
+  () => import("../craftorder/NewCraftOrderModal"),
+);
 import {
   BTButton,
   BTChip,
@@ -107,6 +110,7 @@ const CraftItemButton = React.memo(
     onSelect,
     onAddToQueue,
     categoryName = "",
+    iconVersion,
   }: {
     item: CraftRecipe;
     playerInfo: PlayerInfo;
@@ -115,8 +119,8 @@ const CraftItemButton = React.memo(
     onSelect: (item: CraftRecipe) => void;
     onAddToQueue: (item: CraftRecipe, count: number) => void;
     categoryName?: string;
+    iconVersion: IconVersion;
   }) => {
-    const { iconVersion } = useIconVersion();
     const displayName = categoryName
       ? item.name.replace(" " + categoryName, "")
       : item.name;
@@ -1789,6 +1793,7 @@ function Craft({
                         selectedItem={selectedItem}
                         onSelect={setSelectedItem}
                         onAddToQueue={addToQueue}
+                        iconVersion={iconVersion}
                       />
                     ))}
                   {searchItemsToShow.length === 0 &&
@@ -1849,9 +1854,8 @@ function Craft({
                             </BTListRowButton>
                             {openedCategories.includes(category.name) &&
                               category.items.map((item: CraftRecipe) => (
-                                <div className="pl-[8px]">
+                                <div key={item.id_nb} className="pl-[8px]">
                                   <CraftItemButton
-                                    key={item.id_nb}
                                     item={item}
                                     playerInfo={playerInfo}
                                     chosenCraftSkill={chosenCraftSkill}
@@ -1859,6 +1863,7 @@ function Craft({
                                     onSelect={setSelectedItem}
                                     onAddToQueue={addToQueue}
                                     categoryName={category.name}
+                                    iconVersion={iconVersion}
                                   />
                                 </div>
                               ))}
@@ -3396,17 +3401,19 @@ function Craft({
 
       {/* ── New Order Modal ───────────────────────────────────────────── */}
       {showNewOrderModal && (
-        <NewCraftOrderModal
-          playerClassId={playerInfo?.classId ?? 0}
-          playerLevel={playerInfo?.level ?? 50}
-          playerRealm={playerInfo?.realm}
-          ingredientPrices={ingredientPrices}
-          onPlaced={() => {
-            fetchMyOrders();
-            fetchOrdersList();
-          }}
-          onClose={() => setShowNewOrderModal(false)}
-        />
+        <React.Suspense fallback={null}>
+          <NewCraftOrderModal
+            playerClassId={playerInfo?.classId ?? 0}
+            playerLevel={playerInfo?.level ?? 50}
+            playerRealm={playerInfo?.realm}
+            ingredientPrices={ingredientPrices}
+            onPlaced={() => {
+              fetchMyOrders();
+              fetchOrdersList();
+            }}
+            onClose={() => setShowNewOrderModal(false)}
+          />
+        </React.Suspense>
       )}
     </div>
   );

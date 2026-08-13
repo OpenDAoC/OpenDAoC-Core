@@ -1199,6 +1199,7 @@ const renderBTTabsNButton = (
   tab: BTUITabItem,
   value: string,
   onValueChange: (value: string) => void,
+  onTabIntent?: (value: string) => void,
 ) => {
   const selected = tab.value === value;
   const icon =
@@ -1222,6 +1223,9 @@ const renderBTTabsNButton = (
           selected && "btui-tabs-n-tab-active",
           tab.className,
         )}
+        onMouseEnter={() => onTabIntent?.(tab.value)}
+        onFocus={() => onTabIntent?.(tab.value)}
+        onPointerDown={() => onTabIntent?.(tab.value)}
         onClick={() => {
           if (!tab.disabled && tab.value !== value) {
             onValueChange(tab.value);
@@ -1250,6 +1254,8 @@ const renderBTTabsNButton = (
 export interface BTTabsNProps
   extends Omit<BTUITabsProps, "barLength" | "size"> {
   bare?: boolean;
+  /** Start loading a tab's content when the user is likely to select it. */
+  onTabIntent?: (value: string) => void;
 }
 
 export function BTTabsN({
@@ -1260,6 +1266,7 @@ export function BTTabsN({
   fill = false,
   leadingAction,
   onClose,
+  onTabIntent,
   onValueChange,
   tabs,
   tabsClassName,
@@ -1284,7 +1291,9 @@ export function BTTabsN({
         className={cx("btui-tabs-n-content btui-tabs-n-tabs", tabsClassName)}
         role="tablist"
       >
-        {tabs.map((tab) => renderBTTabsNButton(tab, value, onValueChange))}
+        {tabs.map((tab) =>
+          renderBTTabsNButton(tab, value, onValueChange, onTabIntent),
+        )}
       </div>
       {(trailingAction || onClose) && <div className="btui-tabs-n-spacer" />}
       {trailingAction && (

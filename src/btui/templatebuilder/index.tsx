@@ -1,4 +1,12 @@
-import { useMemo, useState, useEffect, useRef, Fragment } from "react";
+import {
+  Fragment,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import Tooltip from "rc-tooltip";
@@ -108,7 +116,6 @@ import {
   buildClassDropdownOptions,
   ClassDropdown,
 } from "../craftorder/ClassDropdown";
-import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
 import {
   ALL_ARMOR_RECIPES,
   ALL_CRAFTED_ITEM_RECIPES,
@@ -171,6 +178,9 @@ import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 
 // A craft order takes at most 3 bids before the server locks it as "bids_full".
 const DEFAULT_MAX_ORDER_BIDS = 3;
+const NewCraftOrderModal = lazy(
+  () => import("../craftorder/NewCraftOrderModal"),
+);
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -4200,14 +4210,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         </div>
 
         {showNewOrderModal && (
-          <NewCraftOrderModal
-            playerClassId={playerInfo?.classId ?? builderClassId}
-            playerLevel={playerInfo?.level ?? templateLevel}
-            playerRealm={playerInfo?.realm}
-            ingredientPrices={craftIngredientPrices}
-            onPlaced={fetchMyPlacedOrders}
-            onClose={() => setShowNewOrderModal(false)}
-          />
+          <Suspense fallback={null}>
+            <NewCraftOrderModal
+              playerClassId={playerInfo?.classId ?? builderClassId}
+              playerLevel={playerInfo?.level ?? templateLevel}
+              playerRealm={playerInfo?.realm}
+              ingredientPrices={craftIngredientPrices}
+              onPlaced={fetchMyPlacedOrders}
+              onClose={() => setShowNewOrderModal(false)}
+            />
+          </Suspense>
         )}
       </div>
     );
@@ -7838,24 +7850,26 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         })()}
 
       {showSetupAsCraftedModal && selectedDollSlot !== null && (
-        <NewCraftOrderModal
-          initialSlot={selectedDollSlot}
-          playerClassId={builderClassId}
-          playerLevel={templateLevel}
-          playerRealm={getRealmForClass(builderClassId)}
-          ingredientPrices={craftIngredientPrices}
-          defaultQuality={defaultCraftQuality}
-          onAssign={(item) => {
-            const next = { ...items, [selectedDollSlot]: item };
-            setItemsWithHistory(next);
-            // Keep the slot selected and resync the inline editor from the
-            // assigned item, the same way undo/redo does, instead of closing
-            // it — the auto-apply effect is suppressed for this one update so
-            // it doesn't immediately rebuild over what was just assigned.
-            syncEditorFromSlot(selectedDollSlot, next);
-          }}
-          onClose={() => setShowSetupAsCraftedModal(false)}
-        />
+        <Suspense fallback={null}>
+          <NewCraftOrderModal
+            initialSlot={selectedDollSlot}
+            playerClassId={builderClassId}
+            playerLevel={templateLevel}
+            playerRealm={getRealmForClass(builderClassId)}
+            ingredientPrices={craftIngredientPrices}
+            defaultQuality={defaultCraftQuality}
+            onAssign={(item) => {
+              const next = { ...items, [selectedDollSlot]: item };
+              setItemsWithHistory(next);
+              // Keep the slot selected and resync the inline editor from the
+              // assigned item, the same way undo/redo does, instead of closing
+              // it — the auto-apply effect is suppressed for this one update so
+              // it doesn't immediately rebuild over what was just assigned.
+              syncEditorFromSlot(selectedDollSlot, next);
+            }}
+            onClose={() => setShowSetupAsCraftedModal(false)}
+          />
+        </Suspense>
       )}
 
       {/* Confirm a multi-item inventory import */}
