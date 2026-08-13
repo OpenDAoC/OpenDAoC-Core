@@ -316,6 +316,25 @@ would otherwise lose its accessible name along with `title`; and a **disabled**
 button gets a wrapper element, because Chromium fires no mouse events on one, so
 a tooltip explaining why it is disabled would never appear.
 
+`BTTooltip` renders no DOM of its own — it clones the child and attaches hover
+handlers — so wrapping an element never changes layout. Two cases where it needs
+care anyway:
+
+- **A disabled raw control** needs its own hover target, for the reason above.
+  Match the wrapper to how the control is sized: `inline-flex` for a button that
+  sizes to its content, `grid` for one that stretches to a grid cell or is
+  `w-full`. Skip the wrapper entirely when the control is absolutely positioned
+  — the wrapper would be a zero-size box and the tooltip would anchor to the
+  wrong place.
+- **Tabs** cannot take a wrapper at all: `.btui-tabs-n-fill` sizes the tab as a
+  flex child and the `+` rule overlaps adjacent tabs by 1px, both of which an
+  extra element breaks. Disabled tabs therefore carry `aria-disabled` instead of
+  `disabled`, and `shared.css` keys their styling off that attribute. Keep it
+  that way if you touch those rules.
+
+Tips are routinely computed, so `BTTooltip` treats a nullish or empty tip as "no
+tooltip" rather than rendering an empty box on hover.
+
 Rich item/effect tooltips are a different component — use `OverlayTooltip`
 (`components/OverlayTooltip`), which draws into the full-screen overlay window
 so the tooltip can extend past the BTUI window it was hovered in.

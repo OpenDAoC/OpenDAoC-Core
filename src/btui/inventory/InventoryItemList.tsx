@@ -11,6 +11,7 @@ import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { getItemImageUrl2, type IconVersion } from "../../util";
 import DAoCGold from "../components/DAoCGold";
 import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
+import { BTTooltip } from "../design-system";
 
 interface InventoryItemListProps {
   items: InventoryItem[];
@@ -544,13 +545,14 @@ export default function InventoryItemList({
               </div>
             )}
             {item.isLocked && (
-              <img
-                src="/client/ui/lock.webp"
-                alt="Locked"
-                title="Locked — can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage"
-                draggable={false}
-                className="h-[14px] w-auto"
-              />
+              <BTTooltip tooltip="Locked — can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage">
+                <img
+                  src="/client/ui/lock.webp"
+                  alt="Locked"
+                  draggable={false}
+                  className="h-[14px] w-auto"
+                />
+              </BTTooltip>
             )}
           </div>
         </div>

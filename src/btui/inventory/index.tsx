@@ -1982,29 +1982,32 @@ function InventoryWindow() {
   // weapon slots are shown and inline with the other two when they aren't, so
   // both arrangements share the same buttons.
   const searchButton = (
-    <button
-      className="settings-icon-button"
-      title="Search all inventory and vaults"
-      onClick={openSearch}
-    >
-      <img
-        src="/client/magnifying_glass.webp"
-        alt="Search"
-        className="h-[16px] w-auto"
-      />
-    </button>
+    <BTTooltip tooltip="Search all inventory and vaults">
+      <button
+        aria-label="Search all inventory and vaults"
+        className="settings-icon-button"
+        onClick={openSearch}
+      >
+        <img
+          src="/client/magnifying_glass.webp"
+          alt="Search"
+          className="h-[16px] w-auto"
+        />
+      </button>
+    </BTTooltip>
   );
 
   const vaultButton = (
-    <button
-      className={`settings-icon-button text-sm font-semibold ${
-        vaultMode ? "text-yellow-400" : "text-neutral-300"
-      }`}
-      title="Toggle Vault view"
-      onClick={toggleVaultMode}
-    >
-      V
-    </button>
+    <BTTooltip tooltip="Toggle Vault view">
+      <button
+        className={`settings-icon-button text-sm font-semibold ${
+          vaultMode ? "text-yellow-400" : "text-neutral-300"
+        }`}
+        onClick={toggleVaultMode}
+      >
+        V
+      </button>
+    </BTTooltip>
   );
 
   return (
@@ -2141,58 +2144,62 @@ function InventoryWindow() {
                 >
                   {!showWeaponsTab && searchButton}
                   {!showWeaponsTab && vaultButton}
-                  <button
-                    className="settings-icon-button"
-                    title="Toggle Layout"
-                    onClick={() => {
-                      const currentIndex =
-                        INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
-                      const nextMode =
-                        INVENTORY_LAYOUT_ORDER[
-                          (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
-                        ];
-                      setLayoutMode(nextMode);
-                    }}
-                  >
-                    <img
-                      src="/client/ui/toggle_layout.webp"
-                      alt="Toggle Layout"
-                      className="h-[16px] w-auto"
-                    />
-                  </button>
+                  <BTTooltip tooltip="Toggle Layout">
+                    <button
+                      aria-label="Toggle Layout"
+                      className="settings-icon-button"
+                      onClick={() => {
+                        const currentIndex =
+                          INVENTORY_LAYOUT_ORDER.indexOf(layoutMode);
+                        const nextMode =
+                          INVENTORY_LAYOUT_ORDER[
+                            (currentIndex + 1) % INVENTORY_LAYOUT_ORDER.length
+                          ];
+                        setLayoutMode(nextMode);
+                      }}
+                    >
+                      <img
+                        src="/client/ui/toggle_layout.webp"
+                        alt="Toggle Layout"
+                        className="h-[16px] w-auto"
+                      />
+                    </button>
+                  </BTTooltip>
                   {/* Not a positioning context, so the menu below anchors to
                       the controls row and stays inside the window wherever the
                       button itself lands. */}
                   <div onClick={(event) => event.stopPropagation()}>
-                    <button
-                      className="settings-icon-button"
-                      title="Actions and Settings"
-                      onClick={() => {
-                        setActionsMenuOpen((open) => !open);
-                        setSortSubmenuOpen(false);
-                        setLayoutSubmenuOpen(false);
-                      }}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="size-3.5 text-[#9c9590]"
+                    <BTTooltip tooltip="Actions and Settings">
+                      <button
+                        aria-label="Actions and Settings"
+                        className="settings-icon-button"
+                        onClick={() => {
+                          setActionsMenuOpen((open) => !open);
+                          setSortSubmenuOpen(false);
+                          setLayoutSubmenuOpen(false);
+                        }}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="size-3.5 text-[#9c9590]"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                          />
+                        </svg>
+                      </button>
+                    </BTTooltip>
 
                     {actionsMenuOpen && (
                       <div className="absolute right-0 top-[30px] z-[9999] min-w-[280px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
@@ -2512,26 +2519,28 @@ function InventoryWindow() {
                     </span>
                   )}
                   {selectedIds.length > 0 && (
-                    <button
-                      className="settings-icon-button"
-                      title="Unselect all items"
-                      onClick={onClearSelection}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="size-5 text-[#9c9590]"
+                    <BTTooltip tooltip="Unselect all items">
+                      <button
+                        aria-label="Unselect all items"
+                        className="settings-icon-button"
+                        onClick={onClearSelection}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18 18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="size-5 text-[#9c9590]"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M6 18 18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </BTTooltip>
                   )}
                 </div>
                 <div
@@ -2610,19 +2619,21 @@ function InventoryWindow() {
                     </div>
                   </div>
                 )}
-                <button
-                  className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
-                  title="Start trade with selected items, or give to a NPC"
-                  onClick={() => {
-                    void startTrade(0, unlockedSelectedIds);
-                  }}
-                >
-                  <img
-                    src="/client/ui/bag_trade_arrows.webp"
-                    alt="Trade"
-                    className="h-[24px] w-auto"
-                  />
-                </button>
+                <BTTooltip tooltip="Start trade with selected items, or give to a NPC">
+                  <button
+                    aria-label="Start trade with selected items, or give to a NPC"
+                    className="shrink-0 translate-x-[5px] rounded p-1 hover:bg-neutral-800"
+                    onClick={() => {
+                      void startTrade(0, unlockedSelectedIds);
+                    }}
+                  >
+                    <img
+                      src="/client/ui/bag_trade_arrows.webp"
+                      alt="Trade"
+                      className="h-[24px] w-auto"
+                    />
+                  </button>
+                </BTTooltip>
               </div>
 
               {/* The negative bottom margin is what lets the window be 20px
@@ -2638,40 +2649,48 @@ function InventoryWindow() {
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="absolute left-[-14px] flex items-center gap-[4px]">
-                  <button
-                    title="Sell selected item(s)"
-                    disabled={
-                      unlockedSelectedIds.length === 0 ||
-                      isSellingItems ||
-                      !!sellError
-                    }
-                    onClick={() => {
-                      void onSellSelectedItems();
-                    }}
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                  >
-                    <img
-                      src="/client/ui/coins.webp"
-                      alt="Sell"
-                      className="h-[25px] w-auto"
-                    />
-                  </button>
-                  <button
-                    title="Salvage selected item(s)"
-                    disabled={
-                      salvageableSelectedIds.length === 0 || isSalvaging
-                    }
-                    onClick={() => {
-                      void onBulkSalvage();
-                    }}
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                  >
-                    <img
-                      src="/client/ui/salvage.webp"
-                      alt="Salvage"
-                      className="h-[25px] w-auto"
-                    />
-                  </button>
+                  <BTTooltip tooltip="Sell selected item(s)">
+                    <span className="inline-flex">
+                      <button
+                        aria-label="Sell selected item(s)"
+                        disabled={
+                          unlockedSelectedIds.length === 0 ||
+                          isSellingItems ||
+                          !!sellError
+                        }
+                        onClick={() => {
+                          void onSellSelectedItems();
+                        }}
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                      >
+                        <img
+                          src="/client/ui/coins.webp"
+                          alt="Sell"
+                          className="h-[25px] w-auto"
+                        />
+                      </button>
+                    </span>
+                  </BTTooltip>
+                  <BTTooltip tooltip="Salvage selected item(s)">
+                    <span className="inline-flex">
+                      <button
+                        aria-label="Salvage selected item(s)"
+                        disabled={
+                          salvageableSelectedIds.length === 0 || isSalvaging
+                        }
+                        onClick={() => {
+                          void onBulkSalvage();
+                        }}
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                      >
+                        <img
+                          src="/client/ui/salvage.webp"
+                          alt="Salvage"
+                          className="h-[25px] w-auto"
+                        />
+                      </button>
+                    </span>
+                  </BTTooltip>
                 </div>
                 {(() => {
                   const lastSelectedId = selectedIds[selectedIds.length - 1];
@@ -2774,23 +2793,25 @@ function InventoryWindow() {
                     },
                   ];
                   return footerButtons.map((button) => (
-                    <button
-                      key={button.key}
-                      title={button.title}
-                      disabled={button.disabled}
-                      onClick={button.onClick}
-                      className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
-                    >
-                      {button.icon ? (
-                        <img
-                          src={button.icon}
-                          alt={button.title}
-                          className="h-[25px] w-auto"
-                        />
-                      ) : (
-                        button.label
-                      )}
-                    </button>
+                    <BTTooltip key={button.key} tooltip={button.title}>
+                      <span className="inline-flex">
+                        <button
+                          disabled={button.disabled}
+                          onClick={button.onClick}
+                          className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                        >
+                          {button.icon ? (
+                            <img
+                              src={button.icon}
+                              alt={button.title}
+                              className="h-[25px] w-auto"
+                            />
+                          ) : (
+                            button.label
+                          )}
+                        </button>
+                      </span>
+                    </BTTooltip>
                   ));
                 })()}
               </div>
@@ -2806,9 +2827,9 @@ function InventoryWindow() {
                     ? clip.top + clip.bottom < 1
                     : false;
                   return (
-                    <div
+                    <BTTooltip
                       key={bag}
-                      title={
+                      tooltip={
                         bagMode
                           ? isScrollable
                             ? BAG_ICON_TITLE
@@ -2817,36 +2838,39 @@ function InventoryWindow() {
                             ? HAND_ICON_TITLE
                             : HAND_ICON_TITLE_NO_SCROLL
                       }
-                      className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
-                      onClick={() => handleBagClick(bag)}
-                      onDoubleClick={() => handleBagDoubleClick(bag)}
-                      onMouseEnter={() => handleBagDragEnter(bag)}
-                      onMouseLeave={handleBagDragLeave}
                     >
-                      <img
-                        src={
-                          bagMode
-                            ? "/client/ui/bag.webp"
-                            : "/client/ui/hand_select.webp"
-                        }
-                        alt={`Bag ${bag + 1}`}
-                        draggable={false}
-                        className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-                      />
-                      {bagMode && showSelected && clip && (
+                      <div
+                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
+                        onClick={() => handleBagClick(bag)}
+                        onDoubleClick={() => handleBagDoubleClick(bag)}
+                        onMouseEnter={() => handleBagDragEnter(bag)}
+                        onMouseLeave={handleBagDragLeave}
+                      >
                         <img
-                          src="/client/ui/bag_selected.webp"
-                          alt=""
+                          src={
+                            bagMode
+                              ? "/client/ui/bag.webp"
+                              : "/client/ui/hand_select.webp"
+                          }
+                          alt={`Bag ${bag + 1}`}
                           draggable={false}
-                          className="absolute left-0 top-0 h-full w-full object-contain"
-                          style={{
-                            clipPath: `inset(${clip.top * 100}% 0 ${
-                              clip.bottom * 100
-                            }% 0)`,
-                          }}
+                          className="h-full w-full object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
                         />
-                      )}
-                    </div>
+                        {bagMode && showSelected && clip && (
+                          <img
+                            src="/client/ui/bag_selected.webp"
+                            alt=""
+                            draggable={false}
+                            className="absolute left-0 top-0 h-full w-full object-contain"
+                            style={{
+                              clipPath: `inset(${clip.top * 100}% 0 ${
+                                clip.bottom * 100
+                              }% 0)`,
+                            }}
+                          />
+                        )}
+                      </div>
+                    </BTTooltip>
                   );
                 })}
               </div>
@@ -2867,35 +2891,38 @@ function InventoryWindow() {
                 )}
                 <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
-                    <button
+                    <BTTooltip
                       key={tab.key}
-                      title={
+                      tooltip={
                         isTargetedVaultType(tab.type)
                           ? `${tab.title} (click again to refresh the targeted vault)`
                           : tab.title
                       }
-                      onClick={() => {
-                        // Targeted vaults (house / consignment) reflect whatever
-                        // the player is targeting in-game and aren't pushed on
-                        // in-game moves, so allow a re-click on the active tab to
-                        // refetch the currently targeted one.
-                        if (
-                          tab.key === activeVaultTab &&
-                          isTargetedVaultType(tab.type)
-                        ) {
-                          void refetchActiveVault();
-                        } else {
-                          setActiveVaultTab(tab.key);
-                        }
-                      }}
-                      className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
-                        activeVaultTab === tab.key
-                          ? "border-yellow-400 text-yellow-400"
-                          : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-                      }`}
                     >
-                      {tab.key}
-                    </button>
+                      <button
+                        onClick={() => {
+                          // Targeted vaults (house / consignment) reflect whatever
+                          // the player is targeting in-game and aren't pushed on
+                          // in-game moves, so allow a re-click on the active tab to
+                          // refetch the currently targeted one.
+                          if (
+                            tab.key === activeVaultTab &&
+                            isTargetedVaultType(tab.type)
+                          ) {
+                            void refetchActiveVault();
+                          } else {
+                            setActiveVaultTab(tab.key);
+                          }
+                        }}
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold transition ${
+                          activeVaultTab === tab.key
+                            ? "border-yellow-400 text-yellow-400"
+                            : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
+                        }`}
+                      >
+                        {tab.key}
+                      </button>
+                    </BTTooltip>
                   ))}
                   <div className="ml-auto flex items-center gap-2 whitespace-nowrap text-sm text-neutral-300">
                     <span>{activeVaultConfig.label}</span>
@@ -2915,32 +2942,40 @@ function InventoryWindow() {
 
                 <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <button
-                      className="transition hover:brightness-125 disabled:opacity-40"
-                      title="Move selected inventory items into this vault"
-                      disabled={!canMoveToVault || isMovingItems}
-                      onClick={onMoveSelectedToVault}
-                    >
-                      <img
-                        src="/client/RightArrowButton.webp"
-                        alt="Move to vault"
-                        draggable={false}
-                        className="h-[26px] w-[26px] object-contain"
-                      />
-                    </button>
-                    <button
-                      className="transition hover:brightness-125 disabled:opacity-40"
-                      title="Move selected vault items into your inventory"
-                      disabled={!canMoveToInventory || isMovingItems}
-                      onClick={onMoveSelectedToInventory}
-                    >
-                      <img
-                        src="/client/LeftArrowButton.webp"
-                        alt="Move to inventory"
-                        draggable={false}
-                        className="h-[26px] w-[26px] object-contain"
-                      />
-                    </button>
+                    <BTTooltip tooltip="Move selected inventory items into this vault">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Move selected inventory items into this vault"
+                          className="transition hover:brightness-125 disabled:opacity-40"
+                          disabled={!canMoveToVault || isMovingItems}
+                          onClick={onMoveSelectedToVault}
+                        >
+                          <img
+                            src="/client/RightArrowButton.webp"
+                            alt="Move to vault"
+                            draggable={false}
+                            className="h-[26px] w-[26px] object-contain"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
+                    <BTTooltip tooltip="Move selected vault items into your inventory">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Move selected vault items into your inventory"
+                          className="transition hover:brightness-125 disabled:opacity-40"
+                          disabled={!canMoveToInventory || isMovingItems}
+                          onClick={onMoveSelectedToInventory}
+                        >
+                          <img
+                            src="/client/LeftArrowButton.webp"
+                            alt="Move to inventory"
+                            draggable={false}
+                            className="h-[26px] w-[26px] object-contain"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
                   </div>
 
                   <div
@@ -3045,51 +3080,58 @@ function InventoryWindow() {
                       </span>
                     )}
                     {vaultSelectedIds.length > 0 && (
-                      <button
-                        className="settings-icon-button"
-                        title="Unselect all vault items"
-                        onClick={onClearVaultSelection}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="size-5 text-[#9c9590]"
+                      <BTTooltip tooltip="Unselect all vault items">
+                        <button
+                          aria-label="Unselect all vault items"
+                          className="settings-icon-button"
+                          onClick={onClearVaultSelection}
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M6 18 18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="size-5 text-[#9c9590]"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6 18 18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </BTTooltip>
                     )}
                   </div>
                   {/* The consignment merchant's till balance; clicking it opens
                       the withdrawal popup. Sits to the left of Set Price. */}
                   {isConsignmentActive && activeSlotRange && (
-                    <button
-                      className="flex h-[32px] items-center rounded px-2 hover:bg-neutral-800"
-                      title="Money held by this consignment merchant — click to withdraw"
-                      onClick={openWithdraw}
-                    >
-                      <DAoCGold price={consignmentMoney} />
-                    </button>
+                    <BTTooltip tooltip="Money held by this consignment merchant — click to withdraw">
+                      <button
+                        aria-label="Money held by this consignment merchant — click to withdraw"
+                        className="flex h-[32px] items-center rounded px-2 hover:bg-neutral-800"
+                        onClick={openWithdraw}
+                      >
+                        <DAoCGold price={consignmentMoney} />
+                      </button>
+                    </BTTooltip>
                   )}
                   {/* Matches the inventory money/trade row height (trade button
                       = 24px icon + p-1). Doubles as the temporary Set Price
                       control for consignment listings. */}
                   {isConsignmentActive && vaultSelectedIds.length > 0 ? (
-                    <button
-                      className="h-[32px] rounded border border-neutral-600 px-3 text-sm text-neutral-100 transition hover:bg-neutral-800 disabled:opacity-40"
-                      title="Set the listing price for the selected item(s)"
-                      disabled={isMovingItems}
-                      onClick={onSetPrice}
-                    >
-                      Set Price
-                    </button>
+                    <BTTooltip tooltip="Set the listing price for the selected item(s)">
+                      <span className="inline-flex">
+                        <button
+                          className="h-[32px] rounded border border-neutral-600 px-3 text-sm text-neutral-100 transition hover:bg-neutral-800 disabled:opacity-40"
+                          disabled={isMovingItems}
+                          onClick={onSetPrice}
+                        >
+                          Set Price
+                        </button>
+                      </span>
+                    </BTTooltip>
                   ) : (
                     <div className="invisible h-[32px]" aria-hidden="true" />
                   )}
@@ -3269,26 +3311,28 @@ function InventoryWindow() {
                     placeholder="Search all inventory and vaults…"
                     className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-neutral-100 outline-none"
                   />
-                  <button
-                    className="settings-icon-button"
-                    title="Close search"
-                    onClick={() => setSearchOpen(false)}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="currentColor"
-                      className="size-5 text-[#9c9590]"
+                  <BTTooltip tooltip="Close search">
+                    <button
+                      aria-label="Close search"
+                      className="settings-icon-button"
+                      onClick={() => setSearchOpen(false)}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6 18 18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="size-5 text-[#9c9590]"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </BTTooltip>
                 </div>
 
                 <div
@@ -3365,12 +3409,11 @@ function InventoryWindow() {
                                   </div>
                                 </OverlayItemTooltip>
                                 {row.source.label && (
-                                  <div
-                                    title={row.source.title}
-                                    className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase text-neutral-300"
-                                  >
-                                    {row.source.label}
-                                  </div>
+                                  <BTTooltip tooltip={row.source.title}>
+                                    <div className="shrink-0 rounded border border-neutral-600 px-1 text-[10px] font-bold uppercase text-neutral-300">
+                                      {row.source.label}
+                                    </div>
+                                  </BTTooltip>
                                 )}
                               </div>
                             ))}

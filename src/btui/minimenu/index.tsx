@@ -10,6 +10,7 @@ import {
   BTHeaderTitle,
   BTIconButton,
   BTPanel,
+  BTTooltip,
 } from "../design-system";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import {
@@ -159,23 +160,23 @@ function MiniMenu() {
                     hasOddVisibleItemCount && index === visibleItems.length - 1;
 
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`group relative grid h-[35px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
-                        isCenteredLastItem
-                          ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
-                          : ""
-                      }`}
-                      onClick={() =>
-                        openMenuItem(item, settings.hideWhenOpeningAnother)
-                      }
-                      title={item.label}
-                    >
-                      <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
-                        {item.label}
-                      </span>
-                    </button>
+                    <BTTooltip key={item.id} tooltip={item.label}>
+                      <button
+                        type="button"
+                        className={`group relative grid h-[35px] w-full min-w-0 place-items-center overflow-hidden border border-neutral-700/90 bg-black/80 px-2 text-neutral-100 transition-colors before:pointer-events-none before:absolute before:bottom-0 before:left-0 before:top-0 before:w-0 before:bg-[#e2bf81]/70 before:transition-[width] before:content-[''] hover:border-neutral-500 hover:bg-neutral-900 hover:text-white hover:before:w-[3px] active:translate-y-px ${
+                          isCenteredLastItem
+                            ? "col-span-2 mx-auto w-[calc(50%_-_4px)]"
+                            : ""
+                        }`}
+                        onClick={() =>
+                          openMenuItem(item, settings.hideWhenOpeningAnother)
+                        }
+                      >
+                        <span className="relative z-[1] max-w-full truncate text-center text-[16px] leading-none">
+                          {item.label}
+                        </span>
+                      </button>
+                    </BTTooltip>
                   );
                 })}
               </div>

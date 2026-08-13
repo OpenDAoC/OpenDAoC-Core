@@ -94,6 +94,7 @@ import {
   BTTabsN,
   BTTextButton,
   BTText,
+  BTTooltip,
 } from "../design-system";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
@@ -2812,19 +2813,21 @@ function Craft({
                                 className="h-[24px] w-[24px] cursor-pointer border-r border-neutral-900/95 bg-black/70"
                               ></div>
                             </OverlayItemTooltip>
-                            <button
-                              type="button"
-                              onClick={() => removeFromQueue(index)}
-                              className="flex h-[22px] w-[22px] shrink-0 items-center justify-center transition-colors hover:opacity-80"
-                              title="Remove from queue"
-                            >
-                              <img
-                                src="/client/ui/destroy.webp"
-                                alt="Remove from queue"
-                                draggable={false}
-                                className="h-[22px] w-[22px] shrink-0 object-contain"
-                              />
-                            </button>
+                            <BTTooltip tooltip="Remove from queue">
+                              <button
+                                aria-label="Remove from queue"
+                                type="button"
+                                onClick={() => removeFromQueue(index)}
+                                className="flex h-[22px] w-[22px] shrink-0 items-center justify-center transition-colors hover:opacity-80"
+                              >
+                                <img
+                                  src="/client/ui/destroy.webp"
+                                  alt="Remove from queue"
+                                  draggable={false}
+                                  className="h-[22px] w-[22px] shrink-0 object-contain"
+                                />
+                              </button>
+                            </BTTooltip>
                           </div>
                         ))}
                       </div>

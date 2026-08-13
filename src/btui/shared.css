@@ -1137,15 +1137,24 @@ input[type="number"] {
   padding: 0 16px;
 }
 
-.btui-tab:not(:disabled):not(.btui-tab-active):hover {
+/* A disabled tab is marked with aria-disabled rather than the `disabled`
+   attribute: Chromium fires no mouse events on a disabled control, so a tab
+   explaining why it is unavailable could never show its tooltip. Wrapping it in
+   a hover target instead is not an option — the tab is a flex child that
+   `.btui-tabs-n-fill` sizes and the `+` rule overlaps, and an extra element
+   breaks both. */
+.btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover {
   z-index: 2;
   border-image: url("/client/btui/tabs/default_tabs/hover/tab_hover_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #f2efe8;
 }
 
-.btui-tabs-compact .btui-tab:not(:disabled):not(.btui-tab-active):hover,
-.btui-tab-compact.btui-tab:not(:disabled):not(.btui-tab-active):hover {
+.btui-tabs-compact
+  .btui-tab:not([aria-disabled="true"]):not(.btui-tab-active):hover,
+.btui-tab-compact.btui-tab:not([aria-disabled="true"]):not(
+    .btui-tab-active
+  ):hover {
   border-image: url("/client/btui/tabs/compact_tabs/hover/tab_compact_hover_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
@@ -1164,15 +1173,15 @@ input[type="number"] {
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
 
-.btui-tab:disabled {
+.btui-tab[aria-disabled="true"] {
   cursor: default;
   border-image: url("/client/btui/tabs/default_tabs/disabled/tab_disabled_source_full.webp")
     28 48 20 48 fill / 14px 24px 10px 24px / 0 stretch;
   color: #706b66;
 }
 
-.btui-tabs-compact .btui-tab:disabled,
-.btui-tab-compact.btui-tab:disabled {
+.btui-tabs-compact .btui-tab[aria-disabled="true"],
+.btui-tab-compact.btui-tab[aria-disabled="true"] {
   border-image: url("/client/btui/tabs/compact_tabs/disabled/tab_compact_disabled_source_full.webp")
     22 40 16 40 fill / 11px 20px 8px 20px / 0 stretch;
 }
@@ -1330,7 +1339,9 @@ input[type="number"] {
     filter 120ms ease;
 }
 
-.btui-tabs-n-tab:not(:disabled):not(.btui-tabs-n-tab-active):hover {
+.btui-tabs-n-tab:not([aria-disabled="true"]):not(
+    .btui-tabs-n-tab-active
+  ):hover {
   z-index: 2;
   border-image: url("/client/btui/tabs-n/tabs/hover/tab_n_hover_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;
@@ -1345,7 +1356,7 @@ input[type="number"] {
   filter: drop-shadow(0 0 4px rgba(174, 119, 72, 0.24));
 }
 
-.btui-tabs-n-tab:disabled {
+.btui-tabs-n-tab[aria-disabled="true"] {
   cursor: default;
   border-image: url("/client/btui/tabs-n/tabs/disabled/tab_n_disabled_source_full.webp")
     28 32 28 32 fill / 7px 8px 7px 8px / 0 stretch;

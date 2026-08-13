@@ -9,7 +9,7 @@ import {
 import "./../shared.css";
 import "./../components/tooltip.css";
 import BTUIWindow from "../components/BTUIWindow";
-import { BTTextButton } from "../design-system";
+import { BTTextButton, BTTooltip } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import { readWindowExtraData } from "../windowExtraData";
 import {
@@ -755,32 +755,37 @@ function PatternsWindow() {
                         const selectedOption =
                           selectedGlowEffectId === option.effect;
                         return (
-                          <button
+                          <BTTooltip
                             key={`${option.id}-${option.effect}`}
-                            disabled={option.canApply === false}
-                            className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
-                              selectedOption ? OPTION_SELECTED_CLASS : ""
-                            } ${
-                              option.canApply === false
-                                ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
-                                : ""
-                            }`}
-                            title={option.failureReason}
-                            onClick={() => onSelectGlowOption(option)}
+                            tooltip={option.failureReason}
                           >
-                            <span
-                              className={`shrink-0 rounded border px-1 text-[13px] ${
-                                selectedOption
-                                  ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
-                                  : "border-neutral-600 bg-neutral-950 text-neutral-400"
-                              }`}
-                            >
-                              {option.effect}
+                            <span className="grid">
+                              <button
+                                disabled={option.canApply === false}
+                                className={`${OPTION_BUTTON_CLASS} flex min-h-[28px] items-center gap-1.5 px-2 py-1 text-left ${
+                                  selectedOption ? OPTION_SELECTED_CLASS : ""
+                                } ${
+                                  option.canApply === false
+                                    ? "cursor-not-allowed opacity-35 grayscale hover:border-neutral-700/85 hover:bg-black/[0.18]"
+                                    : ""
+                                }`}
+                                onClick={() => onSelectGlowOption(option)}
+                              >
+                                <span
+                                  className={`shrink-0 rounded border px-1 text-[13px] ${
+                                    selectedOption
+                                      ? "border-cyan-200/55 bg-cyan-900/35 text-cyan-100"
+                                      : "border-neutral-600 bg-neutral-950 text-neutral-400"
+                                  }`}
+                                >
+                                  {option.effect}
+                                </span>
+                                <span className="min-w-0 truncate text-[13px]">
+                                  {option.name}
+                                </span>
+                              </button>
                             </span>
-                            <span className="min-w-0 truncate text-[13px]">
-                              {option.name}
-                            </span>
-                          </button>
+                          </BTTooltip>
                         );
                       })}
                   </div>

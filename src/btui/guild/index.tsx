@@ -24,6 +24,7 @@ import {
   upsertGuildPinnedMessage,
 } from "../api/guild";
 import GuildEmblem from "../components/GuildEmblem";
+import { BTTooltip } from "../design-system";
 
 interface Props {
   playerInfo?: PlayerInfo;
@@ -727,17 +728,18 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
               <span>{snapshot.guild?.onlineCount || onlineMembers.length}</span>
               Online
             </div>
-            <button
-              type="button"
-              className={`${guildClasses.stat} ${activeGuildTab === "members" ? guildClasses.statActive : ""}`}
-              onClick={() => setActiveGuildTab("members")}
-              title="Open members"
-            >
-              <span>
-                {snapshot.guild?.memberCount || snapshot.members.length}
-              </span>
-              Members
-            </button>
+            <BTTooltip tooltip="Open members">
+              <button
+                type="button"
+                className={`${guildClasses.stat} ${activeGuildTab === "members" ? guildClasses.statActive : ""}`}
+                onClick={() => setActiveGuildTab("members")}
+              >
+                <span>
+                  {snapshot.guild?.memberCount || snapshot.members.length}
+                </span>
+                Members
+              </button>
+            </BTTooltip>
             <div className={guildClasses.stat}>
               <span>{sortedEvents.length}</span>
               Events
@@ -861,34 +863,33 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                       : getActivityFilterLabel(activityFilter)
                   }
                   action={
-                    <div
-                      className={guildClasses.filterStrip}
-                      title="Filter activity"
-                    >
-                      <FaFilter />
-                      {(
-                        [
-                          "all",
-                          "level-up",
-                          "realm-rank",
-                          "new-member",
-                          "event",
-                        ] as const
-                      ).map((filter) => (
-                        <button
-                          key={filter}
-                          type="button"
-                          onClick={() => setActivityFilter(filter)}
-                          className={`${guildClasses.miniButton} ${activityFilter === filter ? guildClasses.tabActive : ""}`}
-                        >
-                          {filter === "all"
-                            ? "All"
-                            : getActivityMark({
-                                type: filter,
-                              } as GuildActivityEntry)}
-                        </button>
-                      ))}
-                    </div>
+                    <BTTooltip tooltip="Filter activity">
+                      <div className={guildClasses.filterStrip}>
+                        <FaFilter />
+                        {(
+                          [
+                            "all",
+                            "level-up",
+                            "realm-rank",
+                            "new-member",
+                            "event",
+                          ] as const
+                        ).map((filter) => (
+                          <button
+                            key={filter}
+                            type="button"
+                            onClick={() => setActivityFilter(filter)}
+                            className={`${guildClasses.miniButton} ${activityFilter === filter ? guildClasses.tabActive : ""}`}
+                          >
+                            {filter === "all"
+                              ? "All"
+                              : getActivityMark({
+                                  type: filter,
+                                } as GuildActivityEntry)}
+                          </button>
+                        ))}
+                      </div>
+                    </BTTooltip>
                   }
                 />
                 <div className={`${guildClasses.list} space-y-1.5`}>

@@ -18,6 +18,7 @@ import {
 } from "../menuItems";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import OverlayTooltip from "../components/OverlayTooltip";
 
 // One menu entry: the icon circle, then the gap under it and the name chip,
 // which come out again when the labels are hidden. The entry is exactly as wide
@@ -225,36 +226,43 @@ function BTUIMenu() {
             ].filter(Boolean);
 
             return (
-              <button
+              // The bar is a native window sized exactly to the icons, and
+              // anything drawn outside those bounds is clipped away, so its
+              // tooltips go to the screen overlay rather than in-window.
+              <OverlayTooltip
                 key={item.id}
-                type="button"
-                title={item.label}
-                aria-label={`${item.label}${
-                  badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
-                }`}
-                onClick={() => void activateMenuItem(item)}
-                className="group flex w-[50px] flex-col items-center focus:outline-none"
+                content={{ kind: "text", text: item.label }}
+                placement={isVertical ? "right" : "top"}
               >
-                <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
-                  <img
-                    src={useBTIconVariant ? item.btIcon : item.icon}
-                    alt=""
-                    draggable={false}
-                    className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
-                  />
-                  {showReviewBadge && (
-                    <span className="btui-badge-dot btui-badge-dot-review absolute right-[2px] top-[2px]" />
-                  )}
-                  {showActiveBadge && (
-                    <span className="btui-badge-dot btui-badge-dot-active absolute left-[2px] top-[2px]" />
-                  )}
-                </span>
-                {!hideLabels && (
-                  <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
-                    {item.id === "keepReforge" ? "Reforge" : item.label}
+                <button
+                  type="button"
+                  aria-label={`${item.label}${
+                    badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
+                  }`}
+                  onClick={() => void activateMenuItem(item)}
+                  className="group flex w-[50px] flex-col items-center focus:outline-none"
+                >
+                  <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
+                    <img
+                      src={useBTIconVariant ? item.btIcon : item.icon}
+                      alt=""
+                      draggable={false}
+                      className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
+                    />
+                    {showReviewBadge && (
+                      <span className="btui-badge-dot btui-badge-dot-review absolute right-[2px] top-[2px]" />
+                    )}
+                    {showActiveBadge && (
+                      <span className="btui-badge-dot btui-badge-dot-active absolute left-[2px] top-[2px]" />
+                    )}
                   </span>
-                )}
-              </button>
+                  {!hideLabels && (
+                    <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
+                      {item.id === "keepReforge" ? "Reforge" : item.label}
+                    </span>
+                  )}
+                </button>
+              </OverlayTooltip>
             );
           })}
         </div>

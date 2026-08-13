@@ -1,3 +1,5 @@
+import { BTTooltip } from "../design-system";
+
 interface Props {
   children: any;
   onClick: () => void;
@@ -23,15 +25,18 @@ export default function DAoCButtonSmall({
     return "charCreationButton ";
   };
   return (
-    <button
-      onClick={() => {
-        onClick();
-      }}
-      disabled={disabled}
-      title={title}
-      className={`  ${getClasses()} ${className}`}
-    >
-      {children}
-    </button>
+    <BTTooltip tooltip={title}>
+      <span className="inline-flex">
+        <button
+          onClick={() => {
+            onClick();
+          }}
+          disabled={disabled}
+          className={`  ${getClasses()} ${className}`}
+        >
+          {children}
+        </button>
+      </span>
+    </BTTooltip>
   );
 }

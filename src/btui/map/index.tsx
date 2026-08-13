@@ -54,7 +54,7 @@ import {
   invalidateExplorationPolygonsCache,
 } from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
-import { BTWindowShell } from "../design-system";
+import { BTWindowShell, BTTooltip } from "../design-system";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -1236,30 +1236,33 @@ function Map() {
                 {showQuestsPanel &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !selectedMarker && (
-                    <button
-                      onClick={() =>
-                        setCustomRightSide(
-                          customRightSide === "markers" ? "" : "markers",
-                        )
-                      }
-                      className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
-                        customRightSide === "markers"
-                          ? "border-neutral-400 bg-neutral-800"
-                          : "border-neutral-700"
-                      }`}
-                      title={
+                    <BTTooltip
+                      tooltip={
                         customRightSide === "markers"
                           ? "Hide markers"
                           : "Show markers"
                       }
                     >
-                      <img
-                        src="/client/ui/map-markers-icon.webp"
-                        alt=""
-                        className="h-[30px] w-[30px]"
-                        draggable={false}
-                      />
-                    </button>
+                      <button
+                        onClick={() =>
+                          setCustomRightSide(
+                            customRightSide === "markers" ? "" : "markers",
+                          )
+                        }
+                        className={`absolute right-[8px] top-[8px] z-[9999] flex h-[38px] w-[38px] items-center justify-center border bg-black/80 shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] transition-colors hover:bg-neutral-900 ${
+                          customRightSide === "markers"
+                            ? "border-neutral-400 bg-neutral-800"
+                            : "border-neutral-700"
+                        }`}
+                      >
+                        <img
+                          src="/client/ui/map-markers-icon.webp"
+                          alt=""
+                          className="h-[30px] w-[30px]"
+                          draggable={false}
+                        />
+                      </button>
+                    </BTTooltip>
                   )}
                 {!playerInfo ? (
                   "Awaiting Player Info"

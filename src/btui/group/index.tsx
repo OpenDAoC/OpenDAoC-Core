@@ -51,6 +51,7 @@ import {
   BTText,
   BTTextField,
   BTWindowShell,
+  BTTooltip,
 } from "../design-system";
 import { GROUP_WINDOW_SIZE } from "./windowSize";
 
@@ -509,37 +510,37 @@ function CandidateRow({
           </BTText>
         ) : null}
       </div>
-      <div
-        className="text-left"
-        title="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped."
-      >
-        <BTText as="div" tone="subtle" size="text-sm">
-          Buffer
-        </BTText>
-        <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
-          {paused ? "Paused" : formatBufferPercent(candidate.lfgBufferPercent)}
-        </BTText>
-      </div>
-      <div
-        className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]"
-        title={bonusFormula}
-      >
-        <BTText
-          tone="success"
-          bold
-          className="text-center text-[15px] leading-none"
-        >
-          +{formatPercent(candidate.bonusDeltaPercent)}
-        </BTText>
-        <div className="text-[13px] leading-[16px] text-neutral-400">
-          <div>
-            Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
-          </div>
-          <div>
-            Class {formatPercent(projectedBreakdown?.uniqueClassBonusPercent)}
+      <BTTooltip tooltip="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped.">
+        <div className="text-left">
+          <BTText as="div" tone="subtle" size="text-sm">
+            Buffer
+          </BTText>
+          <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
+            {paused
+              ? "Paused"
+              : formatBufferPercent(candidate.lfgBufferPercent)}
+          </BTText>
+        </div>
+      </BTTooltip>
+      <BTTooltip tooltip={bonusFormula}>
+        <div className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]">
+          <BTText
+            tone="success"
+            bold
+            className="text-center text-[15px] leading-none"
+          >
+            +{formatPercent(candidate.bonusDeltaPercent)}
+          </BTText>
+          <div className="text-[13px] leading-[16px] text-neutral-400">
+            <div>
+              Size {formatPercent(projectedBreakdown?.groupSizeBonusPercent)}
+            </div>
+            <div>
+              Class {formatPercent(projectedBreakdown?.uniqueClassBonusPercent)}
+            </div>
           </div>
         </div>
-      </div>
+      </BTTooltip>
       <BTButton
         variant="primary"
         colorScheme="yellow"
@@ -622,92 +623,99 @@ function CharacterFlagRow({
     disabled || character.canFlagLfg === false || !!unavailableReason;
 
   return (
-    <div
-      role="button"
-      aria-disabled={rowDisabled}
-      aria-pressed={selected}
-      title={unavailableReason || undefined}
-      tabIndex={rowDisabled ? -1 : 0}
-      onClick={() => {
-        if (!rowDisabled) onToggle();
-      }}
-      onKeyDown={(event) => {
-        if (rowDisabled || (event.key !== "Enter" && event.key !== " ")) return;
-        event.preventDefault();
-        onToggle();
-      }}
-      className={cx(
-        "mb-[6px] flex flex-col gap-[8px] border px-[10px] py-[8px] text-left transition-colors last:mb-0",
-        selected
-          ? "border-[#6a8d42]/70 bg-[#141d0f]/70"
-          : "border-neutral-800 bg-black/35 hover:border-neutral-700",
-        rowDisabled && "cursor-not-allowed opacity-50",
-      )}
-    >
-      <div className="flex items-center gap-[10px]">
-        <IconTile classId={character.classId} />
-        <div className="min-w-0 flex-1">
-          <BTText as="div" tone="gold" size="text-sm" truncate>
-            {character.name}
-            {character.isCurrent ? " (Current)" : ""}
-          </BTText>
-          <BTText as="div" tone="muted" size="text-sm" truncate>
-            Level {character.level} {getClassName(character.classId)}
-          </BTText>
+    <BTTooltip tooltip={unavailableReason || undefined}>
+      <div
+        role="button"
+        aria-disabled={rowDisabled}
+        aria-pressed={selected}
+        tabIndex={rowDisabled ? -1 : 0}
+        onClick={() => {
+          if (!rowDisabled) onToggle();
+        }}
+        onKeyDown={(event) => {
+          if (rowDisabled || (event.key !== "Enter" && event.key !== " "))
+            return;
+          event.preventDefault();
+          onToggle();
+        }}
+        className={cx(
+          "mb-[6px] flex flex-col gap-[8px] border px-[10px] py-[8px] text-left transition-colors last:mb-0",
+          selected
+            ? "border-[#6a8d42]/70 bg-[#141d0f]/70"
+            : "border-neutral-800 bg-black/35 hover:border-neutral-700",
+          rowDisabled && "cursor-not-allowed opacity-50",
+        )}
+      >
+        <div className="flex items-center gap-[10px]">
+          <IconTile classId={character.classId} />
+          <div className="min-w-0 flex-1">
+            <BTText as="div" tone="gold" size="text-sm" truncate>
+              {character.name}
+              {character.isCurrent ? " (Current)" : ""}
+            </BTText>
+            <BTText as="div" tone="muted" size="text-sm" truncate>
+              Level {character.level} {getClassName(character.classId)}
+            </BTText>
+          </div>
+          <div className="shrink-0 text-right">
+            {unavailableReason ? (
+              <BTText size="text-sm" tone="subtle" truncate>
+                {character.isGrouped ? "Grouped" : unavailableReason}
+              </BTText>
+            ) : selected ? (
+              <BTChip
+                surface="flat"
+                tone="highlight"
+                className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[13px] text-[#8fd36f]"
+              >
+                <FaUserCheck size={10} />
+                LFG ON
+              </BTChip>
+            ) : (
+              <BTText
+                size="text-sm"
+                tone="subtle"
+                className="inline-flex items-center gap-[5px]"
+              >
+                Available
+                <FaUserPlus size={11} />
+              </BTText>
+            )}
+            {selected && !unavailableReason && (
+              <BTText
+                as="div"
+                size="text-sm"
+                tone="subtle"
+                className="mt-[3px]"
+              >
+                {paused
+                  ? "Paused"
+                  : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
+              </BTText>
+            )}
+          </div>
         </div>
-        <div className="shrink-0 text-right">
-          {unavailableReason ? (
-            <BTText size="text-sm" tone="subtle" truncate>
-              {character.isGrouped ? "Grouped" : unavailableReason}
-            </BTText>
-          ) : selected ? (
-            <BTChip
-              surface="flat"
-              tone="highlight"
-              className="h-[20px] gap-[4px] border border-[#6a8d42]/60 px-[7px] text-[13px] text-[#8fd36f]"
-            >
-              <FaUserCheck size={10} />
-              LFG ON
-            </BTChip>
-          ) : (
-            <BTText
-              size="text-sm"
-              tone="subtle"
-              className="inline-flex items-center gap-[5px]"
-            >
-              Available
-              <FaUserPlus size={11} />
-            </BTText>
-          )}
-          {selected && !unavailableReason && (
-            <BTText as="div" size="text-sm" tone="subtle" className="mt-[3px]">
-              {paused
-                ? "Paused"
-                : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
-            </BTText>
-          )}
-        </div>
+        {selected && (
+          <BTTextField
+            value={note}
+            disabled={rowDisabled}
+            maxLength={120}
+            surface="flat"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              }
+            }}
+            onChange={(event) => onNoteChange(event.target.value)}
+            onBlur={onNoteCommit}
+            placeholder="Add a note other players will see..."
+            className="h-[26px] w-full border px-[8px] text-[13px]"
+          />
+        )}
       </div>
-      {selected && (
-        <BTTextField
-          value={note}
-          disabled={rowDisabled}
-          maxLength={120}
-          surface="flat"
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.key === "Enter") {
-              event.currentTarget.blur();
-            }
-          }}
-          onChange={(event) => onNoteChange(event.target.value)}
-          onBlur={onNoteCommit}
-          placeholder="Add a note other players will see..."
-          className="h-[26px] w-full border px-[8px] text-[13px]"
-        />
-      )}
-    </div>
+    </BTTooltip>
   );
 }
 
@@ -1108,27 +1116,28 @@ export default function GroupWindow() {
                     </BTText>
                   ) : null}
                 </div>
-                <div
-                  className="mt-[8px] grid grid-cols-2 gap-[6px]"
-                  title={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+                <BTTooltip
+                  tooltip={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
                 >
-                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-sm">
-                      Size
-                    </BTText>
-                    <BTText as="div" tone="default" size="text-sm">
-                      {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
-                    </BTText>
+                  <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
+                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                      <BTText as="div" tone="subtle" size="text-sm">
+                        Size
+                      </BTText>
+                      <BTText as="div" tone="default" size="text-sm">
+                        {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
+                      </BTText>
+                    </div>
+                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                      <BTText as="div" tone="subtle" size="text-sm">
+                        Class
+                      </BTText>
+                      <BTText as="div" tone="default" size="text-sm">
+                        {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
+                      </BTText>
+                    </div>
                   </div>
-                  <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                    <BTText as="div" tone="subtle" size="text-sm">
-                      Class
-                    </BTText>
-                    <BTText as="div" tone="default" size="text-sm">
-                      {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
-                    </BTText>
-                  </div>
-                </div>
+                </BTTooltip>
               </div>
               {data?.group?.isLeader && (
                 <div className="mt-[8px] border-t border-neutral-800 pt-[8px]">

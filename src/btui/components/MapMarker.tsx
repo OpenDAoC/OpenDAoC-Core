@@ -11,6 +11,7 @@ import {
   getRealmGlow,
   getRelicTempleImage,
 } from "../map/markerArt";
+import { BTTooltip } from "../design-system";
 
 interface Props {
   children?: React.ReactElement;
@@ -174,31 +175,32 @@ const MarkerIconDisc = ({
   const discSize = iconWidth * MARKER_DISC_RATIO;
 
   const disc = (
-    <div
-      onClick={onClick}
-      className="absolute flex cursor-pointer items-center justify-center"
-      style={{
-        ...markerDiscStyle,
-        left: `${x}px`,
-        top: `${y}px`,
-        width: `${discSize}px`,
-        height: `${discSize}px`,
-        transform: "translateX(-50%) translateY(-50%)",
-        zIndex,
-      }}
-      title={title}
-    >
-      <img
-        src={src}
-        alt={alt}
-        draggable={false}
+    <BTTooltip tooltip={title}>
+      <div
+        onClick={onClick}
+        className="absolute flex cursor-pointer items-center justify-center"
         style={{
-          width: `${iconWidth}px`,
-          height: "auto",
-          display: "block",
+          ...markerDiscStyle,
+          left: `${x}px`,
+          top: `${y}px`,
+          width: `${discSize}px`,
+          height: `${discSize}px`,
+          transform: "translateX(-50%) translateY(-50%)",
+          zIndex,
         }}
-      />
-    </div>
+      >
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          style={{
+            width: `${iconWidth}px`,
+            height: "auto",
+            display: "block",
+          }}
+        />
+      </div>
+    </BTTooltip>
   );
 
   if (!hoverLabel) {
@@ -338,75 +340,75 @@ export default function UIMapMarker({
         const markerSize = markerWidth * 0.28;
 
         return (
-          <div
-            key={marker.id}
-            className="absolute text-sm"
-            style={{
-              zIndex: 31,
-              left: 0,
-              top: 0,
-              width: `${markerSize}px`,
-              height: `${markerSize}px`,
-              // translate() is compositor-only (GPU-accelerated) — no layout
-              // recalculations, so movement is significantly smoother than
-              // animating left/top which both trigger paint.
-              transform: `translate(${drawCoords.x - markerSize / 2}px, ${drawCoords.y - markerSize / 2}px)`,
-              transition: "transform 0.2s linear",
-              willChange: "transform",
-              filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.8))",
-            }}
-            title={marker.name || "You"}
-          >
-            <svg
-              viewBox="0 0 32 32"
-              className="h-full w-full"
+          <BTTooltip key={marker.id} tooltip={marker.name || "You"}>
+            <div
+              className="absolute text-sm"
               style={{
-                transform: `rotate(${rotation}deg)`,
-                transformOrigin: "50% 50%",
-                transition: "transform 0.18s linear",
+                zIndex: 31,
+                left: 0,
+                top: 0,
+                width: `${markerSize}px`,
+                height: `${markerSize}px`,
+                // translate() is compositor-only (GPU-accelerated) — no layout
+                // recalculations, so movement is significantly smoother than
+                // animating left/top which both trigger paint.
+                transform: `translate(${drawCoords.x - markerSize / 2}px, ${drawCoords.y - markerSize / 2}px)`,
+                transition: "transform 0.2s linear",
+                willChange: "transform",
+                filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.8))",
               }}
-              aria-label="Player direction"
             >
-              <path
-                d="M16 4 L27 27 L16 20 L5 27 Z"
-                fill="rgba(126,34,206,0.95)"
-                stroke="rgba(233,213,255,0.85)"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+              <svg
+                viewBox="0 0 32 32"
+                className="h-full w-full"
+                style={{
+                  transform: `rotate(${rotation}deg)`,
+                  transformOrigin: "50% 50%",
+                  transition: "transform 0.18s linear",
+                }}
+                aria-label="Player direction"
+              >
+                <path
+                  d="M16 4 L27 27 L16 20 L5 27 Z"
+                  fill="rgba(126,34,206,0.95)"
+                  stroke="rgba(233,213,255,0.85)"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          </BTTooltip>
         );
       }
 
       case MapMarkerType.GroupMember:
         return (
-          <button
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="group absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${scaledSize(34)}px`,
-              height: `${scaledSize(34)}px`,
-              filter:
-                "drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 8px rgba(52,211,153,0.9)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
-            }}
-            title={marker.name || "Group member"}
-          >
-            <img
-              src="/client/maps/objects/group_member_marker.webp"
-              alt="Group member"
-              className="h-full w-full object-contain"
-              draggable={false}
-            />
-            {marker.name && (
-              <span className="pointer-events-none absolute left-1/2 top-[-20px] hidden max-w-[120px] -translate-x-1/2 whitespace-nowrap border border-yellow-700/80 bg-black/90 px-1.5 py-0.5 text-[11px] leading-[13px] text-yellow-100 shadow-[0_2px_5px_rgba(0,0,0,0.85)] group-hover:block">
-                {marker.name}
-              </span>
-            )}
-          </button>
+          <BTTooltip key={marker.id} tooltip={marker.name || "Group member"}>
+            <button
+              onClick={() => setSelectedMarker(marker)}
+              className="group absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${scaledSize(34)}px`,
+                height: `${scaledSize(34)}px`,
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 8px rgba(52,211,153,0.9)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+              }}
+            >
+              <img
+                src="/client/maps/objects/group_member_marker.webp"
+                alt="Group member"
+                className="h-full w-full object-contain"
+                draggable={false}
+              />
+              {marker.name && (
+                <span className="pointer-events-none absolute left-1/2 top-[-20px] hidden max-w-[120px] -translate-x-1/2 whitespace-nowrap border border-yellow-700/80 bg-black/90 px-1.5 py-0.5 text-[11px] leading-[13px] text-yellow-100 shadow-[0_2px_5px_rgba(0,0,0,0.85)] group-hover:block">
+                  {marker.name}
+                </span>
+              )}
+            </button>
+          </BTTooltip>
         );
 
       case MapMarkerType.QuestAccept:
@@ -443,21 +445,21 @@ export default function UIMapMarker({
         );
       case MapMarkerType.QuestStepGoal:
         return (
-          <button
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${scaledSize(26)}px`,
-              height: `${scaledSize(26)}px`,
-              fontSize: `${Math.max(scaledSize(18), 10)}px`,
-            }}
-            title={marker.name}
-          >
-            x
-          </button>
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <button
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${scaledSize(26)}px`,
+                height: `${scaledSize(26)}px`,
+                fontSize: `${Math.max(scaledSize(18), 10)}px`,
+              }}
+            >
+              x
+            </button>
+          </BTTooltip>
         );
       case MapMarkerType.ClassTrainer:
       case MapMarkerType.PoisonMerchant:
@@ -476,29 +478,29 @@ export default function UIMapMarker({
         if (!config) return null;
         if (campMarkerTypes.has(marker.type)) {
           return (
-            <div
-              key={marker.id}
-              onClick={() => setSelectedMarker(marker)}
-              className="absolute z-20 cursor-pointer"
-              style={{
-                left: `${drawCoords.x}px`,
-                top: `${drawCoords.y}px`,
-                width: `${markerWidth}px`,
-                transform: "translateX(-50%) translateY(-50%)",
-                filter: `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
-              }}
-              title={marker.name}
-            >
-              <img
-                src={config.src}
-                alt={config.alt}
+            <BTTooltip key={marker.id} tooltip={marker.name}>
+              <div
+                onClick={() => setSelectedMarker(marker)}
+                className="absolute z-20 cursor-pointer"
                 style={{
-                  width: "100%",
-                  height: "auto",
-                  display: "block",
+                  left: `${drawCoords.x}px`,
+                  top: `${drawCoords.y}px`,
+                  width: `${markerWidth}px`,
+                  transform: "translateX(-50%) translateY(-50%)",
+                  filter: `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
                 }}
-              />
-            </div>
+              >
+                <img
+                  src={config.src}
+                  alt={config.alt}
+                  style={{
+                    width: "100%",
+                    height: "auto",
+                    display: "block",
+                  }}
+                />
+              </div>
+            </BTTooltip>
           );
         }
 
@@ -518,51 +520,51 @@ export default function UIMapMarker({
       }
       case MapMarkerType.Gravestone:
         return (
-          <div
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-30 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${markerWidth}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              filter:
-                "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 8px rgba(129,140,248,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
-            }}
-            title={marker.name}
-          >
-            <img
-              src="/client/maps/objects/gravestone_marker.webp"
-              alt="Gravestone"
-              className="h-auto w-full object-contain"
-              draggable={false}
-            />
-          </div>
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <div
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-30 cursor-pointer"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${markerWidth}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 8px rgba(129,140,248,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+              }}
+            >
+              <img
+                src="/client/maps/objects/gravestone_marker.webp"
+                alt="Gravestone"
+                className="h-auto w-full object-contain"
+                draggable={false}
+              />
+            </div>
+          </BTTooltip>
         );
       case MapMarkerType.EmptyLot:
         return (
-          <div
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-20 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${Math.max(markerWidth * 0.82, 16)}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              filter:
-                "drop-shadow(0 0 2px rgba(255,255,255,0.72)) drop-shadow(0 0 7px rgba(251,191,36,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
-            }}
-            title={marker.name}
-          >
-            <img
-              src="/client/maps/objects/empty_lot_marker.webp"
-              alt="Empty lot"
-              className="h-auto w-full object-contain"
-              draggable={false}
-            />
-          </div>
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <div
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-20 cursor-pointer"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${Math.max(markerWidth * 0.82, 16)}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.72)) drop-shadow(0 0 7px rgba(251,191,36,0.85)) drop-shadow(0 2px 2px rgba(0,0,0,0.9))",
+              }}
+            >
+              <img
+                src="/client/maps/objects/empty_lot_marker.webp"
+                alt="Empty lot"
+                className="h-auto w-full object-contain"
+                draggable={false}
+              />
+            </div>
+          </BTTooltip>
         );
       case MapMarkerType.Town: {
         if (!marker.imagePath) return null;
@@ -635,39 +637,39 @@ export default function UIMapMarker({
         );
 
         return (
-          <div
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-[20] cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${markerWidth}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-            }}
-            title={marker.name}
-          >
-            <img
-              src="/client/maps/objects/dungeon_icon.webp"
-              alt="Dungeon"
-              className="h-auto w-full object-contain"
-              draggable={false}
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <div
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-[20] cursor-pointer"
               style={{
-                filter:
-                  "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 4px rgba(148,163,184,0.75)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${markerWidth}px`,
+                transform: "translateX(-50%) translateY(-50%)",
               }}
-            />
-            {showLabel && marker.name && (
-              <span
-                className={`btmap-marker-label ysabeauBold${
-                  dungeonLabelAbove ? " btmap-marker-label-above" : ""
-                }`}
-                style={{ fontSize: `${dungeonLabelFontSize}px` }}
-              >
-                {marker.name}
-              </span>
-            )}
-          </div>
+            >
+              <img
+                src="/client/maps/objects/dungeon_icon.webp"
+                alt="Dungeon"
+                className="h-auto w-full object-contain"
+                draggable={false}
+                style={{
+                  filter:
+                    "drop-shadow(0 0 2px rgba(255,255,255,0.7)) drop-shadow(0 0 4px rgba(148,163,184,0.75)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+                }}
+              />
+              {showLabel && marker.name && (
+                <span
+                  className={`btmap-marker-label ysabeauBold${
+                    dungeonLabelAbove ? " btmap-marker-label-above" : ""
+                  }`}
+                  style={{ fontSize: `${dungeonLabelFontSize}px` }}
+                >
+                  {marker.name}
+                </span>
+              )}
+            </div>
+          </BTTooltip>
         );
       }
       case MapMarkerType.PortCamp:
@@ -709,27 +711,27 @@ export default function UIMapMarker({
         const realmGlow = getRealmGlow(realm);
 
         return (
-          <button
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-20 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${markerWidth * 1.2}px`,
-              transform: "translateX(-50%) translateY(-50%)",
-              filter: `drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 7px ${realmGlow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
-            }}
-            title={marker.name}
-          >
-            <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[64%] w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-yellow-200/80 bg-black/45 shadow-[0_0_8px_rgba(250,204,21,0.75)]" />
-            <img
-              src={templeImage}
-              alt="Relic temple"
-              className="relative h-auto w-full object-contain"
-              draggable={false}
-            />
-          </button>
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <button
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-20 cursor-pointer"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${markerWidth * 1.2}px`,
+                transform: "translateX(-50%) translateY(-50%)",
+                filter: `drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 7px ${realmGlow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
+              }}
+            >
+              <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[64%] w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-yellow-200/80 bg-black/45 shadow-[0_0_8px_rgba(250,204,21,0.75)]" />
+              <img
+                src={templeImage}
+                alt="Relic temple"
+                className="relative h-auto w-full object-contain"
+                draggable={false}
+              />
+            </button>
+          </BTTooltip>
         );
       }
       case MapMarkerType.Keep: {
@@ -934,52 +936,52 @@ export default function UIMapMarker({
         );
       case MapMarkerType.SharedLocation:
         return (
-          <button
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-40 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-yellow-200 bg-black/80 leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.8)]"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${scaledSize(22)}px`,
-              height: `${scaledSize(22)}px`,
-              fontSize: `${Math.max(scaledSize(16), 10)}px`,
-            }}
-            title={marker.name}
-          >
-            +
-          </button>
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <button
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-40 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-yellow-200 bg-black/80 leading-none text-yellow-200 shadow-[0_0_8px_rgba(250,204,21,0.8)]"
+              style={{
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${scaledSize(22)}px`,
+                height: `${scaledSize(22)}px`,
+                fontSize: `${Math.max(scaledSize(16), 10)}px`,
+              }}
+            >
+              +
+            </button>
+          </BTTooltip>
         );
       case MapMarkerType.MapPing:
         return (
-          <button
-            key={marker.id}
-            onClick={() => setSelectedMarker(marker)}
-            className="absolute z-50 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
-            style={{
-              left: `${drawCoords.x}px`,
-              top: `${drawCoords.y}px`,
-              width: `${scaledSize(52)}px`,
-              height: `${scaledSize(52)}px`,
-              filter:
-                "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 12px rgba(250,204,21,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.95))",
-            }}
-            title={marker.name}
-          >
-            <span
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20"
+          <BTTooltip key={marker.id} tooltip={marker.name}>
+            <button
+              onClick={() => setSelectedMarker(marker)}
+              className="absolute z-50 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
               style={{
-                width: `${scaledSize(46)}px`,
-                height: `${scaledSize(46)}px`,
+                left: `${drawCoords.x}px`,
+                top: `${drawCoords.y}px`,
+                width: `${scaledSize(52)}px`,
+                height: `${scaledSize(52)}px`,
+                filter:
+                  "drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 12px rgba(250,204,21,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.95))",
               }}
-            />
-            <img
-              src="/client/maps/objects/map_ping_marker_96.webp"
-              alt="Group map ping"
-              className="relative h-full w-full object-contain"
-              draggable={false}
-            />
-          </button>
+            >
+              <span
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-yellow-200/90 bg-yellow-300/20"
+                style={{
+                  width: `${scaledSize(46)}px`,
+                  height: `${scaledSize(46)}px`,
+                }}
+              />
+              <img
+                src="/client/maps/objects/map_ping_marker_96.webp"
+                alt="Group map ping"
+                className="relative h-full w-full object-contain"
+                draggable={false}
+              />
+            </button>
+          </BTTooltip>
         );
     }
     return <div className="bg-red-500 text-white" key={marker.id}></div>;

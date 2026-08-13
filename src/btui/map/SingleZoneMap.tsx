@@ -27,6 +27,7 @@ import {
   getAdjacentZoneMapUrls,
   getZoneMapUrl,
 } from "./mapImageLoading";
+import { BTTooltip } from "../design-system";
 
 const isLauncherControlledCef =
   isCefInGame &&
@@ -370,23 +371,24 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         />
       </div>
       {showZoomReset && (
-        <button
-          type="button"
-          className="absolute bottom-[30px] right-[6px] z-[10000] w-fit whitespace-nowrap border border-neutral-700 bg-black/85 px-2 py-[2px] font-mono text-[12px] leading-[16px] text-btgold shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] hover:border-neutral-500 hover:bg-neutral-900"
-          title="Reset zoom to 100%"
-          onMouseDown={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            event.nativeEvent.stopImmediatePropagation();
-          }}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onResetZoom();
-          }}
-        >
-          {zoomPercent}%
-        </button>
+        <BTTooltip tooltip="Reset zoom to 100%">
+          <button
+            type="button"
+            className="absolute bottom-[30px] right-[6px] z-[10000] w-fit whitespace-nowrap border border-neutral-700 bg-black/85 px-2 py-[2px] font-mono text-[12px] leading-[16px] text-btgold shadow-[0_0_0_1px_rgba(0,0,0,0.85),0_2px_8px_rgba(0,0,0,0.8)] hover:border-neutral-500 hover:bg-neutral-900"
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              event.nativeEvent.stopImmediatePropagation();
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onResetZoom();
+            }}
+          >
+            {zoomPercent}%
+          </button>
+        </BTTooltip>
       )}
       <MapCursorLocDisplay loc={cursorLoc} />
 
@@ -401,14 +403,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.north.length > 0 && (
               <div className="absolute top-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1 h-4   ">
                 {connectedZones.north.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`north-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -416,14 +421,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.south.length > 0 && (
               <div className="absolute bottom-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1">
                 {connectedZones.south.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`south-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -431,14 +439,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.west.length > 0 && (
               <div className="absolute top-0 bottom-0 left-0 z-[9998] flex flex-col items-start justify-center gap-2">
                 {connectedZones.west.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`west-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
@@ -446,14 +457,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             {connectedZones.east.length > 0 && (
               <div className="absolute top-0 bottom-0 right-0 z-[9998] flex flex-col items-end justify-center gap-2">
                 {connectedZones.east.map((z) => (
-                  <button
+                  <BTTooltip
                     key={`east-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
-                    onClick={() => onSelectMap(z)}
-                    title={`Open ${z.ZoneName}`}
+                    tooltip={`Open ${z.ZoneName}`}
                   >
-                    {z.ZoneName}
-                  </button>
+                    <button
+                      className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
+                      onClick={() => onSelectMap(z)}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  </BTTooltip>
                 ))}
               </div>
             )}
