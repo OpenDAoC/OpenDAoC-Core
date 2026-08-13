@@ -26,6 +26,8 @@
 !define APP_FILENAME "Blackthorn Launcher"
 
 Var BlackthornInstallPathDialog
+Var BlackthornInstallPathInput
+Var BlackthornInstallPathBrowse
 Var BlackthornInstallPathError
 Var BlackthornInstallPathCandidate
 Var BlackthornForbiddenRoot
@@ -58,13 +60,14 @@ Var BlackthornMigrationPath
 !macro customInit
   ${if} $perMachineInstallationFolder == ""
     ${GetRoot} "$WINDIR" $0
-    StrCpy $INSTDIR "$0\Blackthorn"
+    StrCpy $INSTDIR "$0\Blackthorn\${APP_FILENAME}"
   ${endif}
 !macroend
 
-; The directory page is followed by this validation page and then by the file
-; installation page. This keeps the directory chooser available while making
-; protected Windows locations unavailable as installation targets.
+; electron-builder's standard directory page treats the entered value as a
+; base directory and appends APP_FILENAME before installation. That prevents
+; users from entering an exact custom path, so the standard page is disabled in
+; electron-builder.yml and this page handles both browsing and editing.
 !macro customPageAfterChangeDir
   Page custom BlackthornInstallPathPage BlackthornInstallPathPageLeave
 !macroend
@@ -134,6 +137,20 @@ Function BlackthornValidateInstallPath
   !insertmacro blackthornCheckForbiddenRoot "$0System Volume Information" "the System Volume Information directory"
 FunctionEnd
 
+Function BlackthornEnsureLauncherFolder
+  ; Browse selects a base folder. Add the product folder once, but do not
+  ; duplicate it when the user browses directly to that folder.
+  StrLen $0 "${APP_FILENAME}"
+  StrLen $1 "$INSTDIR"
+  ${if} $1 >= $0
+    IntOp $2 $1 - $0
+    StrCpy $3 "$INSTDIR" $0 $2
+    StrCmp "$3" "${APP_FILENAME}" BlackthornEnsureLauncherFolderDone
+  ${endif}
+  StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+BlackthornEnsureLauncherFolderDone:
+FunctionEnd
+
 Function BlackthornInstallPathPage
   nsDialogs::Create 1018
   Pop $BlackthornInstallPathDialog
@@ -141,16 +158,32 @@ Function BlackthornInstallPathPage
     Abort
   ${endif}
 
-  ${NSD_CreateLabel} 0 0 100% 24u "Blackthorn will be installed to:"
+  ${NSD_CreateLabel} 0 0 100% 24u "Choose the Blackthorn Launcher installation folder:"
   Pop $0
-  ${NSD_CreateLabel} 0 28u 100% 36u "$INSTDIR"
-  Pop $0
-  ${NSD_CreateLabel} 0 72u 100% 56u "Windows system folders, Program Files, protected system folders, and the Users root cannot be used. Normal user folders are allowed. Click Next to continue."
+  ${NSD_CreateText} 0 28u 78% 14u "$INSTDIR"
+  Pop $BlackthornInstallPathInput
+  ${NSD_CreateButton} 80% 28u 20% 14u "Browse..."
+  Pop $BlackthornInstallPathBrowse
+  ${NSD_OnClick} $BlackthornInstallPathBrowse BlackthornBrowseInstallPath
+  ${NSD_CreateLabel} 0 52u 100% 56u "The path above is used exactly as entered. When you browse for a base folder, Blackthorn Launcher is added automatically. Windows system folders, Program Files, protected system folders, and the Users root cannot be used."
   Pop $0
   nsDialogs::Show
 FunctionEnd
 
+Function BlackthornBrowseInstallPath
+  ${NSD_GetText} $BlackthornInstallPathInput $0
+  nsDialogs::SelectFolderDialog "Select a base installation folder" "$0"
+  Pop $1
+  StrCmp "$1" "error" 0 +2
+    Return
+
+  StrCpy $INSTDIR "$1"
+  Call BlackthornEnsureLauncherFolder
+  ${NSD_SetText} $BlackthornInstallPathInput "$INSTDIR"
+FunctionEnd
+
 Function BlackthornInstallPathPageLeave
+  ${NSD_GetText} $BlackthornInstallPathInput $INSTDIR
   Call BlackthornValidateInstallPath
   ${if} $BlackthornInstallPathError != ""
     MessageBox MB_ICONSTOP|MB_OK "Please choose a different installation folder. $BlackthornInstallPathError is protected by Windows."

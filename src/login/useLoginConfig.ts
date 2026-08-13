@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getVersion, invoke } from "../runtime";
-import { readTextFile, exists, mkdir } from "../runtime/fs";
+import { readTextFile, exists } from "../runtime/fs";
 import { open } from "../runtime/dialog";
 import { getCurrentWindow } from "../runtime";
 import {
@@ -19,7 +19,7 @@ import {
   writeFloatingUiPosition,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
-import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { launcherConfigBaseDir } from "../storage";
 import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
@@ -226,11 +226,6 @@ export function useLoginConfig() {
       "",
     );
     setExecutablePath(executableDirPath);
-
-    // Ensure data directory exists
-    if (!(await exists(`data`, { baseDir: launcherDataBaseDir() }))) {
-      await mkdir(`data`, { baseDir: launcherDataBaseDir() });
-    }
 
     // Check if config exists
     const doesExist = await exists("config.json", {

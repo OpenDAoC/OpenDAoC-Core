@@ -2,7 +2,7 @@
 import { getCurrentWindow } from "../runtime";
 import { LogicalSize } from "../runtime/geometry";
 import { getVersion, invoke } from "../runtime";
-import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { readTextFile, exists, writeTextFile } from "../runtime/fs";
 import { open } from "../runtime/dialog";
 import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
@@ -23,7 +23,7 @@ import {
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
-import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { launcherConfigBaseDir } from "../storage";
 
 interface UseLoginSetupParams {
   setState: React.Dispatch<React.SetStateAction<LoginState>>;
@@ -171,9 +171,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     setDetails({ username: last_username, password: "" });
     const appVersion = await getVersion();
     setVersion(appVersion);
-    if (!(await exists("data", { baseDir: launcherDataBaseDir() }))) {
-      await mkdir("data", { baseDir: launcherDataBaseDir() });
-    }
     const executableDirPath: string = await invoke("get_exe_path");
     console.debug("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(

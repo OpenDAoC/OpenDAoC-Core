@@ -16,7 +16,6 @@ import { MessageType } from "../../websockets/MessageType";
 import { info, warn } from "../../runtime/log";
 import { saveWindowGeometry, StateFlags } from "../windowState";
 
-import * as fs from "../../runtime/fs";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "../../runtime/geometry";
@@ -27,7 +26,6 @@ import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 import { useWindowSettings } from "../hooks/useWindowSettings";
 import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
-import { launcherDataBaseDir } from "../../storage";
 import {
   hideCurrentBTUIWindow,
   setCurrentBTUIWindowAnchor,
@@ -588,53 +586,6 @@ export default function BTUIWindow({
     }
   }, [authStatus, navigate]);
 
-  useEffect(() => {
-    /*
-        getCurrentWebviewWindow().onMoved(({ payload: position }) => {
-            console.log('Window moved', position);
-        });*/
-    if (isInExecutable()) {
-      /*
-            try {
-                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource }).then((data) => {
-                    const pos = JSON.parse(data);
-                    console.log(`[BTUIWindow] Read file :)`, pos);
-                    getCurrentWebviewWindow().setPosition(new LogicalPosition(pos.x, pos.y));
-                }).catch((e) => {
-                    console.error(e);
-                });
-            }
-            catch (e) {
-
-            }*/
-
-      try {
-        getCurrentWebviewWindow().onCloseRequested(async (_event: any) => {
-          _event.preventDefault();
-          await onBeforeClose?.();
-          const pos = await getCurrentWebviewWindow().outerPosition();
-          const scaleFactor = await (
-            await getCurrentWebviewWindow()
-          ).scaleFactor();
-          pos.x = pos.x / scaleFactor;
-          pos.y = pos.y / scaleFactor;
-          const windowSettings = {
-            ...pos,
-            windowResizeDelta: windowResizeDeltaRef.current,
-            windowScale: windowScaleRef.current,
-          };
-          try {
-            await fs.writeTextFile(
-              `data/window_${WindowType[type]}`,
-              JSON.stringify(windowSettings),
-              { baseDir: launcherDataBaseDir() },
-            );
-          } catch (ex) {}
-        });
-      } catch (e) {}
-    }
-  }, []);
-
   /*
   useEffect(() => {
     let unlisten: any = null;
@@ -1031,31 +982,16 @@ export default function BTUIWindow({
     persistWindowResizeDelta(type, windowResizeDelta);
   }, [isUniformDeltaResize, type, windowResizeDelta]);
 
-  const persistWindowGeometry = useCallback(
-    async (
-      nextScale = windowScaleRef.current,
-      nextResizeDelta = windowResizeDeltaRef.current,
-    ) => {
-      if (!isInExecutable()) {
-        return;
-      }
+  const persistWindowGeometry = useCallback(async () => {
+    if (!isInExecutable()) {
+      return;
+    }
 
-      const pos = await getCurrentWebviewWindow().outerPosition();
-      const windowSettings = {
-        ...pos,
-        windowResizeDelta: nextResizeDelta,
-        windowScale: nextScale,
-      };
-      await fs.writeTextFile(
-        `data/window_${WindowType[type]}`,
-        JSON.stringify(windowSettings),
-        {
-          baseDir: launcherDataBaseDir(),
-        },
-      );
-    },
-    [type],
-  );
+    // Electron persists native window state below app.getPath("userData"),
+    // which survives launcher updates. Do not write window state below the
+    // install/resources directory: NSIS replaces that directory on update.
+    await saveWindowGeometry(StateFlags.ALL);
+  }, []);
 
   const changeScale = useCallback(
     async (scale: number) => {
@@ -1066,7 +1002,7 @@ export default function BTUIWindow({
       setWindowScale(nextScale);
       windowScaleRef.current = nextScale;
       persistWindowScale(type, nextScale);
-      await persistWindowGeometry(nextScale);
+      await persistWindowGeometry();
     },
     [height, persistWindowGeometry, sizedByLayout, type, width],
   );
@@ -1086,7 +1022,7 @@ export default function BTUIWindow({
       setWindowResizeDelta(nextDelta);
       windowResizeDeltaRef.current = nextDelta;
       persistWindowResizeDelta(type, nextDelta);
-      await persistWindowGeometry(undefined, nextDelta);
+      await persistWindowGeometry();
     },
     [height, persistWindowGeometry, type, uniformDeltaResizeConfig, width],
   );
