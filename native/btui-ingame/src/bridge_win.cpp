@@ -66,8 +66,11 @@ constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
 constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
 constexpr std::uintptr_t kSaveCharacterIniVa = 0x004c1844U;
 constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
-constexpr std::uintptr_t kChatLayoutGuardVa = 0x004cbe42U;
-constexpr std::uintptr_t kChatLayoutInitializedOffset = 0x000355fdU;
+constexpr std::uintptr_t kFindChatWindowVa = 0x004d21beU;
+constexpr std::uintptr_t kApplyChatLayoutVa = 0x004d1ab1U;
+constexpr std::uintptr_t kPrimaryChatParentOffset = 0x0000001cU;
+constexpr std::uintptr_t kPrimaryChatTabOffset = 0x00036fc0U;
+constexpr std::uintptr_t kChatTabParentOffset = 0x0000007cU;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr float kPlayerNameplateRange = 1200.0f;
 
@@ -454,30 +457,126 @@ std::uintptr_t GameAddress(std::uintptr_t va)
         reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
 }
 
+bool ApplyChatLayoutLine(
+    void* tab, void* parent, char* values, std::uintptr_t apply_address)
+{
+    if (tab == nullptr || parent == nullptr || values == nullptr ||
+        apply_address == 0U)
+        return false;
+    std::uint32_t selected{};
+    std::uint32_t scrolling{};
+    __try
+    {
+        // This is the register/stack convention used by the game's own four
+        // call sites for its chat-layout parser. It is not a normal C ABI.
+        __asm
+        {
+            push esi
+            lea ecx, scrolling
+            push ecx
+            lea ecx, selected
+            push ecx
+            push tab
+            mov esi, parent
+            mov eax, values
+            mov ecx, apply_address
+            call ecx
+            pop esi
+        }
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+bool ApplyLiveChatLayouts(
+    void* ui_manager, std::string_view character_name,
+    std::uintptr_t find_address, std::uintptr_t apply_address)
+{
+    const char* app_data = std::getenv("APPDATA");
+    if (app_data == nullptr || *app_data == '\0' || ui_manager == nullptr)
+        return false;
+    const std::filesystem::path ini = std::filesystem::path(app_data) /
+        "Electronic Arts" / "Dark Age of Camelot" / "Blackthorn" /
+        (std::string(character_name) + "-5.ini");
+    std::ifstream input(ini);
+    if (!input) return false;
+
+    using FindChatWindowFn = void*(__stdcall*)(const char*);
+    const auto find_chat = reinterpret_cast<FindChatWindowFn>(find_address);
+    bool in_panels = false;
+    bool found_layout = false;
+    bool all_applied = true;
+    std::string line;
+    while (std::getline(input, line))
+    {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty() && line.front() == '[')
+        {
+            in_panels = line == "[Panels]";
+            continue;
+        }
+        if (!in_panels || line.rfind("ChatWindow", 0U) != 0U) continue;
+        const std::size_t equals = line.find('=');
+        const std::size_t comma = line.find(',', equals + 1U);
+        if (equals == std::string::npos || comma == std::string::npos) continue;
+        found_layout = true;
+        const std::string name = line.substr(equals + 1U, comma - equals - 1U);
+        std::vector<char> values(
+            line.begin() + static_cast<std::ptrdiff_t>(comma + 1U), line.end());
+        values.push_back('\0');
+
+        void* tab{};
+        void* parent{};
+        if (name == "Main")
+        {
+            const auto base = reinterpret_cast<std::uintptr_t>(ui_manager);
+            // The game's caller loads ESI (the parent) from +0x1c and passes
+            // +0x36fc0 as the tab. These were reversed in the crashing build.
+            parent = *reinterpret_cast<void**>(base + kPrimaryChatParentOffset);
+            tab = *reinterpret_cast<void**>(base + kPrimaryChatTabOffset);
+        }
+        else
+        {
+            tab = find_chat(name.c_str());
+            if (tab != nullptr)
+                parent = *reinterpret_cast<void**>(
+                    reinterpret_cast<std::uintptr_t>(tab) +
+                    kChatTabParentOffset);
+        }
+        all_applied = ApplyChatLayoutLine(
+            tab, parent, values.data(), apply_address) && all_applied;
+    }
+    return found_layout && all_applied;
+}
+
 bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
 {
     const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
     const std::uintptr_t reload_address = GameAddress(kReloadCharacterIniVa);
-    const std::uintptr_t chat_layout_guard = GameAddress(kChatLayoutGuardVa);
+    const std::uintptr_t find_chat_address = GameAddress(kFindChatWindowVa);
+    const std::uintptr_t apply_chat_address = GameAddress(kApplyChatLayoutVa);
     const std::uintptr_t singleton_address = GameAddress(kUiSingletonVa);
     if (save_address == 0U || reload_address == 0U ||
-        chat_layout_guard == 0U || singleton_address == 0U)
+        find_chat_address == 0U || apply_chat_address == 0U ||
+        singleton_address == 0U)
         return false;
 
     // Refuse to call through offsets from a different client build.
     const auto* save_prefix = reinterpret_cast<const std::uint8_t*>(save_address);
     const auto* reload_prefix = reinterpret_cast<const std::uint8_t*>(reload_address);
-    const auto* chat_layout_guard_prefix =
-        reinterpret_cast<const std::uint8_t*>(chat_layout_guard);
+    const auto* find_chat_prefix =
+        reinterpret_cast<const std::uint8_t*>(find_chat_address);
+    const auto* apply_chat_prefix =
+        reinterpret_cast<const std::uint8_t*>(apply_chat_address);
     if (save_prefix[0] != 0x55U || save_prefix[1] != 0x8bU ||
         save_prefix[2] != 0xecU || reload_prefix[0] != 0xa1U ||
         reload_prefix[5] != 0x85U || reload_prefix[6] != 0xc0U ||
-        chat_layout_guard_prefix[0] != 0x38U ||
-        chat_layout_guard_prefix[1] != 0x9fU ||
-        chat_layout_guard_prefix[2] != 0xfdU ||
-        chat_layout_guard_prefix[3] != 0x55U ||
-        chat_layout_guard_prefix[4] != 0x03U ||
-        chat_layout_guard_prefix[5] != 0x00U)
+        find_chat_prefix[0] != 0x56U || find_chat_prefix[1] != 0x8bU ||
+        find_chat_prefix[2] != 0x35U || apply_chat_prefix[0] != 0x55U ||
+        apply_chat_prefix[1] != 0x8bU || apply_chat_prefix[2] != 0xecU)
         return false;
 
     if (request.operation == btui::protocol::ProfileIniOperation::Save)
@@ -493,16 +592,11 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
     {
         void* ui_manager = *reinterpret_cast<void**>(singleton_address);
         if (ui_manager == nullptr) return false;
-        auto* chat_layout_initialized = reinterpret_cast<std::uint8_t*>(
-            reinterpret_cast<std::uintptr_t>(ui_manager) +
-            kChatLayoutInitializedOffset);
-        // Run the game's own guarded chat-layout path. Directly calling its
-        // internal per-window parser is unsafe while the UI is live and can
-        // terminate the client when it encounters a secondary chat window.
-        *chat_layout_initialized = 0U;
         using ReloadFn = void(__cdecl*)(const char*);
         reinterpret_cast<ReloadFn>(reload_address)(request.character_name.c_str());
-        return *chat_layout_initialized != 0U;
+        return ApplyLiveChatLayouts(
+            ui_manager, request.character_name,
+            find_chat_address, apply_chat_address);
     }
     return false;
 }
