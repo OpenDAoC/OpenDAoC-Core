@@ -237,8 +237,6 @@ namespace Blackthorn.GS
             if (isTryGenerateRunning)
             {
                 log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
-                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
-                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
                 return;
             }
 

@@ -160,7 +160,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (bothInstant)
+                if (bothInstant && !bothHelpful)
                 {
                     player.Out.SendMessage("When binding an offensive and a defensive spell, only one of them may be instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;

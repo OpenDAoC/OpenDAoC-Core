@@ -1135,8 +1135,6 @@ namespace DOL.GS.ServerRules
 
             ECS.Debug.Diagnostics.RecordMonsterKilled();
 
-            ProcessBtQuestCredit(killedNpc);
-
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1154,6 +1152,8 @@ namespace DOL.GS.ServerRules
 
             if (playerCountAndDamage.Count == 0)
                 return;
+
+            ProcessBtQuestCredit(killedNpc);
 
             string killCredit = null;
 

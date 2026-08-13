@@ -35,6 +35,12 @@ public class ExplorationAreaControllerNPC : NPCArea
         public ExplorationAreaControllerNPC Area { get; init; }
     }
 
+    /// <summary>
+    /// Subclasses that only borrow the area plumbing (town influence markers, for example) return false so they
+    /// stay out of the zone totals and never award a discovery. They are still tracked for area descriptions.
+    /// </summary>
+    protected virtual bool CountsAsExplorationPoint => true;
+
     protected override bool ShouldDisplayAreaMessage(BTPlayer player)
     {
         if (player?.CurrentAreas == null || string.IsNullOrEmpty(DisplayMessage))
@@ -118,6 +124,53 @@ public class ExplorationAreaControllerNPC : NPCArea
         }
 
         return progress;
+    }
+
+    /// <summary>
+    /// Share of a level's experience that may come from exploring before discoveries stop paying out.
+    /// </summary>
+    public const int ExplorationExpPercentOfLevel = 50;
+
+    public static long GetExplorationExpCapForLevel(BTPlayer player)
+    {
+        if (player == null)
+        {
+            return 0;
+        }
+
+        long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+        return currentLevelExp > 0 ? currentLevelExp * ExplorationExpPercentOfLevel / 100 : 0;
+    }
+
+    public static int GetAreaCountForZone(ushort zoneId)
+    {
+        lock (AreasLock)
+        {
+            AreaCountByZoneId.TryGetValue(zoneId, out int count);
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// The areas that make up the zone's exploration total. Subclasses that do not count are left out.
+    /// </summary>
+    public static List<ExplorationAreaControllerNPC> GetAreasForZone(ushort zoneId)
+    {
+        List<ExplorationAreaControllerNPC> zoneAreas = new();
+
+        lock (AreasLock)
+        {
+            for (int i = 0; i < Areas.Count; i++)
+            {
+                ExplorationAreaControllerNPC area = Areas[i];
+                if (area != null && area._indexedZoneId == zoneId)
+                {
+                    zoneAreas.Add(area);
+                }
+            }
+        }
+
+        return zoneAreas;
     }
 
     public static string GetAreaDescriptionAtSpot(Region region, int x, int y, int z)
@@ -233,11 +286,18 @@ public class ExplorationAreaControllerNPC : NPCArea
             Areas.Add(this);
 
             ushort zoneId = CurrentZone.ID;
-            AreaCountByZoneId.TryGetValue(zoneId, out int count);
-            AreaCountByZoneId[zoneId] = count + 1;
-
             ushort regionId = CurrentRegionID;
             AddAreaToRegionSnapshot(regionId, this);
+            _indexedRegionId = regionId;
+            _isIndexed = true;
+
+            if (!CountsAsExplorationPoint)
+            {
+                return;
+            }
+
+            AreaCountByZoneId.TryGetValue(zoneId, out int count);
+            AreaCountByZoneId[zoneId] = count + 1;
 
             if (!string.IsNullOrEmpty(InternalID))
             {
@@ -254,8 +314,6 @@ public class ExplorationAreaControllerNPC : NPCArea
             }
 
             _indexedZoneId = zoneId;
-            _indexedRegionId = regionId;
-            _isIndexed = true;
         }
     }
 
@@ -385,6 +443,8 @@ public class ExplorationAreaControllerNPC : NPCArea
         if (player.IsRiding || player.IsOnHorse) return;
         base.OnEnterArea(player);
 
+        if (!CountsAsExplorationPoint) return;
+
         if (player.Level >= 2 && player.TryQueueExplorationForSave(this.InternalID, "area"))
         {
             player.OnExplorationChanged();
@@ -413,9 +473,8 @@ public class ExplorationAreaControllerNPC : NPCArea
             ExploreZoneProgress areaProgress = BuildAreaProgressForZone(this.CurrentZone.ID, player.ExploreList);
             ExplorationProgressService.RefreshZoneExploreProgress(player, this.CurrentZone);
 
-            long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
             long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
-            long maxEnhanceExpThisLevel = currentLevelExp / 2;
+            long maxEnhanceExpThisLevel = GetExplorationExpCapForLevel(player);
             if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
             {
                 xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
