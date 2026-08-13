@@ -14,11 +14,14 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
-import { httpPost, isTauri } from "../../http/http";
+import { httpPost, isBTUIRuntime } from "../../http/http";
+import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import {
+  emitItemDbHover,
+  emitItemDbSelection,
+} from "../templatebuilder/itemDbHandoff";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import BTUIWindow from "../components/BTUIWindow";
-import { getCurrentWebviewWindow } from "../../runtime";
-import { emit as tauriEmit, listen } from "../../runtime";
 import { InventoryItem } from "../auctionhouse";
 import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
 import BottomActionBar from "./BottomActionBar";
@@ -601,14 +604,14 @@ function ItemDatabase({
   }, [isStandalone]);
 
   const handleStandaloneItemSelect = async (item: InventoryItem) => {
-    if (isTauri) {
-      await tauriEmit("tb-item-selected", item);
-      getCurrentWebviewWindow().hide();
-    }
+    if (!isBTUIRuntime) return;
+    emitItemDbSelection(item);
+    emitItemDbHover(null);
+    await hideCurrentBTUIWindow();
   };
 
   const handleItemHover = (item: InventoryItem | null) => {
-    if (!openedByTemplateBuilder || !isTauri) return;
+    if (!openedByTemplateBuilder || !isBTUIRuntime) return;
     if (item) {
       // Only preview items that actually fit the opened slot
       if (
@@ -621,9 +624,9 @@ function ItemDatabase({
         item.object_type !== effectiveObjectTypeToFind
       )
         return;
-      tauriEmit("tb-item-hovered", item);
+      emitItemDbHover(item);
     } else {
-      tauriEmit("tb-item-hover-end", {});
+      emitItemDbHover(null);
     }
   };
 

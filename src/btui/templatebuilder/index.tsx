@@ -26,10 +26,12 @@ import {
 } from "../../util";
 import { inventorySlotToName } from "./inventorySlotToName";
 import {
-  TB_INVENTORY_DELVE_EVENT,
   getItemRealm,
   isEquipableItem,
+  setInventoryImportArmed as publishInventoryImportArmed,
+  useInventoryDelveHandoff,
 } from "./inventoryImport";
+import { useItemDbHoveredItem, useItemDbSelection } from "./itemDbHandoff";
 import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -150,7 +152,7 @@ import {
 } from "../craftorder/craftData";
 import { fetchIngredientPrices } from "../craftorder/ingredientPrices";
 import ItemDatabase from "../itemdatabase/itemdatabase";
-import { isTauri, httpPost } from "../../http/http";
+import { isBTUIRuntime, isTauri, httpPost } from "../../http/http";
 import { toast as notify } from "react-toastify";
 import {
   getAssignedOrderCancelState,
@@ -805,6 +807,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [pendingInventoryImport, setPendingInventoryImport] = useState<
     InventoryItem[] | null
   >(null);
+
+  useEffect(() => {
+    publishInventoryImportArmed(inventoryImportArmed);
+    if (!inventoryImportArmed) return;
+    return () => publishInventoryImportArmed(false);
+  }, [inventoryImportArmed]);
 
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
@@ -2024,11 +2032,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
   // Items delved in the Inventory window. Only equipable pieces can go on the
   // doll; a multi-item selection is confirmed before it overwrites slots.
-  useListen(TB_INVENTORY_DELVE_EVENT, (event: any) => {
+  useInventoryDelveHandoff((delved) => {
     if (!inventoryImportArmed || selectedDollSlot === null) return;
-    const equipable = ((event.payload ?? []) as InventoryItem[]).filter(
-      isEquipableItem,
-    );
+    const equipable = delved.filter(isEquipableItem);
     if (equipable.length === 0) {
       notify.error("No equipable items in the inventory selection.");
       return;
@@ -2046,10 +2052,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setSelectedSlot(slot);
     selectedSlotRef.current = slot;
     const templateRealm = getRealmForClass(builderClassId);
-    // Pass filter as extraData — Rust writes it to localStorage via init script (cold)
-    // or win.eval + btui-window-extra-data event (warm), before the window is shown.
-    if (!isTauri) {
-      // Browser mode: show Item DB inline instead of in a separate window
+    // The filter travels as extraData; every windowed host delivers it to the
+    // Item DB window before it is shown.
+    if (!isBTUIRuntime) {
+      // Browser mode has no second window, so the Item DB renders inline.
       setInlineItemDBFilter({
         itemTypeToFind: getItemTypeToFind(slot),
         objectTypeToFind: getObjectTypeToFind(slot),
@@ -2103,9 +2109,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setHoveredPreviewItem(null);
   };
 
-  // Listen for item selected in the standalone Item Database window
-  useListen("tb-item-selected", (event: any) => {
-    const item: InventoryItem = event.payload;
+  // Item picked in the standalone Item Database window
+  useItemDbSelection((item) => {
     const slot = selectedSlotRef.current;
     if (!slot) return;
     if (!isItemValidForSlot(item, slot)) return;
@@ -2138,12 +2143,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   });
 
   // Preview: item hovered in the Item DB window
-  useListen("tb-item-hovered", (event: any) => {
-    setHoveredPreviewItem(event.payload as InventoryItem);
-  });
-  useListen("tb-item-hover-end", () => {
-    setHoveredPreviewItem(null);
-  });
+  useItemDbHoveredItem(setHoveredPreviewItem);
 
   const handleItemSelect = (item: InventoryItem) => {
     if (selectedSlot) {
