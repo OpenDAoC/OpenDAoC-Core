@@ -151,12 +151,15 @@ export class CefRealtimeRelay {
   publish(message: unknown): void {
     const body = JSON.stringify(message);
     const frame = `data: ${body}\n\n`;
-    const type =
+    const rawType =
       message && typeof message === "object" && "Type" in message
-        ? Number((message as { Type?: unknown }).Type)
+        ? (message as { Type?: unknown }).Type
         : undefined;
+    const type = rawType === undefined ? undefined : Number(rawType);
     const mapOnly = type !== undefined && MAP_ONLY_MESSAGE_TYPES.has(type);
     const floatingUiOnly = type === FLOATING_UI_MESSAGE_TYPE;
+    const highFrequency =
+      mapOnly || floatingUiOnly || rawType === "PlayerPosition";
     if (type === PLAYER_INFO_MESSAGE_TYPE)
       this.latestPlayerInfoMessage = message;
     if (type === 4) {
@@ -190,7 +193,7 @@ export class CefRealtimeRelay {
       if (now - this.lastNoClientLogAt < 30_000) return;
       this.lastNoClientLogAt = now;
     }
-    if (mapOnly || floatingUiOnly) {
+    if (highFrequency) {
       const now = Date.now();
       if (now - this.lastHighFrequencyLogAt < 30_000) return;
       this.lastHighFrequencyLogAt = now;
@@ -198,7 +201,7 @@ export class CefRealtimeRelay {
     this.logger?.info("[CEF relay] message published", {
       clients: this.clientCount,
       recipients,
-      type,
+      type: rawType,
     });
   }
 

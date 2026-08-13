@@ -13,6 +13,8 @@ import RealmOverviewMap from "./RealmOverviewMap";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { signalRService } from "../../services/signalRService";
+import { usePlayerPosition } from "../../hooks/usePlayerPosition";
+import { applyLivePlayerCoordinates } from "./livePlayerMarker";
 
 interface BTMapProps {
   playerInfo?: PlayerInfo;
@@ -31,6 +33,7 @@ const getFrontierMarkerTypes = new Set<MapMarkerType>([
 ]);
 
 function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
+  const playerPosition = usePlayerPosition();
   const [mapPingContextMenu, setMapPingContextMenu] = useState<{
     left: number;
     top: number;
@@ -75,9 +78,14 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     },
   );
 
+  const liveStateMarkers = useMemo(
+    () => applyLivePlayerCoordinates(stateMarkers, allZones, playerPosition),
+    [allZones, playerPosition, stateMarkers],
+  );
+
   const mapMarkersToDraw = useMemo(
     () =>
-      stateMarkers.filter((marker) => {
+      liveStateMarkers.filter((marker) => {
         if (!getFrontierMarkerTypes.has(marker.type)) {
           return false;
         }
@@ -92,7 +100,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
         const zone = allZones.find((item) => item.ZoneID === marker.zoneId);
         return zone?.IsFrontiers === true;
       }),
-    [allZones, stateMarkers],
+    [allZones, liveStateMarkers],
   );
 
   const innerTransformRef = useRef<HTMLDivElement>(null);
@@ -112,7 +120,7 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     showRealmOverview: false,
     showingFrontiers: true,
     playerInfo: mapPlayerInfo,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     allZones,
     dragElementRef: innerTransformRef,
   });

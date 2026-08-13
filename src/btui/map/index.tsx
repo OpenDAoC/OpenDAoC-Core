@@ -55,6 +55,8 @@ import {
 } from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell, BTTooltip } from "../design-system";
+import { usePlayerPosition } from "../../hooks/usePlayerPosition";
+import { applyLivePlayerCoordinates } from "./livePlayerMarker";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -219,6 +221,7 @@ function Map() {
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const playerPosition = usePlayerPosition();
   const { showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems } = usePlayerInventory();
   // Fetch entity influences data when component loads
@@ -399,12 +402,16 @@ function Map() {
     updateQuestProgress,
     setPlayerInfo,
   );
+  const liveStateMarkers = useMemo(
+    () => applyLivePlayerCoordinates(stateMarkers, allZones, playerPosition),
+    [allZones, playerPosition, stateMarkers],
+  );
 
   // Live position, which stays correct even while the map is showing another
   // zone - unlike the zone-filtered marker lists further down.
   const playerMarker = useMemo(
-    () => stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer),
-    [stateMarkers],
+    () => liveStateMarkers.find((m) => m.type === MapMarkerType.MainPlayer),
+    [liveStateMarkers],
   );
 
   // Use zone data hook
@@ -621,7 +628,7 @@ function Map() {
     showRealmOverview,
     showingFrontiers,
     playerInfo,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     allZones,
     overviewRealm,
     overviewFocusZoneId,
@@ -809,7 +816,7 @@ function Map() {
     questMapMarkers,
     currentMap,
     selectedQuestId,
-    stateMarkers,
+    stateMarkers: liveStateMarkers,
     showRealmOverview,
     showingFrontiers,
     lootRecommendationsMapMarkers,

@@ -4,6 +4,7 @@ export * from "./game-patches.ts";
 export * from "./koffi-win32.ts";
 export * from "./nameplate-patch.ts";
 export * from "./nameplate-table-patch.ts";
+export * from "./player-position.ts";
 export * from "./process-memory.ts";
 export * from "./win32-types.ts";
 export * from "./window-control.ts";

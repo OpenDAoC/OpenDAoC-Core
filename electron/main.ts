@@ -65,6 +65,7 @@ import {
   createKoffiWin32Api,
   PowerShellWmiQuery,
   WindowsChatInput,
+  type PlayerPosition,
   type ChatTextEncoding,
   type Win32Api,
   launchWindowsGameSuspended,
@@ -80,6 +81,10 @@ import {
 import { getLogFilePath, initializeLogging } from "./logging.js";
 import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
 import embeddedRegionsDat from "../src/data/regions.dat";
+import {
+  startPlayerPositionMonitor,
+  type PlayerPositionMonitor,
+} from "./player-position.js";
 
 initializeLogging();
 
@@ -157,6 +162,7 @@ let stopCefRecoveryListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const discordPresence = createDiscordPresenceService();
+let playerPositionMonitor: PlayerPositionMonitor | undefined;
 subscribeBTStoreUpdates((update) => {
   sendRuntimeEvent("bt-store-update", update);
   cefRealtimeRelay?.publish(update);
@@ -303,6 +309,10 @@ function installIpc(): void {
 }
 
 function registerCoreCommands(): void {
+  registerCommand(
+    "get_player_position",
+    () => playerPositionMonitor?.getCurrent() ?? null,
+  );
   registerCommand("close_splashscreen", () => {
     const splash = getWindow("splashscreen");
     if (splash) setTimeout(() => splash.close(), 50);
@@ -406,6 +416,7 @@ async function registerServiceCommands(): Promise<void> {
             "set_icon_version",
             "bt_store_get",
             "bt_store_apply",
+            "get_player_position",
             // Opens one fixed launcher window and takes no arguments: the
             // in-game settings window offers the floating UI's position
             // editor, which on the desktop is a launcher window.
@@ -1251,6 +1262,17 @@ void app
     });
     if (getGameActivity() === "running") void discordPresence.setPlaying();
     stopGameActivityMonitor = startGameActivityMonitor();
+    if (process.platform === "win32") {
+      playerPositionMonitor = startPlayerPositionMonitor({
+        api: createKoffiWin32Api(),
+        processes: createSystemProcessAdapter(),
+        logger: console,
+        publish(position: PlayerPosition | null) {
+          sendRuntimeEvent("player-position", position);
+          cefRealtimeRelay?.publish({ Type: "PlayerPosition", Data: position });
+        },
+      });
+    }
     if (app.isPackaged)
       void checkForUpdates().catch((error) =>
         console.warn("Update check failed", error),
@@ -1266,6 +1288,8 @@ app.on("before-quit", (event) => {
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
   stopCefRecoveryListener?.();
+  playerPositionMonitor?.stop();
+  playerPositionMonitor = undefined;
   if (shutdownComplete) return;
   event.preventDefault();
   shutdownPromise ??= Promise.all([
