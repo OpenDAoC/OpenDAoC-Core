@@ -400,6 +400,10 @@ async function openWebview(args: Args): Promise<void> {
     shadow: process.platform !== "win32",
     resizable: process.platform !== "win32",
   });
+  // Newly-created BTUI windows start hidden so they do not flash before their
+  // route is ready. Existing windows are shown above, but the first instance
+  // also needs an explicit show once Electron has finished creating it.
+  window.once("ready-to-show", () => showInactive(window));
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
   );

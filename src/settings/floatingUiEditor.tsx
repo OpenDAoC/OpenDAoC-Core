@@ -222,7 +222,7 @@ export function FloatingUiEditor({
   };
 
   return (
-    <>
+    <div className="floating-ui-settings">
       <SettingsSectionLabel>Appearance</SettingsSectionLabel>
       <div className="settings-action-row flex flex-wrap items-center gap-2 px-1 py-[6px]">
         <SettingsButton onClick={openPositionEditor}>
@@ -366,6 +366,6 @@ export function FloatingUiEditor({
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

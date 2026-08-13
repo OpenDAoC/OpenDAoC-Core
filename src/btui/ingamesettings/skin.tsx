@@ -198,8 +198,8 @@ function Select(props: SettingsSelectProps) {
       {...props}
       triggerClassName={`${FIELD_CLASS} flex items-center justify-between gap-1 text-left`}
       listClassName="overflow-y-auto border border-neutral-600/80 bg-black p-[2px] shadow-[0_12px_24px_rgba(0,0,0,0.6)]"
-      optionClassName="block w-full px-[6px] py-[4px] text-left text-[13px] leading-tight text-neutral-300 hover:bg-neutral-900 hover:text-white"
-      selectedOptionClassName="block w-full bg-neutral-800 px-[6px] py-[4px] text-left text-[13px] leading-tight text-white"
+      optionClassName="block w-full px-[6px] py-[4px] text-left text-[13px] leading-tight hover:bg-neutral-900"
+      selectedOptionClassName="block w-full bg-neutral-800 px-[6px] py-[4px] text-left text-[13px] leading-tight"
     />
   );
 }

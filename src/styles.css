@@ -115,6 +115,44 @@ body.is-cef-ingame #mainBTUI {
 }
 #mainBTUI {
 }
+
+/*
+ * Settings are also rendered by the in-game CEF surface. Keep this small
+ * settings palette in plain rgba rather than relying on Tailwind's generated
+ * oklch colors: older Chromium builds reject those declarations and would
+ * otherwise inherit the launcher's black root text color.
+ */
+.floating-ui-settings {
+  color: rgba(232, 224, 210, 0.92);
+}
+
+.floating-ui-settings .text-neutral-100,
+.floating-ui-settings .text-neutral-200,
+.floating-ui-settings .text-neutral-300,
+.floating-ui-settings .text-white {
+  color: rgba(232, 224, 210, 0.92) !important;
+}
+
+.floating-ui-settings .text-neutral-400,
+.floating-ui-settings .text-neutral-500 {
+  color: rgba(177, 167, 150, 0.72) !important;
+}
+
+.floating-ui-settings input[type="number"],
+.floating-ui-settings .settings-field,
+.btui-settings-select-trigger {
+  color: rgba(232, 224, 210, 0.92) !important;
+}
+
+.btui-settings-select-option {
+  color: rgba(232, 224, 210, 0.92) !important;
+}
+
+.btui-settings-select-option:hover,
+.btui-settings-select-option[aria-selected="true"] {
+  color: rgba(232, 224, 210, 0.92) !important;
+}
+
 img {
   -webkit-user-drag: none;
   -khtml-user-drag: none;

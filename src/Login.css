@@ -1122,6 +1122,19 @@
   color: rgba(195, 157, 72, 0.95);
 }
 
+.login-forgot-password {
+  color: rgba(232, 224, 210, 0.92);
+  cursor: pointer;
+}
+
+.login-forgot-password:hover {
+  color: rgba(232, 224, 210, 0.92);
+}
+
+.login-checking-credentials {
+  color: rgba(232, 224, 210, 0.92);
+}
+
 .login-btn {
   width: 100%;
   margin-top: 0.5rem;

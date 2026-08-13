@@ -306,7 +306,7 @@ export function LoginForm({
               alt="Blackthorn"
               draggable={false}
             />
-            <p className="text-[13px] text-neutral-400 mt-5">
+            <p className="login-checking-credentials mt-5 text-[13px]">
               Checking credentials&hellip;
             </p>
           </div>
@@ -368,7 +368,7 @@ export function LoginForm({
                 </button>
                 {isEmailRecoveryUiEnabled && (
                   <button
-                    className="mt-3 text-xs uppercase tracking-[0.22em] text-neutral-400 transition hover:text-white"
+                    className="login-forgot-password mt-3 text-xs uppercase tracking-[0.22em] transition"
                     onClick={() => {
                       setShowReset(true);
                       setResetStatus("");
