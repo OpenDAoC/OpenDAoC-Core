@@ -1,4 +1,8 @@
-import { app, type WebContents } from "electron";
+import {
+  app,
+  autoUpdater as nativeAutoUpdater,
+  type WebContents,
+} from "electron";
 import electronUpdater, {
   type ProgressInfo,
   type UpdateInfo,
@@ -22,6 +26,7 @@ function getAutoUpdater(): AutoUpdater {
 let state: UpdaterState = { phase: "idle", gameActivity: getGameActivity() };
 const subscribers = new Set<WebContents>();
 let initialized = false;
+let updateQuitRequested = false;
 let lastProgressLogPercent = -10;
 let lastProgressLogTime = 0;
 
@@ -158,9 +163,10 @@ export function initializeUpdater(): void {
   }
   initialized = true;
   getAutoUpdater().autoDownload = false;
-  // Stage downloads silently and apply them only after an ordinary launcher
-  // exit. The renderer tells the user to restart once staging is complete.
-  getAutoUpdater().autoInstallOnAppQuit = true;
+  // The renderer controls the restart countdown and always calls the explicit
+  // install path with force-run enabled. Do not silently install on an
+  // unrelated launcher close, because that path does not restart the app.
+  getAutoUpdater().autoInstallOnAppQuit = false;
   getAutoUpdater().logger = {
     info: (message) =>
       console.info("[Updater:internal]", redactUpdaterLog(message)),
@@ -244,6 +250,12 @@ export function initializeUpdater(): void {
   getAutoUpdater().on("update-cancelled", (info) =>
     console.warn("[Updater] update cancelled", logSummary(info)),
   );
+  nativeAutoUpdater.on("before-quit-for-update", () => {
+    updateQuitRequested = true;
+    console.info(
+      "[Updater] update installer started; allowing immediate application shutdown",
+    );
+  });
   getAutoUpdater().on("appimage-filename-updated", (filename) =>
     console.info("[Updater] AppImage filename updated", { filename }),
   );
@@ -286,6 +298,10 @@ export function subscribeToUpdater(contents: WebContents): () => void {
 
 export function getUpdaterState(): UpdaterState {
   return cloneSerializable(state);
+}
+
+export function isUpdateQuitRequested(): boolean {
+  return updateQuitRequested;
 }
 
 export async function checkForUpdates(): Promise<UpdaterState> {

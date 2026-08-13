@@ -139,6 +139,8 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
     updateProgress,
     skipUpdater: () => {
       skipRequested.current = true;
+      installScheduled.current = false;
+      clearInstallTimers();
       setUpdateProgress({
         patching: false,
         percent: 0,

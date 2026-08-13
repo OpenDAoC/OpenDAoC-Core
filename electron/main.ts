@@ -76,6 +76,7 @@ import {
   getUpdaterState,
   initializeUpdater,
   installUpdate,
+  isUpdateQuitRequested,
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
@@ -1536,6 +1537,28 @@ app.on("before-quit", (event) => {
   playerPositionMonitor?.stop();
   playerPositionMonitor = undefined;
   if (shutdownComplete) return;
+
+  if (isUpdateQuitRequested()) {
+    // The installer is already waiting for this process. Do not make it wait
+    // for network-backed CEF/Discord shutdown work, otherwise NSIS can spend
+    // a long time waiting or start the replacement while this instance still
+    // owns Electron's single-instance lock. Start cleanup on a best-effort
+    // basis, then let Electron exit immediately.
+    console.info(
+      "[Shutdown] launcher update restart requested; exiting without waiting for graceful cleanup",
+    );
+    shutdownComplete = true;
+    void Promise.all([
+      cefLifecycle?.shutdown(),
+      cefRealtimeRelay?.stop(),
+      cefUiServer?.stop(),
+      discordPresence.shutdown(),
+    ]).catch((error) =>
+      console.warn("[Shutdown] best-effort update cleanup failed", error),
+    );
+    return;
+  }
+
   event.preventDefault();
   shutdownPromise ??= Promise.all([
     cefLifecycle
