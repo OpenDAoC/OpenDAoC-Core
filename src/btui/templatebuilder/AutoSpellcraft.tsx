@@ -113,6 +113,11 @@ const QUALITY_DROPDOWN_OPTIONS = [
 const PRIORITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_priority_";
 const EXCLUDED_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_excluded_";
 const QUALITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_quality_";
+const DRAG_START_THRESHOLD_PX = 4;
+/** The solver has no overall deadline and its late phase can grind for minutes
+ *  without improving on what it already found, so a run that stops producing
+ *  better combinations for this long ends itself and keeps the best one. */
+const STAGNATION_TIMEOUT_MS = 60_000;
 
 export const AUTO_SC_STAT_LIST: StatTarget[] = [
   { property: eProperty.Strength, name: "Strength", max: 75 },
@@ -952,6 +957,7 @@ export function AutoSpellcraft({
   const [liveResults, setLiveResults] = useState<PieceResult[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const rowRefs = useRef(new Map<number, HTMLDivElement>());
   const [openQualitySlot, setOpenQualitySlot] = useState<eInventorySlot | null>(
     null,
   );
@@ -1252,6 +1258,19 @@ export function AutoSpellcraft({
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
+  /** Ends the run early and keeps the best combination found so far. */
+  const finishWithBestSoFar = useCallback(() => {
+    const controller = abortRef.current;
+    if (!controller) return;
+    const best = bestSoFarRef.current;
+    controller.abort();
+    abortRef.current = null;
+    setIsCalculating(false);
+    setProgress(null);
+    setLiveResults(null);
+    setResults(best);
+  }, []);
+
   const handleRun = useCallback(async () => {
     // Abort any in-flight calculation.
     cancelActiveCalculation();
@@ -1266,6 +1285,15 @@ export function AutoSpellcraft({
     setResults(null);
     setLiveResults(null);
     bestSoFarRef.current = null;
+
+    let stagnationTimer: ReturnType<typeof setTimeout> | undefined;
+    const restartStagnationTimer = (): void => {
+      clearTimeout(stagnationTimer);
+      stagnationTimer = setTimeout(() => {
+        if (isCurrentRun()) finishWithBestSoFar();
+      }, STAGNATION_TIMEOUT_MS);
+    };
+    restartStagnationTimer();
 
     try {
       const best = await runAutoSpellcraftOptimal({
@@ -1283,6 +1311,7 @@ export function AutoSpellcraft({
         // only once the run completes — or when Stop takes the best so far.
         onBestUpdate: (r) => {
           if (!isCurrentRun()) return;
+          restartStagnationTimer();
           const snapshot = clonePieceResultsSnapshot(r);
           bestSoFarRef.current = snapshot;
           setLiveResults(snapshot);
@@ -1296,6 +1325,7 @@ export function AutoSpellcraft({
         setResults(clonePieceResultsSnapshot(best));
       }
     } finally {
+      clearTimeout(stagnationTimer);
       if (abortRef.current === controller) {
         abortRef.current = null;
         setIsCalculating(false);
@@ -1311,20 +1341,10 @@ export function AutoSpellcraft({
     effectivePriorityList,
     realm,
     cancelActiveCalculation,
+    finishWithBestSoFar,
   ]);
 
-  /** Ends the run early and keeps the best combination found so far. */
-  const handleStop = useCallback(() => {
-    const controller = abortRef.current;
-    if (!controller) return;
-    const best = bestSoFarRef.current;
-    controller.abort();
-    abortRef.current = null;
-    setIsCalculating(false);
-    setProgress(null);
-    setLiveResults(null);
-    setResults(best);
-  }, []);
+  const handleStop = finishWithBestSoFar;
 
   const handleApply = useCallback(() => {
     if (!results) return;
@@ -1358,27 +1378,71 @@ export function AutoSpellcraft({
     [cancelActiveCalculation],
   );
 
-  const handleDragStart = (i: number) => setDragIndex(i);
-  const handleDragOver = (i: number, e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOverIndex(i);
-  };
-  const handleDrop = (target: number) => {
-    if (dragIndex !== null && dragIndex !== target) {
+  const moveStat = useCallback(
+    (from: number, to: number) => {
+      if (from === to) return;
       cancelActiveCalculation();
-      const next = [...priorityList];
-      const [moved] = next.splice(dragIndex, 1);
-      next.splice(target, 0, moved);
-      setPriorityList(next);
+      setPriorityList((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
       setResults(null);
-    }
-    setDragIndex(null);
-    setDragOverIndex(null);
-  };
-  const handleDragEnd = () => {
-    setDragIndex(null);
-    setDragOverIndex(null);
-  };
+    },
+    [cancelActiveCalculation],
+  );
+
+  /** Nearest row to a pointer position, so dragging past either end still
+   * resolves to the first/last row. */
+  const findRowIndexAt = useCallback((clientY: number) => {
+    let best: number | null = null;
+    let bestDistance = Infinity;
+    rowRefs.current.forEach((el, index) => {
+      const rect = el.getBoundingClientRect();
+      const distance = Math.abs(clientY - (rect.top + rect.height / 2));
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = index;
+      }
+    });
+    return best;
+  }, []);
+
+  const handleRowPointerDown = useCallback(
+    (origIndex: number, e: React.PointerEvent) => {
+      if (isCalculating || e.button !== 0) return;
+      const startY = e.clientY;
+      let started = false;
+      let target = origIndex;
+
+      const onMove = (ev: PointerEvent) => {
+        if (!started) {
+          if (Math.abs(ev.clientY - startY) < DRAG_START_THRESHOLD_PX) return;
+          started = true;
+          setDragIndex(origIndex);
+        }
+        const over = findRowIndexAt(ev.clientY);
+        if (over !== null) {
+          target = over;
+          setDragOverIndex(over);
+        }
+      };
+      const onEnd = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
+        if (started) moveStat(origIndex, target);
+        setDragIndex(null);
+        setDragOverIndex(null);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+    },
+    [findRowIndexAt, isCalculating, moveStat],
+  );
 
   /** Priority list sorted for display:
    * - Active stats with remaining deficit > 0 come first (in priority order)
@@ -1463,53 +1527,45 @@ export function AutoSpellcraft({
         }
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-0 right-0 w-5 h-5 opacity-0 pointer-events-auto"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-3.5 h-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-        <div className="relative flex h-[34px] flex-shrink-0 items-center justify-between px-4 pt-3">
-          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
-            <BTTextButton height={24} onClick={handleClear}>
+        <BTTooltip tooltip="Close">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-0 top-0 z-30 h-[25px] w-[25px] cursor-pointer"
+          />
+        </BTTooltip>
+        <img
+          src="/client/ui/CloseCorner50.webp"
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute right-0 top-0 z-20 h-[24px] w-[24px]"
+        />
+        <div className="relative flex h-[34px] flex-shrink-0 items-center justify-between pl-4 pr-[30px] pt-3">
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-2">
+            <BTTextButton className="w-[110px]" onClick={handleClear}>
               Clear Stats
             </BTTextButton>
+            <BTChip
+              surface="flat"
+              tone="highlight"
+              className="bt-border h-[32px] px-2 text-[13px]"
+            >
+              {craftableSlots.length} items
+            </BTChip>
+            {hasApplicableResults && (
+              <BTTextButton className="w-[90px]" onClick={handleApply}>
+                Apply
+              </BTTextButton>
+            )}
           </div>
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-3">
             <div className="ysabeauBold text-lg text-white outlineText">
               Auto Spellcraft
             </div>
           </div>
-          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
-            <BTChip
-              surface="flat"
-              tone="highlight"
-              className="bt-border h-[24px] px-2 text-[13px]"
-            >
-              {craftableSlots.length} items
-            </BTChip>
-            {hasApplicableResults && (
-              <BTTextButton height={24} onClick={handleApply}>
-                Apply
-              </BTTextButton>
-            )}
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-2">
             <BTTextButton
-              height={24}
-              className="min-w-[90px]"
+              className="w-[110px]"
               onClick={handleRun}
               disabled={craftableSlots.length === 0 || isCalculating}
             >
@@ -1542,7 +1598,7 @@ export function AutoSpellcraft({
               )}
             </BTTextButton>
             <BTTextButton
-              height={24}
+              className="w-[90px]"
               onClick={handleStop}
               disabled={!isCalculating}
             >
@@ -1553,24 +1609,29 @@ export function AutoSpellcraft({
 
         {/* ── Progress bar (visible while calculating) ── */}
         {isCalculating && progress && (
-          <div className="bt-border-b flex-shrink-0 bg-neutral-900/50 px-3 py-1">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-[13px] text-neutral-400">
+          <div className="mt-[10px] flex-shrink-0 bg-neutral-900/50 px-3 py-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[14px] text-neutral-400">
                 Optimizing combinations…
               </span>
-              <span className="ysabeauBold text-[13px] tabular-nums text-neutral-300">
+              <span className="ysabeauBold text-[14px] tabular-nums text-neutral-300">
                 {progress.done} / {progress.total}
               </span>
             </div>
-            <div className="mb-1 text-[13px] text-neutral-500">
-              Stop keeps the best combination so far. Changing
-              quality/priority/excluded stats cancels the current run.
+            <div className="mb-1.5 text-[14px] leading-tight text-neutral-400">
+              <div>
+                Stop keeps the best combination so far, and the run ends once a
+                minute passes with no improvement.
+              </div>
+              <div>
+                Changing quality/priority/excluded stats cancels the run.
+              </div>
             </div>
             <BTProgressBar
               surface="flat"
               percent={progressPct}
-              className="h-[3px]"
-              fillClassName="bg-[#705837] bg-none transition-all duration-75"
+              className="bt-border h-[8px] p-0"
+              fillClassName="h-full bg-[#705837] bg-none transition-all duration-75"
             />
           </div>
         )}
@@ -1661,7 +1722,7 @@ export function AutoSpellcraft({
               <div className="ysabeauBold text-sm uppercase text-neutral-400">
                 Stat Priority
               </div>
-              <div className="mt-0.5 text-[13px] text-neutral-500">
+              <div className="mt-0.5 text-[14px] text-neutral-400">
                 Drag rows to reorder priority — × excludes from spellcraft
               </div>
             </div>
@@ -1691,12 +1752,12 @@ export function AutoSpellcraft({
                   return (
                     <div
                       key={stat.property}
-                      draggable={!isCalculating}
-                      onDragStart={() => handleDragStart(origIndex)}
-                      onDragOver={(e) => handleDragOver(origIndex, e)}
-                      onDragEnter={(e) => handleDragOver(origIndex, e)}
-                      onDrop={() => handleDrop(origIndex)}
-                      onDragEnd={handleDragEnd}
+                      ref={(el) => {
+                        if (el) rowRefs.current.set(origIndex, el);
+                        else rowRefs.current.delete(origIndex);
+                      }}
+                      onPointerDown={(e) => handleRowPointerDown(origIndex, e)}
+                      style={{ touchAction: "none" }}
                       className={[
                         "bt-border flex select-none items-center gap-2 px-2.5 py-2",
                         "cursor-grab transition-colors duration-100 active:cursor-grabbing",
@@ -1757,6 +1818,7 @@ export function AutoSpellcraft({
                         }
                       >
                         <button
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleExclude(stat.property);
