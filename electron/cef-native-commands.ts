@@ -14,6 +14,8 @@ const CEF_NATIVE_COMMANDS = new Set([
   "save_floating_ui_position",
   "reset_floating_ui_position",
   "list_panel_snapshots",
+  "rename_panel_snapshot",
+  "delete_panel_snapshot",
   "snapshot_character_panels",
   "apply_panel_snapshot",
 ]);

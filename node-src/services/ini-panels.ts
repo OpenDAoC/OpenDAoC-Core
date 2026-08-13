@@ -11,12 +11,14 @@ import path from "node:path";
 
 export interface PanelSnapshotEntry {
   name: string;
+  displayName: string;
   sourceCharacter: string;
   createdAtMs: number;
   sizeBytes: number;
 }
 
 const SNAPSHOT_SUFFIX = ".panels.ini";
+const SNAPSHOT_METADATA_SUFFIX = ".meta.json";
 const SNAPSHOT_NAME =
   /^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.\d{3})_(.+)\.panels\.ini$/u;
 
@@ -65,6 +67,37 @@ function safeSnapshotName(snapshotName: string): string {
   return snapshotName;
 }
 
+function safeDisplayName(displayName: string): string {
+  const value = displayName.trim();
+  if (!value || value.length > 64 || /[\u0000-\u001f]/u.test(value))
+    throw new Error("Panel snapshot name must be between 1 and 64 characters.");
+  return value;
+}
+
+function metadataPath(snapshotDirectory: string, snapshotName: string): string {
+  return path.join(
+    snapshotDirectory,
+    `${safeSnapshotName(snapshotName)}${SNAPSHOT_METADATA_SUFFIX}`,
+  );
+}
+
+async function readDisplayName(
+  snapshotDirectory: string,
+  snapshotName: string,
+  fallback: string,
+): Promise<string> {
+  try {
+    const parsed = JSON.parse(
+      await readFile(metadataPath(snapshotDirectory, snapshotName), "utf8"),
+    ) as { displayName?: unknown };
+    return typeof parsed.displayName === "string"
+      ? safeDisplayName(parsed.displayName)
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function timestampName(date: Date): string {
   return date
     .toISOString()
@@ -93,6 +126,11 @@ export async function listPanelSnapshots(
         if (!match || !metadata?.isFile()) return undefined;
         return {
           name,
+          displayName: await readDisplayName(
+            snapshotDirectory,
+            name,
+            match[2],
+          ),
           sourceCharacter: match[2],
           createdAtMs: metadata.mtimeMs,
           sizeBytes: metadata.size,
@@ -120,10 +158,61 @@ export async function snapshotCharacterPanels(options: {
   const metadata = await stat(file);
   return {
     name,
+    displayName: characterName,
     sourceCharacter: characterName,
     createdAtMs: metadata.mtimeMs,
     sizeBytes: metadata.size,
   };
+}
+
+export async function renamePanelSnapshot(options: {
+  snapshotDirectory: string;
+  snapshotName: string;
+  displayName: string;
+}): Promise<void> {
+  const snapshotName = safeSnapshotName(options.snapshotName);
+  const displayName = safeDisplayName(options.displayName);
+  await stat(path.join(options.snapshotDirectory, snapshotName)).then(
+    (metadata) => {
+      if (!metadata.isFile()) throw new Error("Panel snapshot does not exist.");
+    },
+    () => {
+      throw new Error("Panel snapshot does not exist.");
+    },
+  );
+  const destination = metadataPath(options.snapshotDirectory, snapshotName);
+  const temporary = `${destination}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(temporary, `${JSON.stringify({ displayName }, null, 2)}\n`, {
+    encoding: "utf8",
+    flag: "wx",
+  });
+  try {
+    await rm(destination, { force: true });
+    await rename(temporary, destination);
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function deletePanelSnapshot(options: {
+  snapshotDirectory: string;
+  snapshotName: string;
+}): Promise<void> {
+  const snapshotName = safeSnapshotName(options.snapshotName);
+  const snapshot = path.join(options.snapshotDirectory, snapshotName);
+  await stat(snapshot).then(
+    (metadata) => {
+      if (!metadata.isFile()) throw new Error("Panel snapshot does not exist.");
+    },
+    () => {
+      throw new Error("Panel snapshot does not exist.");
+    },
+  );
+  await rm(snapshot);
+  await rm(metadataPath(options.snapshotDirectory, snapshotName), {
+    force: true,
+  });
 }
 
 export async function applyPanelSnapshot(options: {

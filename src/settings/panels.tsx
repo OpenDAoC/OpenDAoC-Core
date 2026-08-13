@@ -1065,6 +1065,7 @@ function BackupsPanel() {
 
 interface PanelSnapshotEntry {
   name: string;
+  displayName: string;
   sourceCharacter: string;
   createdAtMs: number;
   sizeBytes: number;
@@ -1078,6 +1079,10 @@ function IniSettingsPanel() {
   const [status, setStatus] = useState("");
   const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [renaming, setRenaming] = useState<{
+    snapshotName: string;
+    value: string;
+  } | null>(null);
 
   const refresh = useCallback(async () => {
     console.info("[INI panels] listing saved panel snapshots");
@@ -1165,6 +1170,51 @@ function IniSettingsPanel() {
     }
   };
 
+  const saveRename = async () => {
+    if (!renaming) return;
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      console.info("[INI panels] renaming panel snapshot", renaming);
+      await invoke("rename_panel_snapshot", {
+        snapshotName: renaming.snapshotName,
+        displayName: renaming.value,
+      });
+      setRenaming(null);
+      setStatus("Renamed saved panels.");
+      await refresh();
+    } catch (error) {
+      console.error("[INI panels] panel snapshot rename failed", error);
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (entry: PanelSnapshotEntry) => {
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      console.info("[INI panels] deleting panel snapshot", {
+        snapshotName: entry.name,
+        displayName: entry.displayName,
+      });
+      await invoke("delete_panel_snapshot", { snapshotName: entry.name });
+      if (renaming?.snapshotName === entry.name) setRenaming(null);
+      setStatus(`Deleted ${entry.displayName}.`);
+      await refresh();
+    } catch (error) {
+      console.error("[INI panels] panel snapshot delete failed", error);
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <SettingsSectionLabel>Current character panels</SettingsSectionLabel>
@@ -1197,15 +1247,63 @@ function IniSettingsPanel() {
         snapshots.map((entry) => (
           <SettingRow
             key={entry.name}
-            title={entry.sourceCharacter}
-            description={new Date(entry.createdAtMs).toLocaleString()}
+            title={entry.displayName}
+            description={`From ${entry.sourceCharacter} · ${new Date(entry.createdAtMs).toLocaleString()}`}
             control={
-              <SettingsButton
-                disabled={busy || !characterName}
-                onClick={() => void apply(entry)}
-              >
-                Load
-              </SettingsButton>
+              renaming?.snapshotName === entry.name ? (
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <input
+                    aria-label="Saved panels name"
+                    maxLength={64}
+                    value={renaming.value}
+                    onChange={(event) =>
+                      setRenaming({
+                        snapshotName: entry.name,
+                        value: event.currentTarget.value,
+                      })
+                    }
+                    style={{ minWidth: 0, width: 130 }}
+                  />
+                  <SettingsButton
+                    disabled={busy || !renaming.value.trim()}
+                    onClick={() => void saveRename()}
+                  >
+                    Save
+                  </SettingsButton>
+                  <SettingsButton
+                    disabled={busy}
+                    onClick={() => setRenaming(null)}
+                  >
+                    Cancel
+                  </SettingsButton>
+                </div>
+              ) : (
+                <div style={{ display: "flex", gap: 6 }}>
+                  <SettingsButton
+                    disabled={busy || !characterName}
+                    onClick={() => void apply(entry)}
+                  >
+                    Load
+                  </SettingsButton>
+                  <SettingsButton
+                    disabled={busy}
+                    onClick={() =>
+                      setRenaming({
+                        snapshotName: entry.name,
+                        value: entry.displayName,
+                      })
+                    }
+                  >
+                    Rename
+                  </SettingsButton>
+                  <SettingsButton
+                    disabled={busy}
+                    onClick={() => void remove(entry)}
+                  >
+                    Delete
+                  </SettingsButton>
+                </div>
+              )
             }
           />
         ))

@@ -5,8 +5,10 @@ import path from "node:path";
 import test from "node:test";
 import {
   applyPanelSnapshot,
+  deletePanelSnapshot,
   extractPanelsSection,
   listPanelSnapshots,
+  renamePanelSnapshot,
   replacePanelsSection,
   snapshotCharacterPanels,
 } from "./ini-panels.ts";
@@ -41,6 +43,7 @@ test("panel snapshots can be captured, listed, and applied to another character"
     now: new Date("2026-08-13T12:34:56.789Z"),
   });
   assert.equal(created.name, "2026-08-13_12-34-56.789_Hero.panels.ini");
+  assert.equal(created.displayName, "Hero");
   assert.equal(
     (await listPanelSnapshots(snapshots))[0]?.sourceCharacter,
     "Hero",
@@ -64,4 +67,40 @@ test("panel snapshots can be captured, listed, and applied to another character"
       }),
     /invalid/,
   );
+});
+
+test("panel snapshots can be renamed and deleted without changing their source", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-panels-manage-"));
+  const snapshots = path.join(root, "snapshots");
+  await writeFile(path.join(root, "Hero-5.ini"), heroIni);
+  const created = await snapshotCharacterPanels({
+    iniDirectory: root,
+    snapshotDirectory: snapshots,
+    characterName: "Hero",
+    now: new Date("2026-08-13T12:34:56.789Z"),
+  });
+
+  await renamePanelSnapshot({
+    snapshotDirectory: snapshots,
+    snapshotName: created.name,
+    displayName: "Raid layout",
+  });
+  const renamed = (await listPanelSnapshots(snapshots))[0];
+  assert.equal(renamed?.displayName, "Raid layout");
+  assert.equal(renamed?.sourceCharacter, "Hero");
+  await assert.rejects(
+    () =>
+      renamePanelSnapshot({
+        snapshotDirectory: snapshots,
+        snapshotName: created.name,
+        displayName: "   ",
+      }),
+    /between 1 and 64/u,
+  );
+
+  await deletePanelSnapshot({
+    snapshotDirectory: snapshots,
+    snapshotName: created.name,
+  });
+  assert.deepEqual(await listPanelSnapshots(snapshots), []);
 });

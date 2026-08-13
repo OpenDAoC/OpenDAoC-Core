@@ -31,7 +31,9 @@ import {
   deriveHwid,
   handleSpecSwapIni,
   applyPanelSnapshot,
+  deletePanelSnapshot,
   listPanelSnapshots,
+  renamePanelSnapshot,
   resolvePanelSnapshotDirectory,
   resolveSpecSwapDirectory,
   snapshotCharacterPanels,
@@ -351,6 +353,17 @@ export function createLauncherServiceHandlers(
     },
     listPanelSnapshots: () =>
       listPanelSnapshots(resolvePanelSnapshotDirectory(context.config.file)),
+    renamePanelSnapshot: (snapshotName: string, displayName: string) =>
+      renamePanelSnapshot({
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        snapshotName,
+        displayName,
+      }),
+    deletePanelSnapshot: (snapshotName: string) =>
+      deletePanelSnapshot({
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        snapshotName,
+      }),
     snapshotCharacterPanels: async (characterName: string) => {
       const pid = await activeDaocProcessId();
       if (!options.cefLifecycle)

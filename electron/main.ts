@@ -610,6 +610,17 @@ async function registerServiceCommands(): Promise<void> {
     ),
   );
   registerCommand("list_panel_snapshots", () => handlers.listPanelSnapshots());
+  registerCommand("rename_panel_snapshot", (args) =>
+    handlers.renamePanelSnapshot(
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
+      typeof args.displayName === "string" ? args.displayName : "",
+    ),
+  );
+  registerCommand("delete_panel_snapshot", (args) =>
+    handlers.deletePanelSnapshot(
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
+    ),
+  );
   registerCommand("snapshot_character_panels", (args) =>
     handlers.snapshotCharacterPanels(
       typeof args.characterName === "string" ? args.characterName : "",
