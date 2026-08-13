@@ -30,6 +30,12 @@ const DEFAULT_MAP_OBJECT_SURFACES = ["map"];
  *  connects — otherwise every window has to ask the server for itself. */
 const PLAYER_INFO_MESSAGE_TYPE = 13;
 
+function stringifyJson(value: unknown): string {
+  return JSON.stringify(value, (_key, nested) =>
+    typeof nested === "bigint" ? nested.toString() : nested,
+  );
+}
+
 export class CefRealtimeRelay {
   private readonly token = randomBytes(32).toString("hex");
   private readonly clients = new Map<ServerResponse, string | undefined>();
@@ -324,7 +330,7 @@ export class CefRealtimeRelay {
               "access-control-allow-origin": "*",
               "content-type": "application/json",
             })
-            .end(JSON.stringify(result));
+            .end(stringifyJson(result));
         }
       } catch (error) {
         this.logger?.warn("[CEF relay] command failed", {

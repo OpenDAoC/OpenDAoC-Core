@@ -358,6 +358,7 @@ test("CEF realtime relay returns command results to the calling surface", async 
   const relay = new CefRealtimeRelay((command) => ({
     command: command.command,
     saved: true,
+    address: 0x00400000n,
   }));
   const endpoint = await relay.start();
 
@@ -374,6 +375,7 @@ test("CEF realtime relay returns command results to the calling surface", async 
     assert.deepEqual(await response.json(), {
       command: "InvokeNative",
       saved: true,
+      address: "4194304",
     });
   } finally {
     await relay.stop();

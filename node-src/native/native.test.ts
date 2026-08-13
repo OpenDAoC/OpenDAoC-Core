@@ -213,6 +213,43 @@ test("nameplate patch validates original hook and writes cave before hook", () =
   assert.equal(fake.closeCount, 1);
 });
 
+test("nameplate patch refreshes already-created monster entries", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(
+    0x488ea1n,
+    Buffer.from([
+      0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9,
+      0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24,
+      0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    ]),
+  );
+  const tableBase = 0x100000;
+  const entry = BigInt(tableBase + 0x334);
+  const rootObject = 0x200000n;
+  const cacheChild = 0x300000n;
+  const rangeArray = 0x400000n;
+  const dword = (value: number) => {
+    const bytes = Buffer.alloc(4);
+    bytes.writeUInt32LE(value);
+    return bytes;
+  };
+  fake.memory.set(0x489891n, dword(tableBase));
+  fake.memory.set(0x4898a5n, dword(2));
+  fake.memory.set(entry, dword(Number(rootObject)));
+  fake.memory.set(entry + 0x28n, dword(0x04));
+  fake.memory.set(rootObject + 0x118n, dword(Number(cacheChild)));
+  fake.memory.set(cacheChild + 0x28n, dword(Number(rangeArray)));
+  const rangeAddress = rangeArray + 0x04n;
+  const oldRange = Buffer.alloc(4);
+  oldRange.writeFloatLE(1200);
+  fake.memory.set(rangeAddress, oldRange);
+
+  const result = applyNameplatePatch(fake, 42, 2500);
+
+  assert.equal(result.refreshedMonsterEntries, 1);
+  assert.equal(fake.memory.get(rangeAddress)?.readFloatLE(0), 2500);
+});
+
 test("nameplate patch refuses unknown hook bytes without writing", () => {
   const fake = new FakeWin32();
   fake.memory.set(0x488ea1n, Buffer.alloc(31));

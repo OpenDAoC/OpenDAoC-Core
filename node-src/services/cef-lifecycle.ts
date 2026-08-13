@@ -571,6 +571,7 @@ export class CefLifecycle {
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
     target?: CefRuntimeTarget;
+    disableGpu?: boolean;
     platform?: NodeJS.Platform;
     environment?: NodeJS.ProcessEnv;
     winePrefix?: string | null;
@@ -593,6 +594,7 @@ export class CefLifecycle {
     healthPollMs?: number;
     commandWrapper?: (spec: CommandSpec) => CommandSpec;
     target?: CefRuntimeTarget;
+    disableGpu?: boolean;
     platform?: NodeJS.Platform;
     environment?: NodeJS.ProcessEnv;
     winePrefix?: string | null;
@@ -892,6 +894,7 @@ export class CefLifecycle {
         manifest: this.options.windows,
         uiOrigin: this.options.uiOrigin,
         realtimeRelay: this.options.realtimeRelay,
+        disableGpu: this.options.disableGpu,
         preloadWindowKeys: PREWARMED_CEF_WINDOW_KEYS,
       }),
     );

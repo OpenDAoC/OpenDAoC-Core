@@ -254,6 +254,7 @@ export function buildCefHostCommand(options: {
   manifest: CefWindowManifest;
   uiOrigin?: string;
   realtimeRelay?: { url: string; commandUrl: string; token: string };
+  disableGpu?: boolean;
   preloadWindows?: boolean;
   preloadWindowKeys?: readonly string[];
 }): CommandSpec {
@@ -303,6 +304,7 @@ export function buildCefHostCommand(options: {
     cwd: options.runtime,
     env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
+      ...(options.disableGpu ? ["--disable-gpu"] : []),
       `--registry=${registry}`,
       `--cache-path=${path.join(session.nativeRoot, "cef-cache")}`,
       `--log-path=${path.join(session.nativeRoot, "btui-cef-native.log")}`,

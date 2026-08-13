@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { invoke } from "../runtime";
 import { ask as confirm } from "../runtime/dialog";
-import { httpGet, httpPost, isTauri } from "../http/http";
+import { httpGet, httpPost, isCefInGame, isTauri } from "../http/http";
 import {
   BtuiMenuOrientation,
   Config,
@@ -264,7 +264,11 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
   };
 
   const applyRange = (nextRange: number) => {
-    if (!isTauri) return;
+    // The in-game settings page is a CEF surface, so it does not expose the
+    // launcher's Electron/Tauri bridge directly. `invoke` relays the command
+    // through the launcher in that case, which lets the running game receive
+    // the new range without a restart.
+    if (!isTauri && !isCefInGame) return;
     invoke("apply_nameplate_distance_patch", {
       playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: nextRange,

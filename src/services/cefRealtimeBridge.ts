@@ -146,8 +146,9 @@ async function postCefRelayCommand<T>(
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
+      const detail = (await response.text()).trim();
       throw new Error(
-        `CEF realtime command '${command}' failed with HTTP ${response.status}.`,
+        `CEF realtime command '${command}' failed with HTTP ${response.status}${detail ? `: ${detail}` : ""}.`,
       );
     }
     const result =

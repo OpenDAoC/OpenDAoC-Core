@@ -159,6 +159,7 @@ let cefLifecycle: CefLifecycle | undefined;
 let cefRealtimeRelay: CefRealtimeRelay | undefined;
 let cefUiServer: CefUiServer | undefined;
 let stopCefRecoveryListener: (() => void) | undefined;
+let stopNameplatePatchListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const livePreflightControllers = new Map<number, AbortController>();
@@ -357,6 +358,12 @@ async function registerServiceCommands(): Promise<void> {
   console.info(
     `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
   );
+  const disableCefGpu =
+    context.platform === "win32" && process.env.BTUI_CEF_DISABLE_GPU === "1";
+  if (disableCefGpu)
+    console.info(
+      "[CEF] hardware acceleration disabled by BTUI_CEF_DISABLE_GPU=1",
+    );
   let linuxWineCommand = process.env.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
   let linuxWineEnvironment: NodeJS.ProcessEnv = { ...process.env };
   if (cefEnabled) {
@@ -426,6 +433,9 @@ async function registerServiceCommands(): Promise<void> {
             // saving is asked for from there too.
             "save_floating_ui_position",
             "reset_floating_ui_position",
+            // In-game settings can ask the launcher to update the already
+            // running client instead of waiting for the next launch.
+            "apply_nameplate_distance_patch",
           ]);
           if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
             throw new Error("Native command is not available to CEF windows.");
@@ -468,6 +478,7 @@ async function registerServiceCommands(): Promise<void> {
       realtimeRelay,
       logger: console,
       target: cefTarget,
+      disableGpu: disableCefGpu,
       platform: context.platform,
       environment: process.env,
       winePrefix: initialConfig.uiOptions.linuxWinePrefix,
@@ -538,6 +549,118 @@ async function registerServiceCommands(): Promise<void> {
     if (remembered > 0) return remembered;
     throw new Error("Could not find a running DAoC process.");
   };
+  const processIdentityQuery =
+    context.platform === "win32" ? new PowerShellWmiQuery() : undefined;
+  const escapeRegExp = (value: string): string =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const commandLineHasToken = (commandLine: string, token: string): boolean =>
+    new RegExp(`(?:^|\\s)"?${escapeRegExp(token)}"?(?=\\s|$)`, "iu").test(
+      commandLine,
+    );
+  const findServerMatchedDaocPid = async (
+    serverHost: string,
+    port: number,
+  ): Promise<number | undefined> => {
+    if (!processIdentityQuery) return undefined;
+    const expectedHost = serverHost.toLowerCase().includes("localhost")
+      ? "127.0.0.1"
+      : serverHost.trim();
+    const rows = await processIdentityQuery.query(
+      "SELECT ProcessId, Name, CommandLine FROM Win32_Process WHERE Name = 'game1127.dll'",
+    );
+    const candidates = rows.filter((row) => {
+      const processId = Number(row.ProcessId);
+      const name = String(row.Name ?? "").toLowerCase();
+      const commandLine = String(row.CommandLine ?? "");
+      return (
+        Number.isInteger(processId) &&
+        processId > 0 &&
+        name === "game1127.dll" &&
+        commandLineHasToken(commandLine, expectedHost) &&
+        commandLineHasToken(commandLine, String(port))
+      );
+    });
+    if (candidates.length > 1)
+      throw new Error(
+        `Multiple game1127.dll processes match ${expectedHost}:${port}; refusing to patch an ambiguous process.`,
+      );
+    return candidates.length === 1
+      ? Number(candidates[0].ProcessId)
+      : undefined;
+  };
+  let launcherOwnedDaocPid: number | undefined;
+  const launcherOwnedNameplatePid = async (): Promise<number> => {
+    if (launcherOwnedDaocPid === undefined)
+      throw new Error(
+        "No launcher-owned game process is available for nameplate patching.",
+      );
+    const processes = await context.processes.list();
+    const owned = processes.find(
+      (record) =>
+        record.pid === launcherOwnedDaocPid &&
+        Boolean(findDaocProcess([record])),
+    );
+    if (!owned) {
+      throw new Error(
+        `Launcher-owned game process ${launcherOwnedDaocPid} is no longer running.`,
+      );
+    }
+    return launcherOwnedDaocPid;
+  };
+  let nameplatePatchQueue: Promise<void> = Promise.resolve();
+  const queueNameplatePatch = <T>(
+    operation: () => T | PromiseLike<T>,
+  ): Promise<T> => {
+    const result = nameplatePatchQueue.then(operation, operation);
+    nameplatePatchQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  };
+  const applyConfiguredNameplatePatch = async (reason: string) => {
+    if (context.platform !== "win32") return;
+    try {
+      const config = await handlers.getConfig();
+      const options = config.uiOptions.nameplateDistancePatch;
+      if (!options.enabled) return;
+      if (launcherOwnedDaocPid === undefined) {
+        console.info(
+          "[Nameplate] skipped automatic patch; the running game was not launched by this launcher instance",
+          { reason },
+        );
+        return;
+      }
+
+      // A matching executable name is not enough: another DAoC instance may
+      // be connected to another server. Only patch a PID created by this
+      // launcher instance.
+      const processId = await launcherOwnedNameplatePid();
+      const result = await queueNameplatePatch(() =>
+        applyNameplatePatch(
+          requireWindowsNative(),
+          processId,
+          options.monsterRange,
+        ),
+      );
+      console.info("[Nameplate] configured patch applied", {
+        reason,
+        processId,
+        monsterRange: result.monsterRange,
+        refreshedMonsterEntries: result.refreshedMonsterEntries,
+        status: result.status,
+      });
+    } catch (error) {
+      console.warn("[Nameplate] configured patch could not be applied", {
+        reason,
+        error,
+      });
+    }
+  };
+  stopNameplatePatchListener = onGameActivityChanged((activity) => {
+    if (activity === "running")
+      void applyConfiguredNameplatePatch("game activity became running");
+  });
   registerCommand("get_linux_runtime_status", () =>
     handlers.getLinuxRuntimeStatus(),
   );
@@ -808,10 +931,12 @@ async function registerServiceCommands(): Promise<void> {
       await cefLifecycle.requestNameplateRange(monsterRange);
       return { status: "requested through BTUI bridge", monsterRange };
     }
-    return applyNameplatePatch(
-      requireWindowsNative(),
-      await currentDaocPid(),
-      monsterRange,
+    return queueNameplatePatch(async () =>
+      applyNameplatePatch(
+        requireWindowsNative(),
+        await launcherOwnedNameplatePid(),
+        monsterRange,
+      ),
     );
   });
   registerCommand(
@@ -830,10 +955,12 @@ async function registerServiceCommands(): Promise<void> {
         await cefLifecycle.requestNameplateRange(monsterRange);
         return { status: "requested through BTUI bridge", monsterRange };
       }
-      return applyNameplatePatch(
-        requireWindowsNative(),
-        await currentDaocPid(),
-        monsterRange,
+      return queueNameplatePatch(async () =>
+        applyNameplatePatch(
+          requireWindowsNative(),
+          await launcherOwnedNameplatePid(),
+          monsterRange,
+        ),
       );
     },
   );
@@ -894,7 +1021,10 @@ async function registerServiceCommands(): Promise<void> {
       ? args.args.filter((value): value is string => typeof value === "string")
       : [];
     if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
-    const gameAlreadyRunning = await handlers.isCamelotExeRunning();
+    const gameAlreadyRunning =
+      context.platform === "win32"
+        ? Boolean(findDaocProcess(await context.processes.list()))
+        : await handlers.isCamelotExeRunning();
     console.info("[Game launch] starting", {
       gamePath: values[0],
       ip_port: `${values[1]}:10300`,
@@ -934,8 +1064,21 @@ async function registerServiceCommands(): Promise<void> {
     ) {
       // This process was not created by this launch request, so the low-rate
       // external-process fallback remains responsible for noticing its exit.
+      if (context.platform === "win32") {
+        if (launcherOwnedDaocPid === undefined) {
+          const matchedPid = await findServerMatchedDaocPid(values[1], 10300);
+          if (matchedPid === undefined)
+            throw new Error(
+              "A game1127.dll process is already running, but it does not match the Blackthorn server. Close that client before launching.",
+            );
+          launcherOwnedDaocPid = matchedPid;
+        } else {
+          await launcherOwnedNameplatePid();
+        }
+      }
       setManagedGameActivity(false);
       setGameActivity("running");
+      await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
       if (cefEnabled) {
         const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
@@ -1025,6 +1168,7 @@ async function registerServiceCommands(): Promise<void> {
             handlers.getToken(),
           ),
       );
+      launcherOwnedDaocPid = launch.processId;
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
@@ -1034,6 +1178,8 @@ async function registerServiceCommands(): Promise<void> {
       void launch.exit.then(
         () => {
           antiMacro.stop();
+          if (launcherOwnedDaocPid === launch.processId)
+            launcherOwnedDaocPid = undefined;
           // Native Windows launches expose the actual game process handle, so
           // restore the launcher immediately instead of waiting for tasklist.
           setManagedGameActivity(false);
@@ -1041,6 +1187,8 @@ async function registerServiceCommands(): Promise<void> {
         },
         (error) => {
           antiMacro.stop();
+          if (launcherOwnedDaocPid === launch.processId)
+            launcherOwnedDaocPid = undefined;
           console.warn("DAoC process exit watcher failed", error);
           setManagedGameActivity(false);
           setGameActivity("stopped");
@@ -1384,6 +1532,7 @@ app.on("before-quit", (event) => {
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
   stopCefRecoveryListener?.();
+  stopNameplatePatchListener?.();
   playerPositionMonitor?.stop();
   playerPositionMonitor = undefined;
   if (shutdownComplete) return;

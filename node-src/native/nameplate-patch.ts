@@ -7,12 +7,21 @@ import {
   combineAccess,
   requireDaocAddress,
   requirePid,
+  type NativeHandle,
   type Win32Api,
 } from "./win32-types.ts";
 
 const MODULE_NAME = "game1127.dll";
 const IMAGE_BASE = 0x00400000n;
 const HOOK_VA = 0x00488ea1n;
+const TABLE_BASE_REF_VA = 0x00489891n;
+const TABLE_COUNT_REF_VA = 0x004898a5n;
+const NAMEPLATE_ENTRY_STRIDE = 0x0334n;
+const NAMEPLATE_FLAGS_OFFSET = 0x0028n;
+const NAMEPLATE_MONSTER_FLAG = 0x0004;
+const NAMEPLATE_CACHE_CHILD_OFFSET = 0x0118n;
+const RANGE_ARRAY_PTR_OFFSET = 0x0028n;
+const RANGE_SLOT0_MONSTER_OFFSET = 0x0004n;
 const STOLEN_BYTES = Buffer.from([
   0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9, 0x5c,
   0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24, 0x6a, 0x00,
@@ -27,6 +36,88 @@ export interface NameplatePatchResult {
   status: "installed hook" | "refreshed existing hook";
   playerRange: number;
   monsterRange: number;
+  refreshedMonsterEntries: number;
+}
+
+function readUInt32(
+  api: Win32Api,
+  handle: NativeHandle,
+  address: bigint,
+): number {
+  return api.readProcessMemory(handle, address, 4).readUInt32LE(0);
+}
+
+/**
+ * Existing nameplates cache their range in the live client. Rewriting the
+ * hook/cave changes the value used for newly-created nameplates, but it does
+ * not update entries that are already in the game's nameplate table. Refresh
+ * those cached monster values too, otherwise the player has to relog before a
+ * new slider value becomes visible.
+ *
+ * This is deliberately best-effort. The code-cave patch remains useful while
+ * the table is being created (for example immediately after entering the
+ * game), and individual stale/empty table entries should not make the whole
+ * live setting change fail.
+ */
+function refreshExistingMonsterNameplates(
+  api: Win32Api,
+  handle: NativeHandle,
+  moduleBase: bigint,
+  monsterRange: number,
+): number {
+  const rebase = (virtualAddress: bigint) =>
+    moduleBase + virtualAddress - IMAGE_BASE;
+  let tableBase: number;
+  let tableCount: number;
+  try {
+    tableBase = readUInt32(api, handle, rebase(TABLE_BASE_REF_VA));
+    tableCount = readUInt32(api, handle, rebase(TABLE_COUNT_REF_VA));
+  } catch {
+    return 0;
+  }
+
+  if (tableBase === 0 || tableCount <= 1) return 0;
+
+  const rangeBytes = Buffer.allocUnsafe(4);
+  rangeBytes.writeFloatLE(monsterRange, 0);
+  let refreshed = 0;
+  for (let index = 1; index < tableCount; index++) {
+    const entry = BigInt(tableBase) + BigInt(index) * NAMEPLATE_ENTRY_STRIDE;
+    try {
+      const flags = readUInt32(api, handle, entry + NAMEPLATE_FLAGS_OFFSET);
+      if ((flags & NAMEPLATE_MONSTER_FLAG) === 0) continue;
+
+      const rootObject = readUInt32(api, handle, entry);
+      if (rootObject === 0) continue;
+      const cacheChild = readUInt32(
+        api,
+        handle,
+        BigInt(rootObject) + NAMEPLATE_CACHE_CHILD_OFFSET,
+      );
+      if (cacheChild === 0) continue;
+      const rangeArray = readUInt32(
+        api,
+        handle,
+        BigInt(cacheChild) + RANGE_ARRAY_PTR_OFFSET,
+      );
+      if (rangeArray === 0) continue;
+
+      const rangeAddress = BigInt(rangeArray) + RANGE_SLOT0_MONSTER_OFFSET;
+      // Confirm that the target is readable before changing it. This mirrors
+      // the old native implementation and skips entries that disappeared
+      // while the game was updating its table.
+      api.readProcessMemory(handle, rangeAddress, 4);
+      api.withWritableMemory(handle, rangeAddress, 4, () =>
+        api.writeProcessMemory(handle, rangeAddress, rangeBytes),
+      );
+      refreshed += 1;
+    } catch {
+      // A table entry may be destroyed between two reads. Continue with the
+      // remaining entries instead of turning a successful live patch into an
+      // error.
+    }
+  }
+  return refreshed;
 }
 
 export function applyNameplatePatch(
@@ -91,6 +182,12 @@ export function applyNameplatePatch(
       api.withWritableMemory(handle, address, bytes.length, () =>
         api.writeProcessMemory(handle, address, bytes),
       );
+    const refreshedMonsterEntries = refreshExistingMonsterNameplates(
+      api,
+      handle,
+      moduleBase,
+      options.monsterRange,
+    );
     return {
       processId,
       moduleBase,
@@ -99,6 +196,7 @@ export function applyNameplatePatch(
       status,
       playerRange: options.playerRange,
       monsterRange: options.monsterRange,
+      refreshedMonsterEntries,
     };
   } finally {
     api.closeHandle(handle);
