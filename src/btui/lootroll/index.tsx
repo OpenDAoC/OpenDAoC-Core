@@ -5,7 +5,7 @@ import Tooltip from "rc-tooltip";
 import { toast } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
-import { BTText, BTTextButton } from "../design-system";
+import { BTText, BTTextButton, BTTooltip } from "../design-system";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { InventoryItem } from "../auctionhouse";
 import { readWindowExtraData } from "../windowExtraData";
@@ -1143,35 +1143,37 @@ export default function LootRollWindow() {
               )
             )}
           </div>
-          <button
-            className={`settings-icon-button relative z-10 ${
-              showCloseButton ? "mr-[24px]" : ""
-            }`}
-            title="Loot roll settings"
-            onClick={() =>
-              settingsOpen ? setSettingsOpen(false) : openSettings()
-            }
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-3.5 text-[#9c9590]"
+          <BTTooltip tooltip="Loot roll settings">
+            <button
+              aria-label="Loot roll settings"
+              className={`settings-icon-button relative z-10 ${
+                showCloseButton ? "mr-[24px]" : ""
+              }`}
+              onClick={() =>
+                settingsOpen ? setSettingsOpen(false) : openSettings()
+              }
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-              />
-            </svg>
-          </button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-3.5 text-[#9c9590]"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.652.855.08.04.159.083.237.127.325.183.72.2 1.04.006l1.102-.661a1.125 1.125 0 0 1 1.45.262l1.296 2.244c.25.433.162.982-.21 1.316l-.966.87c-.28.252-.395.638-.335 1.01a6.806 6.806 0 0 1 0 1.5c-.06.372.055.758.335 1.01l.966.87c.372.334.46.883.21 1.316l-1.296 2.244a1.125 1.125 0 0 1-1.45.262l-1.102-.661c-.32-.194-.715-.177-1.04.006a6.5 6.5 0 0 1-.237.127c-.339.169-.589.481-.652.855l-.213 1.281c-.09.542-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.063-.374-.313-.686-.652-.855a6.5 6.5 0 0 1-.237-.127c-.325-.183-.72-.2-1.04-.006l-1.102.661a1.125 1.125 0 0 1-1.45-.262l-1.296-2.244a1.125 1.125 0 0 1 .21-1.316l.966-.87c.28-.252.395-.638.335-1.01a6.806 6.806 0 0 1 0-1.5c.06-.372-.055-.758-.335-1.01l-.966-.87a1.125 1.125 0 0 1-.21-1.316L4.9 5.81a1.125 1.125 0 0 1 1.45-.262l1.102.661c.32.194.715.177 1.04-.006.078-.044.157-.087.237-.127.339-.169.589-.481.652-.855l.213-1.281Z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                />
+              </svg>
+            </button>
+          </BTTooltip>
         </div>
         {settingsOpen ? (
           <LootRollSettingsPanel

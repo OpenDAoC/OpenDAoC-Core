@@ -39,6 +39,24 @@ import {
 } from "../btui/menuLayout";
 import { MENU_ITEMS, isMenuItemEnabled } from "../btui/menuItems";
 import {
+  COMPASS_SCALE_STEP,
+  compassMarkerTypeLabels,
+  compassMarkerTypes,
+  emitCompassSettings,
+  MAX_COMPASS_FOV,
+  MAX_COMPASS_RANGE,
+  MAX_COMPASS_SCALE,
+  MAX_COMPASS_WIDTH,
+  MIN_COMPASS_FOV,
+  MIN_COMPASS_RANGE,
+  MIN_COMPASS_SCALE,
+  MIN_COMPASS_WIDTH,
+  normalizeCompassSettings,
+  useCompassSettings,
+  type CompassSettings,
+} from "../btui/ezcompass/compassSettings";
+import type { MapMarkerType } from "../btui/components/MapMarker";
+import {
   applyAutoOpenChange,
   AUTO_OPEN_WINDOWS,
   EFFECT_AUTO_OPEN_WINDOWS,
@@ -106,7 +124,6 @@ interface ConfigPanelProps {
 function FloatingUiPanel({ config, onConfigChange }: ConfigPanelProps) {
   return (
     <>
-      <SettingsSectionLabel>Overlay</SettingsSectionLabel>
       <SettingRow
         title="Floating UI"
         description="Show floating combat and status text over the game."
@@ -329,7 +346,6 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
 
   return (
     <>
-      <SettingsSectionLabel>Windows</SettingsSectionLabel>
       <SettingRow
         title="Keep visible outside the game"
         description="Blackthorn UI windows stay open when DAoC loses focus."
@@ -416,7 +432,6 @@ function MiniMenuPanel({ config, onConfigChange }: ConfigPanelProps) {
 
   return (
     <>
-      <SettingsSectionLabel>On login</SettingsSectionLabel>
       <SettingRow
         title="Show BTUI Menu on login"
         description="Open the Blackthorn UI menu automatically when you log in."
@@ -508,8 +523,167 @@ function MiniMenuPanel({ config, onConfigChange }: ConfigPanelProps) {
 
 // -- Compass -----------------------------------------------------------------
 
-function CompassPanel() {
-  return <SettingsEmptyState>Coming soon.</SettingsEmptyState>;
+function CompassPanel({ config, onConfigChange }: ConfigPanelProps) {
+  // The compass is a window of its own, so every change is broadcast as well as
+  // written, the same way the BTUI menu's layout is. The store is what the
+  // compass is actually reading, so it is also what is shown here.
+  const settings = useCompassSettings();
+
+  const applySettings = (next: CompassSettings) => {
+    onConfigChange({
+      ...config,
+      uiOptions: { ...config.uiOptions, compassSettings: next },
+    });
+    emitCompassSettings(next);
+  };
+
+  const update = (patch: Partial<CompassSettings>) =>
+    applySettings(normalizeCompassSettings({ ...settings, ...patch }));
+
+  const markerItems = compassMarkerTypes.map((type) => ({
+    id: type,
+    label: compassMarkerTypeLabels[type],
+  }));
+
+  return (
+    <>
+      <SettingSlider
+        title="Width"
+        valueLabel={`${settings.width}px`}
+        description="How wide the compass ribbon is drawn, before its scale."
+        min={MIN_COMPASS_WIDTH}
+        max={MAX_COMPASS_WIDTH}
+        step={10}
+        value={settings.width}
+        minLabel={`${MIN_COMPASS_WIDTH}px · Narrow`}
+        maxLabel={`${MAX_COMPASS_WIDTH}px · Wide`}
+        onChange={(width) => update({ width })}
+      />
+      <SettingSlider
+        title="Arc"
+        valueLabel={`${settings.fieldOfView}°`}
+        description="Degrees of arc the ribbon spans, centred on where you are looking."
+        min={MIN_COMPASS_FOV}
+        max={MAX_COMPASS_FOV}
+        step={10}
+        value={settings.fieldOfView}
+        minLabel={`${MIN_COMPASS_FOV}° · Tight`}
+        maxLabel={`${MAX_COMPASS_FOV}° · Wide`}
+        onChange={(fieldOfView) => update({ fieldOfView })}
+      />
+      <SettingSlider
+        title="Range"
+        valueLabel={settings.range}
+        description="Markers further away than this are left off the compass."
+        min={MIN_COMPASS_RANGE}
+        max={MAX_COMPASS_RANGE}
+        step={500}
+        value={settings.range}
+        minLabel={`${MIN_COMPASS_RANGE} · Near`}
+        maxLabel={`${MAX_COMPASS_RANGE} · Far`}
+        onChange={(range) => update({ range })}
+      />
+      <SettingSlider
+        title="Scale"
+        valueLabel={`${Math.round(settings.scale * 100)}%`}
+        description="Size multiplier for the whole compass, icons and labels alike."
+        min={MIN_COMPASS_SCALE}
+        max={MAX_COMPASS_SCALE}
+        step={COMPASS_SCALE_STEP}
+        value={settings.scale}
+        minLabel={`${Math.round(MIN_COMPASS_SCALE * 100)}% · Smallest`}
+        maxLabel={`${Math.round(MAX_COMPASS_SCALE * 100)}% · Largest`}
+        onChange={(scale) => update({ scale })}
+      />
+
+      <SettingsSectionLabel>Display</SettingsSectionLabel>
+      <SettingRow
+        title="Compass points"
+        description="Draw the cardinal letters and degree ticks along the ribbon."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={settings.showCardinals}
+            ariaLabel="Compass points"
+            onChange={(showCardinals) => update({ showCardinals })}
+          />
+        }
+      />
+      <SettingRow
+        title="Distances"
+        description="Show how far away each marker is under its icon."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={settings.showDistances}
+            ariaLabel="Distances"
+            onChange={(showDistances) => update({ showDistances })}
+          />
+        }
+      />
+      <SettingRow
+        title="Names"
+        description="Show each marker's name above its icon."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={settings.showNames}
+            ariaLabel="Names"
+            onChange={(showNames) => update({ showNames })}
+          />
+        }
+      />
+      <SettingRow
+        title="Pin what's behind"
+        description="Keep markers outside the arc pinned to the nearest edge instead of dropping them."
+        divider={false}
+        control={
+          <SettingToggle
+            checked={settings.pinOffScreen}
+            ariaLabel="Pin what's behind"
+            onChange={(pinOffScreen) => update({ pinOffScreen })}
+          />
+        }
+      />
+      <SettingRow
+        title="Backing plate"
+        description="Draw the ribbon's backing plate. Off leaves only the icons and ticks."
+        control={
+          <SettingToggle
+            checked={settings.showBackground}
+            ariaLabel="Backing plate"
+            onChange={(showBackground) => update({ showBackground })}
+          />
+        }
+      />
+
+      <SettingsSubSectionLabel
+        title="Markers"
+        description="What the compass points at."
+      />
+      <SettingsToggleGrid
+        items={markerItems}
+        isEnabled={(item) =>
+          settings.markerVisibility[item.id as MapMarkerType] === true
+        }
+        onToggled={(item, next) =>
+          update({
+            markerVisibility: {
+              ...settings.markerVisibility,
+              [item.id]: next,
+            },
+          })
+        }
+      />
+
+      <SettingsButton
+        fullWidth
+        onClick={() => applySettings(normalizeCompassSettings(undefined))}
+      >
+        Reset compass settings
+      </SettingsButton>
+    </>
+  );
 }
 
 // -- Effect windows ----------------------------------------------------------
@@ -693,7 +867,6 @@ function EffectsPanel({ config, onConfigChange }: ConfigPanelProps) {
         onToggled={setAutoOpen}
       />
 
-      <SettingsSectionLabel>Game client</SettingsSectionLabel>
       <SettingRow
         title="Hide game client icons"
         description="Hide the effect icons the game client draws itself, which these windows replace."
@@ -915,7 +1088,7 @@ export function SharedSettingsPanel({
     case "effects":
       return <EffectsPanel config={config} onConfigChange={onConfigChange} />;
     case "compass":
-      return <CompassPanel />;
+      return <CompassPanel config={config} onConfigChange={onConfigChange} />;
     case "backups":
       return <BackupsPanel />;
     default:

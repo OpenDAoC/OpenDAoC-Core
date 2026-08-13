@@ -69,6 +69,27 @@ export interface StatusEffectsWindowOptions {
   showBounds?: boolean;
 }
 
+/** How the in-game compass ribbon is drawn and what it points at. */
+export interface CompassWindowOptions {
+  /** Ribbon width in px, before the window scale. */
+  width?: number;
+  /** Degrees of arc the ribbon spans, centred on where the player is looking. */
+  fieldOfView?: number;
+  /** Markers further away than this are dropped, in game units. */
+  range?: number;
+  /** Size multiplier for the whole compass, 1 being its natural size. */
+  scale?: number;
+  /** Keep markers that fall outside the arc pinned to the nearest edge. */
+  pinOffScreen?: boolean;
+  showCardinals?: boolean;
+  showDistances?: boolean;
+  showNames?: boolean;
+  /** Draw the ribbon's backing plate. Off leaves only the icons and ticks. */
+  showBackground?: boolean;
+  /** Per-marker-type visibility, keyed by `MapMarkerType`. */
+  markerVisibility?: Record<string, boolean>;
+}
+
 /** The map window's toggles. Its own view state — which zone it is showing,
  *  where it is scrolled, what is selected — is per-session and stays out. */
 export interface MapWindowSettings {
@@ -125,6 +146,8 @@ export interface BtuiRendererOptions {
    *  the game server's, kept per character; this is the copy the launcher's
    *  settings window shows before any PlayerInfo has arrived. */
   hideClientEffectIcons?: boolean;
+  /** How the in-game compass is drawn and what it points at. */
+  compassSettings?: CompassWindowOptions;
   /** Layout of the buff and debuff windows, keyed by polarity. */
   statusEffectWindows?: Partial<
     Record<StatusEffectsPolarity, StatusEffectsWindowOptions>

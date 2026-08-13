@@ -37,6 +37,7 @@ import {
 import { createSequence, deleteSequence } from "../api/macros";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { SEQUENCES_WINDOW_SIZE } from "./windowSize";
+import { BTTooltip } from "../design-system";
 
 export class Sequence {
   objectId?: string;
@@ -941,16 +942,17 @@ function Sequences() {
                               </div>
                             </div>
                           </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void onDeleteSequence(seq.objectId!);
-                            }}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
-                            title="Delete sequence"
-                          >
-                            ×
-                          </button>
+                          <BTTooltip tooltip="Delete sequence">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void onDeleteSequence(seq.objectId!);
+                              }}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
+                            >
+                              ×
+                            </button>
+                          </BTTooltip>
                         </div>
                       );
                     })}
@@ -974,22 +976,24 @@ function Sequences() {
                     <>
                       {/* Sequence header */}
                       <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
-                        <button
-                          onClick={() => {
-                            setIconSearch("");
-                            setIsChangingIcon(true);
-                          }}
-                          title="Change icon"
-                          className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
-                          style={{
-                            background: getIconBackground(
-                              currentSequence.icon,
-                              46,
-                              iconVersion,
-                            ),
-                            imageRendering: "pixelated",
-                          }}
-                        />
+                        <BTTooltip tooltip="Change icon">
+                          <button
+                            aria-label="Change icon"
+                            onClick={() => {
+                              setIconSearch("");
+                              setIsChangingIcon(true);
+                            }}
+                            className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
+                            style={{
+                              background: getIconBackground(
+                                currentSequence.icon,
+                                46,
+                                iconVersion,
+                              ),
+                              imageRendering: "pixelated",
+                            }}
+                          />
+                        </BTTooltip>
                         <div className="flex-1 min-w-0">
                           <input
                             value={currentSequence.name}
@@ -1166,16 +1170,17 @@ function Sequences() {
                                     </div>
                                   )}
                                   {isFilled && (
-                                    <button
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        clearSlot(index);
-                                      }}
-                                      title="Remove from sequence"
-                                      className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
-                                    >
-                                      ×
-                                    </button>
+                                    <BTTooltip tooltip="Remove from sequence">
+                                      <button
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          clearSlot(index);
+                                        }}
+                                        className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
+                                      >
+                                        ×
+                                      </button>
+                                    </BTTooltip>
                                   )}
                                 </div>
                               );

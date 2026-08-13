@@ -5,6 +5,7 @@ import { httpGet } from "../../http/http";
 import { getRealmName } from "../../util";
 import { PlayerInfo } from "../api/player";
 import BTMap from "../map/BTMap";
+import { BTTooltip } from "../design-system";
 
 interface Props {
   playerInfo?: PlayerInfo;
@@ -260,23 +261,24 @@ function RealmBadge({ realm }: { realm?: string }) {
   const iconPath = getRealmIconPath(realm);
 
   return (
-    <span
-      className={`realm-war-badge inline-flex h-[22px] min-w-[22px] items-center justify-center border px-2 text-[11px] ysabeauBold ${getRealmTone(
-        realm,
-      )}`}
-      title={realm || "Unknown realm"}
-    >
-      {iconPath ? (
-        <img
-          src={iconPath}
-          alt={realm || "Realm"}
-          className="realm-war-badge-icon"
-          draggable={false}
-        />
-      ) : (
-        "?"
-      )}
-    </span>
+    <BTTooltip tooltip={realm || "Unknown realm"}>
+      <span
+        className={`realm-war-badge inline-flex h-[22px] min-w-[22px] items-center justify-center border px-2 text-[11px] ysabeauBold ${getRealmTone(
+          realm,
+        )}`}
+      >
+        {iconPath ? (
+          <img
+            src={iconPath}
+            alt={realm || "Realm"}
+            className="realm-war-badge-icon"
+            draggable={false}
+          />
+        ) : (
+          "?"
+        )}
+      </span>
+    </BTTooltip>
   );
 }
 

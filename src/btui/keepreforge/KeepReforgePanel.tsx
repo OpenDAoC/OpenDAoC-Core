@@ -25,6 +25,7 @@ import {
   BTTabsN,
   BTTextButton,
   BTTextField,
+  BTTooltip,
 } from "../design-system";
 import {
   KeepReforgeOrder,
@@ -355,29 +356,23 @@ function ResourceCountChip({
   carriedCap: number;
 }) {
   return (
-    <Tooltip
-      overlayClassName="pop-in pointer-events-none"
-      destroyTooltipOnHide={true}
+    <BTTooltip
       placement="bottom"
-      trigger={["hover"]}
-      overlay={
-        <div
-          className={`${TOOLTIP_CLASS} px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300`}
-        >
+      tooltip={
+        <>
           <div className={TEXT_CLASS}>{resource.name}</div>
           <div>{resource.source}</div>
           <div className="text-[#b8d39b]">In pack: {count}</div>
           <div>
             Carried in total: {carriedTotal} / {carriedCap}
           </div>
-        </div>
+        </>
       }
     >
       <BTChip
         surface="flat"
         className="h-[24px] min-w-0 gap-[4px] border border-neutral-700/70 px-[4px]"
         aria-label={`In pack ${resource.name}: ${count}`}
-        title={`${resource.name} - ${resource.source}`}
       >
         <BTItemSlot
           background={getItemImageUrl2(resource.model, 18 / 32)}
@@ -389,7 +384,7 @@ function ResourceCountChip({
           {count}
         </span>
       </BTChip>
-    </Tooltip>
+    </BTTooltip>
   );
 }
 
@@ -403,28 +398,21 @@ function ResourceRequirementChip({
   required: number;
 }) {
   return (
-    <Tooltip
-      overlayClassName="pop-in pointer-events-none"
-      destroyTooltipOnHide={true}
-      placement="top"
-      trigger={["hover"]}
-      overlay={
-        <div
-          className={`${TOOLTIP_CLASS} px-[9px] py-[6px] text-[13px] leading-[16px] text-neutral-300`}
-        >
+    <BTTooltip
+      tooltip={
+        <>
           <div className={TEXT_CLASS}>{resource.name}</div>
           <div>{resource.source}</div>
           <div className="text-[#b8d39b]">
             Start resources: {count} / {required}
           </div>
-        </div>
+        </>
       }
     >
       <BTChip
         surface="flat"
         className="h-[24px] min-w-0 gap-[4px] border border-neutral-700/70 px-[4px]"
         aria-label={`${resource.name} start resources: ${count} of ${required}`}
-        title={`${resource.name} - ${count}/${required}`}
       >
         <BTItemSlot
           background={getItemImageUrl2(resource.model, 18 / 32)}
@@ -436,7 +424,7 @@ function ResourceRequirementChip({
           {count}/{required}
         </span>
       </BTChip>
-    </Tooltip>
+    </BTTooltip>
   );
 }
 
@@ -955,20 +943,24 @@ export default function KeepReforgePanel() {
                       {statUtility(line).toFixed(2)}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="flex h-[34px] w-full items-center justify-center border border-neutral-700/70 bg-black/40 transition-colors hover:border-red-500/60 disabled:cursor-not-allowed disabled:opacity-40"
-                    disabled={!canEditStats || !!line.locked}
-                    onClick={() => removeLine(index)}
-                    title="Remove stat"
-                  >
-                    <img
-                      src="/client/ui/destroy.webp"
-                      alt="Remove stat"
-                      draggable={false}
-                      className="h-[20px] w-[20px] shrink-0 object-contain"
-                    />
-                  </button>
+                  <BTTooltip tooltip="Remove stat">
+                    <span className="grid">
+                      <button
+                        aria-label="Remove stat"
+                        type="button"
+                        className="flex h-[34px] w-full items-center justify-center border border-neutral-700/70 bg-black/40 transition-colors hover:border-red-500/60 disabled:cursor-not-allowed disabled:opacity-40"
+                        disabled={!canEditStats || !!line.locked}
+                        onClick={() => removeLine(index)}
+                      >
+                        <img
+                          src="/client/ui/destroy.webp"
+                          alt="Remove stat"
+                          draggable={false}
+                          className="h-[20px] w-[20px] shrink-0 object-contain"
+                        />
+                      </button>
+                    </span>
+                  </BTTooltip>
                   <div className="flex h-[34px] items-center justify-center border border-neutral-700/70 bg-black/40">
                     <DAoCCheckbox
                       checked={!!line.locked}
@@ -1137,12 +1129,11 @@ export default function KeepReforgePanel() {
                   />
                 </div>
                 <span className="min-w-0">
-                  <span
-                    className="ysabeauBold line-clamp-1 block h-[19px] overflow-hidden text-[14px] leading-[19px] text-neutral-100"
-                    title={order.itemName}
-                  >
-                    {order.itemName}
-                  </span>
+                  <BTTooltip tooltip={order.itemName}>
+                    <span className="ysabeauBold line-clamp-1 block h-[19px] overflow-hidden text-[14px] leading-[19px] text-neutral-100">
+                      {order.itemName}
+                    </span>
+                  </BTTooltip>
                   <span className="flex h-[16px] min-w-0 items-center justify-between gap-[8px]">
                     <span
                       className={`min-w-0 truncate text-sm leading-[16px] ${BODY_TEXT}`}

@@ -16,6 +16,7 @@ import { MessageType } from "../../websockets/MessageType";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 import { isTauri } from "../../http/http";
 import { writeWindowExtraData } from "../windowExtraData";
+import { BTTooltip } from "../design-system";
 
 type ChatChannel =
   | "Say"
@@ -1837,23 +1838,24 @@ export default function Chat() {
                 </span>
               </button>
             ))}
-            <button
-              onClick={(event) => {
-                event.stopPropagation();
-                if (isAppTab) {
-                  const firstChatTab = tabs.find((tab) => tab.kind !== "app");
-                  if (firstChatTab) {
-                    setActiveTabId(firstChatTab.id);
+            <BTTooltip tooltip="New chat tab">
+              <button
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (isAppTab) {
+                    const firstChatTab = tabs.find((tab) => tab.kind !== "app");
+                    if (firstChatTab) {
+                      setActiveTabId(firstChatTab.id);
+                    }
                   }
-                }
-                setShowCreateTabPanel((value) => !value);
-                setTabContextMenu(null);
-              }}
-              className="mb-0 h-[25px] w-[28px] border border-yellow-950/70 bg-black/25 text-[18px] leading-[20px] text-neutral-300 hover:border-yellow-800 hover:bg-black/45 hover:text-white"
-              title="New chat tab"
-            >
-              +
-            </button>
+                  setShowCreateTabPanel((value) => !value);
+                  setTabContextMenu(null);
+                }}
+                className="mb-0 h-[25px] w-[28px] border border-yellow-950/70 bg-black/25 text-[18px] leading-[20px] text-neutral-300 hover:border-yellow-800 hover:bg-black/45 hover:text-white"
+              >
+                +
+              </button>
+            </BTTooltip>
           </div>
 
           <div
@@ -1901,13 +1903,14 @@ export default function Chat() {
                             )}{" "}
                             {message.tokens.map(renderToken)}
                           </div>
-                          <button
-                            className="h-[18px] w-[18px] shrink-0 border border-neutral-700 text-[11px] text-neutral-300 hover:border-yellow-800 hover:text-white"
-                            onClick={() => unpinMessage(message.id)}
-                            title="Unpin message"
-                          >
-                            x
-                          </button>
+                          <BTTooltip tooltip="Unpin message">
+                            <button
+                              className="h-[18px] w-[18px] shrink-0 border border-neutral-700 text-[11px] text-neutral-300 hover:border-yellow-800 hover:text-white"
+                              onClick={() => unpinMessage(message.id)}
+                            >
+                              x
+                            </button>
+                          </BTTooltip>
                         </div>
                       ))}
                     </div>
@@ -2062,13 +2065,14 @@ export default function Chat() {
                         {message.tokens.map(renderToken)}
                       </div>
                       {message.canPin && (
-                        <button
-                          className="hidden h-[17px] w-[28px] shrink-0 border border-yellow-900/70 bg-black/35 text-[10px] text-yellow-200 hover:border-yellow-600 group-hover:block"
-                          onClick={() => pinMessage(message)}
-                          title="Pin message"
-                        >
-                          PIN
-                        </button>
+                        <BTTooltip tooltip="Pin message">
+                          <button
+                            className="hidden h-[17px] w-[28px] shrink-0 border border-yellow-900/70 bg-black/35 text-[10px] text-yellow-200 hover:border-yellow-600 group-hover:block"
+                            onClick={() => pinMessage(message)}
+                          >
+                            PIN
+                          </button>
+                        </BTTooltip>
                       )}
                     </div>
                   ))}
@@ -2458,26 +2462,24 @@ export default function Chat() {
                 </div>
                 <div className="custom-scrollbar grid max-h-[116px] grid-cols-2 gap-x-[8px] overflow-y-auto border border-black/60 bg-black/35 p-[6px]">
                   {chatTypeOptions.map((chatType) => (
-                    <label
-                      key={chatType}
-                      className="flex h-[22px] min-w-0 items-center gap-[6px] text-[12px]"
-                      title={chatType}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={activeTabChatTypeFilters.includes(chatType)}
-                        onChange={(event) =>
-                          toggleActiveTabChatType(
-                            chatType,
-                            event.target.checked,
-                          )
-                        }
-                        className="accent-yellow-600"
-                      />
-                      <span className="truncate">
-                        {chatType.replace("CT_", "")}
-                      </span>
-                    </label>
+                    <BTTooltip key={chatType} tooltip={chatType}>
+                      <label className="flex h-[22px] min-w-0 items-center gap-[6px] text-[12px]">
+                        <input
+                          type="checkbox"
+                          checked={activeTabChatTypeFilters.includes(chatType)}
+                          onChange={(event) =>
+                            toggleActiveTabChatType(
+                              chatType,
+                              event.target.checked,
+                            )
+                          }
+                          className="accent-yellow-600"
+                        />
+                        <span className="truncate">
+                          {chatType.replace("CT_", "")}
+                        </span>
+                      </label>
+                    </BTTooltip>
                   ))}
                 </div>
               </div>

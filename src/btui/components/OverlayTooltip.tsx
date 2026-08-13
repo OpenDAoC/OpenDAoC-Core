@@ -22,6 +22,7 @@ import type { EffectInfo } from "../statuseffects/effectInfo";
 import { InventoryItem } from "../auctionhouse";
 import ItemCompareTooltip from "./ItemCompareTooltip";
 import StatusEffectTooltip from "./StatusEffectTooltip";
+import { BT_TOOLTIP_SURFACE_CLASS } from "../design-system";
 
 export type OverlayTooltipPlacement = "right" | "left" | "top" | "bottom";
 
@@ -46,7 +47,10 @@ export type TooltipContent =
       playerLevel: number;
       showIcon?: boolean;
     }
-  | { kind: "statusEffect"; info: EffectInfo };
+  | { kind: "statusEffect"; info: EffectInfo }
+  // A plain hover hint — the same thing `BTTooltip` draws in-window, for
+  // windows too small to contain one.
+  | { kind: "text"; text: string };
 
 export interface TooltipShowPayload {
   anchor: TooltipAnchor;
@@ -57,7 +61,11 @@ export interface TooltipShowPayload {
 /** Identifies what is being shown, so re-showing the tooltip for something else
  *  remounts it and replays the fade rather than swapping text in place. */
 export const tooltipContentKey = (content: TooltipContent) =>
-  content.kind === "item" ? content.item.objectId : content.info.name;
+  content.kind === "item"
+    ? content.item.objectId
+    : content.kind === "text"
+      ? content.text
+      : content.info.name;
 
 /** The tooltip body itself, drawn the same whether it ends up in the overlay
  *  window or inline in the window that was hovered. */
@@ -68,6 +76,10 @@ export function TooltipContentView({
   content: TooltipContent;
   extra?: ReactNode;
 }) {
+  if (content.kind === "text") {
+    return <div className={BT_TOOLTIP_SURFACE_CLASS}>{content.text}</div>;
+  }
+
   if (content.kind === "statusEffect") {
     return <StatusEffectTooltip info={content.info} />;
   }

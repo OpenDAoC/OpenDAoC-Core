@@ -1,7 +1,10 @@
 import {
   WINDOW_ANCHOR_LABELS,
+  WINDOW_ANCHOR_TOOLTIPS,
   WINDOW_CORNER_ANCHORS,
 } from "../runtime/windowControl";
+import { BTTooltip } from "../design-system";
+import type { ReactElement } from "react";
 import type { WindowAnchor } from "../../models/config";
 
 /**
@@ -67,6 +70,34 @@ export function WindowOpacitySlider({
   );
 }
 
+/**
+ * Explains what an anchor button does, wrapping the button itself so nothing is
+ * added to the grid it sits in.
+ *
+ * The tooltip is wider than the compact menu the buttons can be drawn in, so it
+ * carries its own width rather than inheriting the surface's.
+ */
+function AnchorTooltip({
+  anchor,
+  children,
+}: {
+  anchor: WindowAnchor;
+  children: ReactElement;
+}) {
+  return (
+    <BTTooltip
+      placement="top"
+      tooltip={
+        <span className="block max-w-[240px]">
+          {WINDOW_ANCHOR_TOOLTIPS[anchor]}
+        </span>
+      }
+    >
+      {children}
+    </BTTooltip>
+  );
+}
+
 /** The four corners in a 2×2, over the horizontal centre and the off state —
  *  neither of which is a corner to put in the grid. */
 export function WindowAnchorPicker({
@@ -97,31 +128,36 @@ export function WindowAnchorPicker({
       </div>
       <div className="grid grid-cols-2 gap-1">
         {WINDOW_CORNER_ANCHORS.map((corner) => (
-          <button
-            key={corner}
-            className={buttonClass(corner)}
-            disabled={disabled}
-            onClick={() => onChange(corner)}
-          >
-            {WINDOW_ANCHOR_LABELS[corner]}
-          </button>
+          <AnchorTooltip key={corner} anchor={corner}>
+            <button
+              className={buttonClass(corner)}
+              disabled={disabled}
+              onClick={() => onChange(corner)}
+            >
+              {WINDOW_ANCHOR_LABELS[corner]}
+            </button>
+          </AnchorTooltip>
         ))}
       </div>
       <div className="mt-1 grid grid-cols-2 gap-1">
-        <button
-          className={buttonClass("centerX")}
-          disabled={disabled}
-          onClick={() => onChange("centerX")}
-        >
-          {WINDOW_ANCHOR_LABELS.centerX}
-        </button>
-        <button
-          className={buttonClass("none")}
-          disabled={disabled || anchor === "none"}
-          onClick={() => onChange("none")}
-        >
-          No Anchor
-        </button>
+        <AnchorTooltip anchor="centerX">
+          <button
+            className={buttonClass("centerX")}
+            disabled={disabled}
+            onClick={() => onChange("centerX")}
+          >
+            {WINDOW_ANCHOR_LABELS.centerX}
+          </button>
+        </AnchorTooltip>
+        <AnchorTooltip anchor="none">
+          <button
+            className={buttonClass("none")}
+            disabled={disabled || anchor === "none"}
+            onClick={() => onChange("none")}
+          >
+            No Anchor
+          </button>
+        </AnchorTooltip>
       </div>
     </div>
   );

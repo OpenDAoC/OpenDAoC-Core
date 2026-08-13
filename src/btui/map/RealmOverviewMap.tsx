@@ -10,6 +10,7 @@ import LazyZoneImage from "./LazyZoneImage";
 import { OVERVIEW_MARKER_LABEL_MIN_ZOOM } from "./MapConstants";
 import { isMarkerNameVisible } from "./markerSettings";
 import { CursorLoc, MapCursorLocDisplay } from "./MapCursorLoc";
+import { BTTooltip } from "../design-system";
 
 interface RealmOverviewMapProps {
   showingFrontiers: boolean;
@@ -371,40 +372,40 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
           }
           const zoneSize = 588;
           return (
-            <div
-              key={zone.ZoneID}
-              className="absolute overflow-hidden cursor-pointer transition-all hover:brightness-110"
-              style={{
-                left: `${x}px`,
-                top: `${y}px`,
-                width: `${zoneSize}px`,
-                height: `${zoneSize}px`,
-                zIndex: 0,
-                border: "none",
-                outline: "none",
-              }}
-              title={zone.ZoneName}
-              onClick={(e) => {
-                e.stopPropagation();
-
-                if (dragDistance < 5) {
-                  onSelectMap(buildSelectedMapZone(zone));
-                }
-              }}
-              onContextMenu={handleMapContextMenu}
-              onContextMenuCapture={handleMapContextMenu}
-            >
-              <LazyZoneImage
-                zoneImageUrl={imageUrl}
-                zoneName={zone.ZoneName}
-                className="w-full h-full"
+            <BTTooltip key={zone.ZoneID} tooltip={zone.ZoneName}>
+              <div
+                className="absolute overflow-hidden cursor-pointer transition-all hover:brightness-110"
                 style={{
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
+                  left: `${x}px`,
+                  top: `${y}px`,
+                  width: `${zoneSize}px`,
+                  height: `${zoneSize}px`,
+                  zIndex: 0,
                   border: "none",
+                  outline: "none",
                 }}
-              />
-            </div>
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  if (dragDistance < 5) {
+                    onSelectMap(buildSelectedMapZone(zone));
+                  }
+                }}
+                onContextMenu={handleMapContextMenu}
+                onContextMenuCapture={handleMapContextMenu}
+              >
+                <LazyZoneImage
+                  zoneImageUrl={imageUrl}
+                  zoneName={zone.ZoneName}
+                  className="w-full h-full"
+                  style={{
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    border: "none",
+                  }}
+                />
+              </div>
+            </BTTooltip>
           );
         })}
 
@@ -493,70 +494,73 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
       </div>
 
       <div className="absolute bottom-3 right-3 flex flex-col gap-[3px] z-20">
-        <button
-          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
-          onClick={() => {
-            const zoom = (prev: { x: number; y: number; scale: number }) => {
-              const VIEW = 588;
-              const cx = VIEW / 2;
-              const cy = VIEW / 2;
-              const newScale = Math.min(5, prev.scale * 1.3);
-              const ratio = newScale / prev.scale;
-              return {
-                scale: newScale,
-                x: cx - (cx - prev.x) * ratio,
-                y: cy - (cy - prev.y) * ratio,
+        <BTTooltip tooltip="Zoom In">
+          <button
+            className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
+            onClick={() => {
+              const zoom = (prev: { x: number; y: number; scale: number }) => {
+                const VIEW = 588;
+                const cx = VIEW / 2;
+                const cy = VIEW / 2;
+                const newScale = Math.min(5, prev.scale * 1.3);
+                const ratio = newScale / prev.scale;
+                return {
+                  scale: newScale,
+                  x: cx - (cx - prev.x) * ratio,
+                  y: cy - (cy - prev.y) * ratio,
+                };
               };
-            };
-            if (animateMapTo) {
-              animateMapTo(zoom(mapTransform));
-            } else {
-              setMapTransform(zoom);
-            }
-          }}
-          title="Zoom In"
-        >
-          +
-        </button>
-        <button
-          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
-          onClick={() => {
-            const zoom = (prev: { x: number; y: number; scale: number }) => {
-              const VIEW = 588;
-              const cx = VIEW / 2;
-              const cy = VIEW / 2;
-              const newScale = Math.max(0.05, prev.scale / 1.3);
-              const ratio = newScale / prev.scale;
-              return {
-                scale: newScale,
-                x: cx - (cx - prev.x) * ratio,
-                y: cy - (cy - prev.y) * ratio,
+              if (animateMapTo) {
+                animateMapTo(zoom(mapTransform));
+              } else {
+                setMapTransform(zoom);
+              }
+            }}
+          >
+            +
+          </button>
+        </BTTooltip>
+        <BTTooltip tooltip="Zoom Out">
+          <button
+            className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-200 text-[18px] font-bold leading-none flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none"
+            onClick={() => {
+              const zoom = (prev: { x: number; y: number; scale: number }) => {
+                const VIEW = 588;
+                const cx = VIEW / 2;
+                const cy = VIEW / 2;
+                const newScale = Math.max(0.05, prev.scale / 1.3);
+                const ratio = newScale / prev.scale;
+                return {
+                  scale: newScale,
+                  x: cx - (cx - prev.x) * ratio,
+                  y: cy - (cy - prev.y) * ratio,
+                };
               };
-            };
-            if (animateMapTo) {
-              animateMapTo(zoom(mapTransform));
-            } else {
-              setMapTransform(zoom);
-            }
-          }}
-          title="Zoom Out"
-        >
-          −
-        </button>
-        <button
-          className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-300 text-[13px] flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none mt-[2px]"
-          onClick={() => {
-            const reset = { x: -413, y: 262, scale: 0.176 };
-            if (animateMapTo) {
-              animateMapTo(reset);
-            } else {
-              setMapTransform(reset);
-            }
-          }}
-          title="Reset View"
-        >
-          ↺
-        </button>
+              if (animateMapTo) {
+                animateMapTo(zoom(mapTransform));
+              } else {
+                setMapTransform(zoom);
+              }
+            }}
+          >
+            −
+          </button>
+        </BTTooltip>
+        <BTTooltip tooltip="Reset View">
+          <button
+            className="w-7 h-7 border border-neutral-600/80 bg-black/75 text-neutral-300 text-[13px] flex items-center justify-center hover:bg-neutral-700/70 hover:border-neutral-400/70 active:bg-neutral-800 transition-colors select-none mt-[2px]"
+            onClick={() => {
+              const reset = { x: -413, y: 262, scale: 0.176 };
+              if (animateMapTo) {
+                animateMapTo(reset);
+              } else {
+                setMapTransform(reset);
+              }
+            }}
+          >
+            ↺
+          </button>
+        </BTTooltip>
       </div>
       <MapCursorLocDisplay
         loc={cursorLoc}

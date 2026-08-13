@@ -31,6 +31,7 @@ import {
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
+import { BTTooltip } from "../design-system";
 
 // Memoized component for craft item buttons to prevent unnecessary re-renders
 const CraftItemButton = React.memo(
@@ -1279,13 +1280,14 @@ function WSTest({
                   />
                 </svg>
               </button>
-              <button
-                onClick={onClickMax}
-                className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
-                title="Set to maximum craftable amount"
-              >
-                Max
-              </button>
+              <BTTooltip tooltip="Set to maximum craftable amount">
+                <button
+                  onClick={onClickMax}
+                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
+                >
+                  Max
+                </button>
+              </BTTooltip>
             </div>
             <button
               disabled={

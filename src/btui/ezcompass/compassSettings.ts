@@ -1,13 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
+import {
+  canPersistLauncherConfig,
+  readLauncherConfigFile,
+} from "../../launcherConfig";
+import type { UiOptions } from "../../models/config";
 import { MapMarkerType } from "../components/MapMarker";
+import {
+  getBTStoreState,
+  setBTStoreState,
+  useBTStore,
+  type BTStoreValue,
+} from "../hooks/useBTStore";
 import { markerTypeLabels } from "../map/markerSettings";
 
-export const COMPASS_SETTINGS_STORAGE_KEY = "btui-ezcompass-settings";
-
-/** Broadcast so a second copy of the window - or the settings panel in the one
- *  that is open - relays the moment anything changes. */
-export const COMPASS_SETTINGS_EVENT = "btui-ezcompass-settings-changed";
+/**
+ * Where the compass's settings live while the game is running.
+ *
+ * The compass and the settings window are separate surfaces, and in game both
+ * are CEF browsers of their own, so an event raised in one never reaches the
+ * other. The shared BTUI store is the channel that does span them - the same
+ * one the menu and effect windows' layouts use - so it, not the file, is what
+ * these windows read and write as they run. config.json is what the store is
+ * seeded from and what the settings window saves back to.
+ */
+export const COMPASS_SETTINGS_STORE_KEY = "compassSettings";
 
 export const MIN_COMPASS_WIDTH = 240;
 export const MAX_COMPASS_WIDTH = 1200;
@@ -17,6 +34,7 @@ export const MIN_COMPASS_RANGE = 500;
 export const MAX_COMPASS_RANGE = 25000;
 export const MIN_COMPASS_SCALE = 0.6;
 export const MAX_COMPASS_SCALE = 2;
+export const COMPASS_SCALE_STEP = 0.05;
 
 /** Marker types the compass can point at, in the order the settings list them.
  *  The player's own marker is the compass itself, so it is not on the list, and
@@ -201,82 +219,61 @@ export const normalizeCompassSettings = (
   };
 };
 
-export const readCompassSettings = (): CompassSettings => {
-  try {
-    const raw = localStorage.getItem(COMPASS_SETTINGS_STORAGE_KEY);
-    if (!raw) return normalizeCompassSettings(undefined);
-    return normalizeCompassSettings(
-      JSON.parse(raw) as Partial<CompassSettings>,
-    );
-  } catch {
-    return normalizeCompassSettings(undefined);
-  }
-};
-
-export const writeCompassSettings = (settings: CompassSettings): void => {
-  try {
-    localStorage.setItem(
-      COMPASS_SETTINGS_STORAGE_KEY,
-      JSON.stringify(settings),
-    );
-  } catch {
-    // A display preference only - losing it costs the player nothing.
-  }
-  window.dispatchEvent(
-    new CustomEvent(COMPASS_SETTINGS_EVENT, { detail: settings }),
+export const compassSettingsFromConfig = (
+  uiOptions: Partial<UiOptions> | undefined,
+): CompassSettings =>
+  normalizeCompassSettings(
+    uiOptions?.compassSettings as Partial<CompassSettings> | undefined,
   );
-};
 
-/** The compass's settings, kept current with whatever else edits them. */
-export const useCompassSettings = () => {
-  const [settings, setSettings] =
-    useState<CompassSettings>(readCompassSettings);
+/** Publishes the settings to every surface showing the compass. */
+export function emitCompassSettings(settings: CompassSettings): void {
+  setBTStoreState({
+    [COMPASS_SETTINGS_STORE_KEY]: settings as unknown as BTStoreValue,
+  });
+}
+
+/**
+ * Carries the settings saved in config.json into the store so a player's
+ * compass comes back as they left it. Only the first read seeds: after that the
+ * store is the newer of the two and the file is its last backup.
+ */
+async function seedCompassSettingsFromConfig(): Promise<void> {
+  if (
+    !canPersistLauncherConfig ||
+    getBTStoreState()[COMPASS_SETTINGS_STORE_KEY]
+  ) {
+    return;
+  }
+
+  try {
+    const config = await readLauncherConfigFile();
+    if (
+      !config.uiOptions?.compassSettings ||
+      getBTStoreState()[COMPASS_SETTINGS_STORE_KEY]
+    ) {
+      return;
+    }
+
+    emitCompassSettings(compassSettingsFromConfig(config.uiOptions));
+  } catch (error) {
+    console.warn(
+      "[EzCompass] Failed to read the saved compass settings",
+      error,
+    );
+  }
+}
+
+/** The compass's settings, kept current with the settings window as they
+ *  change. */
+export function useCompassSettings(): CompassSettings {
+  const stored = useBTStore((state) => state[COMPASS_SETTINGS_STORE_KEY]);
 
   useEffect(() => {
-    const onChanged = (event: Event) => {
-      const detail = (event as CustomEvent<CompassSettings>).detail;
-      setSettings(normalizeCompassSettings(detail ?? readCompassSettings()));
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== COMPASS_SETTINGS_STORAGE_KEY) return;
-      setSettings(readCompassSettings());
-    };
-
-    window.addEventListener(COMPASS_SETTINGS_EVENT, onChanged);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(COMPASS_SETTINGS_EVENT, onChanged);
-      window.removeEventListener("storage", onStorage);
-    };
+    void seedCompassSettingsFromConfig();
   }, []);
 
-  const updateSettings = useCallback((patch: Partial<CompassSettings>) => {
-    setSettings((current) => {
-      const next = normalizeCompassSettings({ ...current, ...patch });
-      writeCompassSettings(next);
-      return next;
-    });
-  }, []);
-
-  const setMarkerVisible = useCallback(
-    (type: MapMarkerType, visible: boolean) => {
-      setSettings((current) => {
-        const next = normalizeCompassSettings({
-          ...current,
-          markerVisibility: { ...current.markerVisibility, [type]: visible },
-        });
-        writeCompassSettings(next);
-        return next;
-      });
-    },
-    [],
+  return normalizeCompassSettings(
+    stored as unknown as Partial<CompassSettings> | undefined,
   );
-
-  const resetSettings = useCallback(() => {
-    const next = normalizeCompassSettings(undefined);
-    writeCompassSettings(next);
-    setSettings(next);
-  }, []);
-
-  return { settings, updateSettings, setMarkerVisible, resetSettings };
-};
+}

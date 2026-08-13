@@ -146,6 +146,22 @@ export const WINDOW_ANCHOR_LABELS: Record<WindowAnchor, string> = {
   centerX: "Center X",
 };
 
+/** An anchor is the corner a window grows and shrinks from, which players read
+ *  as "move me to that corner of the screen" until told otherwise. */
+export const WINDOW_ANCHOR_TOOLTIPS: Record<WindowAnchor, string> = {
+  none: "Let the window resize from its top left corner and stay where it is.",
+  topLeft:
+    "Pin the window's top left corner where it is, so it grows and shrinks from there. This does not move the window to the top left of the screen.",
+  topRight:
+    "Pin the window's top right corner where it is, so it grows and shrinks from there. This does not move the window to the top right of the screen.",
+  bottomLeft:
+    "Pin the window's bottom left corner where it is, so it grows and shrinks from there. This does not move the window to the bottom left of the screen.",
+  bottomRight:
+    "Pin the window's bottom right corner where it is, so it grows and shrinks from there. This does not move the window to the bottom right of the screen.",
+  centerX:
+    "Keep the window centered horizontally on screen as it grows and shrinks. Its vertical position is unchanged.",
+};
+
 /**
  * Pin this window's chosen corner against the game screen.
  *

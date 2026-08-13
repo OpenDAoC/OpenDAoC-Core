@@ -53,6 +53,12 @@ interface BuildTownClustersOptions {
 const hasFiniteCoords = (coords: { x: number; y: number }) =>
   Number.isFinite(coords.x) && Number.isFinite(coords.y);
 
+// Capital cities (Camelot, Jordheim, Tir Na Nog) carry a town marker with no
+// artwork, so the map draws nothing for them. Gathering markers under one of
+// those would hide them behind a badge with no icon to click.
+export const isClusterAnchorTown = (marker: MapMarker) =>
+  marker.type === MapMarkerType.Town && !!marker.imagePath;
+
 /**
  * Work out which markers belong to each town and which of them the map should
  * stop drawing. Towns in DAoC stack their merchants, trainers and healers
@@ -69,7 +75,7 @@ export const buildTownClusters = (
   const { focusedMarkerId, radius = TOWN_CLUSTER_RADIUS } = options;
 
   const townEntries: TownCluster[] = markers
-    .filter((marker) => marker.type === MapMarkerType.Town)
+    .filter(isClusterAnchorTown)
     .map((town) => ({
       town,
       townCoords: getMapMarkerDrawCoords(town, currentMap),

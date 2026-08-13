@@ -15,6 +15,7 @@ import {
   BTMenuItemButton,
   BTProgressBar,
   BTTextButton,
+  BTTooltip,
 } from "../design-system";
 import {
   ARCHERY_SKILLS,
@@ -1597,24 +1598,27 @@ export function AutoSpellcraft({
                           -{remaining}
                         </span>
                       )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleExclude(stat.property);
-                        }}
-                        className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 transition-colors ysabeauBold ${
-                          isExcluded
-                            ? "text-red-400 hover:text-[#b28a57] bg-red-900/40"
-                            : "text-neutral-500 hover:text-red-400 hover:bg-neutral-700"
-                        }`}
-                        title={
+                      <BTTooltip
+                        tooltip={
                           isExcluded
                             ? "Re-include in spellcraft"
                             : "Exclude from spellcraft"
                         }
                       >
-                        {isExcluded ? "+" : "×"}
-                      </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExclude(stat.property);
+                          }}
+                          className={`ml-1 text-sm w-5 h-5 flex items-center justify-center flex-shrink-0 transition-colors ysabeauBold ${
+                            isExcluded
+                              ? "text-red-400 hover:text-[#b28a57] bg-red-900/40"
+                              : "text-neutral-500 hover:text-red-400 hover:bg-neutral-700"
+                          }`}
+                        >
+                          {isExcluded ? "+" : "×"}
+                        </button>
+                      </BTTooltip>
                     </div>
                   );
                 })}

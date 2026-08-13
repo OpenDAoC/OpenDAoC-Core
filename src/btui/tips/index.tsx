@@ -9,7 +9,7 @@ import {
 
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { BTTextButton } from "../design-system";
+import { BTTextButton, BTTooltip } from "../design-system";
 import { WindowType } from "../../util";
 import { isTauri } from "../../http/http";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
@@ -426,18 +426,17 @@ function TipsWindow() {
         )}
 
         {/* Auto-show toggle, pinned to the bottom-left corner */}
-        <div
-          title="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well."
-          className="absolute bottom-[2px] left-[6px]"
-        >
-          <DAoCCheckbox
-            checked={tipsEnabled}
-            onToggled={onToggleTips}
-            containerClassName="text-[15px] text-[#c9c4bb] hover:text-white"
-          >
-            <div>Show tips</div>
-          </DAoCCheckbox>
-        </div>
+        <BTTooltip tooltip="Tips are shown when logging in and when starting a horse route. You can change this with the /tip command as well.">
+          <div className="absolute bottom-[2px] left-[6px]">
+            <DAoCCheckbox
+              checked={tipsEnabled}
+              onToggled={onToggleTips}
+              containerClassName="text-[15px] text-[#c9c4bb] hover:text-white"
+            >
+              <div>Show tips</div>
+            </DAoCCheckbox>
+          </div>
+        </BTTooltip>
       </div>
     </BTUIWindow>
   );
@@ -459,21 +458,22 @@ function ArrowButton({
       ? "/client/LeftArrowButton.webp"
       : "/client/RightArrowButton.webp";
   return (
-    <button
-      tabIndex={-1}
-      onClick={onClick}
-      disabled={!enabled}
-      title={label}
-      aria-label={label}
-      className={`absolute top-1/2 z-10 h-[34px] w-[34px] -translate-y-1/2 ${
-        side === "left" ? "left-[6px]" : "right-[6px]"
-      } ${
-        enabled
-          ? "opacity-90 hover:opacity-100"
-          : "pointer-events-none opacity-30"
-      }`}
-      style={{ background: `url(${src}) center / contain no-repeat` }}
-    />
+    <BTTooltip tooltip={label}>
+      <button
+        tabIndex={-1}
+        onClick={onClick}
+        disabled={!enabled}
+        aria-label={label}
+        className={`absolute top-1/2 z-10 h-[34px] w-[34px] -translate-y-1/2 ${
+          side === "left" ? "left-[6px]" : "right-[6px]"
+        } ${
+          enabled
+            ? "opacity-90 hover:opacity-100"
+            : "pointer-events-none opacity-30"
+        }`}
+        style={{ background: `url(${src}) center / contain no-repeat` }}
+      />
+    </BTTooltip>
   );
 }
 

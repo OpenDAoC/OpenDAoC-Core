@@ -10,6 +10,7 @@ import {
   BTTabsN,
   BTText,
   BTTextButton,
+  BTTooltip,
 } from "../design-system";
 import "./../shared.css";
 import "./../components/tooltip.css";
@@ -26,10 +27,12 @@ import {
 } from "../../util";
 import { inventorySlotToName } from "./inventorySlotToName";
 import {
-  TB_INVENTORY_DELVE_EVENT,
   getItemRealm,
   isEquipableItem,
+  setInventoryImportArmed as publishInventoryImportArmed,
+  useInventoryDelveHandoff,
 } from "./inventoryImport";
+import { useItemDbHoveredItem, useItemDbSelection } from "./itemDbHandoff";
 import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -150,7 +153,7 @@ import {
 } from "../craftorder/craftData";
 import { fetchIngredientPrices } from "../craftorder/ingredientPrices";
 import ItemDatabase from "../itemdatabase/itemdatabase";
-import { isTauri, httpPost } from "../../http/http";
+import { isBTUIRuntime, isTauri, httpPost } from "../../http/http";
 import { toast as notify } from "react-toastify";
 import {
   getAssignedOrderCancelState,
@@ -805,6 +808,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [pendingInventoryImport, setPendingInventoryImport] = useState<
     InventoryItem[] | null
   >(null);
+
+  useEffect(() => {
+    publishInventoryImportArmed(inventoryImportArmed);
+    if (!inventoryImportArmed) return;
+    return () => publishInventoryImportArmed(false);
+  }, [inventoryImportArmed]);
 
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
@@ -2024,11 +2033,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
   // Items delved in the Inventory window. Only equipable pieces can go on the
   // doll; a multi-item selection is confirmed before it overwrites slots.
-  useListen(TB_INVENTORY_DELVE_EVENT, (event: any) => {
+  useInventoryDelveHandoff((delved) => {
     if (!inventoryImportArmed || selectedDollSlot === null) return;
-    const equipable = ((event.payload ?? []) as InventoryItem[]).filter(
-      isEquipableItem,
-    );
+    const equipable = delved.filter(isEquipableItem);
     if (equipable.length === 0) {
       notify.error("No equipable items in the inventory selection.");
       return;
@@ -2046,10 +2053,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setSelectedSlot(slot);
     selectedSlotRef.current = slot;
     const templateRealm = getRealmForClass(builderClassId);
-    // Pass filter as extraData — Rust writes it to localStorage via init script (cold)
-    // or win.eval + btui-window-extra-data event (warm), before the window is shown.
-    if (!isTauri) {
-      // Browser mode: show Item DB inline instead of in a separate window
+    // The filter travels as extraData; every windowed host delivers it to the
+    // Item DB window before it is shown.
+    if (!isBTUIRuntime) {
+      // Browser mode has no second window, so the Item DB renders inline.
       setInlineItemDBFilter({
         itemTypeToFind: getItemTypeToFind(slot),
         objectTypeToFind: getObjectTypeToFind(slot),
@@ -2103,9 +2110,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setHoveredPreviewItem(null);
   };
 
-  // Listen for item selected in the standalone Item Database window
-  useListen("tb-item-selected", (event: any) => {
-    const item: InventoryItem = event.payload;
+  // Item picked in the standalone Item Database window
+  useItemDbSelection((item) => {
     const slot = selectedSlotRef.current;
     if (!slot) return;
     if (!isItemValidForSlot(item, slot)) return;
@@ -2138,12 +2144,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   });
 
   // Preview: item hovered in the Item DB window
-  useListen("tb-item-hovered", (event: any) => {
-    setHoveredPreviewItem(event.payload as InventoryItem);
-  });
-  useListen("tb-item-hover-end", () => {
-    setHoveredPreviewItem(null);
-  });
+  useItemDbHoveredItem(setHoveredPreviewItem);
 
   const handleItemSelect = (item: InventoryItem) => {
     if (selectedSlot) {
@@ -2990,10 +2991,35 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         </div>
         {/* Copy to paired slot button */}
         {hasPairedSlot && item && (
+          <BTTooltip
+            tooltip={`Copy to other ${slot === eInventorySlot.LeftRing || slot === eInventorySlot.RightRing ? "Ring" : "Bracer"}`}
+          >
+            <button
+              className="p-1 hover:text-cyan-400 text-neutral-400"
+              onClick={() => handleCopyToPairedSlot(slot)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-4 h-4"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"
+                />
+              </svg>
+            </button>
+          </BTTooltip>
+        )}
+        <BTTooltip tooltip="Search Item">
           <button
-            className="p-1 hover:text-cyan-400 text-neutral-400"
-            title={`Copy to other ${slot === eInventorySlot.LeftRing || slot === eInventorySlot.RightRing ? "Ring" : "Bracer"}`}
-            onClick={() => handleCopyToPairedSlot(slot)}
+            aria-label="Search Item"
+            className="p-1 hover:text-white text-neutral-400"
+            onClick={() => handleOpenSearch(slot)}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -3006,51 +3032,33 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"
+                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
               />
             </svg>
           </button>
-        )}
-        <button
-          className="p-1 hover:text-white text-neutral-400"
-          title="Search Item"
-          onClick={() => handleOpenSearch(slot)}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-4 h-4"
+        </BTTooltip>
+        <BTTooltip tooltip="Craft Item">
+          <button
+            aria-label="Craft Item"
+            className="p-1 hover:text-amber-400 text-neutral-400"
+            onClick={() => handleOpenCraft(slot)}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-            />
-          </svg>
-        </button>
-        <button
-          className="p-1 hover:text-amber-400 text-neutral-400"
-          title="Craft Item"
-          onClick={() => handleOpenCraft(slot)}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-4 h-4"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
-            />
-          </svg>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-4 h-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+              />
+            </svg>
+          </button>
+        </BTTooltip>
       </div>
     );
 
@@ -3696,9 +3704,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                     {/* Actions */}
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {t.isOwner && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          title={
+                        <BTTooltip
+                          tooltip={
                             !t.isPublic &&
                             countTemplateItems(t.items) < MIN_ITEMS_TO_PUBLISH
                               ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
@@ -3707,87 +3714,95 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 : "Only you can see this — click to make public"
                           }
                         >
-                          <DAoCCheckbox
-                            checked={t.isPublic}
-                            disabled={
-                              !t.isPublic &&
-                              countTemplateItems(t.items) < MIN_ITEMS_TO_PUBLISH
-                            }
-                            onToggled={(on) => void setTemplatePublic(t, on)}
-                          >
-                            <span className="text-[13px] text-neutral-400">
-                              Public
-                            </span>
-                          </DAoCCheckbox>
-                        </div>
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <DAoCCheckbox
+                              checked={t.isPublic}
+                              disabled={
+                                !t.isPublic &&
+                                countTemplateItems(t.items) <
+                                  MIN_ITEMS_TO_PUBLISH
+                              }
+                              onToggled={(on) => void setTemplatePublic(t, on)}
+                            >
+                              <span className="text-[13px] text-neutral-400">
+                                Public
+                              </span>
+                            </DAoCCheckbox>
+                          </div>
+                        </BTTooltip>
                       )}
-                      <button
-                        onClick={(e) => handleToggleFavourite(t, e)}
-                        className={`p-1.5 hover:bg-neutral-700 transition-colors ${
-                          t.isFavourite
-                            ? "text-yellow-400"
-                            : "text-neutral-600 hover:text-yellow-400"
-                        }`}
-                        title={
+                      <BTTooltip
+                        tooltip={
                           t.isFavourite
                             ? "Remove from favourites"
                             : "Add to favourites"
                         }
                       >
-                        {t.isFavourite ? (
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="w-5 h-5"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        ) : (
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-5 h-5"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
-                            />
-                          </svg>
-                        )}
-                      </button>
-                      {t.isOwner && (
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteConfirmTemplate(t);
-                          }}
-                          className="p-1.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-700 transition-colors"
-                          title="Delete template"
+                          onClick={(e) => handleToggleFavourite(t, e)}
+                          className={`p-1.5 hover:bg-neutral-700 transition-colors ${
+                            t.isFavourite
+                              ? "text-yellow-400"
+                              : "text-neutral-600 hover:text-yellow-400"
+                          }`}
                         >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-5 h-5"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                            />
-                          </svg>
+                          {t.isFavourite ? (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              className="w-5 h-5"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          ) : (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-5 h-5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                              />
+                            </svg>
+                          )}
                         </button>
+                      </BTTooltip>
+                      {t.isOwner && (
+                        <BTTooltip tooltip="Delete template">
+                          <button
+                            aria-label="Delete template"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteConfirmTemplate(t);
+                            }}
+                            className="p-1.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-700 transition-colors"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-5 h-5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                              />
+                            </svg>
+                          </button>
+                        </BTTooltip>
                       )}
                     </div>
                   </div>
@@ -4324,49 +4339,52 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           </DAoCButton>
                         </div>
                       )}
-                      <button
-                        onClick={(e) => handleToggleFavourite(t, e)}
-                        className={`p-1.5 hover:bg-neutral-700 transition-colors ${
-                          t.isFavourite
-                            ? "text-yellow-400"
-                            : "text-neutral-600 hover:text-yellow-400"
-                        }`}
-                        title={
+                      <BTTooltip
+                        tooltip={
                           t.isFavourite
                             ? "Remove from favourites"
                             : "Add to favourites"
                         }
                       >
-                        {t.isFavourite ? (
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="w-5 h-5"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        ) : (
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-5 h-5"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
-                            />
-                          </svg>
-                        )}
-                      </button>
+                        <button
+                          onClick={(e) => handleToggleFavourite(t, e)}
+                          className={`p-1.5 hover:bg-neutral-700 transition-colors ${
+                            t.isFavourite
+                              ? "text-yellow-400"
+                              : "text-neutral-600 hover:text-yellow-400"
+                          }`}
+                        >
+                          {t.isFavourite ? (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              className="w-5 h-5"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          ) : (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-5 h-5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                              />
+                            </svg>
+                          )}
+                        </button>
+                      </BTTooltip>
                     </div>
                   </div>
                 </div>
@@ -4827,23 +4845,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
                         {/* Duplicate warning */}
                         {isDuplicate && (
-                          <span
-                            className="flex-shrink-0 text-red-400"
-                            title="Duplicate stat"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="w-4 h-4"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          </span>
+                          <BTTooltip tooltip="Duplicate stat">
+                            <span className="flex-shrink-0 text-red-400">
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                                className="w-4 h-4"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                            </span>
+                          </BTTooltip>
                         )}
 
                         {/* Value */}
@@ -4977,70 +4994,80 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           <div className="ml-auto flex flex-shrink-0 flex-col items-end">
             <div className="relative z-10 flex items-center gap-1">
               {/* Save */}
-              <button
-                className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 transition-colors"
-                onClick={handleSaveTemplate}
-                title="Save template"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="w-5 h-5"
+              <BTTooltip tooltip="Save template">
+                <button
+                  aria-label="Save template"
+                  className="p-2 text-neutral-400 hover:text-green-400 hover:bg-neutral-800 transition-colors"
+                  onClick={handleSaveTemplate}
                 >
-                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                  <polyline points="17 21 17 13 7 13 7 21" />
-                  <polyline points="7 3 7 8 15 8" />
-                </svg>
-              </button>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5"
+                  >
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                  </svg>
+                </button>
+              </BTTooltip>
               {/* Undo */}
-              <button
-                className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                onClick={handleUndo}
-                disabled={!canUndo}
-                title="Undo"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
-                  />
-                </svg>
-              </button>
+              <BTTooltip tooltip="Undo">
+                <span className="inline-flex">
+                  <button
+                    aria-label="Undo"
+                    className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    onClick={handleUndo}
+                    disabled={!canUndo}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-5 h-5"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"
+                      />
+                    </svg>
+                  </button>
+                </span>
+              </BTTooltip>
               {/* Redo */}
-              <button
-                className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                onClick={handleRedo}
-                disabled={!canRedo}
-                title="Redo"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
-                  />
-                </svg>
-              </button>
+              <BTTooltip tooltip="Redo">
+                <span className="inline-flex">
+                  <button
+                    aria-label="Redo"
+                    className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    onClick={handleRedo}
+                    disabled={!canRedo}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="w-5 h-5"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15 15l6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3"
+                      />
+                    </svg>
+                  </button>
+                </span>
+              </BTTooltip>
               {/* Hamburger */}
               <button
                 className="p-2 text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
@@ -5214,8 +5241,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                     />
                   </div>
                 </label>
-                <div
-                  title={
+                <BTTooltip
+                  tooltip={
                     !templateIsPublic &&
                     equippedItemCount < MIN_ITEMS_TO_PUBLISH
                       ? `Needs at least ${MIN_ITEMS_TO_PUBLISH} items to share publicly`
@@ -5224,17 +5251,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         : "Only you can see this — click to make public"
                   }
                 >
-                  <DAoCCheckbox
-                    checked={templateIsPublic}
-                    disabled={
-                      !templateIsPublic &&
-                      equippedItemCount < MIN_ITEMS_TO_PUBLISH
-                    }
-                    onToggled={(on) => void toggleCurrentTemplatePublic(on)}
-                  >
-                    <span className="text-[13px] text-neutral-400">Public</span>
-                  </DAoCCheckbox>
-                </div>
+                  <div>
+                    <DAoCCheckbox
+                      checked={templateIsPublic}
+                      disabled={
+                        !templateIsPublic &&
+                        equippedItemCount < MIN_ITEMS_TO_PUBLISH
+                      }
+                      onToggled={(on) => void toggleCurrentTemplatePublic(on)}
+                    >
+                      <span className="text-[13px] text-neutral-400">
+                        Public
+                      </span>
+                    </DAoCCheckbox>
+                  </div>
+                </BTTooltip>
               </div>
             )}
           </div>
@@ -5254,27 +5285,28 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
             </div>
           )}
           {templateDescription && (
-            <button
-              onClick={() => setShowDescriptionEditor(true)}
-              className="text-sm text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
-              title={templateDescription}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="w-3 h-3"
+            <BTTooltip tooltip={templateDescription}>
+              <button
+                onClick={() => setShowDescriptionEditor(true)}
+                className="text-sm text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
-                />
-              </svg>
-              View description
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-3 h-3"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                  />
+                </svg>
+                View description
+              </button>
+            </BTTooltip>
           )}
         </div>
 
@@ -5894,121 +5926,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         </span>
                       )}
                       {/* Search DB */}
-                      <button
-                        onClick={() => handleOpenSearch(selectedDollSlot)}
-                        className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
-                        title="Search Item Database"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="w-3.5 h-3.5"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                          />
-                        </svg>
-                      </button>
-                      {/* Import from Inventory delve */}
-                      <button
-                        onClick={() => setInventoryImportArmed((on) => !on)}
-                        className={`p-1 transition-colors ${
-                          inventoryImportArmed
-                            ? "bg-amber-500/10 border border-amber-500/30"
-                            : "border border-transparent"
-                        }`}
-                        title={
-                          inventoryImportArmed
-                            ? "Inventory import on — delve item(s) in the BT Inventory window to copy it here"
-                            : "Import from Inventory — turn on, then delve a selected item(s) in the BT Inventory window"
-                        }
-                      >
-                        <img
-                          src="/client/ui/eye.webp"
-                          alt=""
-                          className={`w-5 h-5 ${
-                            inventoryImportArmed
-                              ? "[filter:brightness(0)_saturate(100%)_invert(78%)_sepia(69%)_saturate(748%)_hue-rotate(345deg)_brightness(101%)_contrast(97%)]"
-                              : "opacity-60 hover:opacity-100"
-                          }`}
-                        />
-                      </button>
-                      {/* Import from Chatlog */}
-                      {isTauri && (
-                        <>
-                          {chatlogImportState === "waiting" ? (
-                            <button
-                              onClick={handleCancelChatlogImport}
-                              className="flex items-center gap-1 px-1.5 py-0.5 text-[13px] ysabeauBold text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-colors"
-                              title="Waiting for chatlog — click to cancel"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                                className="w-3 h-3 animate-spin"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
-                                />
-                              </svg>
-                              <span>Waiting…</span>
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() =>
-                                handleChatlogImport(selectedDollSlot)
-                              }
-                              className={`p-1 transition-colors ${
-                                chatlogImportState === "error"
-                                  ? "text-red-400 hover:text-red-300"
-                                  : "text-neutral-500 hover:text-amber-400"
-                              }`}
-                              title={
-                                chatlogImportState === "error"
-                                  ? `Chatlog error: ${chatlogImportError} — click to retry`
-                                  : "Import from Chatlog — type /chatlog in-game, inspect an item, and then /chatlog again."
-                              }
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="currentColor"
-                                className="w-3.5 h-3.5"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                        </>
-                      )}
-                      {/* Clear slot */}
-                      {items[selectedDollSlot] && (
+                      <BTTooltip tooltip="Search Item Database">
                         <button
-                          onClick={() => {
-                            setItemsWithHistory((prev) => ({
-                              ...prev,
-                              [selectedDollSlot]: null,
-                            }));
-                            setSelectedDollSlot(null);
-                          }}
-                          className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
-                          title="Clear Slot"
+                          aria-label="Search Item Database"
+                          onClick={() => handleOpenSearch(selectedDollSlot)}
+                          className="p-1 text-neutral-500 hover:text-sky-400 transition-colors"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -6021,10 +5943,132 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                             />
                           </svg>
                         </button>
+                      </BTTooltip>
+                      {/* Import from Inventory delve */}
+                      <BTTooltip
+                        tooltip={
+                          inventoryImportArmed
+                            ? "Inventory import on — delve item(s) in the BT Inventory window to copy it here"
+                            : "Import from Inventory — turn on, then delve a selected item(s) in the BT Inventory window"
+                        }
+                      >
+                        <button
+                          onClick={() => setInventoryImportArmed((on) => !on)}
+                          className={`p-1 transition-colors ${
+                            inventoryImportArmed
+                              ? "bg-amber-500/10 border border-amber-500/30"
+                              : "border border-transparent"
+                          }`}
+                        >
+                          <img
+                            src="/client/ui/eye.webp"
+                            alt=""
+                            className={`w-5 h-5 ${
+                              inventoryImportArmed
+                                ? "[filter:brightness(0)_saturate(100%)_invert(78%)_sepia(69%)_saturate(748%)_hue-rotate(345deg)_brightness(101%)_contrast(97%)]"
+                                : "opacity-60 hover:opacity-100"
+                            }`}
+                          />
+                        </button>
+                      </BTTooltip>
+                      {/* Import from Chatlog */}
+                      {isTauri && (
+                        <>
+                          {chatlogImportState === "waiting" ? (
+                            <BTTooltip tooltip="Waiting for chatlog — click to cancel">
+                              <button
+                                aria-label="Waiting for chatlog — click to cancel"
+                                onClick={handleCancelChatlogImport}
+                                className="flex items-center gap-1 px-1.5 py-0.5 text-[13px] ysabeauBold text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-colors"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                  className="w-3 h-3 animate-spin"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                                  />
+                                </svg>
+                                <span>Waiting…</span>
+                              </button>
+                            </BTTooltip>
+                          ) : (
+                            <BTTooltip
+                              tooltip={
+                                chatlogImportState === "error"
+                                  ? `Chatlog error: ${chatlogImportError} — click to retry`
+                                  : "Import from Chatlog — type /chatlog in-game, inspect an item, and then /chatlog again."
+                              }
+                            >
+                              <button
+                                onClick={() =>
+                                  handleChatlogImport(selectedDollSlot)
+                                }
+                                className={`p-1 transition-colors ${
+                                  chatlogImportState === "error"
+                                    ? "text-red-400 hover:text-red-300"
+                                    : "text-neutral-500 hover:text-amber-400"
+                                }`}
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="w-3.5 h-3.5"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
+                                  />
+                                </svg>
+                              </button>
+                            </BTTooltip>
+                          )}
+                        </>
+                      )}
+                      {/* Clear slot */}
+                      {items[selectedDollSlot] && (
+                        <BTTooltip tooltip="Clear Slot">
+                          <button
+                            aria-label="Clear Slot"
+                            onClick={() => {
+                              setItemsWithHistory((prev) => ({
+                                ...prev,
+                                [selectedDollSlot]: null,
+                              }));
+                              setSelectedDollSlot(null);
+                            }}
+                            className="p-1 text-neutral-500 hover:text-red-400 transition-colors"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-3.5 h-3.5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                              />
+                            </svg>
+                          </button>
+                        </BTTooltip>
                       )}
                       {/* Close */}
                       <button
@@ -6535,12 +6579,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             craftTotalImbue > 0 &&
                             getMinCraftQuality(craftTotalImbue, 51) ===
                               null && (
-                              <span
-                                className="text-[13px] text-red-400 flex-shrink-0"
-                                title="These bonuses don't fit even at 100% quality"
-                              >
-                                over
-                              </span>
+                              <BTTooltip tooltip="These bonuses don't fit even at 100% quality">
+                                <span className="text-[13px] text-red-400 flex-shrink-0">
+                                  over
+                                </span>
+                              </BTTooltip>
                             )}
                         </>
                       ) : (
@@ -6842,61 +6885,64 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                   {/* ── Weapon set toggle ── */}
                   <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
                     {showDualToggle && (
-                      <button
-                        className={`flex-1 text-[13px] py-1 ${
-                          activeWeaponSet === "dual"
-                            ? "bg-neutral-600 text-white"
-                            : "text-neutral-500 hover:bg-neutral-800"
-                        }`}
-                        onClick={() => {
-                          setActiveWeaponSet("dual");
-                          localStorage.setItem(
-                            "templateBuilder_activeWeaponSet",
-                            "dual",
-                          );
-                        }}
-                        title="Right Hand + Left Hand"
-                      >
-                        1H
-                      </button>
+                      <BTTooltip tooltip="Right Hand + Left Hand">
+                        <button
+                          className={`flex-1 text-[13px] py-1 ${
+                            activeWeaponSet === "dual"
+                              ? "bg-neutral-600 text-white"
+                              : "text-neutral-500 hover:bg-neutral-800"
+                          }`}
+                          onClick={() => {
+                            setActiveWeaponSet("dual");
+                            localStorage.setItem(
+                              "templateBuilder_activeWeaponSet",
+                              "dual",
+                            );
+                          }}
+                        >
+                          1H
+                        </button>
+                      </BTTooltip>
                     )}
                     {showTwoHand && (
-                      <button
-                        className={`flex-1 text-[13px] py-1 ${
-                          activeWeaponSet === "twohand"
-                            ? "bg-neutral-600 text-white"
-                            : "text-neutral-500 hover:bg-neutral-800"
-                        }`}
-                        onClick={() => {
-                          setActiveWeaponSet("twohand");
-                          localStorage.setItem(
-                            "templateBuilder_activeWeaponSet",
-                            "twohand",
-                          );
-                        }}
-                        title="Two Handed Weapon"
-                      >
-                        2H
-                      </button>
+                      <BTTooltip tooltip="Two Handed Weapon">
+                        <button
+                          className={`flex-1 text-[13px] py-1 ${
+                            activeWeaponSet === "twohand"
+                              ? "bg-neutral-600 text-white"
+                              : "text-neutral-500 hover:bg-neutral-800"
+                          }`}
+                          onClick={() => {
+                            setActiveWeaponSet("twohand");
+                            localStorage.setItem(
+                              "templateBuilder_activeWeaponSet",
+                              "twohand",
+                            );
+                          }}
+                        >
+                          2H
+                        </button>
+                      </BTTooltip>
                     )}
                     {showDistance && (
-                      <button
-                        className={`flex-1 text-[13px] py-1 ${
-                          activeWeaponSet === "ranged"
-                            ? "bg-neutral-600 text-white"
-                            : "text-neutral-500 hover:bg-neutral-800"
-                        }`}
-                        onClick={() => {
-                          setActiveWeaponSet("ranged");
-                          localStorage.setItem(
-                            "templateBuilder_activeWeaponSet",
-                            "ranged",
-                          );
-                        }}
-                        title="Ranged Weapon"
-                      >
-                        Ranged
-                      </button>
+                      <BTTooltip tooltip="Ranged Weapon">
+                        <button
+                          className={`flex-1 text-[13px] py-1 ${
+                            activeWeaponSet === "ranged"
+                              ? "bg-neutral-600 text-white"
+                              : "text-neutral-500 hover:bg-neutral-800"
+                          }`}
+                          onClick={() => {
+                            setActiveWeaponSet("ranged");
+                            localStorage.setItem(
+                              "templateBuilder_activeWeaponSet",
+                              "ranged",
+                            );
+                          }}
+                        >
+                          Ranged
+                        </button>
+                      </BTTooltip>
                     )}
                   </div>
                 </>
@@ -7181,29 +7227,27 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             <div className="flex flex-wrap gap-1.5">
                               {craftPieceRecipe.ingredients.map(
                                 (ing: any, ii: number) => (
-                                  <div
-                                    key={ii}
-                                    className="flex items-center gap-1.5 bt-border overflow-hidden pl-0 pr-2"
-                                    title={ing.name}
-                                  >
-                                    <div
-                                      style={{
-                                        background: getItemImageUrl2(
-                                          ing.model,
-                                          0.75,
-                                          iconVersion,
-                                        ),
-                                        backgroundRepeat: "no-repeat",
-                                      }}
-                                      className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
-                                    />
-                                    <span className="text-[13px] text-neutral-300">
-                                      ×{ing.count}
-                                    </span>
-                                    <span className="max-w-[80px] truncate text-[13px] text-neutral-400">
-                                      {ing.name}
-                                    </span>
-                                  </div>
+                                  <BTTooltip key={ii} tooltip={ing.name}>
+                                    <div className="flex items-center gap-1.5 bt-border overflow-hidden pl-0 pr-2">
+                                      <div
+                                        style={{
+                                          background: getItemImageUrl2(
+                                            ing.model,
+                                            0.75,
+                                            iconVersion,
+                                          ),
+                                          backgroundRepeat: "no-repeat",
+                                        }}
+                                        className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
+                                      />
+                                      <span className="text-[13px] text-neutral-300">
+                                        ×{ing.count}
+                                      </span>
+                                      <span className="max-w-[80px] truncate text-[13px] text-neutral-400">
+                                        {ing.name}
+                                      </span>
+                                    </div>
+                                  </BTTooltip>
                                 ),
                               )}
                             </div>
@@ -7274,29 +7318,30 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                     <div className="mt-1.5 flex flex-wrap gap-1">
                                       {rec.ingredients.map(
                                         (ing: any, ii: number) => (
-                                          <div
+                                          <BTTooltip
                                             key={ii}
-                                            className="flex items-center gap-1 bt-border overflow-hidden pl-0 pr-1.5"
-                                            title={ing.name}
+                                            tooltip={ing.name}
                                           >
-                                            <div
-                                              style={{
-                                                background: getItemImageUrl2(
-                                                  ing.model,
-                                                  0.75,
-                                                  iconVersion,
-                                                ),
-                                                backgroundRepeat: "no-repeat",
-                                              }}
-                                              className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
-                                            />
-                                            <span className="text-[13px] text-neutral-300">
-                                              ×{ing.count}
-                                            </span>
-                                            <span className="max-w-[70px] truncate text-[13px] text-neutral-400">
-                                              {ing.name}
-                                            </span>
-                                          </div>
+                                            <div className="flex items-center gap-1 bt-border overflow-hidden pl-0 pr-1.5">
+                                              <div
+                                                style={{
+                                                  background: getItemImageUrl2(
+                                                    ing.model,
+                                                    0.75,
+                                                    iconVersion,
+                                                  ),
+                                                  backgroundRepeat: "no-repeat",
+                                                }}
+                                                className="h-[24px] w-[24px] flex-shrink-0 overflow-hidden"
+                                              />
+                                              <span className="text-[13px] text-neutral-300">
+                                                ×{ing.count}
+                                              </span>
+                                              <span className="max-w-[70px] truncate text-[13px] text-neutral-400">
+                                                {ing.name}
+                                              </span>
+                                            </div>
+                                          </BTTooltip>
                                         ),
                                       )}
                                     </div>

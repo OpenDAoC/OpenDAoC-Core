@@ -1,23 +1,39 @@
-import { emit as runtimeEmit } from "../../runtime";
-import { isTauri } from "../../http/http";
 import { InventoryItem } from "../auctionhouse/types";
+import { getBTStore, setBTStore } from "../hooks/useBTStore";
+import { publishBTHandoff, useBTHandoff } from "../hooks/useBTHandoff";
 import { eInventorySlot, normalizeRealm } from "../../util";
 
-// Delving in the Inventory window broadcasts the current selection so the
-// Template Builder can copy it onto the doll. The Inventory window doesn't
-// track whether the builder wants it — the builder ignores the payload while
-// its import toggle is off.
-export const TB_INVENTORY_DELVE_EVENT = "tb-inventory-items-delved";
+// Delving in the Inventory window hands the current selection to the Template
+// Builder, which lives in a window of its own — so the handoff goes through the
+// shared BT store rather than a window-local event.
+const ARMED_KEY = "tbInventoryImportArmed";
+const DELVE_HANDOFF_KEY = "tbInventoryDelveHandoff";
+
+/** Publish whether the Template Builder currently wants delved items. */
+export function setInventoryImportArmed(armed: boolean): void {
+  setBTStore((draft) => {
+    if (armed) {
+      draft[ARMED_KEY] = true;
+      return;
+    }
+    delete draft[ARMED_KEY];
+    delete draft[DELVE_HANDOFF_KEY];
+  });
+}
 
 export function emitInventoryItemsDelved(items: InventoryItem[]): void {
   if (items.length === 0) return;
-  if (isTauri) {
-    void runtimeEmit(TB_INVENTORY_DELVE_EVENT, items);
-  } else {
-    window.dispatchEvent(
-      new CustomEvent(TB_INVENTORY_DELVE_EVENT, { detail: items }),
-    );
-  }
+  if (!getBTStore((state) => state[ARMED_KEY] === true)) return;
+  publishBTHandoff(DELVE_HANDOFF_KEY, items);
+}
+
+/** Consume selections delved while the builder's import toggle is armed. */
+export function useInventoryDelveHandoff(
+  onDelved: (items: InventoryItem[]) => void,
+): void {
+  useBTHandoff<InventoryItem[]>(DELVE_HANDOFF_KEY, (items) =>
+    onDelved(items ?? []),
+  );
 }
 
 // Quivers and horse gear sit inside the equipable range but never go on the

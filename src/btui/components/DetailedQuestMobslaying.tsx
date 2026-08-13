@@ -1,9 +1,7 @@
-import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import DAoCGold from "./DAoCGold";
 import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2, groupByKey } from "../../util";
-import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
 import { completeQuest, PlayerInfo } from "../api/player";
 import { abandonQuestAndSync } from "../abandonedQuests";
@@ -11,8 +9,10 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect, useMemo } from "react";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
-import { usePlayerInfo } from "./PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import QuestRewardTooltip from "./QuestRewardTooltip";
+import { isBTUIRuntime } from "../../http/http";
 
 interface Props {
   quest?: Quest;
@@ -34,8 +34,8 @@ export default function DetailedQuestMobslaying({
   setOverrideMapZone,
   questMapMarkers,
 }: Props) {
-  const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
+  const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
   const mapMarkersByZone = useMemo(() => {
     const groups = groupByKey(questMapMarkers, "zoneId");
     const keys = Object.keys(groups);
@@ -283,19 +283,10 @@ export default function DetailedQuestMobslaying({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {quest.finalRewards.map((reward, index) => (
-                      <Tooltip
+                      <QuestRewardTooltip
                         key={index}
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo ? playerInfo.level : 12}
-                            showIcon={false}
-                            item={reward}
-                          />
-                        }
+                        item={reward}
+                        compareItems={getCompareItems(reward)}
                       >
                         <div className="flex flex-col items-center">
                           <div
@@ -312,7 +303,7 @@ export default function DetailedQuestMobslaying({
                             {reward.name}
                           </div>
                         </div>
-                      </Tooltip>
+                      </QuestRewardTooltip>
                     ))}
                   </div>
                 </div>
@@ -335,19 +326,10 @@ export default function DetailedQuestMobslaying({
                         selectedOptionalRewards.length <
                         (quest.numOptionalRewardsChoice || 0);
                       return (
-                        <Tooltip
+                        <QuestRewardTooltip
                           key={index}
-                          overlayClassName="pop-in pointer-events-none"
-                          destroyTooltipOnHide={true}
-                          placement="top"
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo ? playerInfo.level : 12}
-                              showIcon={false}
-                              item={reward}
-                            />
-                          }
+                          item={reward}
+                          compareItems={getCompareItems(reward)}
                         >
                           <div
                             className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
@@ -379,7 +361,7 @@ export default function DetailedQuestMobslaying({
                               {reward.name}
                             </div>
                           </div>
-                        </Tooltip>
+                        </QuestRewardTooltip>
                       );
                     })}
                   </div>

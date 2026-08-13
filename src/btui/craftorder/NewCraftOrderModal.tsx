@@ -4,7 +4,12 @@ import { toast } from "react-toastify";
 import { eCraftingSkill, eInventorySlot, getItemImageUrl2 } from "../../util";
 import { httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse/types";
-import { BTEmptyState, BTText, BTTextButton } from "../design-system";
+import {
+  BTEmptyState,
+  BTText,
+  BTTextButton,
+  BTTooltip,
+} from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -602,26 +607,28 @@ export function NewCraftOrderModal({
       </div>
       <div className="relative z-10 flex items-center gap-2">
         {trailing}
-        <button
-          onClick={onClose}
-          className="p-1 text-neutral-400 transition-colors hover:text-white"
-          title="Close"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
-            stroke="currentColor"
-            className="w-4 h-4"
+        <BTTooltip tooltip="Close">
+          <button
+            aria-label="Close"
+            onClick={onClose}
+            className="p-1 text-neutral-400 transition-colors hover:text-white"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18 18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              stroke="currentColor"
+              className="w-4 h-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </BTTooltip>
       </div>
     </div>
   );
@@ -637,9 +644,9 @@ export function NewCraftOrderModal({
         <DAoCGold price={cost.total} small />
       </div>
     ) : (
-      <span className="text-[13px] text-neutral-500" title={MATERIAL_COST_HINT}>
-        no price
-      </span>
+      <BTTooltip tooltip={MATERIAL_COST_HINT}>
+        <span className="text-[13px] text-neutral-500">no price</span>
+      </BTTooltip>
     );
   };
 
@@ -729,12 +736,11 @@ export function NewCraftOrderModal({
               )}
               {orderGems.length > 0 &&
                 (gemSetError ? (
-                  <div
-                    className="min-w-0 truncate text-[13px] text-red-400"
-                    title={gemSetError}
-                  >
-                    {gemSetError}
-                  </div>
+                  <BTTooltip tooltip={gemSetError}>
+                    <div className="min-w-0 truncate text-[13px] text-red-400">
+                      {gemSetError}
+                    </div>
+                  </BTTooltip>
                 ) : (
                   <div
                     className={`flex-shrink-0 text-[13px] ${
@@ -1054,12 +1060,11 @@ export function NewCraftOrderModal({
             </div>
             <div className="flex flex-shrink-0 items-center gap-3 border-t border-[var(--bt-border-color-subtle)] px-4 py-2.5">
               {gemSetError && (
-                <div
-                  className="min-w-0 flex-1 truncate text-[13px] text-red-400"
-                  title={gemSetError}
-                >
-                  {gemSetError}
-                </div>
+                <BTTooltip tooltip={gemSetError}>
+                  <div className="min-w-0 flex-1 truncate text-[13px] text-red-400">
+                    {gemSetError}
+                  </div>
+                </BTTooltip>
               )}
               <div
                 className={`flex min-w-0 items-center gap-1.5 ${

@@ -14,6 +14,9 @@ import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import QuestRewardTooltip from "./QuestRewardTooltip";
+import { isBTUIRuntime } from "../../http/http";
 import { HEATMAP_ACTIVE_ICON_FILTER } from "../map/QuestPanel";
 
 interface Props {
@@ -35,6 +38,7 @@ export default function DetailedQuest({
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
+  const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
   const renderStepDescription = (step: QuestStep) => {
     if (true) {
       return (
@@ -391,19 +395,10 @@ export default function DetailedQuest({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {quest.finalRewards.map((reward, index) => (
-                      <Tooltip
+                      <QuestRewardTooltip
                         key={index}
-                        overlayClassName="pop-in pointer-events-none"
-                        destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={["hover"]}
-                        overlay={
-                          <ItemTooltip
-                            playerLevel={playerInfo ? playerInfo.level : 12}
-                            showIcon={false}
-                            item={reward}
-                          />
-                        }
+                        item={reward}
+                        compareItems={getCompareItems(reward)}
                       >
                         <div className="flex flex-col items-center">
                           <div
@@ -420,7 +415,7 @@ export default function DetailedQuest({
                             {reward.name}
                           </div>
                         </div>
-                      </Tooltip>
+                      </QuestRewardTooltip>
                     ))}
                   </div>
                 </div>
@@ -443,19 +438,10 @@ export default function DetailedQuest({
                         selectedOptionalRewards.length <
                         (quest.numOptionalRewardsChoice || 0);
                       return (
-                        <Tooltip
+                        <QuestRewardTooltip
                           key={index}
-                          overlayClassName="pop-in pointer-events-none"
-                          destroyTooltipOnHide={true}
-                          placement="top"
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo ? playerInfo.level : 12}
-                              showIcon={false}
-                              item={reward}
-                            />
-                          }
+                          item={reward}
+                          compareItems={getCompareItems(reward)}
                         >
                           <div
                             className={`flex w-full min-w-0 flex-col items-center cursor-pointer ${
@@ -487,7 +473,7 @@ export default function DetailedQuest({
                               {reward.name}
                             </div>
                           </div>
-                        </Tooltip>
+                        </QuestRewardTooltip>
                       );
                     })}
                   </div>

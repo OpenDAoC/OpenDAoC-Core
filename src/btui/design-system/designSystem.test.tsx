@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { BTButton, BTProgressBar, BTTabs } from "./index";
+import { BTButton, BTIconButton, BTProgressBar, BTTabs } from "./index";
 
 describe("BTUI design system", () => {
   it("exposes button state and invokes user actions", async () => {
@@ -31,6 +31,31 @@ describe("BTUI design system", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Two" }));
     await userEvent.click(screen.getByRole("tab", { name: "Locked" }));
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("two");
+
+    // A disabled tab is marked with aria-disabled, not the `disabled`
+    // attribute: Chromium fires no mouse events on a disabled control, so a
+    // tab explaining why it is unavailable could never show its tooltip.
+    const locked = screen.getByRole("tab", { name: "Locked" });
+    expect(locked).toHaveAttribute("aria-disabled", "true");
+    expect(locked).not.toBeDisabled();
+  });
+
+  it("routes a button title through the styled tooltip, not the OS one", () => {
+    render(<BTButton title="Refresh the list">Refresh</BTButton>);
+    // A native `title` renders an OS tooltip that ignores BTUI styling and, in
+    // the in-game CEF host, shoves a screen-edge window inward.
+    expect(screen.getByRole("button", { name: "Refresh" })).not.toHaveAttribute(
+      "title",
+    );
+  });
+
+  it("keeps the accessible name of an icon-only button carrying a tooltip", () => {
+    render(
+      <BTIconButton tooltip="Close">
+        <span aria-hidden="true">x</span>
+      </BTIconButton>,
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 
   it("clamps progress values", () => {

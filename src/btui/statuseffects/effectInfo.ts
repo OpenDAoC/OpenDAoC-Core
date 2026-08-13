@@ -190,9 +190,26 @@ const asAbility = (ability: AbilityRow, effect: StatusEffect): EffectInfo => ({
  * does a matching icon in the ability table get to claim the effect.
  */
 export const lookupEffectInfo = (effect: StatusEffect): EffectInfo | null => {
-  const info = resolveEffectInfo(effect);
+  const info = resolveEffectInfo(effect) ?? asUnknownEffect(effect);
   return info && { ...info, immune: effect.Imm };
 };
+
+/**
+ * An effect neither table answers for. The server's own name is all there is to
+ * say about it, but it is said in the same tooltip as everything else: the
+ * alternative was the browser's native hover text, which is drawn in a style of
+ * its own and — being a native popup over a surface sized to its content — made
+ * the window itself move.
+ */
+const asUnknownEffect = (effect: StatusEffect): EffectInfo | null =>
+  effect.Name.trim()
+    ? {
+        kind: "spell",
+        name: effect.Name,
+        description: "",
+        matchedByName: false,
+      }
+    : null;
 
 const resolveEffectInfo = (effect: StatusEffect): EffectInfo | null => {
   const spellCandidates = SPELLS_BY_TOOLTIP_ID.get(effect.Tip) ?? [];

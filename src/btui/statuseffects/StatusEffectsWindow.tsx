@@ -102,11 +102,17 @@ const occupiedExtent = (layout: StatusEffectsLayout, count: number) => {
       };
 };
 
+// Past this the effect is long enough to count as simply "on", and the number
+// says nothing the player is going to act on.
+const COUNTDOWN_CEILING = 60 * 60;
+
 // Under a minute reads as a plain second count, the way the game's own effect
 // bar does. Longer than that it is whole minutes, rounded down: a minute that
 // has not finished has not passed, so 19m59s reads as 19m and never as 20m.
-const countdownLabel = (seconds: number) =>
-  seconds >= 60 ? `${Math.floor(seconds / 60)}m` : `${seconds}`;
+const countdownLabel = (seconds: number) => {
+  if (seconds > COUNTDOWN_CEILING) return null;
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}m` : `${seconds}`;
+};
 
 function EffectIcon({
   effect,
@@ -142,19 +148,11 @@ function EffectIcon({
     : sprite?.background;
   const borderColor = sprite ? BORDER_COLOR[sprite.borderId] : undefined;
 
-  const title = [
-    effect.Name,
-    seconds != null && seconds > 0 ? `${seconds}s` : null,
-    effect.Imm ? "protected from" : null,
-  ]
-    .filter(Boolean)
-    .join(" — ");
+  const countdown =
+    seconds != null && seconds > 0 ? countdownLabel(seconds) : null;
 
   const icon = (
     <div
-      // Native hover text only where there is nothing better to show; two
-      // tooltips for one icon would just fight each other.
-      title={info ? undefined : title}
       className="relative h-full w-full"
       style={
         {
@@ -187,9 +185,9 @@ function EffectIcon({
           countdown that grew or shrank there — glyph widths differ, and the
           outline reaches a pixel further still — was clipped against it and
           read as the window itself changing size. */}
-      {seconds != null && seconds > 0 && (
+      {countdown && (
         <span className="btui-effect-timer absolute bottom-[1px] right-[2px] text-[11px] font-bold leading-[12px] tabular-nums text-white">
-          {countdownLabel(seconds)}
+          {countdown}
         </span>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { eLFGClassRole } from "./LFGForm";
 import roleIcons from "../../assets/role_icons.jpg";
+import { BTTooltip } from "../design-system";
 
 interface RoleIconProps {
   role: keyof typeof eLFGClassRole;
@@ -49,17 +50,18 @@ export const RoleIcon = ({
   // And position it based on the grid index
 
   return (
-    <div
-      className={`inline-block rounded-sm ${className}`}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: `url(${roleIcons})`,
-        backgroundSize: "300% 300%",
-        backgroundPosition: `${x * 50}% ${y * 50}%`,
-        imageRendering: "pixelated", // Optional, for retro feel if desired
-      }}
-      title={role}
-    />
+    <BTTooltip tooltip={role}>
+      <div
+        className={`inline-block rounded-sm ${className}`}
+        style={{
+          width: size,
+          height: size,
+          backgroundImage: `url(${roleIcons})`,
+          backgroundSize: "300% 300%",
+          backgroundPosition: `${x * 50}% ${y * 50}%`,
+          imageRendering: "pixelated", // Optional, for retro feel if desired
+        }}
+      />
+    </BTTooltip>
   );
 };
