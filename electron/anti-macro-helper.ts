@@ -101,6 +101,21 @@ const DispatchMessageW = user32.func(
 
 let foreground = false;
 const emit = (value: object) => writeSync(1, `${JSON.stringify(value)}\n`);
+const pendingEvents: object[] = [];
+let eventFlushScheduled = false;
+const emitOutsideHook = (value: object) => {
+  pendingEvents.push(value);
+  if (eventFlushScheduled) return;
+  eventFlushScheduled = true;
+  setImmediate(() => {
+    eventFlushScheduled = false;
+    const batch = pendingEvents
+      .splice(0)
+      .map((event) => `${JSON.stringify(event)}\n`)
+      .join("");
+    process.stdout.write(batch);
+  });
+};
 const direction = (message: number) =>
   message === 0x100 || message === 0x104
     ? "down"
@@ -142,10 +157,15 @@ const keyboard = koffi.register(
         vkCode: number;
         flags: number;
       };
-      if ((info.flags & 0x10) !== 0) {
+      // Low-level hook callbacks must return promptly. In particular, many
+      // laptop and OEM keyboard drivers synthesize Print Screen, setting the
+      // injected flag even though it is a legitimate system action. Never
+      // report that key as macro evidence, and defer all pipe I/O until after
+      // Windows has finished dispatching the hook callback.
+      if ((info.flags & 0x10) !== 0 && info.vkCode !== 0x2c) {
         const name = keyName(info.vkCode);
         const keyDirection = direction(Number(message));
-        emit({
+        emitOutsideHook({
           type: "injected-input",
           eventKind: "keyboard",
           detectedAtMs: Date.now(),
@@ -167,7 +187,7 @@ const mouse = koffi.register(
         flags: number;
       };
       if ((info.flags & 0x01) !== 0)
-        emit({
+        emitOutsideHook({
           type: "injected-input",
           eventKind: "mouse",
           detectedAtMs: Date.now(),
