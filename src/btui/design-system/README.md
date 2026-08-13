@@ -276,6 +276,50 @@ Do **not** add `font-bold` / `font-semibold` / `font-medium` for emphasis, and
 drop them when you touch a window that still has them — they read as intent in
 the markup but produce no bold on screen.
 
+## Tooltips
+
+Hover hints go through `BTTooltip`, **never** a native `title` attribute. A
+`title` is drawn by the OS, not the page: it ignores every BTUI style, and in
+the in-game CEF host it is a real window the compositor keeps on screen, which
+shoves a window sitting against a screen edge inward when it appears.
+
+Wrap the trigger — it must be a single element that can take a ref:
+
+```tsx
+<BTTooltip tooltip="Select money to trade">
+  <button onClick={() => setShowMoneyPopup((open) => !open)}>
+    <DAoCGold price={playerMoney} />
+  </button>
+</BTTooltip>
+```
+
+`placement` takes `top` (default), `bottom`, `left`, or `right`.
+
+Every button primitive — `BTButton`, `BTIconButton`, `BTTextButton`,
+`BTIconTextButton` — and `BTText` do this for you. Pass `tooltip` (and
+`tooltipPlacement`) instead of wrapping them:
+
+```tsx
+<BTIconButton tooltip="Toggle Vault view" onClick={toggleVault}>
+  <FaVault />
+</BTIconButton>
+```
+
+They also **promote a plain `title` into the styled tooltip** and keep it off
+the DOM, so an existing `title="Refresh"` renders the BTUI tooltip rather than
+the OS one. `tooltip` is the prop to reach for in new code; `title` is
+supported so the older call sites are right by default.
+
+Two things the primitives handle that a hand-rolled `BTTooltip` wrapper would
+miss: a string tip becomes the `aria-label` of an **icon-only** button, which
+would otherwise lose its accessible name along with `title`; and a **disabled**
+button gets a wrapper element, because Chromium fires no mouse events on one, so
+a tooltip explaining why it is disabled would never appear.
+
+Rich item/effect tooltips are a different component — use `OverlayTooltip`
+(`components/OverlayTooltip`), which draws into the full-screen overlay window
+so the tooltip can extend past the BTUI window it was hovered in.
+
 ## Checkboxes
 
 Use `DAoCCheckbox` (`components/DAoCCheckbox`) for every checkbox — it draws the

@@ -11,7 +11,7 @@ import { ToastContainer } from "react-toastify";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
-import { BTTextButton } from "../design-system";
+import { BTTextButton, BTTooltip } from "../design-system";
 import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { useVaultInventory } from "../../hooks/useVaultInventory";
@@ -2538,13 +2538,14 @@ function InventoryWindow() {
                   className="relative translate-x-[20px] shrink-0"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <button
-                    className="cursor-pointer rounded px-1 hover:bg-neutral-800"
-                    title="Select money to trade"
-                    onClick={() => setShowMoneyPopup((open) => !open)}
-                  >
-                    <DAoCGold price={playerInfo?.playerMoney || 0} />
-                  </button>
+                  <BTTooltip tooltip="Select money to trade">
+                    <button
+                      className="cursor-pointer rounded px-1 hover:bg-neutral-800"
+                      onClick={() => setShowMoneyPopup((open) => !open)}
+                    >
+                      <DAoCGold price={playerInfo?.playerMoney || 0} />
+                    </button>
+                  </BTTooltip>
                 </div>
 
                 {showMoneyPopup && (

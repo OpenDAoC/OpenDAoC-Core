@@ -33,38 +33,24 @@ function convertPriceToMetals(price: number) {
 export default function DAoCGold({ price, includeText, small }: Props) {
   const metals = useMemo(() => convertPriceToMetals(price), [price]);
   const imgClass = small
-    ? "w-[13px] h-[9px] mr-[3px]"
-    : "w-[18px] mt-1 h-[12px] mr-[4px]";
+    ? "w-[13px] h-[9px] mr-[3px] shrink-0"
+    : "w-[18px] mt-1 h-[12px] mr-[4px] shrink-0";
+
+  // Amount and coin stay one unshrinkable unit so a tight column wraps or
+  // widens instead of clipping the leading denomination.
+  const metal = (amount: number, coin: string) => (
+    <span className="flex shrink-0 items-center">
+      <span>{amount}</span>
+      <img src={`/client/${coin}.webp`} className={imgClass} />
+    </span>
+  );
 
   return (
     <div className="flex justify-start items-center gap-px">
-      {metals.platinum > 0 && (
-        <>
-          <div>{metals.platinum}</div>
-          <img src="/client/platinum.webp" className={imgClass} />
-        </>
-      )}
-
-      {metals.gold > 0 && (
-        <>
-          <div>{metals.gold}</div>
-          <img src="/client/gold.webp" className={imgClass} />
-        </>
-      )}
-
-      {metals.silver > 0 && (
-        <>
-          <div>{metals.silver}</div>
-          <img src="/client/silver.webp" className={imgClass} />
-        </>
-      )}
-
-      {(metals.copper > 0 || price === 0) && (
-        <>
-          <div>{metals.copper}</div>
-          <img src="/client/copper.webp" className={imgClass} />
-        </>
-      )}
+      {metals.platinum > 0 && metal(metals.platinum, "platinum")}
+      {metals.gold > 0 && metal(metals.gold, "gold")}
+      {metals.silver > 0 && metal(metals.silver, "silver")}
+      {(metals.copper > 0 || price === 0) && metal(metals.copper, "copper")}
       {includeText && <div className="ysabeauBold">MONEY</div>}
     </div>
   );

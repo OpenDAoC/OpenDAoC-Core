@@ -239,6 +239,33 @@ const EMPTY_CRAFT_RECIPES: CraftRecipesResponse = {
 
 const CRAFT_RECIPE_CACHE_MS = 1200000;
 
+interface CraftIngredientLine {
+  /** Lowercased id_nb; the identity used to merge duplicate recipe entries. */
+  key: string;
+  id_nb: string;
+  perCraft: number;
+  needed: number;
+  currentCount: number;
+  missing: number;
+  lineCost: number;
+  info?: CraftRecipeIngredient;
+}
+
+// The per-row cost every total is summed from, so a row and its total can
+// never disagree.
+function priceIngredientLines(lines: CraftIngredientLine[]) {
+  for (const line of lines) {
+    line.missing = Math.max(0, line.needed - line.currentCount);
+    line.lineCost = (line.info?.price || 0) * line.missing;
+  }
+}
+
+const sumLineCost = (lines: CraftIngredientLine[]) =>
+  lines.reduce((acc, line) => acc + line.lineCost, 0);
+
+const sumFullSetCost = (lines: CraftIngredientLine[]) =>
+  lines.reduce((acc, line) => acc + (line.info?.price || 0) * line.needed, 0);
+
 // Recipes + ingredient prices for one tradeskill, cached in localStorage for
 // 20 minutes. The cache key is shared with the template builder.
 async function fetchRecipesForSkill(
@@ -662,12 +689,15 @@ function Craft({
     staleTime: 1200000,
   });
 
-  // id_nb (lowercase) -> unit price in copper
+  // id_nb (lowercase) -> unit price in copper. First entry wins, so a material
+  // listed twice is priced the same here as in the material rows, and the
+  // current tradeskill's own list outranks the spellcraft fallback.
   const ingredientPrices = useMemo(() => {
     const map: Record<string, number> = {};
     for (const source of [craftRecipes, spellcraftRecipes]) {
       for (const ing of source?.ingredients ?? []) {
-        if (ing.id_nb) map[ing.id_nb.toLowerCase()] = ing.price ?? 0;
+        const key = ing.id_nb?.toLowerCase();
+        if (key && !(key in map)) map[key] = ing.price ?? 0;
       }
     }
     return map;
@@ -838,6 +868,43 @@ function Craft({
     craftingItem ? 33 : null,
   );
 
+  // Recipe ingredient lists can name the same material more than once, and
+  // id_nb casing is not consistent between the recipe, the ingredient price
+  // list and the inventory. Merge on a lowercased key so a material is one row
+  // whose cost is counted exactly once.
+  const addIngredientLine = useCallback(
+    (
+      lines: CraftIngredientLine[],
+      idNb: string,
+      perCraft: number,
+      multiplier: number,
+    ) => {
+      const key = idNb?.toLowerCase() ?? "";
+      const existing = lines.find((line) => line.key === key);
+      if (existing) {
+        existing.perCraft += perCraft;
+        existing.needed += perCraft * multiplier;
+        return;
+      }
+      lines.push({
+        key,
+        id_nb: idNb,
+        perCraft,
+        needed: perCraft * multiplier,
+        currentCount:
+          inventoryItems
+            ?.filter((item) => item.id_nb?.toLowerCase() === key)
+            .reduce((acc, item) => acc + item.count, 0) ?? 0,
+        missing: 0,
+        lineCost: 0,
+        info: craftRecipes?.ingredients.find(
+          (a) => a.id_nb?.toLowerCase() === key,
+        ),
+      });
+    },
+    [inventoryItems, craftRecipes],
+  );
+
   const getIngredientClassName = useCallback((ingredient: any) => {
     /*
     console.log("[Craft] ingredient", ingredient);
@@ -858,37 +925,23 @@ function Craft({
   const selectedRecipe = useMemo(() => {
     if (!selectedItem) return undefined;
 
-    let ingredients: {
-      id_nb: string;
-      needed: number;
-      currentCount: number;
-      info?: CraftRecipeIngredient;
-    }[] = [];
-    for (let ingredient of selectedItem.ingredients) {
-      const ingredientItem = craftRecipes?.ingredients.find(
-        (a) => a.id_nb === ingredient.id_nb,
+    const ingredients: CraftIngredientLine[] = [];
+    for (const ingredient of selectedItem.ingredients) {
+      addIngredientLine(
+        ingredients,
+        ingredient.id_nb,
+        ingredient.count,
+        countToCraft,
       );
-      const currentCount = inventoryItems
-        ?.filter((b) => b.id_nb === ingredient.id_nb)
-        .reduce((acc, b) => acc + b.count, 0);
-      const needed = ingredient.count * countToCraft; // - currentCount;
-      console.log("[Craft] ingredientItem", ingredientItem);
-      ingredients.push({
-        id_nb: ingredient.id_nb,
-        needed,
-        currentCount,
-        info: ingredientItem,
-      });
     }
+    priceIngredientLines(ingredients);
 
     return {
       ingredients: ingredients,
-      buyButtonDisabled: ingredients.every(
-        (a: any) => a.currentCount >= a.needed,
-      ),
+      buyButtonDisabled: ingredients.every((a) => a.currentCount >= a.needed),
       selectedItem: selectedItem,
     };
-  }, [selectedItem, countToCraft, inventoryItems]);
+  }, [selectedItem, countToCraft, addIngredientLine]);
 
   const onClickCraft = async () => {
     // If queue has items, process the queue
@@ -948,43 +1001,22 @@ function Craft({
   const calculateQueueIngredients = useMemo(() => {
     if (craftQueue.length === 0) return [];
 
-    const combinedIngredients: {
-      id_nb: string;
-      needed: number;
-      currentCount: number;
-      info?: CraftRecipeIngredient;
-    }[] = [];
+    const combinedIngredients: CraftIngredientLine[] = [];
 
     craftQueue.forEach((queueItem) => {
       queueItem.item.ingredients.forEach((ingredient) => {
-        const existingIngredient = combinedIngredients.find(
-          (i) => i.id_nb === ingredient.id_nb,
+        addIngredientLine(
+          combinedIngredients,
+          ingredient.id_nb,
+          ingredient.count,
+          queueItem.count,
         );
-        const neededAmount = ingredient.count * queueItem.count;
-
-        if (existingIngredient) {
-          existingIngredient.needed += neededAmount;
-        } else {
-          const ingredientInfo = craftRecipes?.ingredients.find(
-            (i) => i.id_nb === ingredient.id_nb,
-          );
-          const currentCount =
-            inventoryItems
-              ?.filter((item) => item.id_nb === ingredient.id_nb)
-              .reduce((acc, item) => acc + item.count, 0) || 0;
-
-          combinedIngredients.push({
-            id_nb: ingredient.id_nb,
-            needed: neededAmount,
-            currentCount,
-            info: ingredientInfo,
-          });
-        }
       });
     });
+    priceIngredientLines(combinedIngredients);
 
     return combinedIngredients;
-  }, [craftQueue, inventoryItems, craftRecipes]);
+  }, [craftQueue, addIngredientLine]);
 
   const processQueue = async () => {
     if (craftQueue.length === 0 || isProcessingQueue || !playerInfo) return;
@@ -1019,9 +1051,7 @@ function Craft({
 
     for (const ingredient of selectedRecipe.ingredients) {
       const availableCount = ingredient.currentCount;
-      const requiredPerCraft =
-        selectedItem.ingredients.find((ing) => ing.id_nb === ingredient.id_nb)
-          ?.count || 1;
+      const requiredPerCraft = ingredient.perCraft || 1;
 
       // Calculate how many times we can craft with this ingredient
       const possibleWithThisIngredient = Math.floor(
@@ -1507,26 +1537,17 @@ function Craft({
     return <div></div>;
   }
 
-  const totalIngredientsPrice = selectedRecipe?.ingredients
-    .filter((a) => a.needed > a.currentCount)
-    .reduce(
-      (acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount),
-      0,
-    );
+  const totalIngredientsPrice = selectedRecipe
+    ? sumLineCost(selectedRecipe.ingredients)
+    : 0;
 
   // Cost of the missing ingredients that "Buy Missing" would actually purchase
   // (the queue's combined ingredients when a queue exists, otherwise the
   // selected recipe's missing ingredients shown as "Total").
   const buyMissingTotalPrice =
     craftQueue.length > 0
-      ? calculateQueueIngredients
-          .filter((ing) => ing.needed > ing.currentCount)
-          .reduce(
-            (acc, ing) =>
-              acc + (ing.info?.price || 0) * (ing.needed - ing.currentCount),
-            0,
-          )
-      : totalIngredientsPrice || 0;
+      ? sumLineCost(calculateQueueIngredients)
+      : totalIngredientsPrice;
 
   const cannotAffordBuy =
     typeof playerInfo?.playerMoney === "number" &&
@@ -1536,13 +1557,10 @@ function Craft({
   // (every ingredient at its full needed count, regardless of what's owned).
   const buyFullTotalPrice =
     craftQueue.length > 0
-      ? calculateQueueIngredients
-          .filter((ing) => ing.needed > 0)
-          .reduce((acc, ing) => acc + (ing.info?.price || 0) * ing.needed, 0)
-      : selectedRecipe?.ingredients.reduce(
-          (acc, a) => acc + (a.info?.price || 0) * a.needed,
-          0,
-        ) || 0;
+      ? sumFullSetCost(calculateQueueIngredients)
+      : selectedRecipe
+        ? sumFullSetCost(selectedRecipe.ingredients)
+        : 0;
 
   const cannotAffordFullSet =
     typeof playerInfo?.playerMoney === "number" &&
@@ -2815,19 +2833,13 @@ function Craft({
                           Total Ingredients:
                         </BTText>
                         <DAoCGold
-                          price={calculateQueueIngredients.reduce(
-                            (total, ing) =>
-                              total +
-                              (ing.info?.price || 0) *
-                                Math.max(0, ing.needed - ing.currentCount),
-                            0,
-                          )}
+                          price={sumLineCost(calculateQueueIngredients)}
                         />
                       </div>
                       <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1 min-h-0">
                         {calculateQueueIngredients.map((ingredient) => (
                           <div
-                            key={ingredient.id_nb}
+                            key={ingredient.key}
                             className={`${getIngredientClassName(
                               ingredient,
                             )} flex h-[48px] items-center justify-start overflow-hidden border border-neutral-900/95 bg-black/55`}
@@ -2866,16 +2878,7 @@ function Craft({
                                 >
                                   {ingredient.currentCount}/{ingredient.needed}
                                 </BTText>
-                                <DAoCGold
-                                  price={
-                                    (ingredient.info?.price || 0) *
-                                    Math.max(
-                                      0,
-                                      ingredient.needed -
-                                        ingredient.currentCount,
-                                    )
-                                  }
-                                />
+                                <DAoCGold price={ingredient.lineCost} />
                               </div>
                             </div>
                           </div>
@@ -3034,10 +3037,7 @@ function Craft({
                         </div>
                         <div className="craft-ingredients-table min-h-0 flex-1 overflow-y-auto bt-border bg-black/15">
                           {selectedRecipe?.ingredients.map((ingredient) => {
-                            const missing = Math.max(
-                              0,
-                              ingredient.needed - ingredient.currentCount,
-                            );
+                            const missing = ingredient.missing;
                             const hasEnough =
                               ingredient.currentCount >= ingredient.needed;
 
@@ -3053,7 +3053,7 @@ function Craft({
 
                             return (
                               <div
-                                key={ingredient.id_nb}
+                                key={ingredient.key}
                                 className={`${getIngredientClassName(
                                   ingredient,
                                 )} craft-ingredient-row relative bt-border-b before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:content-[''] last:border-b-0 ${
@@ -3082,6 +3082,20 @@ function Craft({
                                   >
                                     {ingredient.info?.name ?? ingredient.id_nb}
                                   </BTText>
+                                  {appConfig?.flags?.includes(
+                                    AppConfigFlag.DebugCraft,
+                                  ) && (
+                                    <BTText
+                                      as="div"
+                                      tone="subtle"
+                                      size="text-sm"
+                                      truncate
+                                      className="select-text"
+                                    >
+                                      {ingredient.id_nb} @{" "}
+                                      {ingredient.info?.price ?? "?"}c
+                                    </BTText>
+                                  )}
                                   <BTText
                                     as="div"
                                     tone="subtle"
@@ -3130,12 +3144,7 @@ function Craft({
                                   </div>
                                 </div>
                                 <div className="craft-ingredient-price flex justify-end pr-[2px]">
-                                  <DAoCGold
-                                    price={
-                                      (ingredient.info?.price || 0) * missing
-                                    }
-                                    small
-                                  />
+                                  <DAoCGold price={ingredient.lineCost} small />
                                 </div>
                               </div>
                             );

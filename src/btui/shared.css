@@ -1870,7 +1870,7 @@ input[type="number"] {
 .craft-ingredient-row {
   display: grid;
   min-height: 40px;
-  grid-template-columns: 26px minmax(0, 1fr) 94px 58px;
+  grid-template-columns: 26px minmax(0, 1fr) 94px minmax(58px, max-content);
   align-items: center;
   gap: 10px;
   background: rgba(7, 7, 7, 0.68);
@@ -1883,11 +1883,14 @@ input[type="number"] {
   min-width: 0;
 }
 
+/* Wrap a long price onto a second line rather than clipping its leading
+   platinum/gold off the left edge. */
 .craft-total-price > div,
 .craft-ingredient-price > div {
   min-width: 0;
   justify-content: flex-end;
-  overflow: hidden;
+  flex-wrap: wrap;
+  row-gap: 2px;
   font-size: 14px;
   line-height: 16px;
 }
