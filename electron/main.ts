@@ -10,7 +10,7 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   IPC,
   type UpdaterAction,
@@ -117,6 +117,43 @@ async function materializeEmbeddedLauncherIcon(): Promise<string> {
   );
   await writeFile(temporaryIconPath, await readFile(bundledIconPath));
   return temporaryIconPath;
+}
+
+async function installDevelopmentBridgeOverride(
+  gamePath: string,
+): Promise<void> {
+  const sourceSetting = process.env.BTUI_CEF_DEV_BRIDGE?.trim();
+  if (
+    !sourceSetting ||
+    (process.platform !== "win32" && process.platform !== "linux")
+  )
+    return;
+
+  const source = path.resolve(sourceSetting);
+  const destination = path.join(
+    path.dirname(path.resolve(gamePath)),
+    "btui_game_bridge.dll",
+  );
+  if (path.resolve(source).toLowerCase() === destination.toLowerCase()) return;
+
+  await access(source).catch(() => {
+    throw new Error(`BTUI_CEF_DEV_BRIDGE was not found: ${source}`);
+  });
+  const backup = path.join(
+    path.dirname(destination),
+    "btui_game_bridge.dll.pre-local-cef.bak",
+  );
+  const destinationExists = await access(destination).then(
+    () => true,
+    () => false,
+  );
+  const backupExists = await access(backup).then(
+    () => true,
+    () => false,
+  );
+  if (destinationExists && !backupExists) await copyFile(destination, backup);
+  await copyFile(source, destination);
+  console.info("[CEF dev] Installed bridge override", { source, destination });
 }
 
 // Prefer the desktop portal for Linux file choosers, including older portal
@@ -1110,6 +1147,7 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
+    await installDevelopmentBridgeOverride(values[0]);
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
     if (cefEnabled) {

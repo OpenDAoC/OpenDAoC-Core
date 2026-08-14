@@ -139,6 +139,18 @@ once as `btui_game_bridge.dll.pre-local-cef.bak`. Close DAoC before running the
 command so Windows can replace the loaded bridge. `npm run cef:build` performs
 the same setup/build without installing the bridge or starting the launcher.
 
+To test a different bridge build with `npm run local:cef`, set
+`BTUI_CEF_DEV_BRIDGE` before running the command. The selected DLL is copied to
+the fixed `btui_game_bridge.dll` name that the patched game loads. The same
+variable is also honored by `npm run electron:dev`; in that mode the copy is
+performed when the game is launched, so the normal configured server remains
+active:
+
+```powershell
+$env:BTUI_CEF_DEV_BRIDGE = 'D:\path\to\test\btui_game_bridge.dll'
+npm run electron:dev
+```
+
 ### Adding a CEF BTUI window
 
 The CEF host is deliberately generic. Its surface definitions live in
@@ -274,7 +286,9 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 - Keyboard capture filters Win32 messages plus DAoC's DirectInput keyboard
   state and buffered event queue while a CEF text field is focused.
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
-- No IME, clipboard, cursor-shape, drag/drop, or accessibility completion yet.
+- CEF text fields do not yet provide IME, clipboard, cursor-shape, drag/drop,
+  or accessibility completion. Native DAoC chat Ctrl+V is handled by the
+  bridge on both Windows and Linux/Wine.
 - The Linux native-host/Wine mapping path still requires on-machine testing.
 - CEF runs without its sandbox in this MVP. Production packaging must enable a
   supported sandbox configuration.

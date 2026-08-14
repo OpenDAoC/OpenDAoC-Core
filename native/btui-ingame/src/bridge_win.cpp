@@ -42,6 +42,10 @@ constexpr LONG kResizeGripPixels = 36;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
+constexpr std::uintptr_t kChatOpenOffset = 0x0121ce68U;
+// This marker is copied into the low-level input metadata so the launcher can
+// distinguish its own paste from third-party injected keyboard input.
+constexpr ULONG_PTR kLauncherClipboardPasteInputTag = 0x42545045UL;
 constexpr std::uintptr_t kKeyboardActionLimitVa = 0x0052c448U;
 constexpr std::uintptr_t kKeyboardActionTableOperandVa = 0x0052c452U;
 constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
@@ -228,6 +232,8 @@ static_assert(kBridgeKeyboardDisplayTail[
 std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
 bool g_keyboard_display_installed{};
 std::atomic_bool g_logged_native_before_key_clear{};
+std::atomic_bool g_clipboard_paste_started{};
+std::atomic_bool g_clipboard_paste_key_consumed{};
 
 bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr);
 bool IsKeyboardDevice(IDirectInputDevice7A* device);
@@ -435,6 +441,194 @@ std::uintptr_t GameAddress(std::uintptr_t va)
     const HMODULE game = GetModuleHandleW(kGameModuleName);
     return game == nullptr ? 0U :
         reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+}
+
+bool GameIsForeground()
+{
+    const HWND foreground = GetForegroundWindow();
+    if (foreground == nullptr) return false;
+    DWORD process_id = 0;
+    GetWindowThreadProcessId(foreground, &process_id);
+    return process_id == GetCurrentProcessId();
+}
+
+bool NativeChatInputIsOpen()
+{
+    const std::uintptr_t address = GameAddress(kChatOpenOffset);
+    return address != 0U &&
+        *reinterpret_cast<volatile const std::uint8_t*>(address) != 0U;
+}
+
+std::size_t BoundedLength(const wchar_t* text, std::size_t limit)
+{
+    std::size_t length = 0;
+    while (length < limit && text[length] != L'\0') ++length;
+    return length;
+}
+
+std::size_t BoundedLength(const char* text, std::size_t limit)
+{
+    std::size_t length = 0;
+    while (length < limit && text[length] != '\0') ++length;
+    return length;
+}
+
+std::wstring ReadClipboardText()
+{
+    if (!OpenClipboard(nullptr)) return {};
+
+    std::wstring text;
+    HANDLE data = GetClipboardData(CF_UNICODETEXT);
+    if (data != nullptr)
+    {
+        const SIZE_T byte_count = std::min<SIZE_T>(
+            GlobalSize(data), 64U * 1024U);
+        const auto* value = static_cast<const wchar_t*>(GlobalLock(data));
+        if (value != nullptr && byte_count >= sizeof(wchar_t))
+        {
+            text.assign(value, BoundedLength(value, byte_count / sizeof(wchar_t)));
+            GlobalUnlock(data);
+        }
+        else if (value != nullptr)
+        {
+            GlobalUnlock(data);
+        }
+    }
+
+    if (text.empty())
+    {
+        data = GetClipboardData(CF_TEXT);
+        if (data != nullptr)
+        {
+            const SIZE_T byte_count = std::min<SIZE_T>(
+                GlobalSize(data), 64U * 1024U);
+            const auto* value = static_cast<const char*>(GlobalLock(data));
+            if (value != nullptr && byte_count != 0U)
+            {
+                const std::size_t length = BoundedLength(value, byte_count);
+                int wide_length = MultiByteToWideChar(
+                    CP_UTF8, MB_ERR_INVALID_CHARS, value,
+                    static_cast<int>(length), nullptr, 0);
+                const UINT code_page = wide_length > 0 ? CP_UTF8 : CP_ACP;
+                if (wide_length <= 0)
+                    wide_length = MultiByteToWideChar(
+                        code_page, 0, value, static_cast<int>(length),
+                        nullptr, 0);
+                if (wide_length > 0)
+                {
+                    text.resize(static_cast<std::size_t>(wide_length));
+                    MultiByteToWideChar(
+                        code_page, 0, value, static_cast<int>(length),
+                        text.data(), wide_length);
+                }
+                GlobalUnlock(data);
+            }
+            else if (value != nullptr)
+            {
+                GlobalUnlock(data);
+            }
+        }
+    }
+    CloseClipboard();
+
+    for (wchar_t& character : text)
+        if (character == L'\r' || character == L'\n') character = L' ';
+    return text;
+}
+
+void SendClipboardText()
+{
+    const std::wstring text = ReadClipboardText();
+    if (text.empty()) return;
+
+    std::vector<INPUT> inputs;
+    inputs.reserve(text.size() * 2U);
+    for (const wchar_t character : text)
+    {
+        INPUT down{};
+        down.type = INPUT_KEYBOARD;
+        down.ki.wScan = static_cast<WORD>(character);
+        down.ki.dwFlags = KEYEVENTF_UNICODE;
+        down.ki.dwExtraInfo = kLauncherClipboardPasteInputTag;
+        inputs.push_back(down);
+
+        INPUT up = down;
+        up.ki.dwFlags |= KEYEVENTF_KEYUP;
+        inputs.push_back(up);
+    }
+    SendInput(
+        static_cast<UINT>(inputs.size()), inputs.data(), sizeof(INPUT));
+}
+
+LRESULT CALLBACK ClipboardPasteKeyboardHook(
+    int code, WPARAM w_param, LPARAM l_param)
+{
+    if (code < 0)
+        return CallNextHookEx(nullptr, code, w_param, l_param);
+
+    const auto* info = reinterpret_cast<const KBDLLHOOKSTRUCT*>(l_param);
+    if (info != nullptr && info->vkCode == 'V' &&
+        (info->flags & LLKHF_INJECTED) == 0U)
+    {
+        const bool key_up = (info->flags & LLKHF_UP) != 0U;
+        if (g_clipboard_paste_key_consumed.load(
+                std::memory_order_acquire))
+        {
+            if (key_up)
+                g_clipboard_paste_key_consumed.store(
+                    false, std::memory_order_release);
+            return 1;
+        }
+
+        const bool control_down = GetAsyncKeyState(VK_CONTROL) < 0 ||
+            GetAsyncKeyState(VK_LCONTROL) < 0 ||
+            GetAsyncKeyState(VK_RCONTROL) < 0;
+        if (!key_up && control_down && GameIsForeground() &&
+            !KeyboardCaptureActive() && NativeChatInputIsOpen())
+        {
+            g_clipboard_paste_key_consumed.store(
+                true, std::memory_order_release);
+            SendClipboardText();
+            return 1;
+        }
+    }
+
+    return CallNextHookEx(nullptr, code, w_param, l_param);
+}
+
+DWORD WINAPI ClipboardPasteThread(void*)
+{
+    const HHOOK hook = SetWindowsHookExW(
+        WH_KEYBOARD_LL, &ClipboardPasteKeyboardHook, g_module, 0);
+    if (hook == nullptr)
+    {
+        DebugMessage(L"Could not install clipboard paste keyboard hook.");
+        return 1U;
+    }
+    DebugMessage(L"Clipboard paste keyboard hook installed.");
+
+    MSG message{};
+    while (GetMessageW(&message, nullptr, 0, 0) > 0)
+    {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
+    UnhookWindowsHookEx(hook);
+    return 0U;
+}
+
+void StartClipboardPaste()
+{
+    if (g_clipboard_paste_started.exchange(true, std::memory_order_acq_rel))
+        return;
+    const HANDLE thread = CreateThread(
+        nullptr, 0, &ClipboardPasteThread, nullptr, 0, nullptr);
+    if (thread != nullptr)
+    {
+        CloseHandle(thread);
+        return;
+    }
+    g_clipboard_paste_started.store(false, std::memory_order_release);
 }
 
 // Group labels are selected by display-row index. The removed spacer shifts
@@ -2823,6 +3017,9 @@ bool InstallHooks()
         return false;
     }
     DebugMessage(L"D3D9 BTUI hooks installed.");
+    // The bridge owns native DAoC chat paste on both Windows and Wine. Keeping
+    // the hook here gives both platforms the same chat-state and input path.
+    StartClipboardPaste();
     return true;
 }
 

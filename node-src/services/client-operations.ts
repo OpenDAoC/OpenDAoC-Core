@@ -23,6 +23,13 @@ import type { SpawnOptions } from "node:child_process";
 
 const DEVELOPMENT_BRIDGE_PATH = "btui_game_bridge.dll";
 
+function hasDevelopmentBridgeOverride(environment?: Environment): boolean {
+  return Boolean(
+    environment?.BTUI_CEF_DEV_RUNTIME?.trim() ||
+      environment?.BTUI_CEF_DEV_BRIDGE?.trim(),
+  );
+}
+
 function withoutDevelopmentBridge<T extends { path: string }>(
   entries: T[],
 ): T[] {
@@ -192,8 +199,8 @@ export class ClientOperations {
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    const developmentBridgeActive = Boolean(
-      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim(),
+    const developmentBridgeActive = hasDevelopmentBridgeOverride(
+      this.options.environment,
     );
     const clientManifest = filterClientManifest(
       manifests.client,
@@ -289,20 +296,21 @@ export class ClientOperations {
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    const baseDeleteManifest =
-      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
-        ? {
-            ...manifests.delete,
-            files: manifests.delete.files.filter(
-              (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
-            ),
-          }
-        : manifests.delete;
+    const baseDeleteManifest = hasDevelopmentBridgeOverride(
+      this.options.environment,
+    )
+      ? {
+          ...manifests.delete,
+          files: manifests.delete.files.filter(
+            (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
+          ),
+        }
+      : manifests.delete;
     const clientManifest = filterClientManifest(
       manifests.client,
       disableMapPatching,
     );
-    const patchManifest = this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
+    const patchManifest = hasDevelopmentBridgeOverride(this.options.environment)
       ? withoutDevelopmentBridge(clientManifest)
       : clientManifest;
     const deleteManifest = filterDeleteManifest(

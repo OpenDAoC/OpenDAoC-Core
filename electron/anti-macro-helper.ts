@@ -1,5 +1,6 @@
 import koffi from "koffi";
 import { writeSync } from "node:fs";
+import { LAUNCHER_CLIPBOARD_PASTE_INPUT_TAG } from "./injected-input-contract.js";
 
 const pid = Number(process.argv[2]);
 if (process.platform !== "win32" || !Number.isInteger(pid) || pid <= 0)
@@ -156,13 +157,20 @@ const keyboard = koffi.register(
       const info = koffi.decode(lparam, KEY) as {
         vkCode: number;
         flags: number;
+        dwExtraInfo: number | bigint;
       };
       // Low-level hook callbacks must return promptly. In particular, many
       // laptop and OEM keyboard drivers synthesize Print Screen, setting the
       // injected flag even though it is a legitimate system action. Never
       // report that key as macro evidence, and defer all pipe I/O until after
       // Windows has finished dispatching the hook callback.
-      if ((info.flags & 0x10) !== 0 && info.vkCode !== 0x2c) {
+      const launcherClipboardPaste =
+        BigInt(info.dwExtraInfo) === LAUNCHER_CLIPBOARD_PASTE_INPUT_TAG;
+      if (
+        (info.flags & 0x10) !== 0 &&
+        info.vkCode !== 0x2c &&
+        !launcherClipboardPaste
+      ) {
         const name = keyName(info.vkCode);
         const keyDirection = direction(Number(message));
         emitOutsideHook({

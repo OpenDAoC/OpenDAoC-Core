@@ -19,6 +19,7 @@ const archive = path.join(cacheRoot, archiveName);
 const cefRoot = path.join(cacheRoot, cefDirectoryName);
 const buildRoot = path.resolve("native", "btui-ingame", "build-cef-dev");
 const runtime = path.join(buildRoot, "bin", "Release");
+const developmentBridgeOverride = process.env.BTUI_CEF_DEV_BRIDGE?.trim();
 
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
@@ -135,9 +136,13 @@ async function installDevelopmentBridge() {
   if (!(await exists(gameExecutable)))
     throw new Error(`game1127.dll was not found in ${gameRoot}.`);
 
-  const source = path.join(runtime, "btui_game_bridge.dll");
+  const source = developmentBridgeOverride
+    ? path.resolve(developmentBridgeOverride)
+    : path.join(runtime, "btui_game_bridge.dll");
   const destination = path.join(gameRoot, "btui_game_bridge.dll");
   const backup = path.join(gameRoot, "btui_game_bridge.dll.pre-local-cef.bak");
+  if (!(await exists(source)))
+    throw new Error(`Development bridge was not found at ${source}.`);
   if ((await exists(destination)) && !(await exists(backup)))
     await copyFile(destination, backup);
 
@@ -149,7 +154,9 @@ async function installDevelopmentBridge() {
       { cause: error },
     );
   }
-  console.log(`[CEF dev] Installed matching bridge at ${destination}`);
+  console.log(
+    `[CEF dev] Installed ${source} as the development bridge at ${destination}`,
+  );
 }
 
 await build();
