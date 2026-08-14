@@ -151,6 +151,9 @@ $env:BTUI_CEF_DEV_BRIDGE = 'D:\path\to\test\btui_game_bridge.dll'
 npm run electron:dev
 ```
 
+On Windows, `npm run electron:dev` builds the x86 bridge automatically and
+sets `BTUI_CEF_DEV_BRIDGE` to the generated DLL when no override is supplied.
+
 ### Adding a CEF BTUI window
 
 The CEF host is deliberately generic. Its surface definitions live in

@@ -243,7 +243,6 @@ std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
 bool g_keyboard_display_installed{};
 std::atomic_bool g_logged_native_before_key_clear{};
 std::atomic_bool g_clipboard_paste_started{};
-std::atomic_bool g_clipboard_paste_key_consumed{};
 std::atomic_bool g_clipboard_paste_enabled{true};
 HANDLE g_clipboard_paste_event{};
 
@@ -675,27 +674,13 @@ LRESULT CALLBACK ClipboardPasteKeyboardHook(
         (info->flags & LLKHF_INJECTED) == 0U)
     {
         const bool key_up = (info->flags & LLKHF_UP) != 0U;
-        if (g_clipboard_paste_key_consumed.load(
-                std::memory_order_acquire))
-        {
-            if (key_up)
-                g_clipboard_paste_key_consumed.store(
-                    false, std::memory_order_release);
-            return 1;
-        }
-
         const bool control_down = GetAsyncKeyState(VK_CONTROL) < 0 ||
             GetAsyncKeyState(VK_LCONTROL) < 0 ||
             GetAsyncKeyState(VK_RCONTROL) < 0;
         if (!key_up && control_down && GameIsForeground() &&
             !KeyboardCaptureActive() && NativeChatInputIsOpen() &&
             g_clipboard_paste_event != nullptr)
-        {
-            g_clipboard_paste_key_consumed.store(
-                true, std::memory_order_release);
             QueueClipboardPaste();
-            return 1;
-        }
     }
 
     return CallNextHookEx(nullptr, code, w_param, l_param);

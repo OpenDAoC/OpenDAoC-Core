@@ -1,10 +1,59 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import path from "node:path";
 import process from "node:process";
 import waitOn from "wait-on";
 import { context } from "esbuild";
 
 const require = createRequire(import.meta.url);
+
+function run(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", ...options });
+    child.once("error", reject);
+    child.once("exit", (code, signal) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${command} exited with ${code ?? signal}`));
+    });
+  });
+}
+
+const developmentBridgeBuildRoot = path.resolve(
+  "native",
+  "btui-ingame",
+  "build-electron-dev",
+);
+const developmentBridgePath = path.join(
+  developmentBridgeBuildRoot,
+  "bin",
+  "Release",
+  "btui_game_bridge.dll",
+);
+
+if (process.platform === "win32") {
+  console.log("[Electron dev] Building the x86 CEF bridge...");
+  await run("cmake", [
+    "-S",
+    "native/btui-ingame",
+    "-B",
+    developmentBridgeBuildRoot,
+    "-A",
+    "Win32",
+    "-DBTUI_BUILD_BRIDGE=ON",
+    "-DBTUI_BUILD_CEF_HOST=OFF",
+    "-DBUILD_TESTING=OFF",
+  ]);
+  await run("cmake", [
+    "--build",
+    developmentBridgeBuildRoot,
+    "--config",
+    "Release",
+    "--target",
+    "btui_game_bridge",
+    "--parallel",
+  ]);
+  console.log(`[Electron dev] Bridge ready at ${developmentBridgePath}`);
+}
 
 const developmentEnv = {
   ...process.env,
@@ -16,6 +65,8 @@ const developmentEnv = {
     ? {
         BTUI_CEF_MODE: process.env.BTUI_CEF_MODE ?? "1",
         VITE_BTUI_CEF_MODE: process.env.VITE_BTUI_CEF_MODE ?? "true",
+        BTUI_CEF_DEV_BRIDGE:
+          process.env.BTUI_CEF_DEV_BRIDGE?.trim() || developmentBridgePath,
       }
     : {}),
 };
